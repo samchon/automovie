@@ -1,8 +1,6 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createSmoking as createSmokingImplementation } from "./internal/createSmoking";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { SmokingPropDraw } from "./internal/SmokingPropDraw";
-import { AutoMovieArchetypeCigarette } from "./AutoMovieArchetypeCigarette";
-import { AutoMovieArchetypeLighter } from "./AutoMovieArchetypeLighter";
+import { SmokingRecipe } from "./internal/SmokingRecipe";
 
 /** Public operations for Auto Movie Archetype Smoking. */
 export namespace AutoMovieArchetypeSmoking {
@@ -11,23 +9,47 @@ export namespace AutoMovieArchetypeSmoking {
    *
    * @param params The saved kind, fixed values, optional identifier and model
    *   when applicable.
-   * @param seed The seed that draws the saved dimensions and model, or undefined
-   *   for the original defaults.
+   * @param seed The seed that draws the saved dimensions and model, or
+   *   undefined for the original defaults.
    * @returns The selected prop in its original frame.
-   * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter lies
-   *   outside its admitted recipe.
+   * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter
+   *   lies outside its admitted recipe.
    */
-  export function create(params: AutoMovieArchetypeSmoking.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeSmoking.Affordance, AutoMovieArchetypeSmoking.Dimension> {
-    return createSmokingImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeSmoking.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeSmoking.Affordance,
+    AutoMovieArchetypeSmoking.Dimension
+  > {
+    const kind: AutoMovieArchetypeSmoking.Kind = params.kind;
+
+    // The saved input spans every variant. The selected producer checks its original recipe.
+    return SmokingRecipe.PRODUCERS[kind](params, seed);
   }
 
-  /** The original kind for the saved smoking prop recipe. */
+  /**
+   * The kinds: `cigarette` (`AutoMovieArchetypeCigarette`) and `lighter`, a
+   * pocket lighter (`AutoMovieArchetypeLighter`).
+   */
   export type Kind = SmokingPropDraw.Kind;
 
   /** The original kinds for the saved smoking prop recipe. */
-  export const KINDS: typeof SmokingPropDraw.KINDS = SmokingPropDraw.KINDS;
+  export const KINDS: typeof SmokingPropDraw.KINDS = SmokingRecipe.KINDS;
 
-  /** The original affordance for the saved smoking prop recipe. */
+  /**
+   * The affordance ids across both kinds; see
+   * `AutoMovieArchetypeCigarette.Affordance` and
+   * `AutoMovieArchetypeLighter.Affordance` for their places:
+   *
+   * - `grip`: a cigarette's pinch just beyond its filter, or the hand round a
+   *   lighter's body.
+   * - `mouth`: a cigarette's filter end, which the lips take.
+   * - `flame`: where the fire is: a cigarette's lit end, or the point above a
+   *   lighter's top where its flame stands.
+   * - `wheel`: a lighter's spark wheel, a knob the thumb rolls a quarter turn.
+   * - `valve`: a lighter's gas lever, a button the thumb presses 3 mm.
+   */
   export type Affordance = SmokingPropDraw.Affordance;
 
   /** The original dimension for the saved smoking prop recipe. */
@@ -52,7 +74,5 @@ export namespace AutoMovieArchetypeSmoking {
   export const BANDS: typeof SmokingPropDraw.BANDS = SmokingPropDraw.BANDS;
 
   /** The named producer selected by each saved kind. */
-  export const PRODUCERS = {
-    cigarette: AutoMovieArchetypeCigarette.create,
-    lighter: AutoMovieArchetypeLighter.create,
-  } as const satisfies Readonly<Record<Kind, unknown>>;}
+  export const PRODUCERS = SmokingRecipe.PRODUCERS;
+}

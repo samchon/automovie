@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanStrikingRecord,
@@ -9,16 +8,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { DefenceOutcome } from "../../striking/internal/DefenceOutcome";
-import { StrikingRecord } from "../../striking/internal/StrikingRecord";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
+import { FamilyCaseKit } from "./FamilyCaseKit";
 import { StrikingEventVerdicts } from "./StrikingEventVerdicts";
 import { StrikingLimb } from "./StrikingLimb";
 import { StrikingVerdicts } from "./StrikingVerdicts";
 import { strikingScenarios } from "./strikingScenarios";
+import { humanWeaponDefenceClassify } from "../../compose/internal/humanWeaponDefenceClassify";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Capture cases of the striking laws on the polygon man, for what the numeric
@@ -67,34 +68,47 @@ export function* strikingCases(
     }
 
   // Every person those cases draw, prepared once for all of them.
-  const people: ReadonlyMap<string, IPerson> = new Map(
-    [
-      ...new Set<string>(
-        kept.flatMap((c: IKept): string[] => [c.who, c.partner]),
-      ),
-    ].map((name: string): [string, IPerson] => {
-      const man: humanPolygonMan.IPolygonMan = MotionBodies.population(name);
-      return [
-        name,
-        {
+  const names: string[] = kept
+    .flatMap((c: IKept): string[] => [c.who, c.partner])
+    .filter(
+      (value: string, at: number, list: readonly string[]): boolean =>
+        list.indexOf(value) === at,
+    );
+  const people: IPerson[] = names.map((name: string): IPerson => {
+    const man: humanPolygonMan.IPolygonMan = MotionBodies.population(name);
+    return {
           man,
           body: AutoMovieMotionHumanBody.create(
             man.body.skeleton,
             man.body.profile,
           ),
-        },
-      ];
-    }),
-  );
+        };
+  });
   for (const c of kept)
     yield build(
       c.name,
       c.scenario,
-      people.get(c.who)!,
-      people.get(c.partner)!,
+      people[names.indexOf(c.who)]!,
+      people[names.indexOf(c.partner)]!,
       c.partner,
     );
 }
+
+/*
+ * The knee and hip bone places of each side's leg.
+ */
+const LEG_BONES: Readonly<
+  Record<AutoMovieHumanSide, { knee: number; hip: number }>
+> = {
+  left: {
+    knee: AutoMovieEngineBoneIndex.leftLowerLeg,
+    hip: AutoMovieEngineBoneIndex.leftUpperLeg,
+  },
+  right: {
+    knee: AutoMovieEngineBoneIndex.rightLowerLeg,
+    hip: AutoMovieEngineBoneIndex.rightUpperLeg,
+  },
+};
 
 /*
  * A case kept: its name, scenario, performer and partner.
@@ -189,13 +203,22 @@ function build(
   B: IPerson,
   partner: string,
 ): IMotionCaptureCase {
-  const s: strikingScenarios.IScenario = strikingScenarios(A.body, B.body)[
-    scenario
-  ]!();
-  const perform = (
-    a: IAutoMovieMotionHumanChain,
-  ): IAutoMovieMotionHumanPerformance =>
-    new AutoMovieMotionHumanPerformance({
+  let s: strikingScenarios.IScenario;
+  let performance: IAutoMovieMotionHumanPerformance.IView;
+  try {
+    if (scenario === "striking-kicks" || scenario === "striking-redirect")
+      throw new Error(
+        "The round kick requires a support-foot pivot on the ball through heel lift and return.",
+      );
+    s = strikingScenarios(A.body, B.body)[scenario]!();
+    performance = perform(s.a);
+  } catch (error) {
+    return FamilyCaseKit.refused(name, error);
+  }
+  function perform(
+    a: AutoMovieMotionHumanChain,
+  ): IAutoMovieMotionHumanPerformance.IView {
+    return new AutoMovieMotionHumanPerformance({
       seed: s.coverAfterContact?.seed ?? scenario,
       performers: [
         {
@@ -203,7 +226,7 @@ function build(
           body: A.body,
           at: { x: 0, y: 0, z: 0 },
           yaw: 0,
-          proficiency: { level: "trained" },
+          proficiency: { type: "level", level: "trained" },
         },
         ...(s.b === undefined
           ? []
@@ -213,13 +236,13 @@ function build(
                 body: B.body,
                 at: { x: 0, y: 0, z: s.gap },
                 yaw: 180,
-                proficiency: { level: "trained" as const },
+                proficiency: { type: "level", level: "trained" } as const,
               },
             ]),
       ],
       composition: (s.b === undefined ? a : a.with(s.b)).node,
     });
-  const performance: IAutoMovieMotionHumanPerformance = perform(s.a);
+  }
   const people: Omit<IThrown, "segment">[] = [
     {
       id: "a",
@@ -242,7 +265,7 @@ function build(
       if (g.name !== "punch" && g.name !== "kick" && g.name !== "knee")
         continue;
       const record: IAutoMovieMotionHumanStrikingRecord.IRecord | undefined =
-        StrikingRecord(g.plan);
+        StrikingLimb.record(g);
       const stop: number | undefined = record?.stop(g.end);
       const contact: number = stop ?? StrikingVerdicts.peak(g);
       const limb: StrikingLimb.End = StrikingLimb.end(
@@ -252,22 +275,24 @@ function build(
         contact,
       );
       const chamber: number | undefined = StrikingVerdicts.at(g, "chamber");
-      times.push({ seconds: g.entryTime, label: `${p.id} ${g.id} launch` });
+      times.push({ time: g.entryTime, label: `${p.id} ${g.id} launch` });
       times.push(
         chamber !== undefined && chamber > g.entryTime
-          ? { seconds: chamber, label: `${p.id} chamber` }
-          : { seconds: (g.entryTime + contact) / 2, label: `${p.id} mid` },
+          ? { time: chamber, label: `${p.id} chamber` }
+          : { time: (g.entryTime + contact) / 2, label: `${p.id} mid` },
       );
       times.push({
-        seconds: contact,
+        time: contact,
         label: `${p.id} ${stop === undefined ? "contact" : "stop"}`,
       });
-      times.push({ seconds: g.end, label: `${p.id} end` });
+      times.push({ time: g.end, label: `${p.id} end` });
 
       // The striking end joint's trail and the planned contact point.
       const points: IAutoMovieVector3[] = [];
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones(p.id);
       for (let t: number = g.entryTime; t <= g.end + 1e-9; t += 1 / 48)
-        points.push(performance.bones(p.id, t).get(limb)!.worldPosition);
+        points.push(bonesOf(t)[AutoMovieEngineBoneIndex[limb]]!.worldPosition);
       trails.push({ color: p.id === "a" ? 0xd0503c : 0x3c7ad0, points });
       if (record !== undefined)
         targets.push({ at: record.planned, radius: 0.02, color: 0xe0c040 });
@@ -285,21 +310,23 @@ function build(
         (stop === undefined || chamber <= stop)
       ) {
         const side: AutoMovieHumanSide = StrikingLimb.side(limb);
-        const shown: StrikingLimb.Bones = performance.bones(p.id, chamber);
+        const shown: StrikingLimb.Bones = bonesOf(chamber);
         const others: StrikingLimb.Bones | undefined =
           p.other === undefined
             ? undefined
-            : performance.bones(p.other.id, chamber);
+            : performance.bones(p.other.id)(chamber);
         chambers[`${p.id} ${g.id}`] = {
-          knee: shown.get(`${side}LowerLeg`)!.worldPosition.y,
-          hip: shown.get(`${side}UpperLeg`)!.worldPosition.y,
+          knee: shown[LEG_BONES[side].knee]!.worldPosition.y,
+          hip: shown[LEG_BONES[side].hip]!.worldPosition.y,
           target: record.planned.y,
           ...(others === undefined
             ? {}
             : {
                 shoulders:
-                  (others.get("leftUpperArm")!.worldPosition.y +
-                    others.get("rightUpperArm")!.worldPosition.y) /
+                  (others[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition
+                    .y +
+                    others[AutoMovieEngineBoneIndex.rightUpperArm]!
+                      .worldPosition.y) /
                   2,
               }),
         };
@@ -326,24 +353,24 @@ function build(
 
   // A redirect after the chamber key must be refused.
   if (s.late !== undefined) {
-    const late: IAutoMovieMotionHumanChain = s.late;
+    const late: AutoMovieMotionHumanChain = s.late;
     verdicts.push(
       StrikingEventVerdicts.refusal(
-        (): IAutoMovieMotionHumanPerformance => perform(late),
+        (): IAutoMovieMotionHumanPerformance.IView => perform(late),
       ),
     );
   }
   times.sort(
     (x: IMotionCaptureCase.ITime, y: IMotionCaptureCase.ITime): number =>
-      x.seconds - y.seconds,
+      x.time - y.time,
   );
   const ghosts: IMotionCaptureCase.IGhost[] = [];
   if (s.ghost !== undefined) {
-    const source: IAutoMovieMotionHumanPerformance = perform(s.ghost);
+    const source: IAutoMovieMotionHumanPerformance.IView = perform(s.ghost);
     ghosts.push({
       id: "uninterrupted",
       body: A.man.body,
-      pose: (t: number) => source.pose("a", t),
+      pose: source.pose("a"),
       opacity: 0.3,
     });
   }
@@ -354,7 +381,7 @@ function build(
       {
         id: "a",
         body: A.man.body,
-        pose: (t: number) => performance.pose("a", t),
+        pose: performance.pose("a"),
       },
       ...(s.b === undefined
         ? []
@@ -362,7 +389,7 @@ function build(
             {
               id: "b",
               body: B.man.body,
-              pose: (t: number) => performance.pose("b", t),
+              pose: performance.pose("b"),
               color: 0x7a8fa6,
             },
           ]),
@@ -383,7 +410,7 @@ function build(
  * Check the visible response against first physical contact and both clocks.
  */
 function observeCover(
-  performance: IAutoMovieMotionHumanPerformance,
+  performance: IAutoMovieMotionHumanPerformance.IView,
   strike: string,
   times: IMotionCaptureCase.ITime[],
   verdicts: IMotionCaptureCase.IVerdict[],
@@ -398,7 +425,7 @@ function observeCover(
   const stop: number | undefined =
     attack === undefined
       ? undefined
-      : StrikingRecord(attack.plan)?.stop(attack.end);
+      : StrikingLimb.record(attack)?.stop(attack.end);
   const [read, set, plannedContact]: (number | undefined)[] =
     defence === undefined
       ? []
@@ -418,18 +445,18 @@ function observeCover(
     });
     return undefined;
   }
-  const planned = DefenceOutcome.classify(plannedContact - set, set - read);
-  const observed = DefenceOutcome.classify(stop - set, set - read);
+  const planned = humanWeaponDefenceClassify(plannedContact - set, set - read);
+  const observed = humanWeaponDefenceClassify(stop - set, set - read);
   verdicts.push({
     name,
     passed: stop < read && planned === "fail" && observed === "fail",
     detail: `contact at ${stop.toFixed(3)} s, cover starts at ${read.toFixed(3)} s and sets at ${set.toFixed(3)} s; timing ${planned}, physical ${observed}`,
   });
   times.push(
-    { seconds: 0.5, label: "Initial guard" },
-    { seconds: read, label: "Cover starts" },
-    { seconds: set, label: "Cover set" },
-    { seconds: performance.duration, label: "End" },
+    { time: 0.5, label: "Initial guard" },
+    { time: read, label: "Cover starts" },
+    { time: set, label: "Cover set" },
+    { time: performance.end, label: "End" },
   );
   return { firstContact: stop, plannedContact, read, set, planned, observed };
 }

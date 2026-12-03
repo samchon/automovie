@@ -1,5 +1,10 @@
-/** Order authored space identifiers lexically for deterministic adjacency assertions. */
-export const builtConnectorOperationTestAlphabetical = (
+/**
+ * Order authored space identifiers lexically for deterministic adjacency
+ * assertions.
+ */
+export function builtConnectorOperationTestAlphabetical(
   left: string,
   right: string,
-): number => (left < right ? -1 : left > right ? 1 : 0);
+): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}

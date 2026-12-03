@@ -1,4 +1,6 @@
-import { AutoMovieArchetypeBand } from "../core";
+import type { IAutoMovieGaitTable } from "@automovie/interface";
+
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeEquineGait } from "./AutoMovieArchetypeEquineGait";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
@@ -39,17 +41,20 @@ export namespace AutoMovieArchetypeEquineGaitedProfile {
   ];
 
   /**
-   * Give the horse the gaited cohort's height band and names; the body, girth
-   * and mass laws stay the horse's.
+   * Give the horse the gaited cohort's height band and names and the breed's
+   * gaits (`table`); the body, girth and mass laws stay the horse's.
    *
    * @param base The ordinary horse's profile.
+   * @param breed The gaited breed.
    * @returns The gaited profile.
    */
   export function shape(
     base: AutoMovieArchetypeEquine.IProfile,
+    breed: Breed,
   ): AutoMovieArchetypeEquine.IProfile {
     return {
       ...base,
+      table: table(breed),
       names: {
         saddle: "gaited saddle horse",
         harness: "gaited driving horse",
@@ -149,14 +154,6 @@ export namespace AutoMovieArchetypeEquineGaitedProfile {
   ]);
 
   /*
-   * Paso corto (Paso Fino): classed with the fox trot as a diagonal-couplet
-   * stepping gait (Nicodemus and Clayton 2003 as the chapter reports), with no
-   * measured clock read; the fox trot's clock and placement stand for it,
-   * provisional.
-   */
-  const PASO_CORTO: AutoMovieArchetypeQuadrupedGait.IGait = FOX_TROT;
-
-  /*
    * Each breed's gait name and gait.
    */
   const GAITS: Readonly<
@@ -172,7 +169,7 @@ export namespace AutoMovieArchetypeEquineGaitedProfile {
     racking: ["rack", RACK],
     foxTrotter: ["foxTrot", FOX_TROT],
     peruvian: ["pasoLlano", PASO_LLANO],
-    pasoFino: ["pasoCorto", PASO_CORTO],
+    pasoFino: ["pasoCorto", FOX_TROT],
   };
 
   /*
@@ -181,7 +178,7 @@ export namespace AutoMovieArchetypeEquineGaitedProfile {
    */
   function gait(
     lateral: number,
-    rows: readonly AutoMovieArchetypeQuadrupedGait.IRow[],
+    rows: readonly IAutoMovieGaitTable.IRow[],
   ): AutoMovieArchetypeQuadrupedGait.IGait {
     const phases: Readonly<
       Record<AutoMovieArchetypeQuadrupedBody.Limb, number>
@@ -203,7 +200,7 @@ export namespace AutoMovieArchetypeEquineGaitedProfile {
     stride: number,
     hindDuty: number,
     foreShare: number,
-  ): AutoMovieArchetypeQuadrupedGait.IRow {
+  ): IAutoMovieGaitTable.IRow {
     return {
       speed: speed / REDUCE,
       stride: stride / REDUCE,

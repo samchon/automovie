@@ -1,21 +1,23 @@
-import type { AutoMovieArchetype } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { createChariot } from "./cart/createChariot";
+import { buildCartChariot } from "./internal/buildCartChariot";
+import { buildCartConstruction } from "./internal/buildCartConstruction";
 
 /** Canonical producer and authoring contract for Chariot. */
 export namespace AutoMovieArchetypeChariot {
   /**
    * Two-wheeled standing chariot.
    *
-   * The pole coupling leads along +Z from the axle. The platform and rail support
-   * standing performers.
+   * The pole coupling leads along +Z from the axle. The platform and rail
+   * support standing performers.
    *
    * @param params The scene identity and the dimensions and catalogue choices
    *   this carrier admits.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
   export function create(
     params: AutoMovieArchetypeChariot.IParams = {},
@@ -24,7 +26,7 @@ export namespace AutoMovieArchetypeChariot {
     AutoMovieArchetypeChariot.Affordance,
     AutoMovieArchetypeChariot.Dimension
   > {
-    return createChariot(params, seed);
+    return buildCartConstruction("chariot", params, seed, buildCartChariot);
   }
 
   /**
@@ -42,8 +44,9 @@ export namespace AutoMovieArchetypeChariot {
     | "withersHeight";
 
   /**
-   * The createCart contact set its shared construction types. This producer
-   * builds coupling, floor, leftSpin, rightSpin, rim.
+   * The carts' shared affordance ids, documented on
+   * `AutoMovieArchetypeCart.Affordance`. This producer builds `coupling`,
+   * `floor`, `rim`, `leftSpin` and `rightSpin`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 

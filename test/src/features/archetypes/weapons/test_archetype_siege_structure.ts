@@ -1,5 +1,12 @@
-import { AutoMovieArchetypeRefusal, AutoMovieArchetypeSiegeEngine } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieArchetypeRefusal,
+  AutoMovieArchetypeSiegeEngine,
+} from "@automovie/archetypes";
+import {
+  AutoMovieEngineModelValidation,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
@@ -46,11 +53,9 @@ type Engine = ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>;
  * hanging sling or a new independent sling/rope/structural-strength
  * simulation.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Defines both kinds, four seeds, complete endpoint/stationary support domains, literal SI source figures, actual primitive joins/controls, section design, actual-solid mass distribution and the separate unchanged reduced launch law with its sling/strength limits.
- * @evidence contracts/development/testing.md#behavioral-verification Calls real createSiegeEngine, articulate, span and throwAt, then reads actual rods/boxes and contacts. A marker-only axle, missing physical pouch/pin/winch, detached span end, wrong pivot/axis, stretched beam, tilted counterweight or modified launch/source is a failed positive case.
- * @evidence contracts/development/testing.md#independent-expectations Saimre's arms 5.85/1.2 m and axle 3.15 m, Tarver's 16-ft six-to-one beam and 12-ft uprights, and Tarver p.155's 5/8-inch rope are literal references. Original post/base and pin/crank stock remains .25/.3 and .1/.3/.6 m; the release trestle fits below its actual supported crosshead. A supported slider requires actual bed/side contact throughout its existing 0.3 m travel and an open centre for its descending drawbar. The moving cradle's top-front corner gives radius <=(H-L*sin32)/(2*cos32+sin32) for the trebuchet, independently of production clearance. Raw actual solid volume, textbook rotated tensors and parallel-axis terms give the complete composite centre/inertia with no excluded fitting. Actual complete-solid lowest Y must be nonnegative at every analytically derived endpoint/stationary pose; no production clearance, mass or fitting helper supplies expectations.
- * @evidence contracts/development/testing.md#distinguishing-cases Crosses counterweight and traction construction, multiple valid seeds and arm endpoints/interior states; distinguishes a moving counterweight axle from its plumb box, real rod endpoints from contact origins, pin extraction from fixed guides and current geometry from untouched source/replay. Existing siege units retain detailed bands, pendulum monotonicity and projectile range/seed checks.
- * @evidence contracts/development/testing.md#execution-ownership One discoverable synchronous portable unit owns eight actual engines and bounded in-memory poses/tracks. No renderer, host, compiler, wall-clock assertion, registry mutation or foreign-method replacement is installed.
+ * @evidence contracts/development/common.md#meaningful-documentation Defines the scenery fixture's rigid parts, supported spans, posed joint ownership, floor clearance and mass properties.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the actual scene producer and its articulation and span readers. Measures emitted colliders and contact frames for rigid carriers, connected span ends and static ground clearance across sampled poses.
+ * @evidence contracts/development/testing.md#independent-expectations Uses the fixture's literal reference dimensions and rigid transform geometry. Measured part volumes and textbook translated tensors give independent composite mass and inertia observations.
  */
 export function test_archetype_siege_structure(): void {
   const findings: string[] = [];
@@ -58,7 +63,10 @@ export function test_archetype_siege_structure(): void {
     for (const seed of [0, 3, 7, 12]) {
       const label: string = `${kind}/${seed}`;
       try {
-        const engine: Engine = AutoMovieArchetypeSiegeEngine.create({ kind }, seed);
+        const engine: Engine = AutoMovieArchetypeSiegeEngine.create(
+          { kind },
+          seed,
+        );
         const original: string = JSON.stringify(engine);
         const d: Engine["dimensions"] = engine.dimensions;
         const long: number =
@@ -99,7 +107,7 @@ export function test_archetype_siege_structure(): void {
           snapshots.set(angle, JSON.stringify(posed));
           truth(
             `${label}/${angle} complete model admitted`,
-            AutoMovieEngineValidation.validateModel({ model: posed }).success,
+            AutoMovieEngineModelValidation.validateModel({ model: posed }).success,
           );
           const radians: number = (angle * Math.PI) / 180;
           const pivot: IAutoMovieVector3 = { x: 0, y: height, z: 0 };
@@ -135,7 +143,10 @@ export function test_archetype_siege_structure(): void {
           );
           point(
             `${label}/${angle} actual shaft pivot`,
-            AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(shaft[0], shaft[1]), 0.5),
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.add(shaft[0], shaft[1]),
+              0.5,
+            ),
             pivot,
           );
           near(
@@ -249,13 +260,18 @@ export function test_archetype_siege_structure(): void {
               z: 0,
             }),
           );
-          const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-            floor.transform!.rotation,
-            { x: 0, y: 1, z: 0 },
-          );
+          const normal: IAutoMovieVector3 =
+            AutoMovieEngineQuaternion.rotateVector(floor.transform!.rotation, {
+              x: 0,
+              y: 1,
+              z: 0,
+            });
           near(
             `${label}/${angle} actual back joins floor plane`,
-            AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(backBottom, socket), normal),
+            AutoMovieEngineVector3.dot(
+              AutoMovieEngineVector3.subtract(backBottom, socket),
+              normal,
+            ),
             0,
           );
           truth(
@@ -268,14 +284,20 @@ export function test_archetype_siege_structure(): void {
             point(
               `${label}/${angle} real counterweight pin follows short endpoint`,
               AutoMovieEngineVector3.scale(
-                AutoMovieEngineVector3.add(...ends(posed, "counterweight-axle")),
+                AutoMovieEngineVector3.add(
+                  ...ends(posed, "counterweight-axle"),
+                ),
                 0.5,
               ),
               butt,
             );
             point(
               `${label}/${angle} plumb box remains on actual pin`,
-              AutoMovieEngineVector3.add(box.transform!.translation, { x: 0, y: 0.5, z: 0 }),
+              AutoMovieEngineVector3.add(box.transform!.translation, {
+                x: 0,
+                y: 0.5,
+                z: 0,
+              }),
               butt,
             );
             point(
@@ -304,12 +326,11 @@ export function test_archetype_siege_structure(): void {
             JSON.stringify(engine.articulate({ arm: angle })) ===
               snapshots.get(angle),
           );
-        const shot: AutoMovieArchetypeSiegeEngine.IThrow = AutoMovieArchetypeSiegeEngine.throwAt(
-          engine,
-          0.5,
-        );
+        // The launch at an arm turning 120 degrees per second through its release.
+        const shot: AutoMovieArchetypeSiegeEngine.ILaunch =
+          AutoMovieArchetypeSiegeEngine.launch(engine, 120);
         const launchAngle: number = (d.release! * Math.PI) / 180;
-        const rate: number = ((shot.track.launch!.rate * Math.PI) / 180) * long;
+        const rate: number = ((120 * Math.PI) / 180) * long;
         point(`${label} unchanged launch velocity`, shot.velocity, {
           x: 0,
           y: rate * Math.cos(launchAngle),

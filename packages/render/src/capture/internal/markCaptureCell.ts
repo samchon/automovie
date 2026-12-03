@@ -8,17 +8,7 @@ import type { IAutoMovieRasterImage } from "@automovie/interface";
  * drawn on the sheet with its cause, so the gap stays visible in the cell's
  * place; the caption beside it says why.
  */
-export function markCaptureCell(cell: {
-  /*
-   * Cell width in pixels.
-   */
-  width: number;
-
-  /*
-   * Cell height in pixels.
-   */
-  height: number;
-}): IAutoMovieRasterImage {
+export function markCaptureCell(cell: IMarkCaptureCell): IAutoMovieRasterImage {
   const pixels: Uint8ClampedArray = new Uint8ClampedArray(
     cell.width * cell.height * 4,
   );
@@ -32,3 +22,15 @@ export function markCaptureCell(cell: {
  * reads as a gap and not as a dark still.
  */
 const MARK: readonly [number, number, number] = [96, 16, 16];
+
+interface IMarkCaptureCell {
+  /*
+   * Cell width in pixels.
+   */
+  width: number;
+
+  /*
+   * Cell height in pixels.
+   */
+  height: number;
+}

@@ -1,115 +1,140 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
-import {
-  HumanPerformancePlaceCarrier
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformancePlaceCarrier";
 import { TestValidator } from "@nestia/e2e";
 
-/** One call the carrier passed to the carrying plan. */
-interface ICall {
-  seconds: number;
-  args: readonly unknown[];
-}
+import { humanFrameScope } from "../../../../../packages/motions/src/authoring/internal/humanFrameScope";
+import { prepareHumanCarrier } from "../../../../../packages/motions/src/perform/internal/prepareHumanCarrier";
+import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import { qclose } from "../../internal/qclose";
+import { vclose } from "../../internal/vclose";
 
 /**
- * `HumanPerformancePlaceCarrier` is the carrier an overlay rides: the action
- * carrying the body at the overlay's start, read at the carrier's own second
- * for an overlay second, `start + s − previous.start` held within the plan's
- * duration, every call passed straight to the plan with the caller's channels,
- * resolution and projection, nothing kept between calls; its support is the
- * carrier's first plant on something other than the ground.
- *
- * A carrying action from 2 s lasting 3 s, planted on the floor and on a box; an
- * overlay starting at 3.5 s.
+ * An overlay's prepared carrier supplies the carrying action's posture, root
+ * frame and first material support on the overlay's clock.
  *
  * Scenarios:
  *
- * 1. The carrier is named for the carrying action and rides the box.
- * 2. Overlay seconds 0.5, −5 and 5 read the plan at 2, 0 and 3 s.
- * 3. Two reads of the same second each reach the plan with their own arguments:
- *    the channels the caller passed, or none.
- * 4. A carrying action planted on the ground alone gives no support.
+ * 1. The walk carries an overlay that begins 1.5 s into it and plants on a box.
+ * 2. Overlay seconds 0.5, -5 and 5 read carrier seconds 2, 0 and 3.
+ * 3. Repeated reads of the same overlay second read the same prepared posture.
+ * 4. A carrier planted only on the ground publishes no material support.
+ * 5. A whole-body turn about a pivot moves the root the carrier frame supplies.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the action's identity, clock bounds, material support and turning root frame.
+ * @evidence contracts/development/testing.md#behavioral-verification Binds a prepared carrier on a typed placed segment with a recording posture track, then observes its posture and root frame.
+ * @evidence contracts/development/testing.md#independent-expectations The overlay starts at 3.5 s on a carrier whose zero is 2 s, so the local second is 1.5 plus the overlay second, bounded by 0 and 3 s. The named box is the first nonground support.
  */
-export function test_motions_perform_place_carrier(): void {
-  const calls: ICall[] = [];
-  const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    seconds: number,
-    ...args: readonly unknown[]
-  ): IAutoMovieMotionHumanPosture => {
-    calls.push({ seconds, args });
-    return {
-      root: { x: seconds, y: 0.9, z: 0 },
-      yaw: 0,
-      pitch: 0,
-      roll: 0,
-      joints: {},
-      limbs: {},
-    };
-  };
-  const previous: HumanPerformancePlaceCarrier.IPrevious = {
+export async function test_motions_perform_place_carrier(): Promise<void> {
+  const { state, context } = await standingPerformanceState();
+  const person: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
+  const previous: IAutoMovieMotionHumanSegment = {
+    ...person.segments[0]!,
     name: "walk",
-    start: 2,
-    plan: {
-      duration: 3,
-      posture,
+    offset: 2,
+    entryTime: 2,
+    end: 5,
+    motion: {
+      ...preparedMotion.of([]),
+      end: 3,
       contacts: [
         {
           part: "leftFoot",
           kind: "plant",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "ground" },
         },
         {
           part: "rightFoot",
           kind: "plant",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "prop", subject: "box" },
         },
       ],
     },
   };
-  const carrier: ReturnType<typeof HumanPerformancePlaceCarrier> =
-    HumanPerformancePlaceCarrier(previous, 3.5);
-
-  // 1. Name and support.
+  function beneath(
+    read: (t: number) => IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanActionContext {
+    return {
+      ...context,
+      offset: 3.5,
+      beneath: [
+        preparedMotion.part({
+          tracks: [
+            {
+              type: "posture",
+              name: "carrier",
+              slot: 0,
+              over: false,
+              start: -1.5,
+              end: 1.5,
+              channels: ["root"],
+              driven: ["root"],
+              read,
+            },
+          ],
+        }),
+      ],
+    };
+  }
+  const calls: number[] = [];
+  const overlay = beneath((t) => {
+    const local: number = t + 1.5;
+    calls.push(local);
+    return { ...person.initial, root: { x: local, y: 0.9, z: 0 } };
+  });
+  const carrier = prepareHumanCarrier(overlay, previous);
   TestValidator.equals(
     "the carrying action and its support",
     [carrier.name, carrier.support],
     ["walk", { kind: "prop", subject: "box" }],
   );
-
-  // 2. The carrier's own second.
   TestValidator.equals(
-    "the overlay's second on the carrier's clock, held within it",
-    [0.5, -5, 5].map((s: number): number => carrier.posture(s).root.x),
+    "the overlay's second on the carrier's bounded clock",
+    [0.5, -5, 5].map((t: number): number => carrier.posture(t).root.x),
     [2, 0, 3],
   );
 
-  // 3. Every call passed on.
-  calls.splice(0);
-  const channels: ["head"] = ["head"];
-  carrier.posture(0.5, channels);
+  calls.length = 0;
   carrier.posture(0.5);
+  carrier.posture(0.5);
+  TestValidator.equals("each read uses the prepared carrier", calls, [2, 2]);
+
   TestValidator.predicate(
-    "each read reaches the plan with its own arguments",
-    calls.length === 2 &&
-      calls[0]!.args[0] === channels &&
-      calls[1]!.args[0] === undefined,
+    "no material support on the ground alone",
+    prepareHumanCarrier(overlay, {
+      ...previous,
+      motion: { ...previous.motion, contacts: [previous.motion.contacts[0]!] },
+    }).support === undefined,
   );
 
-  // 4. The ground alone.
+  const tumbling: IAutoMovieMotionHumanPosture = {
+    ...person.initial,
+    root: { x: 0.2, y: 0.9, z: -0.1 },
+    yaw: 25,
+    pitch: 0,
+    roll: 0,
+    joints: {},
+    limbs: {},
+    rotation: {
+      about: { x: 0, y: 1.6, z: 0.3 },
+      turn: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(40),
+    },
+  };
+  const turned = prepareHumanCarrier(beneath(() => tumbling), previous)
+    .frame(0.5).transform;
+  const expected = humanFrameScope.root(tumbling);
   TestValidator.predicate(
-    "no support on the ground alone",
-    HumanPerformancePlaceCarrier(
-      {
-        ...previous,
-        plan: { ...previous.plan, contacts: [previous.plan.contacts[0]!] },
-      },
-      3.5,
-    ).support === undefined,
+    "the carrier frame follows the root around the pivot",
+    vclose(turned.position, expected.position, 1e-12) &&
+      qclose(turned.rotation, expected.rotation) &&
+      !vclose(turned.position, tumbling.root, 1e-3),
   );
 }

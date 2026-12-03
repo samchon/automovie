@@ -34,13 +34,13 @@ export namespace IAutoMovieHumanHeadNeckLayout {
   }
 
   /** The lowerClosure object of {@link IOutput}. */
-  export type IOutputLowerClosure = {
+  export interface IOutputLowerClosure {
     /** Same actual normal declaration and lower constraint inputs. */
     readonly definition: IAutoMovieHumanHeadNeckCurves.IDefinition;
 
     /** Identical lower source published in layout.neck.curves. */
     readonly curves: IAutoMovieHumanHeadNeckCurves.IOutput;
-  };
+  }
 
   /** The `milliseconds` of `IOutput`. */
   export interface IOutputMilliseconds {
@@ -55,7 +55,7 @@ export namespace IAutoMovieHumanHeadNeckLayout {
 
     /**
      * Actual normal/native/base subintervals and query counts, or null
-     * without a supplied base course.
+     * without a supplied base path.
      */
     neckWork: Readonly<IAutoMovieHumanHeadNeckCurves.IWork> | null;
   }

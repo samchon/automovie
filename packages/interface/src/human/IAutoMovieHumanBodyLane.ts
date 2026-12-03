@@ -46,7 +46,7 @@ export namespace IAutoMovieHumanBodyLane {
   }
 
   /** The search object of {@link IFold}. */
-  export type IFoldSearch = {
+  export interface IFoldSearch {
     /**
      * Section phase in radians, increasing according to the source curve's
      * orientation.
@@ -62,7 +62,7 @@ export namespace IAutoMovieHumanBodyLane {
      * station span.
      */
     to: number;
-  };
+  }
 
   /** One side's limbs and extremities. */
   export interface ISide {
@@ -94,7 +94,7 @@ export namespace IAutoMovieHumanBodyLane {
   }
 
   /** The arm object of {@link ISide}. */
-  export type ISideArm = {
+  export interface ISideArm {
     /** Identical normalized original shared by this loft and hand attachments. */
     definition: IAutoMovieHumanSourceDefinition;
     /**
@@ -127,10 +127,10 @@ export namespace IAutoMovieHumanBodyLane {
      * trunk.
      */
     trunk: IFold;
-  };
+  }
 
   /** The leg object of {@link ISide}. */
-  export type ISideLeg = {
+  export interface ISideLeg {
     /**
      * Resolved joint centres for this limb in the registered body frame,
      * millimetres.
@@ -161,12 +161,16 @@ export namespace IAutoMovieHumanBodyLane {
     trunk: IFold;
     /** Physical station and phase interval of the shared leg-to-foot fold. */
     foot: IFold;
-  };
+  }
 
   /** A digit's input and its web's fold. */
   export interface IDigit {
+    /** Discriminator of a finger or thumb lane. */
     type: "digit";
+
+    /** Absent: a digit lane carries no toe input. */
     toe?: never;
+
     /**
      * Same prepared original consumed by both the selected reader and
      * production raw loft.
@@ -191,8 +195,12 @@ export namespace IAutoMovieHumanBodyLane {
    * The definition caller owns the record and its source input.
    */
   export interface IToe {
+    /** Discriminator of a toe lane. */
     type: "toe";
+
+    /** Absent: a toe lane carries no digit input. */
     digit?: never;
+
     /**
      * Same final fixed-chart original consumed by production and selected
      * readers.

@@ -2,8 +2,8 @@
  * Encode two equally long normalized channels as a canonical 44-byte-header
  * RIFF/WAVE file of 16-bit little-endian PCM stereo. Each sample is quantized
  * by `round(x * 32767)` for nonnegative and `round(x * 32768)` for negative
- * amplitudes, the inverse of the 1/32768 decode scale up to rounding; a
- * nonfinite or out-of-range amplitude is refused rather than clipped.
+ * amplitudes, the inverse of the 1/32768 decode scale up to rounding; an
+ * out-of-range amplitude is refused rather than clipped.
  * Deterministic: equal channels give equal bytes.
  * Parameter left: Left channel, amplitudes in [-1, 1].
  * Parameter right: Right channel, the same length.
@@ -19,15 +19,16 @@ export function encodeWavPcm16(
     left.length === 0 ||
     left.length !== right.length ||
     left.length > (0xffffffff - 36) / 4 ||
-    sampleRate <= 0
+    sampleRate <= 0 ||
+    sampleRate > 0xffffffff / 4
   )
     throw new Error("Invalid stereo PCM length or rate");
   const bytes: Uint8Array = new Uint8Array(44 + left.length * 4);
   const view: DataView = new DataView(bytes.buffer);
-  const tag = (at: number, text: string): void => {
+  function tag(at: number, text: string): void {
     for (let k: number = 0; k < text.length; k++)
       bytes[at + k] = text.charCodeAt(k);
-  };
+  }
   tag(0, "RIFF");
   view.setUint32(4, bytes.length - 8, true);
   tag(8, "WAVE");

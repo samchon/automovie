@@ -1,10 +1,8 @@
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
-import { PRIMING_WIRE } from "./PRIMING_WIRE";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeTool } from "../AutoMovieArchetypeTool";
+import { PRIMING_WIRE } from "./PRIMING_WIRE";
 import { ToolBandsData } from "./internal/ToolBandsData";
 
 /*
@@ -17,7 +15,9 @@ import { ToolBandsData } from "./internal/ToolBandsData";
 export const TOOL_BANDS: Readonly<
   Record<
     AutoMovieArchetypeTool.Kind,
-    Readonly<Partial<Record<AutoMovieArchetypeTool.Dimension, IAutoMovieArchetypeBand>>>
+    Readonly<
+      Partial<Record<AutoMovieArchetypeTool.Dimension, IAutoMovieArchetypeBand>>
+    >
   >
 > = {
   hammer: {
@@ -27,7 +27,12 @@ export const TOOL_BANDS: Readonly<
       ToolBandsData.HAMMER,
       true,
     ),
-    gripDiameter: AutoMovieArchetypeBand.metres(0.03, 0.04, ToolBandsData.POWER, true),
+    gripDiameter: AutoMovieArchetypeBand.metres(
+      0.03,
+      0.04,
+      ToolBandsData.POWER,
+      true,
+    ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.6,
@@ -39,7 +44,12 @@ export const TOOL_BANDS: Readonly<
   saw: {
     length: AutoMovieArchetypeBand.metres(0.61, 0.62, ToolBandsData.SAW, true),
     blade: AutoMovieArchetypeBand.metres(0.5, 0.55, ToolBandsData.SAW, true),
-    gripDiameter: AutoMovieArchetypeBand.metres(0.03, 0.04, ToolBandsData.POWER, true),
+    gripDiameter: AutoMovieArchetypeBand.metres(
+      0.03,
+      0.04,
+      ToolBandsData.POWER,
+      true,
+    ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.35,
@@ -59,7 +69,12 @@ export const TOOL_BANDS: Readonly<
       4 * AutoMovieArchetypeUnits.INCH,
       ToolBandsData.SCREWDRIVER,
     ),
-    gripDiameter: AutoMovieArchetypeBand.metres(0.03, 0.04, ToolBandsData.POWER, true),
+    gripDiameter: AutoMovieArchetypeBand.metres(
+      0.03,
+      0.04,
+      ToolBandsData.POWER,
+      true,
+    ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       4 * AutoMovieArchetypeUnits.OUNCE,
@@ -68,7 +83,12 @@ export const TOOL_BANDS: Readonly<
     ),
   },
   spoon: {
-    length: AutoMovieArchetypeBand.metres(0.13, 0.17, ToolBandsData.SPOON, true),
+    length: AutoMovieArchetypeBand.metres(
+      0.13,
+      0.17,
+      ToolBandsData.SPOON,
+      true,
+    ),
     gripDiameter: AutoMovieArchetypeBand.metres(
       0.006,
       0.013,
@@ -101,11 +121,21 @@ export const TOOL_BANDS: Readonly<
   ladle: {
     length: AutoMovieArchetypeBand.metres(0.32, 0.32, ToolBandsData.LADLE),
     bowl: AutoMovieArchetypeBand.metres(0.09, 0.09, ToolBandsData.LADLE),
-    gripDiameter: AutoMovieArchetypeBand.metres(0.006, 0.013, ToolBandsData.PRECISION, true),
+    gripDiameter: AutoMovieArchetypeBand.metres(
+      0.006,
+      0.013,
+      ToolBandsData.PRECISION,
+      true,
+    ),
     mass: AutoMovieArchetypeBand.of("kg", 0.218, 0.218, ToolBandsData.LADLE),
   },
   knife: {
-    gripDiameter: AutoMovieArchetypeBand.metres(0.006, 0.013, ToolBandsData.PRECISION, true),
+    gripDiameter: AutoMovieArchetypeBand.metres(
+      0.006,
+      0.013,
+      ToolBandsData.PRECISION,
+      true,
+    ),
   },
   primingWire: {
     length: AutoMovieArchetypeBand.metres(

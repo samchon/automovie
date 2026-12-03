@@ -1,5 +1,3 @@
-import type { IAutoMovieVector3, IAutoMovieMotionHumanSlipRing } from "@automovie/interface";
-
 export namespace SlipRingData {
   /*
    * Where along the proximal phalanx a ring rests, as a share from its base joint
@@ -12,24 +10,4 @@ export namespace SlipRingData {
    * (provisional: clear of the fingertip by a ring's width).
    */
   export const LINE_UP: number = 0.015;
-
-  /*
-   * The step the band's free roll about the finger is searched by, degrees.
-   */
-  export const ROLL: number = 15;
-
-  /*
-   * World up.
-   */
-  export const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-  /*
-   * Capitalized digit names used in the canonical rig's phalanx identifiers.
-   */
-  export const PHALANX_NAME: Readonly<
-    Record<
-      IAutoMovieMotionHumanSlipRing.Finger,
-      Capitalize<IAutoMovieMotionHumanSlipRing.Finger>
-    >
-  > = { index: "Index", middle: "Middle", ring: "Ring", little: "Little" };
 }

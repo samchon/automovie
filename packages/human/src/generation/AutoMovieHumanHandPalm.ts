@@ -20,6 +20,7 @@ import { AutoMovieHumanArmCurveSpec } from "./AutoMovieHumanArmCurveSpec";
 import { AutoMovieHumanHandSide } from "./AutoMovieHumanHandSide";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
 import { AutoMovieHumanPalmRelief } from "./AutoMovieHumanPalmRelief";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 
 /**
  * The palm's chain, its sections square to the hand's axis, each carrying the
@@ -98,7 +99,6 @@ export namespace AutoMovieHumanHandPalm {
     rows: readonly IAutoMovieHumanHandPalm.IFixedSection[],
     worldCollar: boolean,
   ): IAutoMovieHumanHandPalm.IContourCoordinates {
-    const S: typeof AutoMovieHumanArmCurveSpec = AutoMovieHumanArmCurveSpec;
     const planes: IPhysicalPlane[] = rows.map(physicalPlane);
     const stations: number[] = [0];
     for (let i: number = 1; i < planes.length; ++i)
@@ -112,11 +112,15 @@ export namespace AutoMovieHumanHandPalm {
       into(i: number, point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
         const p: IPhysicalPlane = planes[i]!;
         const relative: AutoMovieVector3Tuple = difference(point, p.origin);
-        if (Math.abs(S.dot(relative, p.normal)) > 1e-6)
+        if (Math.abs(AutoMovieHumanArmCurveSpec.dot(relative, p.normal)) > 1e-6)
           throw new Error(
             `original contour leaves its plane at row ${rows[i]!.station}`,
           );
-        return [S.dot(relative, p.u), stations[i]!, S.dot(relative, p.v)];
+        return [
+          AutoMovieHumanArmCurveSpec.dot(relative, p.u),
+          stations[i]!,
+          AutoMovieHumanArmCurveSpec.dot(relative, p.v),
+        ];
       },
       out([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
         const i: number = stations.findIndex(
@@ -150,12 +154,11 @@ export namespace AutoMovieHumanHandPalm {
       frame,
     );
     const count: number = boundary.length;
-    const S: typeof AutoMovieHumanArmCurveSpec = AutoMovieHumanArmCurveSpec;
     const chart: IPhysicalPlane = {
       origin: frame.origin as AutoMovieVector3Tuple,
       u: frame.u as AutoMovieVector3Tuple,
       v: frame.v as AutoMovieVector3Tuple,
-      normal: S.cross(
+      normal: AutoMovieHumanArmCurveSpec.cross(
         frame.v as AutoMovieVector3Tuple,
         frame.u as AutoMovieVector3Tuple,
       ),
@@ -310,8 +313,7 @@ export namespace AutoMovieHumanHandPalm {
     // CaptureSpecs.loft samples the open terminal layer at 72 phases.
     const count: number = 72;
     const base: number = clay.positions.length / 3 - count;
-    const S: typeof AutoMovieHumanArmCurveSpec = AutoMovieHumanArmCurveSpec;
-    const normal: AutoMovieVector3Tuple = S.cross(
+    const normal: AutoMovieVector3Tuple = AutoMovieHumanArmCurveSpec.cross(
       frame.v as AutoMovieVector3Tuple,
       frame.u as AutoMovieVector3Tuple,
     );
@@ -330,7 +332,9 @@ export namespace AutoMovieHumanHandPalm {
     if (
       boundary.some(
         (p: AutoMovieVector3Tuple): boolean =>
-          Math.abs(S.dot(difference(p, origin), normal)) > 1e-6,
+          Math.abs(
+            AutoMovieHumanArmCurveSpec.dot(difference(p, origin), normal),
+          ) > 1e-6,
       )
     )
       throw new Error(
@@ -365,7 +369,10 @@ export namespace AutoMovieHumanHandPalm {
     const prior: IAutoMovieHumanArmPrior.IHandPrior =
       AutoMovieHumanArmPrior.PRIOR.hand;
     const along: AutoMovieVector3Tuple = [...prior.along];
-    const normal: AutoMovieVector3Tuple = scale(along, -1);
+    const normal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+      along,
+      -1,
+    );
 
     // Each section carries the palm's reliefs in the form's axes before the
     // hand's map; the palm starts at its most proximal section.
@@ -384,9 +391,9 @@ export namespace AutoMovieHumanHandPalm {
           start,
         ).map((q: AutoMovieVector3Tuple): AutoMovieVector3Tuple => map(q));
         const c: AutoMovieVector3Tuple = [
-          mean(points, 0),
-          mean(points, 1),
-          mean(points, 2),
+          AutoMovieHumanHandVector.mean(points, 0),
+          AutoMovieHumanHandVector.mean(points, 1),
+          AutoMovieHumanHandVector.mean(points, 2),
         ];
         const frame: IAutoMovieLoftSectionFrame = AutoMovieHumanLimbFrame.frame(
           c,
@@ -394,9 +401,9 @@ export namespace AutoMovieHumanHandPalm {
           [...prior.through],
         );
         return {
-          station: -dot(c, along),
-          frame: sidedFrame(frame, sign),
-          ring: reflect(points, sign),
+          station: -AutoMovieEngineSolidVector.dot(c, along),
+          frame: AutoMovieHumanHandSide.sidedFrame(frame, sign),
+          ring: AutoMovieHumanHandSide.reflect(points, sign),
         };
       },
     );
@@ -427,10 +434,14 @@ export namespace AutoMovieHumanHandPalm {
   function physicalPlane(
     row: IAutoMovieHumanHandPalm.IFixedSection,
   ): IPhysicalPlane {
-    const S: typeof AutoMovieHumanArmCurveSpec = AutoMovieHumanArmCurveSpec;
     const u: AutoMovieVector3Tuple = world(row.u);
     const v: AutoMovieVector3Tuple = scaled(world(row.v), -1);
-    return { origin: world(row.originMm), u, v, normal: S.cross(v, u) };
+    return {
+      origin: world(row.originMm),
+      u,
+      v,
+      normal: AutoMovieHumanArmCurveSpec.cross(v, u),
+    };
   }
 
   /*
@@ -440,12 +451,11 @@ export namespace AutoMovieHumanHandPalm {
     ring: readonly AutoMovieVector3Tuple[],
     plane: IPhysicalPlane,
   ): number {
-    const S: typeof AutoMovieHumanArmCurveSpec = AutoMovieHumanArmCurveSpec;
     return ring.reduce(
       (sum: number, p: AutoMovieVector3Tuple, i: number): number =>
         sum +
-        S.dot(
-          S.cross(
+        AutoMovieHumanArmCurveSpec.dot(
+          AutoMovieHumanArmCurveSpec.cross(
             difference(p, plane.origin),
             difference(ring[(i + 1) % ring.length]!, plane.origin),
           ),
@@ -622,7 +632,9 @@ export namespace AutoMovieHumanHandPalm {
       ({
         qualified,
       }: Parameters<
-        NonNullable<Parameters<typeof AutoMovieEngineCurve.tessellateContourStrip64>[4]>
+        NonNullable<
+          Parameters<typeof AutoMovieEngineCurve.tessellateContourStrip64>[4]
+        >
       >[0]): void => {
         if (!qualified)
           throw new Error(
@@ -689,9 +701,3 @@ export namespace AutoMovieHumanHandPalm {
     normal: AutoMovieVector3Tuple;
   }
 }
-
-const { scale, dot, mean }: typeof AutoMovieHumanHandVector =
-  AutoMovieHumanHandVector;
-
-const { sidedFrame, reflect }: typeof AutoMovieHumanHandSide =
-  AutoMovieHumanHandSide;

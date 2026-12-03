@@ -1,14 +1,19 @@
 import type { IAutoMovieSwivelNear } from "@automovie/interface";
 
 import { AutoMovieEngineHingedArmSwivel } from "../AutoMovieEngineHingedArmSwivel";
-import { refineHingedSwivel } from "./refineHingedSwivel";
+import type { hingedSwivelBounded } from "./hingedSwivelBounded";
+import { prepareRefineHingedSwivel } from "./refineHingedSwivel";
 
 /*
  * The swivel of a hinged chain continued from the seed of a nearby fit
  * (`IAutoMovieSwivelNear`), on the seed's branch: a closed-form candidate
  * inside the start's bracket when one answers, else the start refined within
- * one step either way by the golden-section search to the seed's tolerance. The
- * start is the seed, or where the caller knows the swivels at which its
+ * the bracket by Brent's method (`refineHingedSwivel`) to the seed's
+ * tolerance. The bracket is one step either way for each frame the
+ * continuation spans (`IAutoMovieSwivelNear.steps`, one where absent): a rate
+ * limit, the swivel moving at most one step a frame however many frames one
+ * fit covers, as a velocity-bounded trajectory moves at most its velocity
+ * limit times the time it is given. The start is the seed, or where the caller knows the swivels at which its
  * requested term can be met as intervals in closed form, the swivel the caller
  * continues the seed's admissible interval to (the seed itself while the
  * interval holds it): a target that moved that interval past the seed is
@@ -19,7 +24,7 @@ import { refineHingedSwivel } from "./refineHingedSwivel";
  *
  * Where the caller knows in closed form the swivels at which a requested term
  * is met (`closed`: an end joint's immobile-axis roots, or the admitted swivel
- * nearest a pole), one of them lying less than a step from the seed is the very
+ * nearest a pole), one of them lying inside the bracket around the seed is the very
  * point the refinement converges toward: the best of those is scored, and it is
  * the answer when it is legal and `met` accepts it, at one score a candidate
  * instead of the refinement's two and one more a pass. A candidate is taken in
@@ -29,22 +34,72 @@ import { refineHingedSwivel } from "./refineHingedSwivel";
  * If dividing a positive subnormal tolerance by the initial bracket width
  * underflows, the difference of logarithms keeps the mathematically finite
  * refinement count finite; ordinary ratios retain their original expression.
- * Parameter props: The branch's scorer and ordering, the seed, the branch's
- * closed-form candidates when the caller has them, and the acceptance of a
- * candidate.
- * Returns: The chosen candidate.
- * When the seed's tolerance is not positive and finite.
+ * Parameter better: Whether the first candidate is strictly ahead of the second.
+ * Returns: A reader of the branch's scorer, the seed with an admitted positive
+ * tolerance, the branch's closed-form candidates when the caller has them, and
+ * the acceptance of a candidate: the chosen candidate.
  */
-export function hingedSwivelNear<T extends { overshoot: number }>(props: {
+export function prepareHingedSwivelNear<T extends hingedSwivelBounded.IScore>(
+  better: (a: T, b: T) => boolean,
+): (props: IHingedSwivelNearProps<T>) => T {
+  return (props: IHingedSwivelNearProps<T>): T => {
+    const near: IAutoMovieSwivelNear = props.near;
+    // The bracket's half-width: one step for each frame the continuation
+    // spans (`IAutoMovieSwivelNear.steps`), a rate limit on the swivel.
+    const half: number = AutoMovieEngineHingedArmSwivel.reach(near);
+    const ratio: number = near.tolerance / (2 * half);
+    const contraction: number =
+      ratio === 0
+        ? Math.log(near.tolerance) - Math.log(2 * half)
+        : Math.log(ratio);
+    const passes: number = Math.max(
+      0,
+      Math.ceil(contraction / Math.log(AutoMovieEngineHingedArmSwivel.GOLDEN)),
+    );
+
+    const refine: (probe: (angle: number) => T, angle: number) => T =
+      prepareRefineHingedSwivel<T>(better, passes, half);
+
+    // The closed-form candidates less than a step from a centre, each in the
+    // seed's own turn: the best of them answers when legal and met; otherwise
+    // the centre is refined.
+    function answered(candidate: T): boolean {
+      return (
+        candidate.overshoot === 0 &&
+        (props.met === undefined || props.met(candidate))
+      );
+    }
+    function continueFrom(centre: number): T {
+      let best: T | null = null;
+      for (const angle of props.closed ?? []) {
+        const turn: number = angle - centre;
+        const delta: number = turn - 360 * Math.round(turn / 360);
+        if (Math.abs(delta) >= half) continue;
+        const candidate: T = props.probe(delta === 0 ? centre : centre + delta);
+        if (best === null || better(candidate, best)) best = candidate;
+      }
+      if (best !== null && answered(best)) return best;
+      return refine(props.probe, centre);
+    }
+    if (props.start === undefined || props.start === near.swivel)
+      return continueFrom(near.swivel);
+
+    // The admissible start answers when its result is legal and met; else the
+    // seed's own continuation is the other local answer, and the start's is
+    // taken only when the score ranks it strictly ahead, so a start that does
+    // not help leaves the fit as continuing its seed would have.
+    const moved: T = continueFrom(props.start);
+    if (answered(moved)) return moved;
+    const stayed: T = continueFrom(near.swivel);
+    return better(moved, stayed) ? moved : stayed;
+  };
+}
+
+export interface IHingedSwivelNearProps<T extends hingedSwivelBounded.IScore> {
   /*
    * The seed's branch's scored candidate at a swivel, degrees.
    */
   probe: (angle: number) => T;
-
-  /*
-   * Whether the first candidate is strictly ahead of the second.
-   */
-  better: (a: T, b: T) => boolean;
 
   /*
    * The seed to continue.
@@ -69,53 +124,4 @@ export function hingedSwivelNear<T extends { overshoot: number }>(props: {
    * legality alone decides.
    */
   met?: (candidate: T) => boolean;
-}): T {
-  const near: IAutoMovieSwivelNear = props.near;
-  if (!(near.tolerance > 0))
-    throw new Error("A continued fit needs a positive finite tolerance");
-
-  const ratio: number = near.tolerance / (2 * STEP);
-  const contraction: number =
-    ratio === 0
-      ? Math.log(near.tolerance) - Math.log(2 * STEP)
-      : Math.log(ratio);
-  const passes: number = Math.max(
-    0,
-    Math.ceil(contraction / Math.log(AutoMovieEngineHingedArmSwivel.GOLDEN)),
-  );
-
-  // The closed-form candidates less than a step from a centre, each in the
-  // seed's own turn: the best of them answers when legal and met; otherwise
-  // the centre is refined.
-  const answered = (candidate: T): boolean =>
-    candidate.overshoot === 0 &&
-    (props.met === undefined || props.met(candidate));
-  const continueFrom = (centre: number): T => {
-    let best: T | null = null;
-    for (const angle of props.closed ?? []) {
-      const turn: number = angle - centre;
-      const delta: number = turn - 360 * Math.round(turn / 360);
-      if (!(Math.abs(delta) < STEP)) continue;
-      const candidate: T = props.probe(delta === 0 ? centre : centre + delta);
-      if (best === null || props.better(candidate, best)) best = candidate;
-    }
-    if (best !== null && answered(best)) return best;
-    return refineHingedSwivel(props.probe, props.better, centre, passes);
-  };
-  if (props.start === undefined || props.start === near.swivel)
-    return continueFrom(near.swivel);
-
-  // The admissible start answers when its result is legal and met; else the
-  // seed's own continuation is the other local answer, and the start's is
-  // taken only when the score ranks it strictly ahead, so a start that does
-  // not help leaves the fit as continuing its seed would have.
-  const moved: T = continueFrom(props.start);
-  if (answered(moved)) return moved;
-  const stayed: T = continueFrom(near.swivel);
-  return props.better(moved, stayed) ? moved : stayed;
 }
-
-/*
- * The articulation's swivel step, degrees (`AutoMovieEngineHingedArmSwivel.STEP`).
- */
-const STEP: number = AutoMovieEngineHingedArmSwivel.STEP;

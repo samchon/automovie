@@ -2,8 +2,7 @@
  * One linear thermal bridge along an assembly.
  *
  * Adds `linearTransmittance * length` W/K to the envelope's heat transfer and
- * to the bridge share. `assembly` must name an assembly of the same request,
- * but the bridge is not attributed to that assembly's own metrics or sample.
+ * bridge share. It is not attributed to its assembly's metrics or sample.
  */
 export interface IAutoMovieEnvelopeBridge {
   /** Stable bridge identity, unique within the request. */

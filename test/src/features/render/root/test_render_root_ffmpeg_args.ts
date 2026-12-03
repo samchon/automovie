@@ -1,6 +1,7 @@
 import type { IAutoMovieRenderSpec } from "@automovie/interface";
-import { AutoMovieRenderVideo } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
+
+import { ffmpegArgs } from "../../../../../packages/render/src/internal/ffmpegArgs";
 
 /**
  * `ffmpegArgs` encodes a render spec as the pinned ffmpeg command: H.264 at the
@@ -10,6 +11,10 @@ import { TestValidator } from "@nestia/e2e";
  * Scenarios:
  *
  * 1. A 1920×1080, 30 fps, crf 20 yuv420p spec gives the pinned vector.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Pins the encoder argument vector for one 1920 × 1080, 30 fps H.264 render specification.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the argument planner directly with a fixed raster, pixel format, CRF and input and output paths.
+ * @evidence contracts/development/testing.md#independent-expectations Compares the complete literal vector, including the input rate, scaling, retained color tags, disabled B-frames and fast-start flag.
  */
 export function test_render_root_ffmpeg_args(): void {
   const spec: IAutoMovieRenderSpec = {
@@ -22,7 +27,7 @@ export function test_render_root_ffmpeg_args(): void {
   };
   TestValidator.equals(
     "the command",
-    AutoMovieRenderVideo.ffmpegArgs(spec, "in/frame_%05d.png", "out.mp4"),
+    ffmpegArgs(spec, "in/frame_%05d.png", "out.mp4"),
     [
       "-y",
       "-framerate",

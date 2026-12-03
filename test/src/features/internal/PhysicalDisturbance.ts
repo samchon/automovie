@@ -1,6 +1,15 @@
-import { AutoMovieEnginePhysicalBalance, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysicalStanceBalance, AutoMovieEnginePhysicalStanceSupport, AutoMovieEnginePhysicalStanceSwing, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalBalance,
+  AutoMovieEnginePhysicalStanceBalance,
+  AutoMovieEnginePhysicalStanceSupport,
+  AutoMovieEnginePhysicalStanceSwing,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import { AutoMovieHumanPhysicalStandingPose } from "@automovie/human";
 import type {
+  IAutoMovieFitHumanPhysicalStandingPoseResultFitted,
   IAutoMovieMotionHumanBody,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalRecoveryPolicy,
@@ -10,9 +19,14 @@ import type {
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain, AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanPerformance,
+} from "@automovie/motions";
 
 import { PhysicalSupportFixtures } from "./PhysicalSupportFixtures";
 
@@ -104,9 +118,10 @@ const FALLEN: number = 0.6;
  *   at most m omega b (omega T) / (1 - e^(-omega T)), T the pulse, which no
  *   controller exceeds without a step or the hip.
  * - One step: the leading limb steps after the reaction, its unloading ramp
- *   (`AutoMovieEnginePhysicalStanceBalance.FADE`) and its quickest swing to its reach l, T in
- *   all (Khadiv et al. 2017, Section III-B), while the remaining supports hold
- *   the centre of pressure at their edge p. The capture point there grows as p
+ *   (`AutoMovieEnginePhysicalStanceBalance.FADE`) and its quickest swing to its
+ *   reach l, T in all (Khadiv et al. 2017, Section III-B), while the remaining
+ *   supports hold the centre of pressure at their edge p. The capture point
+ *   there grows as p
  *
  *   - (xi - p) e^(omega T) (Hof et al. 2005, Eq. 3), so a push is capturable while
  *       that stays within the leading limb's reach l.
@@ -168,24 +183,28 @@ export namespace PhysicalDisturbance {
   /** The canonical Human in its public Stand, handed over to physics. */
   export function standing(human: IAutoMovieMotionHumanBody): ISubject {
     const profile: IAutoMoviePhysicalProfile = human.profile;
-    const performance: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-      seed: "disturbance",
-      performers: [
-        {
-          subject: "a",
-          body: human,
-          at: { x: 0, y: 0, z: 0 },
-          yaw: 0,
-          proficiency: { level: "trained" },
-        },
-      ],
-      composition: AutoMovieMotionHumanChain.subject("a").stand({ hold: 1, sway: 0 }).node,
-    });
+    const performance: AutoMovieMotionHumanPerformance =
+      new AutoMovieMotionHumanPerformance({
+        seed: "disturbance",
+        performers: [
+          {
+            subject: "a",
+            body: human,
+            at: { x: 0, y: 0, z: 0 },
+            yaw: 0,
+            proficiency: { type: "level", level: "trained" },
+          },
+        ],
+        composition: AutoMovieMotionHumanChain.subject("a").play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 1, sway: 0 },
+        }).node,
+      });
     // The pose's bones by name, which the profile's segments are keyed by.
-    const pose = performance.bones("a", 0.9);
-    const bones = new Map<string, NonNullable<ReturnType<typeof pose.get>>>(
-      pose,
-    );
+    const pose = performance.bones("a")(0.9);
+    const bones = new Map<string, IAutoMovieResolvedBone>();
+    for (const bone of pose) if (bone) bones.set(bone.bone, bone);
     const fit: ReturnType<typeof AutoMovieHumanPhysicalStandingPose.fit> =
       AutoMovieHumanPhysicalStandingPose.fit({
         profile,
@@ -206,18 +225,20 @@ export namespace PhysicalDisturbance {
         tolerance: 0.000025,
         iterations: 32,
       });
-    if (fit.kind !== "fitted")
+    if (!fit.success)
       throw new Error(`The Stand handoff refused ${fit.reason}`);
-    const body = (): IAutoMoviePhysicalSimulationInput.IBody => {
+    const fitted: IAutoMovieFitHumanPhysicalStandingPoseResultFitted["targets"] =
+      fit.targets;
+    function body(): IAutoMoviePhysicalSimulationInput.IBody {
       const result: IAutoMoviePhysicalSimulationInput.IBody =
         PhysicalSupportFixtures.canonical(profile, BUDGET / RATE);
       for (const target of result.targets)
-        target.segments = structuredClone(fit.targets);
+        target.segments = structuredClone(fitted);
       return result;
-    };
+    }
     return {
       profile,
-      targets: structuredClone(fit.targets),
+      targets: structuredClone(fitted),
       body,
       policy: body().balance!,
     };
@@ -228,8 +249,9 @@ export namespace PhysicalDisturbance {
     profile: IAutoMoviePhysicalProfile,
     declared?: Readonly<Record<string, readonly string[]>>,
   ): ISubject {
-    const body = (): IAutoMoviePhysicalSimulationInput.IBody =>
-      PhysicalSupportFixtures.body(profile, BUDGET / RATE, declared);
+    function body(): IAutoMoviePhysicalSimulationInput.IBody {
+      return PhysicalSupportFixtures.body(profile, BUDGET / RATE, declared);
+    }
     return {
       profile,
       targets: Object.fromEntries(
@@ -307,22 +329,27 @@ export namespace PhysicalDisturbance {
       subject.profile,
       subject.targets,
     );
-    const along = (sign: number): IAutoMovieVector3 => ({
-      x: axis === "x" ? sign : 0,
-      y: 0,
-      z: axis === "z" ? sign : 0,
-    });
-    const polygon: IAutoMovieVector3[] = AutoMovieEnginePhysicalStanceSupport.polygon(
-      subject.profile,
-      subject.targets,
-      limbs,
-      0,
-    );
+    function along(sign: number): IAutoMovieVector3 {
+      return {
+        x: axis === "x" ? sign : 0,
+        y: 0,
+        z: axis === "z" ? sign : 0,
+      };
+    }
+    const polygon: IAutoMovieVector3[] =
+      AutoMovieEnginePhysicalStanceSupport.preparePolygon(
+        subject.profile,
+        limbs,
+        0,
+      )(subject.targets);
+    const reach = AutoMovieEnginePhysicalStanceSwing.prepareReach(polygon);
     const from: number = center[axis];
     const middles = limbs.map((limb) => {
-      const at: number[] = AutoMovieEnginePhysicalStanceSupport
-        .polygon(subject.profile, subject.targets, [limb], 0)
-        .map((point: IAutoMovieVector3): number => point[axis]);
+      const at: number[] = AutoMovieEnginePhysicalStanceSupport.preparePolygon(
+        subject.profile,
+        [limb],
+        0,
+      )(subject.targets).map((point: IAutoMovieVector3): number => point[axis]);
       return { limb, middle: (Math.min(...at) + Math.max(...at)) / 2 };
     });
     const lead = middles.reduce((a, b) => (b.middle > a.middle ? b : a));
@@ -332,19 +359,24 @@ export namespace PhysicalDisturbance {
       from,
       high:
         from +
-        AutoMovieEnginePhysicalStanceSwing.reach(polygon, { ...center, y: 0 }, along(1)),
+        reach(
+          { ...center, y: 0 },
+          along(1),
+        ),
       low:
         from -
-        AutoMovieEnginePhysicalStanceSwing.reach(polygon, { ...center, y: 0 }, along(-1)),
+        reach(
+          { ...center, y: 0 },
+          along(-1),
+        ),
       rest: Math.max(
-        ...AutoMovieEnginePhysicalStanceSupport
-          .polygon(
-            subject.profile,
-            subject.targets,
-            limbs.filter((limb) => limb !== lead.limb),
-            0,
-          )
-          .map((point: IAutoMovieVector3): number => point[axis]),
+        ...AutoMovieEnginePhysicalStanceSupport.preparePolygon(
+          subject.profile,
+          limbs.filter((limb) => limb !== lead.limb),
+          0,
+        )(subject.targets).map(
+          (point: IAutoMovieVector3): number => point[axis],
+        ),
       ),
       reach: policy.maximumStep,
     };
@@ -359,7 +391,7 @@ export namespace PhysicalDisturbance {
     // The pendulum through the pulse and on to the trigger, the centre of
     // pressure following the law within [low, high]: the capture point's
     // peak and its value at the trigger.
-    const run = (impulse: number): { peak: number; trigger: number } => {
+    function run(impulse: number): { peak: number; trigger: number } {
       const dt: number = 1 / 1200;
       const force: number = impulse / PUSH_SECONDS;
       let x: number = from;
@@ -370,7 +402,10 @@ export namespace PhysicalDisturbance {
         const xi: number = x + v / omega;
         const u: number = Math.max(
           low,
-          Math.min(high, xi + AutoMovieEnginePhysicalStanceBalance.GAIN * (xi - from)),
+          Math.min(
+            high,
+            xi + AutoMovieEnginePhysicalStanceBalance.GAIN * (xi - from),
+          ),
         );
         const a: number =
           omega * omega * (x - u) + (t < PUSH_SECONDS ? force / mass : 0);
@@ -379,8 +414,8 @@ export namespace PhysicalDisturbance {
         peak = Math.max(peak, x + v / omega);
       }
       return { peak, trigger: x + v / omega };
-    };
-    const largest = (holds: (impulse: number) => boolean): number => {
+    }
+    function largest(holds: (impulse: number) => boolean): number {
       let near: number = 0;
       let far: number = mass * omega * (reach + high - from) * 4;
       for (let pass: number = 0; pass < 60; pass++) {
@@ -389,7 +424,7 @@ export namespace PhysicalDisturbance {
         else far = middle;
       }
       return near;
-    };
+    }
     const decay: number = Math.exp(-omega * time);
     return {
       place: largest((impulse) => run(impulse).peak <= high),
@@ -430,7 +465,7 @@ export namespace PhysicalDisturbance {
       !ordered[index - 1]!.every(
         (step): boolean =>
           step.resolved !== undefined &&
-          step.resolved.seconds <= phase[0]!.start + 1e-9,
+          step.resolved.time <= phase[0]!.start + 1e-9,
       )
         ? [index]
         : [],
@@ -449,8 +484,8 @@ export namespace PhysicalDisturbance {
   /**
    * The controller's own step time for a full-reach step, seconds: the
    * reaction, the unloading ramp and the quickest swing the hip allows
-   * (`AutoMovieEnginePhysicalStanceSwing.swingBound`), as `advancePhysicalBalance` states it
-   * at the standing pose.
+   * (`AutoMovieEnginePhysicalStanceSwing.swingBound`), as
+   * `advancePhysicalBalance` states it at the standing pose.
    */
   export function timing(subject: ISubject): number {
     const policy = subject.policy;
@@ -469,24 +504,16 @@ export namespace PhysicalDisturbance {
         ),
       ),
     );
+    const poses = subject.profile.segments.map(({ bone }) => {
+      const at = subject.targets[bone]!;
+      return { translation: () => at.position, rotation: () => at.rotation };
+    });
     const leg = limbs
       .map((limb) =>
-        AutoMovieEnginePhysicalStanceSwing.swingLeg(
+        AutoMovieEnginePhysicalStanceSwing.prepareSwingLeg(
           subject.profile,
-          // The targets as the rigid poses the swing reads.
-          new Map(
-            Object.entries(subject.targets).map(
-              ([bone, at]: [string, IAutoMovieRigidTransform]) => [
-                bone,
-                {
-                  translation: (): IAutoMovieVector3 => at.position,
-                  rotation: (): IAutoMovieQuaternion => at.rotation,
-                },
-              ],
-            ),
-          ),
           limb,
-        ),
+        )(poses),
       )
       .reduce((a, b) => (b.mass > a.mass ? b : a));
     const peak: number = Math.min(
@@ -498,7 +525,7 @@ export namespace PhysicalDisturbance {
       }),
     );
     return (
-      (policy.reactionSeconds ?? 0) +
+      (policy.reactionDelay ?? 0) +
       AutoMovieEnginePhysicalStanceBalance.FADE +
       AutoMovieEnginePhysicalBalance.duration(reach, 0, peak)
     );
@@ -534,22 +561,26 @@ export namespace PhysicalDisturbance {
       recovery?.steps ?? [];
     const start: number = centerOf(subject.profile, subject.targets).y;
     const root: string = rootOf(subject.profile);
-    const height = (i: number): number =>
-      centerOf(subject.profile, frames[i]!.bodies[id]!).y;
-    const tilt = (i: number): number =>
-      turn(
+    function height(i: number): number {
+      return centerOf(subject.profile, frames[i]!.bodies[id]!).y;
+    }
+    function tilt(i: number): number {
+      return turn(
         frames[i]!.bodies[id]![root]!.rotation,
         subject.targets[root]!.rotation,
       );
-    const fail = (failure: string): IVerdict => ({
-      decided: true,
-      failures: [failure],
-    });
+    }
+    function fail(failure: string): IVerdict {
+      return {
+        decided: true,
+        failures: [failure],
+      };
+    }
     if (name === "fall") {
       for (let i: number = PUSH_END + 1; i <= index; i++)
         if (captured(subject, cache, id, i))
           return fail(
-            `captured at ${frames[i]!.seconds} s (${recovery?.last}, height ${height(i)} of ${start})`,
+            `captured at ${frames[i]!.time} s (${recovery?.last}, height ${height(i)} of ${start})`,
           );
       if (height(index) < FALLEN * start || tilt(index) > TIPPED)
         return { decided: true, failures: [] };
@@ -568,15 +599,16 @@ export namespace PhysicalDisturbance {
       return fail(`non-support bones touched the floor: ${strays}`);
     if (name === "sustained") {
       if (steps.length !== 0) return fail(`stepped ${steps.length} times`);
+      const lift = prepareLift(subject);
       for (let i: number = 0; i <= index; i++) {
         if (tilt(i) > TIPPED)
           return fail(
-            `root tipped ${tilt(i).toFixed(1)} deg at ${frames[i]!.seconds} s`,
+            `root tipped ${tilt(i).toFixed(1)} deg at ${frames[i]!.time} s`,
           );
-        const raised: number = lift(subject, frames[i]!.bodies[id]!);
+        const raised: number = lift(frames[i]!.bodies[id]!);
         if (raised > LIFT)
           return fail(
-            `a support lifted ${(raised * 1000).toFixed(1)} mm at ${frames[i]!.seconds} s`,
+            `a support lifted ${(raised * 1000).toFixed(1)} mm at ${frames[i]!.time} s`,
           );
       }
       if (index >= PUSH_END + CHECKPOINT) {
@@ -596,7 +628,7 @@ export namespace PhysicalDisturbance {
     }
     // Recover.
     if (height(index) < FALLEN * start)
-      return fail(`down at ${frames[index]!.seconds} s, ${steps.length} steps`);
+      return fail(`down at ${frames[index]!.time} s, ${steps.length} steps`);
     if (landed(steps) > 1) return fail(`landed ${landed(steps)} swing phases`);
     if (steps.some((step): boolean => step.resolved?.status === "failed"))
       return fail("a landing failed");
@@ -608,7 +640,7 @@ export namespace PhysicalDisturbance {
     const settled: number = Math.max(
       PUSH_END + 1,
       ...steps.map((step): number =>
-        Math.round((step.resolved?.seconds ?? Infinity) * RATE),
+        Math.round((step.resolved?.time ?? Infinity) * RATE),
       ),
     );
     let inside: boolean =
@@ -620,7 +652,7 @@ export namespace PhysicalDisturbance {
       inside = at.polygon.length >= 3 && at.beyond < 1e-9;
     }
     if (inside) {
-      const raised: number = lift(subject, frames[index]!.bodies[id]!);
+      const raised: number = prepareLift(subject)(frames[index]!.bodies[id]!);
       return tilt(index) > TIPPED ||
         raised > LIFT ||
         !(height(index) > start * 0.9)
@@ -686,7 +718,7 @@ export namespace PhysicalDisturbance {
         continue;
       }
       for (const sample of receipt.samples ?? []) {
-        const step: number = Math.round(sample.seconds * RATE);
+        const step: number = Math.round(sample.start * RATE);
         if (step < 1 || step >= frames.length) continue;
         loads[step]! +=
           (sample.appliedImpulse?.[end] ?? sample.impulse) *
@@ -701,7 +733,9 @@ export namespace PhysicalDisturbance {
         if (!box) {
           const boxes = [step - 1, step].flatMap((k: number) =>
             [...segment.shapes, ...(segment.contactShapes ?? [])].map((shape) =>
-              AutoMovieEnginePhysics.physicalShapeBounds(frames[k]!.bodies[id]![bone]!, shape),
+              AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(
+                frames[k]!.bodies[id]![bone]!,
+              ),
             ),
           );
           box = {
@@ -733,7 +767,7 @@ export namespace PhysicalDisturbance {
           p.z > box.max.z + reach
         ) {
           failures.push(
-            `a floor sample at ${sample.seconds} s, ${JSON.stringify(p)}, lies off the floor or off ${bone}`,
+            `a floor sample at ${sample.start} s, ${JSON.stringify(p)}, lies off the floor or off ${bone}`,
           );
           break;
         }
@@ -751,7 +785,8 @@ export namespace PhysicalDisturbance {
           return (
             sum +
             segment.mass *
-              (state.velocity.y + AutoMovieEngineVector3.cross(state.angularVelocity, arm).y)
+              (state.velocity.y +
+                AutoMovieEngineVector3.cross(state.angularVelocity, arm).y)
           );
         },
         0,
@@ -766,7 +801,7 @@ export namespace PhysicalDisturbance {
         momentum[from + span]! - momentum[from]! - (impulse - weight * WINDOW);
       if (Math.abs(residual) > LOAD * weight * WINDOW) {
         failures.push(
-          `from ${frames[from]!.seconds} s the vertical momentum moved ${residual.toFixed(2)} N s more than the recorded floor load and gravity allow`,
+          `from ${frames[from]!.time} s the vertical momentum moved ${residual.toFixed(2)} N s more than the recorded floor load and gravity allow`,
         );
         break;
       }
@@ -776,7 +811,8 @@ export namespace PhysicalDisturbance {
       ...cache.supportWrenches
         .filter((wrench): boolean => wrench.body === id)
         .map(
-          (wrench): number => AutoMovieEngineVector3.length(wrench.allocated.force) - maximum,
+          (wrench): number =>
+            AutoMovieEngineVector3.length(wrench.allocated.force) - maximum,
         ),
     );
     if (excess > 1e-6)
@@ -788,12 +824,13 @@ export namespace PhysicalDisturbance {
       const bones: string[] = limb
         ? [limb.bone, ...(limb.contacts ?? [])]
         : [step.bone];
-      const on = (k: number): boolean =>
-        bones.some(
+      function on(k: number): boolean {
+        return bones.some(
           (bone: string): boolean => loaded.get(bone)?.has(k) ?? false,
         );
+      }
       const from: number = Math.ceil(step.start * RATE);
-      const to: number = Math.round(step.resolved.seconds * RATE);
+      const to: number = Math.round(step.resolved.time * RATE);
       let left: number = -1;
       for (let k: number = from; k < to && left < 0; k++) if (!on(k)) left = k;
       let back: boolean = false;
@@ -801,7 +838,7 @@ export namespace PhysicalDisturbance {
         back ||= on(k);
       if (left < 0 || !back)
         failures.push(
-          `${step.bone}'s step from ${step.start} s landed at ${step.resolved.seconds} s ${left < 0 ? "without leaving the floor" : "with no floor contact"}`,
+          `${step.bone}'s step from ${step.start} s landed at ${step.resolved.time} s ${left < 0 ? "without leaving the floor" : "with no floor contact"}`,
         );
     }
     return failures;
@@ -843,26 +880,23 @@ export namespace PhysicalDisturbance {
    * the bone. The controller's seating latches the same spread when a stance
    * begins (`IAutoMoviePhysicalRecoveryState.seating`).
    */
-  function lift(
+  function prepareLift(
     subject: ISubject,
-    poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-  ): number {
-    return Math.max(
-      ...[...supportsOf(subject)].map((bone: string): number => {
-        const face: IAutoMovieVector3[] = bearing(subject, bone);
-        if (face.length === 0) return 0;
-        const spread = (pose: IAutoMovieRigidTransform): number => {
-          const heights: number[] = face.map(
-            (local: IAutoMovieVector3): number =>
-              AutoMovieEnginePhysics.physicalSupportPoint(pose, local).y,
-          );
-          return Math.max(...heights) - Math.min(...heights);
-        };
-        return spread(poses[bone]!) - spread(subject.targets[bone]!);
-      }),
-    );
+  ): (poses: Readonly<Record<string, IAutoMovieRigidTransform>>) => number {
+    const feet = Array.from(supportsOf(subject), (bone) => {
+      const points = bearing(subject, bone).map((point) =>
+        AutoMovieEnginePhysics.preparePhysicalSupportPoint(point),
+      );
+      function spread(pose: IAutoMovieRigidTransform): number {
+        if (points.length === 0) return 0;
+        const heights = points.map((place) => place(pose).y);
+        return Math.max(...heights) - Math.min(...heights);
+      }
+      return { bone, spread, planted: spread(subject.targets[bone]!) };
+    });
+    return (poses) =>
+      Math.max(...feet.map(({ bone, spread, planted }) => spread(poses[bone]!) - planted));
   }
-
   /**
    * A support bone's bearing face in its own frame: its shapes' vertices, a
    * hull's points or a box's corners, within the foot-lift bound of the lowest
@@ -880,21 +914,26 @@ export namespace PhysicalDisturbance {
     for (const shape of [...segment.shapes, ...(segment.contactShapes ?? [])])
       if (shape.kind === "hull")
         for (const point of shape.points)
-          local.push(AutoMovieEnginePhysics.physicalSupportPoint(shape.transform, point));
+          local.push(
+            AutoMovieEnginePhysics.preparePhysicalSupportPoint(point)(
+              shape.transform,
+            ),
+          );
       else if (shape.kind === "box")
         for (const x of [-1, 1])
           for (const y of [-1, 1])
             for (const z of [-1, 1])
               local.push(
-                AutoMovieEnginePhysics.physicalSupportPoint(shape.transform, {
+                AutoMovieEnginePhysics.preparePhysicalSupportPoint({
                   x: x * shape.halfExtents.x,
                   y: y * shape.halfExtents.y,
                   z: z * shape.halfExtents.z,
-                }),
+                })(shape.transform),
               );
     if (local.length === 0) return [];
     const heights: number[] = local.map(
-      (point: IAutoMovieVector3): number => AutoMovieEnginePhysics.physicalSupportPoint(pose, point).y,
+      (point: IAutoMovieVector3): number =>
+        AutoMovieEnginePhysics.preparePhysicalSupportPoint(point)(pose).y,
     );
     const lowest: number = Math.min(...heights);
     return local.filter(
@@ -957,7 +996,7 @@ export namespace PhysicalDisturbance {
     );
     const dt: number = Math.max(
       1e-9,
-      frames[index]!.seconds - frames[Math.max(0, index - 1)]!.seconds,
+      frames[index]!.time - frames[Math.max(0, index - 1)]!.time,
     );
     const velocity = { x: (now.x - before.x) / dt, z: (now.z - before.z) / dt };
     const omega: number = omegaOf(subject);
@@ -966,16 +1005,14 @@ export namespace PhysicalDisturbance {
       y: 0,
       z: now.z + velocity.z / omega,
     };
-    const polygon: IAutoMovieVector3[] = AutoMovieEnginePhysicalStanceSupport.polygon(
-      subject.profile,
-      poses,
-      limbsOf(subject),
-      0,
-    );
-    const nearest: IAutoMovieVector3 = AutoMovieEnginePhysicalBalance.nearest(
-      polygon,
-      capture,
-    );
+    const polygon: IAutoMovieVector3[] =
+      AutoMovieEnginePhysicalStanceSupport.preparePolygon(
+        subject.profile,
+        limbsOf(subject),
+        0,
+      )(poses);
+    const nearest: IAutoMovieVector3 =
+      AutoMovieEnginePhysicalBalance.prepareNearest(polygon)(capture);
     const standing: IAutoMovieVector3 = centerOf(
       subject.profile,
       subject.targets,
@@ -1002,11 +1039,11 @@ export namespace PhysicalDisturbance {
     return phases(cache.recovery[id]?.steps ?? []).flatMap(
       (phase): number[] => {
         const times: number[] = phase.flatMap((step): number[] =>
-          step.resolved?.status === "landed" ? [step.resolved.seconds] : [],
+          step.resolved?.status === "landed" ? [step.resolved.time] : [],
         );
         if (times.length === 0) return [];
         const index: number = frames.findIndex(
-          (frame): boolean => frame.seconds >= Math.max(...times) - 1e-9,
+          (frame): boolean => frame.time >= Math.max(...times) - 1e-9,
         );
         return index > 0 ? [captureAt(subject, cache, id, index).beyond] : [];
       },

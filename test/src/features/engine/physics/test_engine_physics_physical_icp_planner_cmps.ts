@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysicalIcpPlanner, AutoMovieEnginePhysicalIcpPlannerCmps } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalIcpPlanner,
+  AutoMovieEnginePhysicalIcpPlannerCmps,
+} from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
@@ -25,42 +28,51 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  *    by symmetry their midpoint (0.15, 0.1); chicken 0 and 1 are the feet's
  *    centroids and 0.25 halfway to the middle.
  * 6. A foot of one point puts the exit pivot on it.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes entry and exit pivot offsets, mirrored feet, projected safe-support limits and the final pivot share.
+ * @evidence contracts/development/testing.md#behavioral-verification Computes pivot locations for two rectangular feet, varies how the final position is allocated and includes a point support.
+ * @evidence contracts/development/testing.md#independent-expectations One-third of the 0.3 m step caps at 0.08 m. The authored offsets give (0, -0.005) and (0.08, 0.025), and symmetry gives the midfeet (0.15, 0.1).
  */
 export function test_engine_physics_physical_icp_planner_cmps(): void {
   const cmps = AutoMovieEnginePhysicalIcpPlannerCmps;
-  const p: AutoMovieEnginePhysicalIcpPlannerCmps.IParameters = AutoMovieEnginePhysicalIcpPlanner.DEFAULTS;
+  const p: AutoMovieEnginePhysicalIcpPlannerCmps.IParameters =
+    AutoMovieEnginePhysicalIcpPlanner.DEFAULTS;
   const rectangle = [
     { x: -0.11, y: -0.05 },
     { x: 0.11, y: -0.05 },
     { x: 0.11, y: 0.05 },
     { x: -0.11, y: 0.05 },
   ];
-  const foot = (
+  function foot(
     side: "left" | "right",
     x: number,
     z: number,
     polygon = rectangle,
-  ): AutoMovieEnginePhysicalIcpPlannerCmps.IFoot => ({
-    side,
-    frame: { origin: { x, z }, forward: { x: 1, z: 0 } },
-    polygon,
-  });
-  const near = (
+  ): AutoMovieEnginePhysicalIcpPlannerCmps.IFoot {
+    return {
+      side,
+      frame: { origin: { x, z }, forward: { x: 1, z: 0 } },
+      polygon,
+    };
+  }
+  function near(
     title: string,
     a: { x: number; z: number },
     b: { x: number; z: number },
-  ): void =>
-    TestValidator.predicate(
+  ): void {
+    return TestValidator.predicate(
       `${title}: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`,
       Math.abs(a.x - b.x) <= PhysicalTolerance.ROUNDING &&
         Math.abs(a.z - b.z) <= PhysicalTolerance.ROUNDING,
     );
+  }
   const left = foot("left", 0, 0);
   const right = foot("right", 0.3, 0.2);
 
+  const upcoming = cmps.centroid(right);
   // 1-2. The left support's pivots.
   near("left entry", cmps.entry(left, p), { x: 0, z: -0.005 });
-  near("left exit", cmps.exit(left, cmps.centroid(right), p), {
+  near("left exit", cmps.prepareExit(left, p)(upcoming), {
     x: 0.08,
     z: 0.025,
   });
@@ -76,16 +88,16 @@ export function test_engine_physics_physical_icp_planner_cmps(): void {
   );
 
   // 5. The final pivot.
-  near("between", cmps.between(left, right, p), { x: 0.15, z: 0.1 });
-  near("chicken 0", cmps.between(left, right, { ...p, chicken: 0 }), {
+  near("between", cmps.prepareBetween(left, p)(right), { x: 0.15, z: 0.1 });
+  near("chicken 0", cmps.prepareBetween(left, { ...p, chicken: 0 })(right), {
     x: 0,
     z: 0,
   });
-  near("chicken 1", cmps.between(left, right, { ...p, chicken: 1 }), {
+  near("chicken 1", cmps.prepareBetween(left, { ...p, chicken: 1 })(right), {
     x: 0.3,
     z: 0.2,
   });
-  near("chicken 0.25", cmps.between(left, right, { ...p, chicken: 0.25 }), {
+  near("chicken 0.25", cmps.prepareBetween(left, { ...p, chicken: 0.25 })(right), {
     x: 0.075,
     z: 0.05,
   });
@@ -93,11 +105,10 @@ export function test_engine_physics_physical_icp_planner_cmps(): void {
   // 6. A point foot.
   near(
     "point foot",
-    cmps.exit(
+    cmps.prepareExit(
       foot("left", 0, 0, [{ x: 0.02, y: 0.01 }]),
-      cmps.centroid(right),
       p,
-    ),
+    )(upcoming),
     { x: 0.02, z: -0.01 },
   );
 }

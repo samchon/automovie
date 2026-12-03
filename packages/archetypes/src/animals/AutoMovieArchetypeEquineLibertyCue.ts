@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeEquineLibertyCue {
    * carpus, the hind legs standing.
    */
   export interface IBow extends AutoMovieArchetypeEquineStanceCue.IPhases {
-    /** Discriminator. */
+    /** Selects this row: the bow. */
     kind: "bow";
 
     /** The stretched foreleg's side. */
@@ -28,13 +28,13 @@ export namespace AutoMovieArchetypeEquineLibertyCue {
 
   /** The kneel: both forelegs knelt on their carpi, the hind legs standing. */
   export interface IKneel extends AutoMovieArchetypeEquineStanceCue.IPhases {
-    /** Discriminator. */
+    /** Selects this row: the kneel. */
     kind: "kneel";
   }
 
   /** The sit: the haunches on the floor, the forelegs straight on their hooves. */
   export interface ISit extends AutoMovieArchetypeEquineStanceCue.IPhases {
-    /** Discriminator. */
+    /** Selects this row: the sit. */
     kind: "sit";
   }
 

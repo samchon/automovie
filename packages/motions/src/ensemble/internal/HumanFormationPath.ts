@@ -1,6 +1,13 @@
-import { AutoMovieEngineMotionTrajectory } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionTrajectory,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanFormationHeading,
+  IAutoMovieMotionHumanFormationPath,
+  IAutoMovieMotionHumanFormationSpeed,
   IAutoMovieSpeedProfile,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -38,10 +45,10 @@ export namespace HumanFormationPath {
 
     /*
      * The frame at a film second.
-     * Parameter seconds: Film seconds.
+     * Parameter t: Film seconds.
      * Returns: Its origin and heading.
      */
-    at(seconds: number): IAtResult;
+    at(t: number): ILayResult;
   }
 
   /*
@@ -56,29 +63,20 @@ export namespace HumanFormationPath {
    * under way, or the path is too short to stop on after the last mark.
    */
   export function lay(
-    frame: IAutoMovieMotionHumanFormation.IPath,
+    frame: IAutoMovieMotionHumanFormationPath,
     acceleration: number,
     turn: number,
   ): ILaid {
-    const refuse = (
-      axis: string,
-      value: unknown,
-      reason: string,
-      fix: string,
-    ): never => {
-      throw new AutoMovieMotionHumanRefusal({ kind: "parameter", axis, value, reason, fix });
-    };
-
     // The stretches: each corner, its arc distance and the heading of the stretch it starts.
     const corners: readonly IAutoMovieVector3[] = frame.via;
-    const stretches: IStretch[] = [];
+    const legs: IStretchLeg[] = [];
     let total: number = 0;
     for (let i: number = 0; i + 1 < corners.length; ++i) {
       const dx: number = corners[i + 1]!.x - corners[i]!.x;
       const dz: number = corners[i + 1]!.z - corners[i]!.z;
       const length: number = Math.hypot(dx, dz);
       if (length < 1e-9) continue;
-      stretches.push({
+      legs.push({
         from: corners[i]!,
         dx: dx / length,
         dz: dz / length,
@@ -88,22 +86,40 @@ export namespace HumanFormationPath {
       });
       total += length;
     }
-    if (stretches.length === 0)
+    if (legs.length === 0)
       refuse(
         "frame.via",
         corners.length,
         "a path frame needs two distinct corners",
         "give the path at least two corners apart",
       );
+    // Each stretch with the half length its corners turn over, toward the next
+    // stretch and from the one before.
+    const stretches: IStretch[] = legs.map(
+      (here: IStretchLeg, k: number): IStretch => ({
+        ...here,
+        halfNext:
+          k + 1 < legs.length
+            ? Math.min(turn / 2, here.length / 2, legs[k + 1]!.length / 2)
+            : undefined,
+        halfBefore:
+          k > 0
+            ? Math.min(turn / 2, here.length / 2, legs[k - 1]!.length / 2)
+            : undefined,
+      }),
+    );
 
     // The profile: one cruise to a stop, or the marks held and changed at the frame's rates.
     const start: number = frame.start ?? 0;
-    const profiled: IAutoMovieSpeedProfile.Stretch[] = [];
-    if (typeof frame.speed === "number") {
-      if (!(frame.speed > 0))
+    const profiled: IAutoMovieSpeedProfile.IStretchPlan[] = [];
+    const speed: IAutoMovieMotionHumanFormationSpeed = normalizeSpeed(
+      frame.speed,
+    );
+    if (speed.type === "cruise") {
+      if (speed.speed <= 0)
         refuse(
           "frame.speed",
-          frame.speed,
+          speed.speed,
           "a cruising speed is positive",
           "give a positive speed",
         );
@@ -111,37 +127,37 @@ export namespace HumanFormationPath {
         kind: "distance",
         length: total,
         speed: 0,
-        cap: frame.speed,
+        cap: speed.speed,
       });
     } else {
       let v: number = 0;
       let t: number = start;
       let covered: number = 0;
-      for (const mark of frame.speed.marks) {
-        if (!(mark.speed >= 0))
+      for (const mark of speed.marks) {
+        if (mark.speed < 0)
           refuse(
             "frame.speed.marks",
             mark.speed,
-            "a mark's speed is finite and nonnegative",
+            "a mark's speed is nonnegative",
             "give a speed of at least 0",
           );
-        if (!(mark.at >= t - 1e-9))
+        if (mark.time < t - 1e-9)
           refuse(
             "frame.speed.marks",
-            mark.at,
-            `the mark at ${mark.at} s comes before the change before it ends at ${t.toFixed(3)} s`,
+            mark.time,
+            `the mark at ${mark.time} s comes before the change before it ends at ${t.toFixed(3)} s`,
             "space the marks so each change ends before the next begins",
           );
-        if (mark.at > t + 1e-9) {
-          profiled.push({ kind: "seconds", seconds: mark.at - t, speed: v });
-          covered += v * (mark.at - t);
-          t = mark.at;
+        if (mark.time > t + 1e-9) {
+          profiled.push({ kind: "seconds", duration: mark.time - t, speed: v });
+          covered += v * (mark.time - t);
+          t = mark.time;
         }
         const change: number = Math.abs(mark.speed - v) / acceleration;
         if (change > 0) {
           profiled.push({
             kind: "seconds",
-            seconds: change,
+            duration: change,
             speed: mark.speed,
           });
           covered += ((v + mark.speed) * change) / 2;
@@ -168,28 +184,38 @@ export namespace HumanFormationPath {
         profiled.push({ kind: "distance", length: left, speed: 0, cap: v });
       }
     }
-    const profile: IAutoMovieSpeedProfile.IProfile = AutoMovieEngineMotionTrajectory.speedProfile({
-      start,
-      speed: 0,
-      acceleration,
-      deceleration: acceleration,
-      stretches: profiled,
-    });
+    const profile: IAutoMovieSpeedProfile.IProfile =
+      AutoMovieEngineMotionTrajectory.speedProfile({
+        start,
+        speed: 0,
+        acceleration,
+        deceleration: acceleration,
+        stretches: profiled,
+      });
+    const heading: IAutoMovieMotionHumanFormationHeading = normalizeHeading(
+      frame.heading,
+    );
 
+    // The stretch at a distance: the last that has started.
+    const started: ReturnType<
+      typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
+    > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      stretches.length,
+      (index: number): number => stretches[index]!.start,
+    );
+    function stretchAt(s: number): number {
+      return Math.max(0, started(s) - 1);
+    }
+    function blend(a: number, b: number, u: number): number {
+      return a + AutoMovieEngineMath.wrapDegrees(b - a) * u;
+    }
     // The heading at a distance: the stretch's, blended across each corner.
-    const along = (s: number): number => {
-      let k: number = 0;
-      while (k + 1 < stretches.length && stretches[k + 1]!.start <= s) ++k;
+    function along(s: number): number {
+      const k: number = stretchAt(s);
       const here: IStretch = stretches[k]!;
-      const blend = (a: number, b: number, u: number): number =>
-        a + (((((b - a + 180) % 360) + 360) % 360) - 180) * u;
-      if (k + 1 < stretches.length) {
+      if (here.halfNext !== undefined) {
         const next: IStretch = stretches[k + 1]!;
-        const half: number = Math.min(
-          turn / 2,
-          here.length / 2,
-          next.length / 2,
-        );
+        const half: number = here.halfNext;
         if (half > 0 && s > next.start - half)
           return blend(
             here.heading,
@@ -197,13 +223,9 @@ export namespace HumanFormationPath {
             (s - (next.start - half)) / (2 * half),
           );
       }
-      if (k > 0) {
+      if (here.halfBefore !== undefined) {
         const before: IStretch = stretches[k - 1]!;
-        const half: number = Math.min(
-          turn / 2,
-          here.length / 2,
-          before.length / 2,
-        );
+        const half: number = here.halfBefore;
         if (half > 0 && s < here.start + half)
           return blend(
             before.heading,
@@ -212,15 +234,17 @@ export namespace HumanFormationPath {
           );
       }
       return here.heading;
-    };
+    }
+    const headingAt: (s: number) => number =
+      heading.type === "along"
+        ? along
+        : (): number => heading.heading;
     return {
       length: total,
       end: profile.end,
-      at: (seconds: number): ILayResult => {
-        const s: number = Math.min(total, profile.at(seconds).distance);
-        let k: number = 0;
-        while (k + 1 < stretches.length && stretches[k + 1]!.start <= s) ++k;
-        const here: IStretch = stretches[k]!;
+      at: (t: number): ILayResult => {
+        const s: number = Math.min(total, profile.at(t).distance);
+        const here: IStretch = stretches[stretchAt(s)]!;
         const into: number = s - here.start;
         return {
           at: {
@@ -228,14 +252,44 @@ export namespace HumanFormationPath {
             y: 0,
             z: here.from.z + here.dz * into,
           },
-          heading:
-            frame.heading === undefined || frame.heading === "along"
-              ? along(s)
-              : frame.heading,
+          heading: headingAt(s),
         };
       },
     };
   }
+}
+
+function normalizeSpeed(
+  input: IAutoMovieMotionHumanFormation.SpeedInput,
+): IAutoMovieMotionHumanFormationSpeed {
+  // A bare number is the cruise shorthand and untagged marks predate the tag.
+  if (typeof input === "number") return { type: "cruise", speed: input };
+  return input.type === undefined
+    ? { type: "marks", marks: input.marks }
+    : input;
+}
+
+function normalizeHeading(
+  input: IAutoMovieMotionHumanFormation.HeadingInput | undefined,
+): IAutoMovieMotionHumanFormationHeading {
+  // "along" and a bare number are the shorthands of the tagged headings.
+  if (input === undefined || input === "along") return { type: "along" };
+  if (typeof input === "number") return { type: "fixed", heading: input };
+  return input;
+}
+function refuse(
+  axis: string,
+  value: unknown,
+  reason: string,
+  fix: string,
+): never {
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "parameter",
+    axis,
+    value,
+    reason,
+    fix,
+  });
 }
 
 /*
@@ -243,10 +297,6 @@ export namespace HumanFormationPath {
  */
 type ILayResult = { at: IAutoMovieVector3; heading: number };
 
-/*
- * The record of `IAtResult`'s site.
- */
-type IAtResult = { at: IAutoMovieVector3; heading: number };
 
 /*
  * One straight stretch of a path frame.
@@ -281,4 +331,21 @@ interface IStretch {
    * Its heading, degrees.
    */
   heading: number;
+
+  /*
+   * The half length its corner with the next stretch turns over, metres; none
+   * for the last stretch.
+   */
+  halfNext: number | undefined;
+
+  /*
+   * The half length its corner with the stretch before turns over, metres; none
+   * for the first stretch.
+   */
+  halfBefore: number | undefined;
 }
+
+/*
+ * A stretch before the half lengths of its corners are known.
+ */
+type IStretchLeg = Omit<IStretch, "halfNext" | "halfBefore">;

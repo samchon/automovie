@@ -19,7 +19,13 @@ export interface IAutoMoviePlaybackSample {
   time: number;
 
   /** The outgoing tail being blended from, or null outside a transition. */
-  blend: {
+  blend: IAutoMoviePlaybackSample.IBlend | null;
+}
+
+/** Named shapes of `IAutoMoviePlaybackSample`. */
+export namespace IAutoMoviePlaybackSample {
+  /** The `blend` of `IAutoMoviePlaybackSample`. */
+  export interface IBlend {
     /** Id of the outgoing shot, the previous sequence entry's shot. */
     shot: string;
 
@@ -36,5 +42,5 @@ export interface IAutoMoviePlaybackSample {
 
     /** The live entry's transition kind. */
     kind: IAutoMovieTransition["kind"];
-  } | null;
+  }
 }

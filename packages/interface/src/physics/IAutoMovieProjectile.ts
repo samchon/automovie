@@ -1,5 +1,7 @@
-import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieProjectileAttitudeFixed } from "./IAutoMovieProjectileAttitudeFixed";
+import type { IAutoMovieProjectileAttitudeSpin } from "./IAutoMovieProjectileAttitudeSpin";
+import type { IAutoMovieProjectileAttitudeVelocity } from "./IAutoMovieProjectileAttitudeVelocity";
 import type { IAutoMovieProjectileFlight } from "./IAutoMovieProjectileFlight";
 
 /**
@@ -9,10 +11,10 @@ import type { IAutoMovieProjectileFlight } from "./IAutoMovieProjectileFlight";
  * the same flight without mutating it.
  *
  * Without `drag` the flight is the closed-form constant-acceleration law; with
- * it, the flight is the solution of `dv/dt = gravity - (rho Cd A / 2m) |v| v`
- * read from the engine's one fixed-step integrator (`projectileAt`). Without
- * `attitude` a state carries no rotation, so every reader that existed before
- * attitude reads the same record.
+ * it, the engine's fixed-step integrator solves
+ * `dv/dt = gravity - (rho Cd A / 2m) |vRel| vRel`, where `vRel` is the
+ * velocity relative to the air. A state carries rotation when `attitude` is
+ * present.
  */
 export interface IAutoMovieProjectile {
   /** Borrowed finite world launch position in metres. */
@@ -34,7 +36,7 @@ export interface IAutoMovieProjectile {
   drag?: IAutoMovieProjectile.IDrag;
 
   /** How the body turns in flight; a state carries no rotation when absent. */
-  attitude?: IAutoMovieProjectile.Attitude;
+  attitude?: IAutoMovieProjectile.IAttitude;
 
   /**
    * The drag flight's reader, built with the projectile when it has drag; a
@@ -45,7 +47,7 @@ export interface IAutoMovieProjectile {
 
 /** Data and callback contracts shared by the Projectile operations. */
 export namespace IAutoMovieProjectile {
-  /** Quadratic drag, `F = -1/2 rho Cd A |v| v`. */
+  /** Quadratic drag opposite the body's velocity relative to the air. */
   export interface IDrag {
     /** The drag coefficient Cd, dimensionless, finite and non-negative. */
     coefficient: number;
@@ -61,6 +63,15 @@ export namespace IAutoMovieProjectile {
 
     /** The fluid's density rho, kg/m³; `AutoMovieEngineAir.DENSITY` when absent. */
     density?: number;
+
+    /**
+     * The prescribed air velocity at a world point and seconds since launch,
+     * metres per second. Omit for still air. The integrator samples this pure
+     * field at its numerical stages when drag is positive. Its fixed mesh
+     * resolves the field only at those samples. A contact continuation keeps
+     * the original field clock across its local launch.
+     */
+    wind?: (point: IAutoMovieVector3, t: number) => IAutoMovieVector3;
   }
 
   /**
@@ -72,29 +83,8 @@ export namespace IAutoMovieProjectile {
    *   launch rotation, a thrown knife or an axe;
    * - `fixed`: its launch rotation kept, a dropped cup.
    */
-  export type Attitude =
-    | {
-        /** Nose along the velocity. */
-        kind: "velocity";
-      }
-    | {
-        /** A constant spin. */
-        kind: "spin";
-
-        /** The spin axis in the body's own frame; non-zero. */
-        axis: IAutoMovieVector3;
-
-        /** Degrees per second about `axis`, right-handed. */
-        rate: number;
-
-        /** The body's rotation at launch, body to world; identity when absent. */
-        rotation?: IAutoMovieQuaternion;
-      }
-    | {
-        /** The launch rotation kept. */
-        kind: "fixed";
-
-        /** The body's rotation at launch, body to world; identity when absent. */
-        rotation?: IAutoMovieQuaternion;
-      };
+  export type IAttitude =
+    | IAutoMovieProjectileAttitudeVelocity
+    | IAutoMovieProjectileAttitudeSpin
+    | IAutoMovieProjectileAttitudeFixed;
 }

@@ -1,31 +1,69 @@
 import type {
+  IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+/* A placed prop can share one material sample with its named site. */
+export const HUMAN_PERFORMANCE_PROP_MATERIAL: unique symbol = Symbol(
+  "humanPerformancePropMaterial",
+);
+
+export interface IHumanPerformancePropSnapshot
+  extends IAutoMovieMotionHumanPropReader.ISnapshot {
+  external: boolean;
+  traveled: boolean;
+  travel: Readonly<Record<string, number>> | undefined;
+}
+
+export interface IHumanPerformancePropMaterial {
+  fixed: boolean;
+  snapshot: (t: number) => IHumanPerformancePropSnapshot;
+  prepareSite: (
+    id: string,
+  ) => (
+    t: number,
+    sampled?: IHumanPerformancePropSnapshot,
+    named?: IAutoMovieAffordance,
+  ) => IAutoMovieRigidTransform;
+}
+
+export interface IHumanPerformancePropMaterialReader
+  extends IAutoMovieMotionHumanPropReader {
+  [HUMAN_PERFORMANCE_PROP_MATERIAL]?: IHumanPerformancePropMaterial;
+}
+
 /*
- * Read displayed placement and material at one film second. An externally
- * posed model supplies the whole local payload, including any absent geometry.
- * Otherwise use the driven articulation when there is one, or declared rest.
- * Parameter prop: The placed prop.
- * Parameter seconds: Film seconds.
- * Parameter frame: The action's displayed prop reader, including its carrier view.
- * Parameter driven: The pose from the performance's published articulation state,
- * or undefined if nothing drives it.
- * Returns: The displayed frame and the prop-local material.
+ * Read displayed placement and material at one film second. The external
+ * pose and driven fallback share the same articulation state.
  */
-export function HumanPerformancePropSnapshot(
+export function prepareHumanPerformancePropSnapshot(
   prop: IAutoMovieMotionHumanProp,
-  seconds: number,
-  frame: (seconds: number) => IAutoMovieRigidTransform,
-  driven: (seconds: number) => IAutoMovieMotionHumanProp.IPosed | undefined,
-): IAutoMovieMotionHumanPropReader.ISnapshot {
-  return {
-    frame: frame(seconds),
-    posed: prop.poseAt?.(seconds) ?? driven(seconds) ?? {
-        affordances: prop.affordances ?? [],
-        ...(prop.shapes === undefined ? {} : { shapes: prop.shapes }),
-      },
+  frame: (t: number) => IAutoMovieRigidTransform,
+  travelAt: (t: number) => Readonly<Record<string, number>> | undefined,
+): (t: number) => IHumanPerformancePropSnapshot {
+  const rest: IAutoMovieMotionHumanProp.IPosed = {
+    affordances: prop.affordances ?? [],
+    ...(prop.shapes === undefined ? {} : { shapes: prop.shapes }),
+  };
+  const needsTravel: boolean =
+    prop.poseAt !== undefined || prop.articulate !== undefined;
+  return (t: number): IHumanPerformancePropSnapshot => {
+    const displayed: IAutoMovieRigidTransform = frame(t);
+    const travel: Readonly<Record<string, number>> | undefined =
+      needsTravel ? travelAt(t) : undefined;
+    const external: IAutoMovieMotionHumanProp.IPosed | undefined =
+      prop.poseAt?.(t, travel ?? {});
+    return {
+      frame: displayed,
+      posed:
+        external ??
+        (travel === undefined ? undefined : prop.articulate?.(travel)) ??
+        { ...rest },
+      external: external !== undefined,
+      traveled: needsTravel,
+      travel,
+    };
   };
 }

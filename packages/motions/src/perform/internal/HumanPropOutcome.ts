@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysicalProjectile, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalProjectile,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieBody,
   IAutoMovieBodyContact,
@@ -13,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { HumanPropSweep } from "./HumanPropSweep";
 
 /*
  * How a prop's flight goes on after a contact, from its model body's flight
@@ -91,22 +95,39 @@ export namespace HumanPropOutcome {
    * What a contact does by the body's data: stick, pass, bounce or roll, or
    * nothing, so it stays where it struck.
    * Parameter prop: The flying prop.
-   * Parameter struck: What it struck.
-   * Returns: The engine's outcome, or undefined to stay.
+   * Returns: Of what it struck, the engine's outcome, or undefined to stay.
    * When a potential rebound has no declared normal
    * restitution or an invalid ratio.
    */
-  export function decide(
+  export function prepareDecide(
     prop: IAutoMovieMotionHumanProp,
-    struck: IAutoMovieMotionHumanPropFlight.Struck,
     size: number | undefined = radius(prop),
-  ): IAutoMovieProjectileContinue.Outcome | undefined {
+  ): (
+    struck: IAutoMovieMotionHumanPropFlight.IStruck,
+  ) => IAutoMovieProjectileContinue.IOutcome | undefined {
     const body: IAutoMovieBody | undefined = prop.body;
-    if (body === undefined) return undefined;
+    if (body === undefined) return (): undefined => undefined;
     const contact: IAutoMovieBodyContact | undefined =
       body.contact ?? undefined;
-    if (contact?.embed !== undefined)
-      return { kind: "stick", depth: contact.embed };
+    const embed: number | undefined = contact?.embed;
+    return (
+      struck: IAutoMovieMotionHumanPropFlight.IStruck,
+    ): IAutoMovieProjectileContinue.IOutcome | undefined =>
+      embed === undefined
+        ? rebound(prop, body, contact, size, struck)
+        : { kind: "stick", depth: embed };
+  }
+
+  /*
+   * What a contact that embeds nothing does, by the body's data.
+   */
+  function rebound(
+    prop: IAutoMovieMotionHumanProp,
+    body: IAutoMovieBody,
+    contact: IAutoMovieBodyContact | undefined,
+    size: number | undefined,
+    struck: IAutoMovieMotionHumanPropFlight.IStruck,
+  ): IAutoMovieProjectileContinue.IOutcome | undefined {
     if (struck.kind === "person" && contact?.passLoss !== undefined)
       return { kind: "pass", loss: contact.passLoss };
     const friction: number | null | undefined =
@@ -125,14 +146,14 @@ export namespace HumanPropOutcome {
           fix: "declare the prop body's normal restitution before asking it to rebound",
         });
       }
-      if (!(restitution >= 0 && restitution <= 1))
+      if (restitution < 0 || restitution > 1)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "restitution",
           value: restitution,
           feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
-          reason: `prop ${prop.subject} needs a finite normal speed ratio from zero through one`,
-          fix: "declare a finite restitution in that interval",
+          reason: `prop ${prop.subject} needs a normal speed ratio from zero through one`,
+          fix: "declare a restitution in that interval",
         });
       if (restitution > 0)
         return {
@@ -162,24 +183,24 @@ export namespace HumanPropOutcome {
    * or a later contact whose finite absolute second does not advance.
    */
   export function legs(
-    props: IAutoMovieMotionHumanPropOutcome.ILegsProps,
+    props: ILegsProps,
   ): IAutoMovieMotionHumanPropOutcome.ILeg[] {
-    if (!(props.horizon >= 0))
+    if (props.horizon < 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "horizon",
         value: props.horizon,
         feasible: { kind: "range", minimum: 0, maximum: null, unit: "s" },
-        reason: `prop ${props.prop.subject} needs a finite nonnegative continuation horizon`,
-        fix: "give the finite seconds remaining after the launch",
+        reason: `prop ${props.prop.subject} needs a nonnegative continuation horizon`,
+        fix: "give the seconds remaining after the launch",
       });
-    if (!(props.meeting.hit.time >= 0))
+    if (props.meeting.hit.time < 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "contact.time",
         value: props.meeting.hit.time,
         feasible: { kind: "range", minimum: 0, maximum: null, unit: "s" },
-        reason: `prop ${props.prop.subject} needs a finite nonnegative first contact time`,
+        reason: `prop ${props.prop.subject} needs a nonnegative first contact time`,
         fix: "supply the contact's seconds after this flight's launch",
       });
     if (props.meeting.hit.time >= props.horizon) return [];
@@ -194,14 +215,32 @@ export namespace HumanPropOutcome {
     const gyration: number =
       props.prop.body?.contact?.gyration ?? HumanPropOutcome.UNIFORM;
     let spin: IAutoMovieVector3 | undefined;
+    const decide: ReturnType<typeof prepareDecide> = prepareDecide(
+      props.prop,
+      size,
+    );
+    function meet(
+      projectile: IAutoMovieProjectile,
+      base: number,
+      leave?: string,
+      departing?: string,
+    ): HumanPropSweep.IResult {
+      const result: ReturnType<ILegsProps["meet"]> = props.meet(
+        projectile,
+        base,
+        leave,
+        departing,
+      );
+      return result !== null && "projectile" in result
+        ? result
+        : { projectile, meeting: result };
+    }
     for (;;) {
-      const decided: IAutoMovieProjectileContinue.Outcome | undefined = decide(
-        props.prop,
+      const decided: IAutoMovieProjectileContinue.IOutcome | undefined = decide(
         meeting.struck,
-        size,
       );
       if (decided === undefined || decided.kind === "stick") return out;
-      const outcome: IAutoMovieProjectileContinue.Outcome =
+      const outcome: IAutoMovieProjectileContinue.IOutcome =
         decided.kind !== "bounce"
           ? decided
           : {
@@ -219,8 +258,11 @@ export namespace HumanPropOutcome {
                     },
                   }),
             };
-      const next: IAutoMovieProjectileContinue.Segment = shift(
-        AutoMovieEnginePhysicalProjectile.continueFlight(projectile, meeting.hit, outcome),
+      const next: IAutoMovieProjectileContinue.ISegment = shift(
+        AutoMovieEnginePhysicalProjectile.prepareContinueFlight(
+          projectile,
+          outcome,
+        )(meeting.hit),
         base,
       );
       if (next.kind === "rest") return out;
@@ -232,7 +274,7 @@ export namespace HumanPropOutcome {
         // is left behind; a meeting at or after `until` is not on the roll.
         const speed: number = AutoMovieEngineVector3.length(next.velocity);
         const rolling: IAutoMovieProjectile | undefined =
-          speed > 0 && next.from < props.horizon
+          speed > 0 && next.start < props.horizon
             ? {
                 origin: next.origin,
                 velocity: next.velocity,
@@ -245,29 +287,33 @@ export namespace HumanPropOutcome {
         const met: IAutoMovieMotionHumanPropOutcome.IMeeting | null =
           rolling === undefined
             ? null
-            : props.meet(rolling, next.from, undefined, meeting.collider);
-        const end: number = met === null ? Infinity : next.from + met.hit.time;
+            : meet(rolling, next.start, undefined, meeting.collider).meeting;
+        const end: number = met === null ? Infinity : next.start + met.hit.time;
         if (
           met === null ||
-          !(end < next.until) ||
-          !(end > next.from + CONTACT_SECOND)
+          end >= next.end ||
+          end <= next.start + CONTACT_SECOND
         ) {
-          out.push({ from: next.from, segment: next, end: Infinity });
+          out.push({
+            start: next.start,
+            segment: next,
+            at: AutoMovieEnginePhysicalProjectile.prepareContinued(next),
+            end: Infinity,
+          });
           return out;
         }
         out.push({
-          from: next.from,
+          start: next.start,
           segment: next,
+          at: AutoMovieEnginePhysicalProjectile.prepareContinued(next),
           end,
-          contact: props.settle(met, rolling!, next.from),
+          contact: props.settle(met, rolling!, next.start),
         });
         // The contact goes on as a flight under the prop's own gravity from
         // the roll's state there, a ball turning as it rolled: its contact
         // point at rest on the ground, `w = n x v / r`.
-        const state: IAutoMovieProjectileState = AutoMovieEnginePhysicalProjectile.continuedAt(
-          next,
-          end,
-        );
+        const state: IAutoMovieProjectileState =
+          AutoMovieEnginePhysicalProjectile.prepareContinued(next)(end);
         if (props.sphereRadius !== undefined)
           spin = AutoMovieEngineVector3.scale(
             AutoMovieEngineVector3.cross(
@@ -276,8 +322,10 @@ export namespace HumanPropOutcome {
             ),
             1 / props.sphereRadius,
           );
+        const { flight: _earlier, ...launch }: IAutoMovieProjectile =
+          props.projectile;
         projectile = {
-          ...props.projectile,
+          ...launch,
           origin: state.position,
           velocity: state.velocity,
         };
@@ -288,23 +336,33 @@ export namespace HumanPropOutcome {
 
       // A gravity-return height applies only when acceleration presses inward.
       // Outward or tangent gravity must not attach a departing prop to it.
-      const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(meeting.hit.normal!);
-      const pull: number = Math.max(0, -AutoMovieEngineVector3.dot(projectile.gravity, n));
+      const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        meeting.hit.normal!,
+      );
+      const pull: number = Math.max(
+        0,
+        -AutoMovieEngineVector3.dot(projectile.gravity, n),
+      );
       const leaving: IAutoMovieVector3 =
         meeting.surface === undefined
           ? next.projectile.velocity
-          : AutoMovieEngineVector3.subtract(next.projectile.velocity, meeting.surface);
+          : AutoMovieEngineVector3.subtract(
+              next.projectile.velocity,
+              meeting.surface,
+            );
       const rise: number =
-        pull > 0 ? AutoMovieEngineVector3.dot(leaving, n) ** 2 / (2 * pull) : Infinity;
+        pull > 0
+          ? AutoMovieEngineVector3.dot(leaving, n) ** 2 / (2 * pull)
+          : Infinity;
       if (outcome.kind === "bounce" && rise < size!) return out;
-      if (!(next.from < props.horizon)) return out;
-      const met: IAutoMovieMotionHumanPropOutcome.IMeeting | null = props.meet(
+      if (next.start >= props.horizon) return out;
+      const { projectile: flown, meeting: met }: HumanPropSweep.IResult = meet(
         next.projectile,
-        next.from,
+        next.start,
         outcome.kind === "pass" ? meeting.collider : undefined,
         outcome.kind === "bounce" ? meeting.collider : undefined,
       );
-      const end: number = met === null ? Infinity : next.from + met.hit.time;
+      const end: number = met === null ? Infinity : next.start + met.hit.time;
 
       // A contact within the microsecond a hit's second resolves to is the
       // same event, not a later one. Admitting it lets a prop and a surface
@@ -312,7 +370,7 @@ export namespace HumanPropOutcome {
       // reach the horizon, each a full sweep.
       if (
         met !== null &&
-        (!(met.hit.time >= 0) || !(end > next.from + CONTACT_SECOND))
+        (met.hit.time < 0 || end <= next.start + CONTACT_SECOND)
       )
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
@@ -320,72 +378,68 @@ export namespace HumanPropOutcome {
           value: end,
           feasible: {
             kind: "range",
-            minimum: next.from + CONTACT_SECOND,
+            minimum: next.start + CONTACT_SECOND,
             maximum: null,
             unit: "s",
             open: "minimum",
           },
-          reason: `prop ${props.prop.subject} contact with ${met.collider} after relative ${met.hit.time} s reaches absolute ${end} s, which does not advance finitely beyond ${next.from} s by more than the ${CONTACT_SECOND} s contact resolution`,
+          reason: `prop ${props.prop.subject} contact with ${met.collider} after relative ${met.hit.time} s reaches absolute ${end} s, which does not advance finitely beyond ${next.start} s by more than the ${CONTACT_SECOND} s contact resolution`,
           fix: "supply the next strictly later contact; resolve departing or simultaneous contacts before continuing the flight",
         });
+      const segment: IAutoMovieProjectileContinue.ISegment = {
+        ...next,
+        projectile: flown,
+      };
       out.push({
-        from: next.from,
-        segment: next,
-        end,
+        start: next.start,
+        segment,
+        at: AutoMovieEnginePhysicalProjectile.prepareContinued(segment),
+          end,
         ...(met === null
           ? {}
-          : { contact: props.settle(met, next.projectile, next.from) }),
+          : { contact: props.settle(met, flown, next.start) }),
       });
       if (met === null) return out;
 
       // A pass keeps the spin it had; a bounce leaves the ball's own.
       spin = next.spin ?? (outcome.kind === "pass" ? spin : undefined);
-      projectile = next.projectile;
+      projectile = flown;
       meeting = met;
-      base = next.from;
+      base = next.start;
     }
-  }
-
-  /*
-   * The state of a leg at a second since the launch.
-   * Parameter leg: The leg.
-   * Parameter seconds: Seconds since the launch, at or after the leg's start and
-   * before its end.
-   * Returns: The centre's state.
-   */
-  export function at(
-    leg: IAutoMovieMotionHumanPropOutcome.ILeg,
-    seconds: number,
-  ): IAutoMovieProjectileState {
-    return AutoMovieEnginePhysicalProjectile.continuedAt(leg.segment, seconds);
   }
 
   /*
    * The point a body sticks at: its contact carried its embedding depth on
    * along its velocity; the contact itself for any other outcome.
    * Parameter prop: The prop.
-   * Parameter struck: What it struck.
-   * Parameter state: Its state at the contact.
-   * Returns: World metres.
+   * Returns: Of what it struck and its state at the contact, world metres.
    */
-  export function rest(
+  export function prepareRest(
     prop: IAutoMovieMotionHumanProp,
-    struck: IAutoMovieMotionHumanPropFlight.Struck,
-    state: IAutoMovieProjectileState,
     sphereRadius?: number,
-  ): IAutoMovieVector3 {
-    const outcome: IAutoMovieProjectileContinue.Outcome | undefined = decide(
+  ): (
+    struck: IAutoMovieMotionHumanPropFlight.IStruck,
+    state: IAutoMovieProjectileState,
+  ) => IAutoMovieVector3 {
+    const decide: ReturnType<typeof prepareDecide> = prepareDecide(
       prop,
-      struck,
       sphereRadius,
     );
-    const speed: number = AutoMovieEngineVector3.length(state.velocity);
-    return outcome?.kind === "stick" && speed > 0
-      ? AutoMovieEngineVector3.add(
-          state.position,
-          AutoMovieEngineVector3.scale(state.velocity, outcome.depth / speed),
-        )
-      : state.position;
+    return (
+      struck: IAutoMovieMotionHumanPropFlight.IStruck,
+      state: IAutoMovieProjectileState,
+    ): IAutoMovieVector3 => {
+      const outcome: IAutoMovieProjectileContinue.IOutcome | undefined =
+        decide(struck);
+      const speed: number = AutoMovieEngineVector3.length(state.velocity);
+      return outcome?.kind === "stick" && speed > 0
+        ? AutoMovieEngineVector3.add(
+            state.position,
+            AutoMovieEngineVector3.scale(state.velocity, outcome.depth / speed),
+          )
+        : state.position;
+    };
   }
 
   /*
@@ -418,20 +472,27 @@ export namespace HumanPropOutcome {
    * from the launch.
    */
   function shift(
-    segment: IAutoMovieProjectileContinue.Segment,
+    segment: IAutoMovieProjectileContinue.ISegment,
     base: number,
-  ): IAutoMovieProjectileContinue.Segment {
+  ): IAutoMovieProjectileContinue.ISegment {
     switch (segment.kind) {
       case "flight":
-        return { ...segment, from: segment.from + base };
+        return { ...segment, start: segment.start + base };
       case "roll":
         return {
           ...segment,
-          from: segment.from + base,
-          until: segment.until + base,
+          start: segment.start + base,
+          end: segment.end + base,
         };
       case "rest":
-        return { ...segment, from: segment.from + base };
+        return { ...segment, start: segment.start + base };
     }
   }
+}
+
+/* A sweep can supply the leg it prepared along with its contact result. */
+interface ILegsProps extends Omit<IAutoMovieMotionHumanPropOutcome.ILegsProps, "meet"> {
+  meet(
+    ...args: Parameters<IAutoMovieMotionHumanPropOutcome.ILegsProps["meet"]>
+  ): IAutoMovieMotionHumanPropOutcome.IMeeting | HumanPropSweep.IResult | null;
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBalance,
@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanBalance } from "./HumanBalance";
+import { prepareHumanBalanceSupport } from "../../compose/internal/humanBalanceSupport";
 import { prepareHumanTrunkBalance } from "./prepareHumanTrunkBalance";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * Correct over the specified bearing soles, or in the sagittal plane over both
@@ -19,43 +19,40 @@ import { prepareHumanTrunkBalance } from "./prepareHumanTrunkBalance";
  */
 export function prepareGroundedBalance(
   body: IAutoMovieMotionHumanBody,
-  window: HumanPhysics.Window,
-  bearing?: (seconds: number) => readonly AutoMovieHumanSide[],
+  window: IAutoMovieMotionHumanBalance.Window,
+  bearing?: (t: number) => readonly AutoMovieHumanSide[],
 ): IAutoMovieMotionHumanPrimitive["write"] {
   const trunk: ReturnType<typeof prepareHumanTrunkBalance> | undefined =
     window?.by === "trunk" ? prepareHumanTrunkBalance(body) : undefined;
-  return (
-    posture,
-    seconds,
-    _before,
-    resolution,
-    projection,
-  ): IAutoMovieMotionHumanPosture => {
-    const weight: number = HumanPhysics.weightAt(window, seconds);
+  const weightAt: (t: number) => number = HumanPhysics.prepareWeightAt(window);
+  const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+    AutoMovieEngineMath.prepareConvexHull2D();
+  const supportOffset: ReturnType<typeof HumanPhysics.prepareSupportOffset> =
+    HumanPhysics.prepareSupportOffset();
+  return (posture, t, _before, projection): IAutoMovieMotionHumanPosture => {
+    const weight: number = weightAt(t);
     if (weight === 0 || window === null) return posture;
-    const sides: readonly AutoMovieHumanSide[] | undefined = bearing?.(seconds);
+    const sides: readonly AutoMovieHumanSide[] | undefined = bearing?.(t);
     if (trunk !== undefined)
-      return trunk(posture, weight, resolution, projection, sides);
+      return trunk(posture, weight, projection, sides);
 
-    const support: IAutoMovieMotionHumanBalance.ISupport = HumanBalance.support(
-      body,
-      posture,
-      resolution,
-      projection,
-      sides,
-    );
+    const support: IAutoMovieMotionHumanBalance.ISupport =
+      prepareHumanBalanceSupport(body, sides)(posture);
     if (sides !== undefined) {
-      const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(support.points);
-      if (hull.length < 3 || AutoMovieEngineMath.pointInHull(support.centre, hull)) return posture;
-      const edge: ReturnType<typeof AutoMovieEngineMath.nearestHullEdge> = AutoMovieEngineMath.nearestHullEdge(
-        support.centre,
-        hull,
-      );
-      const nearest: IAutoMovieVector3 = AutoMovieEngineMath.closestPointOnSegmentXZ(
-        support.centre,
-        edge.start,
-        edge.end,
-      );
+      const hull: IAutoMovieVector3[] = hullOf(support.points);
+      if (
+        hull.length < 3 ||
+        AutoMovieEngineMath.preparePointInHull(hull)(support.centre)
+      )
+        return posture;
+      const edge: ReturnType<
+        ReturnType<typeof AutoMovieEngineMath.prepareNearestHullEdge>
+      > = AutoMovieEngineMath.prepareNearestHullEdge(hull)(support.centre);
+      const nearest: IAutoMovieVector3 =
+        AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(
+          edge.start,
+          edge.end,
+        )(support.centre);
       return {
         ...posture,
         root: {
@@ -67,8 +64,8 @@ export function prepareGroundedBalance(
     }
 
     // Intersect the sagittal line of travel with the hull of the bearing soles.
-    const direction: IAutoMovieVector3 = HumanFrame.forward(posture.yaw);
-    const shift: HumanPhysics.SupportOffset = HumanPhysics.supportOffset(
+    const direction: IAutoMovieVector3 = humanFrameForward(posture.yaw);
+    const shift: HumanPhysics.SupportOffset = supportOffset(
       support,
       direction,
     );
@@ -76,7 +73,11 @@ export function prepareGroundedBalance(
       ? posture
       : {
           ...posture,
-          root: AutoMovieEngineVector3.addScaled(posture.root, direction, weight * shift),
+          root: AutoMovieEngineVector3.addScaled(
+            posture.root,
+            direction,
+            weight * shift,
+          ),
         };
   };
 }

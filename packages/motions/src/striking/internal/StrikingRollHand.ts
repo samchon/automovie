@@ -1,14 +1,13 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanStrikingRoll,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { StrikingHeld } from "./StrikingHeld";
 import { StrikingRoll } from "./StrikingRoll";
@@ -41,50 +40,52 @@ export function StrikingRollHand(
   );
   const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axis);
   const aside: IAutoMovieVector3 = StrikingRollHand.aside(along);
-  const shoulderBones: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([`${tool.side}UpperArm`]);
-  const shoulderAt: ReturnType<typeof HumanTrunk.prepareResolve> =
-    HumanTrunk.prepareResolve(context.body, shoulderBones);
-  const shoulder = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    shoulderAt(posture).get(`${tool.side}UpperArm`)!.worldPosition;
-  const rigid = (
+  const runOf: ReturnType<typeof StrikingRollHand.prepareRun> =
+    StrikingRollHand.prepareRun(along, aside);
+  const shoulder: ReturnType<typeof StrikingRoll.prepareShoulder> =
+    StrikingRoll.prepareShoulder(context, tool.side);
+  function rigid(
     values: readonly number[],
-  ): ReturnType<typeof StrikingHeld.prepareHand> => {
+  ): ReturnType<typeof StrikingHeld.prepareHand> {
     const [tilt, around, turn] = values as readonly [number, number, number];
-    const run: IAutoMovieVector3 = StrikingRollHand.run(
-      along,
-      aside,
-      tilt,
-      around,
-    );
+    const run: IAutoMovieVector3 = runOf(tilt, around);
     return StrikingHeld.prepareHand(
       tool,
       back,
       run,
       AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.fromAxisAngle(run, turn),
+        AutoMovieEngineQuaternion.prepareAxisAngle(run)(turn),
         AutoMovieEngineVector3.cross(run, aside),
       ),
     );
-  };
-  const fixed: Map<
-    string,
-    ReturnType<typeof StrikingHeld.prepareHand>
-  > = new Map();
+  }
   const grid: number[][] = StrikingRollHand.grid(cone);
-  for (const values of grid) fixed.set(key(values), rigid(values));
+  const fixed: ReturnType<typeof StrikingHeld.prepareHand>[] = grid.map(rigid);
+  // The lean's share of each grid triple's rank.
+  const leans: number[] = grid.map(
+    (values: number[]): number => (0.1 * values[0]! * Math.PI) / 180,
+  );
+  const freedoms: IAutoMovieMotionHumanStrikingRoll.IChoice["freedoms"] = [
+    { kind: "bounded", step: cone > 0 ? 5 : 0, least: 0, greatest: cone },
+    { kind: "wrapped", step: 22.5, period: 360 },
+    { kind: "wrapped", step: 15, period: 360 },
+  ];
+  const choose: ReturnType<typeof StrikingRoll.prepareChosen> =
+    StrikingRoll.prepareChosen(context, tool, back);
   return (
     at: IAutoMovieVector3,
     posture: IAutoMovieMotionHumanStrikingRoll.IChoice["posture"],
   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
     const from: IAutoMovieVector3 | undefined =
       typeof posture === "function" ? undefined : shoulder(posture);
-    const frame = (
+    function frame(
       values: readonly number[],
-    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
-      (fixed.get(key(values)) ?? rigid(values))(at);
-    const rank = (values: readonly number[]): number => {
-      const posed: IAutoMovieMotionHumanStrikingHeld.IHandFrame = frame(values);
+    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+      return rigid(values)(at);
+    }
+    function rank(
+      posed: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+    ): number {
       try {
         return strain(
           posed,
@@ -95,29 +96,24 @@ export function StrikingRollHand(
         if (error instanceof AutoMovieMotionHumanRefusal) return Infinity;
         throw error;
       }
-    };
-    const candidates: IStrikingRollHandCandidatesItem[] = grid.map(
-      (values: number[]): IStrikingRollHandCandidatesResult => ({
-        values: [...values],
-        rank: rank(values) + (0.1 * values[0]! * Math.PI) / 180,
+    }
+    const candidates: IStrikingRollHandCandidatesResult[] = grid.map(
+      (values: number[], index: number): IStrikingRollHandCandidatesResult => ({
+        values,
+        rank: rank(fixed[index]!(at)) + leans[index]!,
       }),
     );
     candidates.sort(
-      (a: IStrikingRollHandA, b: IStrikingRollHandB): number => a.rank - b.rank,
+      (a: IStrikingRollHandB, b: IStrikingRollHandB): number => a.rank - b.rank,
     );
-    return StrikingRoll.chosen(context, tool, {
+    return choose({
       frame,
       tried: candidates
         .slice(0, StrikingRoll.TRIED)
         .map(
           (candidate: IStrikingRollHandCandidate): number[] => candidate.values,
         ),
-      freedoms: [
-        { kind: "bounded", step: cone > 0 ? 5 : 0, least: 0, greatest: cone },
-        { kind: "wrapped", step: 22.5, period: 360 },
-        { kind: "wrapped", step: 15, period: 360 },
-      ],
-      back,
+      freedoms,
       posture,
     });
   };
@@ -147,20 +143,24 @@ export namespace StrikingRollHand {
    * turned about the axis.
    * Parameter along: The unit axis.
    * Parameter aside: The unit perpendicular.
-   * Parameter tilt: The tilt, degrees.
-   * Parameter around: The turn about the axis, degrees.
-   * Returns: The unit run.
+   * Returns: A reader of the unit run at a tilt and a turn about the axis,
+   * degrees.
    */
-  export function run(
+  export function prepareRun(
     along: IAutoMovieVector3,
     aside: IAutoMovieVector3,
-    tilt: number,
-    around: number,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.fromAxisAngle(along, around),
-      AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.fromAxisAngle(aside, tilt), along),
-    );
+  ): (tilt: number, around: number) => IAutoMovieVector3 {
+    const turnAbout: ReturnType<
+      typeof AutoMovieEngineQuaternion.prepareAxisAngle
+    > = AutoMovieEngineQuaternion.prepareAxisAngle(along);
+    const tiltAbout: ReturnType<
+      typeof AutoMovieEngineQuaternion.prepareAxisAngle
+    > = AutoMovieEngineQuaternion.prepareAxisAngle(aside);
+    return (tilt: number, around: number): IAutoMovieVector3 =>
+      AutoMovieEngineQuaternion.rotateVector(
+        turnAbout(around),
+        AutoMovieEngineQuaternion.rotateVector(tiltAbout(tilt), along),
+      );
   }
 
   /*
@@ -182,16 +182,6 @@ export namespace StrikingRollHand {
   }
 }
 
-/*
- * Exact finite angle identity; do not conflate negative and positive zero.
- */
-function key(values: readonly number[]): string {
-  return values
-    .map((value: number): string =>
-      Object.is(value, -0) ? "-0" : String(value),
-    )
-    .join("/");
-}
 
 /*
  * The record of `IStrikingRollHandCandidate`'s site.
@@ -204,16 +194,6 @@ type IStrikingRollHandCandidate = { values: number[] };
 type IStrikingRollHandB = { rank: number };
 
 /*
- * The record of `IStrikingRollHandA`'s site.
- */
-type IStrikingRollHandA = { rank: number };
-
-/*
  * The record of `IStrikingRollHandCandidatesResult`'s site.
  */
 type IStrikingRollHandCandidatesResult = { values: number[]; rank: number };
-
-/*
- * The record of `IStrikingRollHandCandidatesItem`'s site.
- */
-type IStrikingRollHandCandidatesItem = { values: number[]; rank: number };

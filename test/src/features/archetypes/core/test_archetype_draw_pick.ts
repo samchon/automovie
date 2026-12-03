@@ -1,7 +1,4 @@
-import {
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeRefusal,
-} from "@automovie/archetypes";
+import { AutoMovieArchetypeDrawSession } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
 /** Three made-up alternatives, the default first. */
@@ -44,38 +41,22 @@ function pick(
  *
  * Scenarios:
  *
- * 1. A value given is returned as given for any seed; a value not listed is
- *    refused with kind `parameter`, the axis and exactly the alternatives.
+ * 1. A value given is returned as given for any seed.
  * 2. With no seed and no value, the pick is the first alternative.
  * 3. The same seed gives the same pick on every call, and over 300 seeds each of
  *    three alternatives is drawn at least 60 times.
  * 4. The pick is keyed by producer and axis: over 300 seeds, two axes of one
  *    producer, and one axis of two producers, do not always agree.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Picks through a draw session and reads its result and refusal; a pick that ignores a given value, accepts an unlisted one, depends on call order, skips an alternative or reuses one stream for two axes is caught.
- * @evidence contracts/development/testing.md#independent-expectations The refusal contract of #3368; a uniform draw of three over 300 seeds gives each 100 on average with a standard deviation near 8, so 60 lies five deviations below; two independent uniform draws of three agree on a third of seeds, so 300 agreements is impossible for independent streams.
- * @evidence contracts/development/testing.md#distinguishing-cases Given, refused, seedless and drawn; one axis against another and one producer against another.
- * @evidence contracts/development/testing.md#execution-ownership A unit test over fresh draw sessions, discovered by its exported name; it starts no host.
- * @evidence contracts/development/common.md#meaningful-documentation States the four scenarios and what each pins.
+ * @evidence contracts/development/common.md#meaningful-documentation Defines the explicit, empty and seeded selector cases and the separate producer and axis streams.
+ * @evidence contracts/development/testing.md#behavioral-verification Picks from a three-model fixture through a fresh session. It checks the explicit choice, the no-seed default, repeatability, reachability and disagreements across producer and axis.
+ * @evidence contracts/development/testing.md#independent-expectations The fixture's literal order gives the unseeded answer. Three equiprobable choices over 300 draws give an expected count of 100 per choice and a standard deviation just over 8. The test requires 60 per choice and at least one disagreement for each independent stream comparison.
  */
 export function test_archetype_draw_pick(): void {
   const findings: string[] = [];
   for (const seed of [undefined, 0, 7, 1044])
     if (pick("thing", "model", "b", seed) !== "b")
       findings.push(`seed ${String(seed)}: a given value was not kept`);
-  try {
-    pick("thing", "model", "d" as "a", 1);
-    findings.push("an unlisted value was accepted");
-  } catch (error) {
-    if (
-      !(error instanceof AutoMovieArchetypeRefusal) ||
-      error.kind !== "parameter" ||
-      error.axis !== "model" ||
-      JSON.stringify(error.feasible) !==
-        JSON.stringify({ kind: "alternatives", values: ALTERNATIVES })
-    )
-      findings.push("an unlisted value was refused without its alternatives");
-  }
   if (pick("thing", "model", undefined, undefined) !== "a")
     findings.push("the seedless pick is not the first alternative");
 

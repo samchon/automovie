@@ -7,7 +7,7 @@ export namespace IAutoMoviePhysicalTrackingWithdrawn {
    * explicit per-joint protective strength stays positive; an explicit joint
    * keeps its own motor and therefore keeps the body under tracking.
    */
-  export type ITarget = {
+  export interface ITarget {
     /**
      * Effective body tracking fraction: authored strength times balance root
      * strength.
@@ -15,5 +15,5 @@ export namespace IAutoMoviePhysicalTrackingWithdrawn {
     /** Explicit per-joint fractions declared by the target. */ jointStrength?: Readonly<
       Record<string, number>
     >;
-  };
+  }
 }

@@ -135,7 +135,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       id: "office",
       title: "Office",
       summary:
-        "Two people at work: one types seated at a desk, rubs their eyes and thinks; the other checks a watch at a desk, shifts, takes a call, gets up, walks to the wall and switches the light.",
+        "Two people at work: one types seated at a desk, rubs their eyes, gets up and thinks; the other checks a watch at a desk, shifts, takes a call, gets up, walks to the wall and switches the light.",
       setting: "everyday",
       roles: { dee: "writer", eli: "colleague" },
       needs: [],
@@ -155,6 +155,8 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("sit", { seat: seat("chairD"), hold: 0.5 }),
         act("typeText", { keyboard: "keyboard", text: "the scene opens" }),
         act("rubEyes"),
+        // The thinker's pose is a standing rest, so she gets up first.
+        act("rise"),
         act("thinking", { hold: 1.5 }),
       ]),
       person("eli", "m2", 1, 0.15, 0, [
@@ -463,25 +465,22 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("walk", {
           to: to(0, -0.61),
           face: 0,
-          facing: { yaw: 0 },
+          facing: { type: "yaw", yaw: 0 },
           pace: "slow",
           armSwing: 0,
         }),
         act("stand", { hold: 0.5, sway: 0 }, { anchor: "farewell-apart" }),
-        act("fistBump", { partner: "val", window: { from: 14, to: 14.1 } }),
+        act("fistBump", { partner: "val", window: { start: 14, end: 14.1 } }),
         act("pinkyPromise", {
           partner: "val",
-          window: { from: 16.1, to: 16.2 },
+          window: { start: 16.1, end: 16.2 },
         }),
         act("blownKiss"),
         act("blownKissSend"),
         act("trudge", { to: to(0, -3) }),
       ]),
-      person("uli", "m1", 0.02, 1.08, 180, [
-        act("stand", { hold: 18.9, sway: 0 }),
-        act("shoulderPat", { hand: "left", target: at("val", "shoulderLeft") }),
-        act("comfort", { hand: "right", target: at("val", "shoulderRight") }),
-      ]),
+      // Val is composed before Uli, whose pat waits for her hand on the heart:
+      // an action waits only for an anchor composed earlier.
       person("val", "f2", 0, 0.6, 175, [
         act(
           "cheekKiss",
@@ -496,14 +495,29 @@ export const SCENES_DAILY: readonly IScene[] = [
         // Read Tia's new position after her step back has settled.
         act(
           "fistBump",
-          { partner: "tia", window: { from: 14, to: 14.1 } },
+          { partner: "tia", window: { start: 14, end: 14.1 } },
           { sync: { of: "farewell-apart", event: "end" } },
         ),
         act("pinkyPromise", {
           partner: "tia",
-          window: { from: 16.1, to: 16.2 },
+          window: { start: 16.1, end: 16.2 },
         }),
-        act("handOnHeart"),
+        act("handOnHeart", {}, { anchor: "farewell-heart" }),
+      ]),
+      person("uli", "m1", 0.02, 1.08, 180, [
+        act("stand", { hold: 18.9, sway: 0 }),
+        // Val's right hand crosses the left shoulder area on its way down.
+        // Approach after it clears, on the upper part of the same shoulder.
+        act(
+          "shoulderPat",
+          {
+            hand: "left",
+            target: at("val", "shoulderLeft"),
+            site: { up: 0.015, out: -0.02 },
+          },
+          { sync: { of: "farewell-heart", event: "end", offset: 0.1 } },
+        ),
+        act("comfort", { hand: "right", target: at("val", "shoulderRight") }),
       ]),
     ],
   ),

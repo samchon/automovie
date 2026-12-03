@@ -12,9 +12,9 @@ import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
  * cut or reached, so `cycle` refuses a template whose window is not inside one
  * stepping action. `standing` holds a settled stand at every phase. The design
  * lays the formation's blocks for the engine's own `formationSlotPosition`,
- * whose placement with the facing turned about is the formation's
- * (`HumanFormation`), so a population member stands on the slot it would have
- * had as a performer; the performed members are its hero overrides.
+ * whose placement with the facing turned about is the formation's, so a
+ * population member stands on the slot it would have had as a performer; the
+ * performed members are its hero overrides.
  */
 export namespace IAutoMovieMotionHumanPopulation {
   /** A template's cycle, the record the render's pose take reads. */
@@ -26,7 +26,7 @@ export namespace IAutoMovieMotionHumanPopulation {
      * Seconds of one cycle: from a heel strike to the same foot's next, or the
      * placed stand duration for a held standing take.
      */
-    periodSeconds: number;
+    period: number;
 
     /** Metres the template's root travels in one cycle, zero for a held stand. */
     strideMeters: number;
@@ -48,12 +48,12 @@ export namespace IAutoMovieMotionHumanPopulation {
    * HumanPopulation.design. The design's id and model group, and the film
    * second its frame is read at.
    */
-  export type IDesignProps = {
+  export interface IDesignProps {
     /** Identifier assigned to the resulting instanced formation design. */
     id: string;
     /** Model-group identifier used by the population renderer. */
     model: string;
     /** Performance second at which to read the formation frame; defaults to 0. */
-    seconds?: number;
-  };
+    time?: number;
+  }
 }

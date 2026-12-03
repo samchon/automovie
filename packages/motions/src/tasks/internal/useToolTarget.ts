@@ -1,69 +1,46 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanArmTarget,
-  IAutoMovieMotionHumanBend,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { HumanMinimumJerkSpline } from "../../posture/internal/HumanMinimumJerkSpline";
-import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
-import { useTool } from "./useTool";
-import { useToolCycle } from "./useToolCycle";
+import type { useToolCycle } from "./useToolCycle";
+import type { IHumanMinimumJerkSplineDerivatives } from "../../posture/internal/IHumanMinimumJerkSplineDerivatives";
+import { prepareHumanMinimumJerkSplineQuintic } from "../../posture/internal/humanMinimumJerkSplineQuintic";
+import { humanMinimumJerkSplineCyclic } from "../../posture/internal/humanMinimumJerkSplineCyclic";
+import type { IToolWork } from "../../compose/tool/IToolWork";
 
 /*
- * The hand's complete grip goal at a second: the work's cycle at its stroke
+ * A reader of the hand's complete grip goal at a second: the work's cycle at its stroke
  * period between the ready and recovery instants and its half-phase edge
- * outside them, with the arm's bend on a via-point course.
+ * outside them, with the arm's bend on a via-point trajectory.
  *
  * The bend is solved only at the cycle's knots, when the plan is made
- * (`AutoMovieMotionHumanBend.solve` on the entry's trunk). Between knots it
+ * (the prepared bend solver on the entry's trunk). Between knots it
  * runs on the minimum-jerk path through them, the via-point solution of Flash
  * and Hogan 1985 (J Neurosci 5(7):1688-1703) in its periodic form
- * (`HumanMinimumJerkSpline.cyclic`): quintic segments whose jerk and snap are
+ * (`humanMinimumJerkSplineCyclic`): quintic segments whose jerk and snap are
  * continuous at every knot, the last joined to the first across the cycle. A
  * read evaluates the path; it solves nothing.
  * Parameter prepared: What the plan prepared for it.
  * Returns: The plan's `target`.
  */
-export function useToolTarget(
+export function prepareUseToolTarget(
   prepared: useToolTarget.IPrepared,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  seconds: number,
+  t: number,
 ) => IAutoMovieMotionHumanArmTarget.ITarget {
-  const {
-    cycle,
-    ready,
-    recover,
-    edge,
-    strokePeriod,
-    body,
-    side,
-    gripOffset,
-    entry,
-  }: useToolTarget.IPrepared = prepared;
+  const { cycle, amplitude, ready, recover, edge, phaseAt, bend } = prepared;
 
   // The bend at each knot, solved once on the entry's trunk.
-  const trunk: ReturnType<typeof AutoMovieMotionHumanBend.prepare> =
-    AutoMovieMotionHumanBend.prepare({ body, posture: entry, side });
   const solved: IAutoMovieVector3[] = Array.from(
     { length: useToolTarget.KNOTS },
     (_: unknown, j: number): IAutoMovieVector3 => {
       const at: ReturnType<useToolTarget.IPrepared["cycle"]> = cycle(
         j / useToolTarget.KNOTS,
       );
-      const wrist: IAutoMovieMotionHumanBend.ISolve = {
-        body,
-        posture: entry,
-        side,
-        point: placeHumanHandSurface(gripOffset, at.grip, at.rotation).point,
-        rotation: at.rotation,
-        fallback: "hang",
-      };
-      return trunk.solve(wrist);
+      return bend(at);
     },
   );
   const h: number = 1 / useToolTarget.KNOTS;
@@ -75,44 +52,55 @@ export function useToolTarget(
     p.y,
     p.z,
   ]);
-  const path: HumanMinimumJerkSpline.IDerivatives =
-    HumanMinimumJerkSpline.cyclic(times, x, 1);
+  const bendAt: (ratio: number) => IAutoMovieVector3 =
+    useToolTarget.prepareTrajectory(
+      x,
+      humanMinimumJerkSplineCyclic(times, x, 1),
+      h,
+    );
 
   // The edge holds the half phase, a knot.
   const held: IAutoMovieVector3 = solved[useToolTarget.KNOTS / 2]!;
   return (
     _posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ): IAutoMovieMotionHumanArmTarget.ITarget => {
-    const working: boolean = !(seconds <= ready || seconds >= recover);
-    const phase: number = working
-      ? ((seconds - ready) / strokePeriod + 0.5) % 1
-      : 0.5;
+    const working: boolean = ready <= t && t < recover;
+    const ratio: number = phaseAt(t);
     const at: ReturnType<useToolTarget.IPrepared["cycle"]> = working
-      ? cycle(phase)
+      ? cycle(ratio, amplitude(t))
       : edge;
     return {
       surface: "grip",
       shape: "relaxed",
       point: at.grip,
       rotation: at.rotation,
-      bend: working ? useToolTarget.course(x, path, h, phase) : { ...held },
+      bend: working ? bendAt(ratio) : { ...held },
     };
   };
 }
 
 /*
- * The `target` of `useTool.plan`, built from what that plan prepared.
+ * The `target` of `the tool planner`, built from what that plan prepared.
  */
 export namespace useToolTarget {
   /*
-   * What `useTool.plan` prepared for its `target`.
+   * What `the tool planner` prepared for its `target`.
    */
   export interface IPrepared {
     /*
-     * The work's hand at a phase, 0 at a contact and periodic in 1.
+     * The work's hand at a ratio, 0 at a contact and periodic in 1, its free
+     * excursion scaled by an amplitude.
      */
-    cycle: (phase: number) => Pick<useTool.IWork, useToolCycle.PlanCycle>;
+    cycle: (
+      ratio: number,
+      amplitude?: number,
+    ) => Pick<IToolWork, useToolCycle.PlanCycle>;
+
+    /*
+     * The stroke amplitude at a second of the work, 1 at its two ends.
+     */
+    amplitude: (t: number) => number;
 
     /*
      * Seconds at which the work begins.
@@ -130,29 +118,15 @@ export namespace useToolTarget {
     edge: ReturnType<IPrepared["cycle"]>;
 
     /*
-     * Seconds of one stroke.
+     * The work's phase at an action second, held at its edge outside the work.
      */
-    strokePeriod: number;
+    phaseAt: (t: number) => number;
 
     /*
-     * The body.
+     * Read the elbow at a cycle knot using the same prepared arm and wrist
+     * geometry as the working pose's admission.
      */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The working arm's side.
-     */
-    side: AutoMovieHumanSide;
-
-    /*
-     * The grip's offset in the hand's frame.
-     */
-    gripOffset: IAutoMovieVector3;
-
-    /*
-     * The posture the work is entered in, whose trunk the bends are solved on.
-     */
-    entry: IAutoMovieMotionHumanPosture;
+    bend: (pose: ReturnType<IPrepared["cycle"]>) => IAutoMovieVector3;
   }
 
   /*
@@ -164,33 +138,37 @@ export namespace useToolTarget {
   export const KNOTS: number = 4;
 
   /*
-   * The bend's course at a phase: the minimum-jerk segment between the two
-   * knots around it (`HumanMinimumJerkSpline.quintic`), the wrap segment from
-   * the last knot to the first.
+   * A reader of the bend's trajectory at a ratio of the cycle: the minimum-jerk
+   * segment between the two knots around it (`humanMinimumJerkSplineQuintic`),
+   * the wrap segment from the last knot to the first.
    * Parameter x: The knots' places, world metres.
-   * Parameter path: The knots' velocities and accelerations on the periodic path.
-   * Parameter h: The phase between two knots.
-   * Parameter phase: The phase, in [0, 1).
-   * Returns: The elbow's place, world metres.
+   * Parameter path: Each knot's velocity and acceleration on the periodic path.
+   * Parameter h: The ratio between two knots.
+   * Returns: A reader of the elbow's place, world metres, by the ratio, in [0, 1).
    */
-  export function course(
+  export function prepareTrajectory(
     x: readonly (readonly number[])[],
-    path: HumanMinimumJerkSpline.IDerivatives,
+    path: readonly IHumanMinimumJerkSplineDerivatives[],
     h: number,
-    phase: number,
-  ): IAutoMovieVector3 {
-    const k: number = Math.min(x.length - 1, Math.floor(phase / h));
-    const next: number = (k + 1) % x.length;
-    const p: number[] = HumanMinimumJerkSpline.quintic(
-      x[k]!,
-      x[next]!,
-      path.velocities[k]!,
-      path.velocities[next]!,
-      path.accelerations[k]!,
-      path.accelerations[next]!,
-      h,
-      (phase - k * h) / h,
+  ): (ratio: number) => IAutoMovieVector3 {
+    const segments: readonly ((u: number) => number[])[] = x.map(
+      (place: readonly number[], k: number): ((u: number) => number[]) => {
+        const next: number = (k + 1) % x.length;
+        return prepareHumanMinimumJerkSplineQuintic(
+          place,
+          x[next]!,
+          path[k]!.velocity,
+          path[next]!.velocity,
+          path[k]!.acceleration,
+          path[next]!.acceleration,
+          h,
+        );
+      },
     );
-    return { x: p[0]!, y: p[1]!, z: p[2]! };
+    return (ratio: number): IAutoMovieVector3 => {
+      const k: number = Math.min(segments.length - 1, Math.floor(ratio / h));
+      const p: number[] = segments[k]!((ratio - k * h) / h);
+      return { x: p[0]!, y: p[1]!, z: p[2]! };
+    };
   }
 }

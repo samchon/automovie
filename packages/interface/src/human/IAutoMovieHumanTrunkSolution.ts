@@ -9,7 +9,7 @@ import type { IAutoMovieHumanTrunkLandmarks } from "./IAutoMovieHumanTrunkLandma
 import type { IAutoMovieHumanTrunkNeckSeat } from "./IAutoMovieHumanTrunkNeckSeat";
 
 /**
- * The trunk after its tapes and courses are closed on its own surface: what the
+ * The trunk after its tapes and paths are closed on its own surface: what the
  * chains are built from and what the skeleton and the arm read. The solver
  * produces it from the person's inputs, the crotch height and the neck's chain
  * alone.

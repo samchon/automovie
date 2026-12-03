@@ -12,11 +12,11 @@ export namespace IAutoMovieDerivePhysicalActuators {
    * derivePhysicalActuators computes stiffness as reference inertia times
    * frequency squared, damping as twice dampingRatio times inertia times
    * frequency, and caps as downstream mass times torquePerKg. The producer
-   * rejects nonfinite values, nonpositive frequency or torquePerKg, and
-   * negative dampingRatio or passiveRate; omitted passiveRate is zero. These
-   * are policy assumptions rather than measured muscle strengths.
+   * rejects nonpositive frequency or torquePerKg, and negative dampingRatio or
+   * passiveRate; omitted passiveRate is zero. These are policy assumptions
+   * rather than measured muscle strengths.
    */
-  export type IOptions = {
+  export interface IOptions {
     /**
      * Positive finite natural angular frequency, rad/s; used directly in I
      * times frequency squared without a 2 pi conversion.
@@ -37,5 +37,5 @@ export namespace IAutoMovieDerivePhysicalActuators {
      * Multiplies directional inertia without choosing a rest angle.
      */
     passiveRate?: number;
-  };
+  }
 }

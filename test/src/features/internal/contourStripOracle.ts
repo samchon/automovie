@@ -3,7 +3,10 @@ import type {
   IAutoMovieCubicBezierCurve64,
 } from "@automovie/interface";
 
-/** Independent small-polygon enumeration and incidence algebra for contour tests. */
+/**
+ * Independent small-polygon enumeration and incidence algebra for contour
+ * tests.
+ */
 export namespace contourStripOracle {
   /** Mutable tuple accepted by the strip receiver. */
   export type V = [number, number, number];
@@ -49,7 +52,10 @@ export namespace contourStripOracle {
     return a < b ? `${a}:${b}` : `${b}:${a}`;
   }
 
-  /** Check a triangulated sheet using boundary chains and connected vertex links, independently of the optimizer. */
+  /**
+   * Check a triangulated sheet using boundary chains and connected vertex
+   * links, independently of the optimizer.
+   */
   export function admits(
     a: readonly V[],
     b: readonly V[],
@@ -143,7 +149,10 @@ export namespace contourStripOracle {
     return true;
   }
 
-  /** Reproduce the documented seam with a linear arclength integration oracle, without calling any production helper. */
+  /**
+   * Reproduce the documented seam with a linear arclength integration oracle,
+   * without calling any production helper.
+   */
   export function seam(rawA: V[], rawB: V[]): [V[], V[]] {
     const lengths: number[] = rawA.map((p: V, i: number): number =>
       Math.hypot(
@@ -174,8 +183,9 @@ export namespace contourStripOracle {
     }
     for (let k: number = 0; k < 3; k++) center[k] /= 64;
     /** Euclidean distance used only to select the declared seam. */
-    const distance: (p: V, q: V) => number = (p: V, q: V): number =>
-      Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+    function distance(p: V, q: V): number {
+      return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+    }
     let first: number = 0,
       second: number = 0;
     rawA.forEach((p: V, i: number): void => {
@@ -191,7 +201,10 @@ export namespace contourStripOracle {
     ];
   }
 
-  /** Enumerate every monotone elementary tiling; incidence filters the complete leaves rather than a copied recurrence. */
+  /**
+   * Enumerate every monotone elementary tiling; incidence filters the complete
+   * leaves rather than a copied recurrence.
+   */
   export function minimum(
     rawA: V[],
     rawB: V[],
@@ -202,10 +215,7 @@ export namespace contourStripOracle {
       best: number = Infinity;
     const triangles: Triangle[] = [];
     /** Visit complete paths without pruning or retaining a production DP state. */
-    const visit: (i: number, j: number) => void = (
-      i: number,
-      j: number,
-    ): void => {
+    function visit(i: number, j: number): void {
       if (i === a.length && j === b.length) {
         visited++;
         if (admits(a, b, triangles)) {
@@ -224,12 +234,15 @@ export namespace contourStripOracle {
         visit(i, j + 1);
         triangles.pop();
       }
-    };
+    }
     visit(0, 0);
     return { visited, admitted, area: best };
   }
 
-  /** A cubic with exactly the polygon trace and positive millimetre parameter widths; these widths do not claim arc length. */
+  /**
+   * A cubic with exactly the polygon trace and positive millimetre parameter
+   * widths; these widths do not claim arc length.
+   */
   export function curve(
     name: string,
     points: readonly V[],
@@ -253,7 +266,10 @@ export namespace contourStripOracle {
     };
   }
 
-  /** Explicit cubic Bernstein formula, independent of the engine's evaluator and subdivision. */
+  /**
+   * Explicit cubic Bernstein formula, independent of the engine's evaluator and
+   * subdivision.
+   */
   export function evaluate(
     curve: IAutoMovieCubicBezierCurve64,
     phase: number,

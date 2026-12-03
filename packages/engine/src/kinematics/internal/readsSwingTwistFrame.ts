@@ -3,58 +3,63 @@ import type {
   IAutoMovieJointAxes,
   IAutoMovieJointRotationFrame,
   IAutoMovieRestFrame,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { normalizeJointAxes } from "./normalizeJointAxes";
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 
 /*
- * Whether a caller's basis and rest frame are a swing-twist range's own, so
- * that the clinical angles the caller decomposes a rotation into compose back,
+ * Prepare whether a caller's basis and rest frame are a swing-twist range's own,
+ * so that the clinical angles the caller decomposes a rotation into compose back,
  * in the range's frame, to that rotation (`scanJointRom` composes them on the
  * range's axes and rest frame before reading the range): the rotation itself
  * may then be read in their place, up to the rounding of the round trip.
- * Parameter basis: The basis the caller decomposes on, admitted and normalized
- * (`normalizeJointAxes`).
- * Parameter frame: The rest frame the caller lifts its angles by; omitted, they are
- * rest-relative.
  * Parameter joint: The frame the range reads the joint in.
- * Returns: True when the normalized axes, the rotation convention and every
- * axis's sign and neutral agree exactly.
+ * Returns: A reader of the basis the caller decomposes on, admitted and
+ * normalized (`normalizeJointAxes`), and the rest frame it lifts its angles by;
+ * omitted, they are rest-relative: true when the normalized axes, the rotation
+ * convention and every axis's sign and neutral agree exactly.
  */
-export function readsSwingTwistFrame(
+export function prepareReadsSwingTwistFrame(
+  joint: IAutoMovieJointRotationFrame,
+): (
   basis: IAutoMovieJointAxes,
   frame: IAutoMovieRestFrame | undefined,
-  joint: IAutoMovieJointRotationFrame,
-): boolean {
-  const own: IAutoMovieJointAxes = normalizeJointAxes(
+) => boolean {
+  const own: IAutoMovieJointAxes = AutoMovieEngineKinematics.normalizeJointAxes(
     joint.axes,
     "swingTwistExcludedSwivels axes",
   );
-  const vector: (a: IAutoMovieVector3, b: IAutoMovieVector3) => boolean = (
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-  ): boolean => a.x === b.x && a.y === b.y && a.z === b.z;
-  const axis: (
-    a: IAutoMovieAxisFrame | undefined,
-    b: IAutoMovieAxisFrame | undefined,
-  ) => boolean = (
-    a: IAutoMovieAxisFrame | undefined,
-    b: IAutoMovieAxisFrame | undefined,
-  ): boolean =>
-    a === b ||
-    (a !== undefined &&
-      b !== undefined &&
-      a.sign === b.sign &&
-      a.neutral === b.neutral);
+  const flexion: (axis: IAutoMovieAxisFrame | undefined) => boolean =
+    prepareSameAxis(joint.frame?.flexion);
+  const abduction: (axis: IAutoMovieAxisFrame | undefined) => boolean =
+    prepareSameAxis(joint.frame?.abduction);
+  const twist: (axis: IAutoMovieAxisFrame | undefined) => boolean =
+    prepareSameAxis(joint.frame?.twist);
   return (
-    vector(basis.flexion, own.flexion) &&
-    vector(basis.abduction, own.abduction) &&
-    vector(basis.twist, own.twist) &&
+    basis: IAutoMovieJointAxes,
+    frame: IAutoMovieRestFrame | undefined,
+  ): boolean =>
+    AutoMovieEngineVector3.equals(basis.flexion, own.flexion) &&
+    AutoMovieEngineVector3.equals(basis.abduction, own.abduction) &&
+    AutoMovieEngineVector3.equals(basis.twist, own.twist) &&
     basis.twistPlacement === own.twistPlacement &&
     basis.rotationOrder === own.rotationOrder &&
-    axis(frame?.flexion, joint.frame?.flexion) &&
-    axis(frame?.abduction, joint.frame?.abduction) &&
-    axis(frame?.twist, joint.frame?.twist)
-  );
+    flexion(frame?.flexion) &&
+    abduction(frame?.abduction) &&
+    twist(frame?.twist);
+}
+
+/*
+ * Prepare whether an axis's map is a range's own.
+ */
+function prepareSameAxis(
+  own: IAutoMovieAxisFrame | undefined,
+): (axis: IAutoMovieAxisFrame | undefined) => boolean {
+  return (axis: IAutoMovieAxisFrame | undefined): boolean =>
+    axis === own ||
+    (axis !== undefined &&
+      own !== undefined &&
+      axis.sign === own.sign &&
+      axis.neutral === own.neutral);
 }

@@ -1,43 +1,51 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 
-import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
 import { type resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
 
 /*
  * Find the current voicing or the destination of the hand's transport.
  */
-export function pianoScoreHand(
-  timeline: readonly IVoicing[],
+export function preparePianoScoreHand(
+  timeline: readonly resolvePianoScoreVoicing.Voicing[],
   returnAt: number,
-  seconds: number,
-): pianoScoreHand.ISample {
-  const final: IVoicing = timeline.at(-1)!;
-  if (seconds > final.score.to && returnAt > final.score.to) {
-    const share: number =
-      (seconds - final.score.to) / (returnAt - final.score.to);
-    return {
-      note: final,
-      previous: undefined,
-      transport: 1 - AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, share)),
-    };
-  }
-
-  let first: number = 0;
-  let last: number = timeline.length - 1;
-  while (first < last) {
-    const middle: number = Math.floor((first + last) / 2);
-    if (seconds <= timeline[middle]!.score.to) last = middle;
-    else first = middle + 1;
-  }
-  const note: IVoicing = timeline[first]!;
-  const previous: IVoicing | undefined = timeline[first - 1];
-  const start: number = previous?.score.to ?? 0;
-  const transport: number = AutoMovieMotionInterval.progress(
-    start,
-    note.score.from,
-    seconds,
+): (t: number) => pianoScoreHand.ISample {
+  const final: resolvePianoScoreVoicing.Voicing = timeline.at(-1)!;
+  const firstAt: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      timeline.length,
+      (index: number): number => timeline[index]!.score.end,
+    );
+  const transports: readonly ((t: number) => number)[] = timeline.map(
+    (note, index) =>
+      prepareMotionIntervalProgress(
+        timeline[index - 1]?.score.end ?? 0,
+        note.score.start,
+      ),
   );
-  return { note, previous, transport };
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  return (t: number): pianoScoreHand.ISample => {
+    if (t > final.score.end && returnAt > final.score.end) {
+      const ratio: number = (t - final.score.end) / (returnAt - final.score.end);
+      return {
+        index: timeline.length - 1,
+        note: final,
+        previous: undefined,
+        transport: 1 - share(Math.min(1, ratio)),
+      };
+    }
+
+    const first: number = Math.min(firstAt(t), timeline.length - 1);
+    const note: resolvePianoScoreVoicing.Voicing = timeline[first]!;
+    const previous: resolvePianoScoreVoicing.Voicing | undefined =
+      timeline[first - 1];
+    const transport: number = transports[first]!(t);
+    return { index: first, note, previous, transport };
+  };
 }
 
 /*
@@ -49,14 +57,19 @@ export namespace pianoScoreHand {
    */
   export interface ISample {
     /*
+     * The place of the voicing the hand plays or travels to in the timeline.
+     */
+    index: number;
+
+    /*
      * The voicing the hand plays or travels to.
      */
-    note: IVoicing;
+    note: resolvePianoScoreVoicing.Voicing;
 
     /*
      * The voicing before it, none for the first.
      */
-    previous: IVoicing | undefined;
+    previous: resolvePianoScoreVoicing.Voicing | undefined;
 
     /*
      * The hand's transport from the previous voicing, a share in [0, 1].
@@ -64,8 +77,3 @@ export namespace pianoScoreHand {
     transport: number;
   }
 }
-
-/*
- * A hand placement shared by every key in a voicing.
- */
-type IVoicing = resolvePianoScoreVoicing.Voicing;

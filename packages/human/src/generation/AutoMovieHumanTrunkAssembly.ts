@@ -30,7 +30,6 @@ export namespace AutoMovieHumanTrunkAssembly {
     guides: readonly IAutoMovieHumanTrunkAssembly.IGuide[],
     sectors: readonly IAutoMovieHumanTrunkAssembly.Sector[],
   ): number[] {
-    const order: number = AutoMovieHumanTrunkQuadrant.ORDER;
     const n: number = guides.length;
     if (sectors.length !== n - 1)
       throw new Error(
@@ -57,7 +56,7 @@ export namespace AutoMovieHumanTrunkAssembly {
     });
     for (let j: number = n - 2; j >= 1; j--) {
       all.push({
-        knot: order - guides[j]!.knot,
+        knot: AutoMovieHumanTrunkQuadrant.ORDER - guides[j]!.knot,
         jet: AutoMovieHumanTrunkQuadrant.reflect(guides[j]!.jet),
         speed: guides[j]!.speed,
       });
@@ -66,7 +65,11 @@ export namespace AutoMovieHumanTrunkAssembly {
         jet: mirror(sectors[j - 1]!),
       });
     }
-    return AutoMovieHumanSeamKnot.assemble(order, all, between);
+    return AutoMovieHumanSeamKnot.assemble(
+      AutoMovieHumanTrunkQuadrant.ORDER,
+      all,
+      between,
+    );
   }
 
   /*

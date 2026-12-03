@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
@@ -6,17 +7,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRefusal,
-} from "../../core";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { QuadrupedHoofTrack } from "../quadruped/QuadrupedHoofTrack";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 
 /*
  * Lateral dressage figures: the body heading turned away from the travel
- * heading on one course leg, entered from and recovered to straight travel.
+ * heading on one trajectory leg, entered from and recovered to straight travel.
  *
  * The figures follow the USEF Dressage Rules DR111 and DR112 (2023,
  * https://www.usdf.org/EduDocs/Training/2023%20Work%20on%20Two%20Tracks,%20Lateral%20Movements.pdf),
@@ -55,7 +54,7 @@ export namespace EquineLateral {
    * show.
    */
   export interface IShoulderIn {
-    /** The discriminator. */
+    /** Selects this figure: shoulder-in. */
     kind: "shoulder-in";
     /**
      * The side the horse moves toward relative to its body; the bend, and so
@@ -71,7 +70,7 @@ export namespace EquineLateral {
 
   /** Leg-yielding or half-pass on a straight leg at an authored angle. */
   export interface ITwoTrack {
-    /** The figure. */
+    /** Selects this figure and names it: `leg-yield` or `half-pass`. */
     kind: TwoTrackKind;
     /** The side the horse moves toward relative to its body. */
     toward: Side;
@@ -86,13 +85,13 @@ export namespace EquineLateral {
 
   /** A pirouette on a turn leg about the inside hind hoof. */
   export interface IPirouette {
-    /** The discriminator. */
+    /** Selects this figure: a pirouette. */
     kind: "pirouette";
     /** Seconds of the entry and of the recovery, positive. */
     blend: number;
   }
 
-  /** A lateral figure on one course leg. */
+  /** A lateral figure on one trajectory leg. */
   export type Technique = IShoulderIn | ITwoTrack | IPirouette;
 
   /*
@@ -128,7 +127,7 @@ export namespace EquineLateral {
    * Parameter index: The leg's zero-based index.
    * Parameter leg: The leg.
    * Parameter technique: The figure.
-   * Parameter plan: The admitted course plan.
+   * Parameter plan: The admitted trajectory plan.
    * Parameter hooves: The neutral hoof endpoints in model metres.
    * Parameter centred: The stance centres of a moving limb: each neutral hoof
    * brought fore and aft under its attachment, in model metres.
@@ -143,7 +142,7 @@ export namespace EquineLateral {
     index: number,
     leg: AutoMovieArchetypeQuadruped.IRideLeg,
     technique: Technique,
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     hooves: Readonly<
       Record<AutoMovieArchetypeQuadrupedBody.Limb, IAutoMovieVector3>
     >,
@@ -151,12 +150,12 @@ export namespace EquineLateral {
       Record<AutoMovieArchetypeQuadrupedBody.Limb, IAutoMovieVector3>
     >,
   ): IWindow {
-    const span: AutoMovieArchetypeCourse.ILegSpan = plan.legSpans[index]!;
+    const span: AutoMovieArchetypeTrajectory.ILegSpan = plan.legSpans[index]!;
     const from: number = plan.when(span.from);
     const to: number = plan.when(span.from + span.span);
     if (leg.reverse === true || (leg.rise ?? 0) !== 0)
       refuse("A lateral figure needs a level forward leg");
-    if (!(technique.blend > 0) || 2 * technique.blend > to - from)
+    if (technique.blend <= 0 || 2 * technique.blend > to - from)
       refuse("The entry and the recovery must fit inside the leg");
     let yaw: number;
     if (technique.kind === "pirouette") {
@@ -168,7 +167,7 @@ export namespace EquineLateral {
         : hooves.rightHind;
       const reach: number = Math.hypot(pivot.x, pivot.z);
       const width: number = Math.abs(hooves.leftHind.x - hooves.rightHind.x);
-      if (!(leg.radius >= reach && leg.radius - reach <= width))
+      if (leg.radius < reach || leg.radius - reach > width)
         refuse(
           `A pirouette radius must lie between the pivot hoof's ${reach} m and that plus the ${width} m hind track width`,
         );
@@ -187,7 +186,7 @@ export namespace EquineLateral {
           technique.toward === "left" ? centred.rightHind : centred.leftHind;
         yaw = -Math.atan2(fore.x - hind.x, fore.z - hind.z) * DEGREE;
       } else {
-        if (!(technique.angle > 0 && technique.angle <= MAXIMUM))
+        if (technique.angle <= 0 || technique.angle > MAXIMUM)
           refuse(`The angle must lie above 0 and at most ${MAXIMUM} degrees`);
         yaw = sign * technique.angle;
       }
@@ -213,18 +212,20 @@ export namespace EquineLateral {
   /*
    * The body's heading offset from the travel heading at a film second.
    * Parameter windows: The admitted figures.
-   * Parameter seconds: The film second.
-   * Returns: Degrees, positive to the left; zero outside every figure.
+   * Returns: The reader of the film second: degrees, positive to the left;
+   * zero outside every figure.
    */
-  export function heading(
+  export function prepareHeading(
     windows: readonly IWindow[],
-    seconds: number,
-  ): number {
-    for (const window of windows) {
-      if (seconds <= window.from || seconds >= window.to) continue;
-      return window.yaw * entered(window, seconds);
-    }
-    return 0;
+  ): (t: number) => number {
+    const holding: (t: number) => ISpan | undefined =
+      AutoMovieEngineKeyframeSearch.prepareFirstContaining(spansOf(windows));
+    return (t: number): number => {
+      // A figure holds the seconds strictly inside both of its ends.
+      const span: ISpan | undefined = holding(t);
+      if (span === undefined || t <= span.start) return 0;
+      return span.window.yaw * span.entered(t);
+    };
   }
 
   /*
@@ -269,11 +270,13 @@ export namespace EquineLateral {
         window.kind === "leg-yield" || window.kind === "half-pass",
     );
     if (crossed.length === 0) return undefined;
+    const holding: (t: number) => ISpan | undefined =
+      AutoMovieEngineKeyframeSearch.prepareFirstContaining(spansOf(crossed));
 
     /*
      * The pastern radius, metres, of one limb.
      */
-    const radius = (limb: AutoMovieArchetypeQuadrupedBody.Limb): number => {
+    function radius(limb: AutoMovieArchetypeQuadrupedBody.Limb): number {
       const part: IAutoMovieModelPart | undefined = parts.find(
         (candidate: IAutoMovieModelPart): boolean =>
           candidate.id === AutoMovieArchetypeQuadrupedBody.BONES[limb][3],
@@ -285,7 +288,7 @@ export namespace EquineLateral {
       )
         throw new RangeError(`The ${limb} pastern has no radius`);
       return part.geometry.shape.radius;
-    };
+    }
     const fore: IPair = {
       width: Math.abs(limbs.leftFore[4]!.x - limbs.rightFore[4]!.x),
       radius: Math.max(radius("leftFore"), radius("rightFore")),
@@ -295,18 +298,17 @@ export namespace EquineLateral {
       radius: Math.max(radius("leftHind"), radius("rightHind")),
     };
     return (
-      from: number,
-      to: number,
+      start: number,
+      end: number,
       travel: number,
       front: boolean,
     ): QuadrupedHoofTrack.ICross | undefined => {
-      const middle: number = (from + to) / 2;
-      const window: IWindow | undefined = crossed.find(
-        (candidate: IWindow): boolean =>
-          middle > candidate.from && middle < candidate.to,
-      );
-      if (window === undefined) return undefined;
-      const share: number = entered(window, middle);
+      const middle: number = (start + end) / 2;
+      // A figure holds the seconds strictly inside both of its ends.
+      const span: ISpan | undefined = holding(middle);
+      if (span === undefined || middle <= span.start) return undefined;
+      const window: IWindow = span.window;
+      const share: number = span.entered(middle);
       const pair: IPair = front ? fore : hind;
       const lateral: number =
         Math.abs(travel) * Math.sin(Math.abs(window.yaw * share) / DEGREE);
@@ -335,14 +337,39 @@ export namespace EquineLateral {
    * The minimum-jerk share of a figure at a second inside its leg: zero at the
    * leg's ends, one between its ramps.
    */
-  function entered(window: IWindow, seconds: number): number {
-    return AutoMovieEngineMotionSampling.minimumJerk(
-      Math.min(
-        1,
-        (seconds - window.from) / window.blend,
-        (window.to - seconds) / window.blend,
-      ),
-    ).s;
+  function prepareEntered(window: IWindow): (t: number) => number {
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (t: number): number =>
+      share(
+        Math.min(
+          1,
+          (t - window.from) / window.blend,
+          (window.to - t) / window.blend,
+        ),
+      );
+  }
+
+  /*
+   * A figure's span on the film clock.
+   */
+  interface ISpan extends AutoMovieEngineKeyframeSearch.IInterval {
+    window: IWindow;
+    entered: (t: number) => number;
+  }
+
+  /*
+   * The spans of the figures, in their listed order.
+   */
+  function spansOf(windows: readonly IWindow[]): ISpan[] {
+    return windows.map(
+      (window: IWindow): ISpan => ({
+        start: window.from,
+        end: window.to,
+        window,
+        entered: prepareEntered(window),
+      }),
+    );
   }
 }
 

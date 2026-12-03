@@ -1,6 +1,6 @@
 # Normalize every text file to LF in the repo AND in the working tree.
 # This overrides core.autocrlf on contributors' machines: Windows checkouts
-# had CRLF working copies while prettier writes LF, which made untouched
+# had CRLF working copies while the formatter writes LF, which made untouched
 # files show up as phantom modifications after every format run.
 * text=auto eol=lf
 

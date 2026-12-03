@@ -1,6 +1,8 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStilt as createStiltImplementation } from "./internal/createStilt";
-import { AutoMovieArchetypeDrawSession, type IAutoMovieArchetypeBand, AutoMovieArchetypeBand } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { StiltRecipe } from "./internal/StiltRecipe";
+import { createStilt } from "./internal/createStilt";
 
 /** Public operations for Auto Movie Archetype Stilt. */
 export namespace AutoMovieArchetypeStilt {
@@ -18,15 +20,21 @@ export namespace AutoMovieArchetypeStilt {
    * @returns The stilt.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
-  export function create(params?: AutoMovieArchetypeStilt.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeStilt.Affordance, AutoMovieArchetypeStilt.Dimension> {
-    return createStiltImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeStilt.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStilt.Affordance,
+    AutoMovieArchetypeStilt.Dimension
+  > {
+    return createStilt(params, seed);
   }
 
   /** The pole's radius, metres. An estimate, not read at a source. */
-  export const POLE: number = 0.025;
+  export const POLE: number = StiltRecipe.POLE;
 
   /** The platform's thickness, metres. An estimate. */
-  export const PLATFORM: number = 0.03;
+  export const PLATFORM: number = StiltRecipe.PLATFORM;
 
   /**
    * The affordance ids: `foot`, the platform's top; `tip`, the pole's foot on
@@ -46,11 +54,7 @@ export namespace AutoMovieArchetypeStilt {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    length: "m",
-    mass: "kg",
-  };
+  > = StiltRecipe.UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -59,24 +63,6 @@ export namespace AutoMovieArchetypeStilt {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    height: AutoMovieArchetypeBand.metres(
-      0.3,
-      1.2,
-      "an estimate: from a child's peg stilt to a parade stilt; no maker's sheet was read",
-      true,
-    ),
-    length: AutoMovieArchetypeBand.metres(
-      0.22,
-      0.3,
-      "an estimate: a shoe's length",
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      1,
-      4,
-      "an estimate; no maker's sheet was read",
-      true,
-    ),
-  };}
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    StiltRecipe.BANDS;
+}

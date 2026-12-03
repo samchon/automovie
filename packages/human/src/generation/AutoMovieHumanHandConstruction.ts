@@ -39,8 +39,6 @@ export namespace AutoMovieHumanHandConstruction {
   export function fixedContour(
     value: IAutoMovieHumanHandConstruction.IFixedContourInput,
   ): IAutoMovieContourLoft64 {
-    const point: typeof AutoMovieHumanHandPalm.fixedPoint =
-      AutoMovieHumanHandPalm.fixedPoint;
     return {
       ...value,
       sections: value.sections.map(
@@ -78,7 +76,10 @@ export namespace AutoMovieHumanHandConstruction {
           return {
             ...event,
             kind: event.kind,
-            terminal: event.terminal === null ? null : point(event.terminal),
+            terminal:
+              event.terminal === null
+                ? null
+                : AutoMovieHumanHandPalm.fixedPoint(event.terminal),
           };
         },
       ),
@@ -94,26 +95,24 @@ export namespace AutoMovieHumanHandConstruction {
    * chains.
    */
   export function build<A extends IAutoMovieHumanHandWrist>(
-    input: IAutoMovieHumanHandConstruction.IInput<A>,
+    input: Omit<IAutoMovieHumanHandConstruction.IInput<A>, "key">,
+    hand: IAutoMovieHumanHandForm = AutoMovieHumanHandForm.form(),
   ): IAutoMovieHumanHandConstruction.IBuilt<A> {
     const prior: IAutoMovieHumanArmPrior.IHandPrior =
       AutoMovieHumanArmPrior.PRIOR.hand;
     const sign: 1 | -1 = input.side === "left" ? 1 : -1;
-    const hand: IAutoMovieHumanHandForm = AutoMovieHumanHandForm.form();
 
     // The knuckle section the solve meets is read on the meshed skin, not on
     // the chains, because the webs' columns carry the hand's border out to the
     // index and little fingers' roots (see the skin targets).
-    const targets: IBuildTargets =
-      AutoMovieHumanHandSkinTargets.skinTargets(
-        input.calibration,
-        hand,
-        input.given,
-        input.circumference,
-        input.wristTape,
-        input.makeArm,
-        input.key,
-      );
+    const targets: IBuildTargets = AutoMovieHumanHandSkinTargets.skinTargets(
+      input.calibration,
+      hand,
+      input.given,
+      input.circumference,
+      input.wristTape,
+      input.makeArm,
+    );
     const { measures, law, joints } = AutoMovieHumanHandSolve.solve(
       hand,
       input.given,
@@ -225,7 +224,13 @@ export namespace AutoMovieHumanHandConstruction {
    */
   const LINE_EVERY: number = 8;
 
-  interface IBuildTargets { breadth: number; girth: number }
+  interface IBuildTargets {
+    breadth: number;
+    girth: number;
+  }
 
-  interface IBuildThumb { cmc: AutoMovieVector3Tuple; mcp: AutoMovieVector3Tuple }
+  interface IBuildThumb {
+    cmc: AutoMovieVector3Tuple;
+    mcp: AutoMovieVector3Tuple;
+  }
 }

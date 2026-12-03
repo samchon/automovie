@@ -26,30 +26,35 @@ import { InspectionScene } from "../../internal/InspectionScene";
  *    when both are drawn.
  * 6. Every refusal leaves the scene's children and the quad's material as they
  *    were.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names collisions among drawn, reserved, measured and same-kind colors and the unchanged scene on refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Requests supplied and measured marks on a quad in several shades. Reads contextual errors and checks that the original scene child count and quad material survive the refusals.
+ * @evidence contracts/development/testing.md#independent-expectations Joint and contact share a fixture color only in the collision control. Drawing joint alone is safe. The flag, clay and back-face reserved colors test the selected shade, and measured open edge red tests collisions with supplied kinds. Conflicting colors or labels within one named kind must refuse.
  */
 export function test_render_scene_apply_inspection_mark_color_law(): void {
   const panel: THREE.Mesh = InspectionScene.quad("panel");
   const material: THREE.Material | THREE.Material[] = panel.material;
   const stage: THREE.Scene = InspectionScene.scene(panel);
-  const dot = (
+  function dot(
     path: string,
     kind: string,
     color: number,
     label: string = kind,
-  ): IAutoMovieMark =>
-    InspectionScene.mark(
+  ): IAutoMovieMark {
+    return InspectionScene.mark(
       path,
       kind,
       color,
       { type: "points", points: [0, 0, 0] },
       { label },
     );
-  const refused = (
+  }
+  function refused(
     title: string,
     marks: IAutoMovieMark[],
     changes: Parameters<typeof InspectionScene.ask>[0],
     named: string[],
-  ): void => {
+  ): void {
     try {
       AutoMovieRenderInspection.apply({
         scene: stage,
@@ -68,17 +73,17 @@ export function test_render_scene_apply_inspection_mark_color_law(): void {
       `${title} leaves the scene`,
       stage.children.length === 1 && panel.material === material,
     );
-  };
-  const accepted = (
+  }
+  function accepted(
     marks: IAutoMovieMark[],
     changes: Parameters<typeof InspectionScene.ask>[0],
-  ): void => {
+  ): void {
     AutoMovieRenderInspection.apply({
       scene: stage,
       request: InspectionScene.ask(changes),
       marks,
     }).restore();
-  };
+  }
 
   // 1. Two kinds, one colour.
   const pair: IAutoMovieMark[] = [

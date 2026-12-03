@@ -32,12 +32,7 @@ export interface IAutoMovieMotionHumanObstacle {
    * Where a moving obstacle is at a film second; `footprint` is then in its own
    * frame, placed by `HumanObstacleMotion.at`. Still when absent.
    */
-  motion?: (seconds: number) => {
-    /** Obstacle root position in world metres. */
-    position: IAutoMovieVector3;
-    /** Obstacle yaw in degrees about world +Y. */
-    yaw: number;
-  };
+  motion?: (t: number) => IAutoMovieMotionHumanObstacle.IMotionResult;
 }
 
 /** Operation-local contracts supporting IAutoMovieMotionHumanObstacle. */
@@ -76,7 +71,7 @@ export namespace IAutoMovieMotionHumanObstacle {
      * Why: a solid with no opening on the path, an opening narrower than the
      * body, or one lower than it.
      */
-    cause: (readonly ["solid", "narrow", "headroom"])[number];
+    cause: "solid" | "narrow" | "headroom";
 
     /** The opening the path goes through, for `narrow` and `headroom`. */
     aperture?: string;
@@ -89,10 +84,18 @@ export namespace IAutoMovieMotionHumanObstacle {
   }
 
   /** The short object of {@link IBlock}. */
-  export type IBlockShort = {
+  export interface IBlockShort {
     /** Available geometric clearance in metres. */
     has: number;
     /** Required geometric clearance in metres. */
     needs: number;
-  };
+  }
+
+  /** The result of `motion` of `IAutoMovieMotionHumanObstacle`. */
+  export interface IMotionResult {
+    /** Obstacle root position in world metres. */
+    position: IAutoMovieVector3;
+    /** Obstacle yaw in degrees about world +Y. */
+    yaw: number;
+  }
 }

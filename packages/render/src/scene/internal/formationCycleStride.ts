@@ -16,9 +16,9 @@ import type * as THREE from "three";
  * parts returns zero: nothing is carried anywhere, and the caller plays such a
  * cycle on its own declared period.
  */
-export const formationCycleStride: (
+export function formationCycleStride(
   tracks: ReadonlyArray<readonly THREE.Vector3[]>,
-) => number = (tracks: ReadonlyArray<readonly THREE.Vector3[]>): number => {
+): number {
   let planted: readonly THREE.Vector3[] | null = null;
   let lowest: number = Number.POSITIVE_INFINITY;
   for (const track of tracks) {
@@ -46,4 +46,4 @@ export const formationCycleStride: (
     heights.filter((height: number): boolean => height <= middle).length /
     heights.length;
   return path / 2 / grounded;
-};
+}

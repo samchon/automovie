@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineXpbdCollider,
-  AutoMovieEngineXpbdWorld,
   AutoMovieEngineXpbdArticulation,
+  AutoMovieEngineXpbdCollider,
   AutoMovieEngineXpbdSupportRows,
+  AutoMovieEngineXpbdWorld,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -52,22 +52,27 @@ function patch(
     tangentLambda: ORIGIN,
     tangentImpulse: 0,
     frictionImpulse: ORIGIN,
+    twistRadius: 0,
+    twistLambda: 0,
+    twistImpulse: 0,
     approach: 0,
     separation: 0,
     detected: 0,
     velocityImpulse: 0,
   };
-  const row = (
+  function row(
     direction: IAutoMovieVector3,
     lower?: number,
-  ): AutoMovieEngineXpbdArticulation.IRow => ({
-    state: 1,
-    point: ORIGIN,
-    direction,
-    ...(lower === undefined ? {} : { lower }),
-    velocity: 0,
-    contact,
-  });
+  ): AutoMovieEngineXpbdArticulation.IRow {
+    return {
+      state: 1,
+      point: ORIGIN,
+      direction,
+      ...(lower === undefined ? {} : { lower }),
+      velocity: 0,
+      contact,
+    };
+  }
   return {
     rows: [
       row({ x: 0, y: 1, z: 0 }, -given),
@@ -105,16 +110,20 @@ function patch(
  * 4. The same hold 10 N s short of rest with caps of 2 N s: both axes at their
  *    caps and the floor pulling nothing, the nearest feasible point (Escande,
  *    Mansard and Wieber 2014).
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains nonnegative remaining entry capacity, friction bounds and lexicographic priority of support over motion.
+ * @evidence contracts/development/testing.md#behavioral-verification Runs articulated support rows for preloaded landing, capped normal and tangent force, a two-axis coupled row and an unreachable wrench request.
+ * @evidence contracts/development/testing.md#independent-expectations Friction 0.5 yields 2 N·s tangent at 4 N·s normal. The sum 5 and difference 1 give impulses (3, 2), and the impossible case reaches both 2 N·s caps.
  */
 export function test_engine_physics_solve_xpbd_articulation_contacts(): void {
   // 1-2. The bound's seams, three own axes of cap 100.
-  const bounded = (input: {
+  function bounded(input: {
     given: number;
     bound: number;
     normal: number;
     tangent: number;
-  }): number[] | null =>
-    AutoMovieEngineXpbdSupportRows.cascade({
+  }): number[] | null {
+    return AutoMovieEngineXpbdSupportRows.cascade({
       k: [
         [1, 0, 0, -1, 0, 0],
         [0, 1, 0, 0, -1, 0],
@@ -141,9 +150,9 @@ export function test_engine_physics_solve_xpbd_articulation_contacts(): void {
       bounds: [{ rows: [0], impulse: input.bound }],
       warm: { first: [], second: [] },
     });
-  const room: number = AutoMovieEngineXpbdArticulation.room({
+  }
+  const room: number = AutoMovieEngineXpbdArticulation.prepareRoom(1 / 480)({
     force: 100,
-    h: 1 / 480,
     given: 3,
   });
   TestValidator.predicate(
@@ -162,8 +171,8 @@ export function test_engine_physics_solve_xpbd_articulation_contacts(): void {
   );
 
   // 3-4. The levels, two axes on one normal row.
-  const shared = (gap: number, cap: number): number[] | null =>
-    AutoMovieEngineXpbdSupportRows.cascade({
+  function shared(gap: number, cap: number): number[] | null {
+    return AutoMovieEngineXpbdSupportRows.cascade({
       k: [
         [1, 0, 0, -1, -1],
         [0, 1, 0, 0, 0],
@@ -188,6 +197,7 @@ export function test_engine_physics_solve_xpbd_articulation_contacts(): void {
       motion: [{ weights: [0, 0, 0, 1, -1], value: 1 }],
       warm: { first: [], second: [] },
     });
+  }
   const free = shared(0, 100);
   TestValidator.predicate(
     "the motion within the wrench's freedom",

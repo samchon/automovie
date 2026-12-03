@@ -10,51 +10,53 @@ import type {
  * on the support or on a named moving part. A retained stirrup plant keeps
  * its entering socket; a newly placed foot plants by its ball from `take` on. The
  * windows a held prop keeps come first.
- * Parameter input: The support, the ride's seconds and its feet and seat.
+ * Parameter input: The support, the ride's own length and its feet and seat.
  * Returns: The windows.
  */
 export function humanRideWindows(
   input: humanRideWindows.IInput,
 ): IAutoMovieMotionHumanContactWindow[] {
-  const { on, seconds } = input;
-  const bears = (
+  const { on, end } = input;
+  function bears(
     part: IAutoMovieMotionHumanContactWindow["part"],
     kind: IAutoMovieMotionHumanContactWindow["kind"],
-  ): IAutoMovieMotionHumanContactWindow => ({
-    part,
-    kind,
-    from: 0,
-    to: 1,
-    support: {
-      kind: "prop",
-      subject: on,
-      ...(part === "seat" && input.seat !== undefined
-        ? { point: input.seat }
-        : {}),
-    },
-    ...(kind === "plant" ? { socket: "ball" } : {}),
-  });
+  ): IAutoMovieMotionHumanContactWindow {
+    return {
+      part,
+      kind,
+      start: 0,
+      end: 1,
+      support: {
+        kind: "prop",
+        subject: on,
+        ...(part === "seat" && input.seat !== undefined
+          ? { point: input.seat }
+          : {}),
+      },
+      ...(kind === "plant" ? { socket: "ball" } : {}),
+    };
+  }
   const contacts: IAutoMovieMotionHumanContactWindow[] = [...input.kept];
   for (const foot of input.resting)
     contacts.push(
       foot.pedal === undefined
-        ? bears(`${foot.side}Foot`, "plant")
+        ? bears(foot.side === "left" ? "leftFoot" : "rightFoot", "plant")
         : {
-            ...bears(`${foot.side}Foot`, "plant"),
+            ...bears(foot.side === "left" ? "leftFoot" : "rightFoot", "plant"),
             support: { kind: "prop", subject: on, point: foot.pedal },
             ...(foot.socket === undefined ? {} : { socket: foot.socket }),
           },
     );
   for (const side of input.placed)
     contacts.push({
-      ...bears(`${side}Foot`, "plant"),
-      from: input.take / seconds,
+      ...bears(side === "left" ? "leftFoot" : "rightFoot", "plant"),
+      start: input.take / end,
     });
   if (input.offSeat !== undefined) {
     const [lift, settle]: readonly [number, number] = input.offSeat;
     contacts.unshift(
-      { ...bears("seat", "seat"), to: lift / seconds },
-      { ...bears("seat", "seat"), from: settle / seconds },
+      { ...bears("seat", "seat"), end: lift / end },
+      { ...bears("seat", "seat"), start: settle / end },
     );
   } else if (!input.rising) contacts.unshift(bears("seat", "seat"));
   return contacts;
@@ -99,9 +101,9 @@ export namespace humanRideWindows {
     seat?: string;
 
     /*
-     * The ride's seconds.
+     * The ride's own length, seconds.
      */
-    seconds: number;
+    end: number;
 
     /*
      * The windows a held prop keeps.

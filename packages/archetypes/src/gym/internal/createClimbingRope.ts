@@ -1,7 +1,11 @@
-import { AutoMovieArchetypeClimbingRope } from "../AutoMovieArchetypeClimbingRope";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeClimbingRope } from "../AutoMovieArchetypeClimbingRope";
+import { ClimbingRopeRecipe } from "./ClimbingRopeRecipe";
 
 /*
  * A climbing rope hanging from an overhead anchor, as in a gym or from a
@@ -29,13 +33,12 @@ export function createClimbingRope(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeClimbingRope.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeClimbingRope.Dimension>(
       "climbingRope",
-      AutoMovieArchetypeClimbingRope.UNITS,
+      ClimbingRopeRecipe.UNITS,
       seed,
       params,
     );
-  const d: Record<AutoMovieArchetypeClimbingRope.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeClimbingRope.BANDS,
-  );
+  const d: Record<AutoMovieArchetypeClimbingRope.Dimension, number> =
+    draw.dimensions(ClimbingRopeRecipe.BANDS);
   const length: number = Math.min(d.length, d.anchor);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeClimbingRope.Affordance,

@@ -1,17 +1,19 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeCourse,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import { AutoMovieArchetypeQuadrupedMotion } from "../AutoMovieArchetypeQuadrupedMotion";
 import type { EquineFlightClock } from "../equine/EquineFlightClock";
+import { QuadrupedSwingChord } from "./QuadrupedSwingChord";
 
 /*
  * A swing's lift over the authored poles its hoof crosses: the arc's apex that
@@ -19,7 +21,7 @@ import type { EquineFlightClock } from "../equine/EquineFlightClock";
  * it.
  *
  * The swing's lift is an arc, its apex times the swing's rise at each share
- * (`AutoMovieArchetypeQuadrupedMotion.swing`). The footing bounds the terminal
+ * (`AutoMovieArchetypeQuadrupedMotion.prepareSwing`). The footing bounds the terminal
  * bar by the capsule of its radius about its axis (`QuadrupedObstacleShape`)
  * and a pole by its own capsule, so the two clear where every point of the
  * bar's axis lies at least the sum of both radii from the pole's axis. In the
@@ -31,24 +33,16 @@ import type { EquineFlightClock } from "../equine/EquineFlightClock";
  * its gait's apex.
  */
 export namespace QuadrupedPoleSwing {
-  /*
-   * One swing's pole apex, metres above the ground, read once per swing.
-   */
-  export type Crossings = (
-    limb: AutoMovieArchetypeQuadrupedBody.Limb,
-    index: number,
-    chain: readonly IAutoMovieVector3[],
-    aim: Aim,
-    off: number,
-    on: number,
-  ) => number;
+  /** Solve the extra clearance a particular swing needs above the poles. */
+  export type Crossings = (aim: Aim, off: number, on: number) => () => number;
 
   /*
-   * The hoof track's goal at a course state and a swing share.
+   * The hoof track's goal at a trajectory state and a swing share.
    */
   export type Aim = (
-    moment: AutoMovieArchetypeCourse.IState,
+    moment: AutoMovieArchetypeTrajectory.IState,
     amount: number,
+    weight?: number,
   ) => EquineFlightClock.IAim;
 
   /*
@@ -65,100 +59,114 @@ export namespace QuadrupedPoleSwing {
     axis: IAutoMovieVector3;
   }
 
-  /*
-   * Prepare a ride's swing apexes over its footing's poles.
-   * Parameter ground: The admitted footing.
-   * Parameter parts: The animal's parts, for each terminal's radius.
-   * Parameter shown: The course state at a second with the body's displayed
-   * placement.
-   * Returns: The reader, cached per swing; none when the footing has no poles,
-   * so no other ride pays for it.
-   */
-  export function crossings(
+  /** Prepare one limb's pole clearance query from its fixed geometry. */
+  export function prepareCrossings(
     ground: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
     parts: readonly IAutoMovieModelPart[],
-    shown: (seconds: number) => AutoMovieArchetypeCourse.IState,
-  ): Crossings | undefined {
+    shown: (seconds: number) => AutoMovieArchetypeTrajectory.IState,
+  ): ((limb: AutoMovieArchetypeQuadrupedBody.Limb, chain: readonly IAutoMovieVector3[]) => Crossings) | undefined {
     if (ground === undefined || ground.poles.length === 0) return undefined;
-    const poles: readonly AutoMovieArchetypeQuadrupedFooting.IPole[] =
-      ground.poles;
-    const cache: Map<string, number> = new Map();
+    const poles: readonly IAxis[] = ground.poles.map(
+      (pole: AutoMovieArchetypeQuadrupedFooting.IPole): IAxis => ({
+        radius: pole.radius,
+        across: prepareAcross(pole),
+      }),
+    );
+    const swing: (u: number) => AutoMovieArchetypeQuadrupedMotion.ISwingResult =
+      AutoMovieArchetypeQuadrupedMotion.prepareSwing();
+    const knots: readonly ISwingKnot[] = Array.from(
+      { length: SHARES - 1 },
+      (_unused: unknown, index: number): ISwingKnot => {
+        const share: number = (index + 1) / SHARES;
+        const row: AutoMovieArchetypeQuadrupedMotion.ISwingResult = swing(share);
+        return { share, ...row, weight: QuadrupedSwingChord.weight(row.along) };
+      },
+    ).filter((knot): boolean => knot.rise > 0);
     return (
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
-      index: number,
       chain: readonly IAutoMovieVector3[],
-      aim: Aim,
-      off: number,
-      on: number,
-    ): number => {
-      const key: string = `${limb}:${index}`;
-      const cached: number | undefined = cache.get(key);
-      if (cached !== undefined) return cached;
+    ): Crossings => {
       const up: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(chain[3]!, chain[4]!);
-      const needed: number = apex(
-        poles,
-        round(limb, parts),
-        (share: number): IBar => {
-          const moment: AutoMovieArchetypeCourse.IState = shown(
-            off + share * (on - off),
-          );
-          const goal: EquineFlightClock.IAim = aim(
-            moment,
-            AutoMovieArchetypeQuadrupedMotion.swing(share).along,
-          );
-          const x: number = goal.x ?? chain[0]!.x;
-          return {
-            ground: AutoMovieArchetypeFrame.point(moment.placement, {
-              x,
-              y: floor(goal, x),
-              z: goal.z,
-            }),
-            axis: AutoMovieEngineQuaternion.rotateVector(moment.placement.rotation, up),
-          };
+      const radius: number = round(limb, parts);
+      const clearances: readonly IClearance[] = poles.map(
+        ({ radius: poleRadius, across }: IAxis): IClearance => {
+          const reach: number = poleRadius + radius;
+          return { reach, reachSquared: reach * reach, across };
         },
-        (share: number): number =>
-          AutoMovieArchetypeQuadrupedMotion.swing(share).rise,
       );
-      cache.set(key, needed);
-      return needed;
+      const neutralX: number = chain[0]!.x;
+      return (aim: Aim, off: number, on: number): (() => number) => {
+        const duration: number = on - off;
+        const samples: readonly ISwingProbe[] = knots.map((knot): ISwingProbe => ({
+          ...knot,
+          time: off + knot.share * duration,
+        }));
+        return (): number => apex(
+          clearances,
+          samples,
+          (knot: ISwingProbe): IBar => {
+            const moment: AutoMovieArchetypeTrajectory.IState = shown(knot.time);
+            const goal: EquineFlightClock.IAim = aim(moment, knot.along, knot.weight);
+            const x: number = goal.x ?? neutralX;
+            return {
+              ground: AutoMovieArchetypeFrame.point(moment.placement, { x, y: floor(goal, x), z: goal.z }),
+              axis: AutoMovieEngineQuaternion.rotateVector(moment.placement.rotation, up),
+            };
+          },
+        );
+      };
     };
+  }
+
+  interface ISwingKnot extends AutoMovieArchetypeQuadrupedMotion.ISwingResult {
+    share: number;
+    weight: number;
+  }
+
+  interface ISwingProbe extends ISwingKnot {
+    time: number;
+  }
+
+  interface IAxis {
+    radius: number;
+    across: (at: IAutoMovieVector3) => ICrossing;
+  }
+
+  interface IClearance {
+    reach: number;
+    reachSquared: number;
+    across: (at: IAutoMovieVector3) => ICrossing;
   }
 
   /*
    * The apex a swing needs to clear the poles it crosses.
-   * Parameter poles: The footing's poles.
-   * Parameter radius: The terminal bar's radius, metres.
-   * Parameter path: The terminal bar at a share of the swing, 0 to 1, before its
-   * lift.
-   * Parameter rise: The swing's rise at a share, 0 to 1.
+   * Parameter poles: The footing's prepared pole clearances.
+   * Parameter knots: The swing's fixed samples with their eased shares and rises.
+   * Parameter path: The terminal bar at a swing knot before its lift.
    * Returns: The apex, metres above the ground; zero when the swing crosses no
    * pole.
    */
-  export function apex(
-    poles: readonly AutoMovieArchetypeQuadrupedFooting.IPole[],
-    radius: number,
-    path: (share: number) => IBar,
-    rise: (share: number) => number,
+  function apex(
+    poles: readonly IClearance[],
+    knots: readonly ISwingProbe[],
+    path: (knot: ISwingProbe) => IBar,
   ): number {
     let needed: number = 0;
-    for (let k: number = 1; k < SHARES; k++) {
-      const share: number = k / SHARES;
-      const lift: number = rise(share);
-      if (!(lift > 0)) continue;
-      const bar: IBar = path(share);
+    for (const knot of knots) {
+      const lift: number = knot.rise;
+      const bar: IBar = path(knot);
       for (let j: number = 0; j <= BAR; j++) {
         const at: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
           bar.ground,
           bar.axis,
           j / BAR,
         );
-        for (const pole of poles) {
-          const reach: number = pole.radius + radius;
-          const { distance, height }: ICrossing = across(pole, at);
+        for (const { reach, reachSquared, across } of poles) {
+          const { distance, height }: ICrossing = across(at);
           if (distance < reach)
             needed = Math.max(
               needed,
-              (height + Math.sqrt(reach * reach - distance * distance) - at.y) /
+              (height + Math.sqrt(reachSquared - distance * distance) - at.y) /
                 lift,
             );
         }
@@ -187,29 +195,22 @@ export namespace QuadrupedPoleSwing {
    * A point's horizontal distance to a pole's axis and the axis's height at its
    * nearest point.
    */
-  function across(
+  function prepareAcross(
     pole: AutoMovieArchetypeQuadrupedFooting.IPole,
-    at: IAutoMovieVector3,
-  ): ICrossing {
+  ): (at: IAutoMovieVector3) => ICrossing {
+    const { x, y, z }: IAutoMovieVector3 = pole.from;
     const dx: number = pole.to.x - pole.from.x;
+    const dy: number = pole.to.y - pole.from.y;
     const dz: number = pole.to.z - pole.from.z;
     const length: number = dx * dx + dz * dz;
-    const share: number =
-      length > 0
-        ? Math.max(
-            0,
-            Math.min(
-              1,
-              ((at.x - pole.from.x) * dx + (at.z - pole.from.z) * dz) / length,
-            ),
-          )
+    return (at: IAutoMovieVector3): ICrossing => {
+      const share: number = length > 0
+        ? Math.max(0, Math.min(1, ((at.x - x) * dx + (at.z - z) * dz) / length))
         : 0;
-    return {
-      distance: Math.hypot(
-        at.x - (pole.from.x + dx * share),
-        at.z - (pole.from.z + dz * share),
-      ),
-      height: pole.from.y + (pole.to.y - pole.from.y) * share,
+      return {
+        distance: Math.hypot(at.x - (x + dx * share), at.z - (z + dz * share)),
+        height: y + dy * share,
+      };
     };
   }
 

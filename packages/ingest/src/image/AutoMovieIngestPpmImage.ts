@@ -3,20 +3,98 @@ import type {
   IAutoMovieRgb8Image,
 } from "@automovie/interface";
 
-import { decodePpmImage as decodeImage } from "./internal/decodePpmImage";
-
-/** Decodes bounded P6 RGB8 PPM images under an explicit transfer policy. */
+/** Decodes one Netpbm P6 RGB8 image. */
 export namespace AutoMovieIngestPpmImage {
   /**
-   * Decode one P6 RGB8 image.
-   * @param bytes PPM bytes; only read.
-   * @param options Explicit transfer convention and size limits.
-   * @returns The RGB8 raster and dimensions.
+   * Reads a binary P6 raster with maxval 255 under explicit size limits.
+   *
+   * Supply the transfer convention and positive integer header and pixel
+   * budgets. The result preserves that convention and copies the interleaved
+   * samples without color conversion. The raster begins after one whitespace
+   * byte following maxval and occupies exactly three bytes per pixel.
+   *
+   * @param bytes Complete image bytes, borrowed for the decode.
+   * @param options Transfer convention and size limits.
+   * @returns Width and height in pixels, owned RGB bytes and the transfer
+   *   label.
+   * @throws On an unsupported header, invalid budget or incomplete or trailing
+   *   data.
    */
   export function decode(
     bytes: Uint8Array,
     options: IAutoMoviePpmImageDecodeOptions,
   ): IAutoMovieRgb8Image {
-    return decodeImage(bytes, options);
+    /*
+     * Decode one raw P6 RGB8 image under an explicitly supplied transfer
+     * convention. This codec processes bytes without importing glTF SDK objects.
+     * The package's main entry also exposes SDK-backed operations with their own
+     * declaration dependencies. The initial subset admits maxval 255, comments
+     * before numeric header tokens and exactly one whitespace byte between maxval
+     * and raster. It rejects P3, 16-bit samples, image sequences and trailing
+     * bytes. A raster byte that happens to be whitespace or '#' is pixel data and
+     * is never skipped. Netpbm normally specifies BT.709; sRGB is its documented
+     * common variation. The decoder preserves samples without performing colour
+     * conversion. See https://netpbm.sourceforge.net/doc/ppm.html.
+     */
+    if (options.maxPixels <= 0 || options.maxHeaderBytes <= 0)
+      throw new Error("PPM decoding requires positive pixel and header budgets");
+    function whitespace(byte: number): boolean {
+      return byte === 32 || (byte >= 9 && byte <= 13);
+    }
+    if (bytes[0] !== 80 || bytes[1] !== 54 || !whitespace(bytes[2]))
+      throw new Error("Only a raw P6 image is supported");
+    let cursor: number = 2;
+    function advance(): void {
+      if (++cursor > options.maxHeaderBytes || cursor >= bytes.length)
+        throw new Error("PPM header is truncated or exceeds maxHeaderBytes");
+    }
+    function token(): number {
+      while (cursor < bytes.length) {
+        if (bytes[cursor] === 35) {
+          while (bytes[cursor] !== 10 && bytes[cursor] !== 13) advance();
+        } else if (!whitespace(bytes[cursor])) break;
+        advance();
+      }
+      let value: number = 0,
+        digits: number = 0;
+      while (bytes[cursor] >= 48 && bytes[cursor] <= 57) {
+        value = value * 10 + bytes[cursor] - 48;
+        digits++;
+        if (!Number.isSafeInteger(value))
+          throw new Error("PPM numeric header exceeds safe integer precision");
+        advance();
+      }
+      if (!digits || !(whitespace(bytes[cursor]) || bytes[cursor] === 35))
+        throw new Error("PPM header requires decimal integer tokens");
+      return value;
+    }
+    const width: number = token(),
+      height: number = token(),
+      maximum: number = token();
+    if (maximum !== 255)
+      throw new Error("Only maxval 255 RGB8 PPM images are supported");
+    if (!whitespace(bytes[cursor]) || cursor + 1 > options.maxHeaderBytes)
+      throw new Error(
+        "PPM raster needs exactly one whitespace delimiter within the header budget",
+      );
+    cursor++;
+    const pixels: number = width * height;
+    if (
+      width <= 0 ||
+      height <= 0 ||
+      !Number.isSafeInteger(pixels) ||
+      pixels > options.maxPixels
+    )
+      throw new Error("PPM dimensions are invalid or exceed maxPixels");
+    if (bytes.length - cursor !== 3 * pixels)
+      throw new Error(
+        "PPM requires exactly one complete RGB8 raster without trailing bytes",
+      );
+    return {
+      width,
+      height,
+      rgb8: new Uint8Array(bytes.subarray(cursor)),
+      transfer: options.transfer,
+    };
   }
 }

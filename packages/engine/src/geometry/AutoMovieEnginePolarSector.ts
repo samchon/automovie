@@ -33,6 +33,8 @@ export namespace AutoMovieEnginePolarSector {
    *   last sector runs from the last guide round to the first.
    * @param fullness One per guide: sector j follows guide j.
    * @param phi Angle, any real value.
+   * @throws Error For fewer than two guides, a fullness count other than the
+   *   guide count, or guides that do not strictly increase within one turn.
    */
   export function radius(
     guides: readonly IAutoMoviePolarSector.IGuide[],
@@ -45,6 +47,11 @@ export namespace AutoMovieEnginePolarSector {
       );
     const n: number = guides.length;
     const first: number = guides[0]!.angle;
+    // The bisection reads the guides as strictly increasing, so a repeated or
+    // reversed guide would never be selected and could not refuse there.
+    for (let i: number = 1; i < n; ++i)
+      if (guides[i]!.angle <= guides[i - 1]!.angle)
+        throw new Error("Polar guides must increase within one turn");
     const at: number = wrap(phi - first) + first;
 
     // The sector by bisection on the increasing guide angles: the last guide
@@ -61,7 +68,7 @@ export namespace AutoMovieEnginePolarSector {
     const b: IAutoMoviePolarSector.IGuide = guides[(j + 1) % n]!;
     const width: number =
       j + 1 < n ? b.angle - a.angle : b.angle + TWO_PI - a.angle;
-    if (!(width > 0))
+    if (width <= 0)
       throw new Error("Polar guides must increase within one turn");
     return sector(a, b, width, fullness[j]!, (at - a.angle) / width);
   }

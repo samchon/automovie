@@ -1,6 +1,7 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createCostumeGreave as createCostumeGreaveImplementation } from "./internal/createCostumeGreave";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
+import { CostumeConstruction } from "./internal/CostumeConstruction";
+import { ArmourLimb } from "./internal/ArmourLimb";
 
 /** Public operations for Auto Movie Archetype Costume Greave. */
 export namespace AutoMovieArchetypeCostumeGreave {
@@ -9,21 +10,28 @@ export namespace AutoMovieArchetypeCostumeGreave {
    *
    * A hollow costume shell registered to a lower-leg segment by the wear frame.
    *
-   * @param params The scene id and optional measurements and model choice of this
-   *   costume.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param params The scene id and optional measurements and model choice of
+   *   this costume.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params?: AutoMovieArchetypeCostumeGreave.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeCostumeGreave.Affordance,
-  AutoMovieArchetypeCostumeGreave.Dimension
-> {
-    return createCostumeGreaveImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeCostumeGreave.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeCostumeGreave.Affordance,
+    AutoMovieArchetypeCostumeGreave.Dimension
+  > {
+    return CostumeConstruction("greave", params, seed, ArmourLimb);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The catalogued greaves, each the Metropolitan Museum object of that id:
+   * `met22970` and `met22276`.
+   */
   export type Model = "met22970" | "met22276";
 
   /**
@@ -33,8 +41,9 @@ export namespace AutoMovieArchetypeCostumeGreave {
   export type Dimension = "depth" | "height" | "mass" | "thickness" | "width";
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance id `wear`: the centre of the lower leg the greave covers, an
+   * unrotated socket at the model's origin with `+Y` up the shin, where the
+   * piece rides the lower leg's bone.
    */
   export type Affordance = "wear";
 
@@ -45,4 +54,5 @@ export namespace AutoMovieArchetypeCostumeGreave {
   > {
     /** A model from this form's catalogue. */
     model?: Model;
-  }}
+  }
+}

@@ -14,11 +14,13 @@ import * as path from "node:path";
  * Parameter root: Absolute scaffold directory.
  * Returns: The shipped files.
  */
-export const listFiles: (root: string) => string[] = (
-  root: string,
-): string[] => {
+export function listFiles(root: string): string[] {
   const out: string[] = [];
-  const walk: (dir: string) => void = (dir: string): void => {
+  function walk(dir: string): void {
+    // UTF-16 code-unit order, the order of the engine's
+    // `AutoMovieEngineText.compareCodeUnits`. This package declares no
+    // package dependencies, so it keeps this one local copy rather than import
+    // the engine's.
     const entries: fs.Dirent[] = fs
       .readdirSync(dir, { withFileTypes: true })
       .sort(
@@ -32,10 +34,10 @@ export const listFiles: (root: string) => string[] = (
       } else if (entry.isFile() && UNSHIPPED_FILES.test(entry.name) === false)
         out.push(path.relative(root, full));
     }
-  };
+  }
   walk(root);
   return out;
-};
+}
 
 /*
  * Directory names that hold local project work rather than scaffold inputs.

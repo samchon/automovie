@@ -4,18 +4,34 @@ import type {
   IAutoMoviePhysicsCache,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePhysicsCache as Cache } from "../AutoMovieEnginePhysicsCache";
+import { AutoMovieEnginePhysicsCache } from "../AutoMovieEnginePhysicsCache";
 
 /*
  * Pack a complete cache once on a build machine; checkpoints remain with the
  * producer.
+ *
+ * Records are segment-major. A frame whose record repeats the previous
+ * frame's bit for bit, as a settled body's held pose does, is not stored: the
+ * header's `held` runs name it, and the reader reads the run's first record.
  */
 export async function encodePhysicalPlayback(
   cache: IAutoMoviePhysicsCache,
   maximumBytes: number,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  const frames: number = Math.round(cache.duration * cache.rate) + 1;
-  if (frames < 2 || cache.frames.length !== frames)
+  if (cache.protocol !== AutoMovieEnginePhysicsCache.protocol)
+    throw new Error("Incompatible physical cache protocol; recompute the performance");
+  if (!Number.isSafeInteger(maximumBytes) || maximumBytes <= 0)
+    throw new Error("Invalid physical playback export byte budget");
+  const frames: number = Math.round(cache.end * cache.rate) + 1;
+  if (
+    !Number.isSafeInteger(cache.rate) ||
+    cache.rate <= 0 ||
+    !Number.isSafeInteger(frames) ||
+    frames < 2 ||
+    (cache.end * cache.rate !== frames - 1 &&
+      cache.end !== (frames - 1) / cache.rate) ||
+    cache.frames.length !== frames
+  )
     throw new Error("Cannot export incomplete physical performance");
   const segments: [string, string][] = Object.entries(
     cache.frames[0]!.bodies,
@@ -28,22 +44,65 @@ export async function encodePhysicalPlayback(
   );
   if (!segments.length)
     throw new Error("Physical playback needs at least one segment");
+  const records: readonly ((frame: number) => number[])[] = segments.map(
+    ([body, bone]: [string, string]) =>
+      (frame: number): number[] => {
+        const bodies: IAutoMoviePhysicsCache["frames"][number]["bodies"] =
+          cache.frames[frame]!.bodies;
+        const bones: typeof bodies[string] | undefined = Object.hasOwn(bodies, body)
+          ? bodies[body]
+          : undefined;
+        if (!bones || !Object.hasOwn(bones, bone))
+          throw new Error(`Incomplete physical frame: ${body}/${bone}`);
+        return values(bones[bone]!);
+      },
+  );
+  // Whether the frame's record is stored: the first, or one that differs
+  // from the frame before.
+  const held: IAutoMoviePhysicalPlayback.IHeld[] = [];
+  let stored: number = 0;
+  for (const [segment, record] of records.entries()) {
+    ++stored; // Every segment begins with a stored record.
+    let previous: number[] = record(0);
+    admitRecord(previous);
+    for (let frame: number = 1; frame < frames; frame++) {
+      const current: number[] = record(frame);
+      const repeated: boolean = same(current, previous);
+      previous = current;
+      if (!repeated) {
+        admitRecord(current);
+        stored++;
+        continue;
+      }
+      const last: IAutoMoviePhysicalPlayback.IHeld | undefined = held.at(-1);
+      if (last?.segment === segment && last.to === frame - 1) last.to = frame;
+      else held.push({ segment, from: frame - 1, to: frame });
+    }
+  }
   const header: IAutoMoviePhysicalPlayback.IHeader = {
-    format: 1,
-    protocol: Cache.protocol,
+    format: 3,
+    protocol: AutoMovieEnginePhysicsCache.protocol,
     identity: cache.identity,
-    duration: cache.duration,
+    end: cache.end,
     rate: cache.rate,
     segments,
     contacts: cache.contacts,
     recovery: cache.recovery,
     ownership: cache.ownership,
     supportWrenches: cache.supportWrenches,
+    impulses: cache.impulses,
+    held,
   };
-  const metadata: Uint8Array = new TextEncoder().encode(JSON.stringify(header));
+  const metadata: Uint8Array = new TextEncoder().encode(
+    JSON.stringify(header, (_key: string, value: unknown): unknown => {
+      if (typeof value === "number" && !Number.isFinite(value))
+        throw new Error("Nonfinite physical playback metadata");
+      return value;
+    }),
+  );
   const offset: number = Math.ceil((8 + metadata.length) / 8) * 8;
-  const length: number = offset + frames * segments.length * (13 * 8) + 32;
-  if (maximumBytes <= 0 || length > maximumBytes)
+  const length: number = offset + stored * (13 * 8) + 32;
+  if (length > maximumBytes || metadata.length > 0xffffffff)
     throw new Error("Physical playback export byte budget exceeded");
   const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(length);
   const view: DataView = new DataView(bytes.buffer);
@@ -51,27 +110,16 @@ export async function encodePhysicalPlayback(
   view.setUint32(4, metadata.length, true);
   bytes.set(metadata, 8);
   let cursor: number = offset;
-  for (const frame of cache.frames)
-    for (const [body, bone] of segments) {
-      const state: IAutoMoviePhysicalSegmentState | undefined =
-        frame.bodies[body]?.[bone];
-      if (!state) throw new Error(`Incomplete physical frame: ${body}/${bone}`);
-      const values: number[] = [
-        state.position.x,
-        state.position.y,
-        state.position.z,
-        state.rotation.x,
-        state.rotation.y,
-        state.rotation.z,
-        state.rotation.w,
-        state.velocity.x,
-        state.velocity.y,
-        state.velocity.z,
-        state.angularVelocity.x,
-        state.angularVelocity.y,
-        state.angularVelocity.z,
-      ];
-      for (const value of values) {
+  let run: number = 0;
+  for (let segment: number = 0; segment < segments.length; segment++)
+    for (let frame: number = 0; frame < frames; frame++) {
+      const next: IAutoMoviePhysicalPlayback.IHeld | undefined = held[run];
+      if (next?.segment === segment && next.from + 1 === frame) {
+        frame = next.to;
+        ++run;
+        continue;
+      }
+      for (const value of records[segment]!(frame)) {
         view.setFloat64(cursor, value, true);
         cursor += 8;
       }
@@ -86,4 +134,45 @@ export async function encodePhysicalPlayback(
     bytes.length - 32,
   );
   return bytes;
+}
+
+/*
+ * A record's 13 Float64 fields in stored order.
+ */
+function values(state: IAutoMoviePhysicalSegmentState): number[] {
+  return [
+    state.position.x,
+    state.position.y,
+    state.position.z,
+    state.rotation.x,
+    state.rotation.y,
+    state.rotation.z,
+    state.rotation.w,
+    state.velocity.x,
+    state.velocity.y,
+    state.velocity.z,
+    state.angularVelocity.x,
+    state.angularVelocity.y,
+    state.angularVelocity.z,
+  ];
+}
+
+/*
+ * Refuse records whose values cannot represent a physical pose.
+ */
+function admitRecord(record: readonly number[]): void {
+  if (!record.every(Number.isFinite))
+    throw new Error("Nonfinite physical playback segment record");
+  if (Math.abs(Math.hypot(record[3]!, record[4]!, record[5]!, record[6]!) - 1) > 1e-5)
+    throw new Error("Invalid physical playback rotation");
+}
+
+/*
+ * Whether two records carry the same bits; a signed zero differs from zero,
+ * so a held record decodes to the bits it was given.
+ */
+function same(a: readonly number[], b: readonly number[]): boolean {
+  return a.every((value: number, index: number): boolean =>
+    Object.is(value, b[index]),
+  );
 }

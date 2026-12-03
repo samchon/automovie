@@ -12,8 +12,8 @@ import type {
  */
 export function StrikingGuardBones(
   body: IAutoMovieMotionHumanBody,
-): ReadonlySet<AutoMovieHumanoidBone> {
-  return new Set<AutoMovieHumanoidBone>([
+): readonly AutoMovieHumanoidBone[] {
+  return [
     body.surfaces.regions.chin.bone,
     body.surfaces.regions.face.bone,
     body.surfaces.regions.jawLeft.bone,
@@ -22,5 +22,5 @@ export function StrikingGuardBones(
     body.surfaces.regions.earRight.bone,
     "leftUpperArm",
     "rightUpperArm",
-  ]);
+  ];
 }

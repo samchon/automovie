@@ -1,19 +1,22 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanGymnasticsWheel,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanPlacedWrist } from "../../compose/internal/humanPlacedWrist";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * The supported phase of a gymnastic turn: the body, a shape that changes with
@@ -46,55 +49,43 @@ export namespace GymnasticsWheel {
   ): IAutoMovieMotionHumanGymnasticsWheel.IWheel {
     const count: number = Math.max(1, Math.ceil(props.until / props.step));
     const rows: IAutoMovieMotionHumanGymnasticsWheel.IRow[] = [];
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
-      prepareHumanPoseResolution();
-    const projection: ReturnType<typeof prepareHumanPostureProjection> =
-      prepareHumanPostureProjection(props.body);
-    const requested: Set<AutoMovieHumanoidBone> = new Set();
+    const requested: AutoMovieHumanoidBone[] = [];
     for (const spoke of props.spokes)
-      for (const bone of spoke.bones) requested.add(bone);
-    const readBones: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
-      props.body,
-      requested,
-    );
+      for (const bone of spoke.bones)
+        if (!requested.includes(bone)) requested.push(bone);
+    const readBones: IHumanPoseBones = preparePoseBones(props.body, requested);
+    const resolve = prepareResolveHumanPosture(props.body);
+    const spokes = props.spokes.map((spoke) => ({
+      indices: spoke.bones.map((bone) => AutoMovieEngineBoneIndex[bone]),
+      height: spoke.height,
+    }));
     let place: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (let i: number = 0; i <= count; i++) {
       const angle: number = (props.until * i) / count;
       const shaped: IAutoMovieMotionHumanPosture = props.shaped(angle);
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        readBones(
-          resolveHumanPosture.seeded(
-            props.body,
-            { ...shaped, limbs: {} },
-            undefined,
-            undefined,
-            resolution,
-            undefined,
-            projection,
-          ).pose,
-          resolution(),
-        );
-      const middles: IAutoMovieVector3[] = props.spokes.map(
-        (
-          spoke: IAutoMovieMotionHumanGymnasticsWheel.ISpoke,
-        ): IAutoMovieVector3 => {
+      const bones: IAutoMovieResolvedBones = readBones(
+        resolve({ ...shaped, limbs: {} }).pose,
+      );
+      const middles: IAutoMovieVector3[] = spokes.map(
+        (spoke): IAutoMovieVector3 => {
           let x: number = 0;
           let y: number = 0;
           let z: number = 0;
-          for (const bone of spoke.bones) {
-            const p: IAutoMovieVector3 = bones.get(bone)!.worldPosition;
+          for (const index of spoke.indices) {
+            const p: IAutoMovieVector3 = bones[index]!.worldPosition;
             x += p.x;
             y += p.y;
             z += p.z;
           }
-          const n: number = spoke.bones.length;
+          const n: number = spoke.indices.length;
           return { x: x / n, y: y / n, z: z / n };
         },
       );
-      const reach: (index: number) => number = (index: number): number =>
-        middles[index]!.y - props.spokes[index]!.height;
+      function reach(index: number): number {
+        return middles[index]!.y - spokes[index]!.height;
+      }
       let bears: number = 0;
-      for (let s: number = 1; s < props.spokes.length; s++)
+      for (let s: number = 1; s < spokes.length; s++)
         if (reach(s) < reach(bears) - LEVEL) bears = s;
       const at: IAutoMovieVector3 = middles[bears]!;
       const before: IAutoMovieMotionHumanGymnasticsWheel.IRow | undefined =
@@ -115,26 +106,24 @@ export namespace GymnasticsWheel {
         angle,
         root: {
           x: place.x - at.x,
-          y: props.spokes[bears]!.height - at.y,
+          y: spokes[bears]!.height - at.y,
           z: place.z - at.z,
         },
         bears,
       });
     }
+    const roots = rows
+      .slice(0, -1)
+      .map((row, index) =>
+        AutoMovieEngineVector3.prepareLerp(row.root, rows[index + 1]!.root),
+      );
     return {
       rows,
       root: (angle: number): IAutoMovieVector3 => {
         const u: number =
           (Math.min(props.until, Math.max(0, angle)) / props.until) * count;
         const index: number = Math.min(count - 1, Math.floor(u));
-        const a: IAutoMovieVector3 = rows[index]!.root;
-        const b: IAutoMovieVector3 = rows[index + 1]!.root;
-        const f: number = u - index;
-        return {
-          x: a.x + (b.x - a.x) * f,
-          y: a.y + (b.y - a.y) * f,
-          z: a.z + (b.z - a.z) * f,
-        };
+        return roots[index]!(u - index);
       },
     };
   }
@@ -145,58 +134,57 @@ export namespace GymnasticsWheel {
    * of spoke (a foot bearing alone, then with the other).
    * Parameter wheel: The table.
    * Parameter spokes: Its spokes.
-   * Parameter share: Pure, total angle-to-time conversion for this fixed turn,
-   * returning its action share; the law's analytic or inverse minimum-jerk
+   * Parameter ratioOf: Pure, total angle-to-time conversion for this fixed turn,
+   * returning its action ratio; the law's analytic or inverse minimum-jerk
    * clock.
    * Returns: The windows, in order of their start.
    */
   export function contacts(
     wheel: IAutoMovieMotionHumanGymnasticsWheel.IWheel,
     spokes: readonly IAutoMovieMotionHumanGymnasticsWheel.ISpoke[],
-    share: (angle: number) => number,
+    ratioOf: (angle: number) => number,
   ): IAutoMovieMotionHumanContactWindow[] {
     const runs: IContactRun[] = [];
-
-    // Each joint's running window and the last row it bore at.
-    const open: Map<string, IContactRun> = new Map();
+    // A joint's running window is its last run, and the last row it bore at,
+    // by the joint's bone index.
+    const latest: (IContactRun | undefined)[] = [];
     wheel.rows.forEach(
       (row: IAutoMovieMotionHumanGymnasticsWheel.IRow, index: number): void => {
         const spoke: IAutoMovieMotionHumanGymnasticsWheel.ISpoke =
           spokes[row.bears]!;
         for (const bone of spoke.bones) {
-          const running: IContactRun | undefined = open.get(bone);
+          const running: IContactRun | undefined =
+            latest[AutoMovieEngineBoneIndex[bone]];
           if (running !== undefined && running.row === index - 1) {
-            running.to = row.angle;
+            running.end = row.angle;
             running.row = index;
           } else {
             const run: IContactRun = {
               part: bone,
-              from: row.angle,
-              to: row.angle,
+              start: row.angle,
+              end: row.angle,
               row: index,
               support: spoke.support,
             };
             runs.push(run);
-            open.set(bone, run);
+            latest[AutoMovieEngineBoneIndex[bone]] = run;
           }
         }
       },
     );
-    const times: Map<ContactsTimesEntry, number> = new Map();
-    const at: (angle: number) => number = (angle: number): number => {
-      const key: ContactsAtKey = Object.is(angle, -0) ? "-0" : angle;
-      const kept: number | undefined = times.get(key);
-      if (kept !== undefined) return kept;
-      const value: number = share(angle);
-      times.set(key, value);
-      return value;
-    };
+    const endpointAngles = new Set<number>();
+    for (const run of runs) {
+      endpointAngles.add(run.start);
+      endpointAngles.add(run.end);
+    }
+    const ratios = new Map<number, number>();
+    for (const angle of endpointAngles) ratios.set(angle, ratioOf(angle));
     return runs.map(
       (run: IContactRun): IAutoMovieMotionHumanContactWindow => ({
         part: run.part,
         kind: "plant",
-        from: at(run.from),
-        to: at(run.to),
+        start: ratios.get(run.start)!,
+        end: ratios.get(run.end)!,
         support: run.support,
       }),
     );
@@ -211,20 +199,26 @@ export namespace GymnasticsWheel {
    * Parameter duration: The turn's seconds.
    * Returns: Seconds since the turn's start.
    */
-  export function when(angle: number, until: number, duration: number): number {
-    // The ends are exact: minimum-jerk progress is flat at both, so a
-    // bisection lands short of them, and a window that ends with the roll
-    // must end at the action's own last instant for what follows to read it.
-    if (angle <= 0) return 0;
-    if (angle >= until) return duration;
-    let low: number = 0;
-    let high: number = 1;
-    for (let i: number = 0; i < 30; i++) {
-      const middle: number = (low + high) / 2;
-      if (until * AutoMovieEngineMotionSampling.minimumJerkShare(middle) < angle) low = middle;
-      else high = middle;
-    }
-    return ((low + high) / 2) * duration;
+  export function prepareWhen(
+    until: number,
+    duration: number,
+  ): (angle: number) => number {
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (angle: number): number => {
+      // The ends are exact: minimum-jerk progress is flat at both, so a
+      // bisection lands short of them, and a window that ends with the roll
+      // must end at the action's own last instant for what follows to read it.
+      if (angle <= 0) return 0;
+      if (angle >= until) return duration;
+      let low: number = 0;
+      let high: number = 1;
+      for (let i: number = 0; i < 30; i++) {
+        const middle: number = (low + high) / 2;
+        if (until * share(middle) < angle) low = middle;
+        else high = middle;
+      }
+      return ((low + high) / 2) * duration;
+    };
   }
 
   /*
@@ -234,7 +228,10 @@ export namespace GymnasticsWheel {
    * Returns: Metres.
    */
   export function laid(body: IAutoMovieMotionHumanBody): number {
-    return AutoMovieMotionHumanPlaced.wrist(body, "left", {
+    return prepareHumanPlacedWrist(
+      body,
+      "left",
+    )({
       point: { x: 0, y: 0, z: 0 },
       facing: { x: 0, y: -1, z: 0 },
       forward: { x: 0, y: 0, z: 1 },
@@ -249,16 +246,6 @@ export namespace GymnasticsWheel {
 }
 
 /*
- * The alternatives of `ContactsAtKey`'s site.
- */
-type ContactsAtKey = number | "-0";
-
-/*
- * The alternatives of `ContactsTimesEntry`'s site.
- */
-type ContactsTimesEntry = number | "-0";
-
-/*
  * One ordered contact run before its fixed geometric endpoint angles become
  * times.
  */
@@ -271,12 +258,12 @@ interface IContactRun {
   /*
    * The first bearing row's angle, degrees.
    */
-  from: number;
+  start: number;
 
   /*
    * The last bearing row's angle, degrees.
    */
-  to: number;
+  end: number;
 
   /*
    * The last bearing row's index, used only to join contiguous rows.
@@ -287,5 +274,5 @@ interface IContactRun {
    * The support retained from the run's first row, as in the original contact
    * rule.
    */
-  support: IAutoMovieMotionHumanContactWindow.Support;
+  support: IAutoMovieMotionHumanContactWindow.ISupport;
 }

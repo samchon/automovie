@@ -1,67 +1,30 @@
 import type { IAutoMovieMotionHumanSequentialConvex } from "@automovie/interface";
 
 /*
- * Penalty sequential convex optimisation with a box trust region, ported line
- * for line from trajopt's `sco::BasicTrustRegionSQP::optimize`
- * (github.com/joschu/trajopt `src/sco/optimizers.cpp`, lines 220-400, at commit
- * 8da5bb00b690647318a12fa4f5dd7e6c8a0f501c, BSD-2-Clause, Copyright (c) 2013,
- * John Schulman), the solver of TrajOpt (Schulman et al. 2014, IJRR 33:1251).
- *
- * The outer loop raises the merit coefficient by `meritCoeffIncreaseRatio` at
- * most `maxMeritCoeffIncreases` times while a constraint is violated past
- * `cntTolerance`. At each coefficient the SQP loop convexifies the problem once
- * per iteration and solves the model inside a box about the iterate, shrinking
- * the box by `trustShrinkRatio` while the exact improvement of the merit is
- * negative or falls under `improveRatioThreshold` of the modelled one, and
- * taking the step and growing the box by `trustExpandRatio` otherwise. The SQP
- * has converged when the modelled improvement falls under `minApproxImprove` or
- * under `minApproxImproveFrac` of the merit, or when the box falls under
- * `minTrustBoxSize`; `maxIter` iterations at one coefficient end the whole
- * solve. A model the convex solver cannot solve ends it failed.
+ * Minimise from an iterate (`BasicTrustRegionSQP::optimize`).
+ * Parameter problem: The problem.
+ * Parameter parameters: The loop's parameters.
+ * Returns: The reader, from the first iterate (`initialize`), of the last iterate
+ * taken, its reading, how the solve ended and the merit coefficient it ended at.
  */
-export namespace HumanSequentialConvex {
-  /*
-   * Sco's defaults (`BasicTrustRegionSQP::initParameters`, `optimizers.cpp`
-   * lines 158-176 at the same commit), each in the problem's own units.
-   */
-  export const DEFAULTS: Readonly<IAutoMovieMotionHumanSequentialConvex.IParameters> =
-    {
-      improveRatioThreshold: 0.25,
-      minTrustBoxSize: 1e-4,
-      minApproxImprove: 1e-4,
-      minApproxImproveFrac: -Infinity,
-      maxIter: 50,
-      trustShrinkRatio: 0.1,
-      trustExpandRatio: 1.5,
-      cntTolerance: 1e-4,
-      maxMeritCoeffIncreases: 5,
-      meritCoeffIncreaseRatio: 10,
-      meritErrorCoeff: 10,
-      trustBoxSize: 0.1,
-    };
-
-  /*
-   * Minimise from an iterate (`BasicTrustRegionSQP::optimize`).
-   * Parameter problem: The problem.
-   * Parameter start: The first iterate (`initialize`).
-   * Parameter parameters: The loop's parameters.
-   * Returns: The last iterate taken, its reading, how the solve ended and the
-   * merit coefficient it ended at.
-   */
-  export function minimise<
-    X,
-    E extends IAutoMovieMotionHumanSequentialConvex.IEvaluation,
-  >(
-    problem: IAutoMovieMotionHumanSequentialConvex.IProblem<X, E>,
-    start: X,
-    parameters: Readonly<IAutoMovieMotionHumanSequentialConvex.IParameters>,
-  ): IAutoMovieMotionHumanSequentialConvex.IResult<X, E> {
+export function prepareHumanSequentialConvexMinimise<
+  X,
+  E extends IAutoMovieMotionHumanSequentialConvex.IEvaluation,
+  S = undefined,
+>(
+  problem: IProblem<X, E, S>,
+  parameters: Readonly<IAutoMovieMotionHumanSequentialConvex.IParameters>,
+): (start: X) => IAutoMovieMotionHumanSequentialConvex.IResult<X, E> {
+  const sqp: (from: ISqpStart<X, E, S>, coefficient: number) => ISqp<X, E, S> =
+    prepareSqp(problem, parameters);
+  return (start: X): IAutoMovieMotionHumanSequentialConvex.IResult<X, E> => {
     // x_ = prob_->getClosestFeasiblePoint(x_), then the first iteration's
     // evaluateConstraintViols and evaluateCosts.
     let x: X = problem.closest(start);
     let current: E = problem.evaluate(x);
     let coefficient: number = parameters.meritErrorCoeff;
     let box: number = parameters.trustBoxSize;
+    let state: S | undefined = undefined;
 
     // The merit adjustment loop.
     for (
@@ -69,17 +32,11 @@ export namespace HumanSequentialConvex {
       increases < parameters.maxMeritCoeffIncreases;
       ++increases
     ) {
-      const ended: ISqp<X, E> = sqp(
-        problem,
-        x,
-        current,
-        coefficient,
-        box,
-        parameters,
-      );
+      const ended: ISqp<X, E, S> = sqp({ x, current, box, state }, coefficient);
       x = ended.x;
       current = ended.current;
       box = ended.box;
+      state = ended.state;
 
       // OPT_FAILED and OPT_SCO_ITERATION_LIMIT go to cleanup at once.
       if (ended.status !== "converged")
@@ -102,42 +59,53 @@ export namespace HumanSequentialConvex {
       status: "penaltyIterationLimit",
       coefficient,
     };
-  }
+  };
+}
 
-  /*
-   * The SQP loop at one merit coefficient (`optimize`, lines 238-371): one
-   * convexification per iteration, the trust-region loop inside it.
-   */
-  function sqp<X, E extends IAutoMovieMotionHumanSequentialConvex.IEvaluation>(
-    problem: IAutoMovieMotionHumanSequentialConvex.IProblem<X, E>,
-    from: X,
-    reading: E,
+/*
+ * The SQP loop at one merit coefficient (`optimize`, lines 238-371): one
+ * convexification per iteration, the trust-region loop inside it.
+ * Parameter problem: The problem.
+ * Parameter parameters: The loop's parameters.
+ * Returns: The reader of where the loop leaves the solve, from where it starts
+ * and the coefficient.
+ */
+function prepareSqp<
+  X,
+  E extends IAutoMovieMotionHumanSequentialConvex.IEvaluation,
+  S,
+>(
+  problem: IProblem<X, E, S>,
+  parameters: Readonly<IAutoMovieMotionHumanSequentialConvex.IParameters>,
+): (from: ISqpStart<X, E, S>, coefficient: number) => ISqp<X, E, S> {
+  return (
+    from: ISqpStart<X, E, S>,
     coefficient: number,
-    width: number,
-    parameters: Readonly<IAutoMovieMotionHumanSequentialConvex.IParameters>,
-  ): ISqp<X, E> {
-    let x: X = from;
-    let current: E = reading;
-    let box: number = width;
+  ): ISqp<X, E, S> => {
+    let { x, current, box, state }: ISqpStart<X, E, S> = from;
     for (let iter: number = 1; ; ++iter) {
-      const model: IAutoMovieMotionHumanSequentialConvex.IModel<X> =
-        problem.convexify(x, current, coefficient);
+      const model: IModel<X, S> = problem.convexify(
+        x,
+        current,
+        coefficient,
+        state,
+      );
+      state = model.state;
+      const oldMerit: number = current.objective + coefficient * current.violation;
       while (box >= parameters.minTrustBoxSize) {
-        const step: IAutoMovieMotionHumanSequentialConvex.IStep<X> =
-          model.solve(box);
-        if (step.failed) return { x, current, box, status: "failed" };
+        const step: IStep<X, S> = model.solve(box, state);
+        state = step.state;
+        if (step.failed) return { x, current, box, state, status: "failed" };
         const next: E = problem.evaluate(step.trial);
-        const oldMerit: number =
-          current.objective + coefficient * current.violation;
         const newMerit: number = next.objective + coefficient * next.violation;
         const approxMeritImprove: number = oldMerit - step.merit;
         const exactMeritImprove: number = oldMerit - newMerit;
         const meritImproveRatio: number =
           exactMeritImprove / approxMeritImprove;
         if (approxMeritImprove < parameters.minApproxImprove)
-          return { x, current, box, status: "converged" };
+          return { x, current, box, state, status: "converged" };
         if (approxMeritImprove / oldMerit < parameters.minApproxImproveFrac)
-          return { x, current, box, status: "converged" };
+          return { x, current, box, state, status: "converged" };
         else if (
           exactMeritImprove < 0 ||
           meritImproveRatio < parameters.improveRatioThreshold
@@ -151,17 +119,75 @@ export namespace HumanSequentialConvex {
         }
       }
       if (box < parameters.minTrustBoxSize)
-        return { x, current, box, status: "converged" };
+        return { x, current, box, state, status: "converged" };
       else if (iter >= parameters.maxIter)
-        return { x, current, box, status: "scoIterationLimit" };
+        return { x, current, box, state, status: "scoIterationLimit" };
     }
-  }
+  };
 }
+
+/*
+ * The problem, whose models hand one solve's state to the next where they have
+ * any.
+ */
+interface IProblem<
+  X,
+  E extends IAutoMovieMotionHumanSequentialConvex.IEvaluation,
+  S,
+> {
+  /*
+   * The point of the hard set nearest an iterate.
+   */
+  closest(x: X): X;
+
+  /*
+   * An iterate's exact reading.
+   */
+  evaluate(x: X): E;
+
+  /*
+   * The convex model about an iterate at a merit coefficient, from the state
+   * the last solve left.
+   */
+  convexify(
+    x: X,
+    evaluation: E,
+    coefficient: number,
+    state: S | undefined,
+  ): IModel<X, S>;
+}
+
+/*
+ * A convex model about an iterate.
+ */
+interface IModel<X, S> {
+  /*
+   * The state its first solve takes.
+   */
+  state?: S;
+
+  /*
+   * The solution inside a box, from the state the last solve left.
+   */
+  solve(box: number, state: S | undefined): IStep<X, S>;
+}
+
+/*
+ * A convex model's solution inside a box, and the state it leaves.
+ */
+interface IStep<X, S> extends IAutoMovieMotionHumanSequentialConvex.IStep<X> {
+  state?: S;
+}
+
+/*
+ * Where one coefficient's SQP loop starts.
+ */
+type ISqpStart<X, E, S> = Omit<ISqp<X, E, S>, "status">;
 
 /*
  * Where one coefficient's SQP loop left the solve.
  */
-interface ISqp<X, E> {
+interface ISqp<X, E, S> {
   /*
    * The iterate.
    */
@@ -176,6 +202,11 @@ interface ISqp<X, E> {
    * The box.
    */
   box: number;
+
+  /*
+   * The state the last solve left.
+   */
+  state: S | undefined;
 
   /*
    * How the SQP loop ended.

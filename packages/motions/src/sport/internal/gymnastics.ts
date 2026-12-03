@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieMotionHumanActionName,
   IAutoMovieMotionClock,
@@ -7,7 +11,6 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanGymnastics,
   IAutoMovieMotionHumanPlaced,
   IAutoMovieMotionHumanPosture,
@@ -17,18 +20,25 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanLegPhrase } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { motionManner } from "../../compose/internal/motionManner";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { prepareHumanLegPhraseBetween } from "../../compose/internal/humanLegPhraseBetween";
+import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { humanPlacedGirdle } from "../../compose/internal/humanPlacedGirdle";
+import { prepareHumanPlacedPitch } from "../../compose/internal/humanPlacedPitch";
+import { prepareHumanPlacedRoot } from "../../compose/internal/humanPlacedRoot";
+import { prepareHumanPlacedWrist } from "../../compose/internal/humanPlacedWrist";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 
 /*
  * A handstand kicked up from standing, held and stepped down.
@@ -66,8 +76,8 @@ export namespace gymnastics {
    * Cancel table.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      stand: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [{ target: "stand", window: "fromRelax", blend: "smooth" }],
     });
 
   /*
@@ -104,8 +114,8 @@ export namespace gymnastics {
     hold: number,
     modifiers: IAutoMovieMotionManner.IModifiers,
   ): IAutoMovieMotionClock {
-    const timed: IAutoMovieMotionClock = motionManner.time(
-      motionClock.phrase({
+    const timed: IAutoMovieMotionClock = motionMannerTime(
+      motionClockPhrase({
         prepare: ENTER,
         attack: 0,
         hold,
@@ -116,13 +126,13 @@ export namespace gymnastics {
     // The exit mirrors the entry: the legs swing down over the hands first,
     // the feet landing at `release` half way through, and the trunk unfolds
     // over the standing feet after it.
-    const clock: IAutoMovieMotionClock = motionClock(timed.duration, [
+    const clock: IAutoMovieMotionClock = motionClock(timed.end, [
       ...timed.instants,
-      { name: "handsDown", seconds: timed.at("ready") / 2 },
-      { name: "inverted", seconds: timed.at("ready") },
+      { name: "handsDown", time: timed.time("ready") / 2 },
+      { name: "inverted", time: timed.time("ready") },
       {
         name: "release",
-        seconds: (timed.at("relax") + timed.duration) / 2,
+        time: (timed.time("relax") + timed.end) / 2,
       },
     ]);
     return clock;
@@ -140,55 +150,63 @@ export namespace gymnastics {
     const body: IAutoMovieMotionHumanBody = context.body;
     const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
     const hold: number = p.hold ?? 2;
-    HumanBound.least("hold", hold, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       p.manner,
     );
     const clock: IAutoMovieMotionClock = timetable(hold, modifiers);
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const frame: IAutoMovieMotionHumanFrame = {
+    const frame = prepareHumanFrame({
       origin: { x: entry.root.x, y: 0, z: entry.root.z },
       yaw: entry.yaw,
-    };
-    const forward: IAutoMovieVector3 = HumanFrame.point(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-      { x: 0, y: 0, z: 1 },
-    );
+    });
+    const forward: IAutoMovieVector3 = frame.direction({ x: 0, y: 0, z: 1 });
     // The wrist of a palm laid flat on the floor, from the palm's point.
-    const laid: IAutoMovieVector3 = AutoMovieMotionHumanPlaced.wrist(
+    const laid: IAutoMovieVector3 = prepareHumanPlacedWrist(
       body,
       "left",
-      { point: { x: 0, y: 0, z: 0 }, facing: { x: 0, y: -1, z: 0 }, forward },
-    );
+    )({
+      point: { x: 0, y: 0, z: 0 },
+      facing: { x: 0, y: -1, z: 0 },
+      forward,
+    });
     const height: number = laid.y + REACH * (m.upperArm + m.forearm);
-    const girdle: IAutoMovieVector3 = AutoMovieMotionHumanPlaced.girdle(body);
-    const hipsRest: IAutoMovieVector3 = body.rest.get("hips")!;
+    const girdle: IAutoMovieVector3 = humanPlacedGirdle(body);
+    const hipsRest: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex.hips]!;
+    const hipFromGirdle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      hipsRest,
+      girdle,
+    );
     const standing: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       entry.root,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(entry), hipsRest),
+      AutoMovieEngineQuaternion.rotateVector(
+        humanPostureHeading(entry),
+        hipsRest,
+      ),
     );
     // The hips from the shoulders at the hands' touchdown, in the entry's frame.
     const carried: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       humanPostureHeading({ yaw: 0, pitch: DOWN, roll: 0 }),
-      AutoMovieEngineVector3.subtract(hipsRest, girdle),
+      hipFromGirdle,
     );
     // The hips go as far ahead of the ankles as the planted legs reach at that height.
     const ankles: number =
-      (HumanFrame.local(frame, context.entry.feet.left.ankle).z +
-        HumanFrame.local(frame, context.entry.feet.right.ankle).z) /
+      (frame.local(context.entry.feet.left.ankle).z +
+        frame.local(context.entry.feet.right.ankle).z) /
       2;
     const drop: number = height + carried.y - m.ankleHeight;
     const leg: number = LEG * (m.thigh + m.shank);
     const ahead: number =
       ankles + Math.sqrt(Math.max(0, leg * leg - drop * drop)) - carried.z;
-    const shoulders: IAutoMovieVector3 = HumanFrame.point(frame, {
+    const shoulders: IAutoMovieVector3 = frame.point({
       x: 0,
       y: height,
       z: ahead,
     });
     // The shoulders stand over the middle of the hand's base, between the wrist and the palm.
-    const hands: IAutoMovieVector3 = HumanFrame.point(frame, {
+    const hands: IAutoMovieVector3 = frame.point({
       x: 0,
       y: 0,
       z: ahead - AutoMovieEngineVector3.dot(laid, forward) / 2,
@@ -197,33 +215,40 @@ export namespace gymnastics {
       shoulders,
       AutoMovieEngineQuaternion.rotateVector(
         humanPostureHeading({ yaw: entry.yaw, pitch: DOWN, roll: 0 }),
-        AutoMovieEngineVector3.subtract(hipsRest, girdle),
+        hipFromGirdle,
       ),
     );
     // The pitch that stands the hips straight above the shoulders.
-    const inverted: number = AutoMovieMotionHumanPlaced.pitch(body, -Infinity);
+    const inverted: number = prepareHumanPlacedPitch(body)(-Infinity);
+    const upperRoot = prepareHumanPlacedRoot(girdle);
+    const lowered = AutoMovieEngineVector3.prepareLerp(standing, down);
+    const rise: number = inverted - DOWN;
     // The share of the way into the inverted pose: the fold over the entry's
     // first half and the swing over its second, then the swing undone over
     // the exit's first half and the fold over its second, so at every
     // instant the hands or the feet bear.
-    const fold: (s: number) => number = (s: number): number =>
-      clock.envelope(["start", "handsDown"], ["release", "end"], s);
-    const swing: (s: number) => number = (s: number): number =>
-      clock.envelope(["handsDown", "inverted"], ["relax", "release"], s);
+    const fold: (t: number) => number = clock.envelope(
+      ["start", "handsDown"],
+      ["release", "end"],
+    );
+    const swing: (t: number) => number = clock.envelope(
+      ["handsDown", "inverted"],
+      ["relax", "release"],
+    );
     const primitives: IAutoMovieMotionHumanPrimitive[] = [
       {
         channels: ["root", "trunk"],
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         write: (
           posture: IAutoMovieMotionHumanPosture,
-          s: number,
+          t: number,
         ): IAutoMovieMotionHumanPosture => {
-          const folded: number = fold(s);
-          const swung: number = swing(s);
+          const folded: number = fold(t);
+          const swung: number = swing(t);
           const pitched: IAutoMovieMotionHumanPosture = {
             ...posture,
-            pitch: posture.pitch + DOWN * folded + (inverted - DOWN) * swung,
+            pitch: posture.pitch + DOWN * folded + rise * swung,
           };
 
           // The two places agree wherever the swing is nil and the fold full,
@@ -233,9 +258,9 @@ export namespace gymnastics {
             ...pitched,
             root:
               swung > 0
-                ? AutoMovieMotionHumanPlaced.root(pitched, girdle, shoulders)
+                ? upperRoot(pitched, shoulders)
                 : AutoMovieEngineVector3.subtract(
-                    AutoMovieEngineVector3.lerp(standing, down, folded),
+                    lowered(folded),
                     AutoMovieEngineQuaternion.rotateVector(
                       humanPostureHeading(pitched),
                       hipsRest,
@@ -246,24 +271,24 @@ export namespace gymnastics {
       },
     ];
     for (const side of ["left", "right"] as const) {
+      const shoulder: IAutoMovieVector3 = {
+        x: (side === "left" ? 1 : -1) * m.shoulderHalfWidth,
+        y: 0,
+        z: 0,
+      };
       primitives.push(
-        ...AutoMovieMotionHumanPlaced.arm({
+        ...humanPlacedArm({
           body,
           side,
-          from: 0,
-          to: clock.duration,
-          rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+          start: 0,
+          end: clock.end,
+          rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
           weight: fold,
           place: (
             posture: IAutoMovieMotionHumanPosture,
           ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => ({
-            point: HumanFrame.point(
-              { origin: hands, yaw: posture.yaw },
-              {
-                x: (side === "left" ? 1 : -1) * m.shoulderHalfWidth,
-                y: 0,
-                z: 0,
-              },
+            point: prepareHumanFramePoint({ origin: hands, yaw: posture.yaw })(
+              shoulder,
             ),
             facing: { x: 0, y: -1, z: 0 },
             forward,
@@ -275,16 +300,21 @@ export namespace gymnastics {
         ankle: context.entry.feet[side].ankle,
         rotation: context.entry.feet[side].rotation,
       };
-      const ankleRest: IAutoMovieVector3 = body.rest.get(`${side}Foot`)!;
+      const ankleRest: IAutoMovieVector3 =
+        body.rest[
+          side === "left"
+            ? AutoMovieEngineBoneIndex.leftFoot
+            : AutoMovieEngineBoneIndex.rightFoot
+        ]!;
       primitives.push(
-        AutoMovieMotionHumanLeg.place({
+        placeHumanLeg({
           body,
           side,
-          from: 0,
-          to: clock.duration,
+          start: 0,
+          end: clock.end,
           placement: (
             posture: IAutoMovieMotionHumanPosture,
-            s: number,
+            t: number,
           ): IAutoMovieMotionHumanFoot.IPlacement => {
             // The straight leg's ankle and foot as the pitched body carries them.
             const turn: IAutoMovieQuaternion = humanPostureHeading(posture);
@@ -295,30 +325,26 @@ export namespace gymnastics {
               ),
               rotation: turn,
             };
-            return AutoMovieMotionHumanLegPhrase.between(
-              stance,
-              carried,
-              swing(s),
-            );
+            return prepareHumanLegPhraseBetween(stance, carried)(swing(t));
           },
-          planted: (s: number): boolean => swing(s) <= 0,
+          planted: (t: number): boolean => swing(t) <= 0,
         }),
       );
     }
     return composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(clock.duration, entry, [
+      base: humanBaseStill(clock.end, entry, [
         {
           part: "leftHand",
           kind: "plant",
-          from: clock.at("handsDown") / clock.duration,
-          to: clock.at("release") / clock.duration,
+          start: clock.time("handsDown") / clock.end,
+          end: clock.time("release") / clock.end,
           support: { kind: "ground" },
         },
         {
           part: "rightHand",
           kind: "plant",
-          from: clock.at("handsDown") / clock.duration,
-          to: clock.at("release") / clock.duration,
+          start: clock.time("handsDown") / clock.end,
+          end: clock.time("release") / clock.end,
           support: { kind: "ground" },
         },
       ]),

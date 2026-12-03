@@ -1,3 +1,8 @@
+import type { IAutoMovieMotionHumanCueSavedSectionMetres } from "./IAutoMovieMotionHumanCueSavedSectionMetres";
+import type { IAutoMovieMotionHumanCueSavedSectionSeconds } from "./IAutoMovieMotionHumanCueSavedSectionSeconds";
+import type { IAutoMovieMotionHumanCueSectionMetres } from "./IAutoMovieMotionHumanCueSectionMetres";
+import type { IAutoMovieMotionHumanCueSectionSeconds } from "./IAutoMovieMotionHumanCueSectionSeconds";
+
 /**
  * Cue tracks: the named instants for speech, music and staged actions, to sync
  * to and cut on (`IAutoMovieMotionHumanPerformance.IInput.cues`).
@@ -13,49 +18,35 @@ export namespace IAutoMovieMotionHumanCue {
    * responding at authored film seconds. The list order is the cue index.
    */
   export type ISectionWave =
-    | {
-        /**
-         * Nondecreasing, finite nonnegative film seconds. Equal seconds cue
-         * sections together.
-         */
-        seconds: readonly number[];
-        distances?: never;
-        from?: never;
-        speed?: never;
-      }
-    | {
-        seconds?: never;
-        /**
-         * Nondecreasing finite nonnegative distances in metres along the path.
-         * Equal marks cue sections together.
-         */
-        distances: readonly number[];
-        /** Finite nonnegative film second when the wave reaches the path origin. */
-        from: number;
-        /** Finite positive propagation speed in metres per second. */
-        speed: number;
-      };
+    | IAutoMovieMotionHumanCueSectionSeconds
+    | IAutoMovieMotionHumanCueSectionMetres
+    | IAutoMovieMotionHumanCueSavedSectionSeconds
+    | IAutoMovieMotionHumanCueSavedSectionMetres;
 
   /**
-   * A beat track: `beat` at every beat and `downbeat` at the first beat of
-   * every bar, so `{ event: "beat", index: 5 }` is the sixth beat and `{ event:
-   * "downbeat", index: 1 }` the start of the second bar. A score's pulse.
+   * Clock and meter used to emit a beat track.
+   *
+   * Each beat yields a `beat` cue. The first beat of each bar also yields a
+   * `downbeat` at the same second. Read `beat` occurrence 5 for the sixth beat
+   * or `downbeat` occurrence 1 for the start of the second bar. The cue builder
+   * checks that all seconds and the output array can be represented before
+   * emitting the track.
    */
   export interface IBeats {
     /**
-     * Tempo, beats per minute. A walk that keeps step takes one step a beat:
-     * 120 is the drill's quick time and 180 its double time (`HumanGait.MARCH`,
-     * `HumanGait.DOUBLE`).
+     * Positive tempo in beats per minute. Fractional tempo is allowed. A walk
+     * keeping step takes one step per beat. Quick and double time in drill use
+     * 120 and 180 BPM, respectively.
      */
     bpm: number;
 
-    /** Film second of the first beat, which is a downbeat; 0 when absent. */
-    from?: number;
+    /** Film second of the first downbeat. Defaults to 0. */
+    start?: number;
 
-    /** How many beats the track holds. */
+    /** Number of beats to emit, positive. */
     count: number;
 
-    /** Beats in a bar; 4 when absent. */
+    /** Beats per bar, positive. Defaults to 4. */
     meter?: number;
   }
 
@@ -67,10 +58,10 @@ export namespace IAutoMovieMotionHumanCue {
    */
   export interface ILine {
     /** Film second the line starts. */
-    from: number;
+    start: number;
 
     /** Film second it ends. */
-    to: number;
+    end: number;
 
     /** Film seconds of its stressed syllables, in order; none when absent. */
     accents?: readonly number[];
@@ -95,7 +86,7 @@ export namespace IAutoMovieMotionHumanCue {
     word: string;
 
     /** Film second of the word of execution. */
-    at: number;
+    time: number;
 
     /** Seconds the preparatory word comes before it; none when absent. */
     caution?: number;
@@ -107,11 +98,14 @@ export namespace IAutoMovieMotionHumanCue {
    */
   export interface IInstants {
     /** The instants, each named, at film seconds. */
-    instants: readonly {
-      /** Cue label used by synchronisation lookup. */
-      label: string;
-      /** Cue instant in performance seconds. */
-      seconds: number;
-    }[];
+    instants: readonly IInstantsInstant[];
+  }
+
+  /** One element of `instants` of `IInstants`. */
+  export interface IInstantsInstant {
+    /** Cue label used by synchronisation lookup. */
+    label: string;
+    /** Cue instant in performance seconds. */
+    time: number;
   }
 }

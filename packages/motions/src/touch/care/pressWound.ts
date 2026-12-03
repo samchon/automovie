@@ -1,7 +1,7 @@
-import type {
-  IAutoMovieMotionHumanCare,
-  IAutoMovieMotionHumanChainCore,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanCare } from "@automovie/interface";
+
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanTouch } from "../AutoMovieMotionHumanTouch";
 
 /*
  * Press a wound with both palms and hold.
@@ -10,24 +10,20 @@ import type {
  * pressure is held.
  * Returns: The chain with the pressure appended.
  */
-export function pressWound<Chain extends IAutoMovieMotionHumanChainCore>(
+export function pressWound<Chain extends AutoMovieMotionHumanChainCore>(
   chain: Chain,
   params: IAutoMovieMotionHumanCare.IPressWound,
 ): Chain {
-  return chain.act("touch", {
-    target: {
-      kind: "person",
-      subject: params.partner,
-      region: params.region,
+  return chain.play({
+    name: "touch",
+    template: AutoMovieMotionHumanTouch.touch,
+    params: {
+      target: { kind: "person", subject: params.partner, region: params.region },
+      other: { kind: "person", subject: params.partner, region: params.region },
+      kind: "press",
+      effector: "palm",
+      count: 1,
+      hold: params.hold,
     },
-    other: {
-      kind: "person",
-      subject: params.partner,
-      region: params.region,
-    },
-    kind: "press",
-    effector: "palm",
-    count: 1,
-    hold: params.hold,
   });
 }

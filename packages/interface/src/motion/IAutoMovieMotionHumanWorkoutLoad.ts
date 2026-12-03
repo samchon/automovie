@@ -1,6 +1,5 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
-import type { IAutoMoviePoseResolution } from "../pose/IAutoMoviePoseResolution";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionPropHold } from "./IAutoMovieMotionPropHold";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
@@ -71,15 +70,12 @@ export namespace IAutoMovieMotionHumanWorkoutLoad {
      * The posture with its hands on the load.
      *
      * @param posture The posture the exercise's key gives.
-     * @param resolution Optional FK source borrowed from this same synchronous
-     *   write.
      * @param projection Optional genuine same-body ROM metadata from that
      *   write.
      * @returns The same posture with the holding arms' goals.
      */
     apply(
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: (pose: IAutoMoviePose) => IAutoMoviePose,
     ): IAutoMovieMotionHumanPosture;
 

@@ -18,7 +18,7 @@ import { AutoMovieHumanNeutralKnuckle } from "./AutoMovieHumanNeutralKnuckle";
 import { AutoMovieHumanNeutralShoulder } from "./AutoMovieHumanNeutralShoulder";
 import { AutoMovieHumanNeutralThumbCmc } from "./AutoMovieHumanNeutralThumbCmc";
 import { AutoMovieHumanNeutralTurn } from "./AutoMovieHumanNeutralTurn";
-import { AutoMovieHumanSkeletonMath as Math3D } from "./AutoMovieHumanSkeletonMath";
+import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
 
 /**
  * The anatomical neutral of a generated body, derived from its bind skeleton.
@@ -96,15 +96,15 @@ export namespace AutoMovieHumanNeutral {
       (
         j: IAutoMovieHumanJointCentres.IJoint,
       ): IAutoMovieHumanNeutral.IFrame => {
-        const d: AutoMovieVector3Tuple = Math3D.unit(
-          Math3D.sub(j.toward, j.position),
+        const d: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.unit(
+          AutoMovieHumanSkeletonMath.sub(j.toward, j.position),
         );
         return {
           bone: j.bone,
           parent: j.parent,
           centre: j.position,
           end: j.tip ?? j.toward,
-          axes: Math3D.boneAxes(j.bone, d, byBone),
+          axes: AutoMovieHumanSkeletonMath.boneAxes(j.bone, d, byBone),
         };
       },
     );
@@ -274,11 +274,11 @@ export namespace AutoMovieHumanNeutral {
         j.bone,
         parent === null
           ? j.position
-          : Math3D.add(
+          : AutoMovieHumanSkeletonMath.add(
               places.get(parent)!,
-              Math3D.rotate(
+              AutoMovieHumanSkeletonMath.rotate(
                 above,
-                Math3D.sub(j.position, body.byBone.get(parent)!.position),
+                AutoMovieHumanSkeletonMath.sub(j.position, body.byBone.get(parent)!.position),
               ),
             ),
       );
@@ -297,7 +297,7 @@ export namespace AutoMovieHumanNeutral {
         (
           j: IAutoMovieHumanJointCentres.IJoint,
         ): IAutoMovieHumanJointCentres.IJoint => {
-          const at: AutoMovieVector3Tuple = Math3D.add(places.get(j.bone)!, [
+          const at: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.add(places.get(j.bone)!, [
             0,
             fall,
             0,
@@ -306,7 +306,7 @@ export namespace AutoMovieHumanNeutral {
           const moved: (p: AutoMovieVector3Tuple) => AutoMovieVector3Tuple = (
             p: AutoMovieVector3Tuple,
           ): AutoMovieVector3Tuple =>
-            Math3D.add(at, Math3D.rotate(turn, Math3D.sub(p, j.position)));
+            AutoMovieHumanSkeletonMath.add(at, AutoMovieHumanSkeletonMath.rotate(turn, AutoMovieHumanSkeletonMath.sub(p, j.position)));
           return {
             ...j,
             position: at,

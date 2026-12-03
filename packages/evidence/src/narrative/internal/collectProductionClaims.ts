@@ -1,7 +1,7 @@
 import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 
-import type { AuthoredLayer } from "../AuthoredLayer";
-import type { IProductionConfigProps } from "../IProductionConfigProps";
+import type { AuthoredLayer } from "./AuthoredLayer";
+import type { IProductionConfigProps } from "./IProductionConfigProps";
 import { createDiscoveryClaim } from "./claims/createDiscoveryClaim";
 import { createInstructionCoverageClaim } from "./claims/createInstructionCoverageClaim";
 import { createLayerClaims } from "./claims/createLayerClaims";

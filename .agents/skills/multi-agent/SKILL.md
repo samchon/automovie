@@ -1,39 +1,15 @@
 ---
 name: multi-agent
-description: Governs subagent delegation and audits.
+description: Routes subagent supervision, audits, worker autonomy and resumption.
 ---
 
 # Multi-agent
 
-## Default
+Keep every rule in this skill within the [shared skill rules](../prompting/structure.md#shared-skills). [Continuing](continuing.md) names Claude Code because only Claude Code subagents stop this way.
 
-Work alone unless the user requests subagents. Use the authorized count and workflow. Refer approvals to the user.
-
-## Supervision
-
-Audit every 10 minutes unless the user sets another interval.
-
-1. Inspect the work.
-   - Read changes and new files.
-   - Check instructions, decisions, skills and scope.
-   - Read the latest completed checks.
-2. Address findings.
-   - Group failures by cause.
-   - Warn owners and order fixes.
-   - Give the location, rule and confirming check.
-   - Recheck open findings at the next audit.
-3. Report the audit.
-   - Name the revision or artifact.
-   - List findings, exceptions and fixes.
-   - Give check status and any checkpoint.
-   - Give the actual time and reason for delays.
-
-## Continuing
-
-A Claude Code subagent may stop mid-task with a message like this:
-
-> My context is nearly full. I'll stop here; a fresh agent can pick this up from my notes.
-
-Claude Code subagents can compact the context on their own.
-
-The main session must resume the same subagent with a firm order to continue the task and never stop for context. A mild request to resume does not hold.
+| Read | For |
+| --- | --- |
+| [Supervisor](supervisor.md) | Group workers, delegate supervision, relay orders and staff the work |
+| [Audits](audits.md) | Audit workers every 10 minutes and push audited work |
+| [Worker](worker.md) | Work within a scope, send needs, share a checkout |
+| [Continuing](continuing.md) | Resume a Claude Code subagent that stopped mid-task, citing a full context |

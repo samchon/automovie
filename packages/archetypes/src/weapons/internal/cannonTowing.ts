@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { ArchetypeTowing } from "../../core/internal/ArchetypeTowing";
 import { towingAxle } from "../../core/internal/towingAxle";
 import type { AutoMovieArchetypeCannon } from "../AutoMovieArchetypeCannon";
@@ -14,7 +14,10 @@ import type { AutoMovieArchetypeCannon } from "../AutoMovieArchetypeCannon";
  * absent.
  */
 export function cannonTowing(
-  gun: AutoMovieArchetype<AutoMovieArchetypeCannon.Affordance, AutoMovieArchetypeCannon.Dimension>,
+  gun: AutoMovieArchetype<
+    AutoMovieArchetypeCannon.Affordance,
+    AutoMovieArchetypeCannon.Dimension
+  >,
 ): ArchetypeTowing.Support<AutoMovieArchetypeCannon.Affordance> {
   if (gun.archetype !== "cannon" || gun.name !== "fieldGun")
     throw new RangeError(

@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineVector3,
   AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanDigitGoal,
@@ -9,13 +9,14 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanDigitFit } from "../../posture/internal/HumanDigitFit";
+import { prepareFitHumanDigits } from "../../posture/internal/fitHumanDigits";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
 
 /*
@@ -23,85 +24,116 @@ import type { resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
  * undepressed fit supplies the resting shape for transport. At each checked
  * chord boundary every digit must reach from the same fitted wrist.
  * Parameter body: The seated performer's rig.
- * Parameter arms: The pose with both arm goals fitted at the boundary.
  * Parameter voicing: The scored targets and their common hand shape.
- * Parameter down: Whether the keys are at the bottom of their travel.
- * Returns: The fitted angles of this hand.
+ * Returns: From the pose with both arm goals fitted at the boundary and whether
+ * the keys are at the bottom of their travel, the fitted angles of this hand.
  */
-export function fitPianoScoreContact(
+export function prepareFitPianoScoreContact(
   body: IAutoMovieMotionHumanBody,
-  arms: IAutoMoviePose,
   voicing: resolvePianoScoreVoicing.Voicing,
+): (
+  arms: IAutoMoviePose,
   down: boolean,
-): IAutoMovieMotionHumanPosture["joints"] {
+) => IAutoMovieMotionHumanPosture["joints"] {
   const { notes, shape } = voicing;
-  const fingering: IAutoMoviePose = {
-    ...arms,
-    joints: arms.joints.map(
-      (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
-        const angles: readonly [number, number, number] | undefined =
-          shape[joint.bone];
-        return angles === undefined
-          ? joint
-          : {
-              ...joint,
-              flexion: angles[0],
-              abduction: angles[1],
-              twist: angles[2],
-            };
-      },
-    ),
-  };
-  const goals: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
-  for (const note of notes)
-    goals[note.digit] = {
-      point: note.points[down ? 1 : 0],
-      normal: note.normal,
-      surface: "tip",
-      contact: true,
-    };
-  const fitted: IAutoMoviePose = HumanDigitFit.fitted(
-    body,
-    AutoMovieEngineKinematics.clampPose(fingering, body.skeleton),
-    goals,
-  );
-  if (notes.length > 1) {
-    const bones: ReturnType<typeof poseBones> = poseBones(body, fitted);
-    for (const { score, digit } of notes) {
-      const goal: IAutoMovieHumanDigitGoal = goals[digit]!;
-      const tip: IAutoMovieVector3 = HumanHand.frame(
+  // Each digit's goals at the top of its travel and at the bottom, with the
+  // fingertip surface that must reach them.
+  const digits: IDigit[] = notes.map(
+    ({ score, digit, points, normal }: (typeof notes)[number]): IDigit => ({
+      score,
+      digit,
+      top: { point: points[0], normal, surface: "tip", contact: true },
+      bottom: { point: points[1], normal, surface: "tip", contact: true },
+      tip: HumanHand.prepareFrame(
         body,
-        bones,
         score.hand,
         `${score.digit}Tip` as IAutoMovieMotionHumanHand.DigitSurface,
-      ).point;
-      const miss: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(tip, goal.point));
-      if (!(miss <= PIANO_CONTACT_TOLERANCE))
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "reach",
-          axis: "notes.key",
-          value: score.key,
-          reason: `${digit} misses ${score.key} by ${miss.toFixed(4)} m from the shared wrist`,
-          feasible: {
-            kind: "range",
-            minimum: 0,
-            maximum: PIANO_CONTACT_TOLERANCE,
-            unit: "m",
-          },
-          fix: "use a narrower chord or change the fingering or bench placement",
-        });
-    }
+      ),
+    }),
+  );
+  const fit: ReturnType<typeof prepareFitHumanDigits> =
+    prepareFitHumanDigits(body);
+  const clamp: ReturnType<typeof AutoMovieEngineKinematics.prepareClampPose> =
+    AutoMovieEngineKinematics.prepareClampPose(body.skeleton);
+  const placed: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const top: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
+  const bottom: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
+  for (const item of digits) {
+    top[item.digit] = item.top;
+    bottom[item.digit] = item.bottom;
   }
+  return (
+    arms: IAutoMoviePose,
+    down: boolean,
+  ): IAutoMovieMotionHumanPosture["joints"] => {
+    const fingering: IAutoMoviePose = {
+      ...arms,
+      joints: arms.joints.map(
+        (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
+          const angles: readonly [number, number, number] | undefined =
+            shape[joint.bone];
+          return angles === undefined
+            ? joint
+            : {
+                ...joint,
+                flexion: angles[0],
+                abduction: angles[1],
+                twist: angles[2],
+              };
+        },
+      ),
+    };
+    const goals: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = down
+      ? bottom
+      : top;
+    const fitted: IAutoMoviePose = fit(clamp(fingering), goals);
+    if (notes.length > 1) {
+      const bones: IAutoMovieResolvedBones = placed(fitted);
+      for (const { score, digit, tip: frame, top: reach, bottom: land } of digits) {
+        const goal: IAutoMovieHumanDigitGoal = down ? land : reach;
+        const tip: IAutoMovieVector3 = frame(bones).point;
+        const miss: number = AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(tip, goal.point),
+        );
+        if (miss > PIANO_CONTACT_TOLERANCE)
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "reach",
+            axis: "notes.key",
+            value: score.key,
+            reason: `${digit} misses ${score.key} by ${miss.toFixed(4)} m from the shared wrist`,
+            feasible: {
+              kind: "range",
+              minimum: 0,
+              maximum: PIANO_CONTACT_TOLERANCE,
+              unit: "m",
+            },
+            fix: "use a narrower chord or change the fingering or bench placement",
+          });
+      }
+    }
 
-  const out: IAutoMovieMotionHumanPosture["joints"] = { ...shape };
-  for (const joint of fitted.joints)
-    if (notes.some(({ digit }): boolean => joint.bone.startsWith(digit)))
-      out[joint.bone] = [
-        joint.flexion ?? 0,
-        joint.abduction ?? 0,
-        joint.twist ?? 0,
-      ];
-  return out;
+    const out: IAutoMovieMotionHumanPosture["joints"] = { ...shape };
+    for (const joint of fitted.joints)
+      if (notes.some(({ digit }): boolean => joint.bone.startsWith(digit)))
+        out[joint.bone] = [
+          joint.flexion ?? 0,
+          joint.abduction ?? 0,
+          joint.twist ?? 0,
+        ];
+    return out;
+  };
+}
+
+/*
+ * One digit of a voicing: its note, its goals at the top of its key's travel
+ * and at the bottom, and the fingertip surface that reaches them.
+ */
+interface IDigit {
+  score: resolvePianoScoreVoicing.Note["score"];
+  digit: resolvePianoScoreVoicing.Note["digit"];
+  tip: ReturnType<typeof HumanHand.prepareFrame>;
+  top: IAutoMovieHumanDigitGoal;
+  bottom: IAutoMovieHumanDigitGoal;
 }
 
 /*

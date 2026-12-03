@@ -31,7 +31,7 @@ export namespace IAutoMovieValidateMaterialAssembly {
    * `substances`, every non-cavity layer's material must name one of them by
    * id.
    */
-  export type IProps = {
+  export interface IProps {
     /** Layered build-up to judge. */
     assembly: IAutoMovieMaterialAssembly;
 
@@ -40,5 +40,5 @@ export namespace IAutoMovieValidateMaterialAssembly {
 
     /** Host dimension the layers must sum to; omitted skips the comparison. */
     host?: IAutoMovieAssemblyHost;
-  };
+  }
 }

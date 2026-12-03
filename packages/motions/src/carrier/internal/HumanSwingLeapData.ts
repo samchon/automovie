@@ -2,11 +2,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 export namespace HumanSwingLeapData {
   /*
-   * The step that reads the seat's velocity at release, seconds.
-   */
-  export const RATE: number = 1e-3;
-
-  /*
    * The landing's knee give: the pelvis lands this share of its standing height
    * (provisional staging).
    */

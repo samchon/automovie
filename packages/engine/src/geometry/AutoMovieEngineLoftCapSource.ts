@@ -125,7 +125,6 @@ function check(chain: IAutoMovieLoftChain, pole: Pole): void {
     !(pole.end === "bottom"
       ? source.station < layer.y
       : source.station > layer.y) ||
-    typeof source.axis?.at !== "function" ||
     binding(layer) !== source.boundary ||
     JSON.stringify(native.data) !== source.scalar ||
     pole.point.some((x: number, k: number): boolean => x !== source.point[k]) ||

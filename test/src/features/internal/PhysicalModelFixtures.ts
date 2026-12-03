@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModel,
   IAutoMoviePhysicalJoint,
@@ -14,9 +18,15 @@ import { makeProp } from "./makeProp";
 import { material } from "./material";
 import { primitivePart } from "./primitivePart";
 
-/** Existing model consumer and a species-neutral four-support primitive assembly. */
+/**
+ * Existing model consumer and a species-neutral four-support primitive
+ * assembly.
+ */
 export namespace PhysicalModelFixtures {
-  /** The existing thirteen-part model, with all masses and joints derived by Engine. */
+  /**
+   * The existing thirteen-part model, with all masses and joints derived by
+   * Engine.
+   */
   export function stickman(): { model: IAutoMovieModel; profile: P } {
     const model: IAutoMovieModel = createAutoMovieStickman({
       id: "physical-stickman",
@@ -50,26 +60,23 @@ export namespace PhysicalModelFixtures {
     return { model, profile };
   }
   /**
-   * The four-support primitive's stance knee flexion, radians: 45 degrees
-   * keeps each two-link leg's Jacobian well conditioned (condition number
-   * about 6 for equal links, against 9.4 at 30 degrees and a singular
-   * straight leg, which cannot shift vertical load between its feet by joint
-   * torque), as balancing legs stand with bent knees.
+   * The four-support primitive's stance knee flexion, radians: 45 degrees keeps
+   * each two-link leg's Jacobian well conditioned (condition number about 6 for
+   * equal links, against 9.4 at 30 degrees and a singular straight leg, which
+   * cannot shift vertical load between its feet by joint torque), as balancing
+   * legs stand with bent knees.
    */
   const KNEE: number = Math.PI / 4;
 
-  /** Four two-link legs and feet permit a genuine recovery step; primitive masses total eight kilograms. */
+  /**
+   * Four two-link legs and feet permit a genuine recovery step; primitive
+   * masses total eight kilograms.
+   */
   export function quadrupod(): P {
-    const component: (
+    function component(
       bone: string,
       dimensions: [number, number, number],
       position: IAutoMovieRigidTransform["position"],
-      density: number,
-      rotation?: IAutoMovieRigidTransform["rotation"],
-    ) => IAutoMoviePhysicalSegment = (
-      bone: string,
-      dimensions: [number, number, number],
-      position: IAutoMovieVector3,
       density: number,
       rotation: IAutoMovieRigidTransform["rotation"] = {
         x: 0,
@@ -77,7 +84,7 @@ export namespace PhysicalModelFixtures {
         z: 0,
         w: 1,
       },
-    ): IAutoMoviePhysicalSegment => {
+    ): IAutoMoviePhysicalSegment {
       const model: IAutoMovieModel = makeProp([
         primitivePart(bone, {
           type: "box",
@@ -107,19 +114,21 @@ export namespace PhysicalModelFixtures {
         bone,
         neutral: { position, rotation },
       };
-    };
+    }
     // Each leg bends its knee outward along z by KNEE, thigh and shank each
     // leaning half of it, so its ankle stays under its hip and the body
     // stands lower by the legs' shortening.
     const LINK: number = 0.45;
     const lean: number = KNEE / 2;
     const drop: number = 2 * LINK * (1 - Math.cos(lean));
-    const turn = (angle: number): IAutoMovieRigidTransform["rotation"] => ({
-      x: Math.sin(angle / 2),
-      y: 0,
-      z: 0,
-      w: Math.cos(angle / 2),
-    });
+    function turn(angle: number): IAutoMovieRigidTransform["rotation"] {
+      return {
+        x: Math.sin(angle / 2),
+        y: 0,
+        z: 0,
+        w: Math.cos(angle / 2),
+      };
+    }
     const root: IAutoMoviePhysicalSegment = component(
       "body",
       [0.7, 0.2, 0.6],
@@ -178,13 +187,12 @@ export namespace PhysicalModelFixtures {
     const segments: IAutoMoviePhysicalSegment[] = [root, ...supports];
     // Each joint's frames meet at its anchor and agree with the world at the
     // neutral stance, so the bent stance is every joint's zero.
-    const frame = (
+    function frame(
       segment: IAutoMoviePhysicalSegment,
       anchor: IAutoMovieVector3,
-    ): IAutoMovieRigidTransform => {
-      const inverse: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.inverse(
-        segment.neutral.rotation,
-      );
+    ): IAutoMovieRigidTransform {
+      const inverse: IAutoMovieRigidTransform["rotation"] =
+        AutoMovieEngineQuaternion.inverse(segment.neutral.rotation);
       return {
         position: AutoMovieEngineQuaternion.rotateVector(
           inverse,
@@ -192,7 +200,7 @@ export namespace PhysicalModelFixtures {
         ),
         rotation: inverse,
       };
-    };
+    }
     const joints: IAutoMoviePhysicalJoint[] = supports.map(
       (segment: (typeof supports)[number]): IAutoMoviePhysicalJoint => {
         const index: string = segment.bone.split("-")[1]!;

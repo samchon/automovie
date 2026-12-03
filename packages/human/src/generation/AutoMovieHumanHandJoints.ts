@@ -13,6 +13,8 @@ import type {
 import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
 import { AutoMovieHumanHandMap } from "./AutoMovieHumanHandMap";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /**
  * The hand's joints by its anatomy (`docs/anatomy/hand.md`): the knuckles and
@@ -40,7 +42,7 @@ export namespace AutoMovieHumanHandJoints {
   ): IAutoMovieHumanHandJoints {
     const roots: AutoMovieVector3Tuple[] = hand.digits.map(
       (d: IAutoMovieHumanHandDigit): AutoMovieVector3Tuple =>
-        handPoint(d.centre, measures, law.wrist),
+        AutoMovieHumanHandMap.handPoint(d.centre, measures, law.wrist),
     );
     const joints: IAutoMovieHumanHandJoints = knuckles(
       law.crease,
@@ -55,9 +57,14 @@ export namespace AutoMovieHumanHandJoints {
       for (let i: number = 1; i < joints.mcps.length; i++) {
         const d1: AutoMovieVector3Tuple = proximal(i, joints.frame);
         const back: number =
-          dot(sub(roots[i]!, stations[i]!), joints.frame.along) /
-          dot(d1, joints.frame.along);
-        joints.mcps[i] = sub(roots[i]!, scale(d1, back));
+          AutoMovieEngineSolidVector.dot(
+            AutoMovieEngineSolidVector.sub(roots[i]!, stations[i]!),
+            joints.frame.along,
+          ) / AutoMovieEngineSolidVector.dot(d1, joints.frame.along);
+        joints.mcps[i] = AutoMovieEngineSolidVector.sub(
+          roots[i]!,
+          AutoMovieEngineSolidVector.scale(d1, back),
+        );
       }
     }
     joints.frame = frameOf(law.crease, joints.mcps);
@@ -73,19 +80,26 @@ export namespace AutoMovieHumanHandJoints {
     crease: AutoMovieVector3Tuple,
     mcps: readonly AutoMovieVector3Tuple[],
   ): IAutoMovieHumanHandFrame {
-    const along: AutoMovieVector3Tuple = unit(sub(mcps[2]!, crease));
-    const across_: AutoMovieVector3Tuple = across(
-      sub(mcps[1]!, mcps[4]!),
+    const along: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
+      AutoMovieEngineSolidVector.sub(mcps[2]!, crease),
+    );
+    const across_: AutoMovieVector3Tuple = AutoMovieHumanHandVector.across(
+      AutoMovieEngineSolidVector.sub(mcps[1]!, mcps[4]!),
       along,
     );
-    const palmar: AutoMovieVector3Tuple = cross(across_, along);
+    const palmar: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+      across_,
+      along,
+    );
     return {
       along,
       across: across_,
       palmar:
-        dot(palmar, [...AutoMovieHumanArmPrior.PRIOR.hand.through]) >= 0
+        AutoMovieEngineSolidVector.dot(palmar, [
+          ...AutoMovieHumanArmPrior.PRIOR.hand.through,
+        ]) >= 0
           ? palmar
-          : scale(palmar, -1),
+          : AutoMovieEngineSolidVector.scale(palmar, -1),
     };
   }
 
@@ -101,14 +115,14 @@ export namespace AutoMovieHumanHandJoints {
       AutoMovieHumanArmPrior.PRIOR.hand.posture;
     const spread: number = (posture.spread[index - 1]! * Math.PI) / 180;
     const flexion: number = (posture.proximal[index - 1]! * Math.PI) / 180;
-    const level: AutoMovieVector3Tuple = plus(
-      scale(frame.along, Math.cos(spread)),
-      scale(frame.across, Math.sin(spread)),
+    const level: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+      AutoMovieEngineSolidVector.scale(frame.along, Math.cos(spread)),
+      AutoMovieEngineSolidVector.scale(frame.across, Math.sin(spread)),
     );
-    return unit(
-      plus(
-        scale(level, Math.cos(flexion)),
-        scale(frame.palmar, Math.sin(flexion)),
+    return AutoMovieEngineVector3.normalizeTuple(
+      AutoMovieEngineSolidVector.add(
+        AutoMovieEngineSolidVector.scale(level, Math.cos(flexion)),
+        AutoMovieEngineSolidVector.scale(frame.palmar, Math.sin(flexion)),
       ),
     );
   }
@@ -142,25 +156,58 @@ export namespace AutoMovieHumanHandJoints {
       hand.palm - STYLION - WEB_HEIGHT * (hand.length - hand.palm);
     const third: number = THIRD_METACARPAL * reach;
     const middle: AutoMovieVector3Tuple = roots[2]!;
-    const toward: AutoMovieVector3Tuple = unit(sub(middle, centre));
-    const head: AutoMovieVector3Tuple = plus(centre, scale(toward, reach));
-    const base: AutoMovieVector3Tuple = sub(head, scale(toward, third));
+    const toward: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
+      AutoMovieEngineSolidVector.sub(middle, centre),
+    );
+    const head: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+      centre,
+      AutoMovieEngineSolidVector.scale(toward, reach),
+    );
+    const base: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+      head,
+      AutoMovieEngineSolidVector.scale(toward, third),
+    );
     const mcps: AutoMovieVector3Tuple[] = roots.map(
       (root: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple => {
         if (i === 0) return [0, 0, 0];
-        const offset: AutoMovieVector3Tuple = sub(root, middle);
-        const level: AutoMovieVector3Tuple = sub(
-          offset,
-          scale(along, dot(offset, along)),
+        const offset: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+          root,
+          middle,
         );
-        const own: AutoMovieVector3Tuple = plus(base, level);
-        return plus(own, scale(unit(sub(root, own)), METACARPALS[i]! * third));
+        const level: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+          offset,
+          AutoMovieEngineSolidVector.scale(
+            along,
+            AutoMovieEngineSolidVector.dot(offset, along),
+          ),
+        );
+        const own: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+          base,
+          level,
+        );
+        return AutoMovieEngineSolidVector.add(
+          own,
+          AutoMovieEngineSolidVector.scale(
+            AutoMovieEngineVector3.normalizeTuple(
+              AutoMovieEngineSolidVector.sub(root, own),
+            ),
+            METACARPALS[i]! * third,
+          ),
+        );
       },
     );
-    const cmc: AutoMovieVector3Tuple = scale(plus(crease, roots[0]!), 0.5);
-    mcps[0] = plus(
+    const cmc: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+      AutoMovieEngineSolidVector.add(crease, roots[0]!),
+      0.5,
+    );
+    mcps[0] = AutoMovieEngineSolidVector.add(
       cmc,
-      scale(unit(sub(roots[0]!, cmc)), METACARPALS[0]! * third),
+      AutoMovieEngineSolidVector.scale(
+        AutoMovieEngineVector3.normalizeTuple(
+          AutoMovieEngineSolidVector.sub(roots[0]!, cmc),
+        ),
+        METACARPALS[0]! * third,
+      ),
     );
     return { cmc, mcps };
   }
@@ -188,15 +235,3 @@ export namespace AutoMovieHumanHandJoints {
    */
   const METACARPALS: readonly number[] = [0.711, 1.039, 1, 0.883, 0.797];
 }
-
-const {
-  sub,
-  plus,
-  scale,
-  dot,
-  unit,
-  across,
-  cross,
-}: typeof AutoMovieHumanHandVector = AutoMovieHumanHandVector;
-
-const { handPoint }: typeof AutoMovieHumanHandMap = AutoMovieHumanHandMap;

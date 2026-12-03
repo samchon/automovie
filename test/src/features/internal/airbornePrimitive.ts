@@ -16,34 +16,30 @@ const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
  *   each part.
  * @returns The centre-of-mass model of those parts.
  */
-export const airbornePrimitive: (
+export function airbornePrimitive(
   parts: {
     bone: AutoMovieHumanoidBone;
     mass: number;
     inertia: IAutoMovieVector3;
   }[],
-) => IAutoMovieResolveCenterOfMass.IModel = (
-  parts: {
-    bone: AutoMovieHumanoidBone;
-    mass: number;
-    inertia: IAutoMovieVector3;
-  }[],
-): IAutoMovieResolveCenterOfMass.IModel => ({
-  mass: parts.reduce(
-    (sum: number, part: { mass: number }): number => sum + part.mass,
-    0,
-  ),
-  segments: parts.map(
-    (part: {
-      bone: AutoMovieHumanoidBone;
-      mass: number;
-      inertia: IAutoMovieVector3;
-    }): IAutoMovieResolveCenterOfMass.ISegment => ({
-      bone: part.bone,
-      mass: part.mass,
-      point: { x: 0, y: 0, z: 0 },
-      inertia: part.inertia,
-      axes: STILL,
-    }),
-  ),
-});
+): IAutoMovieResolveCenterOfMass.IModel {
+  return {
+    mass: parts.reduce(
+      (sum: number, part: { mass: number }): number => sum + part.mass,
+      0,
+    ),
+    segments: parts.map(
+      (part: {
+        bone: AutoMovieHumanoidBone;
+        mass: number;
+        inertia: IAutoMovieVector3;
+      }): IAutoMovieResolveCenterOfMass.ISegment => ({
+        bone: part.bone,
+        mass: part.mass,
+        point: { x: 0, y: 0, z: 0 },
+        inertia: part.inertia,
+        axes: STILL,
+      }),
+    ),
+  };
+}

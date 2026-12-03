@@ -1,4 +1,7 @@
-import type { IAutoMovieContactReceipt, IAutoMoviePhysicsCache } from "@automovie/interface";
+import type {
+  IAutoMovieContactReceipt,
+  IAutoMoviePhysicsCache,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBinding } from "./IAutoMovieEnginePhysicalBinding";
@@ -12,17 +15,21 @@ export interface IAutoMovieEnginePhysicalSimulationCheckpointCapture {
   /** Binding data copied into the controller snapshot. */
   bound: Pick<
     IAutoMovieEnginePhysicalBinding,
+    | "ids"
+    | "bones"
+    | "segments"
     | "released"
-    | "contactReleased"
+    | "contactReleaseOrder"
     | "planned"
     | "supportPlanned"
     | "contactTargets"
     | "handoffs"
-  >;
-  /** Open contact episodes keyed by pair. */
-  active: ReadonlyMap<string, IAutoMovieContactReceipt>;
-  /** Tracking's softening end seconds keyed by body and bone. */
-  softened: ReadonlyMap<string, number>;
+    | "settled"
+    | "still"
+  > &
+    Partial<Pick<IAutoMovieEnginePhysicalBinding, "spans">>;
+  /** Open contact episodes. */
+  active: readonly IAutoMovieContactReceipt[];
   /** Completed fixed step that keys the snapshots. */
   step: number;
 }

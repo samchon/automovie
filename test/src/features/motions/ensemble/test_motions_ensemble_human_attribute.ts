@@ -1,10 +1,9 @@
 import type { IAutoMovieMotionHumanAttributeEffects } from "@automovie/interface";
-import {
-  HumanAttribute
-} from "../../../../../packages/motions/src/ensemble/internal/HumanAttribute";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+
+import { HumanAttribute } from "../../../../../packages/motions/src/ensemble/internal/HumanAttribute";
 
 namespace part_human_attribute_draw {
   /** Rounding of one product and sum, unitless. */
@@ -85,9 +84,9 @@ namespace part_human_attribute_effect {
   const ROUNDING: number = 1e-12;
 
   /**
-   * `HumanAttribute.effect` reads an effect linearly between its value at the
-   * attribute's low end and its high end, `low + (high - low) x`, an absent
-   * attribute read at the neutral value.
+   * `HumanAttribute.prepareEffect` returns a reader that interpolates between
+   * the effect's ends as `low + (high - low) x`. An absent attribute uses the
+   * neutral input for `x`.
    *
    * Scenarios:
    *
@@ -99,31 +98,35 @@ namespace part_human_attribute_effect {
       low: 0.8,
       high: 1.2,
     };
+    const read: (value: number | undefined, neutral: number) => number =
+      HumanAttribute.prepareEffect(effect);
     TestValidator.predicate(
       "linear between its ends",
-      nclose(HumanAttribute.effect(effect, 0, 0.5), 0.8, ROUNDING) &&
-        nclose(HumanAttribute.effect(effect, 1, 0.5), 1.2, ROUNDING) &&
-        nclose(HumanAttribute.effect(effect, 0.25, 0.5), 0.9, ROUNDING),
+      nclose(read(0, 0.5), 0.8, ROUNDING) &&
+        nclose(read(1, 0.5), 1.2, ROUNDING) &&
+        nclose(read(0.25, 0.5), 0.9, ROUNDING),
     );
     TestValidator.predicate(
       "an absent attribute",
-      nclose(HumanAttribute.effect(effect, undefined, 0.5), 1, ROUNDING),
+      nclose(read(undefined, 0.5), 1, ROUNDING),
     );
   }
 }
 
 /**
- * `HumanAttribute`'s unit contract: its draws and effects.
+ * Check seeded attribute draws and interpolation of an attribute's effect.
  *
- * Its parts, each documented with its own scenarios:
+ * Scenarios:
  *
- * - `human_attribute_draw`: `HumanAttribute.draw` gives one member's value of a
- *   quantity from the group's distribution, clipped to [0, 1]:
- * - `human_attribute_effect`: `HumanAttribute.effect` reads an effect linearly
- *   between its value at the attribute's low end and its high end, `low +
- *   (high
+ * 1. Read the mean with zero spread. Repeat one keyed draw, bound the uniform
+ *    spread and clip draws to [0, 1]. Refuse a mean of 1.5 or a spread of
+ *    -0.1.
+ * 2. An effect from 0.8 to 1.2 reads 0.8, 1.2 and 0.9 at attributes 0, 1 and
+ *    0.25. A missing attribute uses the neutral input 0.5 and reads 1.
  *
- *   - Low) x`, an absent attribute read at the neutral value.
+ * @evidence contracts/development/common.md#meaningful-documentation The cases specify the draw distribution, refusal inputs and neutral effect.
+ * @evidence contracts/development/testing.md#behavioral-verification The draw and effect functions are checked separately with keyed controls and literal endpoints.
+ * @evidence contracts/development/testing.md#independent-expectations The draw bounds follow the stated uniform spread and clipping. The effect uses the straight line through 0.8 and 1.2.
  */
 export async function test_motions_ensemble_human_attribute(): Promise<void> {
   part_human_attribute_draw.verify();

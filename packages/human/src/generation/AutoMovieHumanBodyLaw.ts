@@ -13,9 +13,7 @@ import type {
   IAutoMovieHumanLegConstruction,
   IAutoMovieHumanLegIdentity,
   IAutoMovieHumanParameters,
-  IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanSourceRealization,
-  IAutoMovieHumanTrunkBuild,
   IAutoMovieHumanTrunkInputs,
 } from "@automovie/interface";
 
@@ -131,22 +129,23 @@ export namespace AutoMovieHumanBodyLaw {
         context.neckSource,
         context.head,
       );
-    const rawSources: Map<string, IAutoMovieHumanSourceRealization> =
-      context.rawSources ?? new Map();
-    context.rawSources = rawSources;
+    const body = AutoMovieHumanBodyPreparation.bodyInput(context);
+    const trunk = AutoMovieHumanBodyPreparation.trunkSource(context, body);
     const lane: IAutoMovieHumanBodyLane.IDefinition =
       AutoMovieHumanBodyLane.define({
-        ...bodyInput(context),
-        preparedTrunk: trunkSource(context),
-        preparedSources: rawSources,
+        ...body,
+        preparedTrunk: trunk,
+        preparedSources: context.rawSources,
         head: headLane,
       });
+    const rawSources: Map<string, IAutoMovieHumanSourceRealization> =
+      new Map(context.rawSources);
     for (const source of lane.sources)
       if (source.result.loft !== null)
         rawSources.set(source.name, source.result);
     return {
       lane,
-      prepared: context,
+      prepared: { ...context, body, trunk, rawSources },
       standing: context.standing,
       head: headLane,
       skeleton: context.anatomy.bones,
@@ -158,49 +157,6 @@ export namespace AutoMovieHumanBodyLaw {
         ...lane.diagnostics,
       ],
     };
-  }
-
-  /**
-   * The same call-owned lazy body input consumed by full production and
-   * selected original-source readers.
-   */
-  export function bodyInput(
-    context: IAutoMovieHumanBodySources.IOriginal,
-  ): IAutoMovieHumanBodyLane.IInput {
-    return AutoMovieHumanBodyPreparation.bodyInput(context);
-  }
-
-  /**
-   * Read the production trunk and its actual tape-pass parents without face
-   * composition, raw lofts or unrelated limb/digit originals. Actual original
-   * world2 preserves the old mass exterior clock without a raw parent surface.
-   */
-  export function trunkSource(
-    context: IAutoMovieHumanBodySources.IOriginal,
-  ): IAutoMovieHumanTrunkBuild.IOutput {
-    return AutoMovieHumanBodyPreparation.trunkSource(context);
-  }
-
-  /**
-   * Loft one requested final original once in this production context; no other
-   * part or operator is realized.
-   */
-  export function trunkLoft(
-    context: IAutoMovieHumanBodySources.IOriginal,
-    name: string,
-  ): IAutoMovieHumanSourceRealization | null {
-    return AutoMovieHumanBodyPreparation.loft(context, name);
-  }
-
-  /**
-   * Read a selected production original from this same context, without a raw
-   * loft or unrelated regional composition.
-   */
-  export function original(
-    context: IAutoMovieHumanBodySources.IOriginal,
-    name: string,
-  ): IAutoMovieHumanSourceDefinition | null {
-    return AutoMovieHumanBodyPreparation.original(context, name);
   }
 
   /**
@@ -293,7 +249,7 @@ export namespace AutoMovieHumanBodyLaw {
    * cervicale height), infrathyroid girth, base tape and three resolved neck
    * landmark heights, common ankle-relative C7 and the sex and fat sliders.
    * These direct inputs need no crotch/leg construction. Front neck X is a
-   * dependent point of the shared base-course family, not a supplied section
+   * dependent point of the shared base-path family, not a supplied section
    * maximum. Named heights do not assert a horizontal base section. The
    * standalone head and body consume this same generating input boundary.
    *

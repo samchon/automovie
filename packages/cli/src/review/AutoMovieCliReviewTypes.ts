@@ -30,10 +30,101 @@ export namespace AutoMovieCliReviewTypes {
     viewed: IAutoMovieCliReviewObservation["viewed"];
     /** The output directory, or null to use the default. */
     out: string | null;
+    /**
+     * The points to pick, as the `pick` request key spells them, such as
+     * `0.4:0.6,0.5:0.9`. Absent picks nothing, except that a rebind picks the
+     * earlier mark's points again.
+     */
+    pick?: string;
+    /**
+     * The subject module a pick is drawn from. Absent, a rebind takes the
+     * earlier mark's; a new mark with `pick` needs it.
+     */
+    module?: string;
+    /**
+     * The props file handed to that module. Absent, a rebind that takes the
+     * earlier module takes its props too.
+     */
+    props?: string;
+  }
+
+  /** Admitted Inspector playback recording. */
+  export interface IInspectorOperation extends InspectorOptions {
+    /** Discriminates Inspector recording from file review. */
+    type: "inspector";
+  }
+
+  /** Admitted new mark at a selected time of a published file. */
+  export interface ICreateMark extends FileOptions {
+    /** Discriminates a new mark. */
+    type: "create";
+    /** The published production artifact to mark. */
+    file: string;
+    /** A new mark has no earlier receipt. */
+    mark: null;
+    /** The film second or half-open range to mark. */
+    requested: IAutoMovieCliReviewObservation["requested"];
+    /** Reviewer notes to store. */
+    note: string;
+  }
+
+  /**
+   * Admitted explicit rebind of an earlier mark to a selected time of a file.
+   *
+   * A null `note` reuses the earlier receipt's note.
+   */
+  export interface IRebindMark extends FileOptions {
+    /** Discriminates an explicit rebind. */
+    type: "rebind";
+    /** The published production artifact to mark. */
+    file: string;
+    /** The earlier receipt to rebind. */
+    mark: string;
+    /** The film second or half-open range to mark. */
+    requested: IAutoMovieCliReviewObservation["requested"];
+  }
+
+  /**
+   * Admitted replay of an earlier mark.
+   *
+   * A non-null `file` replaces the receipt's file, such as an archived copy,
+   * and must still have the recorded SHA-256.
+   */
+  export interface IReplayMark extends FileOptions {
+    /** Discriminates a replay. */
+    type: "replay";
+    /** The earlier receipt to replay. */
+    mark: string;
+    /** A replay selects the receipt's own time. */
+    requested: null;
+    /** A replay stores no note. */
+    note: null;
+    /** A replay records no reviewer. */
+    reviewer: null;
+    /** A replay records no decision. */
+    decision: null;
+    /** A replay records no inspected scope. */
+    viewed: null;
+  }
+
+  /** One admitted file review operation. */
+  export type FileOperation = ICreateMark | IRebindMark | IReplayMark;
+
+  /**
+   * File review options without a mode, as direct callers passed them before
+   * operations were named.
+   *
+   * `AutoMovieCliReview.reviewFile` replays a mark without a requested time,
+   * rebinds a mark given a file and time, and creates a mark from a file, time
+   * and note. Other untagged combinations name no mode and are refused.
+   */
+  export interface ILegacyFileOptions extends FileOptions {
+    /** Absent, so the mode is derived from the other fields. */
+    type?: never;
   }
 
   /** The admitted Inspector or file review option shape. */
-  export type Options = InspectorOptions | FileOptions;
+  export type Options = IInspectorOperation | FileOperation;
 
   /** Inputs for running `automovie review`. */
   export interface ReviewProps {
@@ -49,14 +140,43 @@ export namespace AutoMovieCliReviewTypes {
 
   /** Inputs for creating, rebinding or replaying a file review mark. */
   export interface ReviewFileProps {
-    /** Admitted file review options. */
-    options: FileOptions;
+    /**
+     * A named file review operation, used as given, or older untagged options,
+     * which take the mode the command line gives the same fields.
+     */
+    options: FileOperation | ILegacyFileOptions;
 
     /** The production root for user paths and project-installed packages. */
     root: string;
 
-    /** Process environment used to resolve FFmpeg on replay. */
+    /**
+     * Process environment used to resolve FFmpeg on replay and Chromium for a
+     * pick.
+     */
     env: Readonly<Record<string, string | undefined>>;
+
+    /**
+     * Draws the one capture cell a picked mark records. Absent, the
+     * production's own `automovie capture` runs with those tokens in `root`.
+     */
+    capture?: PickCapture;
+  }
+
+  /**
+   * Run a capture with the tokens `automovie capture` takes and hand back the
+   * record it wrote, rejecting when its cell was not drawn.
+   */
+  export type PickCapture = (
+    args: readonly string[],
+  ) => Promise<IPickCaptureRecord>;
+
+  /** The capture record a pick capture wrote. */
+  export interface IPickCaptureRecord {
+    /** The record file's absolute path. */
+    file: string;
+
+    /** The record's text, exactly as written to the file. */
+    text: string;
   }
 
   /** Inputs for recording Inspector playback. */

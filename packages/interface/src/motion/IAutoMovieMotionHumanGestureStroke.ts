@@ -1,7 +1,6 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMoviePoseResolution } from "../pose/IAutoMoviePoseResolution";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
@@ -16,7 +15,7 @@ import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
  * Hand gestures are effector goals. Each names a hand surface, a world point
  * and a hand rotation; the gesture law transports the hand there in the
  * preparation phase and back in the retraction, and the arm is solved by
- * inverse kinematics ({@link HumanHand}). Points are built in the performer's
+ * inverse kinematics. Points are built in the performer's
  * own frame (`x` left, `y` up, `z` forward from the root) from the body's
  * measure, or on a target or on the body's own face, so every gesture fits any
  * stature and proportion. A place of the air is written in the names of
@@ -134,12 +133,6 @@ export namespace IAutoMovieMotionHumanGestureStroke {
 
     /** Effort extent multiplier. */
     extent: number;
-
-    /**
-     * Exact FK source borrowed only during this synchronous actual goal query;
-     * never retained in the returned goal.
-     */
-    resolution?: IAutoMoviePoseResolution.ISource;
 
     /**
      * This repeat's variation of a named place, for `wave` and `stopPalm`;

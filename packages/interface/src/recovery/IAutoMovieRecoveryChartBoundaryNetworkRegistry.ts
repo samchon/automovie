@@ -9,46 +9,21 @@ import type { IAutoMovieRecoveryChartBoundaryNetwork } from "./IAutoMovieRecover
 
 export namespace IAutoMovieRecoveryChartBoundaryNetworkRegistry {
   /**
-   * Register immutable boundary ancestry and copied chart observations before
-   * augmentation.
+   * Result of the operation: Register immutable boundary ancestry and copied
+   * chart observations before augmentation.
    */
-
-  export type Operation = (
-    input: Parameters<IAutoMovieRecoveryChartBoundaryNetwork.Operation>[0],
-  ) => {
+  export interface IResult {
     /**
      * Canonical original edge registry with ordered endpoint identities and
      * fraction-indexed physical cut records.
      */
-    cuts: Map<
-      string,
-      {
-        /** Canonical ordered endpoint identities of the original boundary edge. */
-        endpoints: [string, string];
-        /** Fraction-indexed boundary-cut records for one original edge. */
-        values: Map<number, IAutoMovieRecoveryBoundaryCut>;
-      }
-    >;
+    cuts: Map<string, IResultCutsEntry>;
 
     /**
      * Registry from inserted identity to its original edge base and
      * dimensionless interpolation fraction.
      */
-    insertionKeys: Map<
-      string,
-      {
-        /**
-         * Canonical original edge identity shared by its inserted fractional
-         * points.
-         */
-        base: string;
-        /**
-         * Dimensionless position along the original canonical edge, in
-         * increasing endpoint order.
-         */
-        fraction: number;
-      }
-    >;
+    insertionKeys: Map<string, IResultInsertionKeysEntry>;
 
     /**
      * Caller-supplied physical point aliases grouped by boundary identity
@@ -66,7 +41,7 @@ export namespace IAutoMovieRecoveryChartBoundaryNetworkRegistry {
      * Prepared or fitted source charts in deterministic observation order,
      * including each independently retained feature piece.
      */
-    charts: ReturnType<IAutoMovieRecoveryChartBoundaryNetwork.Operation>["charts"];
+    charts: IAutoMovieRecoveryChartBoundaryNetwork.IResult["charts"];
 
     /**
      * Explicit original-to-canonical incidence aliases; no proximity matching
@@ -116,9 +91,6 @@ export namespace IAutoMovieRecoveryChartBoundaryNetworkRegistry {
      */
     compare: (a: string, b: string) => number;
 
-    /** Checks finite Cartesian coordinates without repairing or clamping values. */
-    finite: (p: readonly number[]) => boolean;
-
     /**
      * Interpolates the two supplied millimetre points at a dimensionless edge
      * fraction without changing their identities.
@@ -140,5 +112,27 @@ export namespace IAutoMovieRecoveryChartBoundaryNetworkRegistry {
       b: Readonly<AutoMovieVector3Tuple>,
       c: Readonly<AutoMovieVector3Tuple>,
     ) => Readonly<AutoMovieVector3Tuple>;
-  };
+  }
+
+  /** The `cuts` of `IResult`. */
+  export interface IResultCutsEntry {
+    /** Canonical ordered endpoint identities of the original boundary edge. */
+    endpoints: [string, string];
+    /** Fraction-indexed boundary-cut records for one original edge. */
+    values: Map<number, IAutoMovieRecoveryBoundaryCut>;
+  }
+
+  /** The `insertionKeys` of `IResult`. */
+  export interface IResultInsertionKeysEntry {
+    /**
+     * Canonical original edge identity shared by its inserted fractional
+     * points.
+     */
+    base: string;
+    /**
+     * Dimensionless position along the original canonical edge, in increasing
+     * endpoint order.
+     */
+    fraction: number;
+  }
 }

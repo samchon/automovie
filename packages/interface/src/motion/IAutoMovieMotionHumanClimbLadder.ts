@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
-import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanLadder } from "./IAutoMovieMotionHumanLadder";
+import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepared";
 
 /**
  * Climbing a vertical fixed ladder from the floor before it, in the four-beat
@@ -61,8 +61,8 @@ export namespace IAutoMovieMotionHumanClimbLadder {
   /** A limb of the climb. */
   export type Limb = "leftHand" | "rightHand" | "leftFoot" | "rightFoot";
 
-  /** A climb's plan: an action plan with the ladder it resolved. */
-  export interface IPlan extends IAutoMovieMotionHumanActionPlan {
+  /** A climb's prepared motion with the ladder it resolved. */
+  export interface IPrepared extends IAutoMovieMotionHumanPrepared {
     /** The ladder. */
     ladder: IAutoMovieMotionHumanLadder.ILadder;
   }

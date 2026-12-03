@@ -1,8 +1,11 @@
-import { AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieClinicalAxis,
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanJoints,
@@ -12,19 +15,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
-import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanHeadShare } from "../../compose/internal/humanHeadShare";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
-import { HumanSequentialConvex } from "../../posture/internal/HumanSequentialConvex";
-import { HumanSequentialConvexFunctions } from "../../posture/internal/HumanSequentialConvexFunctions";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { kiss } from "./kiss";
-import { kissPose } from "./kissPose";
+import { createHumanSequentialConvexProblem } from "../../posture/internal/createHumanSequentialConvexProblem";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { EmbraceFromBehindSolveData } from "./EmbraceFromBehindSolveData";
+import { kiss } from "./kiss";
+import { prepareKissPose } from "./kissPose";
+import type { IHumanAuditModelFrame } from "../../posture/internal/IHumanAuditModelFrame";
+import { prepareHumanAuditModelFrame } from "../../posture/internal/humanAuditModelFrame";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
+import { prepareHumanSequentialConvexMinimise } from "../../posture/internal/HumanSequentialConvex";
+
+const flexNeck = prepareHumanHeadShare(0);
+const tiltNeck = prepareHumanHeadShare(1);
+const turnNeck = prepareHumanHeadShare(2);
 
 /*
  * The embrace from behind's one solve and what it reads (`embraceFromBehind`):
@@ -161,8 +168,8 @@ export namespace embraceFromBehindSolve {
   /*
    * The partner's torso bones whose colliders are the back the chest lies on.
    */
-  export const TORSO: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>(["spine", "chest", "upperChest"]);
+  export const TORSO: readonly AutoMovieHumanoidBone[] =
+    ["spine", "chest", "upperChest"];
 
   /*
    * The neck's flexion, side bend and turn at a share, added over the posture's
@@ -174,12 +181,12 @@ export namespace embraceFromBehindSolve {
     k: number,
   ): IAutoMovieMotionHumanPosture {
     const flexion: IAutoMovieMotionHumanJoints.Angles =
-      AutoMovieMotionHumanHead.share(0, s.flexion * k);
+      flexNeck(s.flexion * k);
     const bend: IAutoMovieMotionHumanJoints.Angles =
-      AutoMovieMotionHumanHead.share(1, s.tilt * k);
+      tiltNeck(s.tilt * k);
     const turn: IAutoMovieMotionHumanJoints.Angles =
-      AutoMovieMotionHumanHead.share(2, s.twist * k);
-    const added = (bone: NeckBone): readonly [number, number, number] => {
+      turnNeck(s.twist * k);
+    function added(bone: NeckBone): readonly [number, number, number] {
       const held: readonly [number, number, number] = posture.joints[bone] ?? [
         0, 0, 0,
       ];
@@ -190,7 +197,7 @@ export namespace embraceFromBehindSolve {
         held[1] + bend[bone]![1],
         held[2] + turn[bone]![2],
       ];
-    };
+    }
     return {
       ...posture,
       joints: { ...posture.joints, neck: added("neck"), head: added("head") },
@@ -225,7 +232,7 @@ export namespace embraceFromBehindSolve {
    * - The two bodies are kept apart by trajopt's collision term, the hinge on the
    *   signed distance of every pair against its safety margin
    *   (`trajopt/src/collision_terms.cpp`), the margin the skin the audit allows
-   *   (`AutoMovieMotionHumanAuditSkin.BUILT`): one row per pair of segments,
+   *   (`AutoMovieEngineFilmTolerance.SELF`): one row per pair of segments,
    *   each pair's deepest probe through the hold (`embraceTrunkClear`) at most
    *   that deep.
    * - The bounds are each freedom's range.
@@ -242,21 +249,16 @@ export namespace embraceFromBehindSolve {
     partner: string,
     depth: (posture: IAutoMovieMotionHumanPosture, head: boolean) => number[],
   ): IPlaced {
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
-      prepareHumanPoseResolution();
-    const leaned: ReturnType<typeof kissPose> = kissPose(
+    const leaned: ReturnType<typeof prepareKissPose> = prepareKissPose(
       body,
       entry,
       stance,
       0,
       false,
     );
-    const chin: ReturnType<typeof HumanTrunk.preparePoint> =
-      HumanTrunk.preparePoint(body, "chin");
-    const posed: (s: ISolved) => IAutoMovieMotionHumanPosture = (
-      s: ISolved,
-    ): IAutoMovieMotionHumanPosture =>
-      neck(
+    const locateChin = prepareHumanTrunkRegion({ body, region: "chin" });
+    function posed(s: ISolved): IAutoMovieMotionHumanPosture {
+      return neck(
         leaned({
           pitch: s.pitch,
           roll: s.roll,
@@ -269,57 +271,74 @@ export namespace embraceFromBehindSolve {
         s,
         1,
       );
+    }
 
+    const chestContact: ReturnType<typeof prepareContact> = prepareContact(
+      body,
+      TORSO,
+      surfaces.back,
+    );
     // A point of the solve: metres and radians, read back in degrees.
-    const solved: (x: HumanSequentialConvexFunctions.Vector) => ISolved = (
-      x: HumanSequentialConvexFunctions.Vector,
-    ): ISolved => ({
-      advance: x[0]!,
-      shift: x[1]!,
-      sink: x[2]!,
-      pitch: degrees(x[3]!),
-      roll: degrees(x[4]!),
-      flexion: degrees(x[5]!),
-      tilt: degrees(x[6]!),
-      twist: degrees(x[7]!),
-      protract: degrees(x[8]!),
-      raise: degrees(x[9]!),
-      miss: 0,
-    });
-    const neckRange: (axis: AutoMovieClinicalAxis) => IRange = (
-      axis: AutoMovieClinicalAxis,
-    ): IRange => ({
-      low:
-        (AutoMovieEngineDefaultHumanoidRom.neck![axis]!.min +
-          AutoMovieEngineDefaultHumanoidRom.head![axis]!.min) *
-        EmbraceFromBehindSolveData.RADIAN,
-      high:
-        (AutoMovieEngineDefaultHumanoidRom.neck![axis]!.max +
-          AutoMovieEngineDefaultHumanoidRom.head![axis]!.max) *
-        EmbraceFromBehindSolveData.RADIAN,
-    });
+    function solved(x: readonly number[]): ISolved {
+      return {
+        advance: x[0]!,
+        shift: x[1]!,
+        sink: x[2]!,
+        pitch: degrees(x[3]!),
+        roll: degrees(x[4]!),
+        flexion: degrees(x[5]!),
+        tilt: degrees(x[6]!),
+        twist: degrees(x[7]!),
+        protract: degrees(x[8]!),
+        raise: degrees(x[9]!),
+        miss: 0,
+      };
+    }
+    function neckRange(axis: AutoMovieClinicalAxis): IRange {
+      return {
+        low:
+          (AutoMovieEngineDefaultHumanoidRom.neck![axis]!.min +
+            AutoMovieEngineDefaultHumanoidRom.head![axis]!.min) *
+          EmbraceFromBehindSolveData.RADIAN,
+        high:
+          (AutoMovieEngineDefaultHumanoidRom.neck![axis]!.max +
+            AutoMovieEngineDefaultHumanoidRom.head![axis]!.max) *
+          EmbraceFromBehindSolveData.RADIAN,
+      };
+    }
     const bounds: readonly IRange[] = [
       { low: -Infinity, high: Infinity },
       { low: -Infinity, high: Infinity },
       { low: 0, high: SINK },
-      { low: PITCH[0] * EmbraceFromBehindSolveData.RADIAN, high: PITCH[1] * EmbraceFromBehindSolveData.RADIAN },
-      { low: -kiss.ROLL * EmbraceFromBehindSolveData.RADIAN, high: kiss.ROLL * EmbraceFromBehindSolveData.RADIAN },
+      {
+        low: PITCH[0] * EmbraceFromBehindSolveData.RADIAN,
+        high: PITCH[1] * EmbraceFromBehindSolveData.RADIAN,
+      },
+      {
+        low: -kiss.ROLL * EmbraceFromBehindSolveData.RADIAN,
+        high: kiss.ROLL * EmbraceFromBehindSolveData.RADIAN,
+      },
       neckRange("flexion"),
       neckRange("abduction"),
       neckRange("twist"),
-      { low: 0, high: AutoMovieEngineDefaultHumanoidRom.neck!.flexion!.max * EmbraceFromBehindSolveData.RADIAN },
+      {
+        low: 0,
+        high:
+          AutoMovieEngineDefaultHumanoidRom.neck!.flexion!.max *
+          EmbraceFromBehindSolveData.RADIAN,
+      },
       { low: 0, high: kiss.RAISE * EmbraceFromBehindSolveData.RADIAN },
     ];
     const result: IAutoMovieMotionHumanSequentialConvex.IResult<
-      HumanSequentialConvexFunctions.Vector,
+      readonly number[],
       IAutoMovieMotionHumanSequentialConvex.IEvaluation
-    > = HumanSequentialConvex.minimise(
-      HumanSequentialConvexFunctions.problem({
+    > = prepareHumanSequentialConvexMinimise(
+      createHumanSequentialConvexProblem({
         costs: [
           {
-            f: (x: HumanSequentialConvexFunctions.Vector): number => {
+            f: (x: readonly number[]): number => {
               const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-                chin(posed(solved(x)), resolution),
+                locateChin(posed(solved(x))).point,
                 surfaces.rest,
               );
               return AutoMovieEngineVector3.dot(d, d);
@@ -330,23 +349,23 @@ export namespace embraceFromBehindSolve {
         constraints: [
           {
             g: (
-              x: HumanSequentialConvexFunctions.Vector,
-            ): HumanSequentialConvexFunctions.Vector => {
+              x: readonly number[],
+            ): readonly number[] => {
               const posture: IAutoMovieMotionHumanPosture = posed(solved(x));
               return [
-                surfaces.top(chin(posture, resolution)).distance,
-                contact(body, posture, TORSO, surfaces.back).distance,
+                surfaces.top(locateChin(posture).point).distance,
+                chestContact(posture).distance,
               ];
             },
             equality: true,
           },
           {
             g: (
-              x: HumanSequentialConvexFunctions.Vector,
-            ): HumanSequentialConvexFunctions.Vector =>
+              x: readonly number[],
+            ): readonly number[] =>
               depth(posed(solved(x)), true).map(
                 (pair: number): number =>
-                  pair - AutoMovieMotionHumanAuditSkin.BUILT,
+                  pair - AutoMovieEngineFilmTolerance.SELF,
               ),
             equality: false,
           },
@@ -354,25 +373,16 @@ export namespace embraceFromBehindSolve {
         low: bounds.map((b: IRange): number => b.low),
         high: bounds.map((b: IRange): number => b.high),
       }),
-      bounds.map((): number => 0),
-      HumanSequentialConvex.DEFAULTS,
-    );
+      HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
+    )(bounds.map((): number => 0));
     const best: ISolved = solved(result.x);
     const posture: IAutoMovieMotionHumanPosture = posed(best);
-    const miss: number = AutoMovieEngineVector3.distance(
-      chin(posture, resolution),
-      surfaces.rest,
-    );
-    const head: IAutoMovieMotionHumanColliders.IDistance = surfaces.top(
-      chin(posture, resolution),
-    );
+    const chin: IAutoMovieVector3 = locateChin(posture).point;
+    const miss: number = AutoMovieEngineVector3.distance(chin, surfaces.rest);
+    const head: IAutoMovieMotionHumanColliders.IDistance = surfaces.top(chin);
 
-    const chest: IAutoMovieMotionHumanColliders.IDistance = contact(
-      body,
-      posture,
-      TORSO,
-      surfaces.back,
-    );
+    const chest: IAutoMovieMotionHumanColliders.IDistance =
+      chestContact(posture);
     const into: number = Math.max(...depth(posture, true));
     if (Math.abs(head.distance) > NEAR)
       throw refusal(
@@ -390,8 +400,8 @@ export namespace embraceFromBehindSolve {
     // `cntTolerance`).
     if (
       into >
-      AutoMovieMotionHumanAuditSkin.BUILT +
-        HumanSequentialConvex.DEFAULTS.cntTolerance
+      AutoMovieEngineFilmTolerance.SELF +
+        HUMAN_SEQUENTIAL_CONVEX_DEFAULTS.cntTolerance
     )
       throw refusal(
         partner,
@@ -402,34 +412,43 @@ export namespace embraceFromBehindSolve {
   }
 
   /*
-   * A contact's violation: the least signed distance from the audit's probes of
-   * a body's parts (`HumanAuditModel.frame`) to the surface they bear on, with
-   * the surface's nearest bone.
+   * Prepare a contact's violation: the least signed distance from the audit's
+   * probes of a body's parts (`humanAuditModelFrame`) to the surface they bear
+   * on, with the surface's nearest bone.
+   * Parameter body: The body.
+   * Parameter parts: The parts that bear.
+   * Parameter surface: The signed distance to the surface they bear on.
+   * Returns: The reader of the violation by the body's posture.
    */
-  export function contact(
+  export function prepareContact(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    parts: ReadonlySet<AutoMovieHumanoidBone>,
+    parts: readonly AutoMovieHumanoidBone[],
     surface: (
       point: IAutoMovieVector3,
     ) => IAutoMovieMotionHumanColliders.IDistance,
-  ): IAutoMovieMotionHumanColliders.IDistance {
-    const frame: HumanAuditModel.IFrame = HumanAuditModel.frame(
-      body,
-      poseBones(body, resolveHumanPosture(body, posture)),
-    );
-    let least: IAutoMovieMotionHumanColliders.IDistance | undefined;
-    frame.model.parts.forEach(
-      (part: IAutoMovieMotionHumanAuditTangleModel.IPart, i: number): void => {
-        if (!parts.has(part.bone)) return;
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionHumanColliders.IDistance {
+    const audit = prepareHumanAuditModelFrame(body);
+    const bones = preparePoseBones(body);
+    const resolve = prepareResolveHumanPosture(body);
+    const supporting: number[] = [];
+    body.tangle.parts.forEach((part, index) => {
+      if (parts.includes(part.bone)) supporting.push(index);
+    });
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanColliders.IDistance => {
+      const frame: IHumanAuditModelFrame = audit(bones(resolve(posture).pose));
+      let least: IAutoMovieMotionHumanColliders.IDistance | undefined;
+      for (const i of supporting)
         for (const probe of frame.probes[i]!) {
           const near: IAutoMovieMotionHumanColliders.IDistance = surface(probe);
           if (least === undefined || near.distance < least.distance)
             least = near;
         }
-      },
-    );
-    return least!;
+      return least!;
+    };
   }
 
   /*

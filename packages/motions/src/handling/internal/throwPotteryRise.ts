@@ -13,7 +13,7 @@ export function throwPotteryRise(
   start: number,
 ): number {
   const raised: number = rise ?? travel - start;
-  if (!(raised > 0 && start + raised <= travel + 1e-9))
+  if (raised <= 0 || start + raised > travel + 1e-9)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "rise",

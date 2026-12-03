@@ -12,90 +12,66 @@ import type {
 export function physicalCoupledTargetDependencies(
   members: readonly Member[],
 ): boolean {
-  const movable: Map<string, (bone: string) => boolean> = new Map(
-    members.map((member: Member): [string, (bone: string) => boolean] => [
-      member.body,
-      adjustableAncestry(member.plan.profiles[member.body]!, member.bones),
-    ]),
-  );
-  const forward: Map<string, string[]> = new Map();
-  const reverse: Map<string, string[]> = new Map();
-  for (const member of members)
+  const forward: number[][] = members.map((): number[] => []);
+  const reverse: number[][] = members.map((): number[] => []);
+  const adjustable = members.map(prepareAdjustableAncestry);
+  for (const [index, member] of members.entries())
     for (const binding of member.plan.bindings) {
-      const peer: string = binding.target.body;
+      const peer: number = members.findIndex(
+        (other: Member): boolean => other.body === binding.target.body,
+      );
       if (
         binding.weight === 0 ||
-        peer === member.body ||
-        !movable.get(peer)?.(binding.target.bone)
+        peer < 0 ||
+        peer === index ||
+        !adjustable[peer]!(binding.target.bone)
       )
         continue;
-      connect(forward, member.body, peer);
-      connect(reverse, peer, member.body);
+      forward[index]!.push(peer);
+      reverse[peer]!.push(index);
     }
   return reachable(forward) && reachable(reverse);
 
-  function connect(
-    graph: Map<string, string[]>,
-    from: string,
-    to: string,
-  ): void {
-    const edges: string[] = graph.get(from) ?? [];
-    edges.push(to);
-    graph.set(from, edges);
-  }
-  function reachable(graph: Map<string, string[]>): boolean {
-    const first: string = members[0]!.body;
-    const visited: Set<string> = new Set([first]);
-    const stack: string[] = [first];
-    while (stack.length > 0)
-      for (const peer of graph.get(stack.pop()!) ?? [])
-        if (!visited.has(peer)) {
-          visited.add(peer);
-          stack.push(peer);
-        }
-    return visited.size === members.length;
+  function reachable(graph: readonly number[][]): boolean {
+    const seen: boolean[] = members.map((): boolean => false);
+    seen[0] = true;
+    const visited: number[] = [0];
+    for (const member of visited)
+      for (const peer of graph[member]!) {
+        if (seen[peer] === true) continue;
+        seen[peer] = true;
+        visited.push(peer);
+      }
+    return visited.length === members.length;
   }
 }
 
 type Member = {
   readonly body: string;
   readonly bones: readonly string[];
-  readonly plan: Pick<
-    IAutoMoviePlanPhysicalContactTargets.IInput,
-    "profiles" | "bindings"
-  >;
+  readonly profile: IAutoMoviePhysicalProfile;
+  readonly plan: Pick<IAutoMoviePlanPhysicalContactTargets.IInput, "bindings">;
 };
 
 /*
  * Determine whether a probe can change the receiver's displayed placement.
  */
-function adjustableAncestry(
-  profile: IAutoMoviePhysicalProfile,
-  bones: readonly string[],
-): (bone: string) => boolean {
-  const selected: Set<string> = new Set(bones);
-  const byChild: Map<string, IAutoMoviePhysicalJoint> = new Map(
-    profile.joints.map(
-      (joint: IAutoMoviePhysicalJoint): [string, IAutoMoviePhysicalJoint] => [
-        joint.child,
-        joint,
-      ],
-    ),
-  );
+function prepareAdjustableAncestry(member: Member): (bone: string) => boolean {
+  const { joints }: IAutoMoviePhysicalProfile = member.profile;
+  const links = joints.map((joint: IAutoMoviePhysicalJoint) => ({
+    bone: joint.child,
+    parent: joints.findIndex((other): boolean => other.child === joint.parent),
+    adjustable:
+      member.bones.includes(joint.child) &&
+      joint.axes.some(
+        (axis: IAutoMoviePhysicalJointAxis): boolean =>
+          axis.maximum > axis.minimum,
+      ),
+  }));
   return (bone: string): boolean => {
-    for (
-      let joint: IAutoMoviePhysicalJoint | undefined = byChild.get(bone);
-      joint;
-      joint = byChild.get(joint.parent)
-    )
-      if (
-        selected.has(joint.child) &&
-        joint.axes.some(
-          (axis: IAutoMoviePhysicalJointAxis): boolean =>
-            axis.maximum > axis.minimum,
-        )
-      )
-        return true;
+    let at: number = links.findIndex((link): boolean => link.bone === bone);
+    for (; at >= 0; at = links[at]!.parent)
+      if (links[at]!.adjustable) return true;
     return false;
   };
 }

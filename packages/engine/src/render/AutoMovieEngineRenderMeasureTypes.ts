@@ -93,7 +93,7 @@ export namespace AutoMovieEngineRenderMeasureTypes {
     /** Texture allocations. */
     targets: number;
 
-    /** Their bytes at the raster; NaN without one. */
+    /** Their bytes at the raster; zero, and never written, without one. */
     bytes: number;
 
     /** The further draw calls and triangles of one frame. */

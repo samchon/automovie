@@ -8,10 +8,10 @@ import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
 
 /**
- * The parameter laws of an intersection trace (`AutoMovieEngineSolidIntersection`):
- * the fourth equation `g(P, phi, t) = 0` that fixes which point of the curve a
- * parameter `t` names, with the derivatives the trace's Newton step and its
- * second-order prediction read.
+ * The parameter laws of an intersection trace
+ * (`AutoMovieEngineSolidIntersection`): the fourth equation `g(P, phi, t) = 0`
+ * that fixes which point of the curve a parameter `t` names, with the
+ * derivatives the trace's Newton step and its second-order prediction read.
  *
  * Phase gives g=phi-t; angle gives g=(P-c).m(t), a rotating plane equation
  * whose branch is selected by the seed/continuation. Requested arc mode uses
@@ -22,12 +22,12 @@ import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
 export namespace AutoMovieEngineSolidTraceLaw {
   /**
    * The reference-guide law used for approximate arclength parameterization
-   * through uniformly spaced accumulated-chord samples.
-   * The periodic cubic B-spline `Q` through them (`AutoMovieSplineCurve`'s
-   * interpolation, component by component), and `g = (P - Q(t)) . Q'(t)`, whose
-   * zero is the point's foot on `Q`. With `P' = A_s s' + A_phi phi'`: `g_t =
-   * -Q' . Q' + (P - Q) . Q''` and, past the terms of `J x''` and `Q_A . Q'`,
-   * `d^2 g / dt^2` keeps `2 P' . Q'' - 3 Q' . Q'' + (P - Q) . Q'''`.
+   * through uniformly spaced accumulated-chord samples. The periodic cubic
+   * B-spline `Q` through them (`AutoMovieEngineSplineCurve`'s interpolation,
+   * component by component), and `g = (P - Q(t)) . Q'(t)`, whose zero is the
+   * point's foot on `Q`. With `P' = A_s s' + A_phi phi'`: `g_t = -Q' . Q' + (P -
+   * Q) . Q''` and, past the terms of `J x''` and `Q_A . Q'`, `d^2 g / dt^2`
+   * keeps `2 P' . Q'' - 3 Q' . Q'' + (P - Q) . Q'''`.
    *
    * @param points The accumulated-chord samples of the closed walk, mm.
    * @returns The law.
@@ -50,14 +50,14 @@ export namespace AutoMovieEngineSolidTraceLaw {
         z[k]!,
       ],
     );
-    const at = (
+    function at(
       t: number,
     ): [
       AutoMovieVector3Tuple,
       AutoMovieVector3Tuple,
       AutoMovieVector3Tuple,
       AutoMovieVector3Tuple,
-    ] => {
+    ] {
       const u: number = ((((t / (2 * Math.PI)) % 1) + 1) % 1) * n;
       const i: number = Math.min(n - 1, Math.floor(u));
       const f: number = u - i;
@@ -100,16 +100,16 @@ export namespace AutoMovieEngineSolidTraceLaw {
           out[d]![2] += s * c[2];
         }
       return out;
-    };
+    }
     return {
       g: (p: AutoMovieVector3Tuple, _phi: number, t: number): number => {
         const [q, q1] = at(t);
-        return dot(sub(p, q), q1);
+        return AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, q), q1);
       },
       grad: (t: number): [AutoMovieVector3Tuple, number] => [at(t)[1], 0],
       gt: (p: AutoMovieVector3Tuple, t: number): number => {
         const [q, q1, q2] = at(t);
-        return -dot(q1, q1) + dot(sub(p, q), q2);
+        return -AutoMovieEngineSolidVector.dot(q1, q1) + AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, q), q2);
       },
       extra: (
         p: AutoMovieVector3Tuple,
@@ -117,7 +117,7 @@ export namespace AutoMovieEngineSolidTraceLaw {
         t: number,
       ): number => {
         const [q, q1, q2, q3] = at(t);
-        return 2 * dot(dp, q2) - 3 * dot(q1, q2) + dot(sub(p, q), q3);
+        return 2 * AutoMovieEngineSolidVector.dot(dp, q2) - 3 * AutoMovieEngineSolidVector.dot(q1, q2) + AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, q), q3);
       },
       angle: (): number => 0,
     };
@@ -131,7 +131,7 @@ export namespace AutoMovieEngineSolidTraceLaw {
    * @returns The law, or null for the arc parameter or a degenerate axis.
    */
   export function of(
-    parameter: IAutoMovieSolidIntersection.Parameter,
+    parameter: IAutoMovieSolidIntersection.IParameter,
   ): IAutoMovieSolidTraceLaw.ILaw | null {
     if (parameter.kind === "arc") return null;
     if (parameter.kind === "phase")
@@ -147,31 +147,34 @@ export namespace AutoMovieEngineSolidTraceLaw {
       parameter.normal,
     );
     if (n === null) return null;
-    const e1: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
-      sub(parameter.reference, scale(n, dot(parameter.reference, n))),
+    const axis: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+      AutoMovieEngineSolidVector.sub(parameter.reference, AutoMovieEngineSolidVector.scale(n, AutoMovieEngineSolidVector.dot(parameter.reference, n))),
     );
-    if (e1 === null) return null;
-    const e2: AutoMovieVector3Tuple = cross(n, e1);
+    if (axis === null) return null;
+    // Bound after the refusal, so the hoisted readers below see a present axis.
+    const e1: AutoMovieVector3Tuple = axis;
+    const e2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(n, e1);
     const c: AutoMovieVector3Tuple = parameter.centre;
-    const d = (t: number): AutoMovieVector3Tuple =>
-      add(scale(e1, Math.cos(t)), scale(e2, Math.sin(t)));
-    const m = (t: number): AutoMovieVector3Tuple =>
-      add(scale(e1, -Math.sin(t)), scale(e2, Math.cos(t)));
+    function d(t: number): AutoMovieVector3Tuple {
+      return AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(e1, Math.cos(t)), AutoMovieEngineSolidVector.scale(e2, Math.sin(t)));
+    }
+    function m(t: number): AutoMovieVector3Tuple {
+      return AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(e1, -Math.sin(t)), AutoMovieEngineSolidVector.scale(e2, Math.cos(t)));
+    }
     return {
       g: (p: AutoMovieVector3Tuple, _phi: number, t: number): number =>
-        dot(sub(p, c), m(t)),
+        AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, c), m(t)),
       grad: (t: number): [AutoMovieVector3Tuple, number] => [m(t), 0],
       gt: (p: AutoMovieVector3Tuple, t: number): number =>
-        -dot(sub(p, c), d(t)),
+        -AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, c), d(t)),
       extra: (
         p: AutoMovieVector3Tuple,
         dp: AutoMovieVector3Tuple,
         t: number,
-      ): number => -2 * dot(dp, d(t)) - dot(sub(p, c), m(t)),
+      ): number => -2 * AutoMovieEngineSolidVector.dot(dp, d(t)) - AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, c), m(t)),
       angle: (p: AutoMovieVector3Tuple): number =>
-        Math.atan2(dot(sub(p, c), e2), dot(sub(p, c), e1)),
+        Math.atan2(AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, c), e2), AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, c), e1)),
     };
   }
 }
 
-const { add, cross, dot, scale, sub } = AutoMovieEngineSolidVector;

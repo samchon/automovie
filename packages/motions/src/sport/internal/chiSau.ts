@@ -1,7 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
@@ -14,16 +17,17 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Wing chun's rolling chi sau (`IAutoMovieMotionHumanChiSau`): both wrists held
@@ -89,8 +93,8 @@ export namespace chiSau {
     const duration: number = p.duration ?? (p.count ?? 4) * CYCLE;
     const blend: number = Math.min(BLEND, duration / 4);
     return motionClock(duration, [
-      { name: "joined", seconds: blend },
-      { name: "parted", seconds: duration - blend },
+      { name: "joined", time: blend },
+      { name: "parted", time: duration - blend },
     ]);
   }
   /*
@@ -114,19 +118,19 @@ export namespace chiSau {
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const clock: IAutoMovieMotionClock = timetable(p);
-    const duration: number = clock.duration;
+    const duration: number = clock.end;
     const cycles: number = p.count ?? 4;
+    const sweep: number = 2 * Math.PI * cycles;
     const first: boolean = context.subject < p.partner;
+    const joining: (t: number) => number = clock.ratio("start", "joined");
 
     // The roll reads the partner's placed root, so it is solved when the plan
     // is prepared; a read before builds it afresh and keeps nothing.
     // Each partner reads the other's root, whose posture reads this one's:
     // while this roll is being built, a read of it gives the arms as they
     // are, which leaves the root it was asked for unchanged.
-    const preparation: { roll?: IRoll } = {};
     let building: boolean = false;
-    const build = (): IRoll | null => {
-      if (preparation.roll !== undefined) return preparation.roll;
+    function build(): IRoll | null {
       if (building) return null;
       building = true;
       try {
@@ -134,12 +138,12 @@ export namespace chiSau {
       } finally {
         building = false;
       }
-    };
-    const lay = (): IRoll => {
+    }
+    function lay(): IRoll {
       const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
         p.partner,
       );
-      const there: IAutoMovieVector3 = partner.root(context.start).position;
+      const there: IAutoMovieVector3 = partner.root(context.offset).position;
       const here: IAutoMovieVector3 = entry.root;
       const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
         x: there.x - here.x,
@@ -161,158 +165,199 @@ export namespace chiSau {
       };
       // The first subject's left is side A, rolling at phase 0; the second
       // subject's right is the same side.
-      const mine = (side: AutoMovieHumanSide): number =>
-        (side === "left") === first ? 0 : Math.PI;
+      function mine(side: AutoMovieHumanSide): number {
+        return (side === "left") === first ? 0 : Math.PI;
+      }
       return {
         centre: {
-          left: AutoMovieEngineVector3.add(middle, AutoMovieEngineVector3.scale(left, HALF * stature)),
-          right: AutoMovieEngineVector3.add(middle, AutoMovieEngineVector3.scale(left, -HALF * stature)),
+          left: AutoMovieEngineVector3.add(
+            middle,
+            AutoMovieEngineVector3.scale(left, HALF * stature),
+          ),
+          right: AutoMovieEngineVector3.add(
+            middle,
+            AutoMovieEngineVector3.scale(left, -HALF * stature),
+          ),
         },
         line: first ? forward : AutoMovieEngineVector3.scale(forward, -1),
         forward,
         left,
         phase: { left: mine("left"), right: mine("right") },
       };
-    };
+    }
 
     const stature: number = body.measure.stature;
-    const arm = (side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive => {
+    function prepareArm(side: AutoMovieHumanSide) {
       const limb: `${AutoMovieHumanSide}Arm` = `${side}Arm`;
       // The arm leaves from the entry's goal, or from its displayed wrist and
       // elbow when the entry wrote none.
-      const shown: ReturnType<typeof poseBones> = poseBones(
-        body,
-        context.entry.pose,
-        undefined,
-        new Set<AutoMovieHumanoidBone>([`${side}LowerArm`, `${side}Hand`]),
-      );
+      const shown: IAutoMovieResolvedBones = preparePoseBones(body, [
+        `${side}LowerArm`,
+        `${side}Hand`,
+      ])(context.entry.pose);
       const from: IAutoMovieHumanLimbGoal = entry.limbs[limb] ?? {
-        point: shown.get(`${side}Hand`)!.worldPosition,
-        bend: shown.get(`${side}LowerArm`)!.worldPosition,
-        rotation: shown.get(`${side}Hand`)!.worldRotation,
+        point: shown[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
+        bend: shown[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+        rotation: shown[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
       };
-      const goal = (seconds: number, r: IRoll): IAutoMovieHumanLimbGoal => {
-        const theta: number =
-          (2 * Math.PI * cycles * seconds) / duration + r.phase[side];
-        const radius: number = RADIUS * stature;
-        const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          r.centre[side],
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(UP, radius * Math.sin(theta)),
-            AutoMovieEngineVector3.scale(r.line, radius * (Math.cos(theta) - 1)),
-          ),
-        );
-        // Everyone's left forearm lies on top.
-        const over: number = side === "left" ? 1 : -1;
-        const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          contact,
-          AutoMovieEngineVector3.scale(UP, over * WRIST * stature),
-        );
+      const fist: ReturnType<typeof StrikingBody.prepareFist> =
+        StrikingBody.prepareFist(body, side);
+      const radius: number = RADIUS * stature;
+      const over: number = side === "left" ? 1 : -1;
+      const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        UP,
+        over * WRIST * stature,
+      );
+      const palm: IAutoMovieVector3 = AutoMovieEngineVector3.scale(UP, -over);
+      function prepareGoal(r: IRoll): (t: number) => IAutoMovieHumanLimbGoal {
+        const centre: IAutoMovieVector3 = r.centre[side];
+        const phase: number = r.phase[side];
         const outward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
           r.left,
-          side === "left" ? 1 : -1,
+          over,
         );
-        const bend: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          point,
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.normalize(
+        const bend: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.normalize(
+            AutoMovieEngineVector3.add(
               AutoMovieEngineVector3.add(
-                AutoMovieEngineVector3.add(
-                  AutoMovieEngineVector3.scale(r.forward, -0.7),
-                  AutoMovieEngineVector3.scale(UP, -0.5),
-                ),
-                AutoMovieEngineVector3.scale(outward, 0.3),
+                AutoMovieEngineVector3.scale(r.forward, -0.7),
+                AutoMovieEngineVector3.scale(UP, -0.5),
+              ),
+              AutoMovieEngineVector3.scale(outward, 0.3),
+            ),
+          ),
+          body.measure.forearm,
+        );
+        const rotation = fist(r.forward, palm);
+        return (t): IAutoMovieHumanLimbGoal => {
+          const theta: number = (sweep * t) / duration + phase;
+          const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+            centre,
+            AutoMovieEngineVector3.add(
+              AutoMovieEngineVector3.scale(UP, radius * Math.sin(theta)),
+              AutoMovieEngineVector3.scale(
+                r.line,
+                radius * (Math.cos(theta) - 1),
               ),
             ),
-            body.measure.forearm,
-          ),
-        );
-        // The fingers point at the partner; the upper forearm's palm faces
-        // down (fook sau), the lower one's up (taan sau).
-        return {
-          point,
-          bend,
-          rotation: StrikingBody.fist(
-            body,
-            side,
-            r.forward,
-            AutoMovieEngineVector3.scale(UP, -over),
-          ),
+          );
+          const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+            contact,
+            wrist,
+          );
+          return {
+            point,
+            bend: AutoMovieEngineVector3.add(point, bend),
+            rotation,
+          };
         };
-      };
+      }
       // The hand lies open on the partner's forearm, the thumb along it.
-      const open: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+      const open: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
         side,
         "flat",
       );
-      return {
-        channels: [limb, `${side}Hand`],
-        from: 0,
-        to: duration,
-        write: (
-          posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
-        ): IAutoMovieMotionHumanPosture => {
-          const r: IRoll | null = build();
-          if (r === null) return posture;
-          const target: IAutoMovieHumanLimbGoal = goal(seconds, r);
-          // The arms join the roll and end it on its own goals; the action
-          // that follows takes them from there.
-          const w: number = clock.progress("start", "joined", seconds);
-          const placed: IAutoMovieHumanLimbGoal =
-            w >= 1
-              ? target
-              : {
-                  point: AutoMovieEngineVector3.lerp(from.point, target.point, w),
-                  bend: AutoMovieEngineVector3.lerp(from.bend, target.bend, w),
-                  ...(from.rotation === undefined
-                    ? { rotation: target.rotation }
-                    : {
-                        rotation: AutoMovieEngineQuaternion.slerp(
-                          from.rotation,
-                          target.rotation!,
-                          w,
-                        ),
-                      }),
-                };
-          return {
-            ...posture,
-            joints: { ...posture.joints, ...open },
-            limbs: { ...posture.limbs, [limb]: placed },
-          };
-        },
-      };
-    };
+      function primitive(
+        read: (t: number) => IAutoMovieHumanLimbGoal | null,
+      ): IAutoMovieMotionHumanPrimitive {
+        return {
+          channels: [limb, `${side}Hand`],
+          start: 0,
+          end: duration,
+          write: (
+            posture: IAutoMovieMotionHumanPosture,
+            t: number,
+          ): IAutoMovieMotionHumanPosture => {
+            const target: IAutoMovieHumanLimbGoal | null = read(t);
+            if (target === null) return posture;
+            // The arms join the roll and end it on its own goals; the action
+            // that follows takes them from there.
+            const w: number = joining(t);
+            const placed: IAutoMovieHumanLimbGoal =
+              w >= 1
+                ? target
+                : {
+                    point: AutoMovieEngineVector3.prepareLerp(
+                      from.point,
+                      target.point,
+                    )(w),
+                    bend: AutoMovieEngineVector3.prepareLerp(
+                      from.bend,
+                      target.bend,
+                    )(w),
+                    ...(from.rotation === undefined
+                      ? { rotation: target.rotation }
+                      : {
+                          rotation: AutoMovieEngineQuaternion.prepareSlerp(
+                            from.rotation,
+                            target.rotation!,
+                          )(w),
+                        }),
+                  };
+            return {
+              ...posture,
+              joints: { ...posture.joints, ...open },
+              limbs:
+                side === "left"
+                  ? { ...posture.limbs, leftArm: placed }
+                  : { ...posture.limbs, rightArm: placed },
+            };
+          },
+        };
+      }
+      return { prepareGoal, primitive };
+    }
 
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
       {
         part: "leftFoot",
         kind: "plant",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: { kind: "ground" },
       },
       {
         part: "rightFoot",
         kind: "plant",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: { kind: "ground" },
       },
     ];
-    const composed: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: AutoMovieMotionHumanBase.still(duration, entry, contacts),
+    const base: IAutoMovieMotionHumanActionPlan = humanBaseStill(
+      duration,
+      entry,
+      contacts,
+    );
+    const left: ReturnType<typeof prepareArm> = prepareArm("left");
+    const right: ReturnType<typeof prepareArm> = prepareArm("right");
+    function compose(roll: IRoll | null): IAutoMovieMotionHumanActionPlan {
+      function prepareWriter(
+        arm: ReturnType<typeof prepareArm>,
+      ): IAutoMovieMotionHumanPrimitive {
+        return arm.primitive(
+          roll === null
+            ? (t) => {
+                const available: IRoll | null = build();
+                return available === null
+                  ? null
+                  : arm.prepareGoal(available)(t);
+              }
+            : arm.prepareGoal(roll),
+        );
+      }
+      return composeMotionHumanAction({
+        base,
         clock,
-        primitives: [arm("left"), arm("right")],
+        primitives: [prepareWriter(left), prepareWriter(right)],
       });
+    }
     return {
-      ...composed,
-      prepare: (): void => {
-        delete preparation.roll;
-        const next: IRoll | null = build();
-        if (next !== null) preparation.roll = next;
-        composed.prepare?.();
+      ...compose(null),
+      prepare: (): IAutoMovieMotionHumanActionPlan => {
+        const roll: IRoll | null = build();
+        const composed: IAutoMovieMotionHumanActionPlan = compose(roll);
+        return composed.prepare?.() ?? composed;
       },
     };
   }

@@ -4,9 +4,8 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieArchetypeArticulation } from "./AutoMovieArchetypeArticulation";
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
+import { AutoMovieEngineAffordanceValidation } from "@automovie/engine";
 
 /**
  * An archetype's affordances as inspection marks, so a still shows where each
@@ -62,14 +61,14 @@ export namespace AutoMovieArchetypeMarks {
         flagged: false,
         anchor: null,
       };
-      const at = (x: number, y: number, z: number): number[] => {
+      function at(x: number, y: number, z: number): number[] {
         const p: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(frame, {
           x,
           y,
           z,
         });
         return [p.x, p.y, p.z];
-      };
+      }
       const out: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(frame, "y");
       marks.push({
         ...base,
@@ -84,12 +83,12 @@ export namespace AutoMovieArchetypeMarks {
       const width: number | undefined = affordance.width;
       const depth: number | undefined = affordance.depth;
       const kind: IAutoMovieAffordance["kind"] = affordance.kind;
-      const loop = (corners: number[][]): void => {
+      function loop(corners: number[][]): void {
         marks.push({
           ...base,
           shape: { type: "polyline", points: corners.flat(), closed: true },
         });
-      };
+      }
       if (
         length !== undefined &&
         (kind === "handle" ||
@@ -141,7 +140,11 @@ export namespace AutoMovieArchetypeMarks {
           at(width / 2, affordance.height, 0),
           at(-width / 2, affordance.height, 0),
         ]);
-      else if (kind === "wheel" && affordance.radius !== undefined) {
+      else if (
+        // A wheel's rim and a circular opening are both discs across +Y.
+        (kind === "wheel" || kind === "circular-aperture") &&
+        affordance.radius !== undefined
+      ) {
         const radius: number = affordance.radius;
         loop(
           Array.from({ length: 24 }, (_: unknown, k: number): number[] =>
@@ -162,8 +165,8 @@ export namespace AutoMovieArchetypeMarks {
         });
       else if (kind === "slider" && affordance.travel !== undefined) {
         // The run from the other way's end to the forward one, the range the articulation owner states.
-        const run: { minimum: number | null; maximum: number | null } =
-          AutoMovieArchetypeArticulation.range(affordance);
+        const run: IOfRun =
+          AutoMovieEngineAffordanceValidation.affordanceTravelRange(affordance);
         marks.push({
           ...base,
           shape: {
@@ -174,6 +177,15 @@ export namespace AutoMovieArchetypeMarks {
       }
     }
     return marks;
+  }
+
+  /* A slider's run, as the articulation's range gives it. */
+  interface IOfRun {
+    /* The least travel, metres, or null for no limit. */
+    minimum: number | null;
+
+    /* The greatest travel, metres, or null for no limit. */
+    maximum: number | null;
   }
 }
 
@@ -201,4 +213,5 @@ const COLORS: Readonly<Record<IAutoMovieAffordance["kind"], number>> = {
   stirrup: 0xf7b6d2,
   rein: 0xdbdb8d,
   aperture: 0x9edae5,
+  "circular-aperture": 0x393b79,
 };

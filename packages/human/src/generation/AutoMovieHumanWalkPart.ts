@@ -9,6 +9,7 @@ import type {
   IAutoMovieHumanSourceRealization,
   IAutoMovieHumanWalkPart,
   IAutoMovieResult,
+  IAutoMovieResultFailure,
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
@@ -20,7 +21,7 @@ import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
  * A part lofted as one walk over a bone chain (a digit over its phalanges, a
  * toe, the arm and palm, the leg): the engine's jointed axis on the chain's
  * joint centres (`IAutoMovieConstructionJointedAxis`, its station the
- * course's arclength) and the site knots along it
+ * path's arclength) and the site knots along it
  * (`AutoMovieHumanSiteViewPart`), each site placed on a bone by its share
  * from that bone's proximal centre, so a landmark is a share of its own bone
  * and moves with that bone alone.
@@ -67,7 +68,7 @@ export namespace AutoMovieHumanWalkPart {
   ): IAutoMovieResult<IAutoMovieHumanWalkPart.ISource> {
     const producer: string = `walk.${input.name}`;
 
-    function fail(detail: string): IAutoMovieResult.IFailure {
+    function fail(detail: string): IAutoMovieResultFailure {
       return { success: false, reason: `${producer}: ${detail}` };
     }
 
@@ -194,12 +195,12 @@ export namespace AutoMovieHumanWalkPart {
 
   /*
    * Station adapter: the station of the point a share along a bone, on the
-   * engine's jointed course (`AutoMovieEngineViewAxis.runs`). On the bone's straight
-   * run it is the run's own station; inside a turn, where the course cuts the
+   * engine's jointed path (`AutoMovieEngineViewAxis.runs`). On the bone's straight
+   * run it is the run's own station; inside a turn, where the path cuts the
    * corner and no station lies on the bone's line, it is read linearly in the
    * distance along the bones between the turn's two run ends, so the stations
    * keep the bones' order and meet the runs at both ends of the turn.
-   * Parameter centres: The course's centres, mm.
+   * Parameter centres: The path's centres, mm.
    * Parameter runs: Each segment's straight run.
    * Parameter bone: The bone, 0 the first.
    * Parameter share: The share along it from its proximal centre.

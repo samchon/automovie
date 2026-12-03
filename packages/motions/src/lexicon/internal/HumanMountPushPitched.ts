@@ -21,10 +21,9 @@ export function HumanMountPushPitched(
   pivot: IAutoMovieVector3,
   turn: HumanMountPush.IPitch,
 ): IAutoMovieHumanLimbGoal {
-  const down: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+  const down: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     turn.axis,
-    turn.degrees,
-  );
+  )(turn.degrees);
   return {
     ...goal,
     point: AutoMovieEngineVector3.add(

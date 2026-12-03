@@ -4,7 +4,7 @@ import type { IAutoMovieDesignAnalysisOutcome } from "./IAutoMovieDesignAnalysis
  * One attempted reading of one frame.
  *
  * Every attempt is recorded, including the ones that produced nothing. An
- * `observed` outcome may name only candidates built from marks on {@link frame},
+ * successful outcome may name only candidates built from marks on {@link frame},
  * and no candidate may be claimed by two analyses.
  */
 export interface IAutoMovieDesignAnalysis {

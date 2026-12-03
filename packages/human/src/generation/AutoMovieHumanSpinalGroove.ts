@@ -26,13 +26,17 @@ export namespace AutoMovieHumanSpinalGroove {
     frame: IAutoMovieHumanTrunkFeatureFrame.IFrame,
     half: number,
   ): IAutoMovieHumanTrunkFeature {
-    const R: number = AutoMovieHumanSpinalProfile.RADIUS;
-
     return {
       frame,
       height: (u: number, v: number): number =>
         AutoMovieHumanSpinalProfile.height(u, v, half),
-      reach: { u: [-R, R], v: [-half, half] },
+      reach: {
+        u: [
+          -AutoMovieHumanSpinalProfile.RADIUS,
+          AutoMovieHumanSpinalProfile.RADIUS,
+        ],
+        v: [-half, half],
+      },
       apex: [0, 0],
     };
   }
@@ -49,14 +53,17 @@ export namespace AutoMovieHumanSpinalGroove {
   export function create(
     frame: IAutoMovieHumanTrunkFeatureFrame.IFrame,
     half: number,
-    base: IAutoMovieHumanTrunkReliefNet.Base,
+    base: IAutoMovieHumanTrunkReliefNet.IBase,
     halfPhase: number,
   ): IAutoMovieLoftRelief {
     return AutoMovieHumanTrunkReliefNet.fromFeature(
       "trunk.spinalGroove",
       feature(frame, half),
       {
-        stations: { start: frame.origin[1] - half, end: frame.origin[1] + half },
+        stations: {
+          start: frame.origin[1] - half,
+          end: frame.origin[1] + half,
+        },
         phases: { start: Math.PI - halfPhase, end: Math.PI + halfPhase },
         apex: { station: 0.5, phase: 0.5 },
       },

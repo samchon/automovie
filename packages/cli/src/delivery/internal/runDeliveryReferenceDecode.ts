@@ -1,9 +1,8 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
-
+import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
 import { planDeliveryDecode } from "./planDeliveryDecode";
 import { readDeliveryDecode } from "./readDeliveryDecode";
 import { runDeliverySourceAudioDecode } from "./runDeliverySourceAudioDecode";
-import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
 
 /*
  * Measures what the encoder was given, with the same detectors and thresholds
@@ -26,44 +25,44 @@ import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
 export async function runDeliveryReferenceDecode(
   binary: string,
   encoder: readonly string[],
-  expected: Pick<Audit["expected"], "frameCount" | "frameRate">,
-  thresholds: Audit["thresholds"],
+  expected: Pick<IAutoMovieDeliveryContentAudit.IProps["expected"], "frameCount" | "frameRate">,
+  thresholds: IAutoMovieDeliveryContentAudit.IProps["thresholds"],
   run: typeof runFfmpeg = runFfmpeg,
-): Promise<{ video: Stream; audio: Stream }> {
+): Promise<IRunDeliveryReferenceDecodeResult> {
   const inputs = readEncoderInputs(encoder);
   if (inputs === null) {
     const reason = "The delivery encoder arguments name no picture input";
     return {
-      video: { status: "uncovered", reason },
-      audio: { status: "uncovered", reason },
+      video: { success: false, type: "uncovered", reason },
+      audio: { success: false, type: "uncovered", reason },
     };
   }
 
-  let video: Stream;
+  let video: IAutoMovieDeliveryContentAudit.IStream;
   try {
     const log = await run(
       binary,
-      planDeliveryDecode(
-        inputs.picture,
-        expected.frameRate,
-        thresholds,
-        ["-framerate", inputs.frameRate],
-      ),
+      planDeliveryDecode(inputs.picture, expected.frameRate, thresholds, [
+        "-framerate",
+        inputs.frameRate,
+      ]),
     );
     video = (await readDeliveryDecode(log, expected)).video;
   } catch (error) {
     video = {
-      status: "uncovered",
+      success: false,
+      type: "uncovered",
       reason: error instanceof Error ? error.message : String(error),
     };
   }
 
-  const audio: Stream =
+  const audio: IAutoMovieDeliveryContentAudit.IStream =
     inputs.soundtrack === null
-      ? { status: "missing" }
+      ? { success: false, type: "missing" }
       : inputs.seconds === null
         ? {
-            status: "uncovered",
+            success: false,
+            type: "uncovered",
             reason: "The delivery encoder arguments name no duration",
           }
         : await runDeliverySourceAudioDecode(
@@ -76,19 +75,13 @@ export async function runDeliveryReferenceDecode(
   return { video, audio };
 }
 
-type Audit = IAutoMovieDeliveryContentAudit.IProps;
-type Stream = IAutoMovieDeliveryContentAudit.Stream;
-
 /*
  * Reads the picture input, its frame rate, an optional soundtrack and the cut
  * from an encoder vector.
  */
-function readEncoderInputs(encoder: readonly string[]): {
-  picture: string;
-  frameRate: string;
-  soundtrack: string | null;
-  seconds: string | null;
-} | null {
+function readEncoderInputs(
+  encoder: readonly string[],
+): IReadEncoderInputsResult | null {
   const first = encoder.indexOf("-i");
   const rate = encoder.lastIndexOf("-framerate", first);
   const picture = encoder[first + 1];
@@ -103,4 +96,16 @@ function readEncoderInputs(encoder: readonly string[]): {
     soundtrack: second < 0 ? null : (encoder[second + 1] ?? null),
     seconds: cut < 0 ? null : (encoder[cut + 1] ?? null),
   };
+}
+
+interface IRunDeliveryReferenceDecodeResult {
+  video: IAutoMovieDeliveryContentAudit.IStream;
+  audio: IAutoMovieDeliveryContentAudit.IStream;
+}
+
+interface IReadEncoderInputsResult {
+  picture: string;
+  frameRate: string;
+  soundtrack: string | null;
+  seconds: string | null;
 }

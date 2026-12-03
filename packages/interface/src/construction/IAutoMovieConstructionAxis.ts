@@ -14,13 +14,13 @@ import type { IAutoMovieConstructionStraightAxis } from "./IAutoMovieConstructio
  * - `straight`: a part straight in its bone frame (a limb segment, a phalanx, a
  *   nose), the plane moved along its normal.
  * - `level`: the level plane at each height, the station the world height, the
- *   origin on an optional course.
+ *   origin on an optional path.
  * - `parallel`: fixed authored section directions with three source-coordinate
  *   curves for the moving origin; station is the curves' parameter rather than
  *   necessarily arclength.
- * - `curved`: a part along a curved course (a spine, a neck, a tail), each plane
- *   square to the course's tangent and its axes carried by minimal rotation, so
- *   no section twists about the course.
+ * - `curved`: a part along a curved path (a spine, a neck, a tail), each plane
+ *   square to the path's tangent and its axes carried by minimal rotation, so
+ *   no section twists about the path.
  * - `jointed`: a part straight along each segment and turning at each joint (a
  *   limb along its bones), C2 through every turn.
  */

@@ -19,15 +19,15 @@ import { test12ValuesClose } from "../internal/test12ValuesClose";
  * Every number below is hand arithmetic over the fixture's own declarations.
  * The hall is declared 0..10 x 0..3 x 0..6, and its contents run from the
  * footing's underside at y -0.7 to the wall head at y 3, so the declared cell
- * and the content box are not the same box. The roof deck is the opposite
- * case: it is declared over the whole 10 x 6
- * plan while the only thing standing on it is a beam over x 0..6, z 2.85..3.15,
- * demonstrating that declared and content boxes answer different questions.
+ * and the content box are not the same box. The roof deck is the opposite case:
+ * it is declared over the whole 10 x 6 plan while the only thing standing on it
+ * is a beam over x 0..6, z 2.85..3.15, demonstrating that declared and content
+ * boxes answer different questions.
  *
  * Scenarios:
  *
- * 1. Every declared space is one row, the total is the design's own space
- *    count, and the row counts sum to it.
+ * 1. Every declared space is one row, the total is the design's own space count,
+ *    and the row counts sum to it.
  * 2. A room is located: building, parent, declared cell, content box, volume
  *    fidelity, membership, adjacency and connections all come from the
  *    environment's own declarations rather than from id shape.
@@ -36,8 +36,8 @@ import { test12ValuesClose } from "../internal/test12ValuesClose";
  * 4. Membership is bounded like any schedule sample, and the omitted count
  *    reconciles the observed full population count.
  * 5. A shell-stated space is measured from its own vertices, including a shell
- *    with a large pre-existing interior vertex list; a chamfered
- *    cell and an unclosed cell are refused rather than approximated.
+ *    with a large pre-existing interior vertex list; a chamfered cell and an
+ *    unclosed cell are refused rather than approximated.
  * 6. Two identical rooms are two rows, marked in an order the authoring order
  *    cannot reach, and the same design schedules the same digest twice.
  * 7. Opening and connector rows carry their own place discriminants and no
@@ -45,9 +45,7 @@ import { test12ValuesClose } from "../internal/test12ValuesClose";
  *
  * @evidence contracts/development/testing.md#behavioral-verification Schedules the existing atelier spaces and checks one row per space, row-count reconciliation, literal hall/deck/site declared and content boxes, membership/adjacency/connector summaries, empty-volume gaps, bounded content counts, alternate volume spellings and ordering/digest behavior. Original scenario 5 delegates to test02DrawingSpaceVolumes without changing its probes or order.
  * @evidence contracts/development/testing.md#independent-expectations Authored hall planes give 0..10 by 0..3 by 0..6, the footing lowers content to -0.7 and the beam gives deck content x=0..6/y=3..3.4/z=2.85..3.15. Literal ids/counts, tetrahedron coordinates, twin-cell bounds and 11 added leaves supply expectations independently of scheduling calculations; copied interior shell vertices leave 0..1 bounds unchanged.
- * @evidence contracts/development/testing.md#distinguishing-cases Declared volume versus content, semantic container versus bounded room, eight retained versus seven omitted content ids, shell versus two-cell/oblique/open/empty/faceted spaces and equal room shapes with distinct ids distinguish branches. Reversed input order and repeated digest are selected stability observations, not an independent byte comparison; the mixed stair/ramp fixture does not isolate one-way reachability.
- * @evidence contracts/development/testing.md#execution-ownership Uses existing local declarations and synchronous public scheduling without processes, rendering, filesystem publication, global replacement or a new driver. The pre-existing 130000 interior-vertex probe remains solely a finite large-input bounding case, without a timing claim. Selected coordinates do not certify arbitrary solid geometry or rendered enclosure; opening/connector checks cover place kinds and gap absence, not their complete locations.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 7 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Every declared space is one row, the total is the design's own space).
+ * @evidence contracts/development/common.md#meaningful-documentation Checks space volume and content bounds, scoped members and the retained/omitted content split. Exercises semantic, closed, open and faceted spaces, reordered declarations and independently named rooms of equal shape.
  */
 export function test_drawing_space_schedule(): void {
   const environment: IAutoMovieBuiltEnvironment = drawingEnvironment();
@@ -343,29 +341,12 @@ export function test_drawing_space_schedule(): void {
   );
 }
 
-const byText: (left: string, right: string) => number = (
-  left: string,
-  right: string,
-): number => (left < right ? -1 : left > right ? 1 : 0);
+function byText(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
 
 /** The one row a zone owns, since a room schedule gives each zone its own. */
-const row: (
-  schedule: ReturnType<
-    typeof AutoMovieEngineDrawing.deriveAutoMovieDrawingSchedule
-  >,
-  space: string,
-) => {
-  place: IAutoMovieDrawingSpacePlace | null;
-  mark: string;
-  kind: string;
-  model: string | null;
-  width: number | null;
-  height: number | null;
-  count: number;
-  members: string[];
-  omittedMembers: number;
-  basis: "profile" | "fill" | "unmeasured";
-} = (
+function row(
   schedule: ReturnType<
     typeof AutoMovieEngineDrawing.deriveAutoMovieDrawingSchedule
   >,
@@ -381,7 +362,7 @@ const row: (
   members: string[];
   omittedMembers: number;
   basis: "profile" | "fill" | "unmeasured";
-} => {
+} {
   const found: IAutoMovieDrawingScheduleRow = schedule.rows.find(
     (candidate: IAutoMovieDrawingScheduleRow): boolean =>
       candidate.members.includes(space),
@@ -395,87 +376,85 @@ const row: (
     ...found,
     place: found.place as IAutoMovieDrawingSpacePlace | null,
   };
-};
+}
 
 /** The same design with one more logical space under the building root. */
-const withSpace: (
+function withSpace(
   environment: IAutoMovieBuiltEnvironment,
   space: IAutoMovieBuiltSpace,
-) => IAutoMovieBuiltEnvironment = (
-  environment: IAutoMovieBuiltEnvironment,
-  space: IAutoMovieBuiltSpace,
-): IAutoMovieBuiltEnvironment => ({
-  ...environment,
-  spaces: [...environment.spaces, space],
-});
+): IAutoMovieBuiltEnvironment {
+  return {
+    ...environment,
+    spaces: [...environment.spaces, space],
+  };
+}
 
 /** The same design with two rooms alike in every scheduled column. */
-const twinRooms: (
+function twinRooms(
   environment: IAutoMovieBuiltEnvironment,
-) => IAutoMovieBuiltEnvironment = (
-  environment: IAutoMovieBuiltEnvironment,
-): IAutoMovieBuiltEnvironment => ({
-  ...environment,
-  spaces: [
-    ...environment.spaces,
-    {
-      id: "cell-west",
-      kind: "cell",
-      parent: "site",
-      cells: [
-        drawingCell("west-cell", { x: 0, y: 0, z: 0 }, { x: 2, y: 2, z: 2 }),
-      ],
-    },
-    {
-      id: "cell-east",
-      kind: "cell",
-      parent: "site",
-      cells: [
-        drawingCell("east-cell", { x: 8, y: 0, z: 0 }, { x: 10, y: 2, z: 2 }),
-      ],
-    },
-  ],
-});
+): IAutoMovieBuiltEnvironment {
+  return {
+    ...environment,
+    spaces: [
+      ...environment.spaces,
+      {
+        id: "cell-west",
+        kind: "cell",
+        parent: "site",
+        cells: [
+          drawingCell("west-cell", { x: 0, y: 0, z: 0 }, { x: 2, y: 2, z: 2 }),
+        ],
+      },
+      {
+        id: "cell-east",
+        kind: "cell",
+        parent: "site",
+        cells: [
+          drawingCell("east-cell", { x: 8, y: 0, z: 0 }, { x: 10, y: 2, z: 2 }),
+        ],
+      },
+    ],
+  };
+}
 
 /** The same design with `count` more staged leaves standing in the hall. */
-const withExtraLeaves: (
+function withExtraLeaves(
   environment: IAutoMovieBuiltEnvironment,
   count: number,
-) => IAutoMovieBuiltEnvironment = (
-  environment: IAutoMovieBuiltEnvironment,
-  count: number,
-): IAutoMovieBuiltEnvironment => ({
-  ...environment,
-  elements: [
-    ...environment.elements,
-    ...Array.from(
-      { length: count },
-      (
-        _: unknown,
-        index: number,
-      ): {
-        id: string;
-        kind: string;
-        parent: string;
-        transform: {
-          translation: { x: number; y: number; z: number };
-          rotation: { x: number; y: number; z: number; w: number };
-          scale: { x: number; y: number; z: number };
-        };
-        model: string;
-        space: string;
-      } => ({
-        id: `crate-${String(index).padStart(2, "0")}`,
-        kind: "prop",
-        parent: "shell",
-        transform: {
-          translation: { x: 1 + index * 0.1, y: 0.5, z: 1 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-          scale: { x: 1, y: 1, z: 1 },
-        },
-        model: "leaf",
-        space: "hall",
-      }),
-    ),
-  ],
-});
+): IAutoMovieBuiltEnvironment {
+  return {
+    ...environment,
+    elements: [
+      ...environment.elements,
+      ...Array.from(
+        { length: count },
+        (
+          _: unknown,
+          index: number,
+        ): {
+          id: string;
+          kind: string;
+          parent: string;
+          transform: {
+            translation: { x: number; y: number; z: number };
+            rotation: { x: number; y: number; z: number; w: number };
+            scale: { x: number; y: number; z: number };
+          };
+          model: string;
+          space: string;
+        } => ({
+          id: `crate-${String(index).padStart(2, "0")}`,
+          kind: "prop",
+          parent: "shell",
+          transform: {
+            translation: { x: 1 + index * 0.1, y: 0.5, z: 1 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+          model: "leaf",
+          space: "hall",
+        }),
+      ),
+    ],
+  };
+}

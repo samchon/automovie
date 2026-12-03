@@ -3,20 +3,19 @@ import type { IAutoMovieAnalysisSolid } from "./IAutoMovieAnalysisSolid";
 import type { IAutoMovieReferenceGround } from "./IAutoMovieReferenceGround";
 
 /**
- * Data contracts of `skyIlluminance`, the isotropic sky term shared by
- * the daylight study and the illuminance meter.
+ * Data contracts of `skyIlluminance`, the isotropic sky term shared by the
+ * daylight study and the illuminance meter.
  */
 export namespace IAutoMovieSkyIlluminance {
   /**
-   * One plane orientation under one declared sky, measured at any number of
+   * One plane orientation under one isotropic sky, measured at any number of
    * points.
    *
-   * The sky is isotropic with diffuse horizontal illuminance `illuminance`, in
-   * lux; a point's sky illuminance is `illuminance × V`, where `V` is the
-   * fraction of `count` cosine-weighted directions around `normal` that rise
-   * above `ground` and leave the point without crossing a solid.
+   * A point's sky illuminance is `illuminance × V`, where `V` is the fraction
+   * of `count` cosine-weighted directions around `normal` that rise above
+   * `ground` unblocked by a solid.
    */
-  export type IProps = {
+  export interface IProps {
     /** World normal of the measured plane; finite and non-zero, any length. */
     normal: IAutoMovieVector3;
 
@@ -31,5 +30,5 @@ export namespace IAutoMovieSkyIlluminance {
 
     /** Convex solids that block sky rays, in world metres. */
     solids: readonly IAutoMovieAnalysisSolid[];
-  };
+  }
 }

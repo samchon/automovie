@@ -10,7 +10,7 @@ export namespace IAutoMovieHumanShoulderLine {
     y: number;
 
     /**
-     * Its lateral place, mm: half the biacromial breadth the course input
+     * Its lateral place, mm: half the biacromial breadth the path input
      * fixes.
      */
     z: number;

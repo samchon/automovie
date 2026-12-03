@@ -1,10 +1,18 @@
-import type { AutoMovieRenderInspectionCamera } from "../../AutoMovieRenderInspectionCamera";
-import { Box3, BufferAttribute, Frustum, Matrix4, Mesh, Plane, Vector3, WebGLCoordinateSystem } from "three";
+import {
+  Box3,
+  BufferAttribute,
+  Frustum,
+  Matrix4,
+  Mesh,
+  Plane,
+  Vector3,
+  WebGLCoordinateSystem,
+} from "three";
 
+import type { AutoMovieRenderInspectionCamera } from "../../AutoMovieRenderInspectionCamera";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import { clipInspectionPolygon } from "./clipInspectionPolygon";
 import { inspectionPlaneRoundingSlack } from "./inspectionPlaneRoundingSlack";
-import { isFloat32Point } from "../isFloat32Point";
 import { readDisplayedBox } from "./readDisplayedBox";
 import { readDrawnRanges } from "./readDrawnRanges";
 
@@ -32,7 +40,8 @@ export function measureCameraNearClip(
   const { camera, meshes, triangleBudget } = props;
   if (triangleBudget < 0)
     return {
-      status: "unmeasured",
+      success: false,
+      type: "unmeasured",
       reason: "Invalid near-clip triangle budget.",
     };
   const projection: Matrix4 = new Matrix4().multiplyMatrices(
@@ -49,55 +58,52 @@ export function measureCameraNearClip(
   const sides: Plane[] = frustum.planes.slice(0, 4);
   const near: Plane = frustum.planes[5]!;
   const world: Box3 = new Box3();
-  const excluded: (box: Box3) => boolean = (box: Box3): boolean =>
-    leastDistance(box, near) >= 0 ||
-    sides.some((plane: Plane): boolean => leastDistance(box, flip(plane)) > 0);
+  function excluded(box: Box3): boolean {
+    return (
+      leastDistance(box, near) >= 0 ||
+      sides.some((plane: Plane): boolean => leastDistance(box, flip(plane)) > 0)
+    );
+  }
 
   // 0. A certified envelope beyond the near plane or out of frame settles it.
   if (props.bounds !== undefined) {
     const { min, max } = props.bounds;
     world.min.set(min.x, min.y, min.z);
     world.max.set(max.x, max.y, max.z);
-    if (
-      isFloat32Point(world.min) &&
-      isFloat32Point(world.max) &&
-      !world.isEmpty() &&
-      excluded(world)
-    )
-      return { status: "clear", triangles: 0 };
+    if (!world.isEmpty() && excluded(world))
+      return { success: true, type: "clear", triangles: 0 };
   }
   if (meshes === undefined)
     return {
-      status: "unmeasured",
+      success: false,
+      type: "unmeasured",
       reason:
         "A drawable of the subject has vertices the CPU cannot reproduce.",
     };
 
   // 1. Keep meshes whose world box can reach in front of the near plane in view.
-  const selected: {
-    mesh: Mesh;
-    ranges: readDrawnRanges.IRange[];
-    slack: number;
-  }[] = [];
+  const selected: IMeasureCameraNearClipSelectedItem[] = [];
   let triangles: number = 0;
   for (const mesh of meshes) {
     if (AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh))
       mesh.computeBoundingBox();
     else if (mesh.geometry.boundingBox === null)
       mesh.geometry.computeBoundingBox();
-    const local: Box3 | null = AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh)
+    const local: Box3 | null = AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(
+      mesh,
+    )
       ? mesh.boundingBox
       : mesh.geometry.boundingBox;
     if (local === null || local.isEmpty()) continue;
     world.copy(local).applyMatrix4(mesh.matrixWorld);
     if (excluded(world)) continue;
-    const ranges: readDrawnRanges.IRange[] =
-      readDrawnRanges(mesh);
+    const ranges: readDrawnRanges.IRange[] = readDrawnRanges(mesh);
     for (const range of ranges)
       triangles += Math.floor((range.end - range.start) / 3);
     if (triangles > triangleBudget)
       return {
-        status: "over-budget",
+        success: false,
+        type: "over-budget",
         reason: `Near-clip check needs more than ${triangleBudget} triangles.`,
       };
 
@@ -116,7 +122,7 @@ export function measureCameraNearClip(
 
   // 2. Clip each drawn triangle to the frame and find its deepest near intrusion.
   const deepestPoint: Vector3 = new Vector3();
-  let deepest: { depth: number; point: Vector3; opaque: boolean } | undefined;
+  let deepest: IMeasureCameraNearClipDeepest | undefined;
   const corners: Vector3[] = [new Vector3(), new Vector3(), new Vector3()];
   const polygon: Vector3[] = Array.from({ length: 8 }, () => new Vector3());
   const scratch: Vector3[] = Array.from({ length: 8 }, () => new Vector3());
@@ -132,11 +138,6 @@ export function measureCameraNearClip(
           mesh
             .getVertexPosition(vertex, corners[k]!)
             .applyMatrix4(mesh.matrixWorld);
-          if (!isFloat32Point(corners[k]!))
-            return {
-              status: "unmeasured",
-              reason: "A drawn subject vertex is not finite.",
-            };
         }
         let count: number = 3;
         for (let k: number = 0; k < 3; ++k) polygon[k]!.copy(corners[k]!);
@@ -162,7 +163,7 @@ export function measureCameraNearClip(
       }
     }
   }
-  if (deepest === undefined) return { status: "clear", triangles };
+  if (deepest === undefined) return { success: true, type: "clear", triangles };
 
   // The same delivered pixel on the near plane: unproject at near-plane depth.
   const nearDepth: number = camera.reversedDepth
@@ -176,7 +177,8 @@ export function measureCameraNearClip(
     new Matrix4().copy(projection).invert(),
   );
   return {
-    status: "clipped",
+    success: true,
+    type: "clipped",
     triangles,
     depth: deepest.depth,
     point: { x: deepest.point.x, y: deepest.point.y, z: deepest.point.z },
@@ -203,4 +205,16 @@ function leastDistance(box: Box3, plane: Plane): number {
  */
 function flip(plane: Plane): Plane {
   return plane.clone().negate();
+}
+
+interface IMeasureCameraNearClipSelectedItem {
+  mesh: Mesh;
+  ranges: readDrawnRanges.IRange[];
+  slack: number;
+}
+
+interface IMeasureCameraNearClipDeepest {
+  depth: number;
+  point: Vector3;
+  opaque: boolean;
 }

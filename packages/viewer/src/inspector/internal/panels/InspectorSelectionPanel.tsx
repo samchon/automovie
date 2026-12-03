@@ -151,12 +151,7 @@ function count(node: IAutoMovieViewerInspectorPathNode): number {
 /*
  * One node with its controls and, folded until opened, its children.
  */
-function Row(props: {
-  node: IAutoMovieViewerInspectorPathNode;
-  needle: string;
-  inspection: IAutoMovieInspectionRequest;
-  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
-}): JSX.Element {
+function Row(props: IRowProps): JSX.Element {
   const { node, needle, inspection, dispatch }: typeof props = props;
   const [open, setOpen]: [boolean, Dispatch<SetStateAction<boolean>>] =
     useState<boolean>(false);
@@ -172,13 +167,11 @@ function Row(props: {
 
   // A filter opens every node it keeps, so the matches are seen.
   const expanded: boolean = open || needle !== "";
-  const toggle: (
+  function toggle(
     type: IAutoMovieViewerInspectorAction.IToggle["type"],
     list: readonly string[],
-  ) => JSX.Element = (
-    type: IAutoMovieViewerInspectorAction.IToggle["type"],
-    list: readonly string[],
-  ): JSX.Element => (
+  ): JSX.Element {
+    return (
     <input
       type="checkbox"
       aria-label={`${type} ${label}`}
@@ -191,6 +184,7 @@ function Row(props: {
       }}
     />
   );
+  }
   // A node with children has a disclosure button between its controls and
   // its name, beside them rather than around them, so no control sits inside
   // another; a leaf keeps the button's width, so the names stay aligned.
@@ -287,4 +281,11 @@ function Row(props: {
       ) : null}
     </li>
   );
+}
+
+interface IRowProps {
+  node: IAutoMovieViewerInspectorPathNode;
+  needle: string;
+  inspection: IAutoMovieInspectionRequest;
+  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
 }

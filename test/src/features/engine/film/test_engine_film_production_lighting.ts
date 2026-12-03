@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineProduction,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import {
   AutoMovieChannelValueType,
   IAutoMovieChannel,
@@ -16,45 +19,40 @@ import { namedFacts, nclose, vclose } from "../../internal/predicates";
 /** Half an hour of story time, in seconds: the span the film runs across. */
 const SPAN: number = 1800;
 
-const pointer: (
+function pointer(
   target: string,
   valueType: AutoMovieChannelValueType,
-) => IAutoMovieChannel = (
-  target: string,
-  valueType: AutoMovieChannelValueType,
-): IAutoMovieChannel => ({ kind: "pointer", pointer: target, valueType });
+): IAutoMovieChannel {
+  return { kind: "pointer", pointer: target, valueType };
+}
 
 /** A one-track clip on the STORY clock, which is as long as the span it covers. */
-const storyClip: (
+function storyClip(
   id: string,
   channel: IAutoMovieChannel,
   times: number[],
   values: number[],
-) => IAutoMovieClip = (
-  id: string,
-  channel: IAutoMovieChannel,
-  times: number[],
-  values: number[],
-): IAutoMovieClip => ({
-  id,
-  name: null,
-  duration: SPAN,
-  loop: false,
-  tracks: [{ channel, times, values, interpolation: "linear" }],
-});
+): IAutoMovieClip {
+  return {
+    id,
+    name: null,
+    duration: SPAN,
+    loop: "none",
+    tracks: [{ channel, times, values, interpolation: "linear" }],
+  };
+}
 
-const keyed: (q: IAutoMovieQuaternion) => number[] = (
-  q: IAutoMovieQuaternion,
-): number[] => [q.x, q.y, q.z, q.w];
+function keyed(q: IAutoMovieQuaternion): number[] {
+  return [q.x, q.y, q.z, q.w];
+}
 
-const aboutY: (deg: number) => IAutoMovieQuaternion = (
-  deg: number,
-): IAutoMovieQuaternion => AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, deg);
-
-const directionOf: (light: IAutoMovieLight) => IAutoMovieVector3 = (
-  light: IAutoMovieLight,
-): IAutoMovieVector3 =>
-  AutoMovieEngineQuaternion.rotateVector(light.transform.rotation, { x: 0, y: 0, z: -1 });
+function directionOf(light: IAutoMovieLight): IAutoMovieVector3 {
+  return AutoMovieEngineQuaternion.rotateVector(light.transform.rotation, {
+    x: 0,
+    y: 0,
+    z: -1,
+  });
+}
 
 /** The authored directional source turns a quarter turn and fades over the span. */
 const daylight: IAutoMovieLight = {
@@ -73,30 +71,28 @@ const moon: IAutoMovieLight = {
   intensity: 0.2,
 };
 
-const lighting: (
-  overrides?: Partial<IAutoMovieProductionLighting>,
-) => IAutoMovieProductionLighting = (
-  overrides: Partial<IAutoMovieProductionLighting> = {},
-): IAutoMovieProductionLighting => ({
-  id: "production-light",
-  name: null,
-  lights: [daylight],
-  motions: [
-    storyClip(
-      "daylightTurns",
-      pointer("/lights/daylight/rotation", "quaternion"),
-      [0, SPAN],
-      [...keyed(aboutY(0)), ...keyed(aboutY(90))],
-    ),
-    storyClip(
-      "daylightFades",
-      pointer("/lights/daylight/intensity", "scalar"),
-      [0, SPAN],
-      [3, 0.5],
-    ),
-  ],
-  ...overrides,
-});
+function lighting(): IAutoMovieProductionLighting {
+  const aboutY = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  return {
+    id: "production-light",
+    name: null,
+    lights: [daylight],
+    motions: [
+      storyClip(
+        "daylightTurns",
+        pointer("/lights/daylight/rotation", "quaternion"),
+        [0, SPAN],
+        [...keyed(aboutY(0)), ...keyed(aboutY(90))],
+      ),
+      storyClip(
+        "daylightFades",
+        pointer("/lights/daylight/intensity", "scalar"),
+        [0, SPAN],
+        [3, 0.5],
+      ),
+    ],
+  };
+}
 
 /** A scene light of the shot's own, which the production never addresses. */
 const practical: IAutoMovieLight = {
@@ -125,11 +121,9 @@ const stagedDaylight: IAutoMovieLight = {
   intensity: 0.1,
 };
 
-const lightOf: (lights: IAutoMovieLight[], id: string) => IAutoMovieLight = (
-  lights: IAutoMovieLight[],
-  id: string,
-): IAutoMovieLight =>
-  lights.find((light: IAutoMovieLight): boolean => light.id === id)!;
+function lightOf(lights: IAutoMovieLight[], id: string): IAutoMovieLight {
+  return lights.find((light: IAutoMovieLight): boolean => light.id === id)!;
+}
 
 /**
  * Resolves inherited story-clock lights and checks endpoint/midpoint direction
@@ -144,22 +138,25 @@ const lightOf: (lights: IAutoMovieLight[], id: string) => IAutoMovieLight = (
  *    absent.
  * 4. Replace production ids in place, retain practical identity and append the
  *    untouched moon.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the story-clock transition, rate change, optional pass-through and ordered replacement or addition of light identities.
+ * @evidence contracts/development/testing.md#behavioral-verification The test resolves inherited lighting for prepared production pins, checks direction and intensity along the actual blend, and compares output object order and identity for omitted and merged inputs.
+ * @evidence contracts/development/testing.md#independent-expectations The original and replacement staged data deliberately differ, so the authored production keys determine endpoint and midpoint light values. The selected pin maps the story interval into two shot seconds. The declared repeated IDs identify replacements while the moon has no prior slot.
  */
 export function test_engine_film_production_lighting(): void {
   const staged: IAutoMovieLight[] = [practical, stagedDaylight];
-  const at: (originSeconds: number, seconds?: number) => IAutoMovieLight = (
-    originSeconds: number,
-    seconds: number = 0,
-  ): IAutoMovieLight =>
-    lightOf(
-      AutoMovieEngineFilm.inheritProductionLighting({
-        lighting: lighting(),
+  const authored: IAutoMovieProductionLighting = lighting();
+  function at(originSeconds: number, seconds: number = 0): IAutoMovieLight {
+    return lightOf(
+      AutoMovieEngineProduction.inheritProductionLighting({
+        lighting: authored,
         lights: staged,
         pin: { originSeconds },
         seconds,
       }),
       "daylight",
     );
+  }
 
   // 1. one source, three story moments, three lightings.
   const opening: IAutoMovieLight = at(0);
@@ -181,18 +178,17 @@ export function test_engine_film_production_lighting(): void {
   );
 
   // 2. a compressed shot crosses the whole span from inside two seconds.
-  const compressed: (seconds: number) => IAutoMovieLight = (
-    seconds: number,
-  ): IAutoMovieLight =>
-    lightOf(
-      AutoMovieEngineFilm.inheritProductionLighting({
-        lighting: lighting(),
+  function compressed(seconds: number): IAutoMovieLight {
+    return lightOf(
+      AutoMovieEngineProduction.inheritProductionLighting({
+        lighting: authored,
         lights: staged,
         pin: { originSeconds: 0, rate: SPAN / 2 },
         seconds,
       }),
       "daylight",
     );
+  }
   TestValidator.predicate(
     "a shot that compresses story time carries the source at its own rate",
     nclose(compressed(1).intensity, 1.75) &&
@@ -200,18 +196,20 @@ export function test_engine_film_production_lighting(): void {
   );
 
   // 3. nothing declared, or nothing pinned: unchanged, element by element.
-  const undeclared: IAutoMovieLight[] = AutoMovieEngineFilm.inheritProductionLighting({
-    lighting: null,
-    lights: staged,
-    pin: { originSeconds: SPAN },
-    seconds: 0,
-  });
-  const unpinned: IAutoMovieLight[] = AutoMovieEngineFilm.inheritProductionLighting({
-    lighting: lighting(),
-    lights: staged,
-    pin: null,
-    seconds: 0,
-  });
+  const undeclared: IAutoMovieLight[] =
+    AutoMovieEngineProduction.inheritProductionLighting({
+      lighting: null,
+      lights: staged,
+      pin: { originSeconds: SPAN },
+      seconds: 0,
+    });
+  const unpinned: IAutoMovieLight[] =
+    AutoMovieEngineProduction.inheritProductionLighting({
+      lighting: authored,
+      lights: staged,
+      pin: null,
+      seconds: 0,
+    });
   TestValidator.equals(
     "a production declaring no lighting, and an unpinned shot, are unchanged from today",
     namedFacts([
@@ -244,12 +242,13 @@ export function test_engine_film_production_lighting(): void {
   );
 
   // 4. replace by id in place, keep the rest by identity, append the unstaged.
-  const merged: IAutoMovieLight[] = AutoMovieEngineFilm.inheritProductionLighting({
-    lighting: lighting({ lights: [daylight, moon] }),
-    lights: staged,
-    pin: { originSeconds: SPAN },
-    seconds: 0,
-  });
+  const merged: IAutoMovieLight[] =
+    AutoMovieEngineProduction.inheritProductionLighting({
+      lighting: { ...authored, lights: [daylight, moon] },
+      lights: staged,
+      pin: { originSeconds: SPAN },
+      seconds: 0,
+    });
   TestValidator.equals(
     "the merge replaces by id in staging order and appends an unstaged source last",
     merged.map((light: IAutoMovieLight): string => light.id),

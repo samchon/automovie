@@ -1,5 +1,7 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { AutoMovieHumanForceSite } from "./AutoMovieHumanForceSite";
+import type { IAutoMovieHumanForceSite } from "./IAutoMovieHumanForceSite";
+import type { IAutoMovieMotionHumanSustainedForceRead } from "./IAutoMovieMotionHumanSustainedForceRead";
+import type { IAutoMovieMotionHumanSustainedForceValue } from "./IAutoMovieMotionHumanSustainedForceValue";
 
 /**
  * A world force in newtons acting on a performer over a film-time interval in
@@ -13,14 +15,25 @@ export interface IAutoMovieMotionHumanSustainedForce {
   subject: string;
 
   /** Where it acts. */
-  at: AutoMovieHumanForceSite;
+  at: IAutoMovieHumanForceSite;
 
   /** Film seconds, start. */
-  from: number;
+  start: number;
 
   /** Film seconds, end. */
-  to: number;
+  end: number;
 
   /** World newtons on the body, constant or a pure function of film seconds. */
-  force: IAutoMovieVector3 | ((seconds: number) => IAutoMovieVector3);
+  force: IAutoMovieMotionHumanSustainedForceValue;
+}
+
+export namespace IAutoMovieMotionHumanSustainedForce {
+  /**
+   * A force value as authored: tagged, a bare vector read as `constant`, or a
+   * bare function read as `rule`.
+   */
+  export type IValueInput =
+    | IAutoMovieMotionHumanSustainedForceValue
+    | IAutoMovieVector3
+    | IAutoMovieMotionHumanSustainedForceRead;
 }

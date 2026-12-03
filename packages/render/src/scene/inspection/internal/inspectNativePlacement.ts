@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 import type { Matrix4, Object3D } from "three";
 
-import { AUTOMOVIE_PLACED_FRAME_TOLERANCE } from "../AUTOMOVIE_PLACED_FRAME_TOLERANCE";
 import { AutoMovieRenderInspectionPath } from "../../AutoMovieRenderInspectionPath";
+import { AUTOMOVIE_PLACED_FRAME_TOLERANCE } from "../AUTOMOVIE_PLACED_FRAME_TOLERANCE";
 import { isAffineMatrix } from "./isAffineMatrix";
 
 /*
@@ -27,15 +27,13 @@ import { isAffineMatrix } from "./isAffineMatrix";
 export function inspectNativePlacement(
   scene: Object3D,
   camera: Object3D,
-  findings: IFinding[],
+  findings: IAutoMovieInspectionDiagnostics.IFinding[],
 ): void {
   scene.traverseVisible((object: Object3D): void => {
     if (object !== camera) inspectNode(scene, object, false, findings);
   });
   inspectNode(scene, camera, true, findings);
 }
-
-type IFinding = IAutoMovieInspectionDiagnostics.IFinding;
 
 /*
  * Check name of the native placement findings.
@@ -46,7 +44,7 @@ const NATIVE_CHECK: string = "placed-transform";
  * Shared message of a matrix authority that cannot be drawn.
  */
 const MATRIX_ISSUE: string =
-  "active matrix must be finite and affine, and invertible for a camera";
+  "active matrix must be affine, and invertible for a camera";
 
 /*
  * Message of each native placement field that can fail.
@@ -57,8 +55,8 @@ const NATIVE_ISSUES: Readonly<
   matrix: MATRIX_ISSUE,
   matrixWorld: MATRIX_ISSUE,
   position: "position components must be finite",
-  quaternion: "rotation must be a finite unit quaternion",
-  scale: "scale components must be finite and nonzero for a camera",
+  quaternion: "rotation must be a unit quaternion",
+  scale: "scale components must be nonzero for a camera",
 };
 
 /*
@@ -73,7 +71,7 @@ function inspectNode(
   scene: Object3D,
   object: Object3D,
   isCamera: boolean,
-  findings: IFinding[],
+  findings: IAutoMovieInspectionDiagnostics.IFinding[],
 ): void {
   const authority: "matrixWorld" | "matrix" | undefined =
     !object.matrixWorldAutoUpdate
@@ -86,10 +84,8 @@ function inspectNode(
     if (!drawable(object[authority], isCamera)) fields.push(authority);
   } else {
     if (
-      !(
-        Math.abs(object.quaternion.length() - 1) <=
-        AUTOMOVIE_PLACED_FRAME_TOLERANCE
-      )
+      Math.abs(object.quaternion.length() - 1) >
+      AUTOMOVIE_PLACED_FRAME_TOLERANCE
     )
       fields.push("quaternion");
     const scale: IAutoMovieVector3 = object.scale;

@@ -68,7 +68,7 @@ export function SceneView(props: SceneView.IProps): ReactElement {
     let unwatch: () => void = (): void => undefined;
 
     // Compute the take, unless it is ready or already asked for.
-    const start: () => void = (): void => {
+    function start(): void {
       if (player !== null || request !== null) return;
       const controller: AbortController = new AbortController();
       request = controller;
@@ -114,7 +114,9 @@ export function SceneView(props: SceneView.IProps): ReactElement {
             },
           });
           registration = registered;
-          const redraw: () => void = (): void => registered.invalidate();
+          function redraw(): void {
+            return registered.invalidate();
+          }
           if (orbit === true)
             detach = attachOrbit(canvas.current, loaded, redraw);
 
@@ -136,7 +138,7 @@ export function SceneView(props: SceneView.IProps): ReactElement {
           );
           setMessage(error instanceof Error ? error.message : String(error));
         });
-    };
+    }
 
     // The take is computed only while its view is in the window, so a page
     // of cards computes the cards the visitor looks at.
@@ -281,11 +283,11 @@ function attachOrbit(
   const spherical: THREE.Spherical = new THREE.Spherical();
   let from: { x: number; y: number } | null = null;
 
-  const apply: (dAzimuth: number, dPolar: number, scale: number) => void = (
+  function apply(
     dAzimuth: number,
     dPolar: number,
     scale: number,
-  ): void => {
+  ): void {
     offset.copy(player.camera.position).sub(centre);
     spherical.setFromVector3(offset);
     spherical.theta -= dAzimuth;
@@ -297,12 +299,12 @@ function attachOrbit(
     player.camera.position.copy(centre).add(offset.setFromSpherical(spherical));
     player.camera.lookAt(centre);
     changed();
-  };
-  const down: (event: PointerEvent) => void = (event: PointerEvent): void => {
+  }
+  function down(event: PointerEvent): void {
     from = { x: event.clientX, y: event.clientY };
     canvas.setPointerCapture(event.pointerId);
-  };
-  const move: (event: PointerEvent) => void = (event: PointerEvent): void => {
+  }
+  function move(event: PointerEvent): void {
     if (from === null) return;
     apply(
       (event.clientX - from.x) * 0.008,
@@ -310,22 +312,22 @@ function attachOrbit(
       1,
     );
     from = { x: event.clientX, y: event.clientY };
-  };
-  const up: () => void = (): void => {
+  }
+  function up(): void {
     from = null;
-  };
-  const wheel: (event: WheelEvent) => void = (event: WheelEvent): void => {
+  }
+  function wheel(event: WheelEvent): void {
     // The wheel scrolls the page unless the view has focus or a key is held.
     if (document.activeElement !== canvas && !event.ctrlKey && !event.metaKey)
       return;
     event.preventDefault();
     apply(0, 0, Math.exp(event.deltaY * 0.001));
-  };
-  const double: () => void = (): void => {
+  }
+  function double(): void {
     player.frame("three-quarter");
     changed();
-  };
-  const key: (event: KeyboardEvent) => void = (event: KeyboardEvent): void => {
+  }
+  function key(event: KeyboardEvent): void {
     // 0 frames the view again, as a double-click does.
     if (event.key === "0") {
       event.preventDefault();
@@ -345,7 +347,7 @@ function attachOrbit(
     if (turn === undefined) return;
     event.preventDefault();
     apply(...turn);
-  };
+  }
   canvas.addEventListener("pointerdown", down);
   canvas.addEventListener("pointermove", move);
   canvas.addEventListener("pointerup", up);

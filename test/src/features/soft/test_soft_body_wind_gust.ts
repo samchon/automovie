@@ -10,24 +10,19 @@ import { namedFacts } from "../internal/predicates";
 import { softPanel } from "../internal/softFixtures";
 
 /** A weightless two-particle strip pushed only by the declared draught. */
-const breeze: (props: {
+function breeze(props: {
   direction: IAutoMovieVector3;
   acceleration: number;
   gustAcceleration: number;
   gustHz: number;
-}) => IAutoMovieSoftBodyDomain = (props: {
-  direction: IAutoMovieVector3;
-  acceleration: number;
-  gustAcceleration: number;
-  gustHz: number;
-}): IAutoMovieSoftBodyDomain =>
-  softPanel({
+}): IAutoMovieSoftBodyDomain {
+  return softPanel({
     columns: 1,
     rows: 2,
     overrides: {
       id: "streamer",
       solver: {
-        fixedStepSeconds: 0.015625,
+        fixedStepDuration: 0.015625,
         gravity: { x: 0, y: 0, z: 0 },
         drag: 0,
         iterations: 2,
@@ -43,8 +38,11 @@ const breeze: (props: {
       },
     },
   });
+}
 
-/** Verify the declared triangle gust through exact hand sums and direction normalization controls.
+/**
+ * Verify the declared triangle gust through exact hand sums and direction
+ * normalization controls.
  *
  * Scenarios:
  *
@@ -59,13 +57,10 @@ const breeze: (props: {
  *    constant-acceleration ramp.
  * 5. A panel with no declared draught does not move at all, which pins the
  *    contribution as the draught's rather than the integrator's.
-
  *
  * @evidence contracts/development/testing.md#behavioral-verification Solver coordinates and velocities catch changed phase, sign, force scaling or integration order; no wind must remain still and the later signed gust must slow the strip.
  * @evidence contracts/development/testing.md#independent-expectations The first four accelerations 2,1.5,1,.5 integrate to v=5/64 and displacement=15/4096; zero frequency supplies a constant acceleration sum. Dyadic fixtures pin exact local values without claiming universal cross-host floating proof.
- * @evidence contracts/development/testing.md#distinguishing-cases Preserve ordinary/scaled direction, signed later phase, zero gust frequency and absent wind, with untouched transverse coordinates and zero strain; arbitrary collider motion is another test's responsibility.
- * @evidence contracts/development/testing.md#execution-ownership Portable CPU unit discovered as test_soft_body_wind_gust; plain domain records and real solver output supply every case without a frame sampler, host process or replaced math API.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 5 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Four steps of the gust reproduce `v₄ = 5/64` and `p₄ = 15/4096` exactly, on).
+ * @evidence contracts/development/common.md#meaningful-documentation Hand-derived gust motion, a nonunit direction and signed reversal exercise force and phase. Zero frequency holds peak force, and the windless panel stays still.
  */
 export function test_soft_body_wind_gust(): void {
   const gusting: IAutoMovieSoftBodyDomain = breeze({
@@ -74,7 +69,8 @@ export function test_soft_body_wind_gust(): void {
     gustAcceleration: 2,
     gustHz: 4,
   });
-  const blown: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.simulateSoftBody(gusting, 4);
+  const blown: IAutoMovieSoftBodyState =
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(gusting)(4);
   TestValidator.equals(
     "a triangular gust integrates to its own closed form exactly",
     namedFacts([
@@ -99,15 +95,15 @@ export function test_soft_body_wind_gust(): void {
     { velocity: true, positions: true, strain: true },
   );
 
-  const scaled: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.simulateSoftBody(
-    breeze({
-      direction: { x: 2, y: 0, z: 0 },
-      acceleration: 0,
-      gustAcceleration: 2,
-      gustHz: 4,
-    }),
-    4,
-  );
+  const scaled: IAutoMovieSoftBodyState =
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(
+      breeze({
+          direction: { x: 2, y: 0, z: 0 },
+          acceleration: 0,
+          gustAcceleration: 2,
+          gustHz: 4,
+        }),
+    )(4);
   TestValidator.equals(
     "a non-unit draught direction is normalized, not amplified",
     namedFacts([
@@ -122,8 +118,8 @@ export function test_soft_body_wind_gust(): void {
 
   TestValidator.equals(
     "the gust reverses rather than pushing forever",
-    AutoMovieEngineSoftBody.simulateSoftBody(gusting, 12).velocities[0] <
-      AutoMovieEngineSoftBody.simulateSoftBody(gusting, 4).velocities[0],
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(gusting)(12).velocities[0] <
+      AutoMovieEngineSoftBody.prepareSimulateSoftBody(gusting)(4).velocities[0],
     true,
   );
 
@@ -133,7 +129,8 @@ export function test_soft_body_wind_gust(): void {
     gustAcceleration: 2,
     gustHz: 0,
   });
-  const ramp: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.simulateSoftBody(steady, 4);
+  const ramp: IAutoMovieSoftBodyState =
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(steady)(4);
   TestValidator.equals(
     "a zero gust frequency holds the gust at its peak",
     namedFacts([
@@ -150,25 +147,25 @@ export function test_soft_body_wind_gust(): void {
     { velocity: true, position: true },
   );
 
-  const still: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.simulateSoftBody(
-    softPanel({
-      columns: 1,
-      rows: 2,
-      overrides: {
-        id: "still",
-        solver: {
-          fixedStepSeconds: 0.015625,
-          gravity: { x: 0, y: 0, z: 0 },
-          drag: 0,
-          iterations: 2,
-          stiffness: { structural: 1, shear: 1, bend: 1 },
-          referenceSpeed: 4,
-          maxSteps: 256,
-        },
-      },
-    }),
-    4,
-  );
+  const still: IAutoMovieSoftBodyState =
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(
+      softPanel({
+          columns: 1,
+          rows: 2,
+          overrides: {
+            id: "still",
+            solver: {
+              fixedStepDuration: 0.015625,
+              gravity: { x: 0, y: 0, z: 0 },
+              drag: 0,
+              iterations: 2,
+              stiffness: { structural: 1, shear: 1, bend: 1 },
+              referenceSpeed: 4,
+              maxSteps: 256,
+            },
+          },
+        }),
+    )(4);
   TestValidator.equals(
     "still air moves nothing",
     still.velocities.every((value: number): boolean => Object.is(value, 0)),

@@ -8,14 +8,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMount } from "./HumanMount";
 import { HumanMountPush } from "./HumanMountPush";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 
 /*
  * A foot's end on a high seat.
@@ -44,21 +45,21 @@ export function HumanMountPlace(
 ): HumanMountPlace.IPlace {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const sign: number = side === "left" ? 1 : -1;
-  const heading: number = yaw + sign * stand.TOE_OUT;
+  const heading: number = yaw + sign * STAND_TOE_OUT;
   if (tread !== undefined) {
     const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       tread,
       AutoMovieEngineQuaternion.rotateVector(
-        HumanFrame.turn(heading),
-        HumanFoot.offset(body, side, "ball"),
+        humanFrameTurn(heading),
+        prepareHumanFootOffset(body, side, "ball")(),
       ),
     );
     const span: readonly [number, number] = HumanMount.span(body);
     const d: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(ankle, hip));
-    const bend: IAutoMovieVector3 = HumanFrame.point(
-      { origin: hip, yaw },
-      { x: sign * (astride ? 0.5 : 0.05), y: 0, z: 1 },
-    );
+    const bend: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: hip,
+      yaw,
+    })({ x: sign * (astride ? 0.5 : 0.05), y: 0, z: 1 });
     if (d >= span[0] && d <= span[1]) {
       // The rest is the leg's only where the hip bends to it: the thigh's
       // flexion off the seated pelvis, read off the two-link knee the fit
@@ -88,15 +89,12 @@ export function HumanMountPlace(
     }
   }
   const thigh: readonly [number, number, number] =
-    HumanMount.HANG[astride ? "astride" : "ahead"];
-  const knee: IAutoMovieVector3 = HumanFrame.point(
-    { origin: hip, yaw },
-    {
-      x: sign * thigh[0] * m.thigh,
-      y: thigh[1] * m.thigh,
-      z: thigh[2] * m.thigh,
-    },
-  );
+    astride ? HumanMount.HANG.astride : HumanMount.HANG.ahead;
+  const knee: IAutoMovieVector3 = prepareHumanFramePoint({ origin: hip, yaw })({
+    x: sign * thigh[0] * m.thigh,
+    y: thigh[1] * m.thigh,
+    z: thigh[2] * m.thigh,
+  });
   return {
     foot: {
       ankle: {
@@ -157,8 +155,7 @@ function hipFlexion(
   yaw: number,
   pitch: number,
 ): number {
-  const knee: IAutoMovieVector3 | null = HumanMountPush.knee(
-    body,
+  const knee: IAutoMovieVector3 | null = HumanMountPush.prepareKnee(body)(
     hip,
     ankle,
     pole,
@@ -189,7 +186,8 @@ function hipRange(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): number {
-  const bone: AutoMovieHumanoidBone = `${side}UpperLeg`;
+  const bone: AutoMovieHumanoidBone =
+    side === "left" ? "leftUpperLeg" : "rightUpperLeg";
   const constraint: IAutoMovieJointConstraint | null = AutoMovieEngineKinematics.getConstraint(
     bone,
     readHumanBone(body, bone)?.constraint ?? null,

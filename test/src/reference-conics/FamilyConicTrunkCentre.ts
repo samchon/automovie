@@ -1,4 +1,11 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineNaturalSpline, AutoMovieEnginePeriodicCubic, AutoMovieEngineViewChain, AutoMovieEngineViewLoft, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineNaturalSpline,
+  AutoMovieEnginePeriodicCubic,
+  AutoMovieEngineViewChain,
+  AutoMovieEngineViewLoft,
+} from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanConicRecentre as Recentre,
@@ -7,7 +14,7 @@ import {
   AutoMovieHumanConicSection as S,
   AutoMovieHumanSegmentFrame as F,
   AutoMovieHumanF1,
-  AutoMovieHumanF1CourseLaw as Law,
+  AutoMovieHumanF1PathLaw as Law,
   AutoMovieHumanF1Placement as Placement,
   AutoMovieHumanF1Placing as Placing,
   AutoMovieHumanF1RootRails as RootRails,
@@ -34,7 +41,7 @@ import fs from "node:fs/promises";
  * Centres Before Curves, steps 2 and 3): what each origin line costs and gives the sections, and whether the re-expressed wall is the
  * stored wall.
  *
- * A candidate is the line through the sections' own centres smoothed at one scale (`AutoMovieHumanF1CourseLaw.centreLine`, the mean of
+ * A candidate is the line through the sections' own centres smoothed at one scale (`AutoMovieHumanF1PathLaw.centreLine`, the mean of
  * the four guides; `depth@<scale>`, the middle of the depth on the median line; `area@<scale>`, the centroid of the section's area), or
  * the straight line of least squares through the guides' means (`line`). For each one the tool reads, at every station of a fine sweep and
  * not only at the knots:
@@ -48,7 +55,7 @@ import fs from "node:fs/promises";
  * - what the origin does to the sampling: back reach over front reach, and the longest over the shortest chord between neighbouring
  *   uniform phases.
  *
- * With `--loft=<label>` the chosen candidate is also lofted through the engine on its moved course (`AutoMovieHumanConicRecentre.axis`),
+ * With `--loft=<label>` the chosen candidate is also lofted through the engine on its moved path (`AutoMovieHumanConicRecentre.axis`),
  * bare and open, and its skin compared with the stored wall's loft between the layers; its cap is laid about the moved origin and compared
  * with `--stage=<folder>` stage 1 of the re-base is prepared and measured about it (`stage`), its switch-in texts written to the folder.
  *
@@ -120,7 +127,7 @@ namespace FamilyConicTrunkCentre {
     return values;
   }
 
-  /** The straight line of least squares through the raw section centres, each knot weighted by the course it stands for. */
+  /** The straight line of least squares through the raw section centres, each knot weighted by the path it stands for. */
   function straight(family: IAutoMovieHumanConicLoft.IFamily): IAutoMovieHumanConicRecentre.ILine {
     const raw: IAutoMovieHumanConicRecentre.ILine = Law.centreLine(family, "sections", 0);
     const knots: number[] = family.knots;
@@ -160,14 +167,14 @@ namespace FamilyConicTrunkCentre {
     return Math.max(-most, Math.min(most, x));
   }
 
-  /** A lofted chain as a surface with the course it is charted about. */
+  /** A lofted chain as a surface with the path it is charted about. */
   interface ISurface {
     axis: IAutoMovieViewAxis.IAxis;
     point: (s: number, t: number) => V3;
     range: [number, number];
   }
 
-  /** The chart angle of a world point about a course at a station. */
+  /** The chart angle of a world point about a path at a station. */
   function angleAt(axis: IAutoMovieViewAxis.IAxis, s: number, p: readonly number[]): number {
     const frame = axis.at(s);
     const d: V3 = sub(p, frame.origin);
@@ -261,7 +268,7 @@ namespace FamilyConicTrunkCentre {
    */
   function premise(loop: readonly V3[], child: IAutoMovieLoftChain, rail: (psi: number) => number): { total: number; least: number } {
     const m: number = 8 * loop.length;
-    const ring: V3[] = Array.from({ length: m }, (_: unknown, j: number): V3 => AutoMovieEngineLoftChain.point(child, rail((2 * Math.PI * j) / m), (2 * Math.PI * j) / m) as V3);
+    const ring: V3[] = Array.from({ length: m }, (_: unknown, j: number): V3 => AutoMovieEngineLoftPoint.point(child, rail((2 * Math.PI * j) / m), (2 * Math.PI * j) / m) as V3);
     const centre: V3 = [0, 1, 2].map((c: number): number => ring.reduce((sum: number, p: V3): number => sum + p[c]!, 0) / m) as V3;
     const area: V3 = [0, 0, 0];
     ring.forEach((p: V3, j: number): void => {
@@ -314,7 +321,7 @@ namespace FamilyConicTrunkCentre {
     const laid: IAutoMovieHumanConicLoft.IFamily = { ...trunk, values, origin: line, turn: undefined, reliefs: undefined, tips: [null, { ...tip, centre }] };
     function surface(family: IAutoMovieHumanConicLoft.IFamily): ISurface {
       const chain: IAutoMovieLoftChain = loft(H.part(family, requested));
-      return { axis: H.axis(family), range: [knots[0]!, tip.tip], point: (s: number, t: number): V3 => AutoMovieEngineLoftChain.point(chain, s, t) as V3 };
+      return { axis: H.axis(family), range: [knots[0]!, tip.tip], point: (s: number, t: number): V3 => AutoMovieEngineLoftPoint.point(chain, s, t) as V3 };
     }
     const storedBare: ISurface = surface({ ...trunk, turn: undefined, reliefs: undefined });
     const storedFull: ISurface = surface({ ...trunk, turn: undefined });
@@ -342,7 +349,7 @@ namespace FamilyConicTrunkCentre {
     // The cap.
     lines.push("", `-- the cap from ${tip.from} to ${tip.tip}: stored centre ${JSON.stringify(tip.centre)}, laid again with ${JSON.stringify(centre)}; the origin's move is ${fixed(move(tip.from), 2)} mm at its first section and ${fixed(move(tip.tip), 2)} at its tip --`);
     const capStations: number[] = every(tip.from, tip.tip - 0.05, 0.25);
-    // The height of a surface over a point of the plane across the course: the station whose section passes through it.
+    // The height of a surface over a point of the plane across the path: the station whose section passes through it.
     function heightOver(onto: ISurface, p: V3): number | null {
       function outside(s: number): number {
         const frame = onto.axis.at(s);
@@ -373,7 +380,7 @@ namespace FamilyConicTrunkCentre {
             continue;
           }
           const d: number = nearest(onto, p, s, false);
-          // Both courses share their stations, so the height between the two surfaces is the difference of two stations.
+          // Both paths share their stations, so the height between the two surfaces is the difference of two stations.
           const up: number = h - s;
           plane += d;
           rise += Math.abs(up);
@@ -701,7 +708,7 @@ namespace FamilyConicTrunkCentre {
       }, 0) / knots.length;
     const lines: string[] = [`trunk: ${knots.length} knots ${knots[0]} to ${knots.at(-1)} mm; mean guide reach ${fixed(reach, 2)} mm; sweep every ${step} mm`];
 
-    // The sections about today's course, at every swept station.
+    // The sections about today's path, at every swept station.
     const stations: number[] = [];
     for (let s: number = knots[0]!; s <= knots.at(-1)! + 1e-9; s += step) stations.push(Math.min(s, knots.at(-1)!));
     const before: IReading[] = stations.map((s: number): IReading => reading(old(s), layout));
@@ -710,12 +717,12 @@ namespace FamilyConicTrunkCentre {
     const skeleton: ([number, number] | null)[] = Law.skeleton(trunk);
     const raw: IAutoMovieHumanConicRecentre.ILine = Law.centreLine(trunk, "sections", 0);
 
-    // Two other readings of a section's own centre, beside the mean of the four guides the course law takes: the middle of the depth on the
+    // Two other readings of a section's own centre, beside the mean of the four guides the path law takes: the middle of the depth on the
     // median line, about which the front and the back reach are equal, and the centroid of the section's area. Each is smoothed as the
-    // course law smooths its centres: a Gaussian over the knots, each weighted by the course it stands for.
+    // path law smooths its centres: a Gaussian over the knots, each weighted by the path it stands for.
     const span: number[] = knots.map((s: number, k: number): number => ((knots[k + 1] ?? s) - (knots[k - 1] ?? s)) / 2);
     // A scale written `local` or `local*<factor>` is each knot's own mean guide reach (times the factor): the centre at a station is then
-    // averaged over the stretch of course its own section is wide, a neck over less of it than a pelvis.
+    // averaged over the stretch of path its own section is wide, a neck over less of it than a pelvis.
     const local: number[] = knots.map((s: number): number => {
       const chain: IAutoMovieHumanConicSection.IChain = S.resolve(old(s), layout);
       return chain.guides.reduce((sum: number, k: number): number => sum + Math.hypot(chain.input.points[k]![0], chain.input.points[k]![1]), 0) / chain.guides.length;
@@ -883,13 +890,13 @@ namespace FamilyConicTrunkCentre {
 
       if (label !== chosen) continue;
 
-      // Through the engine: the stored wall and the re-centred wall on its moved course, bare and open, compared between the layers.
+      // Through the engine: the stored wall and the re-centred wall on its moved path, bare and open, compared between the layers.
       const base: IAutoMovieViewAxis.IAxis = H.axis(trunk);
-      const course: IAutoMovieViewAxis.IAxis = Recentre.axis(base, knots, line);
+      const path: IAutoMovieViewAxis.IAxis = Recentre.axis(base, knots, line);
       const requested: number[] = [];
       for (let s: number = knots[0]!; s <= knots.at(-1)!; s += 2) requested.push(s);
       function world(chain: IAutoMovieLoftChain, s: number, t: number): V3 {
-        return AutoMovieEngineLoftChain.point(chain, s, t) as V3;
+        return AutoMovieEngineLoftPoint.point(chain, s, t) as V3;
       }
       function compare(what: string, stored: IAutoMovieLoftChain, made: IAutoMovieLoftChain, from: number, to: number, pace: number): void {
         let [gap, gapAt, polar]: [number, number[], number] = [0, [NaN, NaN], 0];
@@ -899,7 +906,7 @@ namespace FamilyConicTrunkCentre {
           for (let j: number = 0; j < 96; ++j) {
             const t: number = (2 * Math.PI * (j + 0.37)) / 96;
             const p: V3 = world(stored, s, t);
-            const [f, g] = [base.at(s), course.at(s)];
+            const [f, g] = [base.at(s), path.at(s)];
             function about(o: readonly number[], axis: readonly number[]): number {
               return (p[0] - o[0]!) * axis[0]! + (p[1] - o[1]!) * axis[1]! + (p[2] - o[2]!) * axis[2]!;
             }
@@ -916,7 +923,7 @@ namespace FamilyConicTrunkCentre {
       lines.push("", `-- through the engine's view loft (${label}) --`);
       const bare: IAutoMovieHumanConicLoft.IFamily = { ...trunk, reliefs: undefined, tips: undefined, turn: undefined };
       const storedWall: IAutoMovieLoftChain = loft(H.part(bare, requested));
-      const madeWall: IAutoMovieLoftChain = loft({ ...H.part({ ...bare, values }, requested), axis: course });
+      const madeWall: IAutoMovieLoftChain = loft({ ...H.part({ ...bare, values }, requested), axis: path });
       compare("bare open wall", storedWall, madeWall, knots[0]! + 0.5, knots.at(-1)! - 0.5, 1);
 
       // Stage 1 of the re-base, prepared and measured: the family as it would be stored, its cap, its nets, its port loops and its end ring.

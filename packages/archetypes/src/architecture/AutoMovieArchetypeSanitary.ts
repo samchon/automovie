@@ -1,45 +1,46 @@
-import {
-  type AutoMovieArchetype,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
-import { FixtureDraw } from "./internal/FixtureDraw";
-import { SANITARY_BANDS } from "./constants/SANITARY_BANDS";
-import { SanitaryConstruction } from "./internal/SanitaryConstruction";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeBathtub } from "./AutoMovieArchetypeBathtub";
 import { AutoMovieArchetypeShower } from "./AutoMovieArchetypeShower";
 import { AutoMovieArchetypeToilet } from "./AutoMovieArchetypeToilet";
 import { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
+import { SANITARY_BANDS } from "./constants/SANITARY_BANDS";
+import { FixtureDraw } from "./internal/FixtureDraw";
+import { SanitaryConstruction } from "./internal/SanitaryConstruction";
 
 /** Constructs the sanitary archetype from its recipe. */
 export namespace AutoMovieArchetypeSanitary {
-/**
- * Read a saved sanitary recipe and call the corresponding fixed producer.
- *
- * @param params The saved kind and its recorded model, dimensions or
- *   identifier.
- * @param seed The seed used by the selected producer under the original draw
- *   key.
- * @returns The selected fixture in its original frame.
- * @throws {AutoMovieArchetypeRefusal} For an unknown kind or a rejected model
- *   or dimension.
- */
-export function create(
-  params: AutoMovieArchetypeSanitary.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeSanitary.Affordance, AutoMovieArchetypeSanitary.Dimension> {
-  const kind: AutoMovieArchetypeSanitary.Kind = ArchetypeDraw.choice(
-    "sanitary",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeSanitary.KINDS,
-  );
-  return AutoMovieArchetypeSanitary.PRODUCERS[kind](params, seed);
-}
+  /**
+   * Read a saved sanitary recipe and call the corresponding fixed producer.
+   *
+   * @param params The saved kind and its recorded model, dimensions or
+   *   identifier.
+   * @param seed The seed used by the selected producer under the original draw
+   *   key.
+   * @returns The selected fixture in its original frame.
+   * @throws {AutoMovieArchetypeRefusal} For a rejected model or dimension.
+   */
+  export function create(
+    params: AutoMovieArchetypeSanitary.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeSanitary.Affordance,
+    AutoMovieArchetypeSanitary.Dimension
+  > {
+    const kind: AutoMovieArchetypeSanitary.Kind = params.kind;
+    return AutoMovieArchetypeSanitary.PRODUCERS[kind](params, seed);
+  }
 
-  /** The kinds of fixture. */
+  /**
+   * The kinds of plumbing fixture, each built by its own producer:
+   *
+   * - `washbasin`: a pedestal washbasin with a mixer tap,
+   *   `AutoMovieArchetypeWashbasin`.
+   * - `toilet`: a close-coupled toilet, `AutoMovieArchetypeToilet`.
+   * - `bathtub`: a recessed bath, `AutoMovieArchetypeBathtub`.
+   * - `shower`: a transfer shower with a folding seat,
+   *   `AutoMovieArchetypeShower`.
+   */
   export type Kind = "washbasin" | "toilet" | "bathtub" | "shower";
 
   /** Every kind, for a caller that reads one at run time. */
@@ -92,8 +93,8 @@ export function create(
    * - `width`, `depth`, `length`: the fixture along `X`, out from the wall along
    *   `Z`, and a toilet's bowl front or a bath's length.
    * - `bowlWidth`, `bowlDepth`: a basin's opening.
-   * - `tapHeight`, `tapReach`, `tapOutlet`: a basin mixer's, as `createTap`'s
-   *   `height`, `reach` and `outlet`.
+   * - `tapHeight`, `tapReach`, `tapOutlet`: a basin mixer's, as
+   *   `AutoMovieArchetypeTap`'s `height`, `reach` and `outlet`.
    * - `seat`: a toilet's or a shower seat's top above the floor.
    * - `seatDepth`: a toilet seat's from its hinge line to its front; a shower
    *   seat's out from its wall.
@@ -145,12 +146,17 @@ export function create(
     id?: string;
   }
 
-  /** A toilet lid's travel, degrees, as `SanitaryConstruction.LIFT` derives it. */
+  /**
+   * A toilet lid's travel, degrees: the quarter turn about its level hinge that
+   * lays the lid, upright at rest, flat on the ring.
+   */
   export const LIFT: number = SanitaryConstruction.LIFT;
 
   /**
-   * The construction sizes no source read gives, as
-   * `SanitaryConstruction.ESTIMATES` names them.
+   * The construction sizes no source gives, metres, each an estimate that no
+   * act reads: `ring` and `lid`, a toilet seat ring's and lid's thickness;
+   * `wall`, a shower stall's wall thickness; `seatThickness`, a shower's
+   * folding seat's thickness.
    */
   export const ESTIMATES: typeof SanitaryConstruction.ESTIMATES =
     SanitaryConstruction.ESTIMATES;

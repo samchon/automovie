@@ -2,6 +2,7 @@ import { AutoMovieEnginePhysicalBalance, AutoMovieEnginePhysicalSimulation, Auto
 import type {
   IAutoMovieContactReceipt,
   IAutoMovieFootfallPattern,
+  IAutoMovieMeasurePhysicalJointLimits,
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSimulation,
@@ -56,7 +57,7 @@ export namespace tracePhysicalSupportOnset {
     prefix.checkpointEvery = 1;
     body.targets.length = steps + 1;
     if (reactionSeconds !== undefined)
-      body.balance!.reactionSeconds = reactionSeconds;
+      body.balance!.reactionDelay = reactionSeconds;
 
     const started: number = performance.now();
     const result: IAutoMoviePhysicalSimulation =
@@ -76,7 +77,7 @@ export namespace tracePhysicalSupportOnset {
         weight: -prefix.gravity.y * body.profile.mass,
         rate: prefix.rate,
         substeps: prefix.substeps,
-        reactionSeconds: body.balance!.reactionSeconds ?? 0,
+        reactionSeconds: body.balance!.reactionDelay ?? 0,
         recomputedSteps: result.recomputedSteps,
         integrationMs,
         firstSupportObservation:
@@ -119,8 +120,8 @@ function observeFrame(
   const poses: IAutoMoviePhysicalFrame["bodies"][string] = frame.bodies[id]!;
   const root: string = profile.segments[0]!.bone;
   const center: ReturnType<typeof centerOfMass> = centerOfMass(profile, poses);
-  const recovery = cache.balanceCheckpoints.get(step)?.[id];
-  const controller = cache.controllerCheckpoints.get(step);
+  const recovery = cache.balanceCheckpoints[step]?.[id];
+  const controller = cache.controllerCheckpoints[step];
   const fit = controller?.balanceTargets?.[id];
   const floorContacts = contacts.flatMap(({ a, b, sample }: Contact) => {
     const bodyIsA: boolean = a.body === id && b.body === "floor";
@@ -136,7 +137,7 @@ function observeFrame(
         shape,
         point: sample.point,
         separation: sample.separation,
-        verticalForce: (impulse * up) / sample.duration,
+        verticalForce: (impulse * up) / (sample.end - sample.start),
         touching: up > 0.5 && sample.separation <= 0,
       },
     ];
@@ -148,10 +149,10 @@ function observeFrame(
       (contact: (typeof floorContacts)[number]): boolean =>
         bones.includes(contact.bone) && contact.touching,
     );
-    const endpoint: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
-      poses[limb.bone]!,
-      limb.localPoint,
-    );
+    const endpoint: IAutoMovieVector3 =
+      AutoMovieEnginePhysics.preparePhysicalSupportPoint(limb.localPoint)(
+        poses[limb.bone]!,
+      );
     if (samples.length && recovery?.swing?.bone !== limb.bone)
       supports.push({
         bone: limb.bone,
@@ -196,14 +197,15 @@ function observeFrame(
         ),
       )
     : floor;
-  const receiptAssessment = AutoMovieEnginePhysicalBalance.assess({
-    ...center,
-    floor: receiptPlane,
+  const receiptAssessment = AutoMovieEnginePhysicalBalance.prepareAssess({
     gravity: Math.abs(gravity.y),
-    supports,
     pattern: policy.pattern,
     maximumStep: policy.maximumStep,
     margin: policy.margin,
+  })({
+    ...center,
+    floor: receiptPlane,
+    supports,
     unavailable: recovery?.swing ? [recovery.swing.bone] : [],
   });
   let anchorError: number = 0;
@@ -216,13 +218,20 @@ function observeFrame(
         anchorError,
         AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(
-            AutoMovieEnginePhysics.physicalSupportPoint(parent, joint.parentFrame.position),
-            AutoMovieEnginePhysics.physicalSupportPoint(child, joint.childFrame.position),
+            AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+              joint.parentFrame.position,
+            )(parent),
+            AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+              joint.childFrame.position,
+            )(child),
           ),
         ),
       );
-      return AutoMovieEnginePhysics.measurePhysicalJointLimits(joint, parent, child).flatMap(
-        (coordinate: ReturnType<typeof AutoMovieEnginePhysics.measurePhysicalJointLimits>[number]) => {
+      return AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits(joint)(
+        parent,
+        child,
+      ).flatMap(
+        (coordinate: IAutoMovieMeasurePhysicalJointLimits.IResultItem) => {
           romViolation = Math.max(romViolation, coordinate.violation);
           return coordinate.violation > 0.0001
             ? [{ joint: joint.id, ...coordinate }]
@@ -232,7 +241,7 @@ function observeFrame(
     },
   );
   return {
-    seconds: frame.seconds,
+    seconds: frame.time,
     root: poses[root],
     center,
     patches,
@@ -251,14 +260,14 @@ function observeFrame(
       cache.supportWrenches.find(
         (
           value: IAutoMoviePhysicalSimulation["cache"]["supportWrenches"][number],
-        ): boolean => value.body === id && value.seconds === frame.seconds,
+        ): boolean => value.body === id && value.time === frame.time,
       ) ?? null,
     anchorError,
     romViolation,
     limitViolations,
     preSolveTracking: result.tracking.filter(
       (value: IAutoMoviePhysicalSimulationInput.IDiagnostic): boolean =>
-        value.body === id && value.seconds === frame.seconds,
+        value.body === id && value.time === frame.time,
     ),
     fit: fit
       ? { start: fit.start, revision: fit.revision, rootDrop: fit.rootDrop }
@@ -280,7 +289,7 @@ function indexContacts(result: IAutoMoviePhysicalSimulation): Contact[][] {
   );
   for (const { a, b, samples } of result.cache.contacts)
     for (const sample of samples ?? [])
-      contacts[Math.round(sample.seconds * result.cache.rate)]!.push({
+      contacts[Math.round(sample.start * result.cache.rate)]!.push({
         a,
         b,
         sample,
@@ -341,7 +350,7 @@ function carrierHeight(
   return Math.min(
     ...segment.shapes.map(
       (shape: (typeof segment.shapes)[number]): number =>
-        AutoMovieEnginePhysics.physicalShapeBounds(pose, shape).min.y,
+        AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose).min.y,
     ),
   );
 }

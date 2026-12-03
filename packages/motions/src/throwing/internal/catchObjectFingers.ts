@@ -8,89 +8,94 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
+import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Rank the palm rolls for one catching hand by the displayed arm's strain.
- * Parameter input: The catcher and contact with the ball, and any worn-glove
- * correction.
- * Returns: The selected world-space finger direction, upward first when
- * equivalent.
+ * Parameter input: The catcher and ball geometry, and any worn-glove correction.
+ * Returns: Each hand's reader of the selected finger direction from the
+ * outward normal and ball centre, upward first when equivalent.
  */
-export function catchObjectFingers(
+export function prepareCatchObjectFingers(
   input: ICatchObjectFingers,
-): IAutoMovieVector3 {
+): (side: AutoMovieHumanSide) => (
+  outward: IAutoMovieVector3,
+  meet: IAutoMovieVector3,
+) => IAutoMovieVector3 {
   const {
     body,
     standing,
     yaw,
-    side,
-    outward,
-    meet,
     radius,
     rolls,
     pocketPoint,
   } = input;
 
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    up,
-    AutoMovieEngineVector3.scale(outward, AutoMovieEngineVector3.dot(up, outward)),
-  );
-  const first: IAutoMovieVector3 =
-    AutoMovieEngineVector3.length(across) > 1e-6
-      ? AutoMovieEngineVector3.normalize(across)
-      : HumanFrame.point(
-          { origin: { x: 0, y: 0, z: 0 }, yaw },
-          { x: 0, y: 0, z: 1 },
-        );
-  const back: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    meet,
-    AutoMovieEngineVector3.scale(outward, radius),
-  );
-  let best: ICatchObjectFingersBest = {
-    fingers: first,
-    strain: Infinity,
-  };
-  const bends: ReturnType<typeof AutoMovieMotionHumanBend.prepare> =
-    AutoMovieMotionHumanBend.prepare({ body, posture: standing, side });
-  const hand: ReturnType<typeof HumanHandTarget.prepareMoving> =
-    HumanHandTarget.prepareMoving(body, side, {
+  const forward: IAutoMovieVector3 = prepareHumanFramePoint({
+    origin: { x: 0, y: 0, z: 0 },
+    yaw,
+  })({ x: 0, y: 0, z: 1 });
+  const trunkOf = prepareHumanBendTrunk(body);
+  return (side: AutoMovieHumanSide) => {
+    const hand = prepareHumanHandMovingTarget(body, side, {
       surface: "palm",
       shape: "relaxed",
     });
-  for (const roll of rolls) {
-    // A turn about the palm's normal mirrors to the opposite turn about
-    // the mirrored normal, so the left hand reads the list negated: of
-    // two turns it holds alike, each hand keeps the one that is the
-    // other's mirror.
-    const degrees: number = side === "left" && roll !== 0 ? -roll : roll;
-    const fingers: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.fromAxisAngle(outward, degrees),
-      first,
-    );
-    const frame: ReturnType<typeof hand.frame> = hand.frame(
-      standing,
-      outward,
-      fingers,
-    );
-    const point: IAutoMovieVector3 = pocketPoint(back, frame.rotation);
-    const solve: IAutoMovieMotionHumanBend.ISolve = {
+    const trunk: IAutoMovieMotionHumanBend.ITrunk = trunkOf(standing);
+    const solve = AutoMovieMotionHumanBend.prepareSolve({
       body,
-      posture: standing,
       side,
-      point: frame.place(point).point,
-      rotation: frame.rotation,
+      fallback: "hang",
+    });
+    const strainOf = AutoMovieMotionHumanBend.prepareStrain({ body, side });
+    // Negating the left rolls gives equivalent turns in mirrored order.
+    const degrees = rolls.map((roll) => side === "left" && roll !== 0 ? -roll : roll);
+    return (
+      outward: IAutoMovieVector3,
+      meet: IAutoMovieVector3,
+    ): IAutoMovieVector3 => {
+      const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        up,
+        AutoMovieEngineVector3.scale(outward, AutoMovieEngineVector3.dot(up, outward)),
+      );
+      const first: IAutoMovieVector3 =
+        AutoMovieEngineVector3.length(across) > 1e-6
+          ? AutoMovieEngineVector3.normalize(across)
+          : forward;
+      const back: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        meet,
+        AutoMovieEngineVector3.scale(outward, radius),
+      );
+      let best: ICatchObjectFingersBest = {
+        fingers: first,
+        strain: Infinity,
+      };
+      const turn = AutoMovieEngineQuaternion.prepareAxisAngle(outward);
+      for (const roll of degrees) {
+        const fingers: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(turn(roll), first);
+        const frame: ReturnType<typeof hand.frame> = hand.frame(
+          standing,
+          outward,
+          fingers,
+        );
+        const point: IAutoMovieVector3 = pocketPoint(back, frame.rotation);
+        const moment = {
+          posture: standing,
+          trunk,
+          point: frame.place(point).point,
+          rotation: frame.rotation,
+        };
+        const strain: number = strainOf(moment, solve(moment));
+        if (strain < best.strain - 1e-9) best = { fingers, strain };
+      }
+      return best.fingers;
     };
-    const strain: number = bends.strain(
-      solve,
-      bends.solve({ ...solve, fallback: "hang" }),
-    );
-    if (strain < best.strain - 1e-9) best = { fingers, strain };
-  }
-  return best.fingers;
+  };
 }
 /*
  * The body and ball geometry shared by the candidate rolls of one catching
@@ -112,21 +117,6 @@ interface ICatchObjectFingers {
    * normal.
    */
   yaw: number;
-
-  /*
-   * The catching hand.
-   */
-  side: AutoMovieHumanSide;
-
-  /*
-   * The hand's outward world-space palm normal.
-   */
-  outward: IAutoMovieVector3;
-
-  /*
-   * The ball's centre at contact, in world metres.
-   */
-  meet: IAutoMovieVector3;
 
   /*
    * The ball's radius in metres.

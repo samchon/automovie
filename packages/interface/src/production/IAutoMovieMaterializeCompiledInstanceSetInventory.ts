@@ -14,7 +14,7 @@ export namespace IAutoMovieMaterializeCompiledInstanceSetInventory {
    * the inventory is the same whatever order the world lists its sets in. A
    * world that declares no instance sets compiles to an empty inventory.
    */
-  export type IProps = {
+  export interface IProps {
     /** World whose instance sets and routes are compiled. */
     world: Pick<IAutoMovieWorldDesign, "instanceSets" | "routes">;
     /**
@@ -24,5 +24,5 @@ export namespace IAutoMovieMaterializeCompiledInstanceSetInventory {
     models?: ReadonlyMap<string, IAutoMovieModel>;
     /** Supplied root-centered radius estimate in metres keyed by model group id. */
     projectionRadii?: ReadonlyMap<string, number>;
-  };
+  }
 }

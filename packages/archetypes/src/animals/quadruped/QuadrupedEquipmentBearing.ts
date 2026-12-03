@@ -1,19 +1,20 @@
-import { AutoMovieEnginePrimitiveRadialSegments, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../AutoMovieArchetypeQuadrupedEquipment";
+import { QuadrupedBarrel } from "./QuadrupedBarrel";
 import type { QuadrupedEquipmentPlan } from "./QuadrupedEquipmentPlan";
 
 /*
  * Visible body-bearing rails connecting the body to its clear frame.
  *
  * Each rail is a real finite cylinder tangent along a positive axial interval
- * to the neck cylinder or trunk capsule's cylindrical course. These coarse line
+ * to the neck cylinder or the barrel's cylindrical trajectory. These coarse line
  * contacts establish a geometric support path, not compliant padding, a
  * pressure distribution, restraint or a rated dynamic load capacity. Pack
- * contacts use the shared radial primitive profile's vertices, so the analytic
- * circles and their displayed polygonal courses both meet.
+ * contacts use the barrel hull's ring vertices, so the analytic oval and its
+ * displayed polygonal trajectory both meet.
  */
 export namespace QuadrupedEquipmentBearing {
   /*
@@ -33,9 +34,15 @@ export namespace QuadrupedEquipmentBearing {
     beam: IAutoMovieVector3,
     color: string,
   ): void {
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(rig.poll, rig.neck);
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      rig.poll,
+      rig.neck,
+    );
     const length: number = AutoMovieEngineVector3.length(axis);
-    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, 1 / length);
+    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      axis,
+      1 / length,
+    );
     const normal: IAutoMovieVector3 = {
       x: 0,
       y: direction.z,
@@ -49,7 +56,10 @@ export namespace QuadrupedEquipmentBearing {
     const high: number = Math.min(length, yoke.neckAt + yoke.radius);
     const from: IAutoMovieVector3 = point(low);
     const to: IAutoMovieVector3 = point(high);
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(from, to), 0.5);
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.add(from, to),
+      0.5,
+    );
     plan.rod("yoke-bearing", yoke.radius, from, to, color, yoke.clearance);
     join(
       plan,
@@ -66,7 +76,10 @@ export namespace QuadrupedEquipmentBearing {
      */
     function point(station: number): IAutoMovieVector3 {
       return AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(rig.neck, AutoMovieEngineVector3.scale(direction, station)),
+        AutoMovieEngineVector3.add(
+          rig.neck,
+          AutoMovieEngineVector3.scale(direction, station),
+        ),
         offset,
       );
     }
@@ -76,7 +89,7 @@ export namespace QuadrupedEquipmentBearing {
    * Seat one longitudinal rail on the closed upper flank and join both frame
    * ends.
    * Parameter plan: The current atomic equipment preflight.
-   * Parameter rig: Trunk capsule's centre height and radius, metres.
+   * Parameter rig: The barrel's axis height and oval section, metres.
    * Parameter pack: Already admitted authored pack dimensions and axial fit.
    * Parameter side: The existing side identity used by the frame's real parts.
    * Parameter rail: The corresponding existing upper frame rail's midpoint.
@@ -92,18 +105,22 @@ export namespace QuadrupedEquipmentBearing {
   ): void {
     const centre: IAutoMovieVector3 = {
       x: 0,
-      y: rig.back - rig.barrel,
+      y: rig.back - rig.barrel.halfDepth,
       z: 0,
     };
-    const outward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(rail, centre);
-    const normal: IAutoMovieVector3 = packNormal(
+    const outward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      rail,
+      centre,
+    );
+    const station: IStation = packStation(
       plan,
+      rig.barrel,
       outward,
-      rig.barrel + pack.railRadius,
+      pack.railRadius,
     );
     const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      centre,
-      AutoMovieEngineVector3.scale(normal, rig.barrel + pack.railRadius),
+      AutoMovieEngineVector3.add(centre, station.point),
+      AutoMovieEngineVector3.scale(station.normal, pack.railRadius),
     );
     plan.rod(
       `pack-${side}-bearing`,
@@ -133,27 +150,33 @@ export namespace QuadrupedEquipmentBearing {
    * tangent plane, because its whole circular section must stay outside that
    * plane.
    */
-  function packNormal(
+  function packStation(
     plan: QuadrupedEquipmentPlan,
+    section: QuadrupedBarrel.ISection,
     frame: IAutoMovieVector3,
     separation: number,
-  ): IAutoMovieVector3 {
-    let selected: IAutoMovieVector3 | undefined;
+  ): IStation {
+    let selected: IStation | undefined;
     let best: number = -Infinity;
-    for (
-      let station: number = 0;
-      station <= AutoMovieEnginePrimitiveRadialSegments / 4;
-      station++
-    ) {
-      const angle: number = (2 * Math.PI * station) / AutoMovieEnginePrimitiveRadialSegments;
-      const normal: IAutoMovieVector3 = {
-        x: Math.sign(frame.x) * Math.cos(angle),
-        y: Math.sin(angle),
+    for (let index: number = 0; index <= QuadrupedBarrel.SIDES / 4; index++) {
+      // The drawn barrel's ring vertex on the closed upper flank, and the oval's outward normal there.
+      const unit: QuadrupedBarrel.IWrap = QuadrupedBarrel.vertex(index);
+      const point: IAutoMovieVector3 = {
+        x: Math.sign(frame.x) * section.halfWidth * unit.across,
+        y: section.halfDepth * unit.along,
         z: 0,
       };
-      const projection: number = AutoMovieEngineVector3.dot(normal, frame);
+      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+        x: Math.sign(frame.x) * section.halfDepth * unit.across,
+        y: section.halfWidth * unit.along,
+        z: 0,
+      });
+      const projection: number = AutoMovieEngineVector3.dot(
+        normal,
+        AutoMovieEngineVector3.subtract(frame, point),
+      );
       if (projection >= separation && projection > best) {
-        selected = normal;
+        selected = { point, normal };
         best = projection;
       }
     }
@@ -161,10 +184,19 @@ export namespace QuadrupedEquipmentBearing {
       plan.refuse(
         "pack.bearing",
         { frame, separation },
-        "no shared closed-upper-flank primitive profile vertex can connect to the frame without crossing the body's tangent plane",
-        "supply finite frame dimensions with lateral distance at least the body and bearing radii combined",
+        "no closed-upper-flank barrel ring vertex can connect to the frame without crossing the body's tangent plane",
+        "supply frame dimensions with lateral distance at least the body and bearing radii combined",
       );
     return selected;
+  }
+
+  /*
+   * A bearing's station on the barrel: its vertex and the oval's unit outward
+   * normal there, both about the axis.
+   */
+  interface IStation {
+    point: IAutoMovieVector3;
+    normal: IAutoMovieVector3;
   }
 
   /*
@@ -179,7 +211,10 @@ export namespace QuadrupedEquipmentBearing {
     color: string,
     clearance: number,
   ): void {
-    if (AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(to, from)) > 0)
+    if (
+      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(to, from)) >
+      0
+    )
       plan.rod(id, radius, from, to, color, clearance);
   }
 }

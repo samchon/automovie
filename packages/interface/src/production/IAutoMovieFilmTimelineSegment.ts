@@ -1,3 +1,6 @@
+import type { IAutoMovieFilmTimelineSegmentCut } from "./IAutoMovieFilmTimelineSegmentCut";
+import type { IAutoMovieFilmTimelineSegmentTimedTransition } from "./IAutoMovieFilmTimelineSegmentTimedTransition";
+
 /** One half-open frame-normalized video segment in the canonical film timeline. */
 export interface IAutoMovieFilmTimelineSegment {
   /** Current compiled shot id. */
@@ -22,30 +25,16 @@ export interface IAutoMovieFilmTimelineSegment {
   tailHandleFrames: number;
 
   /** Normalized incoming transition. */
-  transitionIn:
-    | {
-        /** Zero-duration boundary. */
-        kind: "cut";
-      }
-    | {
-        /** Overlap or in-segment fade, respectively. */
-        kind: "dissolve" | "fade";
-
-        /** Admitted transition length in production frames. */
-        durationFrames: number;
-      };
+  transitionIn: IAutoMovieFilmTimelineSegment.ITransition;
 
   /** Normalized outgoing transition. */
-  transitionOut:
-    | {
-        /** Zero-duration boundary. */
-        kind: "cut";
-      }
-    | {
-        /** Overlap or in-segment fade, respectively. */
-        kind: "dissolve" | "fade";
+  transitionOut: IAutoMovieFilmTimelineSegment.ITransition;
+}
 
-        /** Admitted transition length in production frames. */
-        durationFrames: number;
-      };
+/** Boundaries between film timeline segments. */
+export namespace IAutoMovieFilmTimelineSegment {
+  /** A segment boundary: a hard cut or a timed transition. */
+  export type ITransition =
+    | IAutoMovieFilmTimelineSegmentCut
+    | IAutoMovieFilmTimelineSegmentTimedTransition;
 }

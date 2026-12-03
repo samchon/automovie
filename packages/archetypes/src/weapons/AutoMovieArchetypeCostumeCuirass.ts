@@ -1,6 +1,7 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createCostumeCuirass as createCostumeCuirassImplementation } from "./internal/createCostumeCuirass";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
+import { CostumeConstruction } from "./internal/CostumeConstruction";
+import { ArmourTorso } from "./internal/ArmourTorso";
 
 /** Public operations for Auto Movie Archetype Costume Cuirass. */
 export namespace AutoMovieArchetypeCostumeCuirass {
@@ -10,21 +11,28 @@ export namespace AutoMovieArchetypeCostumeCuirass {
    * A chest-mounted display shell with a body-fit cavity and a distinct wear
    * frame.
    *
-   * @param params The scene id and optional measurements and model choice of this
-   *   costume.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param params The scene id and optional measurements and model choice of
+   *   this costume.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params?: AutoMovieArchetypeCostumeCuirass.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeCostumeCuirass.Affordance,
-  AutoMovieArchetypeCostumeCuirass.Dimension
-> {
-    return createCostumeCuirassImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeCostumeCuirass.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeCostumeCuirass.Affordance,
+    AutoMovieArchetypeCostumeCuirass.Dimension
+  > {
+    return CostumeConstruction("cuirass", params, seed, ArmourTorso);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The catalogued cuirasses, each the Metropolitan Museum object of that id:
+   * `met22359` and `met23084`.
+   */
   export type Model = "met22359" | "met23084";
 
   /**
@@ -34,8 +42,9 @@ export namespace AutoMovieArchetypeCostumeCuirass {
   export type Dimension = "depth" | "height" | "mass" | "thickness" | "width";
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance id `wear`: the centre of the torso the cuirass covers, an
+   * unrotated socket at the model's origin with `+Y` up the torso, where the
+   * piece rides the torso's bone.
    */
   export type Affordance = "wear";
 
@@ -46,4 +55,5 @@ export namespace AutoMovieArchetypeCostumeCuirass {
   > {
     /** A model from this form's catalogue. */
     model?: Model;
-  }}
+  }
+}

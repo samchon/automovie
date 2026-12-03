@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { physicalHullLoop } from "./physicalHullLoop";
+import { preparePhysicalHullLoop } from "./physicalHullLoop";
 
 /*
  * The faces of a convex hull from triangles that name its planes, in the order
@@ -35,6 +35,7 @@ export function physicalHullPlanes(
   triangles: readonly number[],
   carried: boolean,
 ): physicalHullPlanes.IResult | null {
+  const minimumArea: number = tolerance * extent;
   const found: IPlane[] = [];
   for (let at: number = 0; at < triangles.length; at += 3) {
     const [i, j, k]: number[] = [
@@ -54,7 +55,7 @@ export function physicalHullPlanes(
       i!,
       j!,
       k!,
-      extent,
+      minimumArea,
       tolerance,
     );
     if (plane === null) {
@@ -66,7 +67,7 @@ export function physicalHullPlanes(
     // The first triple on the plane may itself hold points the triangle's
     // plane missed by the tolerance, so it is sought again until it stays.
     for (let pass: number = 0; pass < 8; pass++) {
-      const first: IPlane = earliest(points, plane, extent, tolerance);
+      const first: IPlane = earliest(points, plane, minimumArea, tolerance);
       if (first === plane) break;
       plane = first;
     }
@@ -89,6 +90,8 @@ export function physicalHullPlanes(
   );
   const accepted: IPlane[] = [];
   const result: physicalHullPlanes.IResult = { triples: [], faces: [] };
+  const loop: ReturnType<typeof preparePhysicalHullLoop> =
+    preparePhysicalHullLoop(points);
   for (const plane of found) {
     const [i, j, k]: [number, number, number] = plane.triple;
     if (
@@ -106,7 +109,7 @@ export function physicalHullPlanes(
     result.faces.push({
       normal: plane.normal,
       offset: plane.offset,
-      loop: physicalHullLoop(points, plane.member, plane.normal),
+      loop: loop(plane.member, plane.normal),
     });
   }
   if (!carried) return result;
@@ -209,15 +212,20 @@ function supporting(
   i: number,
   j: number,
   k: number,
-  extent: number,
+  minimumArea: number,
   tolerance: number,
 ): IPlane | null {
   const raw: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  AutoMovieEngineVector3.crossDifferenceInto(raw, points[i]!, points[j]!, points[k]!);
+  AutoMovieEngineVector3.crossDifferenceInto(
+    raw,
+    points[i]!,
+    points[j]!,
+    points[k]!,
+  );
   const area: number = AutoMovieEngineVector3.length(raw);
 
   // Collinear or coincident triples span no plane.
-  if (!(area > tolerance * extent)) return null;
+  if (area <= minimumArea) return null;
   const reciprocal: number = 1 / area;
   const normal: IAutoMovieVector3 = {
     x: raw.x * reciprocal,
@@ -245,7 +253,8 @@ function supporting(
   let covering: boolean = false;
   const member: boolean[] = points.map(
     (p: IAutoMovieVector3, index: number): boolean => {
-      const included: boolean = AutoMovieEngineVector3.dot(normal, p) - offset >= -tolerance;
+      const included: boolean =
+        AutoMovieEngineVector3.dot(normal, p) - offset >= -tolerance;
       if (included && index !== i && index !== j && index !== k)
         covering = true;
       return included;
@@ -268,7 +277,7 @@ function supporting(
 function earliest(
   points: readonly IAutoMovieVector3[],
   plane: IPlane,
-  extent: number,
+  minimumArea: number,
   tolerance: number,
 ): IPlane {
   const on: number[] = [];
@@ -289,7 +298,7 @@ function earliest(
           on[a]!,
           on[b]!,
           on[c]!,
-          extent,
+          minimumArea,
           tolerance,
         );
         if (found !== null) return found;

@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { crawlPitch } from "./crawlPitch";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The trunk's pitch that puts the posed shoulders an arm at `ARM` of its length
@@ -23,9 +23,9 @@ export function crawlSolvedPitch(
     prepared;
   return crawlPitch(
     body,
-    HumanFrame.point(measured, { x: 0, y: hipY, z: 0 }),
+    prepareHumanFramePoint(measured)({ x: 0, y: hipY, z: 0 }),
     shoulderY,
-    posed(1, 0),
+    posed(0)(1, 0),
   );
 }
 
@@ -61,9 +61,7 @@ export namespace crawlSolvedPitch {
      * The `posed` `crawl.plan` prepared.
      */
     posed: (
-      share: number,
       degrees: number,
-      hike?: number,
-    ) => IAutoMovieMotionHumanPosture;
+    ) => (ratio: number, hike?: number) => IAutoMovieMotionHumanPosture;
   }
 }

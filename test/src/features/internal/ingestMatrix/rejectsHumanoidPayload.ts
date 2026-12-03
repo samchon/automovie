@@ -3,15 +3,13 @@ import { humanoidPayload } from "./humanoidPayload";
 import { rejects } from "./rejects";
 
 /**
- * Apply a supplied byte mutation and assert the public humanoid profile refusal.
+ * Apply a supplied byte mutation and assert the public humanoid profile
+ * refusal.
  */
-export const rejectsHumanoidPayload: (
+export function rejectsHumanoidPayload(
   mutate: (payload: Buffer) => void,
   message: string,
-) => boolean = (
-  mutate: (payload: Buffer) => void,
-  message: string,
-): boolean => {
+): boolean {
   const payload: Buffer = humanoidPayload();
   mutate(payload);
   return rejects(
@@ -20,4 +18,4 @@ export const rejectsHumanoidPayload: (
     "gltf-humanoid-v1",
     (uri: string): Uint8Array | null => (uri === "human.bin" ? payload : null),
   );
-};
+}

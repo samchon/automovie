@@ -4,7 +4,7 @@ Keep current production choices in `PROJECT.md` and earlier decisions in Git.
 
 ## Intake
 
-Read the request, context, instructions and work. Record the outputs and their limits. For a screenplay, confirm its [writing route](../story/workflow/routes.md#who-writes-the-screenplay) and [creative requirements](../story/planning/requirements.md#asking-the-user). For an asset, confirm its use and required views, movement or controls.
+Read the request, context, instructions and work. Record the outputs and their limits. For a screenplay, confirm its writing route and creative requirements. For an asset, confirm its use and required views, movement or controls.
 
 Reuse existing decisions. Ask about reserved choices when they first affect the work.
 
@@ -16,9 +16,13 @@ Link to facts where they belong. Keep creative instructions in `docs/instruction
 
 ### Overview and look
 
-Briefly state the output, audience and intended experience. Record the look only for a generated or direct 3D film, using the [cinematography facets](../story/layers/settings.md#records).
+<!-- @reference Pro 3D Animator's [Style Lab](https://github.com/matinsizen/ai-3d-animator-skill/blob/48ab533d73dd52b87483abdfb843f6d270313970/README.md) compares different art directions on the same character. -->
+
+Briefly state the output, audience and intended experience. Record the look only for a generated or direct 3D film, using the cinematography facets.
 
 On long work, link to settings where it defines the overview and look.
+
+When choosing between looks, compare them on the same subject and action. Keep the camera fixed when judging how light and color change what draws the eye.
 
 ### Commissioned scope
 
@@ -36,7 +40,7 @@ Record these choices, each with the reasons and limits that affect later choices
 
 - the story route;
 - the required control channels;
-- how the video model takes the hint, and its default adherence;
+- how the endpoint takes the hint and any default controls it exposes;
 - the handle length at cuts;
 - any simulated window a scene uses;
 - how sound is made.
@@ -50,7 +54,7 @@ For a generated film, record the frame-rate conform and working color space. For
 Record what the work runs on and within:
 
 - the chosen providers or local tools;
-- the video, image, 3D and motion generation models;
+- the model and endpoint for each commissioned generation;
 - the takes per video request;
 - the runtime, hardware, time, cost and rights limits;
 - the approved setup.
@@ -71,7 +75,7 @@ The profile records, for each delivered video:
 - caption tracks, with their format and style guide;
 - for generated video, the disclosure its release owes.
 
-For a film with sound, it also records the audio tracks and sample rate, the loudness target with its measurement method and true-peak limit, and any stems or music-and-effects mix the release requires.
+For a film with sound, it also records the audio tracks and sample rate, and the loudness target with its measurement method and true-peak limit. It records any stems or music-and-effects mix the release requires.
 
 For standalone audio, record the promised format, sample rate and any required loudness targets.
 

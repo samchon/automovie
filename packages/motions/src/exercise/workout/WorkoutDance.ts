@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { ExerciseKey } from "../internal/ExerciseKey";
+import { balletStep } from "../internal/balletStep";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutStance } from "./WorkoutStance";
-import { balletStep } from "../internal/balletStep";
 
 /*
  * The dance steps of the workout law: ballet's plié, relevé and arabesque on
@@ -41,7 +41,7 @@ export namespace WorkoutDance {
      * An arabesque: on the left foot, the right leg raised straight behind, the
      * arms out, held 3 s.
      */
-    arabesque: WorkoutStance(
+    arabesque: WorkoutStance.kind(
       ["leftFoot"],
       WorkoutStance.LEFT,
       1.5,
@@ -50,8 +50,7 @@ export namespace WorkoutDance {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.pose(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: 15 },
             { shoulder: 60, raise: 70, elbow: 10 },
             { turn: TURNOUT / 2, hip: 15, knee: 0 },
@@ -82,8 +81,7 @@ export namespace WorkoutDance {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.pose(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: 75, neck: 20 },
             {
               hip: 110,
@@ -104,7 +102,7 @@ export namespace WorkoutDance {
      * A street rock: the knees bounce and the chest and head isolate left and
      * right on alternate counts, four times.
      */
-    streetRock: WorkoutStance(
+    streetRock: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0.5,
@@ -113,8 +111,7 @@ export namespace WorkoutDance {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { chest: [5, 0, 15], spine: [5, 0, 5], neck: 10 },
             {
               hip: 15,
@@ -130,8 +127,7 @@ export namespace WorkoutDance {
           "down",
         ),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { chest: [0, 0, -15], spine: [0, 0, -5], neck: -5 },
             { hip: 5, knee: 8, ankle: 4, shoulder: 20, raise: 15, elbow: 70 },
           ),

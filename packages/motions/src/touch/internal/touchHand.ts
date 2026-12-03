@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
@@ -12,18 +15,21 @@ import type {
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionHumanTouchForm,
   IAutoMovieMotionHumanTouchSite,
+  IAutoMovieMotionHumanTouchSiteSite,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import type { AutoMovieMotionHumanTouchContacts } from "../../compose/internal/AutoMovieMotionHumanTouchContacts";
-import { AutoMovieMotionHumanTouchLaid } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import type { prepareHumanTouchContactsSided } from "../../compose/internal/humanTouchContactsSided";
+import { prepareHumanTouchLaidBend } from "../../compose/internal/humanTouchLaidBend";
+import { prepareHumanTouchLaidLaid } from "../../compose/internal/humanTouchLaidLaid";
+import { prepareHumanTouchLaidSettled } from "../../compose/internal/humanTouchLaidSettled";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
 import type { touchCrossedSupport } from "./touchCrossedSupport";
 import { touchHold } from "./touchHold";
 import { touchRegion } from "./touchRegion";
+import { prepareHumanTouchArmReference } from "../../compose/internal/humanTouchArmReference";
 
 /*
  * One touching hand's primitives (`touch`): the hand laid on its region the way
@@ -45,6 +51,7 @@ export function touchHand(
   const {
     context,
     first,
+    site,
     region,
     unsited,
     felt,
@@ -69,8 +76,11 @@ export function touchHand(
   const radius: number | undefined = touchRegion.disc(
     context,
     target,
-    side === first ? p.site : undefined,
+    side === first ? site : undefined,
   );
+  // The region's reader, the same for every read of this hand.
+  const placed: ReturnType<ReturnType<typeof touchRegion.prepareReader>> =
+    region(target);
   // A ruled or drawn site already lies off the region's point by up to
   // its radius; the hand lands about the site only in the room that
   // radius has left, so the touch stays within it of the region
@@ -79,18 +89,17 @@ export function touchHand(
   const disc: number | undefined =
     side !== first ||
     radius === undefined ||
-    p.site === undefined ||
-    !("within" in p.site || "draw" in p.site)
+    (site?.type !== "reach" && site?.type !== "draw")
       ? radius
       : Math.max(
           0,
           radius -
             AutoMovieEngineVector3.distance(
-              region(target)(entry, 0).point,
+              placed(entry, 0).point,
               unsited(target, leaning)(entry, 0).point,
             ),
         );
-  const support: IAutoMovieMotionHumanContactWindow.Support | undefined =
+  const support: IAutoMovieMotionHumanContactWindow.ISupport | undefined =
     target.kind === "person"
       ? { kind: "person", subject: target.subject, region: target.region }
       : target.kind === "self"
@@ -103,48 +112,45 @@ export function touchHand(
   const { lay, tangent, axis } = laid(side, target);
 
   // Where the hand arrives on its region, on the reached posture.
-  const arrival: IAutoMovieMotionHumanTouchSite.IFrame = region(target)(
-    reached,
-    0,
-  );
+  const arrival: IAutoMovieMotionHumanTouchSite.IFrame = placed(reached, 0);
 
   // A hand that meets its place end on runs from its elbow, so the
   // elbow's place is settled with the hand and serves as the hint too.
   const from: IAutoMovieVector3 | undefined =
     lay === "reach"
-      ? AutoMovieMotionHumanTouchLaid.settled(
+      ? prepareHumanTouchLaidSettled(
           body,
-          reached,
           side,
           effector,
-          arrival,
           tangent,
           p.elbow,
-        )
+        )(reached, arrival)
       : undefined;
   const own: IAutoMovieMotionHumanGrasp.IKey | null =
     side === first ? kept : null;
   const bend: IAutoMovieVector3 =
     from ??
     own?.bend ??
-    AutoMovieMotionHumanTouchLaid.bend(
+    prepareHumanTouchLaidBend(
       body,
-      reached,
       side,
       effector,
-      arrival,
       tangent,
       lay,
-      axis,
       p.elbow,
-    );
+    )(reached, arrival, axis);
+  const rests: ReturnType<typeof resting> = resting(side);
+  function preparePartner(target: Extract<IAutoMovieMotionTarget, { kind: "person" }>) {
+    const others = touchHold.prepareOthers(context, target, clock);
+    return { others, perceived: touchHold.preparePerceived(clock, placed, others) };
+  }
   return touchPrimitive({
     body,
     clock,
     side,
-    rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+    rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
     effector,
-    region: touchHold.region(clock, region(target), felt(target, leaning)),
+    region: touchHold.prepareRegion(clock, placed, felt(target, leaning)),
     kind,
     count,
     tangent,
@@ -152,20 +158,15 @@ export function touchHand(
     bend,
     reference:
       own === null
-        ? AutoMovieMotionHumanTouchLaid.laid(
+        ? prepareHumanTouchLaidLaid(
             body,
-            reached,
             side,
             effector,
-            arrival,
             tangent,
-            bend,
             lay,
-            axis,
             p.elbow,
-            from,
-          )
-        : AutoMovieMotionHumanTouchLaid.reference(body, reached, side, {
+          )(reached, arrival, bend, axis, from)
+        : prepareHumanTouchArmReference(body, side)(reached, {
             point: own.wrist.point,
             rotation: own.wrist.rotation,
             bend,
@@ -180,27 +181,21 @@ export function touchHand(
     ...(disc === undefined ? {} : { disc }),
     ...(attempt === undefined
       ? {}
-      : { skinDistance: AutoMovieMotionHumanAuditSkin.BUILT }),
+      : { skinDistance: AutoMovieEngineFilmTolerance.SELF }),
     ...(target.kind === "self"
       ? { on: body.surfaces.regions[target.region].bone }
       : {}),
-    ...(resting(side).length === 0 ? {} : { rests: resting(side) }),
+    ...(rests.length === 0 ? {} : { rests }),
     ...(p.prop !== undefined && side === first
       ? { fingers: "keep" as const }
       : {}),
     ...(standoff > 0 ? { standoff } : {}),
     ...(support === undefined || standoff > 0 ? {} : { contact: support }),
     ...(target.kind === "person"
-      ? {
-          others: touchHold.others(context, target, clock),
-          perceived: touchHold.perceived(
-            context,
-            target,
-            clock,
-            region(target),
-          ),
-        }
-      : {}),
+      ? preparePartner(target)
+      : p.tracking === "observed"
+        ? { perceived: { region: () => arrival } }
+        : {}),
   });
 }
 
@@ -212,6 +207,7 @@ export namespace touchHand {
    * What the touch's plan prepared before its hands.
    */
   export interface IPrepared {
+    site: IAutoMovieMotionHumanTouchSiteSite | undefined;
     /*
      * The touch's context.
      */
@@ -227,17 +223,17 @@ export namespace touchHand {
      */
     region: (
       target: IAutoMovieMotionTarget,
-    ) => ReturnType<ReturnType<typeof touchRegion.reader>>;
+    ) => ReturnType<ReturnType<typeof touchRegion.prepareReader>>;
 
     /*
      * The first hand's region without its site.
      */
-    unsited: ReturnType<typeof touchRegion.reader>;
+    unsited: ReturnType<typeof touchRegion.prepareReader>;
 
     /*
      * A region as the hand lying on a person feels it.
      */
-    felt: ReturnType<typeof touchRegion.reader>;
+    felt: ReturnType<typeof touchRegion.prepareReader>;
 
     /*
      * Whether the stance leans.
@@ -302,7 +298,7 @@ export namespace touchHand {
     /*
      * Each hand's rests.
      */
-    resting: ReturnType<typeof AutoMovieMotionHumanTouchContacts.sided>;
+    resting: ReturnType<typeof prepareHumanTouchContactsSided>;
 
     /*
      * The hand's stand-off from its region, metres.

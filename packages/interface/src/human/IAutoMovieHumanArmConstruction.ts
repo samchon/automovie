@@ -2,10 +2,7 @@ import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanDigitCentreLine } from "./IAutoMovieHumanDigitCentreLine";
 import type { IAutoMovieHumanHandMeasures } from "./IAutoMovieHumanHandMeasures";
 
-/**
- * Type contracts exchanged by AutoMovieHumanArmConstruction; runtime evaluation
- * remains in Human.
- */
+/** Arm construction inputs and the bones an arm is built on. */
 export namespace IAutoMovieHumanArmConstruction {
   /** What an arm reads. */
   export interface IInputs {
@@ -43,6 +40,12 @@ export namespace IAutoMovieHumanArmConstruction {
     scale: number;
   }
 
+  /** Arm and hand dimensions with the shoulder breadth, calibration mm. */
+  export interface IShoulderInputs extends IInputs {
+    /** Full shoulder breadth across both deltoids, calibration mm. */
+    bideltoid: number;
+  }
+
   /**
    * One side's bone landmarks by the arm's law, in world millimetres, before
    * any arm skin exists: what a skeleton stands its arm and hand on.
@@ -69,7 +72,7 @@ export namespace IAutoMovieHumanArmConstruction {
   }
 
   /** The thumb object of {@link IBones}. */
-  export type IBonesThumb = {
+  export interface IBonesThumb {
     /**
      * Thumb carpometacarpal joint centre in the body's registered frame,
      * millimetres.
@@ -80,5 +83,5 @@ export namespace IAutoMovieHumanArmConstruction {
      * millimetres.
      */
     mcp: AutoMovieVector3Tuple;
-  };
+  }
 }

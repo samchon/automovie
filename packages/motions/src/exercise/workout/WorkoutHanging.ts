@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanWorkoutHanging, IAutoMovieMotionHumanWorkoutKind } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanWorkoutHanging,
+  IAutoMovieMotionHumanWorkoutKind,
+} from "@automovie/interface";
 
 import { ExerciseKey } from "../internal/ExerciseKey";
 import { WorkoutKind } from "./WorkoutKind";
@@ -52,7 +56,10 @@ export namespace WorkoutHanging {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(WorkoutHangingData.hang(body), 1.5, "lower", "hang"),
         WorkoutKind.step(
-          ExerciseKey.from(body, {}, { shoulder: 60, raise: 60, elbow: 140 }),
+          ExerciseKey.prepareFrom(body)(
+            {},
+            { shoulder: 60, raise: 60, elbow: 140 },
+          ),
           1,
           "pull",
           "top",
@@ -70,7 +77,10 @@ export namespace WorkoutHanging {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(WorkoutHangingData.hang(body), 1.5, "lower", "hang"),
         WorkoutKind.step(
-          ExerciseKey.from(body, {}, { shoulder: 100, raise: 5, elbow: 145 }),
+          ExerciseKey.prepareFrom(body)(
+            {},
+            { shoulder: 100, raise: 5, elbow: 145 },
+          ),
           1,
           "pull",
           "top",
@@ -88,10 +98,15 @@ export namespace WorkoutHanging {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(WorkoutHangingData.hang(body), 1, "lower", "hang"),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             {},
-            { hip: 90, knee: 90, shoulder: 178, raise: 10, elbow: 3 },
+            {
+              hip: 90,
+              knee: 90,
+              shoulder: WorkoutHangingData.SHOULDER,
+              raise: WorkoutHangingData.grip(body),
+              elbow: WorkoutHangingData.ELBOW,
+            },
           ),
           1,
           "raise",
@@ -111,20 +126,28 @@ export namespace WorkoutHanging {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(WorkoutHangingData.hang(body), 0.5, "pass", "under"),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: -25 },
-            { hip: -15, shoulder: 165, raise: 10, elbow: 3 },
+            {
+              hip: -15,
+              shoulder: 165,
+              raise: WorkoutHangingData.grip(body, 165),
+              elbow: WorkoutHangingData.ELBOW,
+            },
           ),
           0.5,
           "swingBack",
           "behind",
         ),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: 25 },
-            { hip: 30, shoulder: 150, raise: 10, elbow: 3 },
+            {
+              hip: 30,
+              shoulder: 150,
+              raise: WorkoutHangingData.grip(body, 150),
+              elbow: WorkoutHangingData.ELBOW,
+            },
           ),
           0.9,
           "swing",

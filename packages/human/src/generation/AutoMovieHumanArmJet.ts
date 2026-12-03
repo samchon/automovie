@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Second-order forward-mode jets for the arm's posed course
+ * Second-order forward-mode jets for the arm's posed path
  * (`AutoMovieHumanArmF1Pose`): a scalar jet is a value with its first and
  * second derivatives in one parameter, `[f, f', f'']`, and every operation
  * applies the exact chain and product rules (Leibniz to second order), so a

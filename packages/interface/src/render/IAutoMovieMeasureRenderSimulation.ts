@@ -14,7 +14,7 @@ export namespace IAutoMovieMeasureRenderSimulation {
    * Extend prior counts with simulated drawable costs and explicit missing
    * inputs.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed effects and physical drawable declarations; no mutation or
      * stepping.
@@ -66,13 +66,13 @@ export namespace IAutoMovieMeasureRenderSimulation {
       source: string,
       cited: string,
     ) => void;
-  };
+  }
 
   /**
    * Extend prior counts with simulated drawable costs and explicit missing
    * inputs.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Prior triangles plus measurable drawable bounds; consult gaps for
      * completeness.
@@ -118,5 +118,5 @@ export namespace IAutoMovieMeasureRenderSimulation {
     unmeasured: string[];
     /** New array retaining water records with both domain and cell cost null. */
     unsolved: IAutoMovieRenderWaterBody[];
-  };
+  }
 }

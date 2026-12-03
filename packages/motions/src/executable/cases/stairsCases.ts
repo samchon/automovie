@@ -2,18 +2,23 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanClimbStairs,
   IAutoMovieMotionHumanClimbStairsFlight,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { climbStairs } from "../../terrain/internal/climbStairs";
+import { AutoMovieMotionHumanTerrain } from "../../terrain/AutoMovieMotionHumanTerrain";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { stairsCaseBoxes } from "./internal/stairsCaseBoxes";
+import {
+  prepareClimbStairsFlightFlight,
+  prepareClimbStairsFlightSurface,
+} from "../../compose/stairs/climbStairsFlight";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Capture cases of the stairs family: a four-tread flight of 170 mm risers and
@@ -45,32 +50,63 @@ export function stairsCases(
       ["up-step-by-step", { count: 4, direction: "up", pattern: "stepByStep" }],
     ];
     for (const [label, params] of flights) {
-      const performance: IAutoMovieMotionHumanPerformance =
+      const performance: IAutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "stairs",
           [{ subject: "a", body: who.body }],
-          AutoMovieMotionHumanChain.subject("a").act("climbStairs", params).node,
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "climbStairs",
+            template: AutoMovieMotionHumanTerrain.climbStairs,
+            params,
+          }).node,
         );
       const segment = performance.segments("a")[0]!;
+      // The flight the climb planned on: its nosing distance is the default
+      // the plan reports when the parameters give none.
+      const start: number = Number(
+        segment.motion.defaults.find(
+          (use: IAutoMovieMotionHumanDefault.IUse): boolean =>
+            use.key === "stairs.start",
+        )?.value ?? 0,
+      );
+      // The action's own posture at its start, the standing the flight is read from.
       const flight: IAutoMovieMotionHumanClimbStairsFlight.IFlight =
-        climbStairs.flight(who.body, segment.plan.posture(0), params);
-      const planted = (side: AutoMovieHumanSide, t: number): boolean =>
-        segment.plan.contacts.some(
+        prepareClimbStairsFlightFlight(who.body)(
+          segment.composed.own(segment.offset),
+          params,
+          start,
+        );
+      function planted(side: AutoMovieHumanSide, t: number): boolean {
+        return segment.motion.contacts.some(
           (c) =>
             c.part === `${side}Foot` &&
             c.kind === "plant" &&
-            t >= segment.start + c.from * segment.plan.duration - 1e-6 &&
-            t <= segment.start + c.to * segment.plan.duration + 1e-6,
+            t >= segment.offset + c.start * segment.motion.end &&
+            t < segment.offset + c.end * segment.motion.end,
         );
+      }
       const edges: number[] = Array.from(
         { length: flight.count },
         (_, i: number): number => flight.first + i * flight.tread,
       );
-      let nosing: IStairsCasesNosing = {
+      const surfaceAt: ReturnType<typeof prepareClimbStairsFlightSurface> =
+        prepareClimbStairsFlightSurface(flight);
+      const toLocal: ReturnType<typeof prepareHumanFrameLocal> =
+        prepareHumanFrameLocal(flight.frame);
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
+      const soles: Record<
+        AutoMovieHumanSide,
+        ReturnType<typeof prepareHumanFootSockets>
+      > = {
+        left: prepareHumanFootSockets(who.body, "left"),
+        right: prepareHumanFootSockets(who.body, "right"),
+      };
+      let nosing: IStairsCasesStance = {
         value: Infinity,
         where: "none",
       };
-      let under: IStairsCasesUnder = {
+      let under: IStairsCasesStance = {
         value: Infinity,
         where: "none",
       };
@@ -78,20 +114,17 @@ export function stairsCases(
         value: 0,
         where: "none",
       };
-      for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 24) {
-        const bones = performance.bones("a", t);
+      for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24) {
+        const bones = bonesOf(t);
         for (const side of ["left", "right"] as const) {
-          const sockets = HumanFoot.sockets(who.body, bones, side);
+          const sockets = soles[side](bones);
           const gaps = sockets.map((s) => {
-            const local: IAutoMovieVector3 = HumanFrame.local(
-              flight.frame,
-              s.point,
-            );
+            const local: IAutoMovieVector3 = toLocal(s.point);
             return {
               socket: s.socket,
               y: s.point.y,
               z: local.z,
-              gap: s.point.y - climbStairs.surface(flight, local.z),
+              gap: s.point.y - surfaceAt(local.z),
             };
           });
           for (const g of gaps)
@@ -112,8 +145,8 @@ export function stairsCases(
               for (const edge of edges)
                 if (Math.abs(g.z - edge) <= 0.02) {
                   const top: number = Math.max(
-                    climbStairs.surface(flight, edge - 0.001),
-                    climbStairs.surface(flight, edge + 0.001),
+                    surfaceAt(edge - 0.001),
+                    surfaceAt(edge + 0.001),
                   );
                   const clear: number = g.y - top;
                   if (clear < nosing.value)
@@ -161,13 +194,3 @@ export function stairsCases(
  * The record of `IStairsCasesStance`'s site.
  */
 type IStairsCasesStance = { value: number; where: string };
-
-/*
- * The record of `IStairsCasesUnder`'s site.
- */
-type IStairsCasesUnder = { value: number; where: string };
-
-/*
- * The record of `IStairsCasesNosing`'s site.
- */
-type IStairsCasesNosing = { value: number; where: string };

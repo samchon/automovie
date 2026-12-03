@@ -1,24 +1,21 @@
-import type { IAutoMovieMotionHumanOperateState, IAutoMovieMotionTarget } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  operateLongInsertCourse
-} from "../../../../../packages/motions/src/affordance/internal/operateLongInsertCourse";
-import {
-  operateState
-} from "../../../../../packages/motions/src/affordance/internal/operateState";
+import type {
+  IAutoMovieMotionHumanOperateState,
+  IAutoMovieMotionTarget,
+} from "@automovie/interface";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { operateLongInsertTrajectory } from "../../../../../packages/motions/src/affordance/internal/operateLongInsertTrajectory";
+import { operateState } from "../../../../../packages/motions/src/affordance/internal/operateState";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-namespace part_operate_long_insert_course {
+namespace part_operate_long_insert_trajectory {
   /** Rounding of a few sums, metres. */
   const ROUNDING: number = 1e-12;
 
   /**
-   * `operateLongInsertCourse` plans a staff driven down a bore hand over hand:
+   * `operateLongInsertTrajectory` plans a staff driven down a bore hand over hand:
    * both hands push it in together as far as their reach chords on the bore's
    * axis and the mouth's clearance allow, then the steadying hand and the
    * carrying hand slide back out along the staff in turn, and so on to the
@@ -40,7 +37,7 @@ namespace part_operate_long_insert_course {
    *    within reach, are refused.
    */
   export function verify(): void {
-    const props: operateLongInsertCourse.IProps = {
+    const props: operateLongInsertTrajectory.IProps = {
       mouth: { x: 0, y: 0, z: 0 },
       normal: { x: 0, y: 0, z: 1 },
       shoulders: { A: { x: 0, y: 0, z: 0.5 }, B: { x: 0, y: 0, z: 0.5 } },
@@ -53,19 +50,17 @@ namespace part_operate_long_insert_course {
       depth: 0.2,
       withdraw: false,
     };
-    const course: (
-      asked: Partial<operateLongInsertCourse.IProps>,
-    ) => operateLongInsertCourse.IResult = (
-      asked: Partial<operateLongInsertCourse.IProps>,
-    ): operateLongInsertCourse.IResult =>
-      operateLongInsertCourse({ ...props, ...asked });
-    const kinds: (result: operateLongInsertCourse.IResult) => string[] = (
-      result: operateLongInsertCourse.IResult,
-    ): string[] =>
-      result.segments.map(
-        (s: operateLongInsertCourse.ISegment): string => s.kind,
+    function trajectory(
+      asked: Partial<operateLongInsertTrajectory.IProps>,
+    ): operateLongInsertTrajectory.IResult {
+      return operateLongInsertTrajectory({ ...props, ...asked });
+    }
+    function kinds(result: operateLongInsertTrajectory.IResult): string[] {
+      return result.segments.map(
+        (s: operateLongInsertTrajectory.ISegment): string => s.kind,
       );
-    const shallow: operateLongInsertCourse.IResult = course({});
+    }
+    const shallow: operateLongInsertTrajectory.IResult = trajectory({});
     TestValidator.predicate(
       "one push",
       kinds(shallow).join() === "push" &&
@@ -74,7 +69,7 @@ namespace part_operate_long_insert_course {
         nclose(shallow.segments[0]!.to.uA, 0.1, ROUNDING) &&
         nclose(shallow.segments[0]!.to.uB, 0.2, ROUNDING),
     );
-    const deep: operateLongInsertCourse.IResult = course({ depth: 0.6 });
+    const deep: operateLongInsertTrajectory.IResult = trajectory({ depth: 0.6 });
     const [first, slideB, slideA, second] = deep.segments;
     TestValidator.predicate(
       "hand over hand",
@@ -85,25 +80,23 @@ namespace part_operate_long_insert_course {
         nclose(slideA!.to.slide, 0.95, ROUNDING) &&
         nclose(second!.to.uA, 0.65, ROUNDING),
     );
-    const drawn: operateLongInsertCourse.IResult = course({ withdraw: true });
+    const drawn: operateLongInsertTrajectory.IResult = trajectory({ withdraw: true });
     TestValidator.predicate(
       "drawn out",
       kinds(drawn).join() === "push,pull" &&
         nclose(drawn.segments[1]!.to.uA, 0.3, ROUNDING) &&
         nclose(drawn.segments[1]!.to.uB, 0.4, ROUNDING),
     );
-    const refused: (
-      asked: Partial<operateLongInsertCourse.IProps>,
-    ) => boolean = (
-      asked: Partial<operateLongInsertCourse.IProps>,
-    ): boolean => {
+    function refused(asked: Partial<operateLongInsertTrajectory.IProps>): boolean {
       try {
-        course(asked);
+        trajectory(asked);
       } catch (error: unknown) {
-        return error instanceof AutoMovieMotionHumanRefusal && error.axis === "kind";
+        return (
+          error instanceof AutoMovieMotionHumanRefusal && error.axis === "kind"
+        );
       }
       return false;
-    };
+    }
     TestValidator.predicate(
       "refusals",
       refused({ depth: 1.4 }) &&
@@ -119,7 +112,7 @@ namespace part_operate_state {
   const ROUNDING: number = 1e-12;
 
   /**
-   * `operateState.at` is an operated part's contact at a share of its stroke: a
+   * `operateState.prepare` reads an operated part's contact over its stroke: a
    * button pressed in against its normal by its travel (5 mm unless given), a
    * knob turned by its turn, a slider drawn out along its normal by its travel,
    * a hinged leaf swung about its line by its swing toward its normal's side,
@@ -149,7 +142,8 @@ namespace part_operate_state {
     TestValidator.predicate(
       "a button",
       vclose(
-        operateState.at({ kind: "button", at }, place, undefined, 0.5).point,
+        operateState.prepare({ kind: "button", at }, place, undefined)(0.5)
+          .point,
         { x: 0, y: 1, z: 0.5 - 0.0025 },
         ROUNDING,
       ),
@@ -157,8 +151,9 @@ namespace part_operate_state {
     TestValidator.predicate(
       "a knob",
       nclose(
-        operateState.at({ kind: "knob", at, turn: 90 }, place, undefined, 0.5)
-          .roll,
+        operateState.prepare({ kind: "knob", at, turn: 90 }, place, undefined)(
+          0.5,
+        ).roll,
         45,
         ROUNDING,
       ),
@@ -166,22 +161,20 @@ namespace part_operate_state {
     TestValidator.predicate(
       "a slider",
       vclose(
-        operateState.at(
+        operateState.prepare(
           { kind: "slider", at, travel: 0.3 },
           place,
           undefined,
-          0.5,
-        ).point,
+        )(0.5).point,
         { x: 0, y: 1, z: 0.65 },
         ROUNDING,
       ),
     );
-    const swung: IAutoMovieMotionHumanOperateState.IAtResult = operateState.at(
+    const swung: IAutoMovieMotionHumanOperateState.IAtResult = operateState.prepare(
       { kind: "hinge", at, swing: 90 },
       place,
       { point: { x: 0.4, y: 0, z: 0.5 } },
-      0.5,
-    );
+    )(0.5);
     const r: number = Math.SQRT1_2;
     // The arm from the line's foot (0.4, 1, 0.5) is -0.4 X; the pull turns it
     // toward +Z, the normal's side, a quarter turn's half.
@@ -195,16 +188,13 @@ namespace part_operate_state {
         Math.abs(Math.hypot(swung.normal.x, swung.normal.z) - 1) <= ROUNDING &&
         Math.abs(Math.abs(swung.normal.x) - r) <= ROUNDING,
     );
-    const insert: (withdraw: boolean, progress: number) => number = (
-      withdraw: boolean,
-      progress: number,
-    ): number =>
-      operateState.at(
+    function insert(withdraw: boolean, progress: number): number {
+      return operateState.prepare(
         { kind: "insert", prop: "rod", into: at, depth: 0.2, withdraw },
         place,
         undefined,
-        progress,
-      ).point.z;
+      )(progress).point.z;
+    }
     TestValidator.predicate(
       "an insertion",
       nclose(insert(false, 0.5), 0.4, ROUNDING) &&
@@ -215,16 +205,22 @@ namespace part_operate_state {
 }
 
 /**
- * `operate`'s unit contract: its state and long insert.
+ * Check contact readback for an operated part and the trajectory of a long
+ * insertion.
  *
- * Its parts, each documented with its own scenarios:
+ * Scenarios:
  *
- * - `operate_long_insert_course`: `operateLongInsertCourse` plans a staff driven
- *   down a bore hand over hand:
- * - `operate_state`: `operateState.at` is an operated part's contact at a share
- *   of its stroke:
+ * 1. Read the midpoint of a button press, knob turn, slider translation and hinge
+ *    sweep. Compare a one-way insert with a withdrawing insert.
+ * 2. Drive a staff 0.2 m in one stroke or 0.6 m with a paired regrip, and return
+ *    it when withdrawal is requested. Refuse depth beyond the available handle
+ *    and shoulders outside reach.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The cases distinguish operated-part movement, reach and successive hand transfers.
+ * @evidence contracts/development/testing.md#behavioral-verification Typed part and bore fixtures exercise the operation-specific reads and inspect the planned segment sequence.
+ * @evidence contracts/development/testing.md#independent-expectations Expected positions follow midpoint progress, rotation by half the authored hinge angle, and the given reach chord and bore clearance.
  */
 export async function test_motions_affordance_operate(): Promise<void> {
-  part_operate_long_insert_course.verify();
+  part_operate_long_insert_trajectory.verify();
   part_operate_state.verify();
 }

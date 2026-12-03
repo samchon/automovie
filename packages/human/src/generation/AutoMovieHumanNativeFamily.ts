@@ -1,11 +1,11 @@
-import { AutoMovieHumanConicLoft as H } from "./AutoMovieHumanConicLoft";
-import { AutoMovieHumanConicSection as S } from "./AutoMovieHumanConicSection";
-import { AutoMovieHumanNativeControlLaw as N } from "./AutoMovieHumanNativeControlLaw";
+import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
+import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
+import { AutoMovieHumanNativeControlLaw } from "./AutoMovieHumanNativeControlLaw";
 import {
-  AutoMovieHumanNativeScaleProfile as Profile,
+  AutoMovieHumanNativeScaleProfile,
 } from "./AutoMovieHumanNativeScaleProfile";
 import {
-  AutoMovieHumanNativeSourceAuthority as A,
+  AutoMovieHumanNativeSourceAuthority,
 } from "./conic/AutoMovieHumanNativeSourceAuthority";
 import { AutoMovieHumanNativeSourceLaw } from "./AutoMovieHumanNativeSourceLaw";
 import {
@@ -20,6 +20,7 @@ import type {
   IAutoMovieLoftRelief,
   IAutoMovieViewAxis,
   IAutoMovieViewPart,
+  IAutoMovieViewPartTop,
 } from "@automovie/interface";
 
 /** A full native source generated from qualified F1 controls, independently of any loft. */
@@ -41,8 +42,8 @@ export namespace AutoMovieHumanNativeFamily {
     /** Actual original native controls for this invocation, with both reflected clocks. */
     originals: ReadonlyMap<string, IAutoMovieViewPart>;
     /** Explicit complete source/cap binding; absence retains the existing family producer. */
-    authority?: A.ISpec;
-    /** New original course and complete section planes. */
+    authority?: AutoMovieHumanNativeSourceAuthority.ISpec;
+    /** New original path and complete section planes. */
     axis: IAutoMovieViewAxis.IAxis;
     /**
      * Positive directional chart scales in original material station, +u/-u and +v/-v. A scale from AutoMovieHumanNativeScaleProfile
@@ -51,10 +52,10 @@ export namespace AutoMovieHumanNativeFamily {
     scale: (station: number) => AutoMovieVector2Tuple;
     /**
      * The line the scale holds still, in each section's chart: every coordinate becomes c(s) + a(s)·(f(s) - c(s)). Absent, the scale
-     * acts about the course point. The consumer chooses the line; it needs a jet-carrying scale and stands on the course at a closing
+     * acts about the path point. The consumer chooses the line; it needs a jet-carrying scale and stands on the path at a closing
      * pole whose ratio is not 1.
      */
-    centre?: Profile.ICentre;
+    centre?: AutoMovieHumanNativeScaleProfile.ICentre;
     /** Address/knot map in physical mm, not asserted a C2 surface pullback. */
     station: (station: number) => number;
     /** Once-resolved complete native feature definitions, shared with the root target. */
@@ -132,7 +133,7 @@ export namespace AutoMovieHumanNativeFamily {
     // A scale that carries its jet is applied to the source function itself, a(s)·f(s), when the original source is read in this
     // family's own material stations; knot-sampled controls would leave the wall between knots off the law. Such a scale is uniform
     // only when it is constant by construction: equal samples at the family's knots do not show what it does between them.
-    const profile: Profile.IScale | null = Profile.of(spec.scale);
+    const profile: AutoMovieHumanNativeScaleProfile.IScale | null = AutoMovieHumanNativeScaleProfile.of(spec.scale);
     const firstScale: AutoMovieVector2Tuple = spec.scale(prior.knots[0]!);
     const uniform: boolean =
       (profile === null || profile.constant !== null) &&
@@ -153,7 +154,7 @@ export namespace AutoMovieHumanNativeFamily {
     function prepareSource(family: IAutoMovieHumanConicLoft.IFamily): IPreparedSource {
       const caps: string = JSON.stringify(family.tips ?? null);
       const selected: IAutoMovieViewPart | undefined = spec.authority === undefined ? undefined :
-        A.select(spec.authority, family, made, spec.originals);
+        AutoMovieHumanNativeSourceAuthority.select(spec.authority, family, made, spec.originals);
       if (
         prepared === undefined ||
         prepared.values !== family.values ||
@@ -161,14 +162,14 @@ export namespace AutoMovieHumanNativeFamily {
         prepared.layout !== family.layout ||
         prepared.caps !== caps || prepared.name !== family.name || prepared.selected !== selected
       ) {
-        const canonical: IAutoMovieViewPart = selected ?? H.part(
+        const canonical: IAutoMovieViewPart = selected ?? AutoMovieHumanConicLoft.part(
           { ...family, native: undefined, reliefs: undefined, turn: undefined },
           original.stations.map(spec.station),
         );
-        const sameControls: boolean = A.controls(family, made);
+        const sameControls: boolean = AutoMovieHumanNativeSourceAuthority.controls(family, made);
         const sameCaps: boolean =
-          A.capEqual(family.tips?.[0], made.tips?.[0]) &&
-          A.capEqual(family.tips?.[1], made.tips?.[1]) &&
+          AutoMovieHumanNativeSourceAuthority.capEqual(family.tips?.[0], made.tips?.[0]) &&
+          AutoMovieHumanNativeSourceAuthority.capEqual(family.tips?.[1], made.tips?.[1]) &&
           canonical.pole === original.pole &&
           canonical.stations[0] === original.stations[0] &&
           canonical.stations.at(-1) === original.stations.at(-1);
@@ -188,7 +189,7 @@ export namespace AutoMovieHumanNativeFamily {
               };
         }
         function requested(): IAutoMovieViewPart {
-          return H.part(
+          return AutoMovieHumanConicLoft.part(
             {
               ...family,
               native: undefined,
@@ -250,12 +251,12 @@ export namespace AutoMovieHumanNativeFamily {
                 "native shared boundary source absent: " + prior.name,
               );
             try {
-              result = N.outline(
+              result = AutoMovieHumanNativeControlLaw.outline(
                 select(target),
                 result,
                 owner.requirement,
-                radial ? A.ends(target) : {},
-                radial ? A.ends(canonical) : {},
+                radial ? AutoMovieHumanNativeSourceAuthority.ends(target) : {},
+                radial ? AutoMovieHumanNativeSourceAuthority.ends(canonical) : {},
               );
             } catch (error: unknown) {
               throw new Error(
@@ -271,14 +272,14 @@ export namespace AutoMovieHumanNativeFamily {
         ): IAutoMovieViewPart.IQuarters<T> {
           return items.map(apply) as IAutoMovieViewPart.IQuarters<T>;
         }
-        function top(part: IAutoMovieViewPart): IAutoMovieViewPart.ITop {
+        function top(part: IAutoMovieViewPart): IAutoMovieViewPartTop {
           if (part.fullness.kind !== "top")
             throw new Error(
               "native shared control target requires complete top source",
             );
           return part.fullness;
         }
-        let fullness: IAutoMovieViewPart.Fullness = source.fullness;
+        let fullness: IAutoMovieViewPart.IFullness = source.fullness;
         if (spec.protection.length !== 0) {
           if (fullness.kind !== "top")
             throw new Error(
@@ -406,7 +407,7 @@ export namespace AutoMovieHumanNativeFamily {
       return prepared!;
     }
     made.native = {
-      axis: spec.authority === undefined ? spec.axis : A.named(spec.authority, made.name).axis,
+      axis: spec.authority === undefined ? spec.axis : AutoMovieHumanNativeSourceAuthority.named(spec.authority, made.name).axis,
       source: (family: IAutoMovieHumanConicLoft.IFamily): IAutoMovieViewPart => ({
         ...prepareSource(family).source,
         name: family.name,
@@ -426,7 +427,7 @@ export namespace AutoMovieHumanNativeFamily {
         )
           throw new Error("native sampling stations must increase");
         const [bottom, top] = family.tips ?? [null, null];
-        const stations: number[] = A.rows(spec.authority?.sampling, [
+        const stations: number[] = AutoMovieHumanNativeSourceAuthority.rows(spec.authority?.sampling, [
           ...new Set([
             ...prepared.source.stations.filter(
               (s: number): boolean =>
@@ -446,7 +447,7 @@ export namespace AutoMovieHumanNativeFamily {
           name: family.name,
           axis: prepared.source.axis,
           stations,
-          samples: H.phaseCount(family, prepared.girth),
+          samples: AutoMovieHumanConicLoft.phaseCount(family, prepared.girth),
           phases: undefined,
           ...(family.reliefs === undefined || family.reliefs.length === 0
             ? { reliefs: undefined }
@@ -459,16 +460,16 @@ export namespace AutoMovieHumanNativeFamily {
             (bottom === null || s >= bottom.from) &&
             (top === null || s <= top.from),
         );
-        return H.sampled(family, actual, wall);
+        return AutoMovieHumanConicLoft.sampled(family, actual, wall);
       },
       mirror: (family: IAutoMovieHumanConicLoft.IFamily, name: string): IAutoMovieHumanConicLoft.IFamily => {
-        if (spec.authority !== undefined) A.select(spec.authority, family, made, spec.originals);
-        const mirrored: IAutoMovieHumanConicLoft.IFamily = H.mirror(
+        if (spec.authority !== undefined) AutoMovieHumanNativeSourceAuthority.select(spec.authority, family, made, spec.originals);
+        const mirrored: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanConicLoft.mirror(
           { ...family, native: undefined },
           name,
         );
         // The twin's chart has its v negated (H.mirror), so its scaling centre is the same line with v and its derivatives negated.
-        const line: Profile.ICentre | undefined = spec.centre;
+        const line: AutoMovieHumanNativeScaleProfile.ICentre | undefined = spec.centre;
         const reflectedFamily: IAutoMovieHumanConicLoft.IFamily = create({
           ...spec,
           ...(line === undefined
@@ -476,8 +477,8 @@ export namespace AutoMovieHumanNativeFamily {
             : {
                 centre: {
                   breaks: line.breaks,
-                  jet: (s: number): Profile.IJet => {
-                    const jet: Profile.IJet = line.jet(s);
+                  jet: (s: number): AutoMovieHumanNativeScaleProfile.IJet => {
+                    const jet: AutoMovieHumanNativeScaleProfile.IJet = line.jet(s);
                     return {
                       value: [jet.value[0], -jet.value[1]],
                       first: [jet.first[0], -jet.first[1]],
@@ -486,9 +487,9 @@ export namespace AutoMovieHumanNativeFamily {
                   },
                 },
               }),
-          original: H.mirror(prior, name),
-          bone: H.mirror(spec.bone, name),
-          axis: spec.authority === undefined ? A.reflected(spec.axis) : A.named(spec.authority, name).axis,
+          original: AutoMovieHumanConicLoft.mirror(prior, name),
+          bone: AutoMovieHumanConicLoft.mirror(spec.bone, name),
+          axis: spec.authority === undefined ? AutoMovieHumanNativeSourceAuthority.reflected(spec.axis) : AutoMovieHumanNativeSourceAuthority.named(spec.authority, name).axis,
           features: mirrored.reliefs ?? [],
         });
         return {
@@ -508,7 +509,7 @@ export namespace AutoMovieHumanNativeFamily {
   /** One element of `protection` of `ISpec`. */
   export interface ISpecProtectionItem {
     sources: ReadonlyMap<string, IAutoMovieViewPart>;
-    requirement: N.IProtection;
+    requirement: AutoMovieHumanNativeControlLaw.IProtection;
   }
 
   /*
@@ -525,7 +526,7 @@ export namespace AutoMovieHumanNativeFamily {
     const moved: boolean = centre[0] !== 0 || centre[1] !== 0;
     if (!moved && scale[0] === scale[1])
       return values.map((value: number, field: number): number =>
-        S.units(layout)[field] === "mm" ? value * scale[0] : value,
+        AutoMovieHumanConicSection.units(layout)[field] === "mm" ? value * scale[0] : value,
       );
     if (
       centre[1] !== 0 &&
@@ -536,14 +537,14 @@ export namespace AutoMovieHumanNativeFamily {
       throw new Error(
         "a section on its median line scales about a centre on that line: the centre's v must be 0",
       );
-    const chain: IAutoMovieHumanConicSection.IChain = N.section(
-      S.resolve(values, layout),
+    const chain: IAutoMovieHumanConicSection.IChain = AutoMovieHumanNativeControlLaw.section(
+      AutoMovieHumanConicSection.resolve(values, layout),
       centre,
       [0, 0],
       scale,
     );
     const result: number[] = [...values];
-    const offsets = S.offsets(layout);
+    const offsets = AutoMovieHumanConicSection.offsets(layout);
     const done: (AutoMovieVector2Tuple | null)[] = layout.anchors.map((): null => null);
     let previous: number = 0;
     layout.anchors.forEach((anchor: IAutoMovieHumanConicSection.IAnchor, k: number): void => {
@@ -556,8 +557,8 @@ export namespace AutoMovieHumanNativeFamily {
         done[k] = p;
       } else if (anchor.kind === "f") {
         if (k === 0 || layout.anchors[k - 1]!.kind !== "f") previous = 0;
-        const [before, after]: [number, number] = S.frame(k, layout);
-        const read = S.unplace(
+        const [before, after]: [number, number] = AutoMovieHumanConicSection.frame(k, layout);
+        const read = AutoMovieHumanConicSection.unplace(
           chain.input.points[before]!,
           chain.input.points[after]!,
           p,
@@ -575,10 +576,10 @@ export namespace AutoMovieHumanNativeFamily {
         done[k] = p;
       }
     });
-    for (const k of S.dependents(layout)) {
+    for (const k of AutoMovieHumanConicSection.dependents(layout)) {
       const anchor: IAutoMovieHumanConicSection.IAnchor = layout.anchors[k]!;
       if (anchor.kind === "i") {
-        const [before, after]: [number, number] = S.neighbours(k, done);
+        const [before, after]: [number, number] = AutoMovieHumanConicSection.neighbours(k, done);
         const a: AutoMovieVector2Tuple = chain.input.points[before]!;
         const b: AutoMovieVector2Tuple = chain.input.points[after]!;
         const t: AutoMovieVector2Tuple = chain.input.tangents[k]!;

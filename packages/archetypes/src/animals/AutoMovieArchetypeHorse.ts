@@ -1,10 +1,12 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
-import { createHorse as createHorseImplementation } from "./horse/createHorse";
-import { type QuadrupedProportions } from "./quadruped/QuadrupedProportions";
-import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeEquineEarProfiles } from "./AutoMovieArchetypeEquineEarProfiles";
+import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { HORSE_BANDS } from "./equine/HORSE_BANDS";
+import { HorseRecipe } from "./horse/HorseRecipe";
+import { type QuadrupedProportions } from "./quadruped/QuadrupedProportions";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { EquineIcelandicProfile } from "./equine/EquineIcelandicProfile";
+import { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetypeEquineGaitedProfile";
 
 /** Public operations for Auto Movie Archetype Horse. */
 export namespace AutoMovieArchetypeHorse {
@@ -13,67 +15,98 @@ export namespace AutoMovieArchetypeHorse {
    * saddle with stirrups, reins and a lead rope, in a driving harness, under a
    * pack saddle with a lead rope, or without tack.
    *
-   * The horse stands square on level ground, facing `+Z`, with the middle of its
-   * trunk over the origin. Its body is the shared quadruped's
-   * (`AutoMovieArchetypeQuadrupedBody`) drawn by the horse's proportions, `BODY`:
-   * its parts are its bones, named by `AutoMovieArchetypeQuadrupedBody.Bone`, a
-   * trunk, the hindquarters behind it, a neck, a head and a tail, and four bones
-   * down each limb. Each bone is a bar from joint to joint, so the horse is posed
-   * by moving joints; `AutoMovieArchetypeEquine.rig` gives the joints at rest and
-   * `AutoMovieArchetypeHorseRide.ride` poses the limbs through a gait. Bone lengths are fixed fractions
-   * of the height at the withers and each bone's share of the body's mass is the
-   * measured one. The trunk runs Kubo's shoulder to hip; the hindquarters carry
-   * the body on from the hip joint to the point of buttock, which Jensen et al.
-   * place behind the point of shoulder.
+   * The horse stands square on level ground, facing `+Z`, with the middle of
+   * its trunk over the origin. Its body is the shared quadruped's
+   * (`AutoMovieArchetypeQuadrupedBody`) drawn by the horse's proportions,
+   * `BODY`: its parts are its bones, named by
+   * `AutoMovieArchetypeQuadrupedBody.Bone`, a trunk, the hindquarters behind
+   * it, a neck, a head and a tail, and four bones down each limb. Each bone is
+   * a bar from joint to joint, so the horse is posed by moving joints;
+   * `AutoMovieArchetypeEquine.rig` gives the joints at rest and
+   * `AutoMovieArchetypeHorseRide.ride` poses the limbs through a gait. Bone
+   * lengths are fixed fractions of the height at the withers and each bone's
+   * share of the body's mass is the measured one. The trunk runs Kubo's
+   * shoulder to hip; the hindquarters carry the body on from the hip joint to
+   * the point of buttock, which Jensen et al. place behind the point of
+   * shoulder.
    *
-   * Under the saddle (`tack` `saddle`, the default) the rider's contacts ride the
-   * trunk: the saddle's `seat`, the two stirrups, the two reins where the hands
-   * hold them, and the pommel and cantle a mounting rider grips. `lead` is the
-   * lead rope's held run, beside the head on the horse's left. In harness (`tack`
-   * `harness`) the horse wears a breast collar, a driving saddle with its tugs,
-   * terrets, girth and backstrap, a breeching and a bridle with blinkers, as
-   * `EquineHarness` lays them; its one contact is the `hitch` between the tugs,
+   * Under the saddle (`tack` `saddle`, the default) the rider's contacts ride
+   * the trunk: the saddle's `seat`, the two stirrups, the two reins where the
+   * hands hold them, and the pommel and cantle a mounting rider grips. `lead`
+   * is the lead rope's held run, beside the head on the horse's left. In
+   * harness (`tack` `harness`) the horse wears a breast collar, a driving
+   * saddle with its tugs, terrets, girth and backstrap, a breeching and a
+   * bridle with blinkers; its one contact is the `hitch` between the tugs,
    * which a cart's `coupling` is held on. The traces and the driving lines run
    * between the horse and the vehicle, so the towing ride lays them
-   * (`createCart.lines`). A postilion's horse (`tack` `both`) wears the harness
-   * under the riding saddle and offers both's contacts. Under a pack saddle
-   * (`tack` `pack`) the horse wears FM 25-7's Phillips cargo saddle sized to it,
-   * with its cinch, breast collar, croup piece and breeching, as `EquinePack`
-   * lays them; its contacts are the `lead` and a load against each side,
-   * `leftLoad` and `rightLoad`. The alternative mounted supports keep the horse's
-   * body: a bareback bridle (`tack` `bareback`) offers only the two reins, the
-   * `lead` and a `seat` on the back itself; a side saddle (`tack` `sidesaddle`,
-   * `EquineSideSaddle`) offers a `seat` entered sideways from the near side, the
-   * `fixedHead` and `leapingHead`, the one `leftStirrup`, the reins and the
-   * `lead`; a vaulting surcingle (`tack` `surcingle`, `EquineSurcingle`) offers
-   * the `leftHandle` and `rightHandle`, the back `pad` and the basic `seat`
-   * astride on it; a double saddle (`tack` `double`) is the riding saddle with a
-   * pillion pad behind its cantle, whose `pillion` seat a passenger rides double
-   * on; a trick saddle (`tack` `trick`) adds a tall horn, two handholds, two side
-   * foot straps and a hippodrome strap to the riding saddle.
+   * (`AutoMovieArchetypeCart.lines`). A postilion's horse (`tack` `both`) wears
+   * the harness under the riding saddle and offers both's contacts. Under a
+   * pack saddle (`tack` `pack`) the horse wears FM 25-7's Phillips cargo saddle
+   * sized to it, with its cinch, breast collar, croup piece and breeching; its
+   * contacts are the `lead` and a load against each side, `leftLoad` and
+   * `rightLoad`. The alternative mounted supports keep the horse's body: a
+   * bareback bridle (`tack` `bareback`) offers only the two reins, the `lead`
+   * and a `seat` on the back itself; a side saddle (`tack` `sidesaddle`) offers
+   * a `seat` entered sideways from the near side, the `fixedHead` and
+   * `leapingHead`, the one `leftStirrup`, the reins and the `lead`; a vaulting
+   * surcingle (`tack` `surcingle`) offers the `leftHandle` and `rightHandle`,
+   * the back `pad` and the basic `seat` astride on it; a double saddle (`tack`
+   * `double`) is the riding saddle with a pillion pad behind its cantle, whose
+   * `pillion` seat a passenger rides double on; a trick saddle (`tack` `trick`)
+   * adds a tall horn, two handholds, two side foot straps and a hippodrome
+   * strap to the riding saddle.
    *
-   * The default horse draws from the warmblood height band. Its girth follows the
-   * cohort's mean proportion and its mass follows the girth-squared-times-length
-   * law anchored on that cohort's mean (`AutoMovieArchetypeEquine.mass`). An
-   * explicit Icelandic horse uses its own sourced profile and enables the two
-   * alternate gaits. The seat and reins are selected from their read sizes.
+   * The default horse draws from the warmblood height band. Its girth follows
+   * the cohort's mean proportion and its mass follows the
+   * girth-squared-times-length law anchored on that cohort's mean
+   * (`AutoMovieArchetypeEquine.mass`). An explicit Icelandic horse uses its own
+   * sourced profile and enables the two alternate gaits. The seat and reins are
+   * selected from their read sizes.
    *
-   * @param params The tack, the seat and reins by their read sizes, and any free
-   *   dimension the author fixes.
-   * @param seed The seed that draws every free dimension inside its band and the
-   *   seat and the reins among their read sizes; absent, each dimension takes the
-   *   middle of its band and each size the first listed.
+   * @param params The tack, the seat and reins by their read sizes, and any
+   *   free dimension the author fixes.
+   * @param seed The seed that draws every free dimension inside its band and
+   *   the seat and the reins among their read sizes; absent, each dimension
+   *   takes the middle of its band and each size the first listed.
    * @returns The horse.
-   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band, a
-   *   tack that is not one of `AutoMovieArchetypeEquine.TACKS`, or a seat or
-   *   reins not among `AutoMovieArchetypeEquine.SEATS` and
-   *   `AutoMovieArchetypeEquine.REINS`.
+   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
-  export function create(params?: AutoMovieArchetypeHorse.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeEquine.Affordance,
-  AutoMovieArchetypeEquine.Dimension
-> {
-    return createHorseImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeHorse.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeEquine.Affordance,
+    AutoMovieArchetypeEquine.Dimension
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
+      new AutoMovieArchetypeDrawSession(
+        HorseRecipe.PROFILE.archetype,
+        AutoMovieArchetypeEquine.UNITS,
+        seed,
+        params,
+      );
+    const breed: AutoMovieArchetypeEquine.Breed | undefined =
+      params.breed === undefined
+        ? undefined
+        : draw.model("breed", params.breed, {
+            warmblood: {},
+            icelandic: {},
+            walking: {},
+            racking: {},
+            foxTrotter: {},
+            peruvian: {},
+            pasoFino: {},
+          }).name;
+    const profile: AutoMovieArchetypeEquine.IProfile =
+      breed === "icelandic"
+        ? EquineIcelandicProfile.shape(HorseRecipe.PROFILE)
+        : breed === undefined || breed === "warmblood"
+          ? HorseRecipe.PROFILE
+          : AutoMovieArchetypeEquineGaitedProfile.shape(
+              HorseRecipe.PROFILE,
+              breed,
+            );
+    return AutoMovieArchetypeEquine.equid(profile, params, draw);
   }
 
   /**
@@ -100,11 +133,8 @@ export namespace AutoMovieArchetypeHorse {
    * at 1.584 m;
    * https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4019204/fullTextXML).
    */
-  export const LENGTHS: Readonly<QuadrupedProportions.ILengths> = {
-    fore: [0.189, 0.236, 0.173, 0.114],
-    hind: [0.221, 0.237, 0.227, 0.113],
-    trunk: 0.813,
-  };
+  export const LENGTHS: Readonly<QuadrupedProportions.ILengths> =
+    HorseRecipe.LENGTHS;
 
   /**
    * Each bone's standing direction, degrees from straight down toward the
@@ -115,17 +145,15 @@ export namespace AutoMovieArchetypeHorse {
    * These are a consistent standing pose built from the lengths, not measured
    * angles.
    */
-  export const STANCE: Readonly<QuadrupedProportions.IStance> = {
-    fore: [-46.5, 0, 0, 32.6],
-    hind: [25, -35, 0, 32.6],
-  };
+  export const STANCE: Readonly<QuadrupedProportions.IStance> =
+    HorseRecipe.STANCE;
 
   /**
    * The back, where the saddle sits, as a fraction of the height at the
    * withers: an estimate, no source read gives it. The withers themselves are a
    * ball on the trunk whose top stands at the withers height.
    */
-  export const BACK: number = 0.95;
+  export const BACK: number = HorseRecipe.BACK;
 
   /**
    * Mass shares, percent of body mass (Kubo et al. 1992, Table 5): the torso
@@ -134,14 +162,8 @@ export namespace AutoMovieArchetypeHorse {
    * and the digit 0.3; down a hind limb the thigh 6.9, the crus 1.0, the
    * metatarsus 0.4 and the digit 0.3.
    */
-  export const MASS: Readonly<QuadrupedProportions.IMassShares> = {
-    trunk: 59.5,
-    neck: 7,
-    head: 4.4,
-    tail: 0.1,
-    fore: [4.6, 0.9, 0.3, 0.3],
-    hind: [6.9, 1, 0.4, 0.3],
-  };
+  export const MASS: Readonly<QuadrupedProportions.IMassShares> =
+    HorseRecipe.MASS;
 
   /**
    * The point of buttock behind the point of shoulder, as a fraction of the
@@ -152,7 +174,7 @@ export namespace AutoMovieArchetypeHorse {
    * (https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6933663/fullTextXML).
    * The point of shoulder is taken at the shoulder joint.
    */
-  export const BUTTOCK: number = 185 / 172;
+  export const BUTTOCK: number = HorseRecipe.BUTTOCK;
 
   /**
    * The horse's body, the shared quadruped body's proportions: `LENGTHS`,
@@ -171,36 +193,7 @@ export namespace AutoMovieArchetypeHorse {
    * pastern alike, and each limb 0.08 m inside the barrel's side. The feet are
    * hooves, shod.
    */
-  export const BODY: AutoMovieArchetypeQuadrupedBody.IBody = {
-    lengths: LENGTHS,
-    stance: STANCE,
-    back: BACK,
-    buttock: BUTTOCK,
-    mass: { ...MASS, withers: 0 },
-    withers: 0.05,
-    neck: { root: 0.06, radius: 0.08 },
-    head: {
-      poll: { rise: 0.27, ahead: 0.27 },
-      nose: { drop: 0.31, ahead: 0.18 },
-      radius: 0.06,
-      mouth: 0.03,
-      // Krebs et al. 2021's measured ear length with a transferred breadth (`AutoMovieArchetypeEquineEarProfiles.horse`), an authored coarse jaw inside the head (half its radius, hinged 0.15 of the head's length below the poll) an authored coarse upper lip (0.4 of its radius from 0.75 of its length to the nose) and authored coarse nostrils (0.3 of its radius, set 0.4 back on the nose cap).
-      ears: AutoMovieArchetypeEquineEarProfiles.horse(),
-      jaw: { radius: 0.5, hinge: 0.15 },
-      lip: { radius: 0.4, root: 0.75 },
-      nostrils: { radius: 0.3, back: 0.4 },
-    },
-    tail: { radius: 0.02, drop: 0.4, back: 0.1, dock: 0.65 },
-    bones: {
-      upperLimb: 0.055,
-      lowerLimb: 0.035,
-      cannon: 0.022,
-      pastern: 0.022,
-    },
-    inset: 0.08,
-    colors: { coat: "#8a5a3a", tail: "#3a2a1e" },
-    foot: "hoof",
-  };
+  export const BODY: AutoMovieArchetypeQuadrupedBody.IBody = HorseRecipe.BODY;
 
   /** The band of each free dimension. */
   export const BANDS: typeof HORSE_BANDS = HORSE_BANDS;
@@ -209,21 +202,5 @@ export namespace AutoMovieArchetypeHorse {
    * The horse's profile: its girth in the warmbloods' proportion to its height,
    * so its mass is their mean mass times the cube of its height's ratio.
    */
-  export const PROFILE: AutoMovieArchetypeEquine.IProfile = {
-    archetype: "horse",
-    names: {
-      saddle: "saddle horse",
-      harness: "driving horse",
-      both: "postilion horse",
-      pack: "pack horse",
-      bare: "untacked horse",
-      bareback: "bareback horse",
-      sidesaddle: "side-saddle horse",
-      surcingle: "vaulting horse",
-    },
-    bands: BANDS,
-    girth: (withers: number): number =>
-      (withers * AutoMovieArchetypeEquine.JENSEN.girth) /
-      AutoMovieArchetypeEquine.JENSEN.withers,
-    body: BODY,
-  };}
+  export const PROFILE: AutoMovieArchetypeEquine.IProfile = HorseRecipe.PROFILE;
+}

@@ -8,10 +8,10 @@ export namespace IAutoMovieConfigurePhysicalJointMotor {
    * requested torque coordinates above their configured caps.
    * configurePhysicalJointMotor returns the command's newly allocated
    * diagnostic array after writing the joint's motor settings. These values
-   * describe the PD request, not observed motor impulse or successful tracking;
-   * a non-finite command throws before a result exists.
+   * describe the PD request, not observed motor impulse or successful
+   * tracking.
    */
-  export type IResult = {
+  export interface IResult {
     /** Shortest-arc quaternion tracking error norm, radians, before integration. */
     error: number;
 
@@ -20,5 +20,5 @@ export namespace IAutoMovieConfigurePhysicalJointMotor {
      * cap; empty means no requested coordinate saturated.
      */
     saturated: ("x" | "y" | "z")[];
-  };
+  }
 }

@@ -3,7 +3,7 @@ import { FamilyConicLoft as K } from "./FamilyConicLoft";
 import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
 import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
-import { AutoMovieEngineLoftChain, AutoMovieEngineViewChain } from "@automovie/engine";
+import { AutoMovieEngineLoftPoint, AutoMovieEngineViewChain } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanConicSection as S,
@@ -23,18 +23,18 @@ import type {
 } from "@automovie/interface";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 /**
  * A provisional limb law on f1 (issue #3151, step 2): the arm's and the leg's walls as functions of their segments' lengths and of the
  * tissue depth at standard tape sites, proven on f1 before it becomes package code. Nothing is stored in the Human package.
  *
  * The law, per wall field and knot:
- * - Station: every knot of a course run (between two consecutive course centres, `AutoMovieHumanF1Placing.COURSES`) keeps its
- *   normalized station `tau = (s - start) / (end - start)` along that run, where a run's ends are the course's stations nearest its two
- *   centres. A segment's length moves the joint at its far end along the segment (`CHAIN` offset scaled), so the course, its runs and
+ * - Station: every knot of a path run (between two consecutive path centres, `AutoMovieHumanF1Placing.PATHS`) keeps its
+ *   normalized station `tau = (s - start) / (end - start)` along that run, where a run's ends are the path's stations nearest its two
+ *   centres. A segment's length moves the joint at its far end along the segment (`CHAIN` offset scaled), so the path, its runs and
  *   their knots follow by `tau`.
- * - Reach fields (an extreme's distance from the course along its own direction): f1's value divided by the site depth profile, a shape
+ * - Reach fields (an extreme's distance from the path along its own direction): f1's value divided by the site depth profile, a shape
  *   prior in `tau`, times the person's depth profile. The depth profile passes through every site's ratio and through 1 at the held seam
  *   (the shoulder) or at the hip, where the limb meets the trunk, by a quintic smoothstep between consecutive anchors, flat at each one,
  *   so it is C2 and a held stretch meets a scaled one with equal value, slope and bend (construction.md, Form: a hard clamp or a
@@ -97,7 +97,7 @@ namespace FamilyConicLimbLaw {
 
   /**
    * The population ends of a segment's length, as a ratio to f1's: ANSUR II women's 5th and 95th percentile over their mean
-   * (`packages/human/docs/sources/ansur-ii-course-measures.md`; mean ± 1.645 SD). Upper arm: acromion-radiale 311.2 (17.2) mm. Forearm:
+   * (`packages/human/docs/sources/ansur-ii-path-measures.md`; mean ± 1.645 SD). Upper arm: acromion-radiale 311.2 (17.2) mm. Forearm:
    * radiale-stylion 241.3 (15.2) mm. Thigh and shank: ANSUR II has no femur or tibia length in the notes; (crotch height - lateral
    * malleolus height) over stature, 0.4417 (0.0156), the leg's length ratio, stands in for both.
    */
@@ -111,11 +111,11 @@ namespace FamilyConicLimbLaw {
   /** The depth perturbation at a site, a share: the supervisor's brief (±20 %). */
   const DEPTH_STEP: number = 0.2;
 
-  /** One tape site on a limb's course. */
+  /** One tape site on a limb's path. */
   interface ISite {
     name: string;
     definition: string;
-    /** Its station on f1's course, mm, or null where the definition cannot be read on the course (reported, not guessed). */
+    /** Its station on f1's path, mm, or null where the definition cannot be read on the path (reported, not guessed). */
     station: number | null;
     tau: number;
     run: number;
@@ -149,7 +149,7 @@ namespace FamilyConicLimbLaw {
     return t * t * t * (10 - 15 * t + 6 * t * t);
   }
 
-  /** The station of a course nearest a point: a scan every millimetre, refined by golden section within the best millimetre. */
+  /** The station of a path nearest a point: a scan every millimetre, refined by golden section within the best millimetre. */
   function nearest(axis: IAutoMovieViewAxis.IAxis, length: number, p: readonly number[]): number {
     const d = (s: number): number => {
       const o: number[] = axis.at(s).origin as number[];
@@ -166,21 +166,21 @@ namespace FamilyConicLimbLaw {
     return (a! + b!) / 2;
   }
 
-  /** The course's length: the sum of its straight runs. */
-  function courseLength(family: Family): number {
+  /** The path's length: the sum of its straight runs. */
+  function pathLength(family: Family): number {
     let total: number = 0;
     for (let k: number = 1; k < family.centres.length; ++k) total += Math.hypot(...([0, 1, 2].map((i: number): number => family.centres[k]![i]! - family.centres[k - 1]![i]!) as V3));
     return total;
   }
 
-  /** The stations of a family's course centres: 0 at the first, the course's nearest approach at each turn, the course's length at the last. */
+  /** The stations of a family's path centres: 0 at the first, the path's nearest approach at each turn, the path's length at the last. */
   function joints(family: Family): number[] {
     const axis: IAutoMovieViewAxis.IAxis = H.axis(family);
-    const length: number = courseLength(family);
+    const length: number = pathLength(family);
     return family.centres.map((c, k: number): number => (k === 0 ? 0 : k === family.centres.length - 1 ? length : nearest(axis, length, c)));
   }
 
-  /** A station of one course carried to another by its run and `tau`. */
+  /** A station of one path carried to another by its run and `tau`. */
   function carry(s: number, from: readonly number[], to: readonly number[]): number {
     let run: number = 0;
     while (run < from.length - 2 && s > from[run + 1]!) ++run;
@@ -252,7 +252,7 @@ namespace FamilyConicLimbLaw {
     const family: Family = limb.family;
     const J: number[] = joints(family);
     const axis: IAutoMovieViewAxis.IAxis = H.axis(family);
-    const length: number = courseLength(family);
+    const length: number = pathLength(family);
     const read: (s: number) => number[] = H.reader(family);
     function site(name: string, definition: string, station: number): ISite {
       let run: number = 0;
@@ -367,7 +367,7 @@ namespace FamilyConicLimbLaw {
     const family: Family = limb.family;
     const J: number[] = joints(family);
     const frames: Map<string, IAutoMovieHumanSegmentFrame> = SF.world(chainWith(fields.lengths, limb), (): undefined => undefined);
-    const centres: V3[] = T.COURSES[family.name]!.map((n: string): V3 => pointUnder(frames, n));
+    const centres: V3[] = T.PATHS[family.name]!.map((n: string): V3 => pointUnder(frames, n));
     const moved: Family = { ...family, centres, reliefs: [] };
     const J2: number[] = joints(moved);
     function ratio(direction: string, s: number): number {
@@ -392,7 +392,7 @@ namespace FamilyConicLimbLaw {
     };
   }
 
-  /** An inflection of a reach line: its station carried to f1's course. */
+  /** An inflection of a reach line: its station carried to f1's path. */
   interface IInflection {
     line: string;
     station: number;
@@ -400,7 +400,7 @@ namespace FamilyConicLimbLaw {
 
   /** What the form rule reads on a family. */
   interface IForm {
-    /** Stations, carried to f1's course, whose section is no admissible chain or meets under the margin. */
+    /** Stations, carried to f1's path, whose section is no admissible chain or meets under the margin. */
     refused: number[];
     /** The engine's own admission of the family realized alone as a construction source (`FamilyConicLoft.refusals`). */
     native: string[];
@@ -410,11 +410,11 @@ namespace FamilyConicLimbLaw {
     bellies: Record<string, number>;
     girths: Record<string, number>;
     order: Record<string, boolean>;
-    /** Each reach line's inflection history (`inflectionTrace`), stations carried to f1's course, by line. */
+    /** Each reach line's inflection history (`inflectionTrace`), stations carried to f1's path, by line. */
     traces?: Record<string, ReturnType<typeof inflectionTrace>>;
-    /** Each named belly's local maxima over its run, stations carried to f1's course, with their prominence above the higher of their two flanks' lows, mm. */
+    /** Each named belly's local maxima over its run, stations carried to f1's path, with their prominence above the higher of their two flanks' lows, mm. */
     maxima?: Record<string, { station: number; prominence: number }[]>;
-    /** Each reach line as read, every `STEP_MM`, stations carried to f1's course, by line. */
+    /** Each reach line as read, every `STEP_MM`, stations carried to f1's path, by line. */
     profiles?: Record<string, { at: number[]; profile: number[] }>;
   }
 
@@ -628,7 +628,7 @@ namespace FamilyConicLimbLaw {
     const positions: number[] = [];
     const indices: number[] = [];
     for (const s of stations) {
-      const sample: (t: number) => [number, number, number] = AutoMovieEngineLoftChain.sampler(chain, s);
+      const sample: (t: number) => [number, number, number] = AutoMovieEngineLoftPoint.sampler(chain, s);
       for (let j: number = 0; j < M; ++j) {
         const p: number[] = sample((2 * Math.PI * j) / M);
         positions.push(p[0]! / 1000, p[1]! / 1000, p[2]! / 1000);
@@ -668,7 +668,7 @@ namespace FamilyConicLimbLaw {
    * its residual SD, not the correlations between girths.
    */
   async function girthCorrelations(root: string): Promise<string[]> {
-    const text: string = await fs.readFile(path.join(root, "packages/motions/src/executable/population/HumanPopulationSurvey.ts"), "utf8");
+    const text: string = await fs.readFile(nodePath.join(root, "packages/motions/src/executable/population/HumanPopulationSurvey.ts"), "utf8");
     const names: string[] = [...text.slice(text.indexOf("VARIABLES"), text.indexOf("];", text.indexOf("VARIABLES"))).matchAll(/"([A-Za-z]+)"/g)].map((m: RegExpMatchArray): string => m[1]!);
     const matrices: number[][][] = [];
     for (let from: number = text.indexOf("r: ["); from >= 0; from = text.indexOf("r: [", from + 1)) {
@@ -707,8 +707,8 @@ namespace FamilyConicLimbLaw {
    * perturbation design (`girthCorrelations`). Written to `survey.txt`.
    */
   async function survey(): Promise<void> {
-    const root: string = path.resolve(process.cwd(), "..");
-    const out: string = path.join(root, "test/.shots/family-conic-limb-law", "survey-" + new Date().toISOString().replaceAll(":", "-"));
+    const root: string = nodePath.resolve(process.cwd(), "..");
+    const out: string = nodePath.join(root, "test/.shots/family-conic-limb-law", "survey-" + new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
     const lines: string[] = ["f1 limb law: what each form change of the run is (issue #3151, step 2); measurement only", ""];
     const counts: Record<string, number> = { "threshold crossing": 0, "profile bend": 0, "knot sampling": 0, other: 0 };
@@ -718,7 +718,7 @@ namespace FamilyConicLimbLaw {
       const f1Sites: ISite[] = sites(limb);
       const f1Wall: Family = { ...family, reliefs: [] };
       const f1Form: IForm = form(limb, f1Wall, f1Sites, J);
-      // A family's reach lines as `form` reads them, each with its inflection history, stations carried to f1's course.
+      // A family's reach lines as `form` reads them, each with its inflection history, stations carried to f1's path.
       function traced(made: Family): Record<string, ReturnType<typeof inflectionTrace> & { read: (s: number) => number; at: number[]; profile: number[] }> {
         const MJ: number[] = joints(made);
         const read: (s: number) => number[] = H.reader(made);
@@ -835,13 +835,13 @@ namespace FamilyConicLimbLaw {
       lines.push("");
     }
     lines.push(`counts by class: ${Object.entries(counts).map(([k, n]): string => `${k} ${n}`).join(", ")}`, "", ...(await girthCorrelations(root)));
-    await fs.writeFile(path.join(out, "survey.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "survey.txt"), lines.join("\n") + "\n");
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
   }
 
   /** The population constants' tables, read from their tracked text as `girthCorrelations` reads them: measure names, and per sex (women first) means, SDs and correlation matrices. */
   async function surveyTables(root: string): Promise<{ names: string[]; mean: number[][]; sd: number[][]; r: number[][][] }> {
-    const text: string = await fs.readFile(path.join(root, "packages/motions/src/executable/population/HumanPopulationSurvey.ts"), "utf8");
+    const text: string = await fs.readFile(nodePath.join(root, "packages/motions/src/executable/population/HumanPopulationSurvey.ts"), "utf8");
     const names: string[] = [...text.slice(text.indexOf("VARIABLES"), text.indexOf("];", text.indexOf("VARIABLES"))).matchAll(/"([A-Za-z]+)"/g)].map((m: RegExpMatchArray): string => m[1]!);
     function arrays<X>(key: string): X[] {
       const found: X[] = [];
@@ -885,7 +885,7 @@ namespace FamilyConicLimbLaw {
   /**
    * The run's cases from the population (the supervisor's ruling on #3151, step 2): the lengths as `casesOf` takes them; every site at once
    * at the population's ends, its depths scaled by `1 ± END_DEVIATE CV`, CV its girth's coefficient of variation (a section scaled about
-   * its course scales its girth by the same ratio); and each site alone by `1 ± END_DEVIATE CV sqrt(1 - rho^2)`, rho the largest
+   * its path scales its girth by the same ratio); and each site alone by `1 ± END_DEVIATE CV sqrt(1 - rho^2)`, rho the largest
    * correlation of its girth with a neighbouring site's (ANSUR 1988 women): with the neighbours held, a site moves by its conditional SD,
    * which with one neighbour at rho is `sqrt(1 - rho^2)` of its own, and the largest rho gives the least such move of any one neighbour. A
    * site with no correlation available takes rho 0, its whole SD.
@@ -980,8 +980,8 @@ namespace FamilyConicLimbLaw {
    * holds, every change with its class (`survey`'s classes), and frames of each failing case. Written to `population.txt`.
    */
   async function population(): Promise<void> {
-    const root: string = path.resolve(process.cwd(), "..");
-    const out: string = path.join(root, "test/.shots/family-conic-limb-law", "population-" + new Date().toISOString().replaceAll(":", "-"));
+    const root: string = nodePath.resolve(process.cwd(), "..");
+    const out: string = nodePath.join(root, "test/.shots/family-conic-limb-law", "population-" + new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
     const tables = await surveyTables(root);
     const lines: string[] = ["f1 limb law on the population's cases, the detector by the form rule (issue #3151, step 2)", ""];
@@ -1012,7 +1012,7 @@ namespace FamilyConicLimbLaw {
         lines.push(`  ${limb.name} ${made.name} (red): ${changes.length === 0 ? "no change" : changes.map((x): string => `${x.kind} ${x.line}@${Number.isFinite(x.station) ? x.station : "-"}`).join("; ")}`);
       }
     }
-    lines.push("", "(3) THE PROFILES' PREMISE: inside f1's lobes, where |r''| >= 8 LOBE_MM / L^2, (ratio r)'' keeps r'''s sign; per limb, case and line, the stations where it turns (mm on f1's course) and the largest turned (ratio r)''");
+    lines.push("", "(3) THE PROFILES' PREMISE: inside f1's lobes, where |r''| >= 8 LOBE_MM / L^2, (ratio r)'' keeps r'''s sign; per limb, case and line, the stations where it turns (mm on f1's path) and the largest turned (ratio r)''");
     for (const [label, spline] of [["smoothstep", false], ["natural cubic", true]] as [string, boolean][]) {
       let failures: number = 0;
       let realized: number = 0;
@@ -1078,7 +1078,7 @@ namespace FamilyConicLimbLaw {
     const chosen: string | null = verdict["smoothstep"] === 0 ? "smoothstep" : verdict["natural cubic"] === 0 ? "natural cubic" : null;
     lines.push(`  taken: ${chosen ?? "neither holds; the law is not run"}`, "");
     if (chosen === null) {
-      await fs.writeFile(path.join(out, "population.txt"), lines.join("\n") + "\n");
+      await fs.writeFile(nodePath.join(out, "population.txt"), lines.join("\n") + "\n");
       process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
       return;
     }
@@ -1129,7 +1129,7 @@ namespace FamilyConicLimbLaw {
           const camera: N.Camera = NodeCanvasCamera.fit(view, points, 700, 1100);
           for (const [stage, m] of [["f1", meshes[0]], [fileName(c.name), meshes[1]]] as [string, N.Mesh | null][]) {
             if (m === null) continue;
-            const file: string = path.join(out, `${limb.name}.${view}.${stage}.png`);
+            const file: string = nodePath.join(out, `${limb.name}.${view}.${stage}.png`);
             await fs.writeFile(file, NodeCanvasRaster.render(camera, [m], [], "depth", `f1 ${limb.name} wall, limb law (${chosen}) | ${stage} | ${view}`).png);
             lines.push(`      ${file}`);
           }
@@ -1138,7 +1138,7 @@ namespace FamilyConicLimbLaw {
       lines.push("");
     }
     lines.push(`changes by class: ${Object.entries(counts).map(([k, n]): string => `${k} ${n}`).join(", ") || "none"}`);
-    await fs.writeFile(path.join(out, "population.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "population.txt"), lines.join("\n") + "\n");
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
   }
 
@@ -1197,8 +1197,8 @@ namespace FamilyConicLimbLaw {
    * (the reach extremes) over f1's on its clay, from the front, the left and the right. Written to `profiles.txt`.
    */
   async function profiles(): Promise<void> {
-    const root: string = path.resolve(process.cwd(), "..");
-    const out: string = path.join(root, "test/.shots/family-conic-limb-law", "profiles-" + new Date().toISOString().replaceAll(":", "-"));
+    const root: string = nodePath.resolve(process.cwd(), "..");
+    const out: string = nodePath.join(root, "test/.shots/family-conic-limb-law", "profiles-" + new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
     const tables = await surveyTables(root);
     const lines: string[] = ["f1 limb law: both depth profiles on every population case, read by the form rule (issue #3151, step 2); measurement only", ""];
@@ -1292,13 +1292,13 @@ namespace FamilyConicLimbLaw {
         const curves: N.Curve[] = [...guideCurves({ ...w.f1, reliefs: [] }, "2f6fd0", "f1"), ...guideCurves(w.family, "e01b1b", "case")];
         lines.push(`the worst failing case of ${better}: ${w.limb} | ${w.name} (${w.count} changes); frames, its guide lines (red) over f1's (blue) on its clay:`);
         for (const view of ["front", "left", "right"]) {
-          const file: string = path.join(out, `${w.limb}.${view}.${fileName(w.name)}.png`);
+          const file: string = nodePath.join(out, `${w.limb}.${view}.${fileName(w.name)}.png`);
           await fs.writeFile(file, NodeCanvasRaster.render(NodeCanvasCamera.fit(view, points, 700, 1100), [clay], curves, "depth", `f1 ${w.limb} wall, limb law (${better}) | ${w.name} | red: the case's guide lines, blue: f1's | ${view}`).png);
           lines.push(`  ${file}`);
         }
       }
     }
-    await fs.writeFile(path.join(out, "profiles.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "profiles.txt"), lines.join("\n") + "\n");
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
   }
 
@@ -1438,8 +1438,8 @@ namespace FamilyConicLimbLaw {
    * Written to `lobes.txt`.
    */
   async function lobeRun(): Promise<void> {
-    const root: string = path.resolve(process.cwd(), "..");
-    const out: string = path.join(root, "test/.shots/family-conic-limb-law", "lobes-" + new Date().toISOString().replaceAll(":", "-"));
+    const root: string = nodePath.resolve(process.cwd(), "..");
+    const out: string = nodePath.join(root, "test/.shots/family-conic-limb-law", "lobes-" + new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
     const tables = await surveyTables(root);
     const lines: string[] = ["f1 limb law: both depth profiles on every population case, read by the form rule's lobe runs (issue #3151, step 2); measurement only", ""];
@@ -1537,13 +1537,13 @@ namespace FamilyConicLimbLaw {
         for (let i: number = 0; i < clay.positions.length; i += 3) points.push([clay.positions[i]!, clay.positions[i + 1]!, clay.positions[i + 2]!]);
         const curves: N.Curve[] = [...guideCurves({ ...w.f1, reliefs: [] }, "2f6fd0", "f1"), ...guideCurves(w.family, "e01b1b", "case")];
         for (const view of ["front", "left"]) {
-          const file: string = path.join(out, `${w.limb}.${view}.${fileName(w.name)}.png`);
+          const file: string = nodePath.join(out, `${w.limb}.${view}.${fileName(w.name)}.png`);
           await fs.writeFile(file, NodeCanvasRaster.render(NodeCanvasCamera.fit(view, points, 700, 1100), [clay], curves, "depth", `f1 ${w.limb} wall, limb law (${better}) | ${w.name} | red: the case's guide lines, blue: f1's | ${view}`).png);
           lines.push(`  ${file}`);
         }
       }
     }
-    await fs.writeFile(path.join(out, "lobes.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "lobes.txt"), lines.join("\n") + "\n");
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
   }
 
@@ -1552,8 +1552,8 @@ namespace FamilyConicLimbLaw {
     if (process.argv[2] === "profiles") return profiles();
     if (process.argv[2] === "survey") return survey();
     if (process.argv[2] === "population") return population();
-    const root: string = path.resolve(process.cwd(), "..");
-    const out: string = path.join(root, "test/.shots/family-conic-limb-law", new Date().toISOString().replaceAll(":", "-"));
+    const root: string = nodePath.resolve(process.cwd(), "..");
+    const out: string = nodePath.join(root, "test/.shots/family-conic-limb-law", new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
     const report: Record<string, unknown> = {};
     const lines: string[] = ["f1 limb law, provisional (issue #3151, step 2)", ""];
@@ -1564,7 +1564,7 @@ namespace FamilyConicLimbLaw {
       const J: number[] = joints(family);
       const f1Sites: ISite[] = sites(limb);
       const lengths: Record<string, number> = Object.fromEntries(limb.lengths.map((l): [string, number] => [l.segment, Math.hypot(...T.CHAIN.find((j: IAutoMovieHumanSegmentJoint): boolean => j.name === l.joint)!.offset)]));
-      lines.push(`${limb.name.toUpperCase()}: course centres at stations ${J.map(round3).join(", ")}; held before ${round3(limb.held)}; segment lengths ${Object.entries(lengths).map(([k, v]): string => k + " " + v.toFixed(2) + " mm").join(", ")}`);
+      lines.push(`${limb.name.toUpperCase()}: path centres at stations ${J.map(round3).join(", ")}; held before ${round3(limb.held)}; segment lengths ${Object.entries(lengths).map(([k, v]): string => k + " " + v.toFixed(2) + " mm").join(", ")}`);
       const fieldTable = f1Sites.map((site: ISite) => ({ site: site.name, station: round3(site.station!), run: site.run, tau: round3(site.tau), depths: Object.fromEntries(Object.entries(depths(family, site)).map(([d, v]): [string, number] => [d, round3(v)])), girth: round3(girth(H.reader(family)(site.station!), family.layout)), definition: site.definition }));
       for (const row of fieldTable) lines.push(`  site ${row.site}: station ${row.station} (run ${row.run}, tau ${row.tau}), girth ${row.girth} mm, depths ${JSON.stringify(row.depths)}`);
 
@@ -1620,15 +1620,15 @@ namespace FamilyConicLimbLaw {
         for (const { stage, mesh: m } of shown) {
           const file: string = `${limb.name}.${view}.${stage}.png`;
           const png: Buffer = NodeCanvasRaster.render(camera, [m], [], "depth", `f1 ${limb.name} wall, limb law | ${stage} | ${view}`).png;
-          await fs.writeFile(path.join(out, file), png);
+          await fs.writeFile(nodePath.join(out, file), png);
           frames.push({ file, sha256: createHash("sha256").update(png).digest("hex") });
         }
       }
       report[limb.name] = { joints: J, lengths, sites: fieldTable, roundTrip: { valueDifference, knotShift }, f1: f1Form, proofs, cases: results };
       lines.push("");
     }
-    await fs.writeFile(path.join(out, "law.txt"), lines.join("\n") + "\n");
-    await fs.writeFile(path.join(out, "law.json"), JSON.stringify({ ...report, frames }, null, 2));
+    await fs.writeFile(nodePath.join(out, "law.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "law.json"), JSON.stringify({ ...report, frames }, null, 2));
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
   }
 }

@@ -3,10 +3,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { closestPointOnSegmentXZ } from "../../../math/internal/closestPointOnSegmentXZ";
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
 /*
- * Whether an XZ point lies on a world surface's footprint, its edge included.
+ * Prepare whether an XZ point lies on a world surface's footprint, its edge
+ * included.
  *
  * The footprint is an implicitly closed ring in plan. A point within 1e-9 m of
  * any edge is on the surface, because the edge of a floor is still floor;
@@ -14,40 +15,55 @@ import { closestPointOnSegmentXZ } from "../../../math/internal/closestPointOnSe
  * simple ring and arbitrary for a self-crossing one, and an empty ring contains
  * nothing. Height is not consulted.
  * Parameter polygon: World surface footprint in XZ.
- * Parameter point: Plan position in world metres.
- * Returns: True when the point is inside or on the footprint.
+ * Returns: A reader of whether a plan position in world metres is inside or on
+ * the footprint.
  */
-export function surfaceContainsPoint(
+export function prepareSurfaceContainsPoint(
   polygon: readonly IAutoMovieGroundQueryPoint[],
-  point: IAutoMovieGroundQueryPoint,
-): boolean {
-  for (let index: number = 0; index < polygon.length; ++index) {
-    const nearest: IAutoMovieVector3 = closestPointOnSegmentXZ(
-      point,
-      polygon[index]!,
-      polygon[(index + 1) % polygon.length]!,
-    );
-    if (Math.hypot(point.x - nearest.x, point.z - nearest.z) <= EDGE_TOLERANCE)
-      return true;
-  }
-  let inside: boolean = false;
-  for (
-    let index: number = 0, previous: number = polygon.length - 1;
-    index < polygon.length;
-    previous = index++
-  ) {
-    const current: IAutoMovieGroundQueryPoint = polygon[index]!;
-    const prior: IAutoMovieGroundQueryPoint = polygon[previous]!;
-    if (
-      current.z > point.z !== prior.z > point.z &&
-      point.x <
-        ((prior.x - current.x) * (point.z - current.z)) /
-          (prior.z - current.z) +
-          current.x
-    )
-      inside = !inside;
-  }
-  return inside;
+): (point: IAutoMovieGroundQueryPoint) => boolean {
+  const edges: readonly IEdge[] = polygon.map(
+    (current: IAutoMovieGroundQueryPoint, index: number): IEdge => {
+      const prior: IAutoMovieGroundQueryPoint =
+        polygon[index === 0 ? polygon.length - 1 : index - 1]!;
+      return {
+        closest: AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(
+          current,
+          polygon[(index + 1) % polygon.length]!,
+        ),
+        current,
+        prior,
+        deltaX: prior.x - current.x,
+        deltaZ: prior.z - current.z,
+      };
+    },
+  );
+  return (point: IAutoMovieGroundQueryPoint): boolean => {
+    for (const { closest } of edges) {
+      const nearest: IAutoMovieVector3 = closest(point);
+      if (Math.hypot(point.x - nearest.x, point.z - nearest.z) <= EDGE_TOLERANCE)
+        return true;
+    }
+    let inside: boolean = false;
+    for (const { current, prior, deltaX, deltaZ } of edges)
+      if (
+        current.z > point.z !== prior.z > point.z &&
+        point.x < (deltaX * (point.z - current.z)) / deltaZ + current.x
+      )
+        inside = !inside;
+    return inside;
+  };
+}
+
+/*
+ * One edge of the ring: its nearest point to a position, and the corner before
+ * it with the span from its own corner.
+ */
+interface IEdge {
+  closest: (point: IAutoMovieGroundQueryPoint) => IAutoMovieVector3;
+  current: IAutoMovieGroundQueryPoint;
+  prior: IAutoMovieGroundQueryPoint;
+  deltaX: number;
+  deltaZ: number;
 }
 
 /*

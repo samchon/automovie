@@ -28,7 +28,7 @@ export interface IAutoMovieMotionHumanCrutchStairs
   injured?: AutoMovieHumanSide;
 
   /** Seconds each step takes; 2 when absent (provisional). */
-  seconds?: number;
+  duration?: number;
 }
 
 export namespace IAutoMovieMotionHumanCrutchStairs {

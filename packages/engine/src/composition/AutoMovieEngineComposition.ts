@@ -1,4 +1,11 @@
-import type { IAutoMovieComposition } from "@automovie/interface";
+import type {
+  IAutoMovieComposition,
+  IAutoMovieCompositionAt,
+  IAutoMovieCompositionIntent,
+  IAutoMovieCompositionParallel,
+  IAutoMovieCompositionSequence,
+  IAutoMovieIntent,
+} from "@automovie/interface";
 
 /**
  * Construct composition trees while preserving the supplied intent and node
@@ -12,9 +19,19 @@ export namespace AutoMovieEngineComposition {
    * A tagged chain contributes its node, a composition contributes itself, and
    * a plain intent receives one intent wrapper. No schedule is resolved.
    */
-  export function of(part: IAutoMovieComposition.Part): IAutoMovieComposition {
-    if ("type" in part) return part.type === "chain" ? part.node : part;
-    return { type: "intent", intent: part };
+  export function of(part: IAutoMovieComposition.IPart): IAutoMovieComposition {
+    // A bare intent is the one untagged member of the part union.
+    if (!("type" in part)) return intent(part);
+    return part.type === "chain" ? part.node : part;
+  }
+
+  /**
+   * Wrap an intent in a composition leaf without copying it.
+   *
+   * Use it to build a leaf explicitly; `of` applies it to a bare intent part.
+   */
+  export function intent(value: IAutoMovieIntent): IAutoMovieCompositionIntent {
+    return { type: "intent", intent: value };
   }
 
   /**
@@ -24,8 +41,8 @@ export namespace AutoMovieEngineComposition {
    * durations, anchor validity and start times are resolved later.
    */
   export function sequence(
-    ...parts: IAutoMovieComposition.Part[]
-  ): IAutoMovieComposition.ISequence {
+    ...parts: IAutoMovieComposition.IPart[]
+  ): IAutoMovieCompositionSequence {
     return { type: "sequence", parts: parts.map(of) };
   }
 
@@ -36,8 +53,8 @@ export namespace AutoMovieEngineComposition {
    * node references. Construction does not determine the group's duration.
    */
   export function parallel(
-    ...parts: IAutoMovieComposition.Part[]
-  ): IAutoMovieComposition.IParallel {
+    ...parts: IAutoMovieComposition.IPart[]
+  ): IAutoMovieCompositionParallel {
     return { type: "parallel", parts: parts.map(of) };
   }
 
@@ -55,10 +72,20 @@ export namespace AutoMovieEngineComposition {
    */
   export function at(
     anchor: string,
-    part: IAutoMovieComposition.Part,
+    part: IAutoMovieComposition.IPart,
     offset: number = 0,
-    instant: Pick<IAutoMovieComposition.IAt, "event" | "index" | "align"> = {},
-  ): IAutoMovieComposition.IAt {
-    return { type: "at", anchor, offset, part: of(part), ...instant };
+    instant: IAutoMovieComposition.IAlignment = {},
+  ): IAutoMovieCompositionAt {
+    // Copy only the alignment fields, so a wider object cannot replace the
+    // tag, anchor, offset or part, and an absent field stays absent.
+    return {
+      type: "at",
+      anchor,
+      offset,
+      part: of(part),
+      ...(instant.event === undefined ? {} : { event: instant.event }),
+      ...(instant.index === undefined ? {} : { index: instant.index }),
+      ...(instant.align === undefined ? {} : { align: instant.align }),
+    };
   }
 }

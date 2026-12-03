@@ -7,14 +7,14 @@ import type {
 import { AutoMovieHumanHeadLandmarks } from "./AutoMovieHumanHeadLandmarks";
 import { AutoMovieHumanHeadNeckCurves } from "./AutoMovieHumanHeadNeckCurves";
 
-/** Original neck placement and its two measured courses, before any cranial caliper, head mass or guide preparation. */
+/** Original neck placement and its two measured paths, before any cranial caliper, head mass or guide preparation. */
 export namespace AutoMovieHumanHeadNeckLayout {
   /**
    * Share the identical original arguments between a neck-only and full-head consumer.
    *
    * The existing placement and NeckCurves owner retain every public target,
    * root/quadrature decision, source parameter and failure. This does not
-   * prepare a substitute head or postpone work needed by either neck course.
+   * prepare a substitute head or postpone work needed by either neck path.
    * A new immutable input owns a fresh preparation; no cross-input cache exists.
    * Bottom, spacing and optional tragion use the input layout's calibration mm;
    * omitted bottom retains y0 and omitted tragion retains the input placement.

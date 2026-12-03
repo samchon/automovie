@@ -33,13 +33,13 @@ export function mixStraightAlpha(
 
   // Associated colour, mixed with alpha at one weight.
   const alpha: number = (1 - weight) * outgoing[3] + weight * second[3];
-  const channel: (index: 0 | 1 | 2) => number = (index: 0 | 1 | 2): number => {
+  function channel(index: 0 | 1 | 2): number {
     if (alpha === 0) return 0;
     const associated: number =
       ((1 - weight) * outgoing[index] * outgoing[3] +
         weight * second[index] * second[3]) /
       255;
     return Math.min(255, Math.round((associated * 255) / alpha));
-  };
+  }
   return [channel(0), channel(1), channel(2), Math.round(alpha)];
 }

@@ -1,4 +1,8 @@
 import type { IAutoMovieChain } from "./IAutoMovieChain";
+import type { IAutoMovieCompositionAt } from "./IAutoMovieCompositionAt";
+import type { IAutoMovieCompositionIntent } from "./IAutoMovieCompositionIntent";
+import type { IAutoMovieCompositionParallel } from "./IAutoMovieCompositionParallel";
+import type { IAutoMovieCompositionSequence } from "./IAutoMovieCompositionSequence";
 import type { IAutoMovieIntent } from "./IAutoMovieIntent";
 
 /**
@@ -17,63 +21,18 @@ import type { IAutoMovieIntent } from "./IAutoMovieIntent";
  *   track the laws declare, such as a dialogue's accents or a score's beats.
  */
 export type IAutoMovieComposition =
-  | IAutoMovieComposition.IIntent
-  | IAutoMovieComposition.ISequence
-  | IAutoMovieComposition.IParallel
-  | IAutoMovieComposition.IAt;
+  | IAutoMovieCompositionIntent
+  | IAutoMovieCompositionSequence
+  | IAutoMovieCompositionParallel
+  | IAutoMovieCompositionAt;
 
 /**
  * The four scheduling nodes and accepted builder inputs. Constructors share
  * intent and child-node references; keep the tree stable while resolving it.
  */
 export namespace IAutoMovieComposition {
-  /** A leaf. */
-  export interface IIntent {
-    /** Discriminator. */
-    type: "intent";
-
-    /** The intent. */
-    intent: IAutoMovieIntent;
-  }
-
-  /** Parts one after another. */
-  export interface ISequence {
-    /** Discriminator. */
-    type: "sequence";
-
-    /**
-     * Children in declaration order; each starts at the previous child's end.
-     * An empty sequence has zero duration at its inherited start.
-     */
-    parts: readonly IAutoMovieComposition[];
-  }
-
-  /** Parts starting together. */
-  export interface IParallel {
-    /** Discriminator. */
-    type: "parallel";
-
-    /**
-     * Children in declaration order with a common start. Duration is their
-     * latest end; an empty group has zero duration.
-     */
-    parts: readonly IAutoMovieComposition[];
-  }
-
-  /** A part aligned to an earlier anchor. */
-  export interface IAt {
-    /** Discriminator. */
-    type: "at";
-
-    /**
-     * The anchor id of an intent placed earlier in walk order, or the name of a
-     * cue track.
-     */
-    anchor: string;
-
-    /** Seconds after the anchor's instant; may be negative. */
-    offset: number;
-
+  /** The instants an `at` node aligns: the anchor's and its part's own. */
+  export interface IAlignment {
     /**
      * The anchor's named instant: one of its events, or `start` or `end`.
      * Absent, an intent's contact instant when its timing declares one, else
@@ -92,11 +51,11 @@ export namespace IAutoMovieComposition {
      * instant: one of its events. Absent, the part starts there.
      */
     align?: string;
-
-    /** The aligned part. */
-    part: IAutoMovieComposition;
   }
 
   /** Anything a combinator accepts: a composition node, intent, or chain. */
-  export type Part = IAutoMovieComposition | IAutoMovieIntent | IAutoMovieChain;
+  export type IPart =
+    | IAutoMovieComposition
+    | IAutoMovieIntent
+    | IAutoMovieChain;
 }

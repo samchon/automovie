@@ -1,6 +1,8 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -10,23 +12,20 @@ import type {
   IAutoMovieMotionHumanCartwheel,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanGymnasticsWheel,
-  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
-
-import { stand } from "../../actions/internal/stand";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
-import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { poseBones } from "../../posture/internal/poseBones";
+import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { GymnasticsWheel } from "./GymnasticsWheel";
 import { GymnasticsWheelPlants } from "./GymnasticsWheelPlants";
 import { edgeGymnasticsWheelFeet } from "./edgeGymnasticsWheelFeet";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { standEntry } from "../../compose/locomotion/prepareStand";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A cartwheel: the body turns once about its front-to-back axis, sideways,
@@ -64,9 +63,11 @@ export namespace cartwheel {
    * Cancel table: from the end, into standing or walking.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      stand: ["fromRelax", "smooth"],
-      walk: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "stand", window: "fromRelax", blend: "smooth" },
+        { target: "walk", window: "fromRelax", blend: "smooth" },
+      ],
     });
 
   /*
@@ -97,18 +98,9 @@ export namespace cartwheel {
   export function wheel(
     body: IAutoMovieMotionHumanBody,
   ): IAutoMovieMotionHumanExerciseKey.IKey {
-    return ExerciseKey.from(body, {}, { spread: 35, raise: 150, elbow: 3 });
-  }
-
-  /*
-   * How far the body has taken the wheel's shape at an angle of the turn: a
-   * minimum-jerk share over the first `SHAPE` degrees, and back over the last.
-   * Parameter angle: The wheel's turn, degrees, 0 to 360.
-   * Returns: The shape's share, 0 to 1.
-   */
-  export function shapeShare(angle: number): number {
-    return AutoMovieEngineMotionSampling.minimumJerkShare(
-      angle <= 180 ? angle / SHAPE : (360 - angle) / SHAPE,
+    return ExerciseKey.prepareFrom(body)(
+      {},
+      { spread: 35, raise: 150, elbow: 3 },
     );
   }
 
@@ -122,48 +114,42 @@ export namespace cartwheel {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCartwheel.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
     const body: IAutoMovieMotionHumanBody = context.body;
-    const duration: number = HumanBound.above(
+    const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
       "seconds",
       context.params.duration ?? SECONDS,
       0,
       "s",
     );
     const sign: number = context.params.to === "right" ? 1 : -1;
-    const standing: IAutoMovieMotionHumanPosture = stand
-      .plan({ ...context, params: { hold: 1 } })
-      .posture(0);
-    const ease: (x: number) => number = (x: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(x);
+    const standing: IAutoMovieMotionHumanPosture = standEntry(context);
     // The shape leaves the body as the entry shows it, its stance and its
     // feet, and closes on the relaxed stand.
-    const entering: ReturnType<typeof ExerciseKey.prepareBlend> =
-      ExerciseKey.prepareBlend(
-        ExerciseKey.shown(context.entry.pose),
-        wheel(body),
-      );
-    const leaving: ReturnType<typeof ExerciseKey.prepareBlend> =
-      ExerciseKey.prepareBlend(ExerciseKey.standing(body), wheel(body));
+    const wheeled: IAutoMovieMotionHumanExerciseKey.IKey = wheel(body);
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const entering: ReturnType<typeof prepareExerciseKeyBlend> =
+      prepareExerciseKeyBlend(ExerciseKey.shown(context.entry.pose), wheeled);
+    const leaving: ReturnType<typeof prepareExerciseKeyBlend> =
+      prepareExerciseKeyBlend(ExerciseKey.standing(body), wheeled);
 
     // The body at an angle of the turn, its root at the origin.
-    const shaped: (angle: number) => IAutoMovieMotionHumanPosture = (
-      angle: number,
-    ): IAutoMovieMotionHumanPosture => ({
-      ...ExerciseKey.posed(
-        angle <= 180 ? entering(shapeShare(angle)) : leaving(shapeShare(angle)),
-        standing.yaw,
-      ),
-      roll: sign * angle,
-    });
+    function shaped(angle: number): IAutoMovieMotionHumanPosture {
+      return {
+        ...ExerciseKey.posed(
+          angle <= 180
+            ? entering(share(angle / SHAPE))
+            : leaving(share((360 - angle) / SHAPE)),
+          standing.yaw,
+        ),
+        roll: sign * angle,
+      };
+    }
 
     // The spokes, each bearing at the height its joint has when it bears:
     // an ankle's when the body stands on it, a wrist's over a laid palm.
-    const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(
-        body,
-        context.entry.pose,
-        undefined,
-        new Set<AutoMovieHumanoidBone>(["leftFoot", "rightFoot"]),
-      );
+    const entered: IAutoMovieResolvedBones = preparePoseBones(body, [
+      "leftFoot",
+      "rightFoot",
+    ])(context.entry.pose);
     const laid: number = GymnasticsWheel.laid(body);
     // The leading side first, so the leading foot keeps the weight from the
     // stand, where both feet are level (`GymnasticsWheel.roll`'s tie rule).
@@ -174,7 +160,7 @@ export namespace cartwheel {
         bones: [bone],
         height: bone.endsWith("Hand")
           ? laid
-          : entered.get(bone)!.worldPosition.y,
+          : entered[AutoMovieEngineBoneIndex[bone]]!.worldPosition.y,
         support: { kind: "ground" },
       }),
     );
@@ -191,8 +177,8 @@ export namespace cartwheel {
       });
 
     // The seconds at which the turn reaches an angle.
-    const when: (angle: number) => number = (angle: number): number =>
-      GymnasticsWheel.when(angle, 360, duration);
+    const when: ReturnType<typeof GymnasticsWheel.prepareWhen> =
+      GymnasticsWheel.prepareWhen(360, duration);
     // The wheel bears on one spoke a row, but the cartwheel ends standing on
     // both feet: the foot that landed first stays down while the other comes
     // down beside it, so its last window runs to the end.
@@ -211,49 +197,49 @@ export namespace cartwheel {
           window.part.endsWith("Foot") &&
           all[index + 1]!.part.endsWith("Foot") &&
           all[index + 1]!.part !== window.part
-            ? { ...window, to: 1 }
+            ? { ...window, end: 1 }
             : window,
       );
     const inverted: number = when(180);
-    const first: (suffix: string, after: number) => number = (
-      suffix: string,
-      after: number,
-    ): number =>
-      contacts.find(
-        (window: IAutoMovieMotionHumanContactWindow, index: number): boolean =>
-          index >= after && window.part.endsWith(suffix),
-      )?.from ?? 0.5;
+    function first(suffix: string, after: number): number {
+      return (
+        contacts.find(
+          (
+            window: IAutoMovieMotionHumanContactWindow,
+            index: number,
+          ): boolean => index >= after && window.part.endsWith(suffix),
+        )?.start ?? 0.5
+      );
+    }
     const events: IAutoMovieMotionEvent[] = [
-      { name: "handsDown", share: first("Hand", 0) },
-      { name: "inverted", share: inverted / duration },
+      { name: "handsDown", time: (first("Hand", 0)) * duration },
+      { name: "inverted", time: inverted },
       {
         name: "feetDown",
-        share: first(
+        time: (first(
           "Foot",
           contacts.findIndex(
             (window: IAutoMovieMotionHumanContactWindow): boolean =>
               window.part.endsWith("Hand"),
           ),
-        ),
+        )) * duration,
       },
-      { name: "relax", share: 1 },
+      { name: "relax", time: duration },
     ];
     /*
      * Read the current wheel angle and its interpolated support root.
      */
-    const carried: (seconds: number) => IAutoMovieMotionHumanPosture = (
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture => {
-      const angle: number = 360 * ease(seconds / duration);
+    function carried(t: number): IAutoMovieMotionHumanPosture {
+      const angle: number = 360 * share(t / duration);
       return { ...shaped(angle), root: rolling.root(angle) };
-    };
+    }
     // The bearing hands and feet laid where they came down, not turned with
     // the rigid shape, the hands in the T-shape: the first along the travel,
     // the second toward the way the body faces (`GymnasticsWheelPlants`).
-    const frame: IAutoMovieMotionHumanFrame = {
+    const pointAt = prepareHumanFramePoint({
       origin: { x: 0, y: 0, z: 0 },
       yaw: standing.yaw,
-    };
+    });
     // A foot rolled past the ankle's range bears on its forefoot's edge.
     const borne: IAutoMovieMotionHumanContactWindow[] = edgeGymnasticsWheelFeet(
       body,
@@ -267,53 +253,29 @@ export namespace cartwheel {
       duration,
       carried,
       {
-        first: HumanFrame.point(frame, { x: -sign, y: 0, z: 0 }),
-        second: HumanFrame.point(frame, { x: 0, y: 0, z: 1 }),
+        first: pointAt({ x: -sign, y: 0, z: 0 }),
+        second: pointAt({ x: 0, y: 0, z: 1 }),
       },
     );
-    const turning: (seconds: number) => IAutoMovieMotionHumanPosture = (
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture => lay(carried(seconds), seconds);
+    function turning(t: number): IAutoMovieMotionHumanPosture {
+      return lay(carried(t), t);
+    }
     /*
      * The landing shape restarts at zero angle on the final support row.
      */
-    const landed: () => IAutoMovieMotionHumanPosture =
-      (): IAutoMovieMotionHumanPosture =>
-        lay(
-          { ...shaped(360), roll: 0, root: rolling.rows.at(-1)!.root },
-          duration,
-        );
-    const goals: IAutoMovieMotionHumanActionPlan = {
+    const landed: IAutoMovieMotionHumanPosture = lay(
+      { ...shaped(360), roll: 0, root: rolling.rows.at(-1)!.root },
       duration,
+    );
+    // Lay the hand goals on the trajectory the displayed arms follow.
+    return {
+      end: duration,
       events,
       contacts: borne,
-      contact: inverted,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-        seconds >= duration ? landed() : turning(seconds),
+      contact: "inverted",
+      posture: (t: number): IAutoMovieMotionHumanPosture =>
+        t >= duration ? landed : turning(t),
     };
-    // The laid hands are goals the displayed arms follow on one coherent
-    // course (the performance's arm course), so the law sets no arm path.
-    const result: IAutoMovieMotionHumanActionPlan = goals;
-    HumanPreparedPlayback.attach(result, body, {
-      mode: "posture",
-      phases: [
-        {
-          from: duration,
-          to: duration,
-          sample: (): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture: result.posture(duration),
-          }),
-        },
-        {
-          from: 0,
-          to: duration,
-          sample: (seconds: number): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture: result.posture(seconds),
-          }),
-        },
-      ],
-    });
-    return result;
   }
 
   /*

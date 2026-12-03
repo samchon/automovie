@@ -13,7 +13,7 @@ export namespace IAutoMoviePlanPhysicalBalanceTargets {
    * lowering remains a separate root motor request; no lowered virtual root is
    * passed off as the actual stance frame.
    */
-  export type IInput = {
+  export interface IInput {
     /** Actual provider and bounded balance IK policy. */ profile: IAutoMoviePhysicalProfile;
     /** Owned endpoint chains, independent of species. */ pattern: IAutoMovieFootfallPattern;
     /** Coherent motor intent before balance fitting. */ targets: Readonly<
@@ -36,10 +36,10 @@ export namespace IAutoMoviePlanPhysicalBalanceTargets {
     /** Root-position intent budget, metres. */ maximumRootDrop: number;
     /** Existing balance update budget. */ iterations: number;
     /** Existing endpoint/floor tolerance, metres. */ tolerance: number;
-  };
+  }
 
   /** The root object of {@link IInput}. */
-  export type IInputRoot = {
+  export interface IInputRoot {
     /** Root segment bone used as the rebasing anchor. */
     bone: string;
     /**
@@ -47,5 +47,5 @@ export namespace IAutoMoviePlanPhysicalBalanceTargets {
      * fit.
      */
     pose: IAutoMovieRigidTransform;
-  };
+  }
 }

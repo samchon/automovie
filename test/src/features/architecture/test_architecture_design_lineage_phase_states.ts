@@ -1,4 +1,7 @@
-import { AutoMovieEngineDesignLineage, AutoMovieEngineArchitecture } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineDesignLineage,
+} from "@automovie/engine";
 import type {
   IAutoMovieDesignLineage,
   IAutoMovieDesignPhaseSnapshot,
@@ -10,23 +13,32 @@ import { emptyLineage, renovationLineage } from "../internal/lineageFixtures";
 import { throwsError } from "../internal/predicates";
 
 /**
- * Query phase prerequisites, lifecycle roles/presence and identity projection at demolition, shoring and completion.
+ * Query phase prerequisites, lifecycle roles/presence and identity projection
+ * at demolition, shoring and completion.
  *
  * Scenarios:
- * 1. The out-of-order fixture returns the expected prerequisite order with ascending-id ties; this unit does not perform a second array permutation.
- * 2. At `strip` the demolished wall is gone, the retained fabric stands, and everything the work has yet to install reads `pending`.
- * 3. At `shore` the same demolished wall is still standing, which separates the work-level role from the per-phase presence.
- * 4. At `shore` the temporary shoring is `present`; at `structure` it is `removed` while keeping the role `temporary`, and the sibling `strip` leaves it `pending` because neither branch precedes the other.
- * 5. A null phase answers for the completed work: everything ever removed is gone and everything else stands.
- * 6. Four differently shaped consumer collections project to exactly the same ids at one phase and to a different same set at another, and an id the lineage never declared survives both.
- * 7. A lineage with no phases still orders and still answers for the completed work.
+ *
+ * 1. The out-of-order fixture returns the expected prerequisite order with
+ *    ascending-id ties; this unit does not perform a second array permutation.
+ * 2. At `strip` the demolished wall is gone, the retained fabric stands, and
+ *    everything the work has yet to install reads `pending`.
+ * 3. At `shore` the same demolished wall is still standing, which separates the
+ *    work-level role from the per-phase presence.
+ * 4. At `shore` the temporary shoring is `present`; at `structure` it is `removed`
+ *    while keeping the role `temporary`, and the sibling `strip` leaves it
+ *    `pending` because neither branch precedes the other.
+ * 5. A null phase answers for the completed work: everything ever removed is gone
+ *    and everything else stands.
+ * 6. Four differently shaped consumer collections project to exactly the same ids
+ *    at one phase and to a different same set at another, and an id the lineage
+ *    never declared survives both.
+ * 7. A lineage with no phases still orders and still answers for the completed
+ *    work.
  * 8. A phase the plan does not contain is refused rather than answered.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls phase order/snapshot and generic designLineageProject, comparing the whole strip snapshot, selected shore/structure states, completed state strings and projected ids of four local row shapes. Confusing whole-lifecycle role with current presence, linearizing incomparable branches or dropping untracked stage-camera changes these observations; these rows do not invoke compiled scene, drawing, quantity or render hosts.
  * @evidence contracts/development/testing.md#independent-expectations The authored diamond with shore and strip as incomparable siblings determines every subject's role and presence; four existing row shapes carry the same explicit ids, so expected projection is hand-listed rather than produced by another snapshot query.
- * @evidence contracts/development/testing.md#distinguishing-cases Prerequisite order, demolition versus shoring, temporary installation/removal, null completion, four projection collections, untracked ids, an empty plan and an unknown phase retain distinct decisions; these generic row projections do not execute four renderer/drawing host applications.
- * @evidence contracts/development/testing.md#execution-ownership Portable CPU unit test_architecture_design_lineage_phase_states imports the actual engine/archetype operations and owns its locally enumerated cases; no dynamic registration, consumer installation, native artifact build, process, browser or GPU host is required.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 8 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: The out-of-order fixture returns the expected prerequisite order with ascending-id ties; this unit does not perform a second array...).
+ * @evidence contracts/development/common.md#meaningful-documentation Prerequisites and ID ties order phases. Retained, demolished, new and temporary subjects change state by phase, and four projections, completed work and a no-phase lineage exercise the resulting sets.
  */
 export function test_architecture_design_lineage_phase_states(): void {
   const lineage: IAutoMovieDesignLineage = renovationLineage();
@@ -118,10 +130,11 @@ export function test_architecture_design_lineage_phase_states(): void {
     },
   );
 
-  const shoring: IAutoMovieDesignPhaseState[] = AutoMovieEngineDesignLineage.designLineagePhaseSnapshot(
-    lineage,
-    "shore",
-  ).states;
+  const shoring: IAutoMovieDesignPhaseState[] =
+    AutoMovieEngineDesignLineage.designLineagePhaseSnapshot(
+      lineage,
+      "shore",
+    ).states;
   TestValidator.equals(
     "a wall marked for demolition is still standing before its phase",
     shoring.find(
@@ -150,7 +163,10 @@ export function test_architecture_design_lineage_phase_states(): void {
   );
   TestValidator.equals(
     "the shoring is taken out again once the structure phase completes",
-    AutoMovieEngineDesignLineage.designLineagePhaseSnapshot(lineage, "structure").states.find(
+    AutoMovieEngineDesignLineage.designLineagePhaseSnapshot(
+      lineage,
+      "structure",
+    ).states.find(
       (state: IAutoMovieDesignPhaseState): boolean =>
         state.subject === "shoring-frame",
     ),
@@ -164,7 +180,10 @@ export function test_architecture_design_lineage_phase_states(): void {
 
   TestValidator.equals(
     "the completed work keeps everything the plan never removes",
-    AutoMovieEngineDesignLineage.designLineagePhaseSnapshot(lineage, null).states.map(
+    AutoMovieEngineDesignLineage.designLineagePhaseSnapshot(
+      lineage,
+      null,
+    ).states.map(
       (state: IAutoMovieDesignPhaseState): string =>
         `${state.subject}:${state.role}:${state.presence}`,
     ),
@@ -210,22 +229,32 @@ export function test_architecture_design_lineage_phase_states(): void {
   const renderDraws: { id: string; pass: string }[] = ids.map(
     (id: string): { id: string; pass: string } => ({ id, pass: "beauty" }),
   );
-  const projected: (phase: string | null) => string[][] = (
-    phase: string | null,
-  ): string[][] => [
-    AutoMovieEngineDesignLineage.designLineageProject(lineage, phase, sceneNodes).map(
-      (row: { id: string; model: string }): string => row.id,
-    ),
-    AutoMovieEngineDesignLineage.designLineageProject(lineage, phase, drawingRows).map(
-      (row: { id: string; sheet: string }): string => row.id,
-    ),
-    AutoMovieEngineDesignLineage.designLineageProject(lineage, phase, quantityLines).map(
-      (row: { id: string; unit: string; amount: number }): string => row.id,
-    ),
-    AutoMovieEngineDesignLineage.designLineageProject(lineage, phase, renderDraws).map(
-      (row: { id: string; pass: string }): string => row.id,
-    ),
-  ];
+  function projected(phase: string | null): string[][] {
+    return [
+      AutoMovieEngineDesignLineage.designLineageProject(
+        lineage,
+        phase,
+        sceneNodes,
+      ).map((row: { id: string; model: string }): string => row.id),
+      AutoMovieEngineDesignLineage.designLineageProject(
+        lineage,
+        phase,
+        drawingRows,
+      ).map((row: { id: string; sheet: string }): string => row.id),
+      AutoMovieEngineDesignLineage.designLineageProject(
+        lineage,
+        phase,
+        quantityLines,
+      ).map(
+        (row: { id: string; unit: string; amount: number }): string => row.id,
+      ),
+      AutoMovieEngineDesignLineage.designLineageProject(
+        lineage,
+        phase,
+        renderDraws,
+      ).map((row: { id: string; pass: string }): string => row.id),
+    ];
+  }
   TestValidator.equals(
     "scene, drawing, quantity, and render agree on what stands at demolition",
     projected("strip"),
@@ -252,10 +281,13 @@ export function test_architecture_design_lineage_phase_states(): void {
     "a lineage with no construction sequence still orders and still answers",
     [
       AutoMovieEngineDesignLineage.designLineagePhaseOrder(bare),
-      AutoMovieEngineDesignLineage.designLineagePhaseSnapshot(bare, null).states,
-      AutoMovieEngineDesignLineage.designLineageProject(bare, null, sceneNodes).map(
-        (row: { id: string; model: string }): string => row.id,
-      ),
+      AutoMovieEngineDesignLineage.designLineagePhaseSnapshot(bare, null)
+        .states,
+      AutoMovieEngineDesignLineage.designLineageProject(
+        bare,
+        null,
+        sceneNodes,
+      ).map((row: { id: string; model: string }): string => row.id),
     ],
     [[], [], ids],
   );
@@ -264,7 +296,10 @@ export function test_architecture_design_lineage_phase_states(): void {
     "a phase the plan does not contain is refused, not answered",
     throwsError(
       (): IAutoMovieDesignPhaseSnapshot =>
-        AutoMovieEngineDesignLineage.designLineagePhaseSnapshot(lineage, "topping-out"),
+        AutoMovieEngineDesignLineage.designLineagePhaseSnapshot(
+          lineage,
+          "topping-out",
+        ),
       'has no construction phase "topping-out"',
     ),
   );

@@ -8,7 +8,7 @@ import type { IAutoMovieHumanArmTube } from "./IAutoMovieHumanArmTube";
  */
 export namespace IAutoMovieHumanArmGuides {
   /**
-   * Result of AutoMovieHumanArmGuides.shape. The normalised section at any walk
+   * Result of AutoMovieHumanArmGuides.prepareShape. The normalised section at any walk
    * length.
    *
    * @param pieces The spans, proximal to distal.

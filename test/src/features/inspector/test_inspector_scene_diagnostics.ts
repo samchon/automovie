@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 import type { IAutoMovieRenderDrawScene } from "@automovie/render";
 import {
-  AutoMovieViewerInspectorPlayhead,
   AutoMovieViewerInspector,
+  AutoMovieViewerInspectorPlayhead,
   type IAutoMovieViewerInspectorScene,
   type IAutoMovieViewerInspectorSceneHost,
 } from "@automovie/viewer";
@@ -41,11 +41,9 @@ import { nclose } from "../internal/nclose";
  *    showing them again redraws the cube. A pending seek completed after
  *    disposal produces no observation or draw.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Runs the public mount with a real scene, asynchronous subject and recording frame host. Observes the provider inputs, the rendered scene and the public diagnostic report.
- * @evidence contracts/development/testing.md#independent-expectations The input seeks a 24 fps film at 0.125 s. The expected aspect comes from its 640 by 360 raster, the expected colour is red, and the playback span's clocks are the test's own 16 ms frame steps after 13/24 s.
- * @evidence contracts/development/testing.md#distinguishing-cases Contrasts original and review visibility, delivery and named cameras, settled and pending placement, frame-exact and playback spans, shown and hidden witnesses, and live and disposed rendering.
- * @evidence contracts/development/testing.md#execution-ownership In-memory unit discovered as test_inspector_scene_diagnostics. No browser, timers or graphics context.
- * @evidence contracts/development/common.md#meaningful-documentation Seven numbered scenarios identify the observations and release cases pinned.
+ * @evidence contracts/development/common.md#meaningful-documentation Describes when a placed frame is observed, how review controls change the picture, and what exact frames, playing samples, missing coverage and disposal do to incident reports.
+ * @evidence contracts/development/testing.md#behavioral-verification Mounts the public Viewer with a real scene and a recording frame host. Drives a held seek, review visibility, repeated frames, playhead jumps and disposal, checking provider inputs, rendered witnesses and reported episodes.
+ * @evidence contracts/development/testing.md#independent-expectations The film's 24 fps and 640 by 360 raster give frame three at 0.125 s and the delivery aspect. The fixture chooses the two reported pair identities and their ranks. Its 16 ms updates after 13/24 s determine the expected painted playback span.
  */
 export async function test_inspector_scene_diagnostics(): Promise<void> {
   const scene: THREE.Scene = new THREE.Scene();
@@ -123,14 +121,18 @@ export async function test_inspector_scene_diagnostics(): Promise<void> {
             key: "hero/prop",
             required: true,
             ...(sample.time.outputFrame === 8
-              ? { status: "deferred", reason: "Interactive inspection limit" }
-              : { status: "checked" }),
+              ? {
+                  success: false,
+                  type: "deferred",
+                  reason: "Interactive inspection limit",
+                }
+              : { success: true }),
           },
           {
             check: "collision",
             key: "hero/stand",
             required: true,
-            status: "checked",
+            success: true,
           },
         ],
       };
@@ -140,7 +142,8 @@ export async function test_inspector_scene_diagnostics(): Promise<void> {
       (hero.material as THREE.Material).dispose();
     },
   };
-  const playhead: AutoMovieViewerInspectorPlayhead = new AutoMovieViewerInspectorPlayhead();
+  const playhead: AutoMovieViewerInspectorPlayhead =
+    new AutoMovieViewerInspectorPlayhead();
   let frame: FrameRequestCallback | undefined;
   const renders: { camera: THREE.Camera; propMask: number; red: number }[] = [];
   const failures: (string | null)[] = [];
@@ -180,39 +183,46 @@ export async function test_inspector_scene_diagnostics(): Promise<void> {
       },
     }),
   };
-  const mounted: IAutoMovieViewerInspectorScene = AutoMovieViewerInspector.mountScene({
-    subject: { create: async (): Promise<IAutoMovieRenderDrawScene> => subject },
-    name: "duel",
-    request: AutoMovieViewerInspector.readAddress("at=0.125&views=side&hide=prop"),
-    playhead,
-    host,
-    report: {
-      ready: (): void => {},
-      legend: (entries: IAutoMovieInspectionLegendEntry[]): void => {
-        legends.push(entries);
+  const mounted: IAutoMovieViewerInspectorScene =
+    AutoMovieViewerInspector.mountScene({
+      subject: {
+        create: async (): Promise<IAutoMovieRenderDrawScene> => subject,
       },
-      labels: (): void => {},
-      error: (message: string | null): void => {
-        failures.push(message);
+      name: "duel",
+      request: AutoMovieViewerInspector.readAddress(
+        "at=0.125&views=side&hide=prop",
+      ),
+      playhead,
+      host,
+      report: {
+        ready: (): void => {},
+        legend: (entries: IAutoMovieInspectionLegendEntry[]): void => {
+          legends.push(entries);
+        },
+        labels: (): void => {},
+        error: (message: string | null): void => {
+          failures.push(message);
+        },
+        refused: (
+          _request: IAutoMovieCapturePlanRequest,
+          message: string,
+        ): void => {
+          failures.push(message);
+        },
+        diagnostics: (packet: IAutoMovieInspectionDiagnostics): void => {
+          reported.push(packet);
+        },
+        diagnosticIncident: (
+          entry: IAutoMovieViewerInspectorScene.IIncident,
+        ): void => {
+          if (entry.kind === "first") first.push(entry.observation);
+          else {
+            episodes.push(entry.episode);
+            bases.push(entry.basis);
+          }
+        },
       },
-      refused: (
-        _request: IAutoMovieCapturePlanRequest,
-        message: string,
-      ): void => {
-        failures.push(message);
-      },
-      diagnostics: (packet: IAutoMovieInspectionDiagnostics): void => {
-        reported.push(packet);
-      },
-      diagnosticIncident: (entry: IAutoMovieViewerInspectorScene.IIncident): void => {
-        if (entry.kind === "first") first.push(entry.observation);
-        else {
-          episodes.push(entry.episode);
-          bases.push(entry.basis);
-        }
-      },
-    },
-  });
+    });
 
   await settle();
   frame!(0);
@@ -238,7 +248,7 @@ export async function test_inspector_scene_diagnostics(): Promise<void> {
   TestValidator.predicate(
     "one exact frame and one red stroke batch, through the review camera",
     packet.time.outputFrame === 3 &&
-      nclose(packet.time.filmSeconds, 0.125) &&
+      nclose(packet.time.filmTime, 0.125) &&
       renders.length === 1 &&
       renders[0]!.camera !== camera &&
       renders[0]!.propMask === 0 &&
@@ -253,18 +263,16 @@ export async function test_inspector_scene_diagnostics(): Promise<void> {
   );
 
   let timestamp: number = 16;
-  const tick: () => Promise<void> = async (): Promise<void> => {
+  async function tick(): Promise<void> {
     frame!(timestamp);
     timestamp += 16;
     completeSeek!(undefined);
     await settle();
-  };
-  const visit: (outputFrame: number) => Promise<void> = async (
-    outputFrame: number,
-  ): Promise<void> => {
+  }
+  async function visit(outputFrame: number): Promise<void> {
     playhead.seek(outputFrame / 24);
     await tick();
-  };
+  }
   await visit(4);
   await visit(5);
   await visit(3);
@@ -329,11 +337,11 @@ export async function test_inspector_scene_diagnostics(): Promise<void> {
   const offGrid: IAutoMovieInspectionDiagnostics.ITime = reported.at(-1)!.time;
   await tick();
   playhead.pause();
-  playhead.seek(offGrid.filmSeconds);
+  playhead.seek(offGrid.filmTime);
   await tick();
   TestValidator.predicate(
     "off-grid playing keeps one immediate observation",
-    nclose(offGrid.filmSeconds, 13 / 24 + 0.016) &&
+    nclose(offGrid.filmTime, 13 / 24 + 0.016) &&
       offGrid.outputFrame === undefined &&
       first.length === beforePlaying + 1,
   );
@@ -342,8 +350,8 @@ export async function test_inspector_scene_diagnostics(): Promise<void> {
     episodes.length === 3 &&
       bases.join() === "frames,frames,playback" &&
       episodes[2]!.samples === 2 &&
-      nclose(episodes[2]!.first.time.filmSeconds, 13 / 24 + 0.016) &&
-      nclose(episodes[2]!.last.filmSeconds, 13 / 24 + 0.032) &&
+      nclose(episodes[2]!.first.time.filmTime, 13 / 24 + 0.016) &&
+      nclose(episodes[2]!.last.filmTime, 13 / 24 + 0.032) &&
       episodes[2]!.first.time.outputFrame === undefined &&
       episodes[2]!.last.outputFrame === undefined,
   );

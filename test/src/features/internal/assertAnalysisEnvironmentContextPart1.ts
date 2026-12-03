@@ -10,16 +10,24 @@ import { TestValidator } from "@nestia/e2e";
 import { analysisContext, boxSolid } from "./analysisFixtures";
 import { hasViolation, namedFacts, nclose } from "./predicates";
 
-/** Execute the next ordered assertions of test_analysis_environment_context.
+/**
+ * Execute the next ordered assertions of test_analysis_environment_context.
  *
  * Scenarios:
- * 1. the declared site validates clean.
- * 2. an instant is found by id and absent ids read as null.
- * 3. context occluders convert to analysis solids without gaining ownership.
- * 4. every declared field of the context has a refusing twin.
  *
- * The independently authored site fields are the valid baseline, exact id lookup returns its named instant or null, and solid projection preserves id plus plane count while dropping kind. Nonblank/unique/range/time-order requirements determine each located mutation fault; no external weather or ownership is inferred from copied metadata.
- * Valid site, present/absent instant and one declared neighbouring box contrast with blank labels, duplicate ids, zero axes, invalid time order/illuminance/humidity. Later parts own reserved ids, horizon and analytic rays.
+ * 1. The declared site validates clean.
+ * 2. An instant is found by id and absent ids read as null.
+ * 3. Context occluders convert to analysis solids without gaining ownership.
+ * 4. Every declared field of the context has a refusing twin.
+ *
+ * The independently authored site fields are the valid baseline, exact id
+ * lookup returns its named instant or null, and solid projection preserves id
+ * plus plane count while dropping kind. Nonblank/unique/range/time-order
+ * requirements determine each located mutation fault; no external weather or
+ * ownership is inferred from copied metadata. Valid site, present/absent
+ * instant and one declared neighbouring box contrast with blank labels,
+ * duplicate ids, zero axes, invalid time order/illuminance/humidity. Later
+ * parts own reserved ids, horizon and analytic rays.
  */
 export function assertAnalysisEnvironmentContextPart1(): {
   context: IAutoMovieEnvironmentContext;
@@ -56,12 +64,13 @@ export function assertAnalysisEnvironmentContextPart1(): {
   TestValidator.predicate(
     "context occluders convert to analysis solids without gaining ownership",
     ((): boolean => {
-      const observed: (string | number)[][] = AutoMovieEngineEnvironment.contextSolids(
-        occluded,
-      ).map((solid: IAutoMovieAnalysisSolid): (string | number)[] => [
-        solid.id,
-        solid.planes.length,
-      ]);
+      const observed: (string | number)[][] =
+        AutoMovieEngineEnvironment.contextSolids(occluded).map(
+          (solid: IAutoMovieAnalysisSolid): (string | number)[] => [
+            solid.id,
+            solid.planes.length,
+          ],
+        );
       return (
         Array.isArray(observed) &&
         observed.length === 1 &&
@@ -74,25 +83,21 @@ export function assertAnalysisEnvironmentContextPart1(): {
     })(),
   );
 
-  const broken: (
+  function broken(
     overrides: Partial<IAutoMovieEnvironmentContext>,
-  ) => ReturnType<typeof AutoMovieEngineEnvironment.validateContext> = (
-    overrides: Partial<IAutoMovieEnvironmentContext>,
-  ): ReturnType<typeof AutoMovieEngineEnvironment.validateContext> =>
-    AutoMovieEngineEnvironment.validateContext({
+  ): ReturnType<typeof AutoMovieEngineEnvironment.validateContext> {
+    return AutoMovieEngineEnvironment.validateContext({
       context: analysisContext(overrides),
     });
-  const instantOf: (
+  }
+  function instantOf(
     index: number,
     patch: Partial<IAutoMovieEnvironmentContext["instants"][number]>,
-  ) => IAutoMovieEnvironmentContext["instants"] = (
-    index: number,
-    patch: Partial<IAutoMovieEnvironmentContext["instants"][number]>,
-  ): IAutoMovieEnvironmentContext["instants"] => {
+  ): IAutoMovieEnvironmentContext["instants"] {
     const instants: IAutoMovieEnvironmentInstant[] = analysisContext().instants;
     instants[index] = { ...instants[index]!, ...patch };
     return instants;
-  };
+  }
   TestValidator.equals(
     "every declared field of the context has a refusing twin",
     namedFacts([

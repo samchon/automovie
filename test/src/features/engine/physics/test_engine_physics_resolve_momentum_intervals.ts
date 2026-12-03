@@ -7,8 +7,8 @@ import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
 /**
- * Prepared interval momentum retains only endpoint-rotation algebra; current
- * seconds, mass, centres and inertia still determine each requested momentum.
+ * Prepared interval momentum reads each pair of endpoint poses. Their
+ * separation in time, mass, centres and inertia determine the measured momentum.
  *
  * Scenarios:
  *
@@ -24,10 +24,14 @@ import { vclose } from "../../internal/vclose";
  * 4. One origin-centred part has principal moments(2,3,4). The outer X1rad
  *    interval over1s gives angular momentum2X; one getter-triggered nested
  *    Z0.5rad interval over0.25s gives8Z. The same fixture exercises the
- *    prepared tensor's spin, prepared intervals and mass-model consumer. Each
+ *    tensor spin and the prepared interval reader. Each
  *    outer result survives its nested query; an owned getter exception
  *    propagates unchanged and the next query retains the numeric answer without
  *    more live-moment reads than its ordinary positive baseline.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains current dynamic mass, inertia, clock and positions with reusable rotation algebra, including reentrance and failure.
+ * @evidence contracts/development/testing.md#behavioral-verification Changes interval endpoints and mass records in place, performs getter-triggered nested reads across three consumers and observes post-throw results.
+ * @evidence contracts/development/testing.md#independent-expectations Cardinal spin follows Iθ/Δt. The outer and inner fixtures yield 2X and 8Z, and opposite point travel yields -2Z before doubling displacement and mass.
  */
 export function test_engine_physics_resolve_momentum_intervals(): void {
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -58,11 +62,9 @@ export function test_engine_physics_resolve_momentum_intervals(): void {
       ),
     ],
   };
-  const read: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareAutoMovieMomentumIntervals
-  > = AutoMovieEngineKinematics.prepareAutoMovieMomentumIntervals();
+  const read =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumBetween(model);
   const first: AutoMovieEngineKinematics.IMomentumMeasure = read(
-    model,
     before,
     after,
     0.5,
@@ -82,7 +84,6 @@ export function test_engine_physics_resolve_momentum_intervals(): void {
       ),
   );
   const slower: AutoMovieEngineKinematics.IMomentumMeasure = read(
-    model,
     before,
     after,
     1,
@@ -111,7 +112,7 @@ export function test_engine_physics_resolve_momentum_intervals(): void {
   TestValidator.predicate(
     "changed inertia remains a current spin input",
     nclose(
-      read(model, before, after, 1).angular.z,
+      read(before, after, 1).angular.z,
       3.5 * Math.PI,
       PhysicalTolerance.ROUNDING,
     ),
@@ -121,7 +122,7 @@ export function test_engine_physics_resolve_momentum_intervals(): void {
   TestValidator.predicate(
     "mutated same endpoint quaternion invalidates its turn",
     nclose(
-      read(model, before, after, 1).angular.z,
+      read(before, after, 1).angular.z,
       7 * Math.PI,
       PhysicalTolerance.ROUNDING,
     ),
@@ -135,14 +136,14 @@ export function test_engine_physics_resolve_momentum_intervals(): void {
   TestValidator.predicate(
     "current total mass and endpoint centre determine linear momentum",
     vclose(
-      read(model, before, after, 1).linear,
+      read(before, after, 1).linear,
       { x: 24, y: -6, z: 3 },
       PhysicalTolerance.ROUNDING,
     ),
   );
   first.angular.z = 123;
   first.linear.x = 456;
-  read(model, before, after, 1);
+  read(before, after, 1);
   TestValidator.predicate(
     "earlier output remains owned and other outputs remain independent",
     nclose(first.angular.z, 123, 0) &&
@@ -167,6 +168,8 @@ export function test_engine_physics_resolve_momentum_intervals(): void {
     ),
   };
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const readPair =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumBetween(pair);
   const start: AutoMovieEngineKinematics.IPosedBody = {
     centre: { ...zero },
     parts: [
@@ -184,7 +187,7 @@ export function test_engine_physics_resolve_momentum_intervals(): void {
   TestValidator.predicate(
     "opposite point-mass travel has physical orbital momentum",
     vclose(
-      read(pair, start, end, 1).angular,
+      readPair(start, end, 1).angular,
       { x: 0, y: 0, z: -2 },
       PhysicalTolerance.ROUNDING,
     ),
@@ -194,7 +197,7 @@ export function test_engine_physics_resolve_momentum_intervals(): void {
   TestValidator.predicate(
     "changed centres cannot reuse orbital momentum",
     vclose(
-      read(pair, start, end, 1).angular,
+      readPair(start, end, 1).angular,
       { x: 0, y: 0, z: -4 },
       PhysicalTolerance.ROUNDING,
     ),
@@ -208,7 +211,7 @@ export function test_engine_physics_resolve_momentum_intervals(): void {
   TestValidator.predicate(
     "changed actual part masses cannot reuse orbital momentum",
     vclose(
-      read(pair, start, end, 1).angular,
+      readPair(start, end, 1).angular,
       { x: 0, y: 0, z: -8 },
       PhysicalTolerance.ROUNDING,
     ),
@@ -217,7 +220,7 @@ export function test_engine_physics_resolve_momentum_intervals(): void {
 }
 
 /**
- * Share one independent spin model across the three real synchronous workspace
+ * Share one independent spin model across the two public synchronous operation
  * owners.
  */
 function reentrantReaders(): void {
@@ -286,13 +289,8 @@ function reentrantReaders(): void {
       }),
     ],
   };
-  const tensor: ReturnType<typeof AutoMovieEnginePhysicalInertiaTensor.prepare> =
-    AutoMovieEnginePhysicalInertiaTensor.prepare();
-  const interval: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareAutoMovieMomentumIntervals
-  > = AutoMovieEngineKinematics.prepareAutoMovieMomentumIntervals();
-  const prepared: AutoMovieEngineKinematics.IPreparedMassModel =
-    AutoMovieEngineKinematics.prepareAutoMovieMassModel(model);
+  const interval =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumBetween(model);
   const findings: string[] = [];
   const readers: readonly {
     name: string;
@@ -302,130 +300,102 @@ function reentrantReaders(): void {
     {
       name: "tensor spin",
       outer: (): IAutoMovieVector3 =>
-        tensor.spin(
-          before.parts,
-          0,
+        AutoMovieEnginePhysicalInertiaTensor.prepareSpin(before.parts[0]!)(
           { x: Math.sin(0.25), y: 0, z: 0, w: Math.cos(0.25) },
           { x: 1, y: 0, z: 0 },
         ),
       nested: (): IAutoMovieVector3 =>
-        tensor.spin(
-          nestedBefore.parts,
-          0,
+        AutoMovieEnginePhysicalInertiaTensor.prepareSpin(
+          nestedBefore.parts[0]!,
+        )(
           { x: 0, y: 0, z: Math.sin(0.125), w: Math.cos(0.125) },
           { x: 0, y: 0, z: 2 },
         ),
     },
     {
       name: "momentum interval",
-      outer: (): IAutoMovieVector3 => interval(model, before, after, 1).angular,
+      outer: (): IAutoMovieVector3 => interval(before, after, 1).angular,
       nested: (): IAutoMovieVector3 =>
-        interval(model, nestedBefore, nestedAfter, 0.25).angular,
-    },
-    {
-      name: "mass model",
-      outer: (): IAutoMovieVector3 =>
-        AutoMovieEngineKinematics.prepareAutoMovieMassModelBetween(
-          prepared,
-          before,
-          after,
-          1,
-        ).angular,
-      nested: (): IAutoMovieVector3 =>
-        AutoMovieEngineKinematics.prepareAutoMovieMassModelBetween(
-          prepared,
-          nestedBefore,
-          nestedAfter,
-          0.25,
-        ).angular,
+        interval(nestedBefore, nestedAfter, 0.25).angular,
     },
   ];
-  try {
-    for (const reader of readers) {
-      let baseline: number = 0;
-      try {
-        momentReads = 0;
-        const ordinary: IAutoMovieVector3 = reader.outer();
-        baseline = momentReads;
-        if (
-          !(
-            baseline > 0 &&
-            vclose(ordinary, { x: 2, y: 0, z: 0 }, PhysicalTolerance.ROUNDING)
-          )
+  for (const reader of readers) {
+    let baseline: number = 0;
+    try {
+      momentReads = 0;
+      const ordinary: IAutoMovieVector3 = reader.outer();
+      baseline = momentReads;
+      if (
+        !(
+          baseline > 0 &&
+          vclose(ordinary, { x: 2, y: 0, z: 0 }, PhysicalTolerance.ROUNDING)
         )
-          findings.push(
-            `${reader.name}: ordinary positive-work control is wrong`,
-          );
-        let visits: number = 0;
-        let nested: IAutoMovieVector3 | undefined;
-        enter = (): void => {
-          visits++;
-          nested = reader.nested();
-        };
-        const outer: IAutoMovieVector3 = reader.outer();
-        if (
-          !(
-            visits === 1 &&
-            nested !== undefined &&
-            vclose(nested, { x: 0, y: 0, z: 8 }, PhysicalTolerance.ROUNDING) &&
-            vclose(outer, { x: 2, y: 0, z: 0 }, PhysicalTolerance.ROUNDING)
-          )
-        )
-          findings.push(
-            `${reader.name}: nested and outer physical spins interfered`,
-          );
-      } catch (error) {
+      )
         findings.push(
-          `${reader.name}: nested public query failed: ${String(error)}`,
+          `${reader.name}: ordinary positive-work control is wrong`,
         );
-      } finally {
-        enter = undefined;
-      }
-      const failure: Error = new Error(
-        `owned ${reader.name} input getter failure`,
-      );
-      let thrown: unknown;
+      let visits: number = 0;
+      let nested: IAutoMovieVector3 | undefined;
       enter = (): void => {
-        throw failure;
+        visits++;
+        nested = reader.nested();
       };
-      try {
-        reader.outer();
-      } catch (error) {
-        thrown = error;
-      } finally {
-        enter = undefined;
-      }
-      if (thrown !== failure)
-        findings.push(`${reader.name}: lost the owned getter failure identity`);
-      try {
-        momentReads = 0;
-        const recovered: IAutoMovieVector3 = reader.outer();
-        if (
-          !(
-            vclose(
-              recovered,
-              { x: 2, y: 0, z: 0 },
-              PhysicalTolerance.ROUNDING,
-            ) &&
-            momentReads > 0 &&
-            momentReads <= baseline
-          )
+      const outer: IAutoMovieVector3 = reader.outer();
+      if (
+        !(
+          visits === 1 &&
+          nested !== undefined &&
+          vclose(nested, { x: 0, y: 0, z: 8 }, PhysicalTolerance.ROUNDING) &&
+          vclose(outer, { x: 2, y: 0, z: 0 }, PhysicalTolerance.ROUNDING)
         )
-          findings.push(
-            `${reader.name}: post-throw result/work did not recover, live reads ${momentReads}, ordinary ${baseline}`,
-          );
-      } catch (error) {
+      )
         findings.push(
-          `${reader.name}: post-throw public query failed: ${String(error)}`,
+          `${reader.name}: nested and outer physical spins interfered`,
         );
-      }
+    } catch (error) {
+      findings.push(
+        `${reader.name}: nested public query failed: ${String(error)}`,
+      );
+    } finally {
+      enter = undefined;
     }
-  } finally {
-    enter = undefined;
-    AutoMovieEngineKinematics.releaseAutoMovieMassModel(prepared);
+    const failure: Error = new Error(
+      `owned ${reader.name} input getter failure`,
+    );
+    let thrown: unknown;
+    enter = (): void => {
+      throw failure;
+    };
+    try {
+      reader.outer();
+    } catch (error) {
+      thrown = error;
+    } finally {
+      enter = undefined;
+    }
+    if (thrown !== failure)
+      findings.push(`${reader.name}: lost the owned getter failure identity`);
+    try {
+      momentReads = 0;
+      const recovered: IAutoMovieVector3 = reader.outer();
+      if (
+        !(
+          vclose(recovered, { x: 2, y: 0, z: 0 }, PhysicalTolerance.ROUNDING) &&
+          momentReads > 0 &&
+          momentReads <= baseline
+        )
+      )
+        findings.push(
+          `${reader.name}: post-throw result/work did not recover, live reads ${momentReads}, ordinary ${baseline}`,
+        );
+    } catch (error) {
+      findings.push(
+        `${reader.name}: post-throw public query failed: ${String(error)}`,
+      );
+    }
   }
   TestValidator.equals(
-    "all three prepared consumers retain reentrant and post-throw semantics",
+    "both prepared consumers retain reentrant and post-throw semantics",
     findings,
     [],
   );

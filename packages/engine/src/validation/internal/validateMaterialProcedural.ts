@@ -1,25 +1,25 @@
 import type {
   IAutoMovieColor,
-  IAutoMovieMaterial,
-  IAutoMovieModelPart,
   IAutoMovieProceduralSurface,
   IAutoMovieValidateMaterialProcedural,
   IAutoMovieViolationAppendSurfaceItemsSink,
 } from "@automovie/interface";
+import { IAutoMovieMaterial } from "@automovie/interface";
+import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
+import { DIRECTIONAL } from "./DIRECTIONAL";
+import { validatePiece } from "./validatePiece";
 
-import { validateColor } from "./validateColor";
-
-/*
- * Admit one material's procedural surface: a safe-integer seed within [0, 2³² −
- * 1], a positive scale, two linear colours, two roughness values within [0, 1],
- * a nonnegative relief, an axis exactly when the kind is directional, and a
- * pattern piece's positive tile lengths.
+/**
+ * Admit one material's procedural surface: a safe-integer seed within [0, 2⁵³
+ * − 1], a positive scale, two linear colours, two roughness values within [0,
+ * 1], a nonnegative relief, an axis exactly when the kind is directional, and
+ * a pattern piece's positive tile lengths.
  *
  * A material that also binds `baseColorTexture` or `metallicRoughnessTexture`
- * is refused at `procedural`, since both would state its colour and roughness.
- * A piece samples its sheet through UV0, so every part citing a material whose
- * surface has a piece must be a mesh with UV0. An absent surface is left
- * alone.
+ * is refused at `procedural`, since both would state its colour and
+ * roughness. A piece samples its sheet through UV0, so every part citing a
+ * material whose surface has a piece must be a mesh with UV0. An absent
+ * surface is left alone.
  */
 export function validateMaterialProcedural(
   props: IAutoMovieValidateMaterialProcedural.IProps,
@@ -48,7 +48,7 @@ export function validateMaterialProcedural(
     );
   collector.positive(`${path}.scale`, surface.scale, "procedural scale");
   surface.colors.forEach((color: IAutoMovieColor, index: number): void =>
-    validateColor(color, `${path}.colors[${index}]`, collector),
+    AutoMovieEngineValidation.validateColor(color, `${path}.colors[${index}]`, collector),
   );
   collector.range(
     `${path}.roughness.atZero`,
@@ -89,43 +89,4 @@ export function validateMaterialProcedural(
     );
   else collector.direction(`${path}.axis`, surface.axis, "procedural axis");
   if (surface.piece !== undefined) validatePiece(surface.piece, path, props);
-}
-
-/*
- * The kinds whose pattern runs along an axis.
- */
-const DIRECTIONAL: readonly IAutoMovieProceduralSurface["kind"][] = [
-  "wood",
-  "fabric",
-  "brushedMetal",
-];
-
-/*
- * Admit a pattern piece and require UV0 on every part citing its material.
- */
-function validatePiece(
-  piece: IAutoMovieProceduralSurface.IPiece,
-  path: string,
-  props: IAutoMovieValidateMaterialProcedural.IProps,
-): void {
-  const collector: IAutoMovieViolationAppendSurfaceItemsSink = props.collector;
-  const at: string = `${path}.piece`;
-  collector.positive(`${at}.tile.u`, piece.tile.u, "piece tile u");
-  collector.positive(`${at}.tile.v`, piece.tile.v, "piece tile v");
-
-  // The sheet is reached through the piece mesh's UV0.
-  props.parts.forEach((part: IAutoMovieModelPart, index: number): void => {
-    if (
-      part.material === props.material.id &&
-      (part.geometry.type !== "mesh" || part.geometry.mesh.uvs === null)
-    )
-      collector.push(
-        "type",
-        part.geometry.type === "mesh"
-          ? `${props.partsPath}[${index}].geometry.mesh.uvs`
-          : `${props.partsPath}[${index}].geometry`,
-        `material "${props.material.id}" samples a pattern piece's sheet, so a part citing it needs a mesh with UV0`,
-        part.geometry.type === "mesh" ? null : part.geometry.type,
-      );
-  });
 }

@@ -2,7 +2,7 @@ export * from "./subject";
 export * from "./analysis";
 export * from "./anthropometry";
 export * from "./architecture";
-
+export * from "./buildup";
 
 export * from "./model";
 export * from "./composition";
@@ -10,6 +10,7 @@ export * from "./constants";
 
 export * from "./drawing";
 export * from "./effectRuntime";
+export * from "./entity";
 export * from "./film";
 export * from "./fluid";
 export * from "./geometry";

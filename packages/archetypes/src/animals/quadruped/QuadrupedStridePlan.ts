@@ -1,10 +1,10 @@
-import type { AutoMovieArchetypeCourse } from "../../core";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 import { EquineFootwork } from "../equine/EquineFootwork";
 import type { QuadrupedRideClock } from "./QuadrupedRideClock";
 import { admitQuadrupedPhase } from "./admitQuadrupedPhase";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 
 /*
  * The bounded stride-phase plan of a quadruped ride: the hoof phase against
@@ -12,7 +12,7 @@ import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped
  */
 export namespace QuadrupedStridePlan {
   /*
-   * Phase cells over the course; each admits one stride decision, so capacity
+   * Phase cells over the trajectory; each admits one stride decision, so capacity
    * depends on duration rather than an asserted biological period floor.
    */
   export const STEPS: number = 2000;
@@ -26,12 +26,17 @@ export namespace QuadrupedStridePlan {
     reinBack?: true;
   }
 
+  /** One decided stride together with its prepared clock. */
+  export interface IPreparedStride extends IStride {
+    timing: QuadrupedRideClock.ITimingReader;
+  }
+
   /*
    * Choose the next stride from the route state at its decision and the stride
    * before it.
    */
   export type Decide = (
-    state: AutoMovieArchetypeCourse.IState,
+    state: AutoMovieArchetypeTrajectory.IState,
     from: IStride,
   ) => IStride;
 
@@ -56,14 +61,14 @@ export namespace QuadrupedStridePlan {
 
   /** A built plan and its readers. */
   export interface IPlan {
-    /** The phase reached at the course end. */
+    /** The phase reached at the trajectory end. */
     total: number;
 
     /** The stride of an index, held at the ends for virtual neighbours. */
-    strideOf: (index: number) => IStride;
+    strideOf: (index: number) => IPreparedStride;
 
     /** The phase at a film second. */
-    phaseAt: (seconds: number) => number;
+    phaseAt: (t: number) => number;
 
     /** The film second a phase is reached. */
     secondsAt: (phase: number) => number;
@@ -86,7 +91,7 @@ export namespace QuadrupedStridePlan {
    * Parameter species: The ride's species and table.
    * Parameter clock: The prepared clock, including any holds.
    * Parameter decide: The stride decision.
-   * Parameter initial: The stride assumed before the course.
+   * Parameter initial: The stride assumed before the trajectory.
    * Parameter moved: Landings moved by technique planners.
    * Returns: The plan.
    * Through `admitQuadrupedPhase` for an
@@ -101,28 +106,32 @@ export namespace QuadrupedStridePlan {
     moved: readonly IMoved[] = [],
   ): IPlan {
     const step: number = (clock.movingEnd - clock.start) / STEPS;
-    const first: IStride = decide(clock.at(clock.start), initial);
-    const strides: IStride[] = [first, decide(clock.at(clock.start), first)];
+    function prepared(stride: IStride): IPreparedStride {
+      return { ...stride, timing: clock.timing[stride.gait] };
+    }
+    const first: IPreparedStride = prepared(decide(clock.at(clock.start), initial));
+    const strides: IPreparedStride[] = [first, prepared(decide(clock.at(clock.start), first))];
     const phases: number[] = [0];
     for (let i: number = 0; i < STEPS; i++) {
-      const current: IStride = strides[Math.floor(phases[i]!)]!;
+      const current: IPreparedStride = strides[Math.floor(phases[i]!)]!;
       const next: number = admitQuadrupedPhase(
         species.archetype,
         phases[i]!,
         step,
-        clock.timing(current.gait, clock.filmAt(clock.start + (i + 0.5) * step))
-          .stride,
+        current.timing(
+          clock.filmAt(clock.start + (i + 0.5) * step),
+        ).stride,
         STEPS,
       );
       for (let n: number = Math.floor(phases[i]!) + 1; n <= next; n++)
-        strides[n + 1] = decide(
+        strides[n + 1] = prepared(decide(
           clock.at(
             clock.filmAt(
               clock.start + (i + (n - phases[i]!) / (next - phases[i]!)) * step,
             ),
           ),
           strides[n]!,
-        );
+        ));
       phases.push(next);
     }
     const overrides: Map<string, number> = new Map(
@@ -131,9 +140,10 @@ export namespace QuadrupedStridePlan {
         entry.phase,
       ]),
     );
-    const strideOf = (index: number): IStride =>
-      strides[Math.max(0, Math.min(strides.length - 1, index))]!;
-    const secondsAtPhase = (phase: number): number => {
+    function strideOf(index: number): IPreparedStride {
+      return strides[Math.max(0, Math.min(strides.length - 1, index))]!;
+    }
+    function secondsAtPhase(phase: number): number {
       let low: number = 0;
       let high: number = STEPS;
       while (high - low > 1) {
@@ -146,30 +156,26 @@ export namespace QuadrupedStridePlan {
           (low + (phase - phases[low]!) / (phases[high]! - phases[low]!)) *
             step,
       );
-    };
+    }
     // Each change of gait or lead turns the landing pattern by a shift chosen at its stride start, so no swing is stretched or squeezed past the steady spans of the two gaits (`gaitChangeShift`); the shift holds until the next change.
     const shifts: number[] = [0];
-    for (let n: number = 1; n < strides.length; n++)
+    for (let n: number = 1; n < strides.length; n++) {
+      const t: number = secondsAtPhase(Math.min(n, phases[STEPS]!));
       shifts.push(
         shifts[n - 1]! +
           gaitChangeShift(
             species,
             strides[n - 1]!,
             strides[n]!,
-            clock.timing(
-              strides[n - 1]!.gait,
-              secondsAtPhase(Math.min(n, phases[STEPS]!)),
-            ),
-            clock.timing(
-              strides[n]!.gait,
-              secondsAtPhase(Math.min(n, phases[STEPS]!)),
-            ),
+            strides[n - 1]!.timing(t),
+            strides[n]!.timing(t),
           ),
       );
-    const landing = (
+    }
+    function landing(
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
       index: number,
-    ): number => {
+    ): number {
       const stride: IStride = strideOf(index);
       return (
         overrides.get(`${limb}:${index}`) ??
@@ -179,13 +185,11 @@ export namespace QuadrupedStridePlan {
             ? EquineFootwork.reinBackPhase(limb)
             : AutoMovieArchetypeQuadrupedGait.phase(species, stride, limb))
       );
-    };
+    }
     for (const entry of moved)
       if (
-        !(
-          landing(entry.limb, entry.index - 1) < entry.phase &&
-          entry.phase < landing(entry.limb, entry.index + 1)
-        )
+        landing(entry.limb, entry.index - 1) >= entry.phase ||
+        entry.phase >= landing(entry.limb, entry.index + 1)
       )
         throw new RangeError(
           `A moved ${entry.limb} landing must stay between its neighbours`,
@@ -193,10 +197,10 @@ export namespace QuadrupedStridePlan {
     return {
       total: phases[STEPS]!,
       strideOf,
-      phaseAt: (seconds: number): number => {
+      phaseAt: (t: number): number => {
         const at: number = Math.max(
           0,
-          Math.min(STEPS, (clock.movingAt(seconds) - clock.start) / step),
+          Math.min(STEPS, (clock.movingAt(t) - clock.start) / step),
         );
         const i: number = Math.min(STEPS - 1, Math.floor(at));
         return phases[i]! + (phases[i + 1]! - phases[i]!) * (at - i);
@@ -238,14 +242,14 @@ export namespace QuadrupedStridePlan {
         if (phase === 0 && standing) continue;
         const seconds: number = plan.secondsAt(phase);
         if (!limb.endsWith("Hind") || seconds < slide)
-          result.push({ seconds, label: `${limb}On` });
+          result.push({ time: seconds, label: `${limb}On` });
       }
     for (let n: number = 1; n <= plan.total; n++) {
       const was: IStride = plan.strideOf(n);
       const will: IStride = plan.strideOf(n + 1);
       if (was.gait !== will.gait)
         result.push({
-          seconds: plan.secondsAt(plan.landing("leftFore", n)),
+          time: plan.secondsAt(plan.landing("leftFore", n)),
           label: `gait:${was.gait}-${will.gait}`,
         });
       else if (
@@ -253,7 +257,7 @@ export namespace QuadrupedStridePlan {
         AutoMovieArchetypeQuadrupedGait.LEADED.includes(will.gait)
       )
         result.push({
-          seconds: plan.secondsAt(plan.landing("leftFore", n)),
+          time: plan.secondsAt(plan.landing("leftFore", n)),
           label: `lead:${was.lead}-${will.lead}`,
         });
     }
@@ -267,7 +271,7 @@ export namespace QuadrupedStridePlan {
     /*
      * Film second.
      */
-    seconds: number;
+    time: number;
     /*
      * The event's name.
      */

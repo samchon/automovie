@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEnginePerformance } from "@automovie/engine";
 import {
   IAutoMovieActionCall,
   type IAutoMovieActorContext,
@@ -45,26 +45,34 @@ const NODES: Map<string, IAutoMovieVector3> = new Map<
   ["exit", EXIT],
 ]);
 
-const synth: ReturnType<typeof AutoMovieEngineFilm.makeActorSynthesizer> = AutoMovieEngineFilm.makeActorSynthesizer(
-  new Map<string, IAutoMovieActorContext>([["hero", HERO]]),
-  NODES,
-);
+const synth: ReturnType<typeof AutoMovieEnginePerformance.makeActorSynthesizer> =
+  AutoMovieEnginePerformance.makeActorSynthesizer(
+    new Map<string, IAutoMovieActorContext>([["hero", HERO]]),
+    NODES,
+  );
 
 /** Where the travelling root ends up, in the actor's model space. */
-const arrival: (motion: IAutoMovieMotion) => number = (
-  motion: IAutoMovieMotion,
-): number => {
+function arrival(motion: IAutoMovieMotion): number {
   const last: IAutoMovieKeyframe =
     motion.keyframes[motion.keyframes.length - 1]!;
   return last.pose.root!.translation.z;
-};
+}
 
 /**
- * Observe explicit locomotion duration controlling synthesized and compiled seconds without changing the authored destination. The unit inspects root endpoints and gait-cycle periods; no rendered cadence or previous-beat resumption runs here.
+ * Observe explicit locomotion duration controlling synthesized and compiled
+ * seconds without changing the authored destination. The unit inspects root
+ * endpoints and gait-cycle periods; no rendered cadence or previous-beat
+ * resumption runs here.
  *
- * The existing regression declares 7.5 seconds for a naturally three-second walk and places it at 2.5 seconds. Its expected final performance end is 10 rather than a natural-span substitution of 5.5; whole-shot overlap/anchor gates are outside this unit.
+ * The existing regression declares 7.5 seconds for a naturally three-second
+ * walk and places it at 2.5 seconds. Its expected final performance end is 10
+ * rather than a natural-span substitution of 5.5; whole-shot overlap/anchor
+ * gates are outside this unit.
  *
- * The local one-second gait at 1 m/s and three-metre destination independently give three natural cycles. Explicit time scaling changes the observed cycle period; the natural-duration full-motion twin is a metamorphic preservation check, not an independent synthesis oracle.
+ * The local one-second gait at 1 m/s and three-metre destination independently
+ * give three natural cycles. Explicit time scaling changes the observed cycle
+ * period; the natural-duration full-motion twin is a metamorphic preservation
+ * check, not an independent synthesis oracle.
  *
  * Scenarios:
  *
@@ -87,22 +95,22 @@ const arrival: (motion: IAutoMovieMotion) => number = (
  *
  * @evidence contracts/development/testing.md#behavioral-verification Synthesizes long/auto/quick/natural-duration walks, compiles the offset long walk and observes final span, destination Z and cycle periods; relative and already-there targets must also honor explicit versus auto duration.
  * @evidence contracts/development/testing.md#independent-expectations Three metres at 1 m/s gives natural duration 3, scaling to 7.5 gives period 2.5 and scaling to 1.5 gives period 0.5. Literal destinations, 2.5+7.5=10 and in-place periods independently bound outputs. Existing test12ValuesClose keeps exact plain-field/finite numeric equivalence for the natural-duration twin with eps0 and no prototype/NaN/signed-zero claim.
- * @evidence contracts/development/testing.md#distinguishing-cases Retains longer/shorter/equal/auto spans, nonzero action start, root destination and period metadata, relative targets and already-there points. Invalid duration admission, rendered cadence and actual subsequent-beat phase resumption have separate owners.
- * @evidence contracts/development/testing.md#execution-ownership Module fixtures construct the existing reference callback once; this named synchronous body owns every actual synthesis and compile invocation. Local action/arrival readers register no extra cases and start no viewer, process or native artifact.
  * @evidence contracts/development/common.md#meaningful-documentation Lists the 6 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: The reproduction: `start: 2.5`, `duration: 7.5`, a target 3.0 s away at the).
  */
 export function test_motion_perform_locomotion_duration(): void {
-  const walk = (
+  function walk(
     duration: IAutoMovieActionCall["duration"],
     start = 0,
-  ): IAutoMovieActionCall => ({
-    verb: "locomote",
-    actor: "hero",
-    gait: "walk",
-    to: { kind: "node", node: "exit" },
-    duration,
-    start,
-  });
+  ): IAutoMovieActionCall {
+    return {
+      verb: "locomote",
+      actor: "hero",
+      gait: "walk",
+      to: { kind: "node", node: "exit" },
+      duration,
+      start,
+    };
+  }
   const natural = synth(walk("auto"), "hero")!;
   TestValidator.predicate(
     "three one-metre strides",
@@ -127,7 +135,8 @@ export function test_motion_perform_locomotion_duration(): void {
   TestValidator.predicate(
     "compiled action ends at its placement plus span",
     nclose(
-      AutoMovieEngineFilm.compilePerformance([walk(7.5, 2.5)], synth).performances.hero!.duration,
+      AutoMovieEnginePerformance.compilePerformance([walk(7.5, 2.5)], synth)
+        .performances.hero!.duration,
       10,
     ),
   );

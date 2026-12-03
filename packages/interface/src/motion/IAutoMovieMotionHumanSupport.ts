@@ -1,7 +1,8 @@
+import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
-import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
+import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";
+import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
  * A body support: a hand or foot taking the body's weight on a place.
@@ -9,7 +10,6 @@ import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalanc
  * @template Chain The chain every method returns; the chain implements this
  *   interface.
  */
-
 
 /** The parameter types of the Support methods. */
 /**
@@ -21,19 +21,19 @@ import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalanc
  * A key posture is the static multi-contact posture nearest the posture the
  * body enters with that puts every contact on its target, keeps the centre of
  * mass over the hull of the bearing contacts and every joint in its range
- * (`HumanBodyFit`, Bouyarmane and Kheddar 2010; Escande, Kheddar and Miossec
+ * (Bouyarmane and Kheddar 2010; Escande, Kheddar and Miossec
  * 2013), solved from the key before it, as a planner grows its next stance from
  * its parent. Between two stances the planner solves a third key on the union
  * of both stances' contacts, so the new contacts bear before the old ones
  * release (Escande et al.'s transition configurations, in both stances at
- * once), and the body moves between keys on a minimum-jerk course in joint
+ * once), and the body moves between keys on a minimum-jerk trajectory in joint
  * space (Flash and Hogan 1985), each joint on its own range
  * (`blendHumanJoint`). A part that bears in two stances in a row on different
  * targets steps: the planner first solves a key without its old contact, the
  * part over the middle of its step lifted a stepping limb's rise (`crawl.LIFT`)
  * clear of the higher end and bearing on nothing, then the transition key with
  * it set down, so a contact is broken before it is made again. The joint-space
- * course currently pins one common contact; it does not yet enforce all of the
+ * trajectory currently pins one common contact; it does not yet enforce all of the
  * other held contacts between keys. A contact no key posture reaches is refused
  * with the contact, its stance and the miss.
  *
@@ -90,7 +90,7 @@ export namespace IAutoMovieMotionHumanSupport {
 
     /**
      * A paired support whose two matching hand contacts move through one shared
-     * course.
+     * trajectory.
      */
     assist?: IAssist;
   }
@@ -116,7 +116,7 @@ export namespace IAutoMovieMotionHumanSupport {
     contacts: readonly IAutoMovieMotionHumanSupport.IContact[];
 
     /** Seconds the move into this stance takes; the planner's own when absent. */
-    seconds?: number;
+    duration?: number;
 
     /**
      * The heading the stance faces, degrees about the vertical from the heading
@@ -176,6 +176,16 @@ export namespace IAutoMovieMotionHumanSupport {
      * as pressing.
      */
     kind: "bear" | "grip";
+
+    /**
+     * The world turn a hand's `grip` holds its handle with, the hand bone's
+     * rotation: on a declared hand hold
+     * (`IAutoMovieMotionHumanSeated.ISeat.handholds`), the turn a ride holding
+     * the same affordance takes, so the hand joins the ride on the frame it
+     * left with. The turn is left to the stance's solve when absent; other
+     * kinds and parts ignore it.
+     */
+    rotation?: IAutoMovieQuaternion;
 
     /**
      * How far in from the edge of the action's surface a contact on it (`on`)

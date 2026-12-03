@@ -1,4 +1,7 @@
-import { AutoMovieEngineText, AutoMovieEngineGeometry } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineText,
+} from "@automovie/engine";
 import type {
   IAutoMoviePrimitiveShape,
   IAutoMovieTessellation,
@@ -9,15 +12,15 @@ import { TestValidator } from "@nestia/e2e";
 const SEGMENTS: number = 16;
 
 /**
- * `tessellate` gives every solid primitive a closed, outward-wound surface whose
- * volume is its lattice's closed form.
+ * `tessellate` gives every solid primitive a closed, outward-wound surface
+ * whose volume is its lattice's closed form.
  *
- * Fixtures: a 0.4 x 0.6 x 0.2 box, spheres of radius 0.5 and 0.2, a cylinder and
- * a cone of radius 0.3 and height 1, a capsule of radius 0.2 and height 1, and
- * a 2 x 3 plane. A round primitive's section is the regular 16-gon of area (16
- * / 2) r^2 sin(2 pi / 16); the sphere lattice is twelve latitude bands, each a
- * 16-gon frustum. Positions weld on a 1e-9 grid (ring seams recompute cos and
- * sin of 2 pi with float error).
+ * Fixtures: a 0.4 x 0.6 x 0.2 box, spheres of radius 0.5 and 0.2, a cylinder
+ * and a cone of radius 0.3 and height 1, a capsule of radius 0.2 and height 1,
+ * and a 2 x 3 plane. A round primitive's section is the regular 16-gon of area
+ * (16 / 2) r^2 sin(2 pi / 16); the sphere lattice is twelve latitude bands,
+ * each a 16-gon frustum. Positions weld on a 1e-9 grid (ring seams recompute
+ * cos and sin of 2 pi with float error).
  *
  * Scenarios:
  *
@@ -25,17 +28,21 @@ const SEGMENTS: number = 16;
  * 2. The cylinder's volume is the 16-gon prism, the cone's a third of it, the
  *    sphere's the frustum sum, the capsule's that sum plus its 16-gon body
  *    prism, within 1e-12; every capsule vertex lies 0.2 from its axis segment.
- * 3. Every solid's volume is positive (outward winding), and every
- *    nondegenerate triangle of the solids and the plane agrees with its
- *    authored normals.
+ * 3. Every solid's volume is positive (outward winding), and every nondegenerate
+ *    triangle of the solids and the plane agrees with its authored normals.
  * 4. Normals are unit; the cone's side normals carry the slant -0.3 / hypot(1,
  *    0.3) in y.
  * 5. The plane encloses zero volume.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names closed welded incidence, positive signed volumes, normal agreement, capsule axis distance and zero-volume plane.
+ * @evidence contracts/development/testing.md#behavioral-verification Collects meshes from the actual primitive tessellator and examines indexed edges, signed volumes, winding and emitted normals.
+ * @evidence contracts/development/testing.md#independent-expectations The fixed 16-gon and twelve latitude bands determine prism, cone and frustum volumes independently. Only the plane has zero volume, and cone normals follow the radial slant.
  */
 export function test_engine_geometry_tessellate_closure(): void {
-  const ngon = (r: number): number =>
-    (SEGMENTS / 2) * r * r * Math.sin((2 * Math.PI) / SEGMENTS);
-  const sphere = (r: number): number => {
+  function ngon(r: number): number {
+    return (SEGMENTS / 2) * r * r * Math.sin((2 * Math.PI) / SEGMENTS);
+  }
+  function sphere(r: number): number {
     let v: number = 0;
     for (let band: number = 0; band < 12; ++band) {
       const upper: number = (Math.PI * band) / 12;
@@ -47,8 +54,8 @@ export function test_engine_geometry_tessellate_closure(): void {
         3;
     }
     return v;
-  };
-  const volume = (t: IAutoMovieTessellation): number => {
+  }
+  function volume(t: IAutoMovieTessellation): number {
     const p: number[] = t.positions;
     let six: number = 0;
     for (let i: number = 0; i < t.indices.length; i += 3) {
@@ -63,12 +70,13 @@ export function test_engine_geometry_tessellate_closure(): void {
         p[a + 2]! * (p[b]! * p[c + 1]! - p[b + 1]! * p[c]!);
     }
     return six / 6;
-  };
-  const key = (p: number[], i: number): string =>
-    [0, 1, 2]
+  }
+  function key(p: number[], i: number): string {
+    return [0, 1, 2]
       .map((k: number): number => Math.round(p[3 * i + k]! * 1e9) || 0)
       .join(",");
-  const watertight = (t: IAutoMovieTessellation): boolean => {
+  }
+  function watertight(t: IAutoMovieTessellation): boolean {
     const counts: Map<string, number> = new Map();
     for (let i: number = 0; i < t.indices.length; i += 3) {
       const keys: string[] = [0, 1, 2].map((c: number): string =>
@@ -86,8 +94,8 @@ export function test_engine_geometry_tessellate_closure(): void {
       counts.size > 0 &&
       [...counts.values()].every((n: number): boolean => n === 2)
     );
-  };
-  const agrees = (t: IAutoMovieTessellation): boolean => {
+  }
+  function agrees(t: IAutoMovieTessellation): boolean {
     const p: number[] = t.positions;
     const n: number[] = t.normals;
     let seen: number = 0;
@@ -118,9 +126,10 @@ export function test_engine_geometry_tessellate_closure(): void {
       if (m <= 0) return false;
     }
     return seen > 0;
-  };
-  const close = (a: number, b: number, e: number): boolean =>
-    Math.abs(a - b) <= e;
+  }
+  function close(a: number, b: number, e: number): boolean {
+    return Math.abs(a - b) <= e;
+  }
   const solids: IAutoMoviePrimitiveShape[] = [
     { type: "box", width: 0.4, height: 0.6, depth: 0.2 },
     { type: "sphere", radius: 0.5 },
@@ -177,7 +186,10 @@ export function test_engine_geometry_tessellate_closure(): void {
       volume(AutoMovieEngineGeometry.tessellate(shape)) > 0,
     );
   for (const shape of [...solids, plane])
-    TestValidator.predicate(`${shape.type} winding`, agrees(AutoMovieEngineGeometry.tessellate(shape)));
+    TestValidator.predicate(
+      `${shape.type} winding`,
+      agrees(AutoMovieEngineGeometry.tessellate(shape)),
+    );
 
   // 4.
   for (const shape of solids) {

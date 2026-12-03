@@ -11,23 +11,24 @@ export namespace IAutoMovieSimulateWearableSoftBody {
    * anchors/body capsules and replaying cloth from rest. The resolver checks
    * the subject slot, target step, inclusive frame coverage, frame indices and
    * nonblank unique node/actor ids. Every required bone must resolve uniquely.
-   * Used anchor transforms require finite positions/offsets and unit
-   * quaternions within 1e-6 squared-length error; offsets rotate and translate
-   * without scale. Resolved boundary vectors and capsule radii are admitted
-   * before integration.
+   * Used anchor transforms require positions/offsets and unit quaternions
+   * within 1e-6 squared-length error; offsets rotate and translate without
+   * scale. Resolved boundary vectors and capsule radii are admitted before
+   * integration.
    *
    * General domain admission is the caller's responsibility. At least one
-   * moving anchor or body capsule is required. Missing/duplicate targets,
+   * moving anchor, body capsule or skin is required; a skin reads its actor's
+   * bones from every frame, and frame 0 is its bind. Missing/duplicate targets,
    * invalid steps/slots or boundary values, unknown named states and
    * integration failures throw. Inputs are unchanged and unretained; returned
    * state arrays and budget measurements are fresh. This resolver has portable
    * test consumers and no production/viewer live host.
    */
-  export type IProps = {
+  export interface IProps {
     /**
-     * Caller-admitted cloth definition containing at least one bound anchor or
-     * body capsule; supplies the fixed seconds-per-step clock and maximum
-     * step.
+     * Caller-admitted cloth definition containing at least one bound anchor,
+     * body capsule or skin; supplies the fixed seconds-per-step clock and
+     * maximum step.
      */
     domain: IAutoMovieSoftBodyDomain;
 
@@ -62,5 +63,5 @@ export namespace IAutoMovieSimulateWearableSoftBody {
      * their initial static targets.
      */
     state?: string | null | undefined;
-  };
+  }
 }

@@ -1,94 +1,103 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypePullUpBarData } from "./internal/AutoMovieArchetypePullUpBarData";
 
 /** Constructs the pull up bar archetype from its recipe. */
 export namespace AutoMovieArchetypePullUpBar {
-/**
- * A bar to hang from: a gym's pull-up bar or gymnastics' horizontal bar, a
- * round bar level between two uprights.
- *
- * It stands on the floor with the middle of its footprint at the origin, the
- * bar along `X`. `bar` is the bar's middle, on its axis, with `+Y` up: hands
- * take it from below at any place along its length.
- *
- * @param params The kind and any dimension the author fixes.
- * @param seed The seed that draws every dimension left free inside its band;
- *   absent, each takes the middle of its band.
- * @returns The bar.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
- */
-export function create(
-  params: AutoMovieArchetypePullUpBar.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypePullUpBar.Affordance, AutoMovieArchetypePullUpBar.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePullUpBar.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypePullUpBar.Dimension>(
-      "pullUpBar",
-      AutoMovieArchetypePullUpBar.UNITS,
-      seed,
-      params,
-    );
-  const kind: AutoMovieArchetypePullUpBar.Kind = ArchetypeDraw.choice(
-    "pullUpBar",
-    "kind",
-    params.kind,
-    AutoMovieArchetypePullUpBar.KINDS,
-  );
-  const d: Partial<Record<AutoMovieArchetypePullUpBar.Dimension, number>> = draw.dimensions(
-    AutoMovieArchetypePullUpBar.BANDS[kind],
-    AutoMovieArchetypePullUpBar.BANDS,
-  );
-  const half: number = d.length! / 2;
-  const height: number = d.height!;
-  const builder: AutoMovieArchetypeBuilder<
+  /**
+   * A bar to hang from: a gym's pull-up bar or gymnastics' horizontal bar, a
+   * round bar level between two uprights.
+   *
+   * It stands on the floor with the middle of its footprint at the origin, the
+   * bar along `X`. `bar` is the bar's middle, on its axis, with `+Y` up: hands
+   * take it from below at any place along its length.
+   *
+   * @param params The kind and any dimension the author fixes.
+   * @param seed The seed that draws every dimension left free inside its band;
+   *   absent, each takes the middle of its band.
+   * @returns The bar.
+   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+   */
+  export function create(
+    params: AutoMovieArchetypePullUpBar.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypePullUpBar.Affordance,
     AutoMovieArchetypePullUpBar.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "steel",
-    id: params.id,
-    name: kind === "gym" ? "pull-up bar" : "horizontal bar",
-    draw,
-  });
-  builder.rod(
-    "bar",
-    d.diameter! / 2,
-    AutoMovieEngineVector3.create(-half, height, 0),
-    AutoMovieEngineVector3.create(half, height, 0),
-    { color: "#b8bcc2" },
-  );
-  for (const side of [1, -1] as const)
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePullUpBar.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypePullUpBar.Dimension>(
+        "pullUpBar",
+        AutoMovieArchetypePullUpBar.UNITS,
+        seed,
+        params,
+      );
+    const kind: AutoMovieArchetypePullUpBar.Kind = params.kind;
+    const d: Partial<Record<AutoMovieArchetypePullUpBar.Dimension, number>> =
+      draw.dimensions(
+        AutoMovieArchetypePullUpBar.BANDS[kind],
+        AutoMovieArchetypePullUpBar.BANDS,
+      );
+    const half: number = d.length! / 2;
+    const height: number = d.height!;
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypePullUpBar.Affordance,
+      AutoMovieArchetypePullUpBar.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "steel",
+      id: params.id,
+      name: kind === "gym" ? "pull-up bar" : "horizontal bar",
+      draw,
+    });
     builder.rod(
-      side === 1 ? "upright-left" : "upright-right",
-      AutoMovieArchetypePullUpBar.UPRIGHT,
-      AutoMovieEngineVector3.create(side * (half + AutoMovieArchetypePullUpBar.UPRIGHT), 0, 0),
-      AutoMovieEngineVector3.create(side * (half + AutoMovieArchetypePullUpBar.UPRIGHT), height, 0),
-      { color: "#5a5f66" },
+      "bar",
+      d.diameter! / 2,
+      AutoMovieEngineVector3.create(-half, height, 0),
+      AutoMovieEngineVector3.create(half, height, 0),
+      { color: "#b8bcc2" },
     );
-  builder.affordance({
-    id: "bar",
-    kind: "bar",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, height, 0)),
-    extent: null,
-    length: d.length!,
-    aperture: d.diameter!,
-  });
-  return builder.build(d.mass!);
-}
+    for (const side of [1, -1] as const)
+      builder.rod(
+        side === 1 ? "upright-left" : "upright-right",
+        AutoMovieArchetypePullUpBar.UPRIGHT,
+        AutoMovieEngineVector3.create(
+          side * (half + AutoMovieArchetypePullUpBar.UPRIGHT),
+          0,
+          0,
+        ),
+        AutoMovieEngineVector3.create(
+          side * (half + AutoMovieArchetypePullUpBar.UPRIGHT),
+          height,
+          0,
+        ),
+        { color: "#5a5f66" },
+      );
+    builder.affordance({
+      id: "bar",
+      kind: "bar",
+      symmetry: "round",
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, height, 0),
+      ),
+      extent: null,
+      length: d.length!,
+      aperture: d.diameter!,
+    });
+    return builder.build(d.mass!);
+  }
 
-  /** The kinds of bar. */
+  /**
+   * The kinds of bar:
+   *
+   * - `gym`: a gym's pull-up bar.
+   * - `horizontalBar`: gymnastics' horizontal bar.
+   */
   export type Kind = "gym" | "horizontalBar";
 
   /** Every kind, for a caller that reads one at run time. */
@@ -167,9 +176,21 @@ export function create(
       ),
     },
     horizontalBar: {
-      height: AutoMovieArchetypeBand.metres(2.8, 2.8, AutoMovieArchetypePullUpBarData.FIG),
-      length: AutoMovieArchetypeBand.metres(2.4, 2.4, AutoMovieArchetypePullUpBarData.FIG),
-      diameter: AutoMovieArchetypeBand.metres(0.028, 0.028, AutoMovieArchetypePullUpBarData.FIG),
+      height: AutoMovieArchetypeBand.metres(
+        2.8,
+        2.8,
+        AutoMovieArchetypePullUpBarData.FIG,
+      ),
+      length: AutoMovieArchetypeBand.metres(
+        2.4,
+        2.4,
+        AutoMovieArchetypePullUpBarData.FIG,
+      ),
+      diameter: AutoMovieArchetypeBand.metres(
+        0.028,
+        0.028,
+        AutoMovieArchetypePullUpBarData.FIG,
+      ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         40,

@@ -66,36 +66,34 @@ export namespace AutoMovieEngineConstructionAdmission {
           const part: Names = check(node.part);
           need(part.views, node.seed.partFace, "part face");
           need(host.faces, node.seed.hostFace, "host face");
-          if (node.fair !== undefined && !(node.fair > 0))
+          if (node.fair !== undefined && node.fair <= 0)
             throw new Error(
-              `realizeAutoMovieConstruction: ${name}'s fair ${node.fair} m is not positive and finite`,
+              `realizeAutoMovieConstruction: ${name}'s fair ${node.fair} m is not positive`,
             );
 
           // A mixed join's declared loop and each fold's reach (`IAutoMovieConstructionJoin.loop`, `IAutoMovieConstructionFoldWidth.reach`).
           const loop: typeof node.loop = node.loop;
           if (
             loop !== undefined &&
-            !(
-              loop.semi.stationMetres > 0 &&
-              loop.semi.phaseRadians > 0 &&
-              loop.semi.phaseRadians < Math.PI &&
-              (loop.sense === 1 || loop.sense === -1) &&
-              (loop.shape === undefined ||
-                (loop.shape.length === node.count &&
-                  loop.shape.every((share: number): boolean => share > 0)))
-            )
+            (loop.semi.stationMetres <= 0 ||
+              loop.semi.phaseRadians <= 0 ||
+              loop.semi.phaseRadians >= Math.PI ||
+              (loop.sense !== 1 && loop.sense !== -1) ||
+              (loop.shape !== undefined &&
+                (loop.shape.length !== node.count ||
+                  !loop.shape.every((share: number): boolean => share > 0))))
           )
             throw new Error(
-              `realizeAutoMovieConstruction: ${name}'s loop needs a finite centre, positive semi-axes with the phase one under pi, a sense of 1 or -1 and, when shaped, ${node.count} positive shares`,
+              `realizeAutoMovieConstruction: ${name}'s loop needs a centre, positive semi-axes with the phase one under pi, a sense of 1 or -1 and, when shaped, ${node.count} positive shares`,
             );
           for (const width of [node.partWidth, node.hostWidth])
             if (
               width.type === "fold" &&
               width.reach !== undefined &&
-              !(width.reach > 0)
+              width.reach <= 0
             )
               throw new Error(
-                `realizeAutoMovieConstruction: ${name}'s fold reach ${width.reach} m is not positive and finite`,
+                `realizeAutoMovieConstruction: ${name}'s fold reach ${width.reach} m is not positive`,
               );
           return {
             views: union(host.views, part.views),
@@ -110,12 +108,10 @@ export namespace AutoMovieEngineConstructionAdmission {
           const band: typeof node.band = node.band;
           if (
             band !== undefined &&
-            !(
-              band.rail > 0 &&
-              band.count >= 8 &&
-              band.count % 4 === 0 &&
-              band.rows >= 1
-            )
+            (band.rail <= 0 ||
+              band.count < 8 ||
+              band.count % 4 !== 0 ||
+              band.rows < 1)
           )
             throw new Error(
               `realizeAutoMovieConstruction: ${name}'s band (rail ${band.rail} m, ${band.count} columns, ${band.rows} rows) is out of range`,
@@ -132,9 +128,9 @@ export namespace AutoMovieEngineConstructionAdmission {
           /*
            * Refuse a split field outside its declared range, naming it.
            */
-          const refuse: (what: string) => never = (what: string): never => {
+          function refuse(what: string): never {
             throw new Error(`realizeAutoMovieConstruction: ${name}'s ${what}`);
-          };
+          }
           const host: Names = check(node.host);
           need(host.views, node.hostFace, "host face");
           const { startPhaseRad: a, endPhaseRad: b } = node.seam;
@@ -142,62 +138,37 @@ export namespace AutoMovieEngineConstructionAdmission {
           // ones are not read and not admitted; its plane and rounding are.
           const composed: boolean = node.compose !== undefined;
           /*
-           * Refuse a declared plane that is not finite or has no normal, naming
-           * its holder.
+           * Refuse a declared plane that has no normal, naming its holder.
            */
-          const flat: (
+          function flat(
             plane: IAutoMovieConstructionSplit.IPlane,
             what: string,
-          ) => void = (
-            plane: IAutoMovieConstructionSplit.IPlane,
-            what: string,
-          ): void => {
-            if (!(Math.hypot(...plane.normal) > 0))
+          ): void {
+            if (Math.hypot(...plane.normal) <= 0)
               refuse(
-                `${what} plane (point [${plane.point.join(", ")}] m, normal [${plane.normal.join(", ")}]) is not finite with a nonzero normal`,
+                `${what} plane (point [${plane.point.join(", ")}] m, normal [${plane.normal.join(", ")}]) has no nonzero normal`,
               );
-          };
-          if (node.hostCut !== undefined) {
-            if (node.hostCut.frame !== "tree" && node.hostCut.frame !== "host")
-              refuse(
-                `host cut frame ${String(node.hostCut.frame)} is neither tree nor host`,
-              );
-            if (
-              ![
-                ...node.hostCut.plane.point,
-                ...node.hostCut.plane.normal,
-              ].every(Number.isFinite)
-            )
-              refuse("host cut plane has a nonfinite coordinate");
-            flat(node.hostCut.plane, "host cut");
           }
+          if (node.hostCut !== undefined) flat(node.hostCut.plane, "host cut");
           if (node.compose !== undefined) {
-            if (node.compose.frame !== "tree" && node.compose.frame !== "host")
-              refuse(
-                `compose frame ${String(node.compose.frame)} is neither tree nor host`,
-              );
             flat(node.compose.plane, "compose");
-            if (node.compose.round !== undefined && !(node.compose.round > 0))
-              refuse(
-                `compose round ${node.compose.round} m is not positive and finite`,
-              );
+            if (node.compose.round !== undefined && node.compose.round <= 0)
+              refuse(`compose round ${node.compose.round} m is not positive`);
           }
-          if (!composed && !(a < b && b < a + 2 * Math.PI))
+          if (!composed && (a >= b || b >= a + 2 * Math.PI))
             refuse(`seam [${a}, ${b}] is not a < b < a + 2 pi`);
-          if (!(node.count >= 8 && node.count % 4 === 0))
+          if (node.count < 8 || node.count % 4 !== 0)
             refuse(`count ${node.count} is not a multiple of 4 of at least 8`);
-          if (!(node.rows >= 1))
+          if (node.rows < 1)
             refuse(`rows ${node.rows} is not a positive integer`);
           // A curved seam is parameterized by its own length, so its knots
           // need not advance along the chord; each stands off the one before
           // (the seam's first end the origin) at no negative `along`. Whether
           // they stay within the chord's length needs the host, so the
           // realization refuses a knot beyond it.
-          const admit: (
+          function admit(
             profile: IAutoMovieConstructionSplit.IProfile | undefined,
-          ) => void = (
-            profile: IAutoMovieConstructionSplit.IProfile | undefined,
-          ): void => {
+          ): void {
             if (profile === undefined) return;
             // A composed end derives each seam's valley and plane from its children, so authored knots or a heading would be a second
             // definition of the same curve; the profile then carries only the ribbons' corner, reach, square and fair.
@@ -213,24 +184,19 @@ export namespace AutoMovieEngineConstructionAdmission {
               refuse("profile has no knot");
             let previous: [number, number] = [0, 0];
             for (const { alongM: along, depthM: depth } of profile.knots) {
-              if (
-                !(
-                  along >= 0 &&
-                  (along !== previous[0] || depth !== previous[1])
-                )
-              )
+              if (along < 0 || (along === previous[0] && depth === previous[1]))
                 refuse(
-                  `profile knot [${along}, ${depth}] m is not finite, at no negative along and apart from the knot before`,
+                  `profile knot [${along}, ${depth}] m has a negative along or repeats the knot before`,
                 );
               previous = [along, depth];
             }
-            if (!(profile.corner > 0 && profile.corner < Math.PI / 2))
+            if (profile.corner <= 0 || profile.corner >= Math.PI / 2)
               refuse(
                 `profile corner ${profile.corner} rad is not in (0, pi / 2)`,
               );
             if (
               profile.reach !== undefined &&
-              !(profile.reach > 0 && profile.reach <= 1)
+              (profile.reach <= 0 || profile.reach > 1)
             )
               refuse(`profile reach ${profile.reach} is not in (0, 1]`);
             if (
@@ -244,11 +210,11 @@ export namespace AutoMovieEngineConstructionAdmission {
               );
             const heading: [number, number, number] | undefined =
               profile.heading;
-            if (heading !== undefined && !(Math.hypot(...heading) > 0))
+            if (heading !== undefined && Math.hypot(...heading) <= 0)
               refuse(
-                `profile heading [${heading.join(", ")}] is not a finite nonzero direction`,
+                `profile heading [${heading.join(", ")}] is not a nonzero direction`,
               );
-          };
+          }
           admit(node.profile);
           // Further seams each enclose the one before, and the children are one
           // more than the seams.
@@ -257,7 +223,7 @@ export namespace AutoMovieEngineConstructionAdmission {
             const { startPhaseRad: oa, endPhaseRad: ob } = outer.seam;
             if (
               !composed &&
-              !(oa < inner[0] && ob > inner[1] && ob < oa + 2 * Math.PI)
+              (oa >= inner[0] || ob <= inner[1] || ob >= oa + 2 * Math.PI)
             )
               refuse(
                 `outer seam [${oa}, ${ob}] does not enclose [${inner[0]}, ${inner[1]}] within one turn`,
@@ -274,7 +240,7 @@ export namespace AutoMovieEngineConstructionAdmission {
           for (const child of node.children) {
             const part: Names = check(child.part);
             need(part.views, child.partFace, "part face");
-            if (!(child.rail > 0))
+            if (child.rail <= 0)
               refuse(
                 `rail ${child.rail} m of ${child.partFace} is not positive`,
               );
@@ -291,19 +257,17 @@ export namespace AutoMovieEngineConstructionAdmission {
                 refuse(`cut of ${child.partFace} has no plane`);
               for (const plane of child.cut.planes)
                 flat(plane, `cut of ${child.partFace}'s`);
-              if (child.cut.round !== undefined && !(child.cut.round > 0))
+              if (child.cut.round !== undefined && child.cut.round <= 0)
                 refuse(
-                  `cut round ${child.cut.round} m of ${child.partFace} is not positive and finite`,
+                  `cut round ${child.cut.round} m of ${child.partFace} is not positive`,
                 );
             }
             const crease: typeof child.crease = child.crease;
             if (
               crease !== undefined &&
-              !(
-                crease.start <= crease.end &&
-                crease.end < crease.start + 2 * Math.PI &&
-                crease.transition > 0
-              )
+              (crease.start > crease.end ||
+                crease.end >= crease.start + 2 * Math.PI ||
+                crease.transition <= 0)
             )
               refuse(
                 `crease of ${child.band} is not start <= end < start + 2 pi with a positive transition`,
@@ -325,36 +289,32 @@ export namespace AutoMovieEngineConstructionAdmission {
           need(part.views, node.partFace, "part face");
           const semi = node.loop.semi;
           if (
-            !(
-              semi.stationMetres > 0 &&
-              semi.phaseRadians > 0 &&
-              semi.phaseRadians < Math.PI
-            )
+            semi.stationMetres <= 0 ||
+            semi.phaseRadians <= 0 ||
+            semi.phaseRadians >= Math.PI
           )
             throw new Error(
-              `realizeAutoMovieConstruction: ${name}'s port curve is not a finite chart ellipse with positive semi-axes, the phase one under pi`,
+              `realizeAutoMovieConstruction: ${name}'s port curve is not a chart ellipse with positive semi-axes, the phase one under pi`,
             );
-          if (!(node.count >= 8 && node.count % 4 === 0))
+          if (node.count < 8 || node.count % 4 !== 0)
             throw new Error(
               `realizeAutoMovieConstruction: ${name}'s count ${node.count} is not a multiple of 4 of at least 8`,
             );
-          if (!(node.rows >= 1))
+          if (node.rows < 1)
             throw new Error(
               `realizeAutoMovieConstruction: ${name}'s rows ${node.rows} is not a positive integer`,
             );
-          if (!(node.rail > 0))
+          if (node.rail <= 0)
             throw new Error(
               `realizeAutoMovieConstruction: ${name}'s rail ${node.rail} m is not positive`,
             );
           if (
             node.rails !== undefined &&
-            !(
-              node.rails.length >= 3 &&
-              node.rails.every((x: number): boolean => x > 0)
-            )
+            (node.rails.length < 3 ||
+              !node.rails.every((x: number): boolean => x > 0))
           )
             throw new Error(
-              `realizeAutoMovieConstruction: ${name}'s rails are not at least 3 finite positive distances`,
+              `realizeAutoMovieConstruction: ${name}'s rails are not at least 3 positive distances`,
             );
           if (
             node.correspondence !== undefined &&
@@ -385,7 +345,7 @@ export namespace AutoMovieEngineConstructionAdmission {
               profile.transition > 0;
             if (!knots)
               throw new Error(
-                `realizeAutoMovieConstruction: ${name}'s profile knots are not increasing shares in (0, 1) with finite depths`,
+                `realizeAutoMovieConstruction: ${name}'s profile knots are not increasing shares in (0, 1) with depths`,
               );
             if (!window)
               throw new Error(
@@ -401,7 +361,7 @@ export namespace AutoMovieEngineConstructionAdmission {
             )
           )
             throw new Error(
-              `realizeAutoMovieConstruction: ${name}'s loop shape is not ${node.count} finite positive shares, one per column`,
+              `realizeAutoMovieConstruction: ${name}'s loop shape is not ${node.count} positive shares, one per column`,
             );
           if (seen.has(node.band))
             throw new Error(

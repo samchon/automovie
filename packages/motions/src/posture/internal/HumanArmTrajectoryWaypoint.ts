@@ -1,18 +1,20 @@
 import {
-  AutoMovieEngineVector3,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
-import { HumanArmShapes as S } from "./HumanArmShapes";
-import type { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import { preparePlaceHumanArm } from "./placeHumanArm";
+import { HumanArmShapes } from "./HumanArmShapes";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
+import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
+import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
+import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
  * A waypoint's record, built: the arm resting there placed (`resting`) and its
@@ -21,64 +23,67 @@ import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
  * own segment's for a site that rides an arm.
  * Parameter problem: The trajectory's problem.
  * Parameter setups: Each arm's setup.
- * Parameter resting: Each arm resting at the waypoint, coordinates: the rest arm,
- * or at a fixed last waypoint the arm the action leaves to.
- * Parameter frames: Each arm's frame there.
- * Parameter sites: Each arm's site there, on the hold.
- * Returns: The record.
+ * Returns: The reader of the record, at each arm resting at the waypoint,
+ * coordinates (the rest arm, or at a fixed last waypoint the arm the action
+ * leaves to), each arm's frame there and each arm's site there, on the hold.
  */
-export function HumanArmTrajectoryWaypoint(
-  problem: HumanArmTrajectoryContext.IProblem,
+export function prepareHumanArmTrajectoryWaypoint(
+  problem: IHumanArmTrajectoryContextProblem,
   setups: readonly IAutoMovieMotionHumanArmGeometry.ISetup[],
+): (
   resting: readonly (readonly number[])[],
   frames: IAutoMovieMotionHumanArmGeometry.IFrame[],
-  sites: (M.ISite | undefined)[],
-): HumanArmTrajectoryWaypoint.IWaypoint {
+  sites: (HumanArmTrajectoryModel.ISite | undefined)[],
+) => IHumanArmTrajectoryWaypoint {
+  const places: readonly ReturnType<typeof preparePlaceHumanArm>[] =
+    setups.map(
+      (
+        setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+      ): ReturnType<typeof preparePlaceHumanArm> => preparePlaceHumanArm(setup),
+    );
+  return (
+    resting: readonly (readonly number[])[],
+    frames: IAutoMovieMotionHumanArmGeometry.IFrame[],
+    sites: (HumanArmTrajectoryModel.ISite | undefined)[],
+  ): IHumanArmTrajectoryWaypoint => {
   const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = setups.map(
     (
-      setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+      _: IAutoMovieMotionHumanArmGeometry.ISetup,
       a: number,
     ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-      G.placed(setup, frames[a]!, resting[a]!),
+      places[a]!(frames[a]!)(resting[a]!),
   );
   const colliders: IAutoMovieMotionHumanArmGeometry.IShape[][] = frames.map(
     (
       frame: IAutoMovieMotionHumanArmGeometry.IFrame,
       a: number,
     ): IAutoMovieMotionHumanArmGeometry.IShape[] =>
-      S.colliders(frame, placed[a]!),
+      HumanArmShapes.prepareColliders(frame)(placed[a]!),
   );
-  const touched: number[] = sites.map((): number => -1);
-  const heights: (number | undefined)[] = sites.map((): undefined => undefined);
-  const normals: (IAutoMovieVector3 | undefined)[] = sites.map(
-    (site: M.ISite | undefined, a: number): IAutoMovieVector3 | undefined => {
+  const touches: ITouch[] = sites.map(
+    (site: HumanArmTrajectoryModel.ISite | undefined, a: number): ITouch => {
       // A grip on a held object touches no surface of the body: it is held to
       // its point on every axis, so it has no touched collider.
       if (site === undefined || problem.arms[a]!.grasp !== undefined)
-        return undefined;
-      const on: M.ISite["on"] = site.on;
+        return UNTOUCHED;
+      const on: HumanArmTrajectoryModel.ISite["on"] = site.on;
       const candidates: IAutoMovieMotionHumanArmGeometry.IShape[] =
         on === undefined ? frames[a]!.shapes : colliders[on.arm]!;
-      const owners: NormalsOwnersItem[] =
+      const owners: HumanArmSegment[] =
         on === undefined
           ? []
           : frames[on.arm]!.colliders.flatMap(
               (
                 col: IAutoMovieMotionHumanArmGeometry.IFrame["colliders"][number],
-              ): OwnersItemResult[] =>
-                col.shapes.map((): NormalsOwnersResult => col.owner),
+              ): HumanArmSegment[] =>
+                col.shapes.map((): HumanArmSegment => col.owner),
             );
       let best: number = -1;
       let least: number = Infinity;
       candidates.forEach(
         (shape: IAutoMovieMotionHumanArmGeometry.IShape, i: number): void => {
           if (on !== undefined && owners[i] !== on.owner) return;
-          const d: number = AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-            shape.pose,
-            shape.shape,
-            site.point,
-            site.point,
-          );
+          const d: number = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(shape.pose)(site.point, site.point);
           if (d < least) {
             least = d;
             best = i;
@@ -87,19 +92,21 @@ export function HumanArmTrajectoryWaypoint(
       );
 
       // A site touches the collider its point lies on, within the depth a
-      // pressed skin gives (`AutoMovieMotionHumanAuditSkin.BUILT`); a site
+      // pressed skin gives (`AutoMovieEngineFilmTolerance.SELF`); a site
       // in free space, however near a collider, touches none.
-      if (best < 0 || least > AutoMovieMotionHumanAuditSkin.BUILT)
-        return undefined;
-      touched[a] = best;
-      if (on === undefined) heights[a] = least;
+      if (best < 0 || least > AutoMovieEngineFilmTolerance.SELF)
+        return UNTOUCHED;
       const s: IAutoMovieMotionHumanArmGeometry.IShape = candidates[best]!;
-      return AutoMovieEnginePhysics.physicalShapeNormal(
-        s.pose,
-        s.shape,
-        site.point,
-        AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(site.point, s.centre)),
-      );
+      return {
+        touched: best,
+        height: on === undefined ? least : undefined,
+        normal: AutoMovieEnginePhysics.preparePhysicalShapeNormal(s.shape)(
+          s.pose,
+        )(
+          site.point,
+          AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(site.point, s.centre)),
+        ),
+      };
     },
   );
   return {
@@ -107,78 +114,34 @@ export function HumanArmTrajectoryWaypoint(
     sites,
     placed,
     colliders,
-    touched,
-    heights,
-    normals,
+    touched: touches.map((touch: ITouch): number => touch.touched),
+    heights: touches.map((touch: ITouch): number | undefined => touch.height),
+    normals: touches.map(
+      (touch: ITouch): IAutoMovieVector3 | undefined => touch.normal,
+    ),
     reachable: frames.map(
       (frame: IAutoMovieMotionHumanArmGeometry.IFrame, a: number): number[] =>
-        S.reachable(frame, placed[a]!, T.REACH),
+        HumanArmShapes.prepareReachable(frame, HUMAN_ARM_TRAJECTORY_REACH)(
+          placed[a]!,
+        ),
     ),
+  };
   };
 }
 
 /*
- * What an arms' trajectory reads at one waypoint, built once per waypoint by
- * its context (`HumanArmTrajectoryContext`).
+ * What a site touches: the collider's index, -1 for none, the site's height
+ * over it where the site rides no arm, and its outward normal there.
  */
-export namespace HumanArmTrajectoryWaypoint {
-  /*
-   * What a context holds at one waypoint for every arm, built once with the
-   * context: its frames and sites, the arm resting there placed and its
-   * colliders, each site's touched collider and normal, and the shapes the arm
-   * can reach. The pair allowances read there are the context's own tables
-   * (`HumanArmTrajectoryAllowances`).
-   */
-  export interface IWaypoint {
-    /*
-     * Each arm's frame.
-     */
-    frames: IAutoMovieMotionHumanArmGeometry.IFrame[];
-    /*
-     * Each arm's site, on the hold.
-     */
-    sites: (M.ISite | undefined)[];
-    /*
-     * Each arm resting at the waypoint, placed: the rest arm, or at a fixed
-     * last waypoint the arm the action leaves to, which the waypoint holds.
-     */
-    placed: IAutoMovieMotionHumanArmGeometry.IPlaced[];
-    /*
-     * Each arm's colliders resting there, which the other arm's probes are read
-     * against.
-     */
-    colliders: IAutoMovieMotionHumanArmGeometry.IShape[][];
-    /*
-     * Each arm's site's touched collider; -1 where none.
-     */
-    touched: number[];
-    /*
-     * Signed height of a fixed site over that collider, metres.
-     */
-    heights: (number | undefined)[];
-    /*
-     * Each arm's site's outward normal.
-     */
-    normals: (IAutoMovieVector3 | undefined)[];
-    /*
-     * Each arm's frame's shapes any placement of the arm can come within the
-     * pairs' reach of, ascending (`HumanArmShapes.reachable`).
-     */
-    reachable: number[][];
-  }
+interface ITouch {
+  touched: number;
+  height: number | undefined;
+  normal: IAutoMovieVector3 | undefined;
 }
 
-/*
- * The alternatives of `NormalsOwnersResult`'s site.
- */
-type NormalsOwnersResult = "upper" | "lower" | "hand";
+const UNTOUCHED: ITouch = {
+  touched: -1,
+  height: undefined,
+  normal: undefined,
+};
 
-/*
- * The alternatives of `OwnersItemResult`'s site.
- */
-type OwnersItemResult = "upper" | "lower" | "hand";
-
-/*
- * The alternatives of `NormalsOwnersItem`'s site.
- */
-type NormalsOwnersItem = "upper" | "lower" | "hand";

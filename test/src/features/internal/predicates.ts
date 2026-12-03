@@ -7,6 +7,7 @@ export { throwsError } from "./throwsError";
 export { rejectsError } from "./rejectsError";
 export { hasViolation } from "./hasViolation";
 export { violationCount } from "./violationCount";
+export { failureType } from "./failureType";
 export { validationHasWarning } from "./validationHasWarning";
 export { validationHasWarningCount } from "./validationHasWarningCount";
 export { validationHasWarnings } from "./validationHasWarnings";

@@ -26,46 +26,44 @@ export namespace AutoMovieHumanHeadNose {
    * Height of the nose at a point of the base surface.
    *
    * @param input What the nose reads.
-   * @param y Height of the point.
-   * @param a Distance of the point from the midline, `|z|`.
-   * @returns Height in millimetres.
+   * @returns Relief in millimetres by point height and distance from the
+   * midline.
    */
-  export function height(
+  export function prepareHeight(
     input: IAutoMovieHumanHeadNose.IInput,
-    y: number,
-    a: number,
-  ): number {
-    const frame: IAutoMovieHumanHeadNoseFrame.IFrame =
-      AutoMovieHumanHeadNoseFrame.at(input.plan, input.face, y);
-    const ridge: number = AutoMovieHumanHeadNoseBridge.ridge(
-      frame,
+  ): (y: number, a: number) => number {
+    const ridgeAt = AutoMovieHumanHeadNoseBridge.prepareRidge(
       input.compiled,
       input.face.profileKnots,
-      a,
-    );
-    const ball: number = AutoMovieHumanHeadNoseTip.ball(
-      frame,
-      input.face.tipBall,
-      a,
-    );
-    const ala: number = AutoMovieHumanHeadNoseAla.lobes(
-      frame,
-      input.face.ala,
-      y,
-      a,
-    );
-    const body: number = Math.hypot(
-      (ridge ** NOSE + ball ** NOSE) ** (1 / NOSE),
-      ala,
-    );
-    const floor: number = AutoMovieHumanHeadNoseBase.floor(
-      input.plan,
-      input.face,
-      y,
-      a,
     );
     const p: number = input.face.underside[1]!;
-    return body > 0 && floor > 0 ? (body ** -p + floor ** -p) ** (-1 / p) : 0;
+    return (y: number, a: number): number => {
+      const frame: IAutoMovieHumanHeadNoseFrame.IFrame =
+        AutoMovieHumanHeadNoseFrame.at(input.plan, input.face, y);
+      const ridge: number = ridgeAt(frame, a);
+      const ball: number = AutoMovieHumanHeadNoseTip.ball(
+        frame,
+        input.face.tipBall,
+        a,
+      );
+      const ala: number = AutoMovieHumanHeadNoseAla.lobes(
+        frame,
+        input.face.ala,
+        y,
+        a,
+      );
+      const body: number = Math.hypot(
+        (ridge ** NOSE + ball ** NOSE) ** (1 / NOSE),
+        ala,
+      );
+      const floor: number = AutoMovieHumanHeadNoseBase.floor(
+        input.plan,
+        input.face,
+        y,
+        a,
+      );
+      return body > 0 && floor > 0 ? (body ** -p + floor ** -p) ** (-1 / p) : 0;
+    };
   }
 
   /** Sharpness of the soft maximum along the nose's own axis: the dorsum and the tip meet by a power mean of this order. */

@@ -6,10 +6,9 @@
  * that escaped one but not the other would publish markup in one field and
  * literal text in the other.
  */
-export const escapeWebVttText: (value: string) => string = (
-  value: string,
-): string =>
-  value
+export function escapeWebVttText(value: string): string {
+  return value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
+}

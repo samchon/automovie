@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderMaterialShaderSource } from "../../IAutoMovieRenderMaterialShaderSource";
 import { AutoMovieRenderMaterial } from "../../AutoMovieRenderMaterial";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../IAutoMovieRenderMaterialShaderSource";
 
 /*
  * The beauty material of a flame: unlit, emissive, additive and soft at its
@@ -18,7 +18,7 @@ import { AutoMovieRenderMaterial } from "../../AutoMovieRenderMaterial";
  * with their own, so the flame's shape, not this glow, is what they draw.
  */
 export function createFlameMaterial(
-  color: { r: number; g: number; b: number },
+  color: ICreateFlameMaterialColor,
   luminance: number,
 ): THREE.MeshBasicMaterial {
   const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial({
@@ -56,4 +56,10 @@ export function createFlameMaterial(
     },
   });
   return material;
+}
+
+interface ICreateFlameMaterialColor {
+  r: number;
+  g: number;
+  b: number;
 }

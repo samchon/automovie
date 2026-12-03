@@ -1,8 +1,8 @@
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
 
 /**
  * A participating performer's named role and resolved body frame for meeting
@@ -23,10 +23,16 @@ export interface IAutoMovieMotionMeetingRole {
   posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">;
 
   /** The performer's world bones there. */
-  bones: ReadonlyMap<
-    AutoMovieHumanoidBone,
-    Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
-  >;
+  bones: readonly (Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation"> | undefined)[];
+
+  /**
+   * The film second the performer's own part of the meeting starts, seconds,
+   * from which its approach runs; the meeting's start
+   * (`IAutoMovieMotionMeeting.IOfContext.start`) when absent. Partners whose
+   * earlier actions end at different seconds set out at different seconds, and
+   * the contact waits for the later arrival.
+   */
+  start?: number;
 
   /**
    * Whether a seat bears the performer then, so a reach may lean the trunk over
@@ -39,5 +45,24 @@ export interface IAutoMovieMotionMeetingRole {
    * arm's own reach on (`touchReach.place`); a timing that needs no arm reads
    * none.
    */
-  entry?: { posture: IAutoMovieMotionHumanPosture; pose: IAutoMoviePose };
+  entry?: IAutoMovieMotionMeetingRole.IEntry;
+
+  /**
+   * The performer's resolved skill for the meeting's action family, which a
+   * kind's timing reads its approach at (`AutoMovieMotionHumanMeeting.KINDS`);
+   * a timing that reads no skill needs none.
+   */
+  skill?: IAutoMovieMotionHumanSkill;
+}
+
+/** Named shapes of `IAutoMovieMotionMeetingRole`. */
+export namespace IAutoMovieMotionMeetingRole {
+  /** The `entry` of `IAutoMovieMotionMeetingRole`. */
+  export interface IEntry {
+    /** The performer's posture where the meeting starts. */
+    posture: IAutoMovieMotionHumanPosture;
+
+    /** The resolved pose of that posture. */
+    pose: IAutoMoviePose;
+  }
 }

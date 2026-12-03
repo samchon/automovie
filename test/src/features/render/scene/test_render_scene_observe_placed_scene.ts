@@ -4,8 +4,8 @@ import type {
   IAutoMoviePhysicalFrame,
 } from "@automovie/interface";
 import {
-  type IAutoMovieRenderObservePlacedSceneCheck,
   AutoMovieRenderInspection,
+  type IAutoMovieRenderObservePlacedSceneCheck,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import { Group, PerspectiveCamera, Scene } from "three";
@@ -16,6 +16,10 @@ import { nclose } from "../../internal/predicates";
 /**
  * Observe a placed native scene and separately declared contact and continuity
  * evidence at exact film seconds.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The case describes the native scene observation and separately supplied checks at named film time and shot time.
+ * @evidence contracts/development/testing.md#behavioral-verification Checks that native and authored facts keep their own coverage, that support receipts and grip distances stay measurable, and that a future contact receipt is excluded from earlier observation.
+ * @evidence contracts/development/testing.md#independent-expectations Uses the placed sole, support and lantern transforms to expect a 0.125 m support gap and a 0.25 m grip distance, and checks explicit impulse and continuity endpoints.
  */
 export function test_render_scene_observe_placed_scene(): void {
   const scene = new Scene();
@@ -38,12 +42,12 @@ export function test_render_scene_observe_placed_scene(): void {
   scene.updateMatrixWorld();
 
   const time = {
-    filmSeconds: 1.5,
+    filmTime: 1.5,
     outputFrame: 45,
-    shot: { path: "entry[2]", seconds: 4.25 },
+    shot: { path: "entry[2]", time: 4.25 },
   };
   const physicalFrame: IAutoMoviePhysicalFrame = {
-    seconds: time.filmSeconds,
+    time: time.filmTime,
     bodies: {
       rook: {
         toe: {
@@ -79,7 +83,8 @@ export function test_render_scene_observe_placed_scene(): void {
           (entry) =>
             entry.check === check &&
             !entry.required &&
-            entry.status === "unsupported",
+            !entry.success &&
+            entry.type === "unsupported",
         ),
       ),
   );
@@ -88,8 +93,8 @@ export function test_render_scene_observe_placed_scene(): void {
   const receipt: IAutoMovieContactReceipt = {
     id: "contact:toe:deck",
     source: "solver",
-    seconds: time.filmSeconds,
-    endSeconds: time.filmSeconds,
+    start: time.filmTime,
+    end: time.filmTime,
     a: { body: "rook", bone: "toe", shape: "sole", material: "leather" },
     b: { body: "deck", bone: "deck", shape: "floor", material: "wood" },
     point,
@@ -99,8 +104,8 @@ export function test_render_scene_observe_placed_scene(): void {
     compression: 0,
     samples: [
       {
-        seconds: time.filmSeconds,
-        duration: 1 / 120,
+        start: time.filmTime,
+        end: time.filmTime + 1 / 120,
         point,
         normal,
         impulse: 3,
@@ -109,7 +114,9 @@ export function test_render_scene_observe_placed_scene(): void {
       },
     ],
   };
-  const received = AutoMovieEnginePhysics.samplePhysicalContactEvents(receipt, time.filmSeconds)[0]!;
+  const received = AutoMovieEnginePhysics.prepareSamplePhysicalContactEvents(
+    receipt,
+  )(time.filmTime)[0]!;
   const edge = {
     kind: "step",
     path: "lantern.transform",
@@ -134,8 +141,9 @@ export function test_render_scene_observe_placed_scene(): void {
         sample: { socket: sole, support: deck, anchor: { x: 2, y: 0, z: 1 } },
       },
       observedContact: {
-        status: "measured",
-        seconds: received.seconds,
+        success: true,
+        type: "measured",
+        seconds: received.start,
         separation: received.separation,
         impulse: received.impulse,
       },
@@ -161,7 +169,12 @@ export function test_render_scene_observe_placed_scene(): void {
     { key: "lantern:continuous", required: true, input: edge },
     { key: "lantern:cut", required: true, input: { ...edge, boundary: "cut" } },
   ];
-  const placed = AutoMovieRenderInspection.observePlacedScene({ scene, camera, time, checks });
+  const placed = AutoMovieRenderInspection.observePlacedScene({
+    scene,
+    camera,
+    time,
+    checks,
+  });
   const gap = placed.findings.find(({ check }) => check === "support");
   const grip = placed.findings.find(({ check }) => check === "grip");
   const step = placed.findings.find(
@@ -193,18 +206,19 @@ export function test_render_scene_observe_placed_scene(): void {
           nclose(value, 0.25),
       ) === true &&
       step?.key === "lantern:continuous" &&
-      step.witness.interval?.from === 1.25 &&
-      step.witness.interval.to === 1.375 &&
-      step.witness.time?.filmSeconds === 1.375 &&
+      step.witness.interval?.start === 1.25 &&
+      step.witness.interval.end === 1.375 &&
+      step.witness.time?.filmTime === 1.375 &&
       step.witness.time.outputFrame === undefined &&
       placed.coverage.some(
-        ({ key, status }) => key === "lantern:cut" && status === "excluded",
+        (row) =>
+          row.key === "lantern:cut" && !row.success && row.type === "excluded",
       ),
   );
   const earlier = AutoMovieRenderInspection.observePlacedScene({
     scene,
     camera,
-    time: { filmSeconds: 1.25 },
+    time: { filmTime: 1.25 },
     checks,
   });
   TestValidator.predicate(

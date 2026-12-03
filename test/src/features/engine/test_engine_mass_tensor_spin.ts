@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysicalInertiaTensor, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalInertiaTensor,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMovieQuaternion,
@@ -11,40 +16,39 @@ import { qunit } from "../internal/qunit";
 import { throwsError } from "../internal/throwsError";
 
 /**
- * Tensor assembly, direct spin and principal reduction retain the same
- * physical rigid part under scalar work reuse and early Jacobi termination.
+ * Tensor assembly, direct spin and principal reduction retain the same physical
+ * rigid part under scalar work reuse and early Jacobi termination.
  *
  * A mass-2 uniform box with side lengths (sqrt(15),3,sqrt(3)) has principal
  * moments (2,3,4). The unit quaternion (1,2,2,2)/sqrt(13) gives the matrix
  * R=[[-3,-4,12],[12,3,4],[-4,12,3]]/13. Multiplication of this declared matrix
- * by diag(2,3,4) gives T=[[642,84,24],[84,379,60],[24,60,500]]/169.
- * About a point displaced by d=(1,-2,3), the parallel-axis term is
+ * by diag(2,3,4) gives T=[[642,84,24],[84,379,60],[24,60,500]]/169. About a
+ * point displaced by d=(1,-2,3), the parallel-axis term is
  * [[26,4,-6],[4,20,12],[-6,12,10]]. For omega=(2,-3,5), intrinsic spin is
  * (1152,-669,2368)/169. These rational values do not come from the assembly
  * kernel or another numerical diagonalization.
  *
  * Scenarios:
+ *
  * 1. All nine dense rotated/shifted tensor entries match those numbers.
  *    Translating both centre and reference point changes none of them.
  * 2. Direct spin reads its supplied rotation, rather than the part's saved
  *    rotation, and matches the explicit dense product or (4,-9,20) at rest.
  *    Later calls and caller mutation of returned rows/vectors stay isolated.
- * 3. Dense and already diagonal tensors yield sorted moments (2,3,4).
- *    Returned principal axes satisfy T v=lambda v without assuming a sign
- *    for an eigenvector; a zero tensor is refused by its public contract.
- * 4. Nonfinite centre data continue to produce nonfinite tensor/spin, even
- *    for zero velocity, so eliminating an allocation cannot hide bad input.
+ * 3. Dense and already diagonal tensors yield sorted moments (2,3,4). Returned
+ *    principal axes satisfy T v=lambda v without assuming a sign for an
+ *    eigenvector; a zero tensor is refused by its public contract.
+ * 4. Nonfinite centre data continue to produce nonfinite tensor/spin, even for
+ *    zero velocity, so eliminating an allocation cannot hide bad input.
  *
- * Tensor/spin absolute rounding remains 1e-12, as the existing closed-form
- * mass test; principal residuals retain its 1e-9 covariance bound. This
- * deferred regression complements the representative isotropic ring, whose
- * diagonal tensor cannot independently distinguish an off-diagonal defect.
+ * Tensor/spin absolute rounding remains 1e-12, as the existing closed-form mass
+ * test; principal residuals retain its 1e-9 covariance bound. This deferred
+ * regression complements the representative isotropic ring, whose diagonal
+ * tensor cannot independently distinguish an off-diagonal defect.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Derives the physical box, rational rotation/tensor/spin, parallel-axis term, eigenvector sign freedom and existing numerical bounds.
  * @evidence contracts/development/testing.md#behavioral-verification Calls public assembly, direct spin and principal reduction, reads all tensor entries and actual eigenvectors, and probes current input and returned-data isolation plus invalid-data propagation.
  * @evidence contracts/development/testing.md#independent-expectations Uniform-box moments, the explicit rational orthogonal matrix, its hand-multiplied tensor and spin, the parallel-axis theorem and T v=lambda v give expectations without the production component kernel or a second eigensolver.
- * @evidence contracts/development/testing.md#distinguishing-cases Nonzero off-diagonals in all planes, an offset with mixed signs, explicit versus saved rotation, changed calls and owned outputs, dense versus no-rotation Jacobi, eigenvector sign freedom, zero tensor refusal and nonfinite zero-speed propagation distinguish the optimized paths.
- * @evidence contracts/development/testing.md#execution-ownership One deferred CPU unit owns one physical part and small numeric matrices, mutates only its own records and starts no process, renderer or foreign method replacement.
  */
 export function test_engine_mass_tensor_spin(): void {
   const findings: string[] = [];
@@ -72,10 +76,10 @@ export function test_engine_mass_tensor_spin(): void {
     [84 / 169 + 4, 379 / 169 + 20, 60 / 169 + 12],
     [24 / 169 - 6, 60 / 169 + 12, 500 / 169 + 10],
   ];
-  const checkTensor: (
+  function checkTensor(
     label: string,
     actual: readonly (readonly number[])[],
-  ) => void = (label: string, actual: readonly (readonly number[])[]): void => {
+  ): void {
     if (
       actual.length !== 3 ||
       actual.some((row: readonly number[]): boolean => row.length !== 3)
@@ -89,8 +93,9 @@ export function test_engine_mass_tensor_spin(): void {
           findings.push(
             `${label}: tensor ${i},${j} is ${actual[i]![j]}, expected ${expected[i]![j]}`,
           );
-  };
-  const first: number[][] = AutoMovieEnginePhysicalInertiaTensor.compute([part], about);
+  }
+  const tensorOf = AutoMovieEnginePhysicalInertiaTensor.prepareCompute([part]);
+  const first: number[][] = tensorOf([part], about);
   checkTensor("dense shifted box", first);
   if (first[0] === first[1] || first[1] === first[2] || first[0] === first[2])
     findings.push("tensor rows share mutable storage");
@@ -100,27 +105,25 @@ export function test_engine_mass_tensor_spin(): void {
   };
   checkTensor(
     "rigid translation",
-    AutoMovieEnginePhysicalInertiaTensor.compute([shifted], { x: 11, y: -6, z: -1 }),
+    tensorOf([shifted], {
+      x: 11,
+      y: -6,
+      z: -1,
+    }),
   );
-  first[0]![1] = NaN;
+  first[0]![1] = -1;
   if (!nclose(first[1]![0]!, expected[1]![0]!, 1e-12))
     findings.push("editing one owned tensor row changed another");
   checkTensor(
     "after returned tensor mutation",
-    AutoMovieEnginePhysicalInertiaTensor.compute([part], about),
+    tensorOf([part], about),
   );
 
   part.inertiaRotation = AutoMovieEngineQuaternion.identity();
   const velocity: IAutoMovieVector3 = { x: 2, y: -3, z: 5 };
-  const spin: IAutoMovieVector3 = AutoMovieEnginePhysicalInertiaTensor.spin(
-    part,
-    rotation,
-    velocity,
-  );
-  const checkSpin: (label: string, actual: IAutoMovieVector3) => void = (
-    label: string,
-    actual: IAutoMovieVector3,
-  ): void => {
+  const spinAt = AutoMovieEnginePhysicalInertiaTensor.prepareSpin(part);
+  const spin: IAutoMovieVector3 = spinAt(rotation, velocity);
+  function checkSpin(label: string, actual: IAutoMovieVector3): void {
     if (
       !(
         nclose(actual.x, 1152 / 169, 1e-12) &&
@@ -129,10 +132,9 @@ export function test_engine_mass_tensor_spin(): void {
       )
     )
       findings.push(`${label}: spin is ${JSON.stringify(actual)}`);
-  };
+  }
   checkSpin("supplied dense principal rotation", spin);
-  const straight: IAutoMovieVector3 = AutoMovieEnginePhysicalInertiaTensor.spin(
-    part,
+  const straight: IAutoMovieVector3 = spinAt(
     AutoMovieEngineQuaternion.identity(),
     velocity,
   );
@@ -145,12 +147,12 @@ export function test_engine_mass_tensor_spin(): void {
   )
     findings.push("rest-frame spin does not equal diag(2,3,4) omega");
   checkSpin("a later call preserves earlier spin", spin);
-  spin.x = NaN;
+  spin.x = -1;
   spin.y = Infinity;
   spin.z = -Infinity;
   checkSpin(
     "after returned spin mutation",
-    AutoMovieEnginePhysicalInertiaTensor.spin(part, rotation, velocity),
+    spinAt(rotation, velocity),
   );
 
   for (const dense of [true, false]) {
@@ -161,8 +163,9 @@ export function test_engine_mass_tensor_spin(): void {
           [0, 2, 0],
           [0, 0, 3],
         ];
-    const principal: ReturnType<typeof AutoMovieEnginePhysics.physicalPrincipalAxes> =
-      AutoMovieEnginePhysics.physicalPrincipalAxes(tensor);
+    const principal: ReturnType<
+      typeof AutoMovieEnginePhysics.physicalPrincipalAxes
+    > = AutoMovieEnginePhysics.physicalPrincipalAxes(tensor);
     const moments: readonly number[] = [
       principal.moments.x,
       principal.moments.y,
@@ -198,7 +201,10 @@ export function test_engine_mass_tensor_spin(): void {
       if (
         !(
           AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(applied, AutoMovieEngineVector3.scale(axis, i + 2)),
+            AutoMovieEngineVector3.subtract(
+              applied,
+              AutoMovieEngineVector3.scale(axis, i + 2),
+            ),
           ) <= 1e-9
         )
       )

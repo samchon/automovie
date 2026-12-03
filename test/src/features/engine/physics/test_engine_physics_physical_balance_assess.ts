@@ -43,6 +43,10 @@ const ROUNDING: number = 1e-9;
  * 4. After a diagonal step the left foot steps without crossing the right; a
  *    capture point behind the feet is stepped back to; a four-support body
  *    whose capture point is at its centre holds.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes capture-point trigger, reach-limited placement, timed landing, side constraints and viability.
+ * @evidence contracts/development/testing.md#behavioral-verification Assesses biped points at inset margins and beyond reach, then checks same-side, backward and four-support placement.
+ * @evidence contracts/development/testing.md#independent-expectations A 5 mm excursion past the inset holds while 15 mm triggers. The exponential landing point and 0.5 m reach distinguish feasible, clamped and unviable cases.
  */
 export function test_engine_physics_physical_balance_assess(): void {
   const omega: number = Math.sqrt(S.G / S.HEIGHT);
@@ -50,10 +54,15 @@ export function test_engine_physics_physical_balance_assess(): void {
     S.foot("left", 0.05, 0.15, 0, 0.2),
     S.foot("right", -0.15, -0.05, 0, 0.2),
   ];
-  const of = (bone: string): IAutoMoviePhysicalSupportPatch =>
-    biped.find((support) => support.bone === bone)!;
-  const distance = (bone: string, target: IAutoMovieVector3): number =>
-    Math.hypot(target.x - of(bone).position.x, target.z - of(bone).position.z);
+  function of(bone: string): IAutoMoviePhysicalSupportPatch {
+    return biped.find((support) => support.bone === bone)!;
+  }
+  function distance(bone: string, target: IAutoMovieVector3): number {
+    return Math.hypot(
+      target.x - of(bone).position.x,
+      target.z - of(bone).position.z,
+    );
+  }
 
   // 1. The trigger.
   const within = S.assess(biped, { x: 0, y: 0, z: 0.185 });
@@ -65,7 +74,7 @@ export function test_engine_physics_physical_balance_assess(): void {
       past.outside === 0 &&
       past.step !== undefined &&
       Math.abs(
-        past.step.seconds! -
+        past.step.duration! -
           S.swing(distance(past.step.bone, past.step.target)),
       ) < TIME,
   );
@@ -77,8 +86,9 @@ export function test_engine_physics_physical_balance_assess(): void {
   const staying = biped.find((support) => support.bone !== step.bone)!;
   const xs: number[] = staying.points.map((p) => p.x);
   const zs: number[] = staying.points.map((p) => p.z);
-  const clamp = (v: number, lo: number, hi: number): number =>
-    Math.max(lo, Math.min(hi, v));
+  function clamp(v: number, lo: number, hi: number): number {
+    return Math.max(lo, Math.min(hi, v));
+  }
   const u0: IAutoMovieVector3 = {
     x: clamp(capture.x, Math.min(...xs) + S.INSET, Math.max(...xs) - S.INSET),
     y: 0,
@@ -110,7 +120,7 @@ export function test_engine_physics_physical_balance_assess(): void {
       Math.abs(step.target.x - aimed) < TARGET &&
       S.inside(S.hull([...staying.points, ...moved]), landing) >=
         S.INSET - TARGET &&
-      Math.abs(step.seconds! - S.swing(d)) < TIME,
+      Math.abs(step.duration! - S.swing(d)) < TIME,
   );
 
   // 3. The reach.

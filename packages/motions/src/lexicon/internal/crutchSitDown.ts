@@ -1,4 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -6,10 +12,11 @@ import type {
   IAutoMovieHumanLimbReference,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCrutchSit,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSeated,
@@ -18,21 +25,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { seated } from "../../everyday/internal/seated";
-import { sit } from "../../everyday/internal/sit";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { seatedHands } from "../../everyday/internal/seatedHands";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanArmGeometry } from "../../posture/internal/HumanArmGeometry";
+import { prepareHumanArmSetup } from "../../posture/internal/prepareHumanArmSetup";
 import { HumanArmWristShell } from "../../posture/internal/HumanArmWristShell";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { crutchSitKit } from "./crutchSitKit";
 import { crutchSitPath } from "./crutchSitPath";
+import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
  * Sit down onto a chair with two crutches, in the prescribed order (Cornell
@@ -57,18 +63,18 @@ import { crutchSitPath } from "./crutchSitPath";
  * elbow's folded reach limit, with the grip transform kept throughout.
  * Parameter context: The crutch sit's context.
  * Parameter kit: Its shared reads.
- * Returns: The order's plan before the arms are coursed.
+ * Returns: The order's plan before the arms are traced.
  * When no seat is named.
  */
-export function crutchSitDown(
+export function prepareCrutchSitDown(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrutchSit>,
   kit: crutchSitKit.IKit,
 ): crutchSitKit.IOrder {
   const { body, entry, injured, sound, crutch, subject }: crutchSitKit.IKit =
     kit;
-  const seat: IAutoMovieMotionHumanSeated.ISeat | undefined =
+  const named: IAutoMovieMotionHumanSeated.ISeat | undefined =
     context.params.seat;
-  if (seat === undefined)
+  if (named === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "seat",
@@ -76,12 +82,14 @@ export function crutchSitDown(
       reason: "a crutch sit names the chair it sits on",
       fix: "give the seat",
     });
+  // Bound after narrowing: the hoisted `settled` below reads it.
+  const seat: IAutoMovieMotionHumanSeated.ISeat = named;
   const f: IAutoMovieVector3 = crutchSitKit.forward(seat.yaw);
   const m: (typeof body)["measure"] = body.measure;
 
   // Each hand takes its crutch's handgrip where the crutch stands.
-  const held = (side: AutoMovieHumanSide): IAutoMovieMotionHumanHeld.IHeld =>
-    crutchSitPath.grasped(
+  function held(side: AutoMovieHumanSide): IAutoMovieMotionHumanHeld.IHeld {
+    return crutchSitPath.grasped(
       side,
       crutch[side],
       kit.start(side),
@@ -89,20 +97,26 @@ export function crutchSitDown(
       subject(side),
       kit.affordances(side),
     );
+  }
   const hA: IAutoMovieMotionHumanHeld.IHeld = held(injured);
   const hB: IAutoMovieMotionHumanHeld.IHeld = held(sound);
-  const reachOf = (side: AutoMovieHumanSide): number =>
-    AutoMovieEngineVector3.distance(
-      crutchSitPath.socket(body, context.entry.pose, side),
-      kit.goal(side, side === injured ? hA : hB, kit.start(side)).point,
+  const goalA: ReturnType<ReturnType<crutchSitKit.IKit["goal"]>> =
+    kit.goal(injured)(hA);
+  const goalB: ReturnType<ReturnType<crutchSitKit.IKit["goal"]>> =
+    kit.goal(sound)(hB);
+  function reachOf(side: AutoMovieHumanSide): number {
+    return AutoMovieEngineVector3.distance(
+      crutchSitPath.prepareSocket(body, side)(context.entry.pose),
+      (side === injured ? goalA(kit.start(side)) : goalB(kit.start(side)))
+        .point,
     );
-  const take: number = motionHumanTiming.transport(
+  }
+  const take: number = humanTimingTransport(
     Math.max(reachOf("left"), reachOf("right")),
   );
-  const lifted: IAutoMovieHumanLimbReference = HumanLimbFit.reference(
-    resolveHumanPosture(body, entry),
-    `${injured}Leg`,
-  );
+  const lifted: IAutoMovieHumanLimbReference = prepareHumanLimbReference(
+    injured === "left" ? "leftLeg" : "rightLeg",
+  )(prepareResolveHumanPosture(body)(entry).pose);
 
   // The seated hand's grip place beside the injured thigh, and the tip on
   // the floor ahead of it from which the crutch's length reaches it.
@@ -125,7 +139,10 @@ export function crutchSitDown(
     (Math.acos(Math.min(1, seatedAt.y / cA.length)) * 180) / Math.PI;
   const tip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     { x: seatedAt.x, y: 0, z: seatedAt.z },
-    AutoMovieEngineVector3.scale(f, cA.length * Math.sin((tilt * Math.PI) / 180)),
+    AutoMovieEngineVector3.scale(
+      f,
+      cA.length * Math.sin((tilt * Math.PI) / 180),
+    ),
   );
   const gatheredA: IAutoMovieRigidTransform = crutchSitKit.gathered(
     kit,
@@ -145,151 +162,175 @@ export function crutchSitDown(
     gatheredA.position,
     AutoMovieEngineQuaternion.rotateVector(gatheredA.rotation, cA.grip),
   );
-  const gather: number = motionHumanTiming.transport(
+  const gather: number = humanTimingTransport(
     Math.max(
-      AutoMovieEngineVector3.distance(kit.start(injured).position, gatheredA.position),
-      AutoMovieEngineVector3.distance(kit.start(sound).position, gatheredB.position),
+      AutoMovieEngineVector3.distance(
+        kit.start(injured).position,
+        gatheredA.position,
+      ),
+      AutoMovieEngineVector3.distance(
+        kit.start(sound).position,
+        gatheredB.position,
+      ),
     ),
   );
 
   // The sound hand's rest on the chair, on the body's posture as it lowers:
   // its armrest as the sit law places a hand there, or the seat beside the hip.
-  const armrest: IAutoMovieVector3 | undefined = seat.armrests?.[sound];
-  const settled = (
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieHumanLimbGoal =>
+  const armrest: IAutoMovieVector3 | undefined =
+    sound === "left" ? seat.armrests?.left : seat.armrests?.right;
+  const resting: IAutoMovieMotionHumanHand.IWrist | undefined =
     armrest !== undefined
-      ? seated.armrest(body, posture, sound, armrest, seat.yaw)
-      : {
-          ...HumanHand.place(
-            body,
-            sound,
-            "palm",
+      ? undefined
+      : HumanHand.preparePlace(
+          body,
+          sound,
+          "palm",
+          "flat",
+        )(
+          AutoMovieEngineVector3.add(
             AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.add(
-                seat.at,
-                AutoMovieEngineVector3.scale(
-                  crutchSitKit.lateral(seat.yaw, sound),
-                  m.hipHalfWidth + m.thighRadius + BESIDE,
-                ),
+              seat.at,
+              AutoMovieEngineVector3.scale(
+                crutchSitKit.lateral(seat.yaw, sound),
+                m.hipHalfWidth + m.thighRadius + BESIDE,
               ),
-              { x: -f.x * m.thigh * 0.6, y: 0, z: -f.z * m.thigh * 0.6 },
             ),
-            HumanHand.facing(sound, seat.yaw, {
-              fingers: "forward",
-              palm: "down",
-            }),
-            "flat",
+            { x: -f.x * m.thigh * 0.6, y: 0, z: -f.z * m.thigh * 0.6 },
           ),
-          bend: AutoMovieMotionHumanBend.hang(body, posture, sound, 0.2),
+          HumanHand.prepareFacing(sound, {
+            fingers: "forward",
+            palm: "down",
+          })(seat.yaw),
+        );
+  const armrestAt: ReturnType<typeof seatedHands.prepareArmrest> | undefined =
+    armrest === undefined
+      ? undefined
+      : seatedHands.prepareArmrest(body, sound, armrest, seat.yaw);
+  const soundHang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(body, sound, 0.2);
+  function settled(
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieHumanLimbGoal {
+    return armrestAt !== undefined
+      ? armrestAt(posture)
+      : {
+          ...resting!,
+          bend: soundHang(posture),
         };
-  const plan: IAutoMovieMotionHumanActionPlan = sit.plan({
-    ...context,
-    params: { seat },
-  });
+  }
+  // The outer action replaces both seating-arm paths. Its underlying support
+  // keeps the posture and contact windows prepared for this placement stage.
+  const { settled: _settled, ...unsettled } = context;
+  const seating: IAutoMovieMotionHumanBase.IPreparedSeating =
+    AutoMovieMotionHumanBase.prepareSeating(unsettled, { seat });
   const carried: number = take + gather;
 
   // The sit starts once the crutches are gathered; the sound hand reaches
   // back for the chair as the body lowers, onto it as the seat takes the
   // body, as the sit law brings a hand to its armrest.
   const lower: number = carried;
-  const descent: number = kit.at(plan, "seated");
-  const reach: number = kit.at(plan, "seatContact");
-  const duration: number = lower + plan.duration;
-  const arm: IAutoMovieMotionHumanArmGeometry.ISetup = HumanArmGeometry.prepare(
+  const descent: number = seating.times.seated;
+  const reach: number = seating.times.contact;
+  const duration: number = lower + seating.end;
+  const arm: IAutoMovieMotionHumanArmGeometry.ISetup = prepareHumanArmSetup(
     body,
     injured,
   );
   const minimum: number = HumanArmWristShell(arm);
   const shoulder: AutoMovieHumanoidBone = arm.bones.upper;
   const shoulderAt: ReturnType<typeof StrikingBody.prepareTrunk> | undefined =
-    minimum > 0
-      ? StrikingBody.prepareTrunk(
-          body,
-          new Set<AutoMovieHumanoidBone>([shoulder]),
-        )
-      : undefined;
+    minimum > 0 ? StrikingBody.prepareTrunk(body, [shoulder]) : undefined;
   const outward: IAutoMovieVector3 = crutchSitKit.lateral(seat.yaw, injured);
-  const hold = (
+  const fold: ReturnType<typeof crutchSitPath.prepareOutsideFold> =
+    crutchSitPath.prepareOutsideFold(
+      outward,
+      minimum,
+      AutoMovieEngineFilmTolerance.SELF,
+    );
+  function hold(
     under: IAutoMovieMotionHumanPosture,
     frame: IAutoMovieRigidTransform,
-  ): IAutoMovieHumanLimbGoal => {
-    const goal: IAutoMovieHumanLimbGoal = kit.goal(injured, hA, frame);
+  ): IAutoMovieHumanLimbGoal {
+    const goal: IAutoMovieHumanLimbGoal = goalA(frame);
     const at: IAutoMovieResolvedBone | undefined =
-      shoulderAt?.(under).get(shoulder);
+      shoulderAt?.(under)[AutoMovieEngineBoneIndex[shoulder]];
     if (at === undefined) return goal;
-    const spread: IAutoMovieRigidTransform = crutchSitPath.outsideFold(
+    const spread: IAutoMovieRigidTransform = fold(
       frame,
       at.worldPosition,
       goal.point,
-      outward,
-      minimum,
-      AutoMovieMotionHumanAuditTangle.BUILT,
     );
-    return spread === frame ? goal : kit.goal(injured, hA, spread);
-  };
+    return spread === frame ? goal : goalA(spread);
+  }
+  const movedA: ReturnType<typeof crutchSitPath.prepareCarried> =
+    crutchSitPath.prepareCarried(kit.start(injured), gatheredA);
+  const movedB: ReturnType<typeof crutchSitPath.prepareCarried> =
+    crutchSitPath.prepareCarried(kit.start(sound), gatheredB);
+  const slide: ReturnType<typeof crutchSitPath.prepareSlid> =
+    crutchSitPath.prepareSlid(cA, f);
+  const slideTip: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(tipA, tip);
+  const slideGrip: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(gripA, seatedAt);
+  const gathered: IAutoMovieHumanLimbGoal = goalB(gatheredB);
+  const blend: ReturnType<typeof crutchSitKit.prepareBlend> =
+    crutchSitKit.prepareBlend(gathered);
+  const rising: ReturnType<typeof crutchSitKit.prepareLeg> =
+    crutchSitKit.prepareLeg(lifted, STANDING);
+  const lowering: ReturnType<typeof crutchSitKit.prepareLeg> =
+    crutchSitKit.prepareLeg(STANDING, SEATED);
 
-  const posture = (seconds: number): IAutoMovieMotionHumanPosture => {
-    const t: number = Math.min(duration, Math.max(0, seconds));
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  function posture(t: number): IAutoMovieMotionHumanPosture {
+    const clamped: number = Math.min(duration, Math.max(0, t));
     const under: IAutoMovieMotionHumanPosture =
-      t < lower ? entry : plan.posture(t - lower);
-    const k: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, (t - lower) / descent)),
+      clamped < lower ? entry : seating.read(clamped - lower);
+    const k: number = share(
+      Math.min(1, Math.max(0, (clamped - lower) / descent)),
     );
-    const moved = (side: AutoMovieHumanSide): IAutoMovieRigidTransform =>
-      crutchSitPath.carried(
-        kit.start(side),
-        side === injured ? gatheredA : gatheredB,
-        (t - take) / gather,
-      );
     const injuredArm: IAutoMovieHumanLimbGoal =
-      t < carried
-        ? kit.goal(injured, hA, moved(injured))
+      clamped < carried
+        ? goalA(movedA((clamped - take) / gather))
         : hold(
             under,
-            crutchSitPath.slid(
-              cA,
-              AutoMovieEngineVector3.lerp(tipA, tip, k),
-              AutoMovieEngineVector3.lerp(gripA, seatedAt, k),
-              f,
-            ),
+            slide(slideTip(k), slideGrip(k)),
           );
     const soundArm: IAutoMovieHumanLimbGoal =
-      t < carried
-        ? kit.goal(sound, hB, moved(sound))
-        : crutchSitKit.blend(
-            kit.goal(sound, hB, gatheredB),
-            settled(under),
-            (t - carried) / reach,
-          );
+      clamped < carried
+        ? goalB(movedB((clamped - take) / gather))
+        : blend(settled(under))((clamped - carried) / reach);
     return kit.write(
       under,
       injured === "left"
         ? { left: injuredArm, right: soundArm }
         : { left: soundArm, right: injuredArm },
-      t < take
-        ? crutchSitKit.leg(t / take, lifted, STANDING)
-        : crutchSitKit.leg((t - lower) / descent, STANDING, SEATED),
+      clamped < take
+        ? rising(clamped / take)
+        : lowering((clamped - lower) / descent),
     );
-  };
-  const later = (share: number): number =>
-    (lower + share * plan.duration) / duration;
-  const grip = (
+  }
+  function later(ratio: number): number {
+    return (lower + ratio * seating.end) / duration;
+  }
+  function grip(
     side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanContactWindow["part"] =>
-    side === "left" ? "leftHand" : "rightHand";
+  ): IAutoMovieMotionHumanContactWindow["part"] {
+    return side === "left" ? "leftHand" : "rightHand";
+  }
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
     {
-      part: `${sound}Foot`,
+      part: sound === "left" ? "leftFoot" : "rightFoot",
       kind: "plant",
-      from: 0,
-      to: lower / duration,
+      start: 0,
+      end: lower / duration,
       support: { kind: "ground" },
     },
-    ...plan.contacts
+    ...seating.part.contacts
       .filter(
         (w: IAutoMovieMotionHumanContactWindow): boolean =>
-          w.part !== `${injured}Foot` &&
+          w.part !== (injured === "left" ? "leftFoot" : "rightFoot") &&
           w.part !== "leftHand" &&
           w.part !== "rightHand",
       )
@@ -298,40 +339,40 @@ export function crutchSitDown(
           w: IAutoMovieMotionHumanContactWindow,
         ): IAutoMovieMotionHumanContactWindow => ({
           ...w,
-          from: later(w.from),
-          to: later(w.to),
+          start: later(w.start),
+          end: later(w.end),
         }),
       ),
     {
       part: grip(injured),
       kind: "grip",
-      from: take / duration,
-      to: 1,
+      start: take / duration,
+      end: 1,
       support: { kind: "prop", subject: subject(injured) },
     },
     {
       part: grip(sound),
       kind: "grip",
-      from: take / duration,
-      to: carried / duration,
+      start: take / duration,
+      end: carried / duration,
       support: { kind: "prop", subject: subject(sound) },
     },
     {
       part: grip(sound),
       kind: "plant",
-      from: (lower + reach) / duration,
-      to: 1,
-      support: HumanSupportFrame(context),
+      start: (lower + reach) / duration,
+      end: 1,
+      support: HumanSupportFrame.entered(context),
     },
   ];
   const events: IAutoMovieMotionEvent[] = [
-    { name: "taken", share: take / duration },
-    { name: "gathered", share: carried / duration },
-    { name: "reached", share: (lower + reach) / duration },
-    ...plan.events.map(
+    { name: "taken", time: take },
+    { name: "gathered", time: carried },
+    { name: "reached", time: (lower + reach) },
+    ...seating.part.events.map(
       (e: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...e,
-        share: later(e.share),
+        time: lower + e.time,
       }),
     ),
   ];
@@ -341,15 +382,15 @@ export function crutchSitDown(
     posture,
     contacts,
     events,
-    holds: [{ side: injured, prop: subject(injured), from: 1 }],
+    holds: [{ side: injured, prop: subject(injured), start: 1 }],
     wears: [
       {
         prop: subject(sound),
-        bone: `${injured}Hand`,
-        from: carried / duration,
+        bone: injured === "left" ? "leftHand" : "rightHand",
+        start: carried / duration,
       },
     ],
-    base: plan.base,
+    base: seating.part.ends,
   };
 }
 

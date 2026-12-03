@@ -1,18 +1,22 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core";
-import { rideMovingWalkway } from "./internal/rideMovingWalkway";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeMovingWalkwayData } from "./internal/AutoMovieArchetypeMovingWalkwayData";
+import { rideMovingWalkway } from "./internal/rideMovingWalkway";
 
-/** Creates a deterministic moving walkway fixture and exposes its construction parameters. */
+/**
+ * Creates a deterministic moving walkway fixture and exposes its construction
+ * parameters.
+ */
 export namespace AutoMovieArchetypeMovingWalkway {
   /**
    * A horizontal moving walkway (autowalk): a level pallet band between two
@@ -21,8 +25,9 @@ export namespace AutoMovieArchetypeMovingWalkway {
    * The entry comb lies across `x` at `z = 0` and the band runs toward `+Z` to
    * the exit comb at `z = length`. The model draws the fixed structure: the
    * landing plates, the band's coarse top surface and the two handrails. The
-   * moving pallet band is a separate rigid model, `AutoMovieArchetypeMovingWalkway.belt`,
-   * carried along `+Z` or `-Z` by the ride (`AutoMovieArchetypeMovingWalkway.ride`).
+   * moving pallet band is a separate rigid model,
+   * `AutoMovieArchetypeMovingWalkway.belt`, carried along `+Z` or `-Z` by the
+   * ride (`AutoMovieArchetypeMovingWalkway.ride`).
    *
    * @param params Fixed dimensions.
    * @param seed The seed for any unfixed dimension.
@@ -111,7 +116,9 @@ export namespace AutoMovieArchetypeMovingWalkway {
     builder.affordance({
       id: "band",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, 0, length / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, length / 2),
+      ),
       extent: null,
       width,
       depth: length,
@@ -136,8 +143,21 @@ export namespace AutoMovieArchetypeMovingWalkway {
 
   /* The walkway's dimensions and its moving pallet band. */
   /**
-   * The two fixed landings, the moving band's resting surface and the two
-   * handrails.
+   * The affordance ids. The band runs from the entry comb at `Z = 0` to the
+   * exit comb at `Z = length`, all flush at `y = 0`, and every surface is an
+   * unrotated frame with `+Y` up, the band's `width` across:
+   *
+   * - `entryLanding`: the fixed plate before the entry comb, 1 m deep along `-Z`,
+   *   where a rider waits and steps on.
+   * - `exitLanding`: the fixed plate past the exit comb, 1 m deep along `+Z`,
+   *   where a rider steps off.
+   * - `band`: the pallet band's top between the combs at its middle, the band's
+   *   `length` deep, where a rider stands or walks while carried.
+   * - `leftHandrail`, `rightHandrail`: the handrails on `+X` and `-X`, 0.1 m
+   *   (`RAIL_OFFSET`) outside the band's edges at the `handrail` height. Each
+   *   is a handle the band's `length` long that a hand grips in a power grip
+   *   round its 80 mm, framed at the middle with `+Y` up and `+X` along `+Z`;
+   *   any turn about it is the same grasp.
    */
   export type Affordance =
     | "entryLanding"
@@ -194,7 +214,13 @@ export namespace AutoMovieArchetypeMovingWalkway {
       1.1,
       `${AutoMovieArchetypeMovingWalkwayData.KONE}, 5.12 balustrade heights`,
     ),
-    mass: AutoMovieArchetypeBand.of("kg", 3000, 30000, AutoMovieArchetypeMovingWalkwayData.ESTIMATE, true),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      3000,
+      30000,
+      AutoMovieArchetypeMovingWalkwayData.ESTIMATE,
+      true,
+    ),
   };
 
   /**
@@ -236,7 +262,9 @@ export namespace AutoMovieArchetypeMovingWalkway {
     builder.affordance({
       id: "band",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, 0, length / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, length / 2),
+      ),
       extent: null,
       width,
       depth: length,
@@ -247,9 +275,9 @@ export namespace AutoMovieArchetypeMovingWalkway {
   /* The moving walkway's ride and its contract. */
   /**
    * A moving walkway's band running at a constant speed, read on the ride's
-   * clock: at second 0 the band model (`AutoMovieArchetypeMovingWalkway.belt`) lies on the
-   * walkway. The band translates along the walkway's `+Z` running `forward`, or
-   * `-Z` running `backward`, and each handrail moves with it.
+   * clock: at second 0 the band model (`AutoMovieArchetypeMovingWalkway.belt`)
+   * lies on the walkway. The band translates along the walkway's `+Z` running
+   * `forward`, or `-Z` running `backward`, and each handrail moves with it.
    *
    * @param walkway The installed walkway.
    * @param placement Its world placement.
@@ -290,22 +318,22 @@ export namespace AutoMovieArchetypeMovingWalkway {
     /**
      * The band model's world frame at a ride second.
      *
-     * @param seconds Ride seconds.
+     * @param t Ride second.
      * @returns The frame.
      */
-    belt(seconds: number): IAutoMovieTransform;
+    belt(t: number): IAutoMovieTransform;
     /**
      * The handrail point that is `at` metres along the walkway at second 0.
      *
      * @param side The handrail's side, facing `+Z`.
      * @param at Metres from the entry comb at second 0.
-     * @param seconds Ride seconds.
+     * @param t Ride second.
      * @returns The handrail point in the world.
      */
     handrail(
       side: AutoMovieHumanSide,
       at: number,
-      seconds: number,
+      t: number,
     ): IAutoMovieTransform;
   }
 }

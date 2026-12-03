@@ -1,7 +1,5 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanFitGoals,
@@ -10,17 +8,29 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBodyFit } from "../../posture/internal/HumanBodyFit";
-import { HumanFitVariables } from "../../posture/internal/HumanFitVariables";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
+import { prepareHumanBodyFitFit } from "../../posture/internal/HumanBodyFit";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+
+// Keep the unused neck, roll and frontal hip axes out of the sagittal fit.
+const SET_VARIABLES: typeof HUMAN_FIT_VARIABLES_BODY =
+  HUMAN_FIT_VARIABLES_BODY.filter((variable): boolean => {
+    if (variable.kind === "place") return true;
+    if (variable.kind === "heading") return variable.axis === "pitch";
+    if (/^(neck|head)$/.test(variable.bone)) return false;
+    if (/^(spine|chest)$/.test(variable.bone)) return variable.axis === 0;
+    if (/(UpperLeg|LowerLeg)$/.test(variable.bone)) return variable.axis === 0;
+    return true;
+  });
 
 /*
  * Fit the set and refuse it when a row is not met.
@@ -43,39 +53,28 @@ export function sprintStartSetFit(
     });
     targets.push(...props.bridges[side]);
   }
-  const solved: IAutoMovieMotionHumanBodyFitTypes.IResult = HumanBodyFit.fit({
-    body: props.body,
-    // The law carries sagittal trunk flexion and planted legs; unused
-    // neck, head, roll and frontal hip axes cannot decide a key that its
-    // movements would subsequently discard. Arms retain their freedoms.
-    variables: HumanFitVariables.BODY.filter(
-      (variable: (typeof HumanFitVariables.BODY)[number]): boolean => {
-        if (variable.kind === "place") return true;
-        if (variable.kind === "heading") return variable.axis === "pitch";
-        if (/^(neck|head)$/.test(variable.bone)) return false;
-        if (/^(spine|chest)$/.test(variable.bone)) return variable.axis === 0;
-        if (/(UpperLeg|LowerLeg)$/.test(variable.bone))
-          return variable.axis === 0;
-        return true;
-      },
-    ),
+  const seeded: IAutoMovieMotionHumanPosture["joints"] = {};
+  for (const joint of props.seed.joints)
+    seeded[joint.bone] = [
+      joint.flexion ?? 0,
+      joint.abduction ?? 0,
+      joint.twist ?? 0,
+    ];
+  const fit: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit(
+    {
+      body: props.body,
+      variables: SET_VARIABLES,
+    },
+  );
+  const solved: IAutoMovieMotionHumanBodyFitTypes.IResult = fit({
     posture: {
       ...props.posture,
       // Match the placed-arm consumer's bridge hand before reading the floor;
       // the body fit does not optimize fixed digit-shape coordinates.
       joints: {
-        ...Object.fromEntries(
-          props.seed.joints.map(
-            (
-              joint: IAutoMovieJointPose,
-            ): [AutoMovieHumanoidBone, readonly [number, number, number]] => [
-              joint.bone,
-              [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
-            ],
-          ),
-        ),
-        ...HumanHand.shape("left", "bridge"),
-        ...HumanHand.shape("right", "bridge"),
+        ...seeded,
+        ...HumanHandShape("left", "bridge"),
+        ...HumanHandShape("right", "bridge"),
       },
     },
     targets,
@@ -193,17 +192,17 @@ export namespace sprintStartSetFit {
     /*
      * The front knee's included angle, degrees: a value or a range.
      */
-    knee: IAutoMovieMotionHumanFitGoals.IAngle["degrees"];
+    knee: IAutoMovieMotionHumanFitGoals.IDegrees;
 
     /*
      * The rear knee's included angle range, degrees.
      */
-    rear: IAutoMovieMotionHumanFitGoals.IAngle["degrees"];
+    rear: IAutoMovieMotionHumanFitGoals.IDegrees;
 
     /*
      * The front hip's included angle range, degrees.
      */
-    hip: IAutoMovieMotionHumanFitGoals.IAngle["degrees"];
+    hip: IAutoMovieMotionHumanFitGoals.IDegrees;
 
     /*
      * The centre of mass row, absent on placed plates.
@@ -262,65 +261,46 @@ export namespace sprintStartSetFit {
   }
 
   /*
-   * Read the set off its fitted posture.
+   * Prepare the read of the set off its fitted posture.
    * Parameter body: The body.
-   * Parameter posture: The fitted posture.
-   * Parameter resolution: The set solve's resolution workspace.
-   * Parameter projector: The set solve's posture projection, when it has one.
-   * Returns: The set.
+   * Returns: The reader of the set from the fitted posture.
    */
-  export function read(
+  export function prepareRead(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    resolution: ReturnType<typeof prepareHumanPoseResolution>,
-    projector: ReturnType<typeof prepareHumanPostureProjection> | undefined,
-  ): ISet {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  ): (posture: IAutoMovieMotionHumanPosture) => ISet {
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
+    const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(
       body,
-      resolveHumanPosture.seeded(
-        body,
-        posture,
-        undefined,
-        undefined,
-        resolution,
-        undefined,
-        projector,
-      ).pose,
-      resolution(),
-      new Set<AutoMovieHumanoidBone>([
-        "hips",
-        "leftHand",
-        "rightHand",
-        "leftFoot",
-        "rightFoot",
-      ]),
+      ["hips", "leftHand", "rightHand", "leftFoot", "rightFoot"],
     );
-    const palm: (side: AutoMovieHumanSide) => IPalm = (
-      side: AutoMovieHumanSide,
-    ): IPalm => {
-      const at: IAutoMovieMotionHumanHand.IFrame = HumanHand.frame(
-        body,
-        bones,
-        side,
-        "palm",
-        "bridge",
-      );
-      return { point: at.point, facing: at.normal, forward: at.forward };
+    const palms: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof HumanHand.prepareFrame>
+    > = {
+      left: HumanHand.prepareFrame(body, "left", "palm", "bridge"),
+      right: HumanHand.prepareFrame(body, "right", "palm", "bridge"),
     };
-    const foot: (
-      side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanFoot.IPlacement = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanFoot.IPlacement => ({
-      ankle: bones.get(`${side}Foot`)!.worldPosition,
-      rotation: bones.get(`${side}Foot`)!.worldRotation,
-    });
-    return {
-      hips: bones.get("hips")!.worldPosition,
-      pitch: posture.pitch,
-      joints: posture.joints,
-      palms: { left: palm("left"), right: palm("right") },
-      feet: { left: foot("left"), right: foot("right") },
+    return (posture: IAutoMovieMotionHumanPosture): ISet => {
+      const bones: IAutoMovieResolvedBones = bonesOf(resolve(posture).pose);
+      function palm(side: AutoMovieHumanSide): IPalm {
+        const at: IAutoMovieMotionHumanHand.IFrame = palms[side](bones);
+        return { point: at.point, facing: at.normal, forward: at.forward };
+      }
+      const left: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex.leftFoot]!;
+      const right: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex.rightFoot]!;
+      return {
+        hips: bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+        pitch: posture.pitch,
+        joints: posture.joints,
+        palms: { left: palm("left"), right: palm("right") },
+        feet: {
+          left: { ankle: left.worldPosition, rotation: left.worldRotation },
+          right: { ankle: right.worldPosition, rotation: right.worldRotation },
+        },
+      };
     };
   }
 }

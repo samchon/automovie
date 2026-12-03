@@ -10,18 +10,13 @@ import { namedFacts, vclose } from "../internal/predicates";
 import { plantingRecipe } from "../internal/softFixtures";
 
 /** A two-level recipe with a single child, so one branch answers for the law. */
-const oriented: (props: {
+function oriented(props: {
   axis?: { x: number; y: number; z: number } | undefined;
   direction?: { x: number; y: number; z: number } | undefined;
   gravitropism?: number | undefined;
   directionJitter?: number | undefined;
-}) => IAutoMoviePlantingDomain = (props: {
-  axis?: { x: number; y: number; z: number };
-  direction?: { x: number; y: number; z: number };
-  gravitropism?: number;
-  directionJitter?: number;
-}): IAutoMoviePlantingDomain =>
-  plantingRecipe({
+}): IAutoMoviePlantingDomain {
+  return plantingRecipe({
     structure: {
       ...plantingRecipe().structure,
       levels: 2,
@@ -38,14 +33,16 @@ const oriented: (props: {
     },
     budget: { maxBranches: 8, maxLeaves: 0 },
   });
+}
 
 /** The world direction the single child grew along. */
-const childAxis: (domain: IAutoMoviePlantingDomain) => {
+function childAxis(domain: IAutoMoviePlantingDomain): {
   x: number;
   y: number;
   z: number;
-} = (domain: IAutoMoviePlantingDomain): { x: number; y: number; z: number } => {
-  const child: IAutoMoviePlantingBranch = AutoMovieEnginePlanting.growPlanting(domain).branches[1];
+} {
+  const child: IAutoMoviePlantingBranch =
+    AutoMovieEnginePlanting.growPlanting(domain).branches[1];
   const length: number = Math.sqrt(
     (child.end.x - child.start.x) ** 2 +
       (child.end.y - child.start.y) ** 2 +
@@ -56,9 +53,11 @@ const childAxis: (domain: IAutoMoviePlantingDomain) => {
     y: (child.end.y - child.start.y) / length,
     z: (child.end.z - child.start.z) / length,
   };
-};
+}
 
-/** Verify authored child directions, signed parent-frame branches, vertical bias and seeded spread from emitted branch geometry.
+/**
+ * Verify authored child directions, signed parent-frame branches, vertical bias
+ * and seeded spread from emitted branch geometry.
  *
  * Scenarios:
  *
@@ -68,20 +67,17 @@ const childAxis: (domain: IAutoMoviePlantingDomain) => {
  * 2. Off a trunk pointing along `−z` — the branch of the frame construction the
  *    vertical case never reaches — the same authored direction lands at its
  *    hand-computed world position.
- * 3. Full positive gravitropism drives the authored +X child to `(0, −1, 0)`,
- *    and full negative drives it to `(0, 1, 0)`, within the vector tolerance.
+ * 3. Full positive gravitropism drives the authored +X child to `(0, −1, 0)`, and
+ *    full negative drives it to `(0, 1, 0)`, within the vector tolerance.
  * 4. A half bias that exactly cancels the authored direction is the degenerate
  *    case: the blend has no length, so the child falls back to its parent's own
  *    axis rather than to a division by zero.
  * 5. Seeded spread moves the direction off the authored one and stays
  *    deterministic, while zero spread leaves it exactly where it was.
-
  *
  * @evidence contracts/development/testing.md#behavioral-verification Growth endpoints expose changed perpendicular-frame, bias/fallback or spread ordering while permitting the same authored-direction semantics; zero and nonzero spread distinguish an actual perturbation.
  * @evidence contracts/development/testing.md#independent-expectations Unit and diagonal +X/+Y directions, a -Z parent with hand-authored endpoint, and full up/down bias provide geometric expectations independent of the growth helper. Local repeat equality verifies replay only for this witness.
- * @evidence contracts/development/testing.md#distinguishing-cases Preserve vertical/-Z parent cases, diagonal direction, both full bias signs, exactly cancelling blend fallback and seeded/zero spread; leaf roll and member yaw are covered by foliage/arrangement owners.
- * @evidence contracts/development/testing.md#execution-ownership Portable CPU unit discovered as test_planting_direction_frame; fixture records and growth output own all assertions without an installed planting viewer or mock geometry builder.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 5 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Off a vertical trunk the authored `(1, 0, 0)` is exactly world `+x`, and `(1,).
+ * @evidence contracts/development/common.md#meaningful-documentation Vertical and backward trunks exercise the child frame. Full tropism, cancelling bias and seeded spread check how authored direction changes and repeats.
  */
 export function test_planting_direction_frame(): void {
   TestValidator.equals(

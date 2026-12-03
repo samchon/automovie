@@ -1,26 +1,32 @@
+import { AutoMovieEngineSound } from "@automovie/engine";
 import type {
+  IAutoMovieCaptureSubject,
   IAutoMovieControlRecord,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieDialogueLipSync,
   IAutoMovieDrawnVideoResult,
 } from "@automovie/interface";
-import { AutoMovieEngineSound } from "@automovie/engine";
-import type * as Render from "@automovie/render";
+import type {
+  IAutoMovieRenderDrawActivity,
+  IAutoMovieRenderDrawnVideoProps,
+} from "@automovie/render";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
+import { AutoMovieCliDelivery } from "../../delivery/AutoMovieCliDelivery";
+import type { IAutoMovieDeliveryProfileFinding } from "../../delivery/internal/IAutoMovieDeliveryProfileFinding";
+import { auditDeliveryProfile } from "../../delivery/internal/auditDeliveryProfile";
+import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
+import { readErrorCode } from "../../file/internal/readErrorCode";
+import { AutoMovieCliProduction } from "../../production/AutoMovieCliProduction";
 import type { AutoMovieCliRender } from "../AutoMovieCliRender";
 import { AutoMovieRenderOutputReservation } from "./AutoMovieRenderOutputReservation";
-import type { IAutoMovieDeliveryProfileFinding } from "../../delivery/internal/IAutoMovieDeliveryProfileFinding";
 import { auditAlphaSamples } from "./auditAlphaSamples";
-import { auditDeliveryProfile } from "../../delivery/internal/auditDeliveryProfile";
-import { AutoMovieCliDelivery } from "../../delivery/AutoMovieCliDelivery";
 import { listReleaseFindings } from "./listReleaseFindings";
+import { openRenderCheckpoint } from "./openRenderCheckpoint";
 import { publishRenderAttempt } from "./publishRenderAttempt";
-import { readRevisionImplementation } from "../../production/internal/readRevisionImplementation";
-import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
 
 /*
  * Renders one subject and publishes an approved film beside its shared report.
@@ -35,8 +41,11 @@ import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
  * (`auditDeliveryProfile`); a mismatch blocks like a blocking audit
  * finding and the report's `profile` records each field with its expected and
  * observed values. A blocked attempt replaces the report and preserves the
- * former film. A failed encode still reports the frames and scene inspection
- * already drawn. If the approved film or its report cannot be installed, the
+ * former film; its own encoded file is kept beside them as `film.blocked.mp4`
+ * (`film.blocked.mov` for a layer), named by the report's `candidate`, so the
+ * refused cut can be watched, and a later published or failed attempt removes
+ * it. A failed encode still reports the frames and scene inspection already
+ * drawn. If the approved film or its report cannot be installed, the
  * former film is put back, so the film and report on disk always come from the
  * same attempt.
  *
@@ -58,31 +67,116 @@ import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
  */
 export async function renderVideoImplementation(
   props: AutoMovieCliRender.IRenderVideoInput,
-  run: typeof runFfmpeg = runFfmpeg,
+  run: AutoMovieCliRender.RunFfmpeg = runFfmpeg,
 ): Promise<AutoMovieCliRender.IRenderVideoResult> {
-  const session = await props.host.session({
-    subject: props.subject,
-    props: props.props,
-  });
-  const { name, delivery: intent } = session.subject;
+  const started: number = performance.now();
+  const progress: IRenderProgress = {
+    requested: null,
+    acknowledged: null,
+    frameCount: null,
+    elapsedMilliseconds: 0,
+  };
+  let accepting: boolean = true;
+  let frame: number | undefined;
+  function observe(activity: IAutoMovieRenderDrawActivity): void {
+    if (!accepting) return;
+    if (activity.frame !== undefined) frame = activity.frame;
+    if (activity.frameCount !== undefined)
+      progress.frameCount = activity.frameCount;
+    const receipt: IAutoMovieRenderDrawActivity =
+      activity.stage === "draw-pass" && frame !== undefined
+        ? { ...activity, frame }
+        : activity;
+    if (receipt.type === "requested") progress.requested = receipt;
+    else progress.acknowledged = receipt;
+    props.observe?.(receipt);
+  }
+  let operationStarted: number = started;
+  function request(stage: IAutoMovieRenderDrawActivity["stage"]): void {
+    operationStarted = performance.now();
+    observe({ type: "requested", stage });
+  }
+  function acknowledge(stage: IAutoMovieRenderDrawActivity["stage"]): void {
+    return observe({
+      type: "acknowledged",
+      stage,
+      elapsedMilliseconds: performance.now() - operationStarted,
+    });
+  }
+
+  let session: AutoMovieCliRender.IRenderVideoSession | undefined;
+  let mountFailure: unknown;
+  let checkpoint: Awaited<ReturnType<typeof openRenderCheckpoint>> | undefined;
+  function open(): Promise<AutoMovieCliRender.IRenderVideoSession> {
+    return props.host.session({
+      subject: props.subject,
+      props: props.props,
+      observe,
+    });
+  }
+  request("mount");
+  try {
+    if (props.checkpoint !== undefined)
+      checkpoint = await openRenderCheckpoint(
+        props,
+        props.checkpoint,
+        SPEC,
+        open,
+      );
+    session = checkpoint?.session ?? (await open());
+    acknowledge("mount");
+  } catch (cause) {
+    accepting = false;
+    mountFailure = cause;
+    const opened: AutoMovieCliRender.IRenderVideoSession | undefined = session;
+    session = undefined;
+    if (opened !== undefined)
+      await opened.close().catch((closeFailure: unknown): void => {
+        mountFailure = new AggregateError(
+          [cause, closeFailure],
+          "Draw session failed while reporting its mount",
+        );
+      });
+  }
+  const name: string | null = session?.subject.name ?? props.subject;
+  const intent: IAutoMovieCaptureSubject["delivery"] =
+    session?.subject.delivery;
+  // A failed mount reports beside the output only when that folder is known:
+  // given, or named by a requested subject name that is one path segment.
+  if (
+    session === undefined &&
+    props.out === undefined &&
+    (name === null ||
+      name === "" ||
+      name === "." ||
+      name === ".." ||
+      /[\\/:]/u.test(name))
+  )
+    throw mountFailure;
 
   // A transparent layer has its own folder, so its attempts never replace the
   // report of the film in `videos/`.
   const transparent: boolean = props.background === "transparent";
   const file: "film.mp4" | "film.mov" = transparent ? "film.mov" : "film.mp4";
-  const out = path.resolve(
-    props.root,
-    props.out ??
-      path.join(
-        "media",
-        "automovie",
-        name,
-        transparent ? "transparent" : "videos",
-      ),
-  );
-  const video = path.join(out, file);
-  const report = path.join(out, "render-report.json");
-  const reservation = path.join(out, ".render-publish");
+  const refused: "film.blocked.mp4" | "film.blocked.mov" = transparent
+    ? "film.blocked.mov"
+    : "film.blocked.mp4";
+  let folder: string;
+  if (props.out !== undefined) folder = props.out;
+  else if (name !== null)
+    folder = path.join(
+      "media",
+      "automovie",
+      name,
+      transparent ? "transparent" : "videos",
+    );
+  // Only a mounted session or a requested name supplies a default folder.
+  else throw mountFailure;
+  const out: string = path.resolve(props.root, folder);
+  const video: string = path.join(out, file);
+  const blockedVideo: string = path.join(out, refused);
+  const report: string = path.join(out, "render-report.json");
+  const reservation: string = path.join(out, ".render-publish");
   let reservationTicket: string | undefined;
   let staging: string | undefined;
   let scratch: string | undefined;
@@ -98,10 +192,13 @@ export async function renderVideoImplementation(
     const pendingReport = path.join(staging, "render-report.json");
     const attempt: IDeliveryReport = {
       subject: name,
-      revision: readRevisionImplementation(props.root),
-      backend: session.backend,
+      revision: AutoMovieCliProduction.readRevision(props.root),
+      backend: session?.backend ?? "unavailable",
       status: "failed",
+      progress,
+      ...(checkpoint === undefined ? {} : { checkpoint: checkpoint.receipt }),
       video: null,
+      candidate: null,
       args: [],
       frames: [],
       diagnostics: null,
@@ -118,13 +215,21 @@ export async function renderVideoImplementation(
           }
         : {}),
     };
-    const writeReport = async (): Promise<void> =>
-      fs.writeFile(pendingReport, JSON.stringify(attempt, null, 2) + "\n");
-    let phase = "draw";
+    async function writeReport(): Promise<void> {
+      progress.elapsedMilliseconds = performance.now() - started;
+      await fs.writeFile(
+        pendingReport,
+        JSON.stringify(attempt, null, 2) + "\n",
+      );
+    }
+    let phase: string = "mount";
     const soundtrack: string | null = transparent
       ? null
       : (intent?.audio?.path ?? null);
     try {
+      if (session === undefined) throw mountFailure;
+      phase = "draw";
+      request("prepare-render");
       const frameRoot = path.join(props.root, ".cache", "render");
       await fs.mkdir(frameRoot, { recursive: true });
       scratch = await fs.mkdtemp(path.join(frameRoot, "frames-"));
@@ -139,45 +244,59 @@ export async function renderVideoImplementation(
               installed: path.join(out, "controls"),
             };
       if (controls !== null) await fs.mkdir(controls.staged);
-      const result = await props.host.render.AutoMovieRenderVideo.renderDrawnVideo({
-        session,
-        spec: SPEC,
-        frameDir: scratch.split(path.sep).join("/"),
-        outputPath: candidate,
-        ...(transparent ? { background: "transparent" as const } : {}),
-        ...(controls === null
-          ? {}
-          : {
-              controls: {
-                passes: props.passes ?? [],
-                frameDir: controls.staged.split(path.sep).join("/"),
-              },
-            }),
-        audio:
-          soundtrack === null ? null : path.resolve(props.root, soundtrack),
-        write: (file, data) => fs.writeFile(file, data),
-        read: async (file) => fs.readFile(path.resolve(props.root, file)),
-        encode: async (args, drawn) => {
-          attempt.args = args;
-          // The soundtrack lives in the frame scratch, which is released, so
-          // the report names it by file name beside its digest.
-          attempt.sound =
-            drawn.sound === undefined
-              ? null
-              : { ...drawn.sound, file: path.posix.basename(drawn.sound.file) };
-          attempt.frames = drawn.frames.map(({ index, seconds, hash }) => ({
-            index,
-            seconds,
-            hash,
-          }));
-          attempt.diagnostics = drawn.diagnostics ?? null;
-          if (drawn.cut !== undefined) attempt.cut = drawn.cut;
-          phase = "encode";
-          await run(props.ffmpeg, args);
-        },
-      });
+      const result =
+        await props.host.render.AutoMovieRenderVideo.renderDrawnVideo({
+          session,
+          spec: SPEC,
+          frameDir: scratch.split(path.sep).join("/"),
+          outputPath: candidate,
+          ...(transparent ? { background: "transparent" as const } : {}),
+          ...(controls === null
+            ? {}
+            : {
+                controls: {
+                  passes: props.passes ?? [],
+                  frameDir: controls.staged.split(path.sep).join("/"),
+                },
+              }),
+          audio:
+            soundtrack === null ? null : path.resolve(props.root, soundtrack),
+          write: (file, data) => fs.writeFile(file, data),
+          read: async (file) => fs.readFile(path.resolve(props.root, file)),
+          observe,
+          frameWritten: ({ index, seconds, hash }): void => {
+            attempt.frames.push({ index, seconds, hash });
+          },
+          incompleteAudit: (audit): void => {
+            attempt.diagnostics = audit;
+          },
+          encode: async (args, drawn) => {
+            attempt.args = args;
+            // The soundtrack lives in the frame scratch, which is released, so
+            // the report names it by file name beside its digest.
+            attempt.sound =
+              drawn.sound === undefined
+                ? null
+                : {
+                    ...drawn.sound,
+                    file: path.posix.basename(drawn.sound.file),
+                  };
+            attempt.frames = drawn.frames.map(({ index, seconds, hash }) => ({
+              index,
+              seconds,
+              hash,
+            }));
+            attempt.diagnostics = drawn.diagnostics ?? null;
+            if (drawn.cut !== undefined) attempt.cut = drawn.cut;
+            phase = "encode";
+            request("encode");
+            await run(props.ffmpeg, args);
+            acknowledge("encode");
+          },
+        });
 
       phase = "audit";
+      request("audit");
       const hash = createHash("sha256");
       for await (const chunk of createReadStream(candidate)) hash.update(chunk);
       attempt.source = {
@@ -219,13 +338,15 @@ export async function renderVideoImplementation(
         thresholds,
         run,
       );
-      attempt.delivery = props.host.render.AutoMovieRenderDelivery.auditContent({
-        source: attempt.source,
-        expected,
-        thresholds,
-        streams,
-        reference,
-      });
+      attempt.delivery = props.host.render.AutoMovieRenderDelivery.auditContent(
+        {
+          source: attempt.source,
+          expected,
+          thresholds,
+          streams,
+          reference,
+        },
+      );
 
       // The file must carry the picture and sound profiles its types declare;
       // the encoder muxed a soundtrack exactly when it had a second input.
@@ -247,6 +368,7 @@ export async function renderVideoImplementation(
 
       const failures = [
         ...listReleaseFindings(
+          props.host.render.AutoMovieRenderDelivery,
           attempt.diagnostics,
           attempt.delivery,
           transparent ? ["black"] : [],
@@ -267,18 +389,20 @@ export async function renderVideoImplementation(
               : [],
         ),
       ];
+      acknowledge("audit");
       if (failures.length > 0) {
         attempt.status = "blocked";
         throw new Error(failures.join(" | "));
       }
 
       phase = "publish";
+      request("publish");
       attempt.status = "published";
       attempt.video = file;
       await writeReport();
       if (controls !== null)
         await writeControlRecord(controls.staged, {
-          film: name,
+          film: session.subject.name,
           revision: attempt.revision,
           backend: attempt.backend,
           clock: {
@@ -306,21 +430,37 @@ export async function renderVideoImplementation(
               },
             }),
       });
+      // The new report no longer names an earlier refused cut.
+      await fs.rm(blockedVideo, { force: true });
       return {
         video,
         report,
         frames: result.frames.length,
         controls: controls === null ? null : controls.installed,
+        backend: session.backend,
       };
     } catch (cause) {
+      accepting = false;
       attempt.video = null;
       if (attempt.status !== "blocked") attempt.status = "failed";
       const message = cause instanceof Error ? cause.message : String(cause);
       attempt.failure = { phase, message };
+      // A blocked attempt keeps its encoded file for review in place of an
+      // earlier refused cut, and any other outcome leaves none, since its
+      // report names none. The earlier refused cut waits in staging, so a
+      // report that cannot be installed puts it back with the earlier report.
+      const formerRefused: string = path.join(staging, "previous-" + refused);
+      const keptFormer: boolean = await move(blockedVideo, formerRefused);
+      let installedRefused: boolean = false;
       try {
+        if (attempt.status === "blocked" && attempt.source !== null)
+          installedRefused = await move(candidate, blockedVideo);
+        if (installedRefused) attempt.candidate = refused;
         await writeReport();
         await fs.rename(pendingReport, report);
       } catch (reportFailure) {
+        if (installedRefused) await fs.rm(blockedVideo, { force: true });
+        if (keptFormer) await fs.rename(formerRefused, blockedVideo);
         throw new AggregateError(
           [cause, reportFailure],
           "Render failed and could not publish " + report + ": " + message,
@@ -333,7 +473,7 @@ export async function renderVideoImplementation(
     }
   } finally {
     await Promise.all([
-      session.close(),
+      ...(session === undefined ? [] : [session.close()]),
       ...(staging === undefined ? [] : [fs.rm(staging, { recursive: true })]),
       ...(scratch === undefined ? [] : [fs.rm(scratch, { recursive: true })]),
       ...(reservationTicket === undefined
@@ -348,7 +488,18 @@ export async function renderVideoImplementation(
   }
 }
 
-type DeliveryAudit = IAutoMovieDeliveryContentAudit.IResult;
+/*
+ * Move a file when it exists: true when moved, false when there was none.
+ */
+async function move(from: string, to: string): Promise<boolean> {
+  try {
+    await fs.rename(from, to);
+    return true;
+  } catch (error) {
+    if (readErrorCode(error) !== "ENOENT") throw error;
+    return false;
+  }
+}
 
 /*
  * Scene and encoded evidence from a single release attempt on the output
@@ -358,12 +509,12 @@ interface IDeliveryReport {
   /*
    * The rendered subject's name.
    */
-  subject: string;
+  subject: string | null;
 
   /*
    * The production's source revision, as `readRevisionImplementation` reads it.
    */
-  revision: ReturnType<typeof readRevisionImplementation>;
+  revision: ReturnType<typeof AutoMovieCliProduction.readRevision>;
 
   /*
    * The draw session's backend.
@@ -376,17 +527,30 @@ interface IDeliveryReport {
    */
   status: "published" | "blocked" | "failed";
 
+  /* Latest requests and acknowledgments observed by the host. */
+  progress: IRenderProgress;
+
+  /* Verified saved source frames visited during this attempt. */
+  checkpoint?: Awaited<ReturnType<typeof openRenderCheckpoint>>["receipt"];
+
   /*
    * The file this attempt published beside the report; null unless published.
    */
   video: "film.mp4" | "film.mov" | null;
 
   /*
+   * The refused cut an audit blocked, kept beside the report for review and
+   * never delivered: its bytes are `source.sha256`. Null unless `status` is
+   * `blocked` after the encode.
+   */
+  candidate: "film.blocked.mp4" | "film.blocked.mov" | null;
+
+  /*
    * Present for a transparent render: its `film.mov` is a layer with straight
    * alpha and writes no audio track, because the film it is composited into
    * keeps the soundtrack.
    */
-  layer?: { background: "transparent"; audio: "none" };
+  layer?: IDeliveryReportLayer;
 
   /*
    * The FFmpeg arguments of the encode; empty until drawing finished.
@@ -402,7 +566,7 @@ interface IDeliveryReport {
   >[];
 
   /*
-   * The scene inspection over every drawn frame; null until drawing finished.
+   * Available scene inspection, including incomplete coverage on draw failure.
    */
   diagnostics: IAutoMovieDrawnVideoResult["diagnostics"] | null;
 
@@ -423,7 +587,7 @@ interface IDeliveryReport {
    * The content audit of the decoded file against the drawn frames and the
    * encoded soundtrack; null until the audit ran.
    */
-  delivery: DeliveryAudit | null;
+  delivery: IAutoMovieDeliveryContentAudit.IResult | null;
 
   /*
    * How the encoded file differs from its video and audio profiles; empty when
@@ -439,13 +603,30 @@ interface IDeliveryReport {
   /*
    * The phase that blocked or failed and its message; absent when published.
    */
-  failure?: { phase: string; message: string };
+  failure?: IDeliveryReportFailure;
+}
+
+interface IDeliveryReportLayer {
+  background: "transparent";
+  audio: "none";
+}
+
+interface IDeliveryReportFailure {
+  phase: string;
+  message: string;
+}
+
+interface IRenderProgress {
+  requested: IAutoMovieRenderDrawActivity.IRequested | null;
+  acknowledged: IAutoMovieRenderDrawActivity.IAcknowledged | null;
+  frameCount: number | null;
+  elapsedMilliseconds: number;
 }
 
 /*
  * Delivery encoding uses the drawn subject's own clock and raster.
  */
-const SPEC: Parameters<typeof Render.AutoMovieRenderVideo.renderDrawnVideo>[0]["spec"] = {
+const SPEC: IAutoMovieRenderDrawnVideoProps["spec"] = {
   target: "production",
   toneMapping: "none",
   codec: "h264",

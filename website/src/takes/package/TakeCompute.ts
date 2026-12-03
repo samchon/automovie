@@ -1,15 +1,21 @@
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieHumanCanonicalBody,
   IAutoMovieModelPart,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanVerdicts,
+  IAutoMoviePose,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal, AutoMovieMotionHumanVerdicts } from "@automovie/motions";
+import {
+  type AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanVerdicts,
+} from "@automovie/motions";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 
+import { PlaygroundChain } from "../../playground/package/PlaygroundChain";
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IPlaygroundRefusal } from "../../playground/structures/IPlaygroundRefusal";
@@ -38,11 +44,16 @@ export namespace TakeCompute {
   const rests: Map<string, { bones: ITake.IFigure["bones"]; order: string[] }> =
     new Map();
 
-  /** An optional observation of the build and frame stages of this take. */
+  /**
+   * An optional observation of the build, frame and packing stages of this
+   * take: building the performance, posing and placing every frame, and packing
+   * the frames into the track.
+   */
   export type Observe = (
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance,
     preparationMs: number,
     samplingMs: number,
+    packingMs: number,
   ) => void;
 
   /**
@@ -51,7 +62,7 @@ export namespace TakeCompute {
    */
   let last: {
     key: string;
-    performance: IAutoMovieMotionHumanPerformance;
+    performance: AutoMovieMotionHumanPerformance;
   } | null = null;
 
   /**
@@ -109,7 +120,7 @@ export namespace TakeCompute {
    * @param composition The composition.
    * @param fps Frames a second of the track.
    * @param observe An optional local measurement of the built performance and
-   *   of the two stages that produced its frame samples.
+   *   of the stages that produced and packed its frame samples.
    * @returns The take, or the refusal the packages gave while planning it or
    *   posing a frame.
    */
@@ -136,19 +147,32 @@ export namespace TakeCompute {
         key: JSON.stringify(composition),
         performance: built.performance,
       };
-      const duration: number = built.performance.duration;
+      const duration: number = built.performance.end;
       const readers: ((seconds: number) => SceneTrack.IPlacement[])[] =
         objects.map(propReader(built.performance));
       const lastFrame: number = AutoMovieRenderFrameGrid.last(duration, fps);
+      // Each body's rest bones and carrier offsets are the same at every
+      // frame, so they are prepared once per figure.
+      const displays: IAutoMovieHumanCanonicalBody.IDisplay[] =
+        built.figures.map(
+          (
+            figure: PlaygroundPerformance.IFigure,
+          ): IAutoMovieHumanCanonicalBody.IDisplay =>
+            AutoMovieHumanCanonicalBody.prepareDisplay(figure.canonical),
+        );
+      const poses: ((t: number) => IAutoMoviePose)[] = built.figures.map(
+        (figure: PlaygroundPerformance.IFigure): ((t: number) => IAutoMoviePose) =>
+          built.performance.pose(figure.subject),
+      );
       for (let k: number = 0; k <= lastFrame; k++) {
         const seconds: number = AutoMovieRenderFrameGrid.time(k, duration, fps);
         frames.push([
           ...built.figures.map(
-            (figure: PlaygroundPerformance.IFigure): SceneTrack.IPlacement[] =>
-              AutoMovieHumanCanonicalBody.display(
-                figure.canonical,
-                built.performance.pose(figure.subject, seconds),
-              ).posed,
+            (
+              _figure: PlaygroundPerformance.IFigure,
+              index: number,
+            ): SceneTrack.IPlacement[] =>
+              displays[index]!.posed(poses[index]!(seconds)),
           ),
 
           ...readers.map(
@@ -161,12 +185,7 @@ export namespace TakeCompute {
     } catch (error) {
       return refusal(error);
     }
-    observe?.(
-      built.performance,
-      prepared - started,
-      performance.now() - prepared,
-    );
-
+    const sampled: number = observe === undefined ? 0 : performance.now();
     const figures: ITake.IFigure[] = built.figures.map(
       (figure: PlaygroundPerformance.IFigure): ITake.IFigure => ({
         subject: figure.subject,
@@ -184,14 +203,21 @@ export namespace TakeCompute {
           group.map((entry: SceneTrack.IPlacement): string => entry.bone),
         ),
     ];
+    const values: SceneTrack.Values = SceneTrack.encode(frames, orders);
+    observe?.(
+      built.performance,
+      prepared - started,
+      sampled - prepared,
+      performance.now() - sampled,
+    );
     return {
-      duration: built.performance.duration,
+      duration: built.performance.end,
       track: {
         fps,
         frames: frames.length,
-        duration: built.performance.duration,
+        duration: built.performance.end,
         orders,
-        values: SceneTrack.encode(frames, orders),
+        values,
       },
       reflection: [...AutoMovieHumanCanonicalBody.REFLECTION],
       figures,
@@ -206,15 +232,18 @@ export namespace TakeCompute {
    * at the end, so props with no written state need no part tracks.
    */
   function propReader(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance,
   ): (
     object: IPlaygroundComposition.IObject,
   ) => (seconds: number) => SceneTrack.IPlacement[] {
     return (object: IPlaygroundComposition.IObject) => {
       const subject: string = object.subject;
+      const propAt: (t: number) => IAutoMovieRigidTransform =
+        performance.prop(subject);
+      const stateAt: (t: number) => Record<string, number> =
+        performance.state(subject);
       const driven: boolean =
-        Object.keys(performance.state(subject, performance.duration)).length !==
-        0;
+        Object.keys(stateAt(performance.end)).length !== 0;
       const model: SceneArchetype.Model | null = driven
         ? SceneArchetype.model(object)
         : null;
@@ -227,15 +256,9 @@ export namespace TakeCompute {
       let previous: string | undefined;
       let parts: SceneTrack.IPlacement[] = [];
       return (seconds: number): SceneTrack.IPlacement[] => {
-        const frame: IAutoMovieRigidTransform = performance.prop(
-          subject,
-          seconds,
-        );
+        const frame: IAutoMovieRigidTransform = propAt(seconds);
         if (model !== null && moving.size !== 0) {
-          const state: Record<string, number> = performance.state(
-            subject,
-            seconds,
-          );
+          const state: Record<string, number> = stateAt(seconds);
           const key: string = JSON.stringify(state);
           if (key !== previous) {
             const posed: SceneArchetype.Model =
@@ -294,13 +317,14 @@ export namespace TakeCompute {
    *
    * @param composition The composition, built again unless it was built last.
    * @returns The report.
-   * @throws {AutoMovieMotionHumanRefusal} When the packages refuse the composition.
+   * @throws {AutoMovieMotionHumanRefusal} When the packages refuse the
+   *   composition.
    */
   export function verdicts(
     composition: IPlaygroundComposition,
   ): IPlaygroundVerdicts {
     const key: string = JSON.stringify(composition);
-    const performance: IAutoMovieMotionHumanPerformance =
+    const performance: AutoMovieMotionHumanPerformance =
       last !== null && last.key === key
         ? last.performance
         : PlaygroundPerformance.build(composition).performance;
@@ -315,6 +339,7 @@ export namespace TakeCompute {
           finding: IAutoMovieMotionHumanVerdicts.IFinding,
         ): IPlaygroundVerdicts.IFinding => ({
           ...finding,
+          seconds: finding.time,
         }),
       ),
     };
@@ -340,8 +365,8 @@ export namespace TakeCompute {
   }
 
   /**
-   * A thrown value as the playground's refusal: a `AutoMovieMotionHumanRefusal` field for
-   * field, anything else as an error with its message.
+   * A thrown value as the playground's refusal: a `AutoMovieMotionHumanRefusal`
+   * field for field, anything else as an error with its message.
    */
   function refusal(error: unknown): IPlaygroundRefusal {
     if (error instanceof AutoMovieMotionHumanRefusal)
@@ -363,11 +388,12 @@ export namespace TakeCompute {
             : [],
         fix: error.fix,
       };
+    const missing = error instanceof PlaygroundChain.MissingAction;
     return {
-      kind: "error",
+      kind: missing ? "dependency" : "error",
       message: error instanceof Error ? error.message : String(error),
       performer: "",
-      act: "",
+      act: missing ? error.action : "",
       instance: 0,
       axis: "",
       value: undefined,
@@ -382,37 +408,33 @@ export namespace TakeCompute {
    * inside its span.
    */
   function timeline(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance,
     composition: IPlaygroundComposition,
   ): IPlaygroundTimeline {
-    const span: (
+    function span(
       segment: IAutoMovieMotionHumanSegment,
       overlay: boolean,
-    ) => IPlaygroundTimeline.ISpan = (
-      segment: IAutoMovieMotionHumanSegment,
-      overlay: boolean,
-    ): IPlaygroundTimeline.ISpan => ({
-      name: segment.name,
-      id: segment.id,
-      from: segment.entryTime,
-      to: segment.end,
-      overlay,
-      events: segment.plan.events
-        .map(
-          (event: {
-            name: string;
-            share: number;
-          }): IPlaygroundTimeline.IEvent => ({
-            name: event.name,
-            seconds: segment.start + event.share * segment.plan.duration,
-          }),
-        )
-        .filter(
-          (event: IPlaygroundTimeline.IEvent): boolean =>
-            event.seconds >= segment.entryTime - 1e-9 &&
-            event.seconds <= segment.end + 1e-9,
-        ),
-    });
+    ): IPlaygroundTimeline.ISpan {
+      return {
+        name: segment.name,
+        id: segment.id,
+        from: segment.entryTime,
+        to: segment.end,
+        overlay,
+        events: segment.motion.events
+          .map(
+            (event): IPlaygroundTimeline.IEvent => ({
+              name: event.name,
+              seconds: segment.offset + event.time,
+            }),
+          )
+          .filter(
+            (event: IPlaygroundTimeline.IEvent): boolean =>
+              event.seconds >= segment.entryTime - 1e-9 &&
+              event.seconds <= segment.end + 1e-9,
+          ),
+      };
+    }
 
     // `overlays` exists only on releases whose chain has `over`.
     const overlays:
@@ -423,7 +445,7 @@ export namespace TakeCompute {
       }
     ).overlays;
     return {
-      duration: performance.duration,
+      duration: performance.end,
       tracks: composition.performers.map(
         (
           performer: IPlaygroundComposition.IPerformer,

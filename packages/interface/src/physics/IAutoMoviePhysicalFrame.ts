@@ -16,7 +16,7 @@ export interface IAutoMoviePhysicalFrame {
    * Local film seconds from zero; may lie between cached instants when returned
    * by at.
    */
-  seconds: number;
+  time: number;
 
   /**
    * Complete world segment states indexed first by scene body id, then by bone

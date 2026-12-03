@@ -54,9 +54,9 @@ export namespace AutoMovieHumanDigitCrease {
     return (
       DEPTH_SHARE *
       input.palmar *
-      bump((s - input.at) / (WIDTH_SHARE * input.radius)).value
+      AutoMovieHumanHandWindow.bump(
+        (s - input.at) / (WIDTH_SHARE * input.radius),
+      ).value
     );
   }
 }
-
-const { bump }: typeof AutoMovieHumanHandWindow = AutoMovieHumanHandWindow;

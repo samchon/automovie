@@ -11,18 +11,14 @@ import type { IAutoMovieRenderFormationCadence } from "../IAutoMovieRenderFormat
  * mathematical point under these inputs. That does not establish identical
  * captured bytes across GPU arithmetic or unrelated host state.
  */
-export const formationCyclePosition: (
-  cadence: Pick<IAutoMovieRenderFormationCadence, "advance" | "turn">,
-  phase: number,
-  radius?: number,
-) => number = (
+export function formationCyclePosition(
   cadence: Pick<IAutoMovieRenderFormationCadence, "advance" | "turn">,
   phase: number,
   /*
    * The member's distance from its unit's origin, in meters.
    */
   radius: number = 0,
-): number => {
+): number {
   const raw: number = phase + cadence.advance + radius * cadence.turn;
   return raw - Math.floor(raw);
-};
+}

@@ -27,7 +27,7 @@ export namespace IAutoMovieHumanScapularMass {
     phaseOf: (z: number) => number;
 
     /** The trunk's base surface. */
-    base: IAutoMovieHumanTrunkReliefNet.Base;
+    base: IAutoMovieHumanTrunkReliefNet.IBase;
 
     /**
      * Height the window must stay under, mm: the shoulders' top less a

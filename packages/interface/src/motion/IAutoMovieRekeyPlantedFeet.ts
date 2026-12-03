@@ -34,7 +34,7 @@ export namespace IAutoMovieRekeyPlantedFeet {
 
     /** Per-frame fixed model-metre contacts keyed by foot bone. */
     targets: ReadonlyArray<
-      ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>
+      readonly (IAutoMovieVector3 | undefined)[]
     >;
 
     /** Optional clinical axes used to lower and replay solved joints. */

@@ -4,32 +4,42 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
-import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "../../posture/internal/IPrepareHumanAdaptiveKnotsKnots";
 
 /*
  * Interpolate observed elbow hints while the hand keeps its exact goal.
+ * Parameter end: The path's end, seconds from its start.
+ * Parameter events: The seconds a knot is required at.
+ * Parameter arm: The body, the arm and the fallback.
+ * Parameter request: The posture, the wrist and the hand's rotation at a
+ * second.
+ * Returns: The elbow hint at a second.
  */
 export function prepareHumanElbowPath(
-  duration: number,
+  end: number,
   events: readonly number[],
-  request: (seconds: number) => IAutoMovieMotionHumanBend.ISolve,
-): (seconds: number) => IAutoMovieVector3 {
-  const { course }: prepareHumanAdaptiveKnots.IKnots =
+  arm: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "side" | "fallback">,
+  request: (
+    t: number,
+  ) => Omit<IAutoMovieMotionHumanBend.ISolve, "body" | "side" | "fallback">,
+): (t: number) => IAutoMovieVector3 {
+  const solve: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolve> =
+    AutoMovieMotionHumanBend.prepareSolve(arm);
+  const { trajectory }: IPrepareHumanAdaptiveKnotsKnots =
     prepareHumanAdaptiveKnots({
-      from: 0,
-      to: duration,
+      start: 0,
+      end,
       requiredTimes: events,
       tolerance: { kind: "absolute", absolute: 0.002 },
       maxKnots: 64,
-      evaluate: (seconds: number): readonly number[] => {
-        const elbow: IAutoMovieVector3 = AutoMovieMotionHumanBend.solve(
-          request(seconds),
-        );
+      evaluate: (t: number): readonly number[] => {
+        const elbow: IAutoMovieVector3 = solve(request(t));
         return [elbow.x, elbow.y, elbow.z];
       },
     });
-  return (seconds: number): IAutoMovieVector3 => {
-    const [x, y, z]: number[] = course.position(seconds);
+  return (t: number): IAutoMovieVector3 => {
+    const [x, y, z]: number[] = trajectory.position(t);
     return { x: x!, y: y!, z: z! };
   };
 }

@@ -1,30 +1,51 @@
 import type {
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanJump,
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 
-import { jump } from "../../actions/internal/jump";
-import { run } from "../../gait/internal/run";
+import {
+  JUMP_INTERRUPTS,
+  JUMP_PHYSICAL,
+  JUMP_YIELDS,
+  planJump,
+} from "../../compose/airborne/jump";
 import { kickBall } from "../../ballStrike/internal/kickBall";
+import { run } from "./HumanGait";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_BOWLING_DELIVERY } from "../../next/presets/HUMAN_BOWLING_DELIVERY";
-import { HUMAN_THROWCATCH_CRICKET_BOWL } from "../../next/presets/HUMAN_THROWCATCH_CRICKET_BOWL";
-import { HUMAN_THROWCATCH_GLOVE_CATCH } from "../../next/presets/HUMAN_THROWCATCH_GLOVE_CATCH";
-import { HUMAN_THROWCATCH_GRIDIRON_PASS } from "../../next/presets/HUMAN_THROWCATCH_GRIDIRON_PASS";
-import { HUMAN_THROWCATCH_GRIDIRON_SNAP } from "../../next/presets/HUMAN_THROWCATCH_GRIDIRON_SNAP";
-import { HUMAN_THROWCATCH_KICK_LEFT } from "../../next/presets/HUMAN_THROWCATCH_KICK_LEFT";
-import { HUMAN_THROWCATCH_KICK_RIGHT } from "../../next/presets/HUMAN_THROWCATCH_KICK_RIGHT";
-import { HUMAN_THROWCATCH_PITCH } from "../../next/presets/HUMAN_THROWCATCH_PITCH";
-import { HUMAN_THROWCATCH_PUSH_PASS } from "../../next/presets/HUMAN_THROWCATCH_PUSH_PASS";
-import { HUMAN_THROWCATCH_RUGBY_PASS } from "../../next/presets/HUMAN_THROWCATCH_RUGBY_PASS";
-import { HUMAN_THROWCATCH_SOFTBALL_WINDMILL } from "../../next/presets/HUMAN_THROWCATCH_SOFTBALL_WINDMILL";
-import { HUMAN_THROWCATCH_TWO_HAND_CATCH } from "../../next/presets/HUMAN_THROWCATCH_TWO_HAND_CATCH";
-import { HUMAN_THROWCATCH_UNDERARM_PITCH } from "../../next/presets/HUMAN_THROWCATCH_UNDERARM_PITCH";
-import { bowlingSlide as bowlingSlideLaw } from "../../sport/internal/bowlingSlide";
+import {
+  bowlingSlideHumanSportThrow,
+} from "../../sport/internal/bowlingSlideHumanSportThrow";
 import { cartwheel } from "../../sport/internal/cartwheel";
 import { salto } from "../../sport/internal/salto";
 import { catchObject } from "../../throwing/internal/catchObject";
 import { throwObject } from "../../throwing/internal/throwObject";
+import { HUMAN_BOWLING_DELIVERY } from "../presets/HUMAN_BOWLING_DELIVERY";
+import { HUMAN_THROWCATCH_CRICKET_BOWL } from "../presets/HUMAN_THROWCATCH_CRICKET_BOWL";
+import { HUMAN_THROWCATCH_GLOVE_CATCH } from "../presets/HUMAN_THROWCATCH_GLOVE_CATCH";
+import { HUMAN_THROWCATCH_GRIDIRON_PASS } from "../presets/HUMAN_THROWCATCH_GRIDIRON_PASS";
+import { HUMAN_THROWCATCH_GRIDIRON_SNAP } from "../presets/HUMAN_THROWCATCH_GRIDIRON_SNAP";
+import { HUMAN_THROWCATCH_KICK_LEFT } from "../presets/HUMAN_THROWCATCH_KICK_LEFT";
+import { HUMAN_THROWCATCH_KICK_RIGHT } from "../presets/HUMAN_THROWCATCH_KICK_RIGHT";
+import { HUMAN_THROWCATCH_PITCH } from "../presets/HUMAN_THROWCATCH_PITCH";
+import { HUMAN_THROWCATCH_PUSH_PASS } from "../presets/HUMAN_THROWCATCH_PUSH_PASS";
+import { HUMAN_THROWCATCH_RUGBY_PASS } from "../presets/HUMAN_THROWCATCH_RUGBY_PASS";
+import { HUMAN_THROWCATCH_SOFTBALL_WINDMILL } from "../presets/HUMAN_THROWCATCH_SOFTBALL_WINDMILL";
+import { HUMAN_THROWCATCH_TWO_HAND_CATCH } from "../presets/HUMAN_THROWCATCH_TWO_HAND_CATCH";
+import { HUMAN_THROWCATCH_UNDERARM_PITCH } from "../presets/HUMAN_THROWCATCH_UNDERARM_PITCH";
+
+/*
+ * The jump as the action the named rows are rows of: its name, cancel table,
+ * balance judgement, yields and plan.
+ */
+const jump: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanJump.IParams> =
+  {
+    name: "jump",
+    interrupts: JUMP_INTERRUPTS,
+    physical: JUMP_PHYSICAL,
+    yields: JUMP_YIELDS,
+    plan: planJump,
+  };
 
 /*
  * Throws, catches, kicks, jumps and runs of sport under their names, each a row
@@ -97,7 +118,7 @@ export namespace HumanSportThrow {
    */
   export const bowlingSlide: IAutoMovieMotionHumanActionLaw<
     IAutoMovieMotionHumanLexiconParams["sportThrow"]["bowlingSlide"]
-  > = bowlingSlideLaw;
+  > = bowlingSlideHumanSportThrow;
 
   /*
    * The low delivery of a one-handed ten-pin bowling approach. Release 1 degree

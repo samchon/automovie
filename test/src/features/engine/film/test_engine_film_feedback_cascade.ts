@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilm, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineStory,
+  AutoMovieEngineSupportValidation,
+} from "@automovie/engine";
 import {
   IAutoMovieConstraintViolation,
   IAutoMovieScriptNode,
@@ -18,6 +21,10 @@ import { validationHasWarningCount } from "../../internal/predicates";
  * 2. Locating it on beat-1 stamps b1, whose nearest-first ancestors are grp,
  *    scene1, act1 and root.
  * 3. The same warning remains unstamped when the tree is absent.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the outside-support warning, its nearest-first screenplay ancestry and the unlocated control.
+ * @evidence contracts/development/testing.md#behavioral-verification The test measures support of a prepared point, locates the resulting warning through the beat owner and walks its graph ancestors. It repeats location without a tree and checks the untouched outcome.
+ * @evidence contracts/development/testing.md#independent-expectations The authored point lies outside the known square and produces one support warning. The supplied parent links place b1 under grp, scene1, act1 and root in that order. Without the input tree no beat node identity can be introduced.
  */
 export function test_engine_film_feedback_cascade(): void {
   const tree: IAutoMovieScriptNode[] = createScriptTree();
@@ -30,7 +37,7 @@ export function test_engine_film_feedback_cascade(): void {
     { x: 0.1, y: 0, z: 0.1 },
     { x: -0.1, y: 0, z: 0.1 },
   ];
-  const result: IAutoMovieSupportResult = AutoMovieEngineValidation.detectSupportToppling({
+  const result: IAutoMovieSupportResult = AutoMovieEngineSupportValidation.detectSupportToppling({
     node: "crate",
     centerOfMass: { x: 0.5, y: 0.4, z: 0 },
     support,
@@ -49,7 +56,7 @@ export function test_engine_film_feedback_cascade(): void {
     "warning",
   );
 
-  const located: IAutoMovieConstraintViolation[] = AutoMovieEngineFilm.locateOnBeat(
+  const located: IAutoMovieConstraintViolation[] = AutoMovieEngineStory.locateOnBeat(
     warnings,
     tree,
     "beat-1",
@@ -60,7 +67,7 @@ export function test_engine_film_feedback_cascade(): void {
     "b1",
   );
 
-  const chain: string[] = AutoMovieEngineFilm.scriptAncestors(tree, located[0]!.node!);
+  const chain: string[] = AutoMovieEngineStory.scriptAncestors(tree, located[0]!.node!);
   TestValidator.equals("the warning cascades up the screenplay", chain, [
     "grp",
     "scene1",
@@ -68,7 +75,7 @@ export function test_engine_film_feedback_cascade(): void {
     "root",
   ]);
 
-  const unlocated: IAutoMovieConstraintViolation[] = AutoMovieEngineFilm.locateOnBeat(
+  const unlocated: IAutoMovieConstraintViolation[] = AutoMovieEngineStory.locateOnBeat(
     warnings,
     null,
     "beat-1",

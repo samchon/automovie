@@ -89,7 +89,7 @@ export namespace IAutoMovieHumanBodyBox {
    * @param depth The depth's survey line on the girth, mm.
    * @returns The level's breadth, depth and girth, mm.
    */
-  export type IPlaceSupplied = {
+  export interface IPlaceSupplied {
     /**
      * Full transverse section breadth, millimetres. Undefined leaves this
      * measure to the owning section solve.
@@ -105,7 +105,7 @@ export namespace IAutoMovieHumanBodyBox {
      * the owning section solve.
      */
     girth: number | undefined;
-  };
+  }
 
   /**
    * The breadth argument of AutoMovieHumanBodyBox.place. A level's three
@@ -186,12 +186,12 @@ export namespace IAutoMovieHumanBodyBox {
    * @param depth The depth's survey line on the girth, mm.
    * @returns The level's breadth, depth and girth, mm.
    */
-  export type IPlaceResult = {
+  export interface IPlaceResult {
     /** Full transverse section breadth, millimetres. */
     breadth: number;
     /** Full front-to-back section depth, millimetres. */
     depth: number;
     /** Closed section tape length, millimetres. */
     girth: number;
-  };
+  }
 }

@@ -15,9 +15,9 @@ export namespace IAutoMovieValidateGeneratedAcquisition {
    * proves neither replay nor whether the output was externally served.
    *
    * A seed must be a safe integer within ±(2^53-1), so adjacent integer
-   * identities survive JSON-number transport; fractional, nonfinite and
-   * larger-magnitude values are refused before the presence/warning rules. The
-   * actual provider's seed domain remains outside this metadata gate.
+   * identities survive JSON-number transport; fractional and larger-magnitude
+   * values are refused before the presence/warning rules. The actual provider's
+   * seed domain remains outside this metadata gate.
    *
    * Provider and model must be non-blank, present request ids and prompts
    * non-blank, and both digests lowercase `sha256:` hex. A supplied digest must
@@ -27,7 +27,7 @@ export namespace IAutoMovieValidateGeneratedAcquisition {
    * collection assumes the declared acquisition/container and string shapes;
    * malformed runtime containers can throw before findings are returned.
    */
-  export type IProps = {
+  export interface IProps {
     /** Generation identity recorded for one set of returned bytes. */
     acquisition: IAutoMovieGeneratedAcquisition;
 
@@ -36,5 +36,5 @@ export namespace IAutoMovieValidateGeneratedAcquisition {
      * transformation.
      */
     digest: string | null;
-  };
+  }
 }

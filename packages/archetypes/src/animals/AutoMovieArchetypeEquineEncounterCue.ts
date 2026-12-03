@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRide } from "../core";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
 import type { AutoMovieArchetypeEquineStanceCue } from "./AutoMovieArchetypeEquineStanceCue";
 
@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeEquineEncounterCue {
   /** A threat: both ears pinned back while the head faces the other horse. */
   export interface IThreat
     extends AutoMovieArchetypeEquineExpressionCue.IWindow {
-    /** Discriminator. */
+    /** Selects this act: an ears-pinned threat. */
     kind: "threat";
 
     /** Who threatens. */
@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypeEquineEncounterCue {
 
   /** A bite: the muzzle onto a region of the other horse. */
   export interface IBite extends AutoMovieArchetypeEquineExpressionCue.IWindow {
-    /** Discriminator. */
+    /** Selects this act: a bite. */
     kind: "bite";
 
     /** Who bites. */
@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeEquineEncounterCue {
    */
   export interface IStrikeAct
     extends AutoMovieArchetypeEquineStanceCue.IPhases {
-    /** Discriminator. */
+    /** Selects this act: a rearing foreleg strike. */
     kind: "strike";
 
     /** Who strikes. */
@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeEquineEncounterCue {
    * both fore hooves planted.
    */
   export interface IKickAct extends AutoMovieArchetypeEquineStanceCue.IPhases {
-    /** Discriminator. */
+    /** Selects this act: a double-barrel kick. */
     kind: "kick";
 
     /** Who kicks. */
@@ -82,7 +82,7 @@ export namespace AutoMovieArchetypeEquineEncounterCue {
    */
   export interface IStrike
     extends AutoMovieArchetypeEquineStanceCue.IPhases, IContact {
-    /** Discriminator. */
+    /** Selects this row: a rearing strike's stance. */
     kind: "strike";
 
     /** The striking foreleg's side. */
@@ -106,7 +106,7 @@ export namespace AutoMovieArchetypeEquineEncounterCue {
    * point, both fore hooves planted.
    */
   export interface IKick extends AutoMovieArchetypeEquineStanceCue.IPhases {
-    /** Discriminator. */
+    /** Selects this row: a double-barrel kick's stance. */
     kind: "kick";
 
     /** Each hind hoof's contact, by side. */

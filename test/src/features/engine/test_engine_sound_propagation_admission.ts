@@ -17,9 +17,7 @@ import { throwsError } from "../internal/predicates";
  *
  * @evidence contracts/development/testing.md#behavioral-verification Invokes actual propagation derivation for individually malformed clocks, distance and physical profile fields, observing each original diagnostic substring instead of accepting a fallback receipt.
  * @evidence contracts/development/testing.md#independent-expectations Literal invalid values and exclusive film/segment bounds determine the expected refusals independently. The fixed valid base arranges one changed premise at a time; diagnostic agreement does not prove numeric conditioning or every possible malformed input.
- * @evidence contracts/development/testing.md#distinguishing-cases Preserves empty/blank assumptions, out-of-film arrival, negative coefficient and absorption, fractional/negative/outside frames and zero fps or speed. Separate accepted-path units own zero distance and carry/trim PCM behavior.
- * @evidence contracts/development/testing.md#execution-ownership This named synchronous unit owns fresh selected profiles and refusal closures through the existing fixture, with no file, device, decoder, renderer, browser or GPU and no foreign-method replacement.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 2 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Empty assumptions and invalid physical profile values retain exact refusals.).
+ * @evidence contracts/development/common.md#meaningful-documentation Empty and malformed physical assumptions exercise profile refusals. Distance, emission, segment, clock and out-of-film arrival each have located controls.
  */
 export function test_engine_sound_propagation_admission(): void {
   const { profile }: ReturnType<typeof createSoundPropagationTestInputs> =
@@ -74,8 +72,8 @@ export function test_engine_sound_propagation_admission(): void {
     { assumptions: true, outside: true, coefficient: true },
   );
 
-  const propagate: (
-    values?: Partial<
+  function propagate(
+    values: Partial<
       Pick<
         Parameters<typeof AutoMovieEngineSound.deriveSoundPropagation>[0],
         | "distanceMeters"
@@ -84,19 +82,10 @@ export function test_engine_sound_propagation_admission(): void {
         | "fps"
         | "totalFrames"
       >
-    >,
-    selected?: IAutoMovieSoundPropagationProfile,
-  ) => ReturnType<typeof AutoMovieEngineSound.deriveSoundPropagation> = (
-    values: Partial<{
-      distanceMeters: number;
-      emissionFrame: number;
-      segmentEndFrame: number;
-      fps: number;
-      totalFrames: number;
-    }> = {},
+    > = {},
     selected: IAutoMovieSoundPropagationProfile = profile(),
-  ): ReturnType<typeof AutoMovieEngineSound.deriveSoundPropagation> =>
-    AutoMovieEngineSound.deriveSoundPropagation({
+  ): ReturnType<typeof AutoMovieEngineSound.deriveSoundPropagation> {
+    return AutoMovieEngineSound.deriveSoundPropagation({
       distanceMeters: 1,
       emissionFrame: 0,
       segmentEndFrame: 2,
@@ -105,6 +94,7 @@ export function test_engine_sound_propagation_admission(): void {
       profile: selected,
       ...values,
     });
+  }
 
   TestValidator.equals(
     "every numeric and profile precondition refuses its negative boundary",
@@ -141,7 +131,7 @@ export function test_engine_sound_propagation_admission(): void {
       speedZero: throwsError(
         (): ReturnType<typeof propagate> =>
           propagate({}, { ...profile(), speedOfSoundMetersPerSecond: 0 }),
-        "speed must be finite and positive",
+        "speed must be positive",
       ),
       blankAssumption: throwsError(
         (): ReturnType<typeof propagate> =>
@@ -160,7 +150,7 @@ export function test_engine_sound_propagation_admission(): void {
               },
             },
           ),
-        "absorption must be finite",
+        "absorption must be non-negative",
       ),
     },
     {

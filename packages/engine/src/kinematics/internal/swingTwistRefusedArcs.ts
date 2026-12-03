@@ -12,29 +12,31 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
-import { AutoMovieEngineRigAngle } from "../../rom/internal/AutoMovieEngineRigAngle";
-import { readsSwingTwistFrame } from "./readsSwingTwistFrame";
+import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 import { AutoMovieEngineSwingTwistBasis } from "../AutoMovieEngineSwingTwistBasis";
 import { AutoMovieEngineSwingTwistRegion } from "../AutoMovieEngineSwingTwistRegion";
 import { AutoMovieEngineSwivelArcs } from "../AutoMovieEngineSwivelArcs";
+import { prepareReadsSwingTwistFrame } from "./readsSwingTwistFrame";
 
 /*
- * The arcs of swivels a joint's swing-twist range provably refuses, merged
+ * Prepare the arcs of swivels a joint's swing-twist range provably refuses, merged
  * (`AutoMovieEngineSwivelArcs.union`), for a joint whose bone-local rotation is a fixed
  * rotation turned about a fixed axis by the swivel: the twist past its rig
  * interval and the swing past the region's greatest radius, each the arc where
  * one sinusoid of the swivel exceeds `MARGIN`, as `swingTwistExcludedSwivels`
  * states them (Tolani, Goswami and Badler 2000, section 3.2.3: a joint limit
  * maps to an interval of the swivel).
- * Parameter props: The joint and its rotation by swivel; `joint` is the frame the
- * range reads it in.
- * Returns: The merged refused arcs, degrees; every swivel when they cover a
- * turn; none for a joint without a swing-twist gate, without `joint`, or read
- * on another basis or rest frame than the range's own.
+ * Parameter props: The joint; `joint` is the frame the range reads it in.
+ * Returns: A reader of the merged refused arcs, degrees, from the joint's
+ * rotation by swivel; every swivel when they cover a turn; none for a joint
+ * without a swing-twist gate, without `joint`, or read on another basis or rest
+ * frame than the range's own.
  */
-export function swingTwistRefusedArcs(
-  props: IAutoMovieBoxExcludedSwivels.IProps,
-): IAutoMovieSwivelArcs.IArc[] | "all" {
+export function prepareSwingTwistRefusedArcs(
+  props: Omit<IAutoMovieBoxExcludedSwivels.IProps, "rotation">,
+): (
+  rotation: IAutoMovieBoxExcludedSwivels.IProps["rotation"],
+) => IAutoMovieSwivelArcs.IArc[] | "all" {
   const constraint: IAutoMovieJointConstraint | null = props.constraint;
   const gate: IAutoMovieSwingTwistLimit | null | undefined =
     constraint?.swingTwist;
@@ -44,74 +46,87 @@ export function swingTwistRefusedArcs(
     gate === null ||
     gate === undefined ||
     joint === undefined ||
-    !readsSwingTwistFrame(props.basis, props.frame, joint)
+    !prepareReadsSwingTwistFrame(joint)(props.basis, props.frame)
   )
-    return [];
-  const u: IAutoMovieVector3 = AutoMovieEngineSwingTwistBasis.of(joint.axes).u;
-
-  // The rotation's half-angle readings and its rest direction's cosine at
-  // swivels 0, 90 and 180.
-  const sampled: ISample[] = [0, 90, 180].map((swivel: number): ISample => {
-    const q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      props.rotation(swivel),
-    );
-    return {
-      s: q.x * u.x + q.y * u.y + q.z * u.z,
-      w: q.w,
-      d: AutoMovieEngineVector3.dot(u, AutoMovieEngineQuaternion.rotateVector(q, u)),
-    };
-  });
-  const fit = (
-    read: (sample: ISample) => number,
-  ): IAutoMovieSwivelArcs.ISinusoid => {
-    const [zero, quarter, half] = sampled.map(read) as [number, number, number];
-    return AutoMovieEngineSwivelArcs.fitted(zero, quarter, half);
-  };
-
-  const arcs: IAutoMovieSwivelArcs.IArc[] = [];
-  const refuse = (f: IAutoMovieSwivelArcs.ISinusoid): boolean => {
-    const arc: IAutoMovieSwivelArcs.IArc | "all" | null = AutoMovieEngineSwivelArcs.above(
-      f,
-      MARGIN,
-    );
-    if (arc === "all") return true;
-    if (arc !== null) arcs.push(arc);
-    return false;
-  };
+    return (): [] => [];
+  const u: IAutoMovieVector3 = (
+    joint.swing ?? AutoMovieEngineSwingTwistBasis.of(joint.axes)
+  ).u;
 
   // The twist past its rig interval, read on the half twist.
   const twist: IAutoMovieAngleRange = gate.twist;
+  const rigTwist: (clinical: number | null) => number | null =
+    AutoMovieEngineKinematics.prepareToRigAngle(joint.frame?.twist);
   const ends: number[] = [twist.min, twist.max].map(
-    (clinical: number): number => AutoMovieEngineRigAngle.toRigAngle(clinical, joint.frame?.twist)!,
+    (clinical: number): number => rigTwist(clinical)!,
   );
-  const lo: number = (Math.min(...ends) / 2) * AutoMovieEngineQuaternion.DEG2RAD;
-  const hi: number = (Math.max(...ends) / 2) * AutoMovieEngineQuaternion.DEG2RAD;
-  if (
-    hi - lo < Math.PI &&
-    refuse(
-      fit(
-        ({ s, w }: ISample): number =>
-          (s * Math.cos(hi) - w * Math.sin(hi)) *
-          (s * Math.cos(lo) - w * Math.sin(lo)),
-      ),
-    )
-  )
-    return "all";
+  const lo: number =
+    (Math.min(...ends) / 2) * AutoMovieEngineQuaternion.DEG2RAD;
+  const hi: number =
+    (Math.max(...ends) / 2) * AutoMovieEngineQuaternion.DEG2RAD;
+  const limited: boolean = hi - lo < Math.PI;
+  const hiCosine: number = Math.cos(hi);
+  const hiSine: number = Math.sin(hi);
+  const loCosine: number = Math.cos(lo);
+  const loSine: number = Math.sin(lo);
 
   // The swing past the region's greatest radius.
   const greatest: number = (
     joint.region ?? AutoMovieEngineSwingTwistRegion.prepare(constraint, joint)
   ).greatest;
-  if (
-    greatest < 180 &&
-    refuse(
-      fit(
-        ({ d }: ISample): number => Math.cos(greatest * AutoMovieEngineQuaternion.DEG2RAD) - d,
-      ),
-    )
-  )
-    return "all";
-  return AutoMovieEngineSwivelArcs.union(arcs);
+  const bounded: boolean = greatest < 180;
+  const greatestCosine: number = Math.cos(
+    greatest * AutoMovieEngineQuaternion.DEG2RAD,
+  );
+  return (
+    rotation: IAutoMovieBoxExcludedSwivels.IProps["rotation"],
+  ): IAutoMovieSwivelArcs.IArc[] | "all" => {
+    // The rotation's half-angle readings and its rest direction's cosine at
+    // swivels 0, 90 and 180.
+    const sampled: ISample[] = [0, 90, 180].map((swivel: number): ISample => {
+      const q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+        rotation(swivel),
+      );
+      return {
+        s: q.x * u.x + q.y * u.y + q.z * u.z,
+        w: q.w,
+        d: AutoMovieEngineVector3.dot(
+          u,
+          AutoMovieEngineQuaternion.rotateVector(q, u),
+        ),
+      };
+    });
+    const turned: IAutoMovieSwivelArcs.IArc | "all" | null = limited
+      ? refused(
+          sampled.map(
+            ({ s, w }: ISample): number =>
+              (s * hiCosine - w * hiSine) * (s * loCosine - w * loSine),
+          ),
+        )
+      : null;
+    if (turned === "all") return "all";
+    const swung: IAutoMovieSwivelArcs.IArc | "all" | null = bounded
+      ? refused(sampled.map(({ d }: ISample): number => greatestCosine - d))
+      : null;
+    if (swung === "all") return "all";
+    return AutoMovieEngineSwivelArcs.union([
+      ...(turned === null ? [] : [turned]),
+      ...(swung === null ? [] : [swung]),
+    ]);
+  };
+}
+
+/*
+ * The swivels at which the sinusoid of three readings, at swivels 0, 90 and 180,
+ * exceeds the margin.
+ */
+function refused(
+  readings: readonly number[],
+): IAutoMovieSwivelArcs.IArc | "all" | null {
+  return AutoMovieEngineSwivelArcs.above(
+    AutoMovieEngineSwivelArcs.fitted(readings[0]!, readings[1]!, readings[2]!),
+    MARGIN,
+  );
 }
 
 /*

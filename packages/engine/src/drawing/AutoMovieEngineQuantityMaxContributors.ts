@@ -7,4 +7,4 @@
  * nobody reads it. What the bound leaves out is counted and summed, never
  * dropped, so the named owners and the total always reconcile.
  */
-export const AutoMovieEngineQuantityMaxContributors = 8;
+export const AutoMovieEngineQuantityMaxContributors: number = 8;

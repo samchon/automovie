@@ -25,6 +25,10 @@ import { material } from "../../internal/renderFixtures";
  *    keeps both asset and generating runtime attribution.
  * 3. Missing identity/decoding, duplicate owners and conflicting extents refuse a
  *    complete bound; runtime token renaming preserves target identity.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The cases describe runtime table size and format, upload-key sharing, dual ownership and incomplete storage claims.
+ * @evidence contracts/development/testing.md#behavioral-verification Checks that upload-state variants split shared sources, equivalent runtime and authored uses retain both owners, and missing identity or conflicting extent refuses a complete bound.
+ * @evidence contracts/development/testing.md#independent-expectations Derives each allocation as `64 × 6 × 16` bytes for RGBA32F and uses separate fixture owners and upload variants to specify one or two allocations.
  */
 export async function test_render_scene_read_texture_source_runtime_texture_storage(): Promise<void> {
   const THREE: typeof import("three") = await import("three");
@@ -37,42 +41,37 @@ export async function test_render_scene_read_texture_source_runtime_texture_stor
   );
   const { asset: _asset, ...texture }: IAutoMovieRenderTextureSource =
     AutoMovieRenderSceneTexture.readSource("table", table);
-  const profile: (
+  function profile(
     runtimeTextures: NonNullable<
       IAutoMovieRenderTextureResidency["runtimeTextures"]
     >,
-  ) => IAutoMovieRenderTextureResidency = (
-    runtimeTextures: NonNullable<
-      IAutoMovieRenderTextureResidency["runtimeTextures"]
-    >,
-  ): IAutoMovieRenderTextureResidency => ({
-    owner: "shot",
-    residents: [],
-    dfgRetained: false,
-    pmremRetained: null,
-    runtimeTextures,
-  });
+  ): IAutoMovieRenderTextureResidency {
+    return {
+      owner: "shot",
+      residents: [],
+      dfgRetained: false,
+      pmremRetained: null,
+      runtimeTextures,
+    };
+  }
   const first: NonNullable<
     IAutoMovieRenderTextureResidency["runtimeTextures"]
   >[number] = { owner: "formation:a/gait:walk", texture };
   const second: NonNullable<
     IAutoMovieRenderTextureResidency["runtimeTextures"]
   >[number] = { owner: "formation:a/gait:run", texture: { ...texture } };
-  const close: (
-    runtimeTextures?: NonNullable<
-      IAutoMovieRenderTextureResidency["runtimeTextures"]
-    >,
-  ) => IAutoMovieRenderTextureCost[] = (
+  function close(
     runtimeTextures: NonNullable<
       IAutoMovieRenderTextureResidency["runtimeTextures"]
     > = [first, second],
-  ): IAutoMovieRenderTextureCost[] =>
-    AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure({
+  ): IAutoMovieRenderTextureCost[] {
+    return AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure({
       materials: [],
       sources: [],
       environment: null,
       residency: profile(runtimeTextures),
     });
+  }
   TestValidator.equals(
     "shared actual table storage",
     close().map(
@@ -140,10 +139,11 @@ export async function test_render_scene_read_texture_source_runtime_texture_stor
       "contradictory resident",
     ),
   );
-  const digest: string = AutoMovieEngineRenderTexture.autoMovieRenderTextureDigest(
-    [],
-    profile([first, second]),
-  );
+  const digest: string =
+    AutoMovieEngineRenderTexture.autoMovieRenderTextureDigest(
+      [],
+      profile([first, second]),
+    );
   TestValidator.equals(
     "runtime object token spelling is irrelevant",
     AutoMovieEngineRenderTexture.autoMovieRenderTextureDigest(
@@ -192,7 +192,11 @@ export async function test_render_scene_read_texture_source_runtime_texture_stor
   TestValidator.predicate(
     "runtime digest owner refusal",
     throwsError(
-      (): string => AutoMovieEngineRenderTexture.autoMovieRenderTextureDigest([], profile([first, first])),
+      (): string =>
+        AutoMovieEngineRenderTexture.autoMovieRenderTextureDigest(
+          [],
+          profile([first, first]),
+        ),
       "Runtime texture owner",
     ),
   );

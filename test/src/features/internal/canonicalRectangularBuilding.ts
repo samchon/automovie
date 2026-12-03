@@ -8,14 +8,26 @@ import { canonicalWall as wall } from "./canonicalWall";
 /**
  * One rectangular hall four metres east, three high, six deep, at the origin.
  *
- * Four wall faces, one roof and one floor enclose the single space `hall`, and one door is cut through the south wall. This is the shape the survey guidance draws as four perpendicular facade views plus four corner obliques, so the derived populations can be read straight off the diagram.
+ * Four wall faces, one roof and one floor enclose the single space `hall`, and
+ * one door is cut through the south wall. This is the shape the survey guidance
+ * draws as four perpendicular facade views plus four corner obliques, so the
+ * derived populations can be read straight off the diagram.
  *
- * Supply the authored 4 by 3 by 6 metre hall, six face frames and south-wall door. Literal metre coordinates, six box inequalities and independent axis quaternions give the analytic envelope; constructing this input alone is not product behavior proof, and consumers derive and assert expected populations and areas.
+ * Supply the authored 4 by 3 by 6 metre hall, six face frames and south-wall
+ * door. Literal metre coordinates, six box inequalities and independent axis
+ * quaternions give the analytic envelope; constructing this input alone is not
+ * product behavior proof, and consumers derive and assert expected populations
+ * and areas.
  *
- * Four facades, one roof, one floor, a located room and a 1 by 2.1 metre door distinguish envelope populations from arbitrary ids; complex rooms and multiple storeys use adjacent fixtures. This synchronous portable declaration is reached through explicit imports or the compatibility barrel, registers no dynamic case, installs no consumer and starts no process, browser, native artifact build or GPU.
+ * Four facades, one roof, one floor, a located room and a 1 by 2.1 metre door
+ * distinguish envelope populations from arbitrary ids; complex rooms and
+ * multiple storeys use adjacent fixtures. This synchronous portable declaration
+ * is reached through explicit imports or the compatibility barrel, registers no
+ * dynamic case, installs no consumer and starts no process, browser, native
+ * artifact build or GPU.
  */
-export const canonicalRectangularBuilding: () => IAutoMovieBuiltEnvironment =
-  (): IAutoMovieBuiltEnvironment => ({
+export function canonicalRectangularBuilding(): IAutoMovieBuiltEnvironment {
+  return {
     version: 1,
     id: "hall-house",
     units: "meter",
@@ -117,4 +129,5 @@ export const canonicalRectangularBuilding: () => IAutoMovieBuiltEnvironment =
     connectors: [],
     surfaces: [],
     walkable: [],
-  });
+  };
+}

@@ -22,5 +22,9 @@ export async function humanFixtureBody(
   name: humanFixture.Name,
 ): Promise<IAutoMovieMotionHumanBody> {
   const stored: IHumanFixture = await humanFixture(name);
-  return AutoMovieMotionHumanBody.create(stored.skeleton, stored.profile);
+  return AutoMovieMotionHumanBody.create(
+    stored.skeleton,
+    stored.profile,
+    stored.anthropometry,
+  );
 }

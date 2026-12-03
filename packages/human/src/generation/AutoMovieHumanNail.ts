@@ -188,7 +188,7 @@ export namespace AutoMovieHumanNail {
     sagitta: number;
 
     /**
-     * The section's turn about the plate's course from the nail's dorsal
+     * The section's turn about the plate's path from the nail's dorsal
      * direction toward its lateral, radians.
      */
     turn: number;
@@ -388,16 +388,15 @@ export namespace AutoMovieHumanNail {
       around: AutoMovieVector3Tuple[],
       z: number,
     ): { station: number; phase: number; height: number } {
-      const count: number = RING;
       let best: { phase: number; height: number } | null = null;
-      for (let k: number = 0; k < count; ++k) {
+      for (let k: number = 0; k < RING; ++k) {
         const [a, b]: [number, number] = [
-          (2 * Math.PI * k) / count,
-          (2 * Math.PI * (k + 1)) / count,
+          (2 * Math.PI * k) / RING,
+          (2 * Math.PI * (k + 1)) / RING,
         ];
         const [p, q]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [
           around[k]!,
-          around[(k + 1) % count]!,
+          around[(k + 1) % RING]!,
         ];
         if (p[2] - z === 0 || (p[2] - z) * (q[2] - z) < 0) {
           const phase: number = crossing(x, z, a, b);
@@ -958,7 +957,7 @@ export namespace AutoMovieHumanNail {
       const e: number = edgeAt(cut);
       const middle: number = mid(cut);
       // A digit twists along its length (the big toe's two sides stand 2 mm apart in height at its fold and level midway), and the
-      // plate, which grows on it, twists with it: each section is turned about the course until the skin's two edges would stand
+      // plate, which grows on it, twists with it: each section is turned about the path until the skin's two edges would stand
       // equally high in it, by the angle the two heights ask for. A plate held square all along showed its root through the skin on
       // the lower side (probes 13-27-27 to 13-32-21: a lobe 2 to 3.7 mm long on the big toe).
       const [up, down]: [number, number] = [
@@ -1028,8 +1027,8 @@ export namespace AutoMovieHumanNail {
     const shallow: number = Math.min(
       ...sections.map((s: ISection): number => s.drop),
     );
-    // The course runs under the crown line half a thickness over the shallowest section's floor, so every section holds it and the
-    // cap, which closes on the course, ends inside the digit: the skin must stand over the cap's pole, or the pole would show through it
+    // The path runs under the crown line half a thickness over the shallowest section's floor, so every section holds it and the
+    // cap, which closes on the path, ends inside the digit: the skin must stand over the cap's pole, or the pole would show through it
     // and the meeting curve would run over the one point of the plate that has no chart (probe 13-24-46: `rails` at the toe.middle's pole).
     const below: number = shallow + proportions.thickness / 2;
     // The cap is one thickness long, the plate's end face a quarter round, and shorter where the tip's skin falls away sooner than
@@ -1090,7 +1089,7 @@ export namespace AutoMovieHumanNail {
           tip: stations[count - 1]! - root + cap,
         },
       ],
-      // The engine's chart has `v = u x t` for the course's direction `t`, the opposite of the nail's lateral `t x u`, and a roll turns
+      // The engine's chart has `v = u x t` for the path's direction `t`, the opposite of the nail's lateral `t x u`, and a roll turns
       // `u` toward `v`: a section's turn toward the lateral is the roll's negative.
       roll: {
         knots: stations.map((x: number): number => x - root),
@@ -1125,7 +1124,7 @@ export namespace AutoMovieHumanNail {
     }
     function face(x: number, z: number): number {
       const s: ISection = between(x);
-      // The section turned by `turn` about the course point, `below` under the crown line: its point `v` aside and `u` over the course
+      // The section turned by `turn` about the path point, `below` under the crown line: its point `v` aside and `u` over the path
       // stands `v cos + u sin` aside and `u cos - v sin` over it in the nail's frame. The `v` under a lateral place by a fixed point.
       function over(v: number): number {
         return (
@@ -1287,7 +1286,7 @@ export namespace AutoMovieHumanNail {
       0,
     ];
     // A window along the digit that holds two distances along the nail at every one of its columns. A row of the digit's chart is not
-    // a line across the nail, whose frame is pitched and rolled against the digit's course, so the stations are read at every
+    // a line across the nail, whose frame is pitched and rolled against the digit's path, so the stations are read at every
     // column's phase and the window runs from the least to the greatest; cut at one phase, the strip's last rows and outer columns
     // still lay before the free edge at the sides (run 15-09-05, `clippedIn`).
     function windowed(from: number, to: number): [number, number] {

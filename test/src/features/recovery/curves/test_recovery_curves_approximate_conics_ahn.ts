@@ -19,6 +19,10 @@ import { nclose } from "../../internal/nclose";
  * 1. Quarter circles and ellipses reproduce their exact conic and analytic locus.
  * 2. A parabola has weight one; a straight source admits a collinear primitive.
  * 3. Reused source tuples cannot alter saved coefficients.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Specifies the analytic conics, sampled validity and ownership of copied controls.
+ * @evidence contracts/development/testing.md#behavioral-verification Fits the ellipse, parabola, line and scratch-tuple source, then evaluates the returned coefficients.
+ * @evidence contracts/development/testing.md#independent-expectations The ellipse identity and quarter-conic middle weight determine the expected locus. A parabola and the explicit line have middle weight one.
  */
 export function test_recovery_curves_approximate_conics_ahn(): void {
   const options: IAutoMovieConicApproximation.IOptions =
@@ -46,11 +50,13 @@ export function test_recovery_curves_approximate_conics_ahn(): void {
         b * Math.sin(t + (order * Math.PI) / 2),
       ],
     };
-    const result: IAutoMovieConicApproximation.IResult = AutoMovieRecoveryConicApproximation.approximateAhn(
-      ellipse,
-      options,
+    const result: IAutoMovieConicApproximation.IResult =
+      AutoMovieRecoveryConicApproximation.approximateAhn(ellipse, options);
+    TestValidator.equals(
+      "ellipse complete",
+      result.success ? result.type : "refused",
+      "complete",
     );
-    TestValidator.equals("ellipse complete", result.status, "complete");
     TestValidator.equals("ellipse single conic", result.arcs.length, 1);
     TestValidator.equals(
       "sample evidence is not a certificate",
@@ -84,11 +90,13 @@ export function test_recovery_curves_approximate_conics_ahn(): void {
     ): Readonly<AutoMovieVector2Tuple> =>
       order === 1 ? [1, 2 * t] : order === 2 ? [0, 2] : [0, 0],
   };
-  const parabolic: IAutoMovieConicApproximation.IResult = AutoMovieRecoveryConicApproximation.approximateAhn(
-    parabola,
-    options,
+  const parabolic: IAutoMovieConicApproximation.IResult =
+    AutoMovieRecoveryConicApproximation.approximateAhn(parabola, options);
+  TestValidator.equals(
+    "parabola complete",
+    parabolic.success ? parabolic.type : "refused",
+    "complete",
   );
-  TestValidator.equals("parabola complete", parabolic.status, "complete");
   TestValidator.equals("parabola single conic", parabolic.arcs.length, 1);
   TestValidator.predicate(
     "parabola weight",
@@ -105,39 +113,42 @@ export function test_recovery_curves_approximate_conics_ahn(): void {
     );
   }
   const line: IAutoMoviePlanarCurveSource = RecoveryConicSources.line;
-  const linear: IAutoMovieConicApproximation.IResult = AutoMovieRecoveryConicApproximation.approximateAhn(
-    line,
-    options,
+  const linear: IAutoMovieConicApproximation.IResult =
+    AutoMovieRecoveryConicApproximation.approximateAhn(line, options);
+  TestValidator.equals(
+    "line complete",
+    linear.success ? linear.type : "refused",
+    "complete",
   );
-  TestValidator.equals("line complete", linear.status, "complete");
   TestValidator.equals("line single primitive", linear.arcs.length, 1);
   TestValidator.predicate(
     "line unit weight",
     nclose(linear.arcs[0]!.weight, 1, 0),
   );
   const scratch: [number, number] = [0, 0];
-  const borrowed: IAutoMovieConicApproximation.IResult = AutoMovieRecoveryConicApproximation.approximateAhn(
-    {
-      domain: { start: 0, end: 1 },
-      breaks: [],
-      closed: false,
-      evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => {
-        scratch[0] = 2 * t;
-        scratch[1] = 3 * t;
-        return scratch;
+  const borrowed: IAutoMovieConicApproximation.IResult =
+    AutoMovieRecoveryConicApproximation.approximateAhn(
+      {
+        domain: { start: 0, end: 1 },
+        breaks: [],
+        closed: false,
+        evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => {
+          scratch[0] = 2 * t;
+          scratch[1] = 3 * t;
+          return scratch;
+        },
+        derivative: (
+          _t: number,
+          order: 1 | 2 | 3 | 4 | 5,
+        ): Readonly<AutoMovieVector2Tuple> => (order === 1 ? [2, 3] : [0, 0]),
       },
-      derivative: (
-        _t: number,
-        order: 1 | 2 | 3 | 4 | 5,
-      ): Readonly<AutoMovieVector2Tuple> => (order === 1 ? [2, 3] : [0, 0]),
-    },
-    options,
-  );
+      options,
+    );
   scratch[0] = 999;
   scratch[1] = 999;
   TestValidator.equals(
     "scratch tuple line complete",
-    borrowed.status,
+    borrowed.success ? borrowed.type : "refused",
     "complete",
   );
   TestValidator.predicate(

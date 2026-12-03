@@ -6,9 +6,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walk } from "../../gait/internal/walk";
-import { humanTravelDoorWay } from "./humanTravelDoorWay";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { planWalk } from "../../compose/locomotion/walk";
+import {
+  humanTravelDoorWay,
+  prepareHumanTravelDoorWay,
+} from "./humanTravelDoorWay";
 import { planReducedOpening } from "./planReducedOpening";
+import { walkCuts } from "../../compose/locomotion/walkCuts";
+import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*
  * Going through a doorway: travel that squares up before a named opening of one
@@ -36,16 +43,15 @@ export namespace HumanTravelDoor {
   export const passThrough: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTravelDoor.IParams> =
     {
       name: "passThrough",
-      interrupts: walk.interrupts,
-      yields: walk.yields,
+      interrupts: walkCuts,
+      yields: WALK_YIELDS,
       plan: (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelDoor.IParams>,
       ): IAutoMovieMotionHumanActionPlan => {
-        const way: humanTravelDoorWay.IWay = humanTravelDoorWay(
+        const way: humanTravelDoorWay.IWay = prepareHumanTravelDoorWay(
           context.obstacles(),
           context.params,
-          context.entry.posture.root,
-        );
+        )(context.entry.posture.root);
         const { obstacle, opening, out } = way;
         if (
           context.params.mode !== undefined &&
@@ -54,11 +60,11 @@ export namespace HumanTravelDoor {
           return planReducedOpening(context, obstacle, opening, out);
 
         // One step of the walk at its pace, metres, before and beyond the sill.
-        const froude: number = walk.FROUDE[context.params.pace ?? "normal"];
+        const froude: number = WALK_FROUDE[context.params.pace ?? "normal"];
         const step: number =
-          walk.walking(froude).step(froude) * context.body.measure.hipHeight;
+          walkWalking(froude).step(froude) * context.body.measure.hipHeight;
         const along: (metres: number) => IAutoMovieVector3 = way.along;
-        return walk.plan({
+        return planWalk({
           ...context,
           params: {
             to: along(step),

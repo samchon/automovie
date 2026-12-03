@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -8,34 +12,35 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../actions/internal/stand";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { HumanSurfaceBoard } from "./HumanSurfaceBoard";
-import type { prepareSurfboardPhrase } from "./prepareSurfboardPhrase";
+import { HumanSurfaceBoardContact } from "./HumanSurfaceBoardContact";
+import type { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 
 /*
  * The posture of a staged surfboard phrase (`prepareSurfboardPhrase`) at a
  * second: the mount from the water entry onto the prone deck, the paddle
  * outside the rails, the palms' brace and press, the pelvis tucked under the
  * braced chest, and the stand into the side stance on the feet, each carried by
- * the board's frame. Read from the phrase's body, board, phase shares, entry
+ * the board's frame. Read from the phrase's body, board, phase ratios, entry
  * and prone references.
  * Parameter scope: What the phrase stages its posture from.
  * Returns: The posture at a second.
  */
 export function prepareSurfboardPosture(
   scope: prepareSurfboardPosture.IScope,
-): (seconds: number) => IAutoMovieMotionHumanPosture {
+): (t: number) => IAutoMovieMotionHumanPosture {
   const {
     body,
     board,
-    duration,
+    end,
     at,
     phases,
     lead,
@@ -53,25 +58,121 @@ export function prepareSurfboardPosture(
     front,
     rear,
     stanceMid,
-    palms,
-    SIDES,
+    leftPalm,
+    rightPalm,
   }: prepareSurfboardPosture.IScope = scope;
-  return (seconds: number): IAutoMovieMotionHumanPosture => {
-    const share: number = Math.max(0, Math.min(1, seconds / duration));
-    if (share === 0) return start;
-    const frame: IAutoMovieRigidTransform = at(share);
-    const world = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      HumanSurfaceBoard.world(frame, point);
-    const fade = (from: number, to: number): number =>
-      HumanSurfaceBoard.ease(share, from, to);
-    const mount: number = fade(0, phases.mount);
-    const brace: number = fade(phases.paddleEnd, phases.palms);
-    const press: number = fade(phases.palms, phases.release);
-    const standUp: number = fade(phases.release, phases.settle);
-    const pitchUp: number = fade(phases.release, phases.feet);
-    const frontFacing: number = HumanSurfaceBoard.heading(frame.rotation) + 180;
-    const stanceSide: number = lead === "left" ? -1 : 1;
-    const stanceTurn: number = stanceSide * STANCE_TURN;
+  // The eases of the phrase's phase ratios.
+  const mounting: (ratio: number) => number =
+    HumanSurfaceBoardContact.prepareEase(0, phases.mount);
+  const bracing: (ratio: number) => number =
+    HumanSurfaceBoardContact.prepareEase(phases.paddleEnd, phases.palms);
+  const pressing: (ratio: number) => number =
+    HumanSurfaceBoardContact.prepareEase(phases.palms, phases.release);
+  const standing: (ratio: number) => number =
+    HumanSurfaceBoardContact.prepareEase(phases.release, phases.settle);
+  const pitching: (ratio: number) => number =
+    HumanSurfaceBoardContact.prepareEase(phases.release, phases.feet);
+  const balancing: (ratio: number) => number =
+    HumanSurfaceBoardContact.prepareEase(phases.palms, firstFoot);
+  const paddling: (ratio: number) => number =
+    HumanSurfaceBoardContact.prepareEase(phases.mount, phases.palms);
+  const starting: (ratio: number) => number =
+    HumanSurfaceBoardContact.prepareEase(
+      phases.mount,
+      (phases.mount + phases.palms) / 2,
+    );
+  // Each joint the mount blends, from the entry's angles to the prone ones.
+  const mounted: IMount[] = entryJoints.map(
+    (bone: AutoMovieHumanoidBone): IMount => ({
+      bone,
+      from: start.joints[bone] ?? [0, 0, 0],
+      to: pronePose.joints[bone] ?? [0, 0, 0],
+    }),
+  );
+  const stanceSide: number = lead === "left" ? -1 : 1;
+  const stanceTurn: number = stanceSide * STANCE_TURN;
+  const stroke: number = phases.palms - phases.mount;
+  const palmsOn: number = phases.palms * end;
+  const palmsOff: number = phases.release * end;
+  function prepareSide(
+    side: AutoMovieHumanSide,
+    palm: IAutoMovieVector3,
+  ): ISide {
+    const left: boolean = side === "left";
+    const acquired: number = side === lead ? firstFoot : phases.feet;
+    const ankle: IAutoMovieResolvedBone =
+      proneBones[
+        left
+          ? AutoMovieEngineBoneIndex.leftFoot
+          : AutoMovieEngineBoneIndex.rightFoot
+      ]!;
+    const heading: number =
+      180 + stanceSide * (side === lead ? LEAD_FOOT_TURN : TRAIL_FOOT_TURN);
+    return {
+      side,
+      limb: left ? "leftLeg" : "rightLeg",
+      arm: left ? "leftArm" : "rightArm",
+      site: side === lead ? front : rear,
+      acquired,
+      raising: HumanSurfaceBoardContact.prepareEase(phases.palms, acquired),
+      settledTurn: HumanFootRotation(heading, 0),
+      ankle,
+      sole: prepareHumanFootPoint(
+        body,
+        side,
+        "sole",
+      )()({
+        ankle: ankle.worldPosition,
+        rotation: ankle.worldRotation,
+      }),
+      toGoal: HumanSurfaceBoardContact.prepareAnkle(body, side),
+      lowerLeg:
+        proneBones[
+          left
+            ? AutoMovieEngineBoneIndex.leftLowerLeg
+            : AutoMovieEngineBoneIndex.rightLowerLeg
+        ]!.worldPosition,
+      proneWrist:
+        proneBones[
+          left
+            ? AutoMovieEngineBoneIndex.leftHand
+            : AutoMovieEngineBoneIndex.rightHand
+        ]!,
+      lowerArm:
+        proneBones[
+          left
+            ? AutoMovieEngineBoneIndex.leftLowerArm
+            : AutoMovieEngineBoneIndex.rightLowerArm
+        ]!.worldPosition,
+      palm,
+      outward: left ? -1 : 1,
+      cadence: left ? 0 : Math.PI,
+      reach: HumanHand.prepareReach(body, side, "palm", "flat"),
+      contact: HumanHand.prepareOffset(body, side, "palm", "flat")().point,
+    };
+  }
+  const sides: ISide[] = [
+    prepareSide("left", leftPalm),
+    prepareSide("right", rightPalm),
+  ];
+  const centred: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+    AutoMovieEngineVector3.prepareLerp(prone, stanceMid);
+  const legsOf: ReturnType<typeof prepareStandingLegs> =
+    prepareStandingLegs(body);
+  return (t: number): IAutoMovieMotionHumanPosture => {
+    const ratio: number = Math.max(0, Math.min(1, t / end));
+    if (ratio === 0) return start;
+    const frame: IAutoMovieRigidTransform = at(ratio);
+    function world(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return HumanSurfaceBoardContact.world(frame, point);
+    }
+    const mount: number = mounting(ratio);
+    const brace: number = bracing(ratio);
+    const press: number = pressing(ratio);
+    const standUp: number = standing(ratio);
+    const pitchUp: number = pitching(ratio);
+    const frontFacing: number =
+      HumanSurfaceBoardContact.heading(frame.rotation) + 180;
     const yaw: number =
       start.yaw + mount * wrap(frontFacing - start.yaw) + standUp * stanceTurn;
     // Turn the pelvis under the braced chest so the lead knee can fold
@@ -87,12 +188,8 @@ export function prepareSurfboardPosture(
     const bodyRotation: IAutoMovieQuaternion = humanPostureHeading(torso);
     // Keep the shoulders in reach while the palms bear. Centre between the
     // new foot targets before rising over both soles.
-    const balance: number = fade(phases.palms, firstFoot);
-    const supportCentre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-      prone,
-      stanceMid,
-      balance,
-    );
+    const balance: number = balancing(ratio);
+    const supportCentre: IAutoMovieVector3 = centred(balance);
     const bodyHeight: number =
       proneHeight +
       (BRACE_RISE * brace +
@@ -100,11 +197,10 @@ export function prepareSurfboardPosture(
         TUCK_RISE * tuck +
         STAND_RISE * standUp) *
         leg;
-    const hip: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const hip: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       entryHip,
       world({ ...supportCentre, y: supportCentre.y + bodyHeight }),
-      mount,
-    );
+    )(mount);
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       hip,
       AutoMovieEngineQuaternion.rotateVector(bodyRotation, hips),
@@ -113,16 +209,14 @@ export function prepareSurfboardPosture(
       bodyRotation,
       inverseProne,
     );
-    const fromProne = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(root, AutoMovieEngineQuaternion.rotateVector(carry, point));
+    function fromProne(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        root,
+        AutoMovieEngineQuaternion.rotateVector(carry, point),
+      );
+    }
     const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const bone of entryJoints) {
-      const from: readonly [number, number, number] = start.joints[bone] ?? [
-        0, 0, 0,
-      ];
-      const to: readonly [number, number, number] = pronePose.joints[bone] ?? [
-        0, 0, 0,
-      ];
+    for (const { bone, from, to } of mounted) {
       joints[bone] = [
         from[0] + mount * (to[0] - from[0]),
         from[1] + mount * (to[1] - from[1]),
@@ -139,82 +233,61 @@ export function prepareSurfboardPosture(
       joints,
       limbs: {},
     };
-    const goals: Partial<
-      Record<AutoMovieHumanSide, Omit<IAutoMovieHumanLimbGoal, "bend">>
-    > = {};
-    const swing: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
-    for (const side of SIDES) {
-      const site: IAutoMovieVector3 = side === lead ? front : rear;
-      const acquired: number = side === lead ? firstFoot : phases.feet;
-      const raise: number = fade(phases.palms, acquired);
-      swing[side] = raise;
+    // Each side's goal and how far its foot is through the swing to the deck.
+    const goals: (Omit<IAutoMovieHumanLimbGoal, "bend"> | undefined)[] = [];
+    const swing: number[] = [];
+    for (const [index, side] of sides.entries()) {
+      const raise: number = side.raising(ratio);
+      swing[index] = raise;
       if (raise === 0) continue;
-      const heading: number =
-        180 + stanceSide * (side === lead ? LEAD_FOOT_TURN : TRAIL_FOOT_TURN);
-      const settledRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        frame.rotation,
-        HumanFoot.rotation(heading, 0),
-      );
-      const ankle: IAutoMovieResolvedBone = proneBones.get(`${side}Foot`)!;
-      const free: IAutoMovieVector3 = fromProne(
-        HumanFoot.point(body, side, "sole", {
-          ankle: ankle.worldPosition,
-          rotation: ankle.worldRotation,
-        }),
-      );
-      const reach: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(free, world(site), raise);
-      goals[side] = HumanSurfaceBoard.ankle(
-        body,
-        side,
+      const settledRotation: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.multiply(frame.rotation, side.settledTurn);
+      const free: IAutoMovieVector3 = fromProne(side.sole);
+      const reach: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+        free,
+        world(side.site),
+      )(raise);
+      goals[index] = side.toGoal(
         reach,
-        AutoMovieEngineQuaternion.slerp(
-          AutoMovieEngineQuaternion.multiply(carry, ankle.worldRotation),
+        AutoMovieEngineQuaternion.prepareSlerp(
+          AutoMovieEngineQuaternion.multiply(carry, side.ankle.worldRotation),
           settledRotation,
-          raise,
-        ),
-        share >= acquired,
+        )(raise),
+        ratio >= side.acquired,
       );
     }
     const ankles: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: goals.left?.point ?? hip,
-      right: goals.right?.point ?? hip,
+      left: goals[0]?.point ?? hip,
+      right: goals[1]?.point ?? hip,
     };
-    const legs: IAutoMovieMotionHumanPosture["limbs"] = stand.legs(
-      body,
+    const legs: IAutoMovieMotionHumanPosture["limbs"] = legsOf(yaw)(
       root,
-      yaw,
       ankles,
     );
-    for (const side of SIDES) {
-      const limb: AutoMovieHumanLimb = side === "left" ? "leftLeg" : "rightLeg";
+    for (const [index, side] of sides.entries()) {
       const goal: Omit<IAutoMovieHumanLimbGoal, "bend"> | undefined =
-        goals[side];
+        goals[index];
       if (goal !== undefined)
-        rest.limbs[limb] = {
+        rest.limbs[side.limb] = {
           ...goal,
-          bend: AutoMovieEngineVector3.lerp(
-            fromProne(proneBones.get(`${side}LowerLeg`)!.worldPosition),
-            legs[limb]!.bend,
-            swing[side],
-          ),
+          bend: AutoMovieEngineVector3.prepareLerp(
+            fromProne(side.lowerLeg),
+            legs[side.limb]!.bend,
+          )(swing[index]!),
         };
 
       // A paddle lies outside the rail in the water. Palms then transfer
       // onto material sites and recover away from them after their release.
-      if (share <= phases.mount) continue;
-      const palm: IAutoMovieVector3 = palms[side];
-      const outward: number = side === "left" ? -1 : 1;
+      if (ratio <= phases.mount) continue;
+      const palm: IAutoMovieVector3 = side.palm;
       const phase: number =
-        2 * Math.PI * ((share - phases.mount) / (phases.palms - phases.mount)) +
-        (side === "left" ? 0 : Math.PI);
-      const paddle: number = Math.sin(
-        Math.PI * fade(phases.mount, phases.palms),
-      );
-      const lift: number = fade(phases.release, phases.settle);
+        2 * Math.PI * ((ratio - phases.mount) / stroke) + side.cadence;
+      const paddle: number = Math.sin(Math.PI * paddling(ratio));
+      const lift: number = standUp;
       const p: IAutoMovieVector3 = world({
         x:
           palm.x +
-          outward *
+          side.outward *
             (paddle * board.width * PADDLE_REACH +
               lift * body.measure.upperArm * RECOVER_SPREAD),
         y:
@@ -226,54 +299,85 @@ export function prepareSurfboardPosture(
           PADDLE_STROKE * leg * paddle * Math.sin(phase) +
           RECOVER_FORWARD * lift * leg,
       });
-      const palmNormal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        frame.rotation,
-        { x: 0, y: -1, z: 0 },
-      );
-      const palmForward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        frame.rotation,
-        { x: 0, y: 0, z: -1 },
-      );
-      const wrist: ReturnType<typeof HumanHand.reach> = HumanHand.reach(
-        body,
-        side,
-        "palm",
-        { point: p, normal: palmNormal, forward: palmForward },
-        "flat",
-      );
-      const arm: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
-      const proneWrist: IAutoMovieResolvedBone = proneBones.get(`${side}Hand`)!;
-      const paddleStart: number = fade(
-        phases.mount,
-        (phases.mount + phases.palms) / 2,
-      );
-      rest.limbs[arm] = {
-        point: AutoMovieEngineVector3.lerp(
-          fromProne(proneWrist.worldPosition),
+      const palmNormal: IAutoMovieVector3 =
+        AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+          x: 0,
+          y: -1,
+          z: 0,
+        });
+      const palmForward: IAutoMovieVector3 =
+        AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+          x: 0,
+          y: 0,
+          z: -1,
+        });
+      const wrist: ReturnType<ISide["reach"]> = side.reach({
+        point: p,
+        normal: palmNormal,
+        forward: palmForward,
+      });
+      const paddleStart: number = starting(ratio);
+      rest.limbs[side.arm] = {
+        point: AutoMovieEngineVector3.prepareLerp(
+          fromProne(side.proneWrist.worldPosition),
           wrist.point,
-          paddleStart,
-        ),
-        rotation: AutoMovieEngineQuaternion.slerp(
-          AutoMovieEngineQuaternion.multiply(carry, proneWrist.worldRotation),
+        )(paddleStart),
+        rotation: AutoMovieEngineQuaternion.prepareSlerp(
+          AutoMovieEngineQuaternion.multiply(
+            carry,
+            side.proneWrist.worldRotation,
+          ),
           wrist.rotation,
-          paddleStart,
-        ),
-        bend: AutoMovieEngineVector3.lerp(
-          fromProne(proneBones.get(`${side}LowerArm`)!.worldPosition),
+        )(paddleStart),
+        bend: AutoMovieEngineVector3.prepareLerp(
+          fromProne(side.lowerArm),
           world({
             ...palm,
-            x: palm.x + outward * body.measure.upperArm,
+            x: palm.x + side.outward * body.measure.upperArm,
             y: palm.y + body.measure.upperArm,
             z: palm.z + body.measure.upperArm,
           }),
-          paddleStart,
-        ),
-        contact: HumanHand.offset(body, side, "palm", "flat").point,
-        planted: share >= phases.palms && share <= phases.release,
+        )(paddleStart),
+        contact: side.contact,
+        planted: palmsOn <= t && t < palmsOff,
       };
     }
     return rest;
   };
+}
+
+/*
+ * One joint the mount blends: its bone and its angles at the entry and prone.
+ */
+interface IMount {
+  bone: AutoMovieHumanoidBone;
+  from: readonly [number, number, number];
+  to: readonly [number, number, number];
+}
+
+/*
+ * One side of the surfboard posture: its limbs, the deck site and ratio its foot
+ * takes, the prone references of its foot, leg and arm, and its palm.
+ */
+interface ISide {
+  side: AutoMovieHumanSide;
+  limb: AutoMovieHumanLimb;
+  arm: AutoMovieHumanLimb;
+  site: IAutoMovieVector3;
+  acquired: number;
+  raising: (ratio: number) => number;
+  settledTurn: IAutoMovieQuaternion;
+  ankle: IAutoMovieResolvedBone;
+  sole: IAutoMovieVector3;
+  toGoal: ReturnType<typeof HumanSurfaceBoardContact.prepareAnkle>;
+  lowerLeg: IAutoMovieVector3;
+  proneWrist: IAutoMovieResolvedBone;
+  lowerArm: IAutoMovieVector3;
+  palm: IAutoMovieVector3;
+  outward: 1 | -1;
+  cadence: number;
+  reach: ReturnType<typeof HumanHand.prepareReach>;
+  contact: IAutoMovieVector3;
 }
 
 /*
@@ -292,24 +396,24 @@ export namespace prepareSurfboardPosture {
     /*
      * The board's deck.
      */
-    board: HumanSurfaceBoard.IDeck;
+    board: HumanSurfaceBoardContact.IDeck;
 
     /*
-     * The phrase's seconds.
+     * The phrase's end, seconds from its start.
      */
-    duration: number;
+    end: number;
 
     /*
-     * The board's frame at a share of the phrase.
-     * Parameter share: The share.
+     * The board's frame at a ratio of the phrase.
+     * Parameter ratio: The ratio.
      * Returns: The frame.
      */
-    at: (share: number) => IAutoMovieRigidTransform;
+    at: (ratio: number) => IAutoMovieRigidTransform;
 
     /*
-     * The phase shares (`prepareSurfboardPhrase.SHARES`).
+     * The phase shares (`HumanSurfaceBoardData.SURFBOARD`).
      */
-    phases: typeof prepareSurfboardPhrase.SHARES;
+    phases: typeof HumanSurfaceBoardData.SURFBOARD;
 
     /*
      * The lead foot.
@@ -334,7 +438,7 @@ export namespace prepareSurfboardPosture {
     /*
      * The prone posture's bones.
      */
-    proneBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    proneBones: IAutoMovieResolvedBones;
 
     /*
      * The prone hips' height over the sternum, metres.
@@ -387,14 +491,14 @@ export namespace prepareSurfboardPosture {
     stanceMid: IAutoMovieVector3;
 
     /*
-     * Each palm's site on the deck.
+     * The left palm's site on the deck.
      */
-    palms: Record<AutoMovieHumanSide, IAutoMovieVector3>;
+    leftPalm: IAutoMovieVector3;
 
     /*
-     * The two sides, fitted independently.
+     * The right palm's site on the deck.
      */
-    SIDES: readonly AutoMovieHumanSide[];
+    rightPalm: IAutoMovieVector3;
   }
 }
 /*

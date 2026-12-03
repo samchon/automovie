@@ -1,10 +1,12 @@
-import { AutoMovieArchetypeCamel } from "../AutoMovieArchetypeCamel";
-import type { AutoMovieArchetype, AutoMovieArchetypeBuilder } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import type { AutoMovieArchetypeCamel } from "../AutoMovieArchetypeCamel";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "../AutoMovieArchetypeQuadrupedEquipment";
+import { CamelRecipe } from "../internal/CamelRecipe";
+import { createCohortQuadruped } from "../quadruped/createCohortQuadruped";
 import { CamelCohorts } from "./CamelCohorts";
 import { buildCamelBody } from "./buildCamelBody";
-import { createCohortQuadruped } from "../quadruped/createCohortQuadruped";
 
 /*
  * A coarse single-hump dromedary reference with an explicitly authored pack or
@@ -25,7 +27,7 @@ export function createCamel(
   AutoMovieArchetypeQuadrupedBody.Dimension
 > {
   return createCohortQuadruped<CamelCohorts.Name>({
-    archetype: "camel",
+    kind: "camel",
     name: (): string => "Mauritanian dromedary prototype",
     names: CamelCohorts.NAMES,
     choices: CamelCohorts.DRAW,
@@ -43,11 +45,11 @@ export function createCamel(
       const m: Readonly<CamelCohorts.IMeasures> = CamelCohorts.MEASURES[cohort];
       const hump: AutoMovieArchetypeQuadrupedEquipment.ISphere = {
         id: "hump",
-        radius: m.withers * AutoMovieArchetypeCamel.CONSTRUCTION.humpRadius,
+        radius: m.withers * CamelRecipe.CONSTRUCTION.humpRadius,
         centre: {
           x: 0,
           y: rig.back,
-          z: -rig.trunk * AutoMovieArchetypeCamel.CONSTRUCTION.humpBehind,
+          z: -rig.trunk * CamelRecipe.CONSTRUCTION.humpBehind,
         },
       };
       const equipment:

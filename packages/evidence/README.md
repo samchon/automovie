@@ -1,15 +1,33 @@
 # @automovie/evidence
 
-Configure the checklist checks run by `@wrtnlabs/evidence` for an AutoMovie production. A production created by the CLI already has this package and its configuration.
+Builds the configuration with which `@wrtnlabs/evidence` checks an AutoMovie production's source, tests and story documents against their checklists. A production made by `automovie create` already has `evidence.config.ts` and runs it with `pnpm run evidence`.
 
-## Start
+## Configure
 
-Use Node.js 22.23.2 or later. If you are adding the checks to an existing project, install the packages and the matching scaffold contracts.
+Export the result of `AutoMovieEvidenceConfig.create` from `evidence.config.ts`. Engineering checks of source and tests always apply. The other options add checks.
 
-```powershell
-npm install --save-dev @automovie/evidence @wrtnlabs/evidence
+| Option | Use |
+| --- | --- |
+| `location` | Absolute production directory, such as `import.meta.dirname` |
+| `skills` | Path to the workspace root's skills, for a workspace member |
+| `narrative` | The `short` or `long` story route, or `none` |
+| `development` | Stages `entities`, `behaviors`, `composition` and `catalog` |
+| `research` | Checks of studies under `docs/research/` |
+| `claims` | Your own Evidence claims, added after AutoMovie's |
+
+Use `narrative: { mode: "none" }` for a screenplay without story passes. Add `screenplay: "fixed"` within it to preserve supplied scene files and check scene-file coverage without new headings.
+
+```ts
+import { AutoMovieEvidenceConfig } from "@automovie/evidence";
+
+export default AutoMovieEvidenceConfig.create({
+  location: import.meta.dirname,
+  narrative: {
+    mode: "short",
+    construction: { brief: "evidence", screenplay: "evidence" },
+  },
+  development: { entities: "evidence", composition: "evidence" },
+});
 ```
 
-Use `AutoMovieEvidenceConfig.create` in `evidence.config.ts`. Set `location` to the production directory and `skills` to the shared skills directory when the production is in a workspace. Enable the checks that match the work you are doing.
-
-In a generated production, run `pnpm run evidence`. For configuration and target selection, see the [scaffold guide](https://github.com/samchon/automovie/blob/master/packages/template/scaffold/instructions/.agents/skills/evidence/configuration.md) and [Evidence documentation](https://github.com/wrtnlabs/evidence#readme).
+Each stage is `"disabled"` or `"evidence"`. The installed `.agents/skills/evidence/configuration.md` says when to open each stage.

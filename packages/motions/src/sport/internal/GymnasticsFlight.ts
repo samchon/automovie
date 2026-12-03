@@ -1,14 +1,26 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanLimb, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieJointPose, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanGymnasticsFlight, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { knockdown } from "../../reaction/internal/knockdown";
-import { prepareGymnasticsLaunch } from "./prepareGymnasticsLaunch";
+import { prepareHumanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
  * The airborne kernel of the gymnastic and jumping laws: a body in flight is a
@@ -46,31 +58,20 @@ export namespace GymnasticsFlight {
    * and other raw fields kept under their original ownership.
    * Parameter body: The body.
    * Parameter posture: The posture, with or without limb goals.
-   * Parameter resolution: Optional exact FK source borrowed only during this
-   * synchronous solve.
    * Parameter projection: Optional genuine same-body ROM projector borrowed only
    * during this synchronous solve.
    * Returns: The raw view with actual clinical joints and no limb goals; other
    * raw fields, including any digit/rotation demands, remain unchanged.
    */
-  export function frozen(
+  export function prepareFrozen(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ): IAutoMovieMotionHumanPosture {
-    return frozenView(
-      posture,
-      resolveHumanPosture.seeded(
-        body,
-        posture,
-        undefined,
-        undefined,
-        resolution,
-        undefined,
-        projection,
-      ).pose,
-    );
+  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPosture =>
+      frozenView(posture, resolve(posture).pose);
   }
 
   /*
@@ -79,8 +80,6 @@ export namespace GymnasticsFlight {
    * Parameter body: The unchanged canonical body.
    * Parameter posture: The original raw posture, whose complete goals still resolve
    * before freezing.
-   * Parameter resolution: Optional exact FK source borrowed only for this source
-   * query.
    * Parameter projection: Optional genuine same-body ROM projector borrowed only
    * for this source query.
    * Returns: The raw view with limb goals cleared and the same actual resolver
@@ -88,22 +87,15 @@ export namespace GymnasticsFlight {
    * while other raw fields, including any digit/rotation demands, retain
    * frozen's original borrowed ownership.
    */
-  export function freeze(
+  export function prepareFreeze(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ): IFreezeResult {
-    const pose: IAutoMoviePose = resolveHumanPosture.seeded(
-      body,
-      posture,
-      undefined,
-      undefined,
-      resolution,
-      undefined,
-      projection,
-    ).pose;
-    return { posture: frozenView(posture, pose), pose };
+  ): (posture: IAutoMovieMotionHumanPosture) => IFreezeResult {
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
+    return (posture: IAutoMovieMotionHumanPosture): IFreezeResult => {
+      const pose: IAutoMoviePose = resolve(posture).pose;
+      return { posture: frozenView(posture, pose), pose };
+    };
   }
 
   /*
@@ -111,45 +103,38 @@ export namespace GymnasticsFlight {
    * Parameter body: The body.
    * Parameter model: Its mass model.
    * Parameter posture: The posture.
-   * Parameter resolution: Optional exact FK reader or lazy supplier borrowed from
-   * this synchronous body's evaluation.
    * Parameter projection: Optional genuine same-body direct ROM projector borrowed
    * only during this synchronous reading.
    * Returns: World metres.
    */
-  export function centre(
+  export function prepareCentre(
     body: IAutoMovieMotionHumanBody,
     model: IAutoMovieResolveCenterOfMass.IModel,
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ): IAutoMovieVector3 {
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
-      prepareHumanPoseResolution(resolution);
+  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
     const canonical: boolean = model === body.massModel;
-    let requested: ReadonlySet<AutoMovieHumanoidBone>;
-    if (canonical) requested = HumanColliders.bones(body);
+    let requested: readonly AutoMovieHumanoidBone[];
+    if (canonical) requested = body.colliders.bones;
     else {
-      const massBones: Set<AutoMovieHumanoidBone> = new Set();
-      for (const segment of model.segments) massBones.add(segment.bone);
+      const massBones: AutoMovieHumanoidBone[] = [];
+      for (const segment of model.segments)
+        if (!massBones.includes(segment.bone)) massBones.push(segment.bone);
       requested = massBones;
     }
-    const pose: IAutoMoviePose = resolveHumanPosture.seeded(
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
+    const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
       body,
-      posture,
-      undefined,
-      undefined,
-      read,
-      undefined,
-      projection,
-    ).pose;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      pose,
-      read(),
       requested,
     );
-    return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, bones);
+    const place: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
+    > =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
+    return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
+      const pose: IAutoMoviePose = resolve(posture).pose;
+      const bones: IAutoMovieResolvedBones = read(pose);
+      return place(bones);
+    };
   }
 
   /*
@@ -160,17 +145,24 @@ export namespace GymnasticsFlight {
    * Parameter at: Where its centre goes, world metres.
    * Returns: The posture with its root moved.
    */
-  export function placed(
+  export function preparePlaced(
     body: IAutoMovieMotionHumanBody,
     model: IAutoMovieResolveCenterOfMass.IModel,
+  ): (
     posture: IAutoMovieMotionHumanPosture,
     at: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanPosture {
-    const c: IAutoMovieVector3 = centre(body, model, posture);
-    return {
+  ) => IAutoMovieMotionHumanPosture {
+    const centre: ReturnType<typeof prepareCentre> = prepareCentre(body, model);
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      at: IAutoMovieVector3,
+    ): IAutoMovieMotionHumanPosture => ({
       ...posture,
-      root: AutoMovieEngineVector3.add(posture.root, AutoMovieEngineVector3.subtract(at, c)),
-    };
+      root: AutoMovieEngineVector3.add(
+        posture.root,
+        AutoMovieEngineVector3.subtract(at, centre(posture)),
+      ),
+    });
   }
 
   /*
@@ -180,24 +172,7 @@ export namespace GymnasticsFlight {
    * The root and every world limb goal (its point, its bend hint and its
    * rotation) go round with it; a goal attached to a bone moves with that bone
    * already and is kept.
-   * Parameter posture: The posture, its roll 0.
-   * Parameter pivot: The world point that stays.
-   * Parameter yaw: Degrees about +Y.
-   * Parameter pitch: Degrees of forward tip.
-   * Returns: The turned posture.
-   * When the posture has a roll, which this turn would not
-   * carry.
-   */
-  export function turned(
-    posture: IAutoMovieMotionHumanPosture,
-    pivot: IAutoMovieVector3,
-    yaw: number,
-    pitch: number,
-  ): IAutoMovieMotionHumanPosture {
-    return prepareTurned(posture, pivot)(yaw, pitch);
-  }
-
-  /*
+   *
    * Prepare rigid turns of one unchanged no-roll posture about one fixed
    * world-metre pivot. The caller keeps the source and its borrowed nested
    * articulation/goals unchanged until it releases the returned reader.
@@ -216,11 +191,46 @@ export namespace GymnasticsFlight {
     const before: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       humanPostureHeading(posture),
     );
-    const rootOffset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(posture.root, pivot);
-    const rootAt: (turn: IAutoMovieQuaternion) => IAutoMovieVector3 = (
+    const rootOffset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      posture.root,
+      pivot,
+    );
+    function round(
       turn: IAutoMovieQuaternion,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(pivot, AutoMovieEngineQuaternion.rotateVector(turn, rootOffset));
+      offset: IAutoMovieVector3,
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        pivot,
+        AutoMovieEngineQuaternion.rotateVector(turn, offset),
+      );
+    }
+    function prepareCarried(
+      goal: IAutoMovieHumanLimbGoal | undefined,
+    ): ((turn: IAutoMovieQuaternion) => IAutoMovieHumanLimbGoal) | undefined {
+      if (goal === undefined) return undefined;
+      if (goal.on !== undefined) return () => goal;
+      const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        goal.point,
+        pivot,
+      );
+      const bend: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        goal.bend,
+        pivot,
+      );
+      const attitude: IAutoMovieHumanLimbGoal["rotation"] = goal.rotation;
+      return (turn) => ({
+        ...goal,
+        point: round(turn, point),
+        bend: round(turn, bend),
+        ...(attitude === undefined
+          ? {}
+          : { rotation: AutoMovieEngineQuaternion.multiply(turn, attitude) }),
+      });
+    }
+    const leftArm = prepareCarried(posture.limbs.leftArm);
+    const rightArm = prepareCarried(posture.limbs.rightArm);
+    const leftLeg = prepareCarried(posture.limbs.leftLeg);
+    const rightLeg = prepareCarried(posture.limbs.rightLeg);
     return (yaw: number, pitch: number): IAutoMovieMotionHumanPosture => {
       const after: Pick<IAutoMovieMotionHumanPosture, PrepareTurnedAfter> = {
         yaw: posture.yaw + yaw,
@@ -228,31 +238,16 @@ export namespace GymnasticsFlight {
         roll: 0,
       };
       const heading: IAutoMovieQuaternion = humanPostureHeading(after);
-      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(heading, before);
-      const round: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-        point: IAutoMovieVector3,
-      ): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(
-          pivot,
-          AutoMovieEngineQuaternion.rotateVector(turn, AutoMovieEngineVector3.subtract(point, pivot)),
-        );
+      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        heading,
+        before,
+      );
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-      for (const [limb, goal] of Object.entries(posture.limbs) as [
-        AutoMovieHumanLimb,
-        IAutoMovieHumanLimbGoal,
-      ][])
-        limbs[limb] =
-          goal.on !== undefined
-            ? goal
-            : {
-                ...goal,
-                point: round(goal.point),
-                bend: round(goal.bend),
-                ...(goal.rotation === undefined
-                  ? {}
-                  : { rotation: AutoMovieEngineQuaternion.multiply(turn, goal.rotation) }),
-              };
-      return { ...posture, ...after, root: rootAt(turn), limbs };
+      if (leftArm !== undefined) limbs.leftArm = leftArm(turn);
+      if (rightArm !== undefined) limbs.rightArm = rightArm(turn);
+      if (leftLeg !== undefined) limbs.leftLeg = leftLeg(turn);
+      if (rightLeg !== undefined) limbs.rightLeg = rightLeg(turn);
+      return { ...posture, ...after, root: round(turn, rootOffset), limbs };
     };
   }
 
@@ -281,37 +276,16 @@ export namespace GymnasticsFlight {
    * Parameter t: Seconds since the launch.
    * Returns: World metres.
    */
-  export function at(
+  export function prepareAt(
     from: IAutoMovieVector3,
     velocity: IAutoMovieVector3,
-    t: number,
-  ): IAutoMovieVector3 {
-    return {
+  ): (t: number) => IAutoMovieVector3 {
+    const fall: number = 0.5 * AutoMovieEngineGravity.STANDARD;
+    return (t: number): IAutoMovieVector3 => ({
       x: from.x + velocity.x * t,
-      y: from.y + velocity.y * t - 0.5 * AutoMovieEngineGravity.STANDARD * t * t,
+      y: from.y + velocity.y * t - fall * t * t,
       z: from.z + velocity.z * t,
-    };
-  }
-
-  /*
-   * The height of the lowest point of a posture's collision shapes.
-   * Parameter body: The body.
-   * Parameter posture: The posture.
-   * Parameter resolution: Optional exact FK reader or supplier borrowed from the
-   * current synchronous touchdown search.
-   * Parameter projection: Optional genuine same-body ROM projector borrowed only
-   * during this reading.
-   * Returns: World metres.
-   */
-  export function lowest(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ): number {
-    return (
-      posture.root.y - knockdown.rest(body, posture, resolution, projection)
-    );
+    });
   }
 
   /*
@@ -325,54 +299,34 @@ export namespace GymnasticsFlight {
     body: IAutoMovieMotionHumanBody,
   ): (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => number {
-    const rest: ReturnType<typeof knockdown.prepareRest> =
-      knockdown.prepareRest(body);
+    const rest: ReturnType<typeof prepareHumanFloorRestHeight> =
+      prepareHumanFloorRestHeight(body);
     return (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
-    ): number => posture.root.y - rest(posture, resolution, projection);
-  }
-
-  /*
-   * The centre and its velocity at a ballistic instant of a plan: an instant
-   * from which the plan's displayed centre follows a parabola.
-   * Parameter body: The body.
-   * Parameter model: Its mass model.
-   * Parameter plan: The plan.
-   * Parameter seconds: The instant, seconds of the plan.
-   * Returns: The centre, world metres, and its velocity, m/s.
-   */
-  export function launch(
-    body: IAutoMovieMotionHumanBody,
-    model: IAutoMovieResolveCenterOfMass.IModel,
-    plan: IAutoMovieMotionHumanActionPlan,
-    seconds: number,
-  ): IAutoMovieMotionHumanGymnasticsFlight.ILaunchResult {
-    return prepareGymnasticsLaunch(body, model)(plan, seconds);
+      projection?: IAutoMovieMotionHumanPosture.Projection,
+    ): number => posture.root.y - rest(posture, projection);
   }
 
   /*
    * The first second at which a falling body's lowest point comes down to a
    * height.
-   * Parameter from: A second at which the lowest point is above the height.
-   * Parameter until: A later second at which it is at or below it.
+   * Parameter start: A second at which the lowest point is above the height.
+   * Parameter end: A later second at which it is at or below it.
    * Parameter lowest: The lowest point's height at a second.
    * Parameter height: The height, metres.
    * Returns: The second, within a tenth of a millisecond, or within adjacent
    * seconds where they lie further apart than that.
    */
   export function touchdown(
-    from: number,
-    until: number,
-    lowest: (seconds: number) => number,
+    start: number,
+    end: number,
+    lowest: (t: number) => number,
     height: number,
   ): number {
-    let low: number = from;
-    let high: number = until;
+    let low: number = start;
+    let high: number = end;
     while (high - low > 1e-4) {
       const middle: number = (low + high) / 2;
       if (middle === low || middle === high) break;

@@ -38,13 +38,13 @@ export namespace AutoMovieHumanConicReliefRecentre {
   /**
    * A wall without its reliefs, as a chart the conversion can read.
    *
-   * @evidence contracts/development/design.md#principled-representation The course whose frames chart the wall and the wall's world point at a chart address are the two things a relief is composed on.
+   * @evidence contracts/development/design.md#principled-representation The path whose frames chart the wall and the wall's world point at a chart address are the two things a relief is composed on.
    * @evidence contracts/development/design.md#minimal-and-owned-surface Three members; the caller supplies the engine's own loft or a closed form.
    * @evidence contracts/development/design.md#prohibited-design-shortcuts No section model is assumed: a cap, a roll and an origin line are whatever `point` reads.
    * @evidence contracts/development/common.md#meaningful-documentation Members state frames and units.
    */
   export interface ISkin {
-    /** The course the wall is charted about: at a station, the chart's origin and its `u` and `v`. */
+    /** The path the wall is charted about: at a station, the chart's origin and its `u` and `v`. */
     axis: IAutoMovieViewAxis.IAxis;
 
     /** The bare wall's world point at a station, mm, and a phase, radians, of that chart. */
@@ -275,7 +275,7 @@ export namespace AutoMovieHumanConicReliefRecentre {
   const WINDOW_DECIMALS: number = 4;
 
   /*
-   * Largest share of a direction along the course for it to count as lying in the section plane.
+   * Largest share of a direction along the path for it to count as lying in the section plane.
    */
   const PLANAR: number = 1e-9;
   /*
@@ -316,7 +316,7 @@ export namespace AutoMovieHumanConicReliefRecentre {
   }
 
   /*
-   * The chart angle of a world point about a course's origin at a station, radians.
+   * The chart angle of a world point about a path's origin at a station, radians.
    */
   function angle(axis: IAutoMovieViewAxis.IAxis, station: number, p: readonly number[]): number {
     const frame = axis.at(station);

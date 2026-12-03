@@ -1,15 +1,16 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import type { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { HumanMountedPaths } from "./HumanMountedPaths";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanMountRider } from "./HumanMountRider";
 
 /*
@@ -19,69 +20,103 @@ import type { HumanMountRider } from "./HumanMountRider";
  * that goal puts it, the wrist on its point turned to its rotation, the arm
  * fit's own closed-form answer, so no read fits that arm again; the others are
  * read off the posture resolved without those arms.
+ * Parameter body: The body.
+ * Parameter requested: The wrist bones asked for.
+ * Returns: A reader of the posture, giving the free wrists by bone index.
  */
-export function HumanMountRiderFreeHands(
+export function prepareHumanMountRiderFreeHands(
   body: IAutoMovieMotionHumanBody,
+  requested: readonly AutoMovieHumanoidBone[],
+): (
   posture: IAutoMovieMotionHumanPosture,
-  requested: ReadonlySet<AutoMovieHumanoidBone>,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  projection?: ReturnType<typeof prepareHumanPostureProjection>,
-): ReadonlyMap<AutoMovieHumanoidBone, HumanMountRider.IFree> {
-  const out: Map<AutoMovieHumanoidBone, HumanMountRider.IFree> = new Map();
-  const rest: Set<AutoMovieHumanoidBone> = new Set();
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-  for (const bone of requested) {
-    const arm: FreeHandsArm = bone.startsWith("left") ? "leftArm" : "rightArm";
-    const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[arm];
-    if (
-      goal !== undefined &&
-      goal.on === undefined &&
-      goal.rotation !== undefined
-    ) {
-      out.set(bone, {
-        position: goal.point,
-        rotation: goal.rotation,
-        pole: goal.bend,
-      });
-      delete limbs[arm];
-    } else rest.add(bone);
-  }
-  if (rest.size === 0) return out;
-  // The elbows the same fit places, read with their wrists: each is an ancestor of its wrist, so the fit computes it anyway.
-  const read = prepareHumanPoseResolution(resolution);
-  const elbows: Set<AutoMovieHumanoidBone> = new Set(rest);
-  for (const bone of rest)
-    elbows.add(bone.startsWith("left") ? "leftLowerArm" : "rightLowerArm");
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(
-      body,
-      resolveHumanPosture.seeded(
-        body,
-        { ...posture, limbs },
-        undefined,
-        undefined,
-        read,
-        rest,
-        projection,
-      ).pose,
-      read(),
-      elbows,
+) => readonly (HumanMountRider.IFree | undefined)[] {
+  const wrists: IWrist[] = requested.map((bone: AutoMovieHumanoidBone): IWrist => {
+    const left: boolean = bone.startsWith("left");
+    return {
+      bone,
+      left,
+      index: AutoMovieEngineBoneIndex[bone],
+      elbow: left ? "leftLowerArm" : "rightLowerArm",
+      elbowIndex: left
+        ? AutoMovieEngineBoneIndex.leftLowerArm
+        : AutoMovieEngineBoneIndex.rightLowerArm,
+      resolve: prepareResolveHumanPosture(body, [bone]),
+    };
+  });
+  // The posture resolved for every wrist asked for, where each is left to read.
+  const resolveAll: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, requested);
+  // The arms a posture already places are taken out of the posture the others are read from.
+  const withoutLeft = HumanMountedPaths.prepareWithout(["leftArm"]);
+  const withoutRight = HumanMountedPaths.prepareWithout(["rightArm"]);
+  const withoutBoth = HumanMountedPaths.prepareWithout(["leftArm", "rightArm"]);
+  const read = preparePoseBones(body, [
+    ...wrists.map((wrist: IWrist): AutoMovieHumanoidBone => wrist.bone),
+    ...wrists.map((wrist: IWrist): AutoMovieHumanoidBone => wrist.elbow),
+  ]);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+  ): readonly (HumanMountRider.IFree | undefined)[] => {
+    const out: (HumanMountRider.IFree | undefined)[] = [];
+    const rest: IWrist[] = [];
+    let givenLeft: boolean = false;
+    let givenRight: boolean = false;
+    for (const wrist of wrists) {
+      const goal: IAutoMovieHumanLimbGoal | undefined = wrist.left
+        ? posture.limbs.leftArm
+        : posture.limbs.rightArm;
+      if (
+        goal !== undefined &&
+        goal.on === undefined &&
+        goal.rotation !== undefined
+      ) {
+        out[wrist.index] = {
+          position: goal.point,
+          rotation: goal.rotation,
+          pole: goal.bend,
+        };
+        if (wrist.left) givenLeft = true;
+        else givenRight = true;
+      } else rest.push(wrist);
+    }
+    if (rest.length === 0) return out;
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = givenLeft
+      ? givenRight
+        ? withoutBoth(posture.limbs)
+        : withoutLeft(posture.limbs)
+      : givenRight
+        ? withoutRight(posture.limbs)
+        : { ...posture.limbs };
+    // At most two wrists are asked for, so the ones left to read are the one or
+    // the two.
+    const bones: IAutoMovieResolvedBones = read(
+      (rest.length === wrists.length ? resolveAll : rest[0]!.resolve)({
+        ...posture,
+        limbs,
+      }).pose,
     );
-  for (const bone of rest) {
-    const found: IAutoMovieResolvedBone = bones.get(bone)!;
-    const elbow: IAutoMovieResolvedBone | undefined = bones.get(
-      bone.startsWith("left") ? "leftLowerArm" : "rightLowerArm",
-    );
-    out.set(bone, {
-      position: found.worldPosition,
-      rotation: found.worldRotation,
-      ...(elbow === undefined ? {} : { pole: elbow.worldPosition }),
-    });
-  }
-  return out;
+    for (const wrist of rest) {
+      const found: IAutoMovieResolvedBone = bones[wrist.index]!;
+      const elbow: IAutoMovieResolvedBone | undefined =
+        bones[wrist.elbowIndex];
+      out[wrist.index] = {
+        position: found.worldPosition,
+        rotation: found.worldRotation,
+        ...(elbow === undefined ? {} : { pole: elbow.worldPosition }),
+      };
+    }
+    return out;
+  };
 }
 
 /*
- * The alternatives of `FreeHandsArm`'s site.
+ * A requested wrist: its bone, its side, its index and its elbow's bone.
  */
-type FreeHandsArm = "leftArm" | "rightArm";
+interface IWrist {
+  bone: AutoMovieHumanoidBone;
+  left: boolean;
+  index: number;
+  elbow: AutoMovieHumanoidBone;
+  elbowIndex: number;
+  resolve: ReturnType<typeof prepareResolveHumanPosture>;
+}

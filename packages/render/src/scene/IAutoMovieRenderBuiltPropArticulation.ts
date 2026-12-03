@@ -12,7 +12,7 @@ export interface IAutoMovieRenderBuiltPropArticulation {
    * Put every joint back where its prop declares it stands.
    *
    * The same obligation a host already has for staged node transforms:
-   * {@link applyObjectMotions} writes only the channels the clip carries and the
+   * {@link prepareObjectMotions} writes only the channels the clip carries and the
    * engine's own resolver falls back to rest instead, so a host that seeks
    * backwards past a clip's first key would otherwise keep whatever the last
    * draw left behind.

@@ -6,7 +6,7 @@ import type {
 /**
  * Author one unturned square at each lattice origin plus half its side length.
  *
- * The callback names its piece from the supplied column and row, preserving the original cell order and grain value without reading laid output. Existing courses, findings, quantity, texture and refusal tests own their independent expected counts, areas and diagnostics. A fresh callback retains only size and grain, and each evaluation returns a fresh candidate; no generator registry, clock or renderer is involved.
+ * The callback names its piece from the supplied column and row, preserving the original cell order and grain value without reading laid output. Existing trajectories, findings, quantity, texture and refusal tests own their independent expected counts, areas and diagnostics. A fresh callback retains only size and grain, and each evaluation returns a fresh candidate; no generator registry, clock or renderer is involved.
  */
 export function patternFixtureStackBond(
   size: number,

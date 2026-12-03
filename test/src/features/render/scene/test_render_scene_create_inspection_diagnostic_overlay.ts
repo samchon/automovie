@@ -2,7 +2,10 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionLegendEntry,
 } from "@automovie/interface";
-import { type IAutoMovieRenderInspectionDiagnosticOverlay, AutoMovieRenderInspectionOverlay } from "@automovie/render";
+import {
+  AutoMovieRenderInspectionOverlay,
+  type IAutoMovieRenderInspectionDiagnosticOverlay,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
@@ -20,18 +23,20 @@ import * as THREE from "three";
  *    red and an amber legend entry.
  * 3. A picture with no located witness renders the scene alone and returns no
  *    legend; dispose leaves nothing attached.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names reused and rebuilt witness geometry, legend colors and attachment lifetime.
+ * @evidence contracts/development/testing.md#behavioral-verification Renders retained overlay state through its typed scene callback. Captures native objects, vertices and post-render child counts while moving a witness, adding a severity and removing every witness.
+ * @evidence contracts/development/testing.md#independent-expectations A cube edge begins one half-side below the literal witness center. Moving only that center keeps the same object. Adding a possible witness adds amber and requires new geometry. An empty observation leaves no overlay or legend.
  */
 export function test_render_scene_create_inspection_diagnostic_overlay(): void {
   const scene: THREE.Scene = new THREE.Scene();
   const overlay: IAutoMovieRenderInspectionDiagnosticOverlay =
     AutoMovieRenderInspectionOverlay.createDiagnosticOverlay();
   const seen: { object: THREE.Object3D | undefined; start: number }[] = [];
-  const draw: (
+  function draw(
     points: { x: number; confidence: "confirmed" | "candidate" }[],
-  ) => IAutoMovieInspectionLegendEntry[] = (
-    points: { x: number; confidence: "confirmed" | "candidate" }[],
-  ): IAutoMovieInspectionLegendEntry[] =>
-    overlay.render({
+  ): IAutoMovieInspectionLegendEntry[] {
+    return overlay.render({
       scene,
       diagnostics: packet(points),
       width: 640,
@@ -42,6 +47,7 @@ export function test_render_scene_create_inspection_diagnostic_overlay(): void {
         seen.push({ object, start: firstStart(object) });
       },
     });
+  }
 
   // 1. Moved in place.
   draw([{ x: 1, confidence: "confirmed" }]);
@@ -92,7 +98,7 @@ function packet(
 ): IAutoMovieInspectionDiagnostics {
   return {
     scope: "s",
-    time: { filmSeconds: 1 },
+    time: { filmTime: 1 },
     coverage: [],
     findings: points.map(
       (

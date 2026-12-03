@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../core";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 export namespace AutoMovieArchetypeCueTableData {
   /*

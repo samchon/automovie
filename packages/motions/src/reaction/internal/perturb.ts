@@ -1,25 +1,59 @@
-import { AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieMotionHumanActionName, IAutoMovieMotionClock, IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanForce, IAutoMovieMotionHumanImpulse, IAutoMovieMotionHumanLean, IAutoMovieMotionHumanPerturb, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanStagger, IAutoMovieMotionTarget, IAutoMovieResolveBalanceOutcome, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanActionName,
+  IAutoMovieMotionClock,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanImpulse,
+  IAutoMovieMotionHumanLean,
+  IAutoMovieMotionHumanPerturb,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedCuts,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanStagger,
+  IAutoMovieMotionHumanSupportFrame,
+  IAutoMovieMotionTarget,
+  IAutoMovieResolveBalanceOutcome,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
+import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
+import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { HumanForceResponse } from "../../grappling/internal/HumanForceResponse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { poseBones } from "../../posture/internal/poseBones";
-import { StrikingStance } from "../../striking/internal/StrikingStance";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
+import { AutoMovieMotionHumanReaction } from "../AutoMovieMotionHumanReaction";
 import { collapse } from "./collapse";
-import { knockdown } from "./knockdown";
 import { stagger } from "./stagger";
 import { staggerBounds } from "./staggerBounds";
 import { staggerRecovery } from "./staggerRecovery";
+import { prepareReadHumanFoot } from "../../posture/internal/readHumanFoot";
+import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * One perturbation law whose response follows from the forces on its performer:
@@ -44,9 +78,9 @@ import { staggerRecovery } from "./staggerRecovery";
  *   a forward `collapse`, one from a side a sideways `collapse` away from it,
  *   and one from ahead the `knockdown`, from the side it comes from.
  *
- * An author's outcome the impulse cannot produce is refused with the impulse
- * range that would produce it, never clamped; with no impulse on the performer
- * the outcome is an absorb of nothing, a still stance.
+ * A prop-backed reaction reads velocity relative to its bearing frame. The
+ * acceleration of that frame contributes an inertial load at the cue.
+ * An unforced quiet stance continues on its current support.
  *
  * First pass: the step outcome lays one capture step, `stagger`'s; the engine's
  * outcome may ask for more, which this law refuses naming the fall instead
@@ -63,7 +97,7 @@ export namespace perturb {
   /*
    * A perturbation's content is the body's physical answer to a force (a shove,
    * a pull, a throw), so its balance is judged
-   * (`IAutoMovieMotionHumanActionLaw.physical`).
+   * (`IAutoMovieMotionHumanPrepared.physical`).
    */
   export const physical: boolean = true;
 
@@ -71,47 +105,53 @@ export namespace perturb {
    * Cancel table: a perturbation flows into a guard or a knockdown, as a
    * stagger does.
    */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      guard: ["fromStroke", "smooth"],
-      knockdown: ["anytime", "quick"],
+  export const interrupts: IAutoMovieMotionHumanPreparedCuts =
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "guard", window: "fromStroke", blend: "smooth" },
+        { target: "knockdown", window: "anytime", blend: "quick" },
+      ],
     });
 
   /*
    * A reaction interrupts whatever the body was doing, at any instant, as a
    * reflex.
    */
-  export const accepts: IAutoMovieMotionHumanActionLaw["accepts"] = {
-    any: [AutoMovieMotionHumanInterrupt.row("anytime", "reflex")],
-  };
+  export const accepts: IAutoMovieMotionHumanPreparedCuts =
+    AutoMovieMotionHumanCut.table({
+      rows: [{ target: "any", window: "anytime", blend: "reflex" }],
+    });
 
   /*
-   * The recovery step's swing time for a push: `stagger`'s step time for a step
-   * forward when the push lies within 45 degrees of the heading, backward when
-   * within 45 degrees of behind, and to the side otherwise; a push of no level
-   * size steps forward.
-   * Parameter impulse: The push's impulse, N s.
+   * Prepare the recovery step's swing time for a push: `stagger`'s step time for
+   * a step forward when the push lies within 45 degrees of the heading,
+   * backward when within 45 degrees of behind, and to the side otherwise; a
+   * push of no level size steps forward.
    * Parameter yaw: The body's heading, degrees.
-   * Returns: The swing's seconds.
+   * Returns: The reader of the swing's seconds by the push's impulse, N s.
    */
-  export function stepTime(impulse: IAutoMovieVector3, yaw: number): number {
+  export function prepareStepTime(
+    yaw: number,
+  ): (impulse: IAutoMovieVector3) => number {
     const facing: IAutoMovieVector3 = {
       x: Math.sin((yaw * Math.PI) / 180),
       y: 0,
       z: Math.cos((yaw * Math.PI) / 180),
     };
-    const pushedAt: number = Math.hypot(impulse.x, impulse.z);
-    const ahead: number =
-      pushedAt > 0
-        ? (impulse.x * facing.x + impulse.z * facing.z) / pushedAt
-        : 1;
-    return staggerBounds.STEP_TIME[
-      ahead >= Math.SQRT1_2
-        ? "forward"
-        : ahead <= -Math.SQRT1_2
-          ? "backward"
-          : "side"
-    ];
+    return (impulse: IAutoMovieVector3): number => {
+      const pushedAt: number = Math.hypot(impulse.x, impulse.z);
+      const ahead: number =
+        pushedAt > 0
+          ? (impulse.x * facing.x + impulse.z * facing.z) / pushedAt
+          : 1;
+      return staggerBounds.STEP_TIME[
+        ahead >= Math.SQRT1_2
+          ? "forward"
+          : ahead <= -Math.SQRT1_2
+            ? "backward"
+            : "side"
+      ];
+    };
   }
   /*
    * Plan a perturbation.
@@ -120,16 +160,29 @@ export namespace perturb {
    * When the author's outcome is not what the impulse
    * can produce, or the impulse needs more than one capture step.
    */
-  export function plan(
+  export function prepare(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPrepared {
     const body: IAutoMovieMotionHumanBody = context.body;
-    const entry: IAutoMovieMotionHumanEntryState = context.entry;
+    const material: IAutoMovieMotionHumanContactWindow.ISupport =
+      HumanSupportFrame.entered(context);
+    // A prop-borne entry is read relative to the bearing frame's motion at
+    // the onset; ground and partner supports keep the world entry.
+    const frame: IAutoMovieMotionHumanSupportFrame.IFrame | undefined =
+      material.kind === "prop"
+        ? HumanSupportFrame.prepareAt(context, material)(context.entry.time)
+        : undefined;
+    const entry: IAutoMovieMotionHumanEntryState =
+      frame === undefined
+        ? context.entry
+        : HumanSupportCarry.entry(context, frame);
     const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
-    const length: number = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
-      body.measure.hipHeight,
-    );
-    const w0: number = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(length);
+    const length: number =
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+        body.measure.hipHeight,
+      );
+    const w0: number =
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(length);
 
     // The impulses within one pendulum time constant before the start.
     const impulses: IAutoMovieMotionHumanImpulse[] = (
@@ -138,51 +191,56 @@ export namespace perturb {
       (f: IAutoMovieMotionHumanForce): f is IAutoMovieMotionHumanImpulse =>
         f.kind === "impulse",
     );
-    const impulse: IAutoMovieVector3 = impulses.reduce(
+    const applied: IAutoMovieVector3 = impulses.reduce(
       (
         sum: IAutoMovieVector3,
         f: IAutoMovieMotionHumanImpulse,
       ): IAutoMovieVector3 => AutoMovieEngineVector3.add(sum, f.impulse),
       { x: 0, y: 0, z: 0 },
     );
-    const requestedBones: Set<AutoMovieHumanoidBone> = new Set(
-      HumanColliders.bones(body),
-    );
-
+    // In the accelerating bearing frame the body feels the inertial load
+    // -mass * acceleration. Apply its onset value for the same pendulum time
+    // constant as the explicit impulse window. Uniform travel contributes no
+    // load, and the entry velocity has already removed that travel.
+    const impulse: IAutoMovieVector3 =
+      frame === undefined
+        ? applied
+        : AutoMovieEngineVector3.add(
+            applied,
+            AutoMovieEngineVector3.scale(frame.acceleration, -model.mass / w0),
+          );
     // Prepare both sides' fixed socket demand without observing planted
-    // state before the original pose admission and centre measurement.
-    for (const side of ["left", "right"] as const) {
-      const suffix: PlanSuffix = side === "left" ? "Left" : "Right";
-      for (const socket of ["heel", "ball", "toe"] as const)
-        requestedBones.add(body.surfaces.sockets[`${socket}${suffix}`].bone);
-    }
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    // state before the original pose admission and centre measurement. Each
+    // bone is asked once, the colliders' first.
+    const requestedBones: AutoMovieHumanoidBone[] = [...body.colliders.bones];
+    for (const sockets of SOCKETS)
+      for (const socket of sockets) {
+        const bone: AutoMovieHumanoidBone = body.surfaces.sockets[socket].bone;
+        if (!requestedBones.includes(bone)) requestedBones.push(bone);
+      }
+    const bones: IAutoMovieResolvedBones = preparePoseBones(
       body,
-      entry.pose,
-      undefined,
       requestedBones,
-    );
-    const centre: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-      model,
-      bones,
-    );
+    )(entry.pose);
+    const centre: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model)(
+        bones,
+      );
     const planted: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
       (side: AutoMovieHumanSide): boolean => entry.feet[side].planted,
     );
     const bearing: readonly AutoMovieHumanSide[] =
       planted.length === 0 ? ["left", "right"] : planted;
-    const support: IAutoMovieVector3[] = HumanFoot.base(body, bones, bearing);
+    const support: IAutoMovieVector3[] = prepareReadHumanFoot(body)(bones).base(
+      bearing,
+    );
     // The steps' times are `stagger`'s: each later one after the swing of a
     // recovery step in the push's direction from the heading, the first at
     // the landing of the step `stagger` itself takes, read from its plan.
-    const swing: number = stepTime(impulse, entry.posture.yaw);
+    const swing: number = prepareStepTime(entry.posture.yaw)(impulse);
 
-    const decide: (
-      first: number,
-    ) => IAutoMovieResolveBalanceOutcome.IOutcome = (
-      first: number,
-    ): IAutoMovieResolveBalanceOutcome.IOutcome =>
-      AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome({
+    const decide: (first: number) => IAutoMovieResolveBalanceOutcome.IOutcome =
+      prepareDecide({
         centre,
         velocity: entry.velocity.linear,
         mass: model.mass,
@@ -192,14 +250,13 @@ export namespace perturb {
         reach: body.measure.thigh + body.measure.shank,
         margin: body.measure.footLength / 2,
         step: swing,
-        first,
       });
 
     // The absorb's bound and the velocity after the impulse do not depend on
     // the step's landing; past the absorb, the landing is the one `stagger`
     // lays for this push, and a push it cannot catch is a fall.
     const balanced: IAutoMovieResolveBalanceOutcome.IOutcome = decide(
-      motionHumanTiming.seconds(stagger.LANDING),
+      humanTimingSeconds(stagger.LANDING),
     );
     const magnitude: number = Math.hypot(impulse.x, impulse.z);
     const speed: number = Math.hypot(balanced.velocity.x, balanced.velocity.z);
@@ -219,6 +276,7 @@ export namespace perturb {
     const staggered: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStagger.IParams> =
       {
         ...context,
+        entry,
         params: { target: from, speed: Math.max(speed, Number.MIN_VALUE) },
       };
     const admitted: staggerRecovery.IAdmitted | null =
@@ -235,7 +293,7 @@ export namespace perturb {
         ? balanced
         : caught === null || landing === undefined
           ? { ...balanced, outcome: "fall" }
-          : decide(landing.share * caught.duration);
+          : decide(landing.time);
     const requested: NonNullable<
       IAutoMovieMotionHumanPerturb.IParams["outcome"]
     > = context.params.outcome ?? "auto";
@@ -247,7 +305,7 @@ export namespace perturb {
       requested === "yield" ||
       requested === "thrown"
     )
-      return HumanForceResponse.plan(context, requested, outcome);
+      return finished(HumanForceResponse.prepare(context, requested, outcome));
     const asked: PlanAsked = requested;
     const chosen: PlanChosen = asked === "auto" ? outcome.outcome : asked;
     if (asked !== "auto" && asked !== outcome.outcome)
@@ -271,10 +329,80 @@ export namespace perturb {
                 : null,
           unit: "N s",
         },
-        reason: `an impulse of ${magnitude.toFixed(1)} N s on ${model.mass.toFixed(1)} kg ends in ${outcome.outcome}, not ${asked}`,
+        reason: `${frame === undefined ? "an impulse" : "a net balance impulse"} of ${magnitude.toFixed(1)} N s on ${model.mass.toFixed(1)} kg ends in ${outcome.outcome}, not ${asked}`,
         fix: `give an impulse in the feasible range, or the outcome ${outcome.outcome}`,
       });
 
+    // Every outcome is planned on the support as it stands at the onset,
+    // then carried by the support's motion. Each contact the plan lays on the
+    // ground lies on the bearing material instead, so a fall's seat and back
+    // land support-local on a moving deck.
+    function preparedRecovery(
+      plan: IAutoMovieMotionHumanActionPlan,
+    ): IAutoMovieMotionHumanPrepared {
+      return carry({
+        ...prepareHumanPlan(planHumanAction(plan, context)),
+        end: plan.end,
+        interrupts,
+        ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
+        ...(plan.physicalWindow === undefined
+          ? {}
+          : { physicalWindow: plan.physicalWindow }),
+        ...(plan.balanceWindow === undefined
+          ? {}
+          : { balanceWindow: plan.balanceWindow }),
+      });
+    }
+    function carry(
+      motion: IAutoMovieMotionHumanPrepared,
+    ): IAutoMovieMotionHumanPrepared {
+      if (material.kind !== "prop") return finished(motion);
+      const reader: ReturnType<typeof context.prop> = context.prop(material.subject);
+      const site = material.point === undefined
+        ? undefined
+        : reader.prepareSite?.(material.point);
+      const world = (t: number): IAutoMovieRigidTransform =>
+        site?.(t) ?? reader.frame(t);
+      const carryAt: ReturnType<typeof HumanSupportCarry.prepareOf> =
+        HumanSupportCarry.prepareOf(world(context.offset), world);
+      function placed(
+        read: IAutoMovieMotionHumanActionPlan.Read,
+      ): IAutoMovieMotionHumanActionPlan.Read {
+        return (t, projection, evaluation) => {
+          const carry = carryAt(context.offset + t);
+          return HumanSupportCarry.posture(carry, read(t, projection, evaluation));
+        };
+      }
+      return finished({
+        ...motion,
+        contacts: motion.contacts.map((contact) =>
+          contact.support.kind === "ground"
+            ? { ...contact, support: material }
+            : contact,
+        ),
+        tracks: motion.tracks.map((track): IAutoMovieMotionHumanPreparedTrack => {
+          if (track.type !== "posture") return track;
+          const {
+            still: _still,
+            legsStill: _legsStill,
+            prepareRead,
+            ...moved
+          } = track;
+          return {
+            ...moved,
+            read: placed(track.read),
+            ...(prepareRead === undefined
+              ? {}
+              : { prepareRead: (channels) => placed(prepareRead(channels)) }),
+          };
+        }),
+      });
+    }
+    function finished(
+      motion: IAutoMovieMotionHumanPrepared,
+    ): IAutoMovieMotionHumanPrepared {
+      return { ...motion, physical, accepts, interrupts };
+    }
     if (chosen === "step") {
       if (outcome.steps.length > 1)
         throw new AutoMovieMotionHumanRefusal({
@@ -285,28 +413,37 @@ export namespace perturb {
           reason: `the impulse needs ${outcome.steps.length} capture steps; this first pass lays one`,
           fix: "give a smaller impulse, or the outcome fall",
         });
-      return caught!;
+      return preparedRecovery(caught!);
     }
     // A fall goes the way the push goes in the body's frame: a push from
     // behind pitches it forward, one from the side topples it to the other
     // side, and one from ahead knocks it down backward as before.
     if (chosen === "fall") {
-      const local: IAutoMovieVector3 = HumanFrame.local(
-        { origin: { x: 0, y: 0, z: 0 }, yaw: entry.posture.yaw },
-        push,
-      );
+      const local: IAutoMovieVector3 = prepareHumanFrameLocal({
+        origin: { x: 0, y: 0, z: 0 },
+        yaw: entry.posture.yaw,
+      })(push);
       if (local.z >= -Math.abs(local.x) && Math.hypot(local.x, local.z) > 0)
-        return collapse.plan({
+        return carry(
+          collapse({
+            ...context,
+            entry,
+            params: {
+              direction: local.z >= Math.abs(local.x) ? "forward" : "sideways",
+              side: local.x >= 0 ? "left" : "right",
+              target: from,
+            },
+          }),
+        );
+      return carry(
+        AutoMovieMotionHumanReaction.knockdown({
           ...context,
-          params: {
-            direction: local.z >= Math.abs(local.x) ? "forward" : "sideways",
-            side: local.x >= 0 ? "left" : "right",
-            target: from,
-          },
-        });
-      return knockdown.plan({ ...context, params: { target: from } });
+          entry,
+          params: { target: from },
+        }),
+      );
     }
-    return absorb(context, outcome, push);
+    return preparedRecovery(absorb(context, outcome, push));
   }
 
   /*
@@ -325,85 +462,125 @@ export namespace perturb {
   ): IAutoMovieMotionHumanActionPlan {
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const w0: number = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(body.measure.hipHeight),
-    );
+    const w0: number =
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
+        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+          body.measure.hipHeight,
+        ),
+      );
     const speed: number = AutoMovieEngineVector3.dot(outcome.velocity, push);
 
     // Settled to within e^-4 (under 2 %) of the peak: x(t) / x(1 / ω0) =
     // τ e^(1 - τ) at τ = ω0 t, which falls to e^-4 where τ - ln τ = 5.
     const duration: number = SETTLED / w0;
     const clock: IAutoMovieMotionClock = motionClock(duration, [
-      { name: "peak", seconds: 1 / w0 },
+      { name: "peak", time: 1 / w0 },
     ]);
-    const local: IAutoMovieVector3 = HumanFrame.local(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-      push,
-    );
+    const local: IAutoMovieVector3 = prepareHumanFrameLocal({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: entry.yaw,
+    })(push);
     const feet: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
     > = StrikingTarget.feet(context.entry);
-    const legsAt: ReturnType<typeof StrikingStance.prepareLegs> =
-      StrikingStance.prepareLegs(body, feet);
-    const composed: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: AutoMovieMotionHumanBase.still(duration, {
-          root: entry.root,
-          yaw: entry.yaw,
-          pitch: entry.pitch,
-          roll: entry.roll,
-          joints: entry.joints,
-          limbs: {},
-        }),
-        clock,
-        primitives: [
-          AutoMovieMotionHumanLean.sway({
-            body,
-            from: 0,
-            to: duration,
-            angles: (): IAutoMovieMotionHumanLean.IAngles => ({
-              pitch: 0,
-              roll: 0,
-            }),
-            shift: (seconds: number): IAutoMovieVector3 =>
-              AutoMovieEngineVector3.scale(local, speed * seconds * Math.exp(-w0 * seconds)),
-            legs: legsAt,
+    const legsAt: ReturnType<typeof StrikingLegGoals.prepare> =
+      StrikingLegGoals.prepare(body, feet);
+    const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base: humanBaseStill(duration, {
+        root: entry.root,
+        yaw: entry.yaw,
+        pitch: entry.pitch,
+        roll: entry.roll,
+        joints: entry.joints,
+        limbs: {},
+      }),
+      clock,
+      primitives: [
+        humanTrunkPoseSway({
+          body,
+          start: 0,
+          end: duration,
+          angles: (): IAutoMovieMotionHumanLean.IAngles => ({
+            pitch: 0,
+            roll: 0,
           }),
+          shift: prepareShift(local, speed, w0),
+          legs: legsAt,
+        }),
 
-          // The sway reads the legs for the hips' height only; the legs stand
-          // on the entry's feet through their own channels.
-          {
-            channels: ["leftLeg", "rightLeg"],
-            from: 0,
-            to: duration,
-            write: (
-              posture: IAutoMovieMotionHumanPosture,
-            ): IAutoMovieMotionHumanPosture => ({
-              ...posture,
-              limbs: { ...posture.limbs, ...legsAt() },
-            }),
-          },
-        ],
-      });
+        // The sway reads the legs for the hips' height only; the legs stand
+        // on the entry's feet through their own channels.
+        {
+          channels: ["leftLeg", "rightLeg"],
+          start: 0,
+          end: duration,
+          write: (
+            posture: IAutoMovieMotionHumanPosture,
+          ): IAutoMovieMotionHumanPosture => ({
+            ...posture,
+            limbs: { ...posture.limbs, ...legsAt() },
+          }),
+        },
+      ],
+    });
 
     // Both feet stay planted through the absorb.
-    const plant: (
-      part: AbsorbPlantPart,
-    ) => IAutoMovieMotionHumanContactWindow = (
-      part: AbsorbPlantPart2,
-    ): IAutoMovieMotionHumanContactWindow => ({
-      part,
-      kind: "plant",
-      from: 0,
-      to: 1,
-      support: { kind: "ground" },
-    });
+    function plant(part: AbsorbPlantPart): IAutoMovieMotionHumanContactWindow {
+      return {
+        part,
+        kind: "plant",
+        start: 0,
+        end: 1,
+        support: { kind: "ground" },
+      };
+    }
     return {
       ...composed,
       contacts: [plant("leftFoot"), plant("rightFoot")],
-      physicalWindow: speed === 0 ? null : { from: 0, to: duration },
+      physicalWindow: speed === 0 ? null : { start: 0, end: duration },
     };
+  }
+
+  /*
+   * Prepare the balance outcome the engine decides from the impulse.
+   * Parameter inputs: The body's centre, velocity, mass, the impulse, the
+   * pendulum's length, the support, the reach, the margin and the step's swing.
+   * Returns: The reader of the outcome by the first step's landing, seconds.
+   */
+  function prepareDecide(
+    inputs: Omit<IAutoMovieResolveBalanceOutcome.IProps, "first">,
+  ): (first: number) => IAutoMovieResolveBalanceOutcome.IOutcome {
+    const { centre, velocity, impulse, at, support, ...fixed } = inputs;
+    const decide: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieBalanceOutcome
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieBalanceOutcome(fixed);
+    return (first: number): IAutoMovieResolveBalanceOutcome.IOutcome =>
+      decide({
+        centre,
+        velocity,
+        impulse,
+        ...(at === undefined ? {} : { at }),
+        support,
+        first,
+      });
+  }
+
+  /*
+   * Prepare the hips' travel along the push at a second: the critically damped
+   * pendulum's `speed t e^(-w0 t)`.
+   * Parameter local: The push's horizontal direction in the body's frame.
+   * Parameter speed: The centre's speed along the push, m/s.
+   * Parameter w0: The pendulum's frequency, radians per second.
+   * Returns: The reader of the hips' shift, metres.
+   */
+  function prepareShift(
+    local: IAutoMovieVector3,
+    speed: number,
+    w0: number,
+  ): (t: number) => IAutoMovieVector3 {
+    return (t: number): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.scale(local, speed * t * Math.exp(-w0 * t));
   }
 
   /*
@@ -422,11 +599,6 @@ export namespace perturb {
 }
 
 /*
- * The alternatives of `AbsorbPlantPart2`'s site.
- */
-type AbsorbPlantPart2 = "leftFoot" | "rightFoot";
-
-/*
  * The alternatives of `AbsorbPlantPart`'s site.
  */
 type AbsorbPlantPart = "leftFoot" | "rightFoot";
@@ -442,6 +614,20 @@ type PlanChosen = "absorb" | "step" | "fall";
 type PlanAsked = "auto" | "absorb" | "step" | "fall";
 
 /*
- * The alternatives of `PlanSuffix`'s site.
+ * Each side's heel, ball and toe sockets, left then right.
  */
-type PlanSuffix = "Left" | "Right";
+const SOCKETS: readonly (readonly PlanSocket[])[] = [
+  ["heelLeft", "ballLeft", "toeLeft"],
+  ["heelRight", "ballRight", "toeRight"],
+];
+
+/*
+ * The alternatives of `PlanSocket`'s site.
+ */
+type PlanSocket =
+  | "heelLeft"
+  | "ballLeft"
+  | "toeLeft"
+  | "heelRight"
+  | "ballRight"
+  | "toeRight";

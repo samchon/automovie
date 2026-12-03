@@ -1,4 +1,4 @@
-import { AutoMovieEngineXpbdBody, AutoMovieEngineXpbdWorld, AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieEngineXpbdWorld, AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalSegment,
@@ -27,6 +27,10 @@ const TORQUE: number = 1e-5;
  * 2. A 90 degree frame rotation maps that moment onto the declared local z axis.
  * 3. The fixed distal attachment contributes to its ancestor without a separate
  *    actuator.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Documents posed subtree gravity in the motor frame, including force application and load from a fixed distal carrier.
+ * @evidence contracts/development/testing.md#behavioral-verification Computes feed-forward for a link with payload in a rotated joint frame and reads both local torque and root counter-moment.
+ * @evidence contracts/development/testing.md#independent-expectations The 1 kg at 0.5 m and 2 kg at 1 m give 24.525 N·m. The 90-degree frame maps that moment to the declared motor axis.
  */
 export async function test_engine_physics_physical_gravity_torques(): Promise<void> {
   const profile: P = PhysicalFixtures.sphere();
@@ -72,28 +76,26 @@ export async function test_engine_physics_physical_gravity_torques(): Promise<vo
     y: 0,
     z: 0,
   });
-  const segments: Map<string, AutoMovieEngineXpbdBody> = new Map(
-    profile.segments.map(
-      (segment: IAutoMoviePhysicalSegment): [string, AutoMovieEngineXpbdBody] => {
-        const body: AutoMovieEngineXpbdBody = world.createBody(true, segment.neutral);
-        body.setMass(
-          segment.mass,
-          segment.centerOfMass,
-          segment.inertia,
-          segment.inertiaRotation,
-        );
-        return [segment.bone, body];
-      },
-    ),
-  );
-  const torques: ReturnType<typeof AutoMovieEnginePhysics.physicalGravityTorques> =
-    AutoMovieEnginePhysics.physicalGravityTorques(profile, [attachment, hinge], segments, {
-      x: 0,
-      y: -9.81,
-      z: 0,
-    });
-  const actual: NonNullable<ReturnType<typeof torques.joints.get>> =
-    torques.joints.get("hinge")!;
+  const segments = profile.segments.map((segment) => {
+    const body = world.createBody(true, segment.neutral);
+    body.setMass(
+      segment.mass,
+      segment.centerOfMass,
+      segment.inertia,
+      segment.inertiaRotation,
+    );
+    return body;
+  });
+  const torques = AutoMovieEnginePhysics.preparePhysicalGravityTorques(
+    profile,
+    [1, 0],
+    [
+      { parent: 0, child: 1 },
+      { parent: 1, child: 2 },
+    ],
+    { x: 0, y: -9.81, z: 0 },
+  )(segments);
+  const actual = torques.joints[0]!;
   TestValidator.predicate(
     "rotated downstream mass moment",
     Math.abs(actual.z - 24.525) < TORQUE &&
@@ -104,8 +106,7 @@ export async function test_engine_physics_physical_gravity_torques(): Promise<vo
     Math.abs(torques.root.x - 24.525) < TORQUE &&
       Math.hypot(torques.root.y, torques.root.z) < TORQUE,
   );
-  const distal: NonNullable<ReturnType<typeof torques.joints.get>> =
-    torques.joints.get("attachment")!;
+  const distal = torques.joints[1]!;
   TestValidator.predicate(
     "payload lies at its own attachment pivot",
     Math.hypot(distal.x, distal.y, distal.z) < PhysicalTolerance.CONVERGED,

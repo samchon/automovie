@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_HAND_TO_BODY_COVER_FACE } from "../../next/presets/HUMAN_HAND_TO_BODY_COVER_FACE";
+import { HUMAN_HAND_TO_BODY_COVER_FACE } from "../presets/HUMAN_HAND_TO_BODY_COVER_FACE";
 import { handToFace } from "./handToFace";
 
 /*

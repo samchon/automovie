@@ -3,6 +3,7 @@ import type {
   IAutoMovieCoupleObjects,
   IAutoMovieEnginePerformShotGateContext,
   IAutoMovieScene,
+  IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineSkeletonPose } from "../kinematics/AutoMovieEngineSkeletonPose";
@@ -12,11 +13,25 @@ export namespace AutoMovieEngineFilmTypes {
   /** Staged inputs for framing one gated camera subject. */
   export type ICreatePerformShotSubjectFramerContext = Pick<
     IAutoMovieEnginePerformShotGateContext,
-    "nodePositions" | "formationById" | "formationPoints" | "skeleton" | "targetAt"
-  > & {
+    | "nodePositions"
+    | "formationById"
+    | "formationPoints"
+    | "skeleton"
+    | "targetAt"
+  > &
+    IStagedFramerNodes;
+
+  /** The staged scene a subject framer reads node placements from. */
+  export interface IStagedFramerNodes {
     /** The admitted node placements. */
-    staged: { scene: Pick<IAutoMovieScene, "nodes"> };
-  };
+    staged: IFramerScene;
+  }
+
+  /** The staged scene's node list, the only part a framer reads. */
+  export interface IFramerScene {
+    /** Staged scene whose nodes carry the admitted placements. */
+    scene: Pick<IAutoMovieScene, "nodes">;
+  }
 
   /** Staged inputs for reading an already-gated target at shot opening. */
   export type IResolvedPerformShotPointContext = Pick<
@@ -31,7 +46,7 @@ export namespace AutoMovieEngineFilmTypes {
      * mappings, kept unchanged throughout the bake. Omission preserves raw full
      * FK.
      */
-    poseResolution?: AutoMovieEngineSkeletonPose.IRig;
+    poseResolution?: IAutoMovieSkeletonPoseResolution.IRig;
   }
 
   /** The coupling props with an optional parent-rig preparer. */

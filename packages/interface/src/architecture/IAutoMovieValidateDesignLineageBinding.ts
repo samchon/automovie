@@ -23,7 +23,7 @@ export namespace IAutoMovieValidateDesignLineageBinding {
    * `$input.subjects[i].id` or `$input.derived[i].id` paths and nothing throws;
    * the lineage's own consistency is {@link validateDesignLineage}'s to check.
    */
-  export type IProps = {
+  export interface IProps {
     /** Lineage whose subjects and derived ids are checked. */
     lineage: IAutoMovieDesignLineage;
 
@@ -32,5 +32,5 @@ export namespace IAutoMovieValidateDesignLineageBinding {
      * allowed.
      */
     known: readonly string[];
-  };
+  }
 }

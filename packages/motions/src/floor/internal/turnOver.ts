@@ -1,61 +1,95 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieMotionClock, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanTurnOver, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPose,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanTurnOver,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionManner } from "../../compose/internal/motionManner";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { knockdown } from "../../reaction/internal/knockdown";
-import "./lieDownPoses";
-import { lyingTurn } from "./lyingTurn";
-import { turnOverToward } from "./turnOverToward";
-import { TurnOverData } from "./TurnOverData";
+import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
 
 /*
- * Turn over while lying. The body turns about its own long axis (`lyingTurn`)
- * from the position it lies in to the requested one, a quarter turn at a time,
- * through each side posture between; a turn between the back and the front
- * passes the `via` side. The limbs go from one quarter's posture to the next
- * (`lieDown`'s postures: the arms and the uppermost knee come over first in the
- * side posture, provisional angles), the pelvis keeps its place over the
- * support and the root rests the lowest collision shape on the floor or the
- * named surface at every second (`knockdown.rest`). A body not lying is
- * refused.
+ * Turn over while lying. The body turns about its own long axis
+ * (`AutoMovieMotionHumanPose.lying`) from the position it lies in to the
+ * requested one, a quarter turn at a time, through each side posture between;
+ * a turn between the back and the front passes the `via` side. The limbs go
+ * from one quarter's posture to the next (`lieDown`'s postures: the arms and
+ * the uppermost knee come over first in the side posture, provisional angles),
+ * the pelvis keeps its place over the support and the lowest collider rests on
+ * the floor or the named surface at every second (`AutoMovieMotionHumanPose.keys`
+ * with a support and a pivot). Each quarter turn takes about a second
+ * (`QUARTER`, provisional), varied by the performer's skill, style and seed.
+ * A body not lying is refused.
+ *
+ * Events: `turning` at the start, the position turned to (`supine`,
+ * `lateralLeft`, `prone` or `lateralRight`) and `settled` when the turn ends.
  */
-export const turnOver: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTurnOver> =
+
+/*
+ * Seconds of each quarter turn, read at the performer's skill and scattered
+ * per performer and occurrence (`AutoMovieMotionHumanVariation.quantity`).
+ */
+const QUARTER: IAutoMovieMotionHumanVariation.IRange = {
+  key: "turnOver.quarter",
+  novice: 1,
+  elite: 1,
+  unit: "s",
+  source: {
+    type: "provisional",
+    missing:
+      "the duration of a lying adult's quarter turn onto the next side, and its spread across skill and trials",
+  },
+  axis: "timing",
+  scatter: [0.12, 0.05],
+};
+
+/*
+ * The named lying positions' turns about the long axis, degrees
+ * (`IAutoMovieMotionHumanPose.ILying.turn`).
+ */
+const TURNS: Readonly<Record<IAutoMovieMotionHumanTurnOver.Position, number>> =
   {
-    name: "turnOver",
-    interrupts: {
-      any: [{ window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 }],
-    },
-    plan: planTurnOver,
+    supine: 0,
+    lateralLeft: 90,
+    prone: 180,
+    lateralRight: -90,
   };
 
 /*
- * Turn over while lying. The body turns about its own long axis (`lyingTurn`)
- * from the position it lies in to the requested one, a quarter turn at a time,
- * through each side posture between; a turn between the back and the front
- * passes the `via` side. The limbs go from one quarter's posture to the next
- * (`lieDown`'s postures: the arms and the uppermost knee come over first in the
- * side posture, provisional angles), the pelvis keeps its place over the
- * support and the root rests the lowest collision shape on the floor or the
- * named surface at every second (`knockdown.rest`). A body not lying is
- * refused.
+ * The limb postures at each quarter turn, from the back over the left side.
  */
-function planTurnOver(
+const KEYS: readonly IAutoMovieMotionHumanPosture["joints"][] = [
+  LIE_DOWN_POSES_POSES.supine.joints,
+  LIE_DOWN_POSES_POSES.lateralLeft.joints,
+  LIE_DOWN_POSES_POSES.prone.joints,
+  LIE_DOWN_POSES_POSES.lateralRight.joints,
+];
+
+/*
+ * A turn over's act: the quarter turns' keys over the lying base, resting on
+ * the support with the pelvis kept in place, then the position held.
+ * Parameter context: The authored position, side, hold, support and manner.
+ * Returns: The act.
+ * When the hold is negative, the body is not lying, or the support names no
+ * lying surface of its prop.
+ */
+export function turnOver(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTurnOver>,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanTurnOver = context.params;
-  const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  const hold: number = p.hold ?? 0;
-  HumanBound.least("hold", hold, 0, "s");
+  const hold: number = AutoMovieMotionHumanRefusal.Bound.least("hold", p.hold ?? 0, 0, "s");
   if (context.entry.base.kind !== "lying")
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
@@ -65,145 +99,119 @@ function planTurnOver(
       fix: "lie down first",
     });
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const from: lyingTurn.ITurn = lyingTurn(entry);
-  const target: number = turnOverToward(
-    from.turn,
-    lyingTurn.TURNS[p.to],
-    p.via ?? "left",
-  );
-  const delta: number = target - from.turn;
+  const from: IAutoMovieMotionHumanPose.ILying = AutoMovieMotionHumanPose.lain(entry);
+  const delta: number = toward(from.turn, TURNS[p.to], p.via ?? "left") - from.turn;
   const quarters: number = Math.max(1, Math.ceil(Math.abs(delta) / 90 - 1e-6));
-  const support: number = height(context, p.on);
-  const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    entry.root,
-    AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(entry), body.rest.get("hips")!),
+  const instants: string[] = Array.from(
+    { length: quarters - 1 },
+    (_: unknown, k: number): string => `quarter${k + 1}`,
   );
-  const clock: IAutoMovieMotionClock = motionManner.time(
-    motionClock.sequence([
-      { name: "turning", seconds: TurnOverData.QUARTER * quarters },
-      { name: p.to, seconds: 0 },
-      { name: "settled", seconds: hold },
-    ]),
-    motionManner(context, p.manner),
-    { holds: ["settled"] },
-  );
-  const progress: ReturnType<typeof motionClock.prepare> =
-    motionClock.prepare(clock, "turning", p.to);
-  // The limb key at a turn: the entry's joints blended into the quarter
-  // keys on the way, so the body leaves exactly as it lay.
-  const key: (turn: number) => IAutoMovieMotionHumanPosture["joints"] = (
-    turn: number,
-  ): IAutoMovieMotionHumanPosture["joints"] =>
-    TurnOverData.KEYS[((Math.round(turn / 90) % 4) + 4) % 4]!.joints;
-  const quarterTurn: number = Math.sign(delta) * 90;
-  const blends: ReturnType<typeof prepareHumanShapeBlend>[] = Array.from(
-    { length: quarters },
-    (_, quarter: number): ReturnType<typeof prepareHumanShapeBlend> =>
-      prepareHumanShapeBlend(
-        quarter === 0 ? entry.joints : key(from.turn + quarterTurn * quarter),
-        key(from.turn + quarterTurn * (quarter + 1)),
-      ),
-  );
-  const rest: ReturnType<typeof knockdown.prepareRest> =
-    knockdown.prepareRest(body);
-  const at: (
-    seconds: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ) => IAutoMovieMotionHumanPosture = (
-    seconds: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ): IAutoMovieMotionHumanPosture => {
-    const u: number = progress.progress(seconds);
-    const turn: number = from.turn + delta * u;
-    const step: number = u * quarters;
-    const quarter: number = Math.min(quarters - 1, Math.floor(step));
-    const w: number = step - quarter;
-    const posture: IAutoMovieMotionHumanPosture = {
-      ...lyingTurn.tilt({ yaw: from.yaw, turn }),
-      root: { x: 0, y: 0, z: 0 },
-      joints: blends[quarter]!(w),
-      limbs: {},
-    };
-    const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      humanPostureHeading(posture),
-      body.rest.get("hips")!,
-    );
-    return {
-      ...posture,
-      root: {
-        x: hips.x - offset.x,
-        y:
-          rest(
-            posture,
-            prepareHumanPoseResolution(resolution),
-            projection ?? prepareHumanPostureProjection(body),
-          ) + support,
-        z: hips.z - offset.z,
-      },
-    };
-  };
-  const duration: number = clock.duration;
-  const turning: IAutoMovieMotionHumanPrimitive = {
-    channels: [
-      "root",
-      "trunk",
-      "head",
-      "leftLeg",
-      "rightLeg",
-      "leftArm",
-      "rightArm",
-    ],
-    reads: [],
-    from: 0,
-    to: duration,
-    write: (
-      _: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      _before?: IAutoMovieMotionHumanPrimitive.Reader,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
-    ): IAutoMovieMotionHumanPosture => at(seconds, resolution, projection),
-  };
-  // The contact parts have no side or chest; the trunk's window is the back's in every lying position.
-  const contacts: IAutoMovieMotionHumanContactWindow[] = [
-    {
-      part: "back",
-      kind: "lie",
-      from: 0,
-      to: 1,
-      support:
-        p.on === undefined
-          ? { kind: "ground" }
-          : { kind: "prop", subject: p.on.prop },
-    },
-  ];
-  const planned: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(duration, entry, contacts),
-      clock,
-      contact: "settled",
-      primitives: [turning],
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      ...(p.manner === undefined ? {} : { manner: p.manner }),
+      phases: [
+        { name: "turning", length: { type: "range", range: QUARTER } },
+        ...instants.map(
+          (name: string): IAutoMovieMotionHumanPhases.IPhase<string> => ({
+            name,
+            length: { type: "range", range: QUARTER },
+            event: false,
+          }),
+        ),
+        { name: p.to, length: 0 },
+        { name: "settled", length: hold, still: true },
+      ],
     });
-  return { ...planned, base: { kind: "lying" } };
+  // Each quarter's key: the entry as it lay, then the side postures turned
+  // to on the way, the last exactly at the position named; every key places
+  // the pelvis where it lay.
+  const pelvis: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
+    target: { type: "link", link: "hips" },
+  })(0).position;
+  const keys: IAutoMovieMotionHumanPose.IKey<string>[] = Array.from(
+    { length: quarters + 1 },
+    (_: unknown, k: number): IAutoMovieMotionHumanPose.IKey<string> => ({
+      time: k === 0 ? "turning" : k === quarters ? p.to : instants[k - 1]!,
+      lying: { yaw: from.yaw, turn: from.turn + (delta * k) / quarters },
+      posture: {
+        ...entry,
+        root: { x: pelvis.x, y: entry.root.y, z: pelvis.z },
+        joints:
+          k === 0
+            ? entry.joints
+            : KEYS[
+                (((Math.round(from.turn / 90) + Math.sign(delta) * k) % 4) + 4) %
+                  4
+              ]!,
+        limbs: {},
+      },
+    }),
+  );
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    interrupts: {
+      any: [
+        { window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 },
+      ],
+    },
+    phases,
+    base: AutoMovieMotionHumanBase.lie(context, { phases }),
+    decisive: p.to,
+    parts: [
+      AutoMovieMotionHumanPose.keys(context, {
+        phases,
+        keys,
+        channels: [
+          "root",
+          "trunk",
+          "head",
+          "leftLeg",
+          "rightLeg",
+          "leftArm",
+          "rightArm",
+        ],
+        support: support(context, p.on),
+        pivot: "hips",
+      }),
+    ],
+  });
 }
 
 /*
- * The support's height: the named prop surface's, or the floor's.
+ * The turn the body ends at: the named position's turn nearest the current
+ * one, a half turn going over the named side.
  */
-function height(
+function toward(
+  current: number,
+  named: number,
+  via: AutoMovieHumanSide,
+): number {
+  const nearest: number = [-2, -1, 0, 1, 2]
+    .map((k: number): number => named + 360 * k)
+    .reduce((a: number, b: number): number =>
+      Math.abs(b - current) < Math.abs(a - current) - 1e-6 ? b : a,
+    );
+  if (Math.abs(Math.abs(nearest - current) - 180) > 1e-6) return nearest;
+  return via === "left" ? current + 180 : current - 180;
+}
+
+/*
+ * The surface the body lies on: the named prop's lying surface, or the floor
+ * under the body.
+ */
+function support(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTurnOver>,
   on: IAutoMovieMotionHumanTurnOver.IOn | undefined,
-): number {
-  if (on === undefined) return 0;
-  const reader: IAutoMovieMotionHumanPropReader = context.prop(on.prop);
+): IAutoMovieMotionFrameTarget {
+  if (on === undefined)
+    return { type: "surface", under: context.entry.posture.root };
   const id: string = on.surface ?? "surface";
-  const surface: IAutoMovieAffordance | undefined =
-    reader.prop.affordances?.find(
-      (a: IAutoMovieAffordance): boolean => a.id === id && a.kind === "surface",
-    );
-  if (surface === undefined)
+  if (
+    context
+      .prop(on.prop)
+      .prop.affordances?.some(
+        (a: IAutoMovieAffordance): boolean => a.id === id && a.kind === "surface",
+      ) !== true
+  )
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "on",
@@ -211,8 +219,5 @@ function height(
       reason: `the prop declares no lying surface named ${id}`,
       fix: "name the bed's lying surface",
     });
-  return HumanPropFrame.compose(reader.frame(context.start), {
-    position: surface.frame.translation,
-    rotation: surface.frame.rotation,
-  }).position.y;
+  return { type: "site", entity: on.prop, site: id };
 }

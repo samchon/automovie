@@ -6,6 +6,10 @@ import type {
 
 import { AutoMovieHumanLegSampling } from "./AutoMovieHumanLegSampling";
 import { AutoMovieHumanLegVector } from "./AutoMovieHumanLegVector";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 
 /**
  * The crotch ring the leg starts on, rounded.
@@ -19,7 +23,6 @@ import { AutoMovieHumanLegVector } from "./AutoMovieHumanLegVector";
  * The loop is read at the leg's phases about the ring's centre.
  */
 export namespace AutoMovieHumanLegCrotchFillet {
-
   /** Largest share of the slit or the arc a corner may take. */
   export const CORNER_SHARE: number = 0.45;
 
@@ -41,12 +44,16 @@ export namespace AutoMovieHumanLegCrotchFillet {
     const n: number = arc.length;
     const front: AutoMovieVector3Tuple = arc[0]!;
     const rear: AutoMovieVector3Tuple = arc[n - 1]!;
-    const slit: number = AutoMovieHumanLegVector.norm(sub(front, rear));
+    const slit: number = AutoMovieEngineSolidVector.norm(
+      AutoMovieHumanLegVector.sub(front, rear),
+    );
     const lengths: number[] = [0];
     for (let i: number = 1; i < n; i++)
       lengths.push(
         lengths[i - 1]! +
-          AutoMovieHumanLegVector.norm(sub(arc[i]!, arc[i - 1]!)),
+          AutoMovieEngineSolidVector.norm(
+            AutoMovieHumanLegVector.sub(arc[i]!, arc[i - 1]!),
+          ),
       );
     const total: number = lengths[n - 1]!;
     const size: number = Math.min(
@@ -62,10 +69,16 @@ export namespace AutoMovieHumanLegCrotchFillet {
       const f: number =
         (s - lengths[i - 1]!) / (lengths[i]! - lengths[i - 1]! || 1);
       return {
-        p: lerp(arc[i - 1]!, arc[i]!, f),
-        d: lerp(root.rates[i - 1]!, root.rates[i]!, f),
-        e: lerp(root.seconds[i - 1]!, root.seconds[i]!, f),
-        t: normalize(sub(arc[i]!, arc[i - 1]!)),
+        p: AutoMovieHumanLegVector.lerp(arc[i - 1]!, arc[i]!, f),
+        d: AutoMovieHumanLegVector.lerp(root.rates[i - 1]!, root.rates[i]!, f),
+        e: AutoMovieHumanLegVector.lerp(
+          root.seconds[i - 1]!,
+          root.seconds[i]!,
+          f,
+        ),
+        t: AutoMovieEngineVector3.normalizeTuple(
+          AutoMovieHumanLegVector.sub(arc[i]!, arc[i - 1]!),
+        ),
       };
     }
 
@@ -74,20 +87,35 @@ export namespace AutoMovieHumanLegCrotchFillet {
       return [r[0], r[1], 0];
     }
     function slitRate(f: number): AutoMovieVector3Tuple {
-      return midline(lerp(root.rates[n - 1]!, root.rates[0]!, f));
+      return midline(
+        AutoMovieHumanLegVector.lerp(root.rates[n - 1]!, root.rates[0]!, f),
+      );
     }
     function slitSecond(f: number): AutoMovieVector3Tuple {
-      return midline(lerp(root.seconds[n - 1]!, root.seconds[0]!, f));
+      return midline(
+        AutoMovieHumanLegVector.lerp(root.seconds[n - 1]!, root.seconds[0]!, f),
+      );
     }
     const start: IPlace = along(size);
     const end: IPlace = along(total - size);
-    const toFront: AutoMovieVector3Tuple = normalize(sub(front, rear));
-    const nearRear: AutoMovieVector3Tuple = plus(rear, scale(toFront, size));
-    const nearFront: AutoMovieVector3Tuple = sub(front, scale(toFront, size));
+    const toFront: AutoMovieVector3Tuple =
+      AutoMovieEngineVector3.normalizeTuple(
+        AutoMovieHumanLegVector.sub(front, rear),
+      );
+    const nearRear: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+      rear,
+      AutoMovieEngineSolidVector.scale(toFront, size),
+    );
+    const nearFront: AutoMovieVector3Tuple = AutoMovieHumanLegVector.sub(
+      front,
+      AutoMovieEngineSolidVector.scale(toFront, size),
+    );
 
     // A cubic Hermite fillet between two places, both ends left out.
     function fillet(a: IPlace, b: IPlace, ea: number, eb: number): IRun {
-      const lambda: number = AutoMovieHumanLegVector.norm(sub(b.p, a.p));
+      const lambda: number = AutoMovieEngineSolidVector.norm(
+        AutoMovieHumanLegVector.sub(b.p, a.p),
+      );
       const run: IRun = { points: [], rates: [], seconds: [], edges: [] };
       for (let k: number = 1; k < FILLET; k++) {
         const x: number = k / FILLET;
@@ -101,8 +129,8 @@ export namespace AutoMovieHumanLegCrotchFillet {
               (x ** 3 - x ** 2) * lambda * b.t[c]!,
           ) as AutoMovieVector3Tuple,
         );
-        run.rates.push(lerp(a.d, b.d, x));
-        run.seconds.push(lerp(a.e, b.e, x));
+        run.rates.push(AutoMovieHumanLegVector.lerp(a.d, b.d, x));
+        run.seconds.push(AutoMovieHumanLegVector.lerp(a.e, b.e, x));
       }
       return run;
     }
@@ -151,7 +179,12 @@ export namespace AutoMovieHumanLegCrotchFillet {
     );
     for (let k: number = 0; k <= SLIT; k++) {
       const f: number = (size + ((slit - 2 * size) * k) / SLIT) / slit;
-      add(lerp(rear, front, f), slitRate(f), slitSecond(f), 0);
+      add(
+        AutoMovieHumanLegVector.lerp(rear, front, f),
+        slitRate(f),
+        slitSecond(f),
+        0,
+      );
     }
     append(
       fillet(
@@ -178,11 +211,15 @@ export namespace AutoMovieHumanLegCrotchFillet {
     const turn: number = area >= 0 ? 1 : -1;
     const normals: AutoMovieVector3Tuple[] = points.map(
       (_: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple => {
-        const t: AutoMovieVector3Tuple = sub(
+        const t: AutoMovieVector3Tuple = AutoMovieHumanLegVector.sub(
           points[(i + 1) % count]!,
           points[(i + count - 1) % count]!,
         );
-        return normalize([turn * t[2], 0, -turn * t[0]]);
+        return AutoMovieEngineVector3.normalizeTuple([
+          turn * t[2],
+          0,
+          -turn * t[0],
+        ]);
       },
     );
 
@@ -218,10 +255,24 @@ export namespace AutoMovieHumanLegCrotchFillet {
         }
       }
       const j: number = (at + 1) % count;
-      out.points.push(lerp(points[at]!, points[j]!, share));
-      out.normals.push(normalize(lerp(normals[at]!, normals[j]!, share)));
-      out.rates.push(lerp(loop.rates[at]!, loop.rates[j]!, share));
-      out.seconds.push(lerp(loop.seconds[at]!, loop.seconds[j]!, share));
+      out.points.push(
+        AutoMovieHumanLegVector.lerp(points[at]!, points[j]!, share),
+      );
+      out.normals.push(
+        AutoMovieEngineVector3.normalizeTuple(
+          AutoMovieHumanLegVector.lerp(normals[at]!, normals[j]!, share),
+        ),
+      );
+      out.rates.push(
+        AutoMovieHumanLegVector.lerp(loop.rates[at]!, loop.rates[j]!, share),
+      );
+      out.seconds.push(
+        AutoMovieHumanLegVector.lerp(
+          loop.seconds[at]!,
+          loop.seconds[j]!,
+          share,
+        ),
+      );
       out.edges.push(
         loop.edges[at]! + share * (loop.edges[j]! - loop.edges[at]!),
       );
@@ -278,5 +329,3 @@ export namespace AutoMovieHumanLegCrotchFillet {
     edges: number[];
   }
 }
-
-const { lerp, normalize, plus, scale, sub } = AutoMovieHumanLegVector;

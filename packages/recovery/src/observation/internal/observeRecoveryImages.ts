@@ -1,13 +1,16 @@
 import type {
-  IAutoMovieRecoveryImageChartAssertOperation,
+  IAutoMovieRecoveryImageChartAssert,
   IAutoMovieRecoveryImageInput,
   IAutoMovieRecoveryImageObservation,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
-import { assertRecoveryImageChart } from "../../geometry/internal/assertRecoveryImageChart";
-import { isRecoveryPositiveSafeInteger } from "../../internal/isRecoveryPositiveSafeInteger";
+import { AutoMovieRecoveryShape } from "../../geometry/AutoMovieRecoveryShape";
+import {
+  type IRecoveryCancellation,
+  pollRecoveryCancellation,
+} from "../../internal/pollRecoveryCancellation";
 
 /*
  * Measure opaque row supports using a supplied fixed RGB background and
@@ -24,63 +27,70 @@ export function observeRecoveryImages(
 ): IAutoMovieRecoveryResult<IAutoMovieRecoveryImageObservation> {
   const operator: IAutoMovieRecoveryResult<unknown>["operator"] =
     "orthographic-images-v1";
-  let cancellationRequested: boolean = false;
-  let cancellationCallback: boolean = false;
-  let callback: boolean = false;
-  const cancelled: () => boolean = (): boolean => {
-    cancellationCallback = true;
-    const requested: boolean = options.cancelled?.() === true;
-    cancellationCallback = false;
-    cancellationRequested = requested;
-    return cancellationRequested;
+  const cancellation: IRecoveryCancellation = {
+    probe: options.cancelled,
+    requested: false,
+    callback: false,
   };
+  let callback: boolean = false;
   try {
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before image admission"],
       };
 
-    // The caller's budget bounds the views, their pixels and the occupied
-    // rows the scan retains.
+    if (!input.objectId.trim() || !input.frame.trim())
+      throw new Error(
+        "invalid-capture: named object and metric frame required",
+      );
+    const { rgb, threshold }: IAutoMovieRecoveryImageInput["background"] =
+      input.background;
     if (
-      !input.budget ||
-      !isRecoveryPositiveSafeInteger(input.budget.maxViews) ||
-      !isRecoveryPositiveSafeInteger(input.budget.maxPixels) ||
-      !isRecoveryPositiveSafeInteger(input.budget.maxRows)
+      !rgb.every((value: number): boolean => value >= 0 && value <= 255) ||
+      threshold <= 0 ||
+      threshold > 255
     )
       throw new Error(
-        "invalid-capture: positive safe-integer view, pixel and row budgets required",
+        "invalid-capture: fixed RGB background requires byte channels and a threshold in (0, 255]",
       );
-    if (input.views.length > input.budget.maxViews)
-      throw new Error("invalid-capture: views exceed the view budget");
+    if (
+      input.budget.maxViews < 1 ||
+      input.budget.maxPixels < 1 ||
+      input.budget.maxRows < 1
+    )
+      throw new Error(
+        "invalid-capture: positive view, pixel and row budgets required",
+      );
+    if (input.views.length === 0 || input.views.length > input.budget.maxViews)
+      throw new Error("invalid-capture: view count is outside the view budget");
+    const names: Set<string> = new Set();
+    const charts: IAutoMovieRecoveryImageChartAssert.IResult[] = [];
     let pixels: number = 0;
     for (const view of input.views) {
-      if (
-        !isRecoveryPositiveSafeInteger(view.width) ||
-        !isRecoveryPositiveSafeInteger(view.height)
-      )
+      if (!view.id.trim() || names.has(view.id) || !view.pixelProvenance.trim())
         throw new Error(
-          "invalid-capture: positive safe-integer image dimensions required",
+          "invalid-capture: distinct view identities and declared byte provenance required",
         );
+      names.add(view.id);
+      if (view.width < 1 || view.height < 1)
+        throw new Error("invalid-capture: positive image dimensions required");
       const count: number = view.width * view.height;
-      if (!Number.isSafeInteger(count))
-        throw new Error(
-          "invalid-capture: image pixel count is not a safe integer",
-        );
       pixels += count;
       if (pixels > input.budget.maxPixels)
         throw new Error(
           "budget-exhausted: total image pixels exceed maxPixels",
         );
-      assertRecoveryImageChart(view);
+      if (view.rgb8.length !== 3 * count)
+        throw new Error(
+          "invalid-capture: RGB8 length must equal three bytes per pixel",
+        );
+      charts.push(AutoMovieRecoveryShape.assertImageChart(view));
     }
 
-    const red: number = input.background.rgb[0],
-      green: number = input.background.rgb[1],
-      blue: number = input.background.rgb[2],
-      threshold: number = input.background.threshold;
+    const [red, green, blue]: typeof rgb = rgb;
     const redForeground: Uint8Array = new Uint8Array(256),
       greenForeground: Uint8Array = new Uint8Array(256),
       blueForeground: Uint8Array = new Uint8Array(256);
@@ -91,17 +101,17 @@ export function observeRecoveryImages(
     }
     const views: IAutoMovieRecoveryImageObservation["views"] = [];
     let retained: number = 0;
-    for (const view of input.views) {
-      if (cancelled())
+    for (const [index, view] of input.views.entries()) {
+      if (pollRecoveryCancellation(cancellation))
         return {
           operator,
-          status: "cancelled",
+          success: false,
+          type: "cancelled",
           diagnostics: ["Cancelled between image scans"],
         };
       const rows: IAutoMovieRecoveryImageObservation["views"][number]["rows"] =
         [];
-      const chart: ReturnType<IAutoMovieRecoveryImageChartAssertOperation.Operation> =
-        assertRecoveryImageChart(view);
+      const chart: IAutoMovieRecoveryImageChartAssert.IResult = charts[index]!;
       let previousRow: number | undefined;
       for (let row: number = 0; row < view.height; row++) {
         let first: number = view.width,
@@ -172,15 +182,17 @@ export function observeRecoveryImages(
       options.onProgress?.("image-support", views.length, input.views.length);
       callback = false;
     }
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before observation transfer"],
       };
     return {
       operator,
-      status: "complete",
+      success: true,
+      type: "complete",
       diagnostics: [],
       value: {
         objectId: input.objectId,
@@ -193,9 +205,10 @@ export function observeRecoveryImages(
   } catch (failure: unknown) {
     return {
       operator,
-      status: cancellationRequested
+      success: false,
+      type: cancellation.requested
         ? "cancelled"
-        : cancellationCallback || callback
+        : cancellation.callback || callback
           ? "failed"
           : "refused",
       diagnostics: [

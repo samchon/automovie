@@ -1,6 +1,6 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createServingTray as createServingTrayImplementation } from "./internal/createServingTray";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeTray } from "./AutoMovieArchetypeTray";
+import { TrayConstruction } from "./internal/TrayConstruction";
 
 /** Public operations for Auto Movie Archetype Serving Tray. */
 export namespace AutoMovieArchetypeServingTray {
@@ -10,19 +10,29 @@ export namespace AutoMovieArchetypeServingTray {
    *
    * @param params The optional identifier, the admitted settings and any fixed
    *   dimensions in the inherited units.
-   * @param seed Draws remaining dimensions and any model choice. Omit it for the
-   *   first model and band midpoints.
+   * @param seed Draws remaining dimensions and any model choice. Omit it for
+   *   the first model and band midpoints.
    * @returns The generated model and its named local contacts.
-   * @throws {AutoMovieArchetypeRefusal} For a setting this producer cannot admit.
+   * @throws {AutoMovieArchetypeRefusal} For a setting this producer cannot
+   *   admit.
    */
-  export function create(params?: AutoMovieArchetypeServingTray.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeServingTray.Affordance,
-  AutoMovieArchetypeServingTray.Dimension
-> {
-    return createServingTrayImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeServingTray.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeServingTray.Affordance,
+    AutoMovieArchetypeServingTray.Dimension
+  > {
+    return TrayConstruction.servingTray(params, seed);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * IKEA's serving trays read, each fixing its outside size:
+   *
+   * - `smorling`: SMÖRLING, 0.36 by 0.2 m and 3 cm tall; the default.
+   * - `grilltider`: GRILLTIDER, 0.4 by 0.3 m and 2 cm tall.
+   * - `smula`: SMULA, 0.52 by 0.35 m and 3 cm tall.
+   */
   export type Model = "smorling" | "grilltider" | "smula";
 
   /**
@@ -31,7 +41,23 @@ export namespace AutoMovieArchetypeServingTray {
    */
   export type Dimension = "depth" | "height" | "mass" | "width";
 
-  /** The contact IDs declared by this producer. */
+  /**
+   * The affordance ids. The tray lies flat on its floor's underside at the
+   * origin, its width along `X`:
+   *
+   * - `inside`: the floor's top inside the walls, an unrotated surface frame at
+   *   its centre with `+Y` up, the inside width by the inside depth, where
+   *   glasses and dishes stand.
+   * - `leftHandle`, `rightHandle`: the end walls on `+X` and `-X` at half their
+   *   height, handles the fingers hook over in a hook grip across the wall's
+   *   thickness, half the tray's depth long. Each frame's `+Y` points out from
+   *   the tray and its `+X` along `+Z`; the grasp exists at one turn only.
+   * - `palm`: the underside of the floor's centre, where a waiter's flat hand
+   *   carries the tray with the fingers spread forward, a handle with `+Y` down
+   *   and `+X` along `+Z`.
+   * - `rest`: the floor's centre on top, an unrotated socket where a glass
+   *   stands.
+   */
   export type Affordance =
     | "inside"
     | "leftHandle"
@@ -40,7 +66,11 @@ export namespace AutoMovieArchetypeServingTray {
     | "rest";
 
   /** The admitted settings and optional model ID. */
-  export interface IParams extends Pick<AutoMovieArchetypeTray.IParams, "id" | "mass"> {
+  export interface IParams extends Pick<
+    AutoMovieArchetypeTray.IParams,
+    "id" | "mass"
+  > {
     /** The recorded serving tray model. The seed selects it when omitted. */
     model?: Model;
-  }}
+  }
+}

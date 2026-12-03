@@ -30,8 +30,8 @@ export namespace AutoMovieEngineNativeCoordinate {
     target: number,
   ): IAutoMovieNativeCoordinate.IResult {
     if ((component !== 0 && component !== 1) || (half !== 1 && half !== -1))
-      fail(
-        "Native coordinate inverse needs a finite target and a declared coordinate/half.",
+      AutoMovieEngineLoftAdmissionError.refuse(
+        "Native coordinate inverse needs a target and a declared coordinate/half.",
       );
     const read: (phase: number) => [number, number] =
       AutoMovieEngineLoftSectionNative.point(inputs);
@@ -50,12 +50,14 @@ export namespace AutoMovieEngineNativeCoordinate {
       target < Math.min(first[component], last[component]) ||
       target > Math.max(first[component], last[component])
     )
-      fail(
+      AutoMovieEngineLoftAdmissionError.refuse(
         "Native coordinate target is outside the selected original half's reach.",
       );
     const rising: boolean = last[component] > first[component];
     if (first[component] === last[component])
-      fail("Native coordinate half has no monotone nonzero reach.");
+      AutoMovieEngineLoftAdmissionError.refuse(
+        "Native coordinate half has no monotone nonzero reach.",
+      );
     let best: IAutoMovieNativeCoordinate.IResult =
       Math.abs(first[component] - target) <= Math.abs(last[component] - target)
         ? {
@@ -89,17 +91,10 @@ export namespace AutoMovieEngineNativeCoordinate {
       32 *
       Number.EPSILON *
       Math.max(1, Math.abs(target), ...inputs.extents.map(Math.abs));
-    if (!(Math.abs(best.residual) <= allowance))
-      fail(
+    if (Math.abs(best.residual) > allowance)
+      AutoMovieEngineLoftAdmissionError.refuse(
         "Native coordinate inverse has no admitted original-point residual.",
       );
     return best;
   }
-}
-
-/*
- * Numerical failure stays in the existing native admission family.
- */
-function fail(message: string): never {
-  throw new AutoMovieEngineLoftAdmissionError(message);
 }

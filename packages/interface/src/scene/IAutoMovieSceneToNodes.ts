@@ -12,7 +12,7 @@ export namespace IAutoMovieSceneToNodes {
    * subtrees. composeScene separately rejects duplicate ids, missing parents
    * and cycles.
    */
-  export type IProps = {
+  export interface IProps {
     /** The staged scene to lower. */
     scene: IAutoMovieScene;
     /** Placed models by model id; omit for a placements-only lowering. */
@@ -29,5 +29,5 @@ export namespace IAutoMovieSceneToNodes {
      * (such as articulated-prop inspection) should use this escape hatch.
      */
     allowPartialModels?: boolean;
-  };
+  }
 }

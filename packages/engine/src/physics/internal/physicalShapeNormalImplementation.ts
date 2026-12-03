@@ -7,44 +7,16 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { physicalShapeHull } from "./physicalShapeHull";
 import { PhysicalShapeNormalImplementationData } from "./PhysicalShapeNormalImplementationData";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
-
-/*
- * Internal implementations shared by the one-function entry modules.
- */
 /*
  * Internal typed runtime implementations shared by the query entry modules.
  */
-export const physicalShapeNormalImplementation: {
-  physicalShapeNormal: typeof physicalShapeNormal;
-  physicalShapeNormalPrepare: typeof physicalShapeNormalPrepare;
-} = {
-  physicalShapeNormal,
-  physicalShapeNormalPrepare,
-};
-
-
-/*
- * Read normals on one unchanged admitted frame/shape during an operation. The
- * centre, rotation and the kind's axis, inverse rotation and planes are
- * prepared once here; every point retains the original radial checks, plane
- * heights, exponential weights, summation order and normalization.
- */
-function physicalShapeNormalPrepare(
-  frame: IAutoMovieRigidTransform,
-  shape: IAutoMoviePhysicalShape,
-): (
-  point: IAutoMovieVector3,
-  fallback: IAutoMovieVector3,
-) => IAutoMovieVector3 {
-  const prepared: IPrepared = prepareNormal(frame, shape);
-  return (
-    point: IAutoMovieVector3,
-    fallback: IAutoMovieVector3,
-  ): IAutoMovieVector3 => normal(shape, point, fallback, prepared);
-}
+export const physicalShapeNormalImplementation: IPhysicalShapeNormalImplementation =
+  {
+    preparePhysicalShapeNormal,
+  };
 
 /*
  * The outward unit normal of a collider at a point of its surface: a sphere's
@@ -55,102 +27,109 @@ function physicalShapeNormalPrepare(
  * an edge turns its normal continuously from one face's to the next, where a
  * face's own normal would step by their angle. The fallback where the radius or
  * the axis offset has no length.
- * Parameter frame: The segment's pose.
  * Parameter shape: The collider.
- * Parameter point: The point of its surface, in the frame `frame` is in.
- * Parameter fallback: The direction returned where the normal has no direction.
- * Returns: The outward unit normal.
+ * Returns: The outward unit normal at the segment's pose, of a point of the
+ * surface in that pose's frame, with the direction returned where the normal
+ * has no direction. The centre, rotation and the kind's axis, inverse rotation
+ * and planes are prepared once; every point retains the original radial checks,
+ * plane heights, exponential weights, summation order and normalization.
  */
-function physicalShapeNormal(
-  frame: IAutoMovieRigidTransform,
+function preparePhysicalShapeNormal(
   shape: IAutoMoviePhysicalShape,
+): (
+  frame: IAutoMovieRigidTransform,
+) => (
   point: IAutoMovieVector3,
   fallback: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  return normal(shape, point, fallback, prepareNormal(frame, shape));
-}
-
-/*
- * Prepare one framed collider's centre, orientation and planes.
- */
-function prepareNormal(
-  frame: IAutoMovieRigidTransform,
-  shape: IAutoMoviePhysicalShape,
-): IPrepared {
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    frame.rotation,
-    shape.transform.rotation,
-  );
-  return {
-    centre: centreOfShape(frame, shape),
-    rotation,
-    axis: AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }),
-    inverse: AutoMovieEngineQuaternion.inverse(rotation),
-    planes:
-      shape.kind === "hull"
-        ? physicalShapeHull(shape).faces
-        : shape.kind === "box"
-          ? PhysicalShapeNormalImplementationData.BOX.map(
-              (
-                plane: PhysicalShapeNormalImplementationData.IBoxPlane,
-              ): { normal: IAutoMovieVector3; offset: number } => ({
-                normal: plane.normal,
-                offset: shape.halfExtents[plane.axis],
-              }),
-            )
-          : [],
-  };
-}
-
-/*
- * The same current-point normal equations serve direct and fixed-geometry
- * readers.
- */
-function normal(
-  shape: IAutoMoviePhysicalShape,
-  point: IAutoMovieVector3,
-  fallback: IAutoMovieVector3,
-  prepared: IPrepared,
-): IAutoMovieVector3 {
-  const { centre, rotation, axis, inverse, planes }: IPrepared = prepared;
-  if (shape.kind === "sphere") return radial(point, centre, fallback);
+) => IAutoMovieVector3 {
+  const own: IAutoMovieRigidTransform = shape.transform;
+  const centreAt: (frame: IAutoMovieRigidTransform) => IAutoMovieVector3 =
+    prepareCentreOfShape(shape);
+  if (shape.kind === "sphere")
+    return (frame) => {
+      const centre: IAutoMovieVector3 = centreAt(frame);
+      return (point, fallback) => radial(point, centre, fallback);
+    };
   if (shape.kind === "capsule") {
-    const along: number = Math.max(
-      -shape.halfLength,
-      Math.min(
-        shape.halfLength,
-        AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(point, centre), axis),
-      ),
+    const { halfLength } = shape;
+    return (frame) => {
+      const centre: IAutoMovieVector3 = centreAt(frame);
+      const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.multiply(frame.rotation, own.rotation),
+        { x: 0, y: 1, z: 0 },
+      );
+      return (point, fallback) => {
+        const along: number = Math.max(
+          -halfLength,
+          Math.min(
+            halfLength,
+            AutoMovieEngineVector3.dot(
+              AutoMovieEngineVector3.subtract(point, centre),
+              axis,
+            ),
+          ),
+        );
+        const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+          axis,
+          along,
+        );
+        middle.x = centre.x + middle.x;
+        middle.y = centre.y + middle.y;
+        middle.z = centre.z + middle.z;
+        return radial(point, middle, fallback);
+      };
+    };
+  }
+  const planes: readonly IPlane[] =
+    shape.kind === "hull"
+      ? AutoMovieEnginePhysics.physicalShapeHull(shape).faces
+      : PhysicalShapeNormalImplementationData.BOX.map(
+          (
+            plane: PhysicalShapeNormalImplementationData.IBoxPlane,
+          ): IPlane => ({
+            normal: plane.normal,
+            offset: shape.halfExtents[plane.axis],
+          }),
+        );
+  return (frame) => {
+    const centre: IAutoMovieVector3 = centreAt(frame);
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      frame.rotation,
+      own.rotation,
     );
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, along);
-    middle.x = centre.x + middle.x;
-    middle.y = centre.y + middle.y;
-    middle.z = centre.z + middle.z;
-    return radial(point, middle, fallback);
-  }
-  const o: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    inverse,
-    AutoMovieEngineVector3.subtract(point, centre),
-  );
-  const heights: number[] = planes.map(
-    (plane: { normal: IAutoMovieVector3; offset: number }): number =>
-      AutoMovieEngineVector3.dot(plane.normal, o) - plane.offset,
-  );
-  const top: number = Math.max(...heights);
-  let x: number = 0;
-  let y: number = 0;
-  let z: number = 0;
-  for (let k: number = 0; k < planes.length; k++) {
-    const plane: { normal: IAutoMovieVector3; offset: number } = planes[k]!;
-    const weight: number = Math.exp((heights[k]! - top) / PhysicalShapeNormalImplementationData.SMOOTH);
-    x += plane.normal.x * weight;
-    y += plane.normal.y * weight;
-    z += plane.normal.z * weight;
-  }
-  const sum: IAutoMovieVector3 = { x, y, z };
-  return AutoMovieEngineVector3.length(sum) > PhysicalShapeNormalImplementationData.BOUNDARY
-    ? AutoMovieEngineVector3.normalize(AutoMovieEngineQuaternion.rotateVector(rotation, sum))
-    : fallback;
+    const inverse: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.inverse(rotation);
+    return (point, fallback) => {
+      const o: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(point, centre),
+      );
+      const heights: number[] = planes.map(
+        (plane: IPlane): number =>
+          AutoMovieEngineVector3.dot(plane.normal, o) - plane.offset,
+      );
+      const top: number = Math.max(...heights);
+      let x: number = 0;
+      let y: number = 0;
+      let z: number = 0;
+      for (let k: number = 0; k < planes.length; k++) {
+        const plane: IPlane = planes[k]!;
+        const weight: number = Math.exp(
+          (heights[k]! - top) / PhysicalShapeNormalImplementationData.SMOOTH,
+        );
+        x += plane.normal.x * weight;
+        y += plane.normal.y * weight;
+        z += plane.normal.z * weight;
+      }
+      const sum: IAutoMovieVector3 = { x, y, z };
+      return AutoMovieEngineVector3.length(sum) >
+        PhysicalShapeNormalImplementationData.BOUNDARY
+        ? AutoMovieEngineVector3.normalize(
+            AutoMovieEngineQuaternion.rotateVector(rotation, sum),
+          )
+        : fallback;
+    };
+  };
 }
 
 /*
@@ -163,53 +142,41 @@ function radial(
   fallback: IAutoMovieVector3,
 ): IAutoMovieVector3 {
   const r: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, from);
-  return AutoMovieEngineVector3.length(r) > PhysicalShapeNormalImplementationData.BOUNDARY ? AutoMovieEngineVector3.normalize(r) : fallback;
+  return AutoMovieEngineVector3.length(r) >
+    PhysicalShapeNormalImplementationData.BOUNDARY
+    ? AutoMovieEngineVector3.normalize(r)
+    : fallback;
 }
 
 /*
  * The rotated offset is exclusively owned, so parent translation needs no
  * second vector.
  */
-function centreOfShape(
-  frame: IAutoMovieRigidTransform,
+function prepareCentreOfShape(
   shape: IAutoMoviePhysicalShape,
-): IAutoMovieVector3 {
-  const origin: IAutoMovieVector3 = frame.position;
-  const centre: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    frame.rotation,
-    shape.transform.position,
-  );
-  centre.x = origin.x + centre.x;
-  centre.y = origin.y + centre.y;
-  centre.z = origin.z + centre.z;
-  return centre;
+): (frame: IAutoMovieRigidTransform) => IAutoMovieVector3 {
+  const local: IAutoMovieVector3 = shape.transform.position;
+  return (frame) => {
+    const origin: IAutoMovieVector3 = frame.position;
+    const centre: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      local,
+    );
+    centre.x = origin.x + centre.x;
+    centre.y = origin.y + centre.y;
+    centre.z = origin.z + centre.z;
+    return centre;
+  };
 }
+
+interface IPhysicalShapeNormalImplementation {
+  preparePhysicalShapeNormal: typeof preparePhysicalShapeNormal;
+}
+
 /*
- * Fixed metadata of one framed collider; no query point is retained.
+ * An outward unit plane normal and its offset along it, common frame.
  */
-interface IPrepared {
-  /*
-   * Actual parent/local centre.
-   */
-  centre: IAutoMovieVector3;
-
-  /*
-   * Actual composed rotation.
-   */
-  rotation: IAutoMovieQuaternion;
-
-  /*
-   * Capsule length direction in the query's common frame.
-   */
-  axis: IAutoMovieVector3;
-
-  /*
-   * Common-to-polytope rotation.
-   */
-  inverse: IAutoMovieQuaternion;
-
-  /*
-   * Hull owner planes or six original-order box planes; empty otherwise.
-   */
-  planes: readonly { normal: IAutoMovieVector3; offset: number }[];
+interface IPlane {
+  normal: IAutoMovieVector3;
+  offset: number;
 }

@@ -26,7 +26,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 /**
  * The armscye as a shared-loop join, pre-checked on f1's two generated fields before anything is built (the Human skill's Shared
@@ -39,9 +39,9 @@ import path from "node:path";
  *
  * For each sagittal plane `z = c` (the record's armscye plane stands at 151 mm; the arm's first knot at 153, its rail at 163):
  * - the trunk's skin cut by the plane, one front and one back point per trunk station where the skin reaches the plane;
- * - the arm's own section in that plane, its course's first run being square to it, so the arm's station is `c` less the course's first
+ * - the arm's own section in that plane, its path's first run being square to it, so the arm's station is `c` less the path's first
  *   centre's `z`;
- * - both in the arm's chart there: for each trunk cut point its polar angle and radius about the arm's course point, the arm's radius
+ * - both in the arm's chart there: for each trunk cut point its polar angle and radius about the arm's path point, the arm's radius
  *   at that angle, the gap between them (positive where the trunk's skin stands outside the arm's), and the turn between the two
  *   surfaces' normals.
  *
@@ -66,7 +66,7 @@ namespace FamilyConicArmscyeJoin {
   /** Planes read, mm from the median plane. */
   const PLANES: readonly number[] = [151, 153, 158, 163];
 
-  /** Trunk stations read, mm on its course: from under the armpit's crease to above the shoulder's top. */
+  /** Trunk stations read, mm on its path: from under the armpit's crease to above the shoulder's top. */
   const STATIONS: { from: number; to: number; step: number } = { from: 440, to: 670, step: 2 };
 
   /** A surface normal that may point either way: the two sources' chart orientations are not compared here, only the planes' turn. */
@@ -94,7 +94,7 @@ namespace FamilyConicArmscyeJoin {
   /** Measure and print every plane's table. */
   /**
    * `--contact [--arm=<arm.family.json>] [--carried=<mm>]`: the contact of any arm family with the stored trunk, read without a ring or
-   * a plane, so it holds for a course that leaves the trunk obliquely. At every fifth arm phase: every station, from the family's first
+   * a plane, so it holds for a path that leaves the trunk obliquely. At every fifth arm phase: every station, from the family's first
    * knot less `carried` to 200 mm past it, at which the arm's skin changes side of the trunk's skin (`out` leaving the trunk's solid,
    * `in` entering it), and at the first `out` the point, its and its trunk drop's signed distance to the reference's skin, and the turn
    * between the two surfaces' normals.
@@ -111,7 +111,7 @@ namespace FamilyConicArmscyeJoin {
     const reach: number = Math.min(200, family.knots.at(-1)! - from);
     const armPart: IAutoMovieViewPart = H.part({ ...family, tips: undefined }, Array.from({ length: 101 }, (_: unknown, i: number): number => from + (reach * i) / 100));
     const [arm, trunk]: IAutoMovieLoftViewFullSource.IReader[] = [Full.create(armPart), Full.create(trunkPart)];
-    const grid: Nearest.IGrid = Nearest.grid([(await R.load(path.resolve(process.cwd(), ".."))).all]);
+    const grid: Nearest.IGrid = Nearest.grid([(await R.load(nodePath.resolve(process.cwd(), ".."))).all]);
     const foot: IAutoMovieLoftSectionFrame = trunkPart.axis.at(0);
     const tangent: V = unit(cross(foot.v, foot.u));
     function address(p: readonly number[]): [number, number, number] {
@@ -171,7 +171,7 @@ namespace FamilyConicArmscyeJoin {
    * the hull edge that bridges it, its length (the groove's width at the skin), the deepest point under it and that depth.
    */
   async function groove(): Promise<void> {
-    const source: R.ISource = await R.load(path.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
     const out: string[] = ["== the axillary folds on the reference, level sections, +Z side ==", "height mm | side | bridge from x, z to x, z | width mm | deepest point x, z | depth mm"];
     for (let y: number = 1270; y <= 1410; y += 10) {
       // The largest closed loop of the cut: above the armpit it holds the trunk and both arms.
@@ -235,7 +235,7 @@ namespace FamilyConicArmscyeJoin {
     const out: string[] = [];
     out.push(`trunk domain ${trunk!.domain.join(" to ")} mm, reliefs ${(trunkPart.reliefs ?? []).length}; arm domain ${arm!.domain.join(" to ")} mm, reliefs ${(armPart.reliefs ?? []).length}`);
     const root: IAutoMovieLoftSectionFrame = armPart.axis.at(arm!.domain[0]);
-    out.push(`arm course at its first station: origin [${root.origin.map((x: number): string => x.toFixed(2)).join(", ")}]`);
+    out.push(`arm path at its first station: origin [${root.origin.map((x: number): string => x.toFixed(2)).join(", ")}]`);
     for (const c of PLANES) {
       const station: number = arm!.domain[0] + (c - root.origin[2]!);
       out.push("");
@@ -300,8 +300,8 @@ namespace FamilyConicArmscyeJoin {
 
     // Under the arm the plane's cut runs inside the arm's tube, so the two walls cross there instead of sharing a line. Where: along
     // each station line of the arm that faces the trunk, the first station at which the arm's skin leaves the trunk's solid. The trunk's
-    // sections are level about its vertical course, so a point's trunk station is its height above the course's foot and its phase the
-    // polar angle of (x, z); it is inside where it stands nearer the course than the trunk's skin at that address.
+    // sections are level about its vertical path, so a point's trunk station is its height above the path's foot and its phase the
+    // polar angle of (x, z); it is inside where it stands nearer the path than the trunk's skin at that address.
     const foot: IAutoMovieLoftSectionFrame = trunkPart.axis.at(0);
     function depth(p: readonly number[]): number | null {
       const q: V = sub(p, foot.origin);
@@ -347,10 +347,10 @@ namespace FamilyConicArmscyeJoin {
     // reach carries them. By arm chart angle, the station between `CARRIED.from` and the first knot plus 30 mm where that wall crosses
     // the trunk's skin (inside before, outside after), or how near the two come where they do not cross.
     const family: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.BODY.arm;
-    const course: IAutoMovieViewAxis.IAxis = H.axis(family);
+    const path: IAutoMovieViewAxis.IAxis = H.axis(family);
     const read: (s: number) => number[] = H.reader(family);
     function wall(s: number, angle: number): V {
-      const frame: IAutoMovieLoftSectionFrame = course.at(s);
+      const frame: IAutoMovieLoftSectionFrame = path.at(s);
       const section: IAutoMovieViewChain.ISection = S.chain(read(s), family.layout);
       if (section.fault !== null) throw new Error("the carried arm's section at " + s + " is not admitted: " + section.fault);
       const r: number = AutoMovieEngineViewChain.radius(section, angle);
@@ -436,7 +436,7 @@ namespace FamilyConicArmscyeJoin {
    * the reference says whether an extrapolation is drawing the join's edge.
    */
   async function reference(family: IAutoMovieHumanConicLoft.IFamily, trunkPart: IAutoMovieViewPart, depth: (p: readonly number[]) => number | null): Promise<void> {
-    const source: R.ISource = await R.load(path.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
     const grid: Nearest.IGrid = Nearest.grid([source.body]);
     const armPart: IAutoMovieViewPart = H.part(family, Array.from({ length: 77 }, (_: unknown, i: number): number => family.knots[0]! - Armscye.CARRIED_MM + 2 * i));
     const contact: Armscye.IContact = Armscye.create(trunkPart, armPart, 96);
@@ -506,7 +506,7 @@ namespace FamilyConicArmscyeJoin {
     // `--table`: the loop phase by phase, each point on the part's face and its drop on the host's skin against the reference's skin
     // (positive outside it), the gap between the two, and the turn between the two surfaces' normals there.
     if (process.argv.includes("--table")) {
-      const grid: Nearest.IGrid = Nearest.grid([(await R.load(path.resolve(process.cwd(), ".."))).all]);
+      const grid: Nearest.IGrid = Nearest.grid([(await R.load(nodePath.resolve(process.cwd(), ".."))).all]);
       const [armReader, trunkReader]: IAutoMovieLoftViewFullSource.IReader[] = [Full.create(sources.get("arm")!), Full.create(sources.get("trunk")!)];
       const foot: IAutoMovieLoftSectionFrame = sources.get("trunk")!.axis.at(0);
       function near(x: readonly number[]): string {
@@ -559,17 +559,17 @@ namespace FamilyConicArmscyeJoin {
     }
     NodeCanvasRaster.initialize();
     for (const view of ["front", "back", "left", "high-oblique", "low-oblique"])
-      await fs.writeFile(path.join(out, "armscye." + view + ".png"), NodeCanvasRaster.render(NodeCanvasCamera.fit(view, bounds, 900, 900), [mesh], [], "depth", "f1 | armscye join alone | " + view).png);
+      await fs.writeFile(nodePath.join(out, "armscye." + view + ".png"), NodeCanvasRaster.render(NodeCanvasCamera.fit(view, bounds, 900, 900), [mesh], [], "depth", "f1 | armscye join alone | " + view).png);
     process.stdout.write(JSON.stringify({ out }) + "\n");
   }
 
-  /** The arm's ring the loop is read about, mm of its course: its first knot less one, the record's armscye plane plus one. */
+  /** The arm's ring the loop is read about, mm of its path: its first knot less one, the record's armscye plane plus one. */
   const RING: number = 31;
 
   /** How far from the ring a crossing still counts as the ring's own, mm. */
   const NEAR: number = 8;
 
-  /** How far before its first knot the stored arm's wall is carried, mm of its course: to 20 mm inside the record's armscye plane. */
+  /** How far before its first knot the stored arm's wall is carried, mm of its path: to 20 mm inside the record's armscye plane. */
   const CARRIED: { from: number } = { from: 10 };
 }
 

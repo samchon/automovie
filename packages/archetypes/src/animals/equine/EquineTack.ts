@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBuilder } from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { type AutoMovieArchetypeEquine } from "../AutoMovieArchetypeEquine";
 import { EquineHarness } from "./EquineHarness";
 import { EquineMane } from "./EquineMane";
@@ -100,7 +100,20 @@ export namespace EquineTack {
   /*
    * The pack variant owns the croup piece clearance above the tail root.
    */
-  export type Selection =
-    | { kind: "pack"; croupClearance: number }
-    | { kind: Exclude<AutoMovieArchetypeEquine.Tack, "pack"> };
+  export type Selection = IPackSelection | IPlainSelection;
+
+  /*
+   * The pack, with its croup piece clearance.
+   */
+  export interface IPackSelection {
+    kind: "pack";
+    croupClearance: number;
+  }
+
+  /*
+   * Any other tack, which needs no extra dimension.
+   */
+  export interface IPlainSelection {
+    kind: Exclude<AutoMovieArchetypeEquine.Tack, "pack">;
+  }
 }

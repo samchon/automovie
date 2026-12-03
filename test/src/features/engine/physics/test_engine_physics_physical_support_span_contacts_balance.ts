@@ -24,17 +24,22 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  *    (xi - cmp) points against the error.
  * 3. A 0.5 m error, past the hull: the centre of pressure saturates on the hull
  *    shrunk by the 2 mm safe distance (`ICPControllerQPSolver` l.643-669).
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Identifies quiet ICP control, correction toward a small error and saturation inside the safe support hull.
+ * @evidence contracts/development/testing.md#behavioral-verification Computes capture-point control for 3, 4, 6 and 8 planted contacts at rest and with 0.02 m and 0.5 m errors.
+ * @evidence contracts/development/testing.md#independent-expectations Quiet feedback is zero. The LIPM rate ω(ξ − CMP) must oppose the small error, while 0.5 m error places pressure on the hull contracted by 2 mm.
  */
 export function test_engine_physics_physical_support_span_contacts_balance(): void {
   const omega: number = Math.sqrt(9.81 / 0.9);
   const centre: { x: number; z: number } = { x: 0.4, z: -0.2 };
   const frame = AutoMovieEnginePhysicalSupportSpanContacts.WORLD;
-  const desired = AutoMovieEnginePhysicalPlanarPolygon.local(frame, centre);
-  const run = (
+  const desired =
+    AutoMovieEnginePhysicalPlanarPolygon.prepareLocal(frame)(centre);
+  function run(
     support: AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
     error: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-  ): AutoMovieEnginePhysicalIcpController.IResult =>
-    AutoMovieEnginePhysicalIcpController.update({
+  ): AutoMovieEnginePhysicalIcpController.IResult {
+    return AutoMovieEnginePhysicalIcpController.prepareUpdate({ dt: 0.004 })({
       state: AutoMovieEnginePhysicalIcpController.create(),
       support,
       desired,
@@ -42,15 +47,18 @@ export function test_engine_physics_physical_support_span_contacts_balance(): vo
       capture: { x: desired.x + error.x, y: desired.y + error.y },
       center: desired,
       omega,
-      dt: 0.004,
     });
+  }
 
   for (const n of [3, 4, 6, 8]) {
     const hull: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
       AutoMovieEnginePhysicalSupportSpanContacts.hull(
         Array.from(
           { length: n },
-          (_, i: number): AutoMovieEnginePhysicalSupportSpanContacts.IContact => ({
+          (
+            _,
+            i: number,
+          ): AutoMovieEnginePhysicalSupportSpanContacts.IContact => ({
             bone: `limb${i}`,
             points: [
               {
@@ -64,7 +72,10 @@ export function test_engine_physics_physical_support_span_contacts_balance(): vo
     TestValidator.equals(`${n}: hull`, hull.length, n);
 
     // 1. Quiet stance.
-    const quiet: AutoMovieEnginePhysicalIcpController.IResult = run(hull, { x: 0, y: 0 });
+    const quiet: AutoMovieEnginePhysicalIcpController.IResult = run(hull, {
+      x: 0,
+      y: 0,
+    });
     TestValidator.predicate(
       `${n}: quiet stance`,
       quiet.state.copDelta.x === 0 &&
@@ -74,8 +85,14 @@ export function test_engine_physics_physical_support_span_contacts_balance(): vo
     );
 
     // 2. A small error: inside, on its side, the capture point driven back.
-    const error: AutoMovieEnginePhysicalPlanarPolygon.IPoint = { x: 0.016, y: -0.012 };
-    const small: AutoMovieEnginePhysicalIcpController.IResult = run(hull, error);
+    const error: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
+      x: 0.016,
+      y: -0.012,
+    };
+    const small: AutoMovieEnginePhysicalIcpController.IResult = run(
+      hull,
+      error,
+    );
     const shift = {
       x: small.cop.x - desired.x,
       y: small.cop.y - desired.y,
@@ -86,18 +103,22 @@ export function test_engine_physics_physical_support_span_contacts_balance(): vo
     };
     TestValidator.predicate(
       `${n}: small error`,
-      AutoMovieEnginePhysicalPlanarPolygon.inside(hull, small.cop) &&
+      AutoMovieEnginePhysicalPlanarPolygon.prepareInside(hull)(small.cop) &&
         shift.x * error.x + shift.y * error.y > 0 &&
         rate.x * error.x + rate.y * error.y < 0,
     );
 
     // 3. Past the hull: saturated on the shrunk edge.
-    const far: AutoMovieEnginePhysicalIcpController.IResult = run(hull, { x: 0.4, y: 0.3 });
+    const far: AutoMovieEnginePhysicalIcpController.IResult = run(hull, {
+      x: 0.4,
+      y: 0.3,
+    });
     TestValidator.predicate(
       `${n}: saturated`,
       Math.abs(
-        AutoMovieEnginePhysicalPlanarPolygon.signedDistance(hull, far.cop) +
-          AutoMovieEnginePhysicalIcpController.ZULU.safeCopDistance,
+        AutoMovieEnginePhysicalPlanarPolygon.prepareSignedDistance(hull)(
+          far.cop,
+        ) + AutoMovieEnginePhysicalIcpController.ZULU.safeCopDistance,
       ) < PhysicalTolerance.CONVERGED,
     );
   }

@@ -14,12 +14,7 @@ import * as THREE from "three";
 export function readTransmissionTextureTarget(
   owner: string,
   transmissionScope: string,
-  renderer: {
-    getCurrentViewport: THREE.WebGLRenderer["getCurrentViewport"];
-    transmissionResolutionScale: number;
-    capabilities: Pick<THREE.WebGLRenderer["capabilities"], "samples">;
-    extensions: Pick<THREE.WebGLRenderer["extensions"], "has">;
-  },
+  renderer: IReadTransmissionTextureTargetRenderer,
   camera: THREE.Camera,
 ): IAutoMovieRenderTextureTarget {
   // An array camera's member carries its own viewport; any other camera
@@ -42,4 +37,11 @@ export function readTransmissionTextureTarget(
     depthBytesPerTexel: 4,
     depthTexture: false,
   };
+}
+
+interface IReadTransmissionTextureTargetRenderer {
+  getCurrentViewport: THREE.WebGLRenderer["getCurrentViewport"];
+  transmissionResolutionScale: number;
+  capabilities: Pick<THREE.WebGLRenderer["capabilities"], "samples">;
+  extensions: Pick<THREE.WebGLRenderer["extensions"], "has">;
 }

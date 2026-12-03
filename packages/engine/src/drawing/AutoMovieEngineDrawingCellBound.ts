@@ -7,4 +7,4 @@
  * large and reports an unbounded result rather than printing a ten-kilometre
  * room as if somebody had drawn it.
  */
-export const AutoMovieEngineDrawingCellBound = 1e4;
+export const AutoMovieEngineDrawingCellBound: number = 1e4;

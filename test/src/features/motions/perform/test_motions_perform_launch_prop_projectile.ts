@@ -4,13 +4,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  launchPropProjectile
-} from "../../../../../packages/motions/src/perform/internal/launchPropProjectile";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import { prepareLaunchPropProjectile } from "../../../../../packages/motions/src/perform/internal/launchPropProjectile";
 
 /**
  * How far a launched centre or velocity may stand from its closed form: a few
@@ -22,7 +19,9 @@ const LAUNCH: number = 1e-12;
 const G: number = 9.80665;
 
 /** A point. */
-const P = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
+function P(x: number, y: number, z: number): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 /** A quarter turn about `+Y`, taking `+X` to `-Z`. */
 const QUARTER: IAutoMovieQuaternion = {
@@ -33,15 +32,15 @@ const QUARTER: IAutoMovieQuaternion = {
 };
 
 /**
- * `launchPropProjectile` makes a released prop's engine projectile: from its
+ * `prepareLaunchPropProjectile` makes a released prop's engine projectile: from its
  * displayed origin, or a sphere's turned centre, at the published velocity or
  * the one that reaches an aimed point in the aimed time, under standard
  * gravity, with the attitude the release declares.
  *
  * Scenarios, for a prop released at (0, 1, 0) turned a quarter about `+Y`:
  *
- * 1. A plain release flies from the origin at the published velocity, fixed at
- *    the displayed turn, under (0, -9.80665, 0), without drag or a flight.
+ * 1. A plain release flies from the origin at the published velocity, fixed at the
+ *    displayed turn, under (0, -9.80665, 0), without drag or a flight.
  * 2. A sphere centred 0.1 m along the prop's `+X` flies from (0, 1, -0.1).
  * 3. An aim at (3, 1, 4) in 0.5 s launches at (6, 2.4516625, 8), and the flight
  *    then meets the point: `centre + v t + g t² / 2`.
@@ -49,20 +48,28 @@ const QUARTER: IAutoMovieQuaternion = {
  * 5. A dragged prop carries its drag and its solved flight.
  * 6. Refused: a sphere of no radius, of negative friction, or turning with its
  *    velocity; an aim with drag or in no time.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names released and aimed prop variants, the transformed sphere center, orientations and drag, and invalid physical declarations.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the prop launch owner on typed release records and reads the projectile origin, velocity, gravity, attitude and optional flight. It checks typed refusal axes for malformed inputs and admits zero contact friction.
+ * @evidence contracts/development/testing.md#independent-expectations A 90-degree +Y turn maps the sphere's 0.1 m local +X center to world Z -0.1 m. A 0.5 s launch to (3, 1, 4) from (0, 1, 0) needs velocity (6, 2.4516625, 8) under standard downward acceleration, checked by the displacement equation.
  */
 export function test_motions_perform_launch_prop_projectile(): void {
   const origin: IAutoMovieVector3 = P(0, 1, 0);
   const launch: IAutoMovieMotionPropLaunch = {
     prop: "ball",
-    seconds: 1,
+    time: 1,
     point: origin,
     velocity: P(1, 2, 3),
   };
-  const fly = (
+  function fly(
     changes: Partial<IAutoMovieMotionPropLaunch>,
     drag?: IAutoMovieProjectile.IDrag,
-  ): IAutoMovieProjectile =>
-    launchPropProjectile({ ...launch, ...changes }, origin, QUARTER, drag);
+  ): IAutoMovieProjectile {
+    return prepareLaunchPropProjectile({ ...launch, ...changes }, drag)(
+      origin,
+      QUARTER,
+    );
+  }
 
   // 1. Plain.
   const plain: IAutoMovieProjectile = fly({});
@@ -88,7 +95,7 @@ export function test_motions_perform_launch_prop_projectile(): void {
 
   // 3. An aim.
   const aimed: IAutoMovieProjectile = fly({
-    aim: { point: P(3, 1, 4), seconds: 0.5 },
+    aim: { point: P(3, 1, 4), duration: 0.5 },
   });
   const t: number = 0.5;
   TestValidator.predicate(
@@ -131,7 +138,11 @@ export function test_motions_perform_launch_prop_projectile(): void {
 
   // 6. Refusals.
   const refusals: [string, () => unknown, string][] = [
-    ["no radius", () => fly({ sphere: { radius: 0, centre: origin } }), "sphere"],
+    [
+      "no radius",
+      () => fly({ sphere: { radius: 0, centre: origin } }),
+      "sphere",
+    ],
     [
       "negative friction",
       () =>
@@ -151,10 +162,14 @@ export function test_motions_perform_launch_prop_projectile(): void {
     ],
     [
       "an aim with drag",
-      () => fly({ aim: { point: origin, seconds: 1 } }, drag),
+      () => fly({ aim: { point: origin, duration: 1 } }, drag),
       "aim",
     ],
-    ["an aim in no time", () => fly({ aim: { point: origin, seconds: 0 } }), "aim"],
+    [
+      "an aim in no time",
+      () => fly({ aim: { point: origin, duration: 0 } }),
+      "aim",
+    ],
   ];
   for (const [title, task, axis] of refusals)
     TestValidator.predicate(`refused: ${title}`, refused(task, axis));

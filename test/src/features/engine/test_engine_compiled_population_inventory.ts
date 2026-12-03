@@ -1,4 +1,7 @@
-import { AutoMovieEngineWorld, AutoMovieEnginePopulationRuntime } from "@automovie/engine";
+import {
+  AutoMovieEnginePopulationRuntime,
+  AutoMovieEngineWorld,
+} from "@automovie/engine";
 import {
   type IAutoMovieCompiledFormation,
   type IAutoMovieCompiledInstanceSet,
@@ -11,37 +14,37 @@ import { TestValidator } from "@nestia/e2e";
 import { namedFacts, nclose } from "../internal/predicates";
 import { test12ValuesClose } from "../internal/test12ValuesClose";
 
-const unit: (id: string) => IAutoMovieFormationDesign = (
-  id: string,
-): IAutoMovieFormationDesign => ({
-  id,
-  model: "member",
-  count: 4,
-  layout: {
-    kind: "line",
-    files: 2,
-    ranks: 2,
-    spacing: { lateral: 1, depth: 1 },
-  },
-  anchor: { x: 0, y: 0, z: 0 },
-  facingDeg: 0,
-  seed: 1,
-  capabilities: [],
-  heroOverrides: [],
-});
+function unit(id: string): IAutoMovieFormationDesign {
+  return {
+    id,
+    model: "member",
+    count: 4,
+    layout: {
+      kind: "line",
+      files: 2,
+      ranks: 2,
+      spacing: { lateral: 1, depth: 1 },
+    },
+    anchor: { x: 0, y: 0, z: 0 },
+    facingDeg: 0,
+    seed: 1,
+    capabilities: [],
+    heroOverrides: [],
+  };
+}
 
-const grove: (id: string) => IAutoMovieInstanceSetDesign = (
-  id: string,
-): IAutoMovieInstanceSetDesign => ({
-  id,
-  model: "tree",
-  count: 3,
-  layout: { kind: "grid", rows: 1, columns: 3, spacing: { x: 2, z: 2 } },
-  anchor: { x: 0, y: 0, z: 0 },
-  facingDeg: 0,
-  seed: 1,
-  variation: { scale: { min: 1, max: 1 }, palette: ["#00ff00"], traits: [] },
-});
+function grove(id: string): IAutoMovieInstanceSetDesign {
+  return {
+    id,
+    model: "tree",
+    count: 3,
+    layout: { kind: "grid", rows: 1, columns: 3, spacing: { x: 2, z: 2 } },
+    anchor: { x: 0, y: 0, z: 0 },
+    facingDeg: 0,
+    seed: 1,
+    variation: { scale: { min: 1, max: 1 }, palette: ["#00ff00"], traits: [] },
+  };
+}
 
 const field: IAutoMovieWorldSurface = AutoMovieEngineWorld.ramp({
   id: "field",
@@ -73,9 +76,7 @@ const field: IAutoMovieWorldSurface = AutoMovieEngineWorld.ramp({
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls both population inventory compilers with deliberately unsorted ids, checks complete own-key order and selected radius/terrain forwarding, compares full B/X records with direct compiler calls, and checks absent/empty inventory inputs.
  * @evidence contracts/development/testing.md#independent-expectations Literal B,a,b and X,x,y key sequences independently distinguish code-unit ordering from declaration order; one retained formation surface and authored radii 0.75/two anchor forwarding. Direct-record parity intentionally shares the underlying compiler and does not independently verify its geometry, canonical digest, seed law or omitted model behavior.
- * @evidence contracts/development/testing.md#distinguishing-cases Mixed upper/lower-case ids distinguish order, populated versus absent/empty inputs distinguish no-population behavior, and separately supplied formation terrain and prototype radii distinguish forwarding from default inputs. Only representative B/X full records are compared, while every authored id appears in the key oracle.
- * @evidence contracts/development/testing.md#execution-ownership Uses synchronous local design/maps/world records and existing numerical comparators, with no renderer, filesystem publication, task, clock or global replacement. Produced dictionaries are caller-owned test values; this case does not exercise prototype-sensitive/integer-like ids, duplicates or production inventory consumers.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 3 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Formations listed b, B, a are keyed B, a, b, and the selected).
+ * @evidence contracts/development/common.md#meaningful-documentation Formations and instance sets appear in code-unit ID order and match their selected direct records. Missing and empty populations exercise empty inventories.
  */
 export function test_engine_compiled_population_inventory(): void {
   const radii: Map<string, number> = new Map([
@@ -163,23 +164,29 @@ export function test_engine_compiled_population_inventory(): void {
         "noFormations",
         (): boolean =>
           Object.keys(
-            AutoMovieEnginePopulationRuntime.materializeCompiledFormationInventory({ formations: new Map() }),
+            AutoMovieEnginePopulationRuntime.materializeCompiledFormationInventory(
+              { formations: new Map() },
+            ),
           ).length === 0,
       ],
       [
         "noInstanceSetsKey",
         (): boolean =>
           Object.keys(
-            AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory({ world: { routes: [] } }),
+            AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory(
+              { world: { routes: [] } },
+            ),
           ).length === 0,
       ],
       [
         "emptyInstanceSets",
         (): boolean =>
           Object.keys(
-            AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory({
-              world: { routes: [], instanceSets: [] },
-            }),
+            AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory(
+              {
+                world: { routes: [], instanceSets: [] },
+              },
+            ),
           ).length === 0,
       ],
     ]),

@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanExerciseKey,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanExerciseKey } from "@automovie/interface";
 
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 
@@ -14,14 +11,13 @@ export namespace handspringKeys {
   /*
    * The lunge with the left leg leading, its knee bent, the trailing leg
    * extended and both arms overhead (provisional angles).
-   * Parameter body: The body.
+   * Parameter key: The body's prepared exercise key reader.
    * Returns: The key.
    */
   export function lunged(
-    body: IAutoMovieMotionHumanBody,
+    key: ReturnType<typeof ExerciseKey.prepareFrom>,
   ): IAutoMovieMotionHumanExerciseKey.IKey {
-    return ExerciseKey.from(
-      body,
+    return key(
       { neck: -15 },
       { shoulder: 175, raise: 10, elbow: 0 },
       { hip: 90, knee: 45, ankle: 15 },
@@ -32,14 +28,13 @@ export namespace handspringKeys {
   /*
    * The arched line, the legs together and arms overhead, used on support and
    * in flight (provisional angles).
-   * Parameter body: The body.
+   * Parameter key: The body's prepared exercise key reader.
    * Returns: The key.
    */
   export function arched(
-    body: IAutoMovieMotionHumanBody,
+    key: ReturnType<typeof ExerciseKey.prepareFrom>,
   ): IAutoMovieMotionHumanExerciseKey.IKey {
-    return ExerciseKey.from(
-      body,
+    return key(
       { spine: [-10, 0, 0], chest: [-10, 0, 0] },
       { hip: -10, knee: 0, ankle: 0, shoulder: 175, raise: 10, elbow: 0 },
     );

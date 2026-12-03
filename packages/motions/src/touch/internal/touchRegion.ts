@@ -1,4 +1,8 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -7,18 +11,18 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTouchSite,
+  IAutoMovieMotionHumanTouchSiteSite,
   IAutoMovieMotionTarget,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { touchRegionFrame } from "../../compose/internal/touchRegionFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { isHumanTargetTrunk } from "../../compose/internal/HUMAN_TARGET_TRUNK";
+import { prepareTouchRegionFrame } from "../../compose/internal/touchRegionFrame";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { touchSite } from "./touchSite";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Where the touch law reads a region at a second: on which bones, and moved to
@@ -45,66 +49,56 @@ export namespace touchRegion {
    * a contact is given without a prop target, with a share outside [-0.5,
    * 0.5], or on a contact without a length.
    */
-  export function reader(
+  export function prepareReader(
     context: Pick<IAutoMovieMotionHumanActionContext, ReaderContext>,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     side: AutoMovieHumanSide,
     target: IAutoMovieMotionTarget,
-    site: IAutoMovieMotionHumanTouchSite.ISite | undefined,
+    site: IAutoMovieMotionHumanTouchSiteSite | undefined,
   ): (
     target: IAutoMovieMotionTarget,
     legs: boolean,
   ) => IAutoMovieMotionHumanTouch.ITouch["region"] {
     const body: IAutoMovieMotionHumanBody = context.body;
-    const sited: ReturnType<typeof touchSite> | undefined =
-      site === undefined ? undefined : touchSite(context, site);
-    const shoulder: IAutoMovieVector3 = bones.get(
-      `${side}UpperArm`,
-    )!.worldPosition;
+    const sited: ReturnType<typeof touchSite.prepareFix> | undefined =
+      site === undefined ? undefined : touchSite.prepareFix(context, site);
+    const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
 
     // A site along a prop's contact moves with the prop.
-    let along: ((seconds: number) => IAutoMovieVector3) | undefined;
-    if (site !== undefined && "along" in site) {
-      if (target.kind !== "prop")
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "affordance",
-          axis: "site",
-          value: target.kind,
-          feasible: { kind: "alternatives", values: ["prop"] },
-          reason: "a site along a contact is stated on a prop's contact",
-          fix: "aim the touch at a prop's contact, or state the site as an offset",
-        });
-      along = touchSite.span(context, target.subject, target.point, site.along);
-    }
+    const along: ((t: number) => IAutoMovieVector3) | undefined =
+      site?.type === "along"
+        ? prepareAlong(context, target, site.along)
+        : undefined;
     return (
       aimed: IAutoMovieMotionTarget,
       legs: boolean,
     ): IAutoMovieMotionHumanTouch.ITouch["region"] => {
-      const requested: ReadonlySet<AutoMovieHumanoidBone> | undefined =
-        legs && aimed.kind === "self" && onLeg(body, aimed)
-          ? new Set<AutoMovieHumanoidBone>([
-              body.surfaces.regions[aimed.region].bone,
-            ])
+      const surface =
+        aimed.kind === "self" ? body.surfaces.regions[aimed.region] : undefined;
+      const requested: readonly AutoMovieHumanoidBone[] | undefined =
+        legs && surface !== undefined && onLeg(surface.bone)
+          ? [surface.bone]
           : undefined;
-      const frames: ReturnType<typeof poseBones.prepare> | undefined =
+      const frames: IHumanPoseBones | undefined =
         requested === undefined
           ? undefined
-          : poseBones.prepare(body, requested);
+          : preparePoseBones(body, requested);
+      const resolved: ReturnType<typeof prepareResolveHumanPosture> | undefined =
+        requested === undefined
+          ? undefined
+          : prepareResolveHumanPosture(body, requested);
 
       // Self-contact on a limb that is neither leaning nor part of the trunk
       // already uses the entry or presented-arm bone for the entire phrase.
-      const surface =
-        aimed.kind === "self" ? body.surfaces.regions[aimed.region] : undefined;
       if (
         requested === undefined &&
         surface !== undefined &&
-        !AutoMovieMotionHumanTarget.TRUNK.has(surface.bone)
+        !isHumanTargetTrunk(surface.bone)
       ) {
         const at: IAutoMovieMotionHumanTouchSite.IFrame =
-          AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+          AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
             surface,
-            bones.get(surface.bone)!,
-          );
+          )(bones[AutoMovieEngineBoneIndex[surface.bone]]!);
         const fixed: IAutoMovieMotionHumanTouchSite.IFrame =
           aimed === target && sited !== undefined ? sited(at, shoulder) : at;
         return (): IAutoMovieMotionHumanTouchSite.IFrame => ({
@@ -113,55 +107,42 @@ export namespace touchRegion {
         });
       }
 
+      const frameOf: ReturnType<typeof prepareTouchRegionFrame> =
+        prepareTouchRegionFrame(context, aimed);
       return (
         posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
-        source?: Parameters<IAutoMovieMotionHumanTouch.ITouch["region"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanTouch.ITouch["region"]>[3],
+        t: number,
+        _source?: Parameters<IAutoMovieMotionHumanTouch.ITouch["region"]>[2],
       ): IAutoMovieMotionHumanTouchSite.IFrame => {
-        const resolution:
-          | ReturnType<typeof prepareHumanPoseResolution>
-          | undefined =
-          requested === undefined
-            ? undefined
-            : prepareHumanPoseResolution(source);
-        const frame: IAutoMovieMotionHumanTouchSite.IFrame = touchRegionFrame(
-          context,
-          aimed,
-          context.start + seconds,
+        const frame: IAutoMovieMotionHumanTouchSite.IFrame = frameOf(
+          context.offset + t,
           posture,
-          (): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-            requested !== undefined
-              ? frames!(
-                  resolveHumanPosture.seeded(
-                    body,
-                    {
-                      ...posture,
-                      limbs: {
-                        ...(posture.limbs.leftLeg === undefined
-                          ? {}
-                          : { leftLeg: posture.limbs.leftLeg }),
-                        ...(posture.limbs.rightLeg === undefined
-                          ? {}
-                          : { rightLeg: posture.limbs.rightLeg }),
-                      },
+          requested !== undefined
+            ? frames!(
+                resolved!(
+                  {
+                    ...posture,
+                    limbs: {
+                      ...(posture.limbs.leftLeg === undefined
+                        ? {}
+                        : { leftLeg: posture.limbs.leftLeg }),
+                      ...(posture.limbs.rightLeg === undefined
+                        ? {}
+                        : { rightLeg: posture.limbs.rightLeg }),
                     },
-                    undefined,
-                    {},
-                    resolution,
-                    requested,
-                    projection,
-                  ).pose,
-                  resolution?.(),
-                )
-              : bones,
-          resolution ?? source,
+                  },
+                ).pose,
+              )
+            : bones,
         );
         if (sited === undefined || aimed !== target) return frame;
         return along === undefined
           ? sited(frame, shoulder)
           : {
-              point: AutoMovieEngineVector3.add(frame.point, along(context.start + seconds)),
+              point: AutoMovieEngineVector3.add(
+                frame.point,
+                along(context.offset + t),
+              ),
               normal: frame.normal,
             };
       };
@@ -181,10 +162,10 @@ export namespace touchRegion {
   export function disc(
     context: Pick<IAutoMovieMotionHumanActionContext, DiscContext>,
     target: IAutoMovieMotionTarget,
-    site: IAutoMovieMotionHumanTouchSite.ISite | undefined,
+    site: IAutoMovieMotionHumanTouchSiteSite | undefined,
   ): number | undefined {
-    if (site !== undefined && "draw" in site) return site.draw;
-    if (site !== undefined && "within" in site) return site.within;
+    if (site?.type === "draw") return site.draw;
+    if (site?.type === "reach") return site.within;
     if (target.kind === "self")
       return context.body.surfaces.regions[target.region].radius;
     if (target.kind === "person")
@@ -203,17 +184,28 @@ type DiscContext = "body" | "performer";
 /*
  * The alternatives of `ReaderContext`'s site.
  */
-type ReaderContext = "aim" | "body" | "prop" | "series" | "start";
+type ReaderContext = "prepareAim" | "body" | "prop" | "series" | "offset";
+
+/*
+ * The displacement of a site along a prop's contact, as the prop moves.
+ * Parameter context: The action's context.
+ * Parameter target: The first hand's target, a prop's contact.
+ * Parameter along: The share along the contact's length.
+ * Returns: The displacement at a time since the film's start.
+ * When the target is not a prop.
+ */
+function prepareAlong(
+  context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
+  target: IAutoMovieMotionTarget,
+  along: number,
+): (t: number) => IAutoMovieVector3 {
+  const prop = touchSite.propTarget(target);
+  return touchSite.prepareSpan(context, prop.subject, prop.point, along);
+}
 
 /*
  * Whether a self region rides a leg, which a lean moves with the hips.
  */
-function onLeg(
-  body: IAutoMovieMotionHumanActionContext["body"],
-  target: IAutoMovieMotionTarget,
-): boolean {
-  if (target.kind !== "self") return false;
-  return /(UpperLeg|LowerLeg|Foot|Toes)$/.test(
-    body.surfaces.regions[target.region].bone,
-  );
+function onLeg(bone: AutoMovieHumanoidBone): boolean {
+  return /(UpperLeg|LowerLeg|Foot|Toes)$/.test(bone);
 }

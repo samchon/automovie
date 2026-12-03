@@ -1,4 +1,4 @@
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
+
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadJet,
@@ -148,16 +148,6 @@ export namespace AutoMovieHumanHeadMath {
   /** A two-dimensional bell of unit height. */
   export function bell2(x: number, y: number): number {
     return Math.exp(-x * x - y * y);
-  }
-
-  /**
-   * Quintic smoothstep clamped to [0, 1]: level in slope and curvature at both
-   * ends, so a hand-over weighted by it is C2. The cubic smoothstep's curvature
-   * steps by 6 at its ends, a line in the skin at both heights of every
-   * hand-over it weighed.
-   */
-  export function smooth(x: number): number {
-    return AutoMovieEngineEnvelope.smoother(x);
   }
 
   /**

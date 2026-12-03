@@ -1,4 +1,4 @@
-import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMoviePhysicalBalanceReferenceResultValue } from "./IAutoMoviePhysicalBalanceReferenceResultValue";
 import type { IAutoMoviePhysicalSimulationInput } from "./IAutoMoviePhysicalSimulationInput";
 import type { IAutoMoviePhysicalTargetInterval } from "./IAutoMoviePhysicalTargetInterval";
 
@@ -15,7 +15,7 @@ export namespace IAutoMoviePhysicalBalanceReference {
    * starts at the preceding native tick of the previous plan. Without a
    * contiguous previous plan there is no completed reference.
    */
-  export type IInput = {
+  export interface IInput {
     /** Body whose authored targets bound the interval. */ body: IAutoMoviePhysicalSimulationInput.IBody;
     /** Current interval's authored end target. */ target: IAutoMoviePhysicalSimulationInput.ITarget;
     /** The previous fitted plan, if any. */ previous:
@@ -24,7 +24,7 @@ export namespace IAutoMoviePhysicalBalanceReference {
     /** Enclosing cache interval. */ step: number;
     /** Replan boundary, seconds on the native tick grid. */ start: number;
     /** Declared cache frequency, hertz. */ rate: number;
-  };
+  }
 
   /**
    * The completed fitted balance reference at a replan boundary and the
@@ -34,15 +34,6 @@ export namespace IAutoMoviePhysicalBalanceReference {
    * contiguous previous plan there is no completed reference.
    */
   export type IResult =
-    | {
-        /** Fitted placements already delivered at the boundary. */ completed: Record<
-          string,
-          IAutoMovieRigidTransform
-        >;
-        /** Authored placements at the same boundary. */ before: Record<
-          string,
-          IAutoMovieRigidTransform
-        >;
-      }
+    | IAutoMoviePhysicalBalanceReferenceResultValue
     | undefined;
 }

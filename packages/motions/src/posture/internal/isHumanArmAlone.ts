@@ -14,26 +14,25 @@ import type {
  * fitting the arm alone on the posture's pose without it gives the arm the
  * posture's own solve gives. A search over one posture poses that base once and
  * fits each candidate's arm on it.
- * Parameter limbs: The posture's limb goals; this arm's own goal is not read.
  * Parameter side: The arm.
- * Returns: Whether the arm fits last and alone.
+ * Returns: The reader of whether the arm fits last and alone, from the posture's
+ * limb goals; this arm's own goal is not read.
  */
-export function isHumanArmAlone(
-  limbs: IAutoMovieMotionHumanPosture["limbs"],
+export function prepareIsHumanArmAlone(
   side: AutoMovieHumanSide,
-): boolean {
+): (limbs: IAutoMovieMotionHumanPosture["limbs"]) => boolean {
   const other: IsHumanArmAloneOther = side === "left" ? "rightArm" : "leftArm";
-  if (limbs[other] !== undefined) return false;
-  for (const name of ["leftLeg", "rightLeg"] as const) {
-    const on: AutoMovieHumanoidBone | undefined = limbs[name]?.on;
-    if (
-      on !== undefined &&
-      on.startsWith(side) &&
-      /(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/.test(on)
-    )
-      return false;
+  const own: RegExp =
+    side === "left"
+      ? /^left.*(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/
+      : /^right.*(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/;
+  function rides(on: AutoMovieHumanoidBone | undefined): boolean {
+    return on !== undefined && own.test(on);
   }
-  return true;
+  return (limbs: IAutoMovieMotionHumanPosture["limbs"]): boolean =>
+    limbs[other] === undefined &&
+    !rides(limbs.leftLeg?.on) &&
+    !rides(limbs.rightLeg?.on);
 }
 
 /*

@@ -1,14 +1,14 @@
 import {
   IAutoMovieBeatEndActorState,
   IAutoMovieBeatEndState,
-  type IAutoMovieBlockedBeat,
-  IAutoMovieBlocking,
   IAutoMovieBlockingActor,
   IAutoMovieBlockingCoverage,
   IAutoMovieCamera,
   IAutoMovieSceneNode,
   IAutoMovieScript,
-  type IAutoMovieStagedSet,
+  type IAutoMovieBlockedBeat,
+  type IAutoMovieBlocking,
+  type IAutoMovieStagedSetSuccess,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -17,39 +17,40 @@ import { validateBlockingAnchors } from "./validateBlockingAnchors";
 import { validateBlockingClock } from "./validateBlockingClock";
 import { validatePerformShotFraming } from "./validatePerformShotFraming";
 
-/*
+/**
  * The blocking gate: check one beat's shot plan before any performance is
  * compiled from it, and report every contradiction at once.
  *
  * The checks are coherence, not craft:
  *
  * - The script's beat ids are unique, and the plan's beat is one of them;
- * - The beat duration is finite and positive;
- * - Every actor intent belongs to a staged scene node, and its timing anchors lie
- *   inside `[0, duration]` in the order listed, because the list order is the
- *   causal order ("the loose before the hit");
- * - A node-kind hero camera target names a staged actor, set piece or camera
- *   (#1294), and the hero intent names a supported framing and move;
- * - Each optional `coverage` camera (#1187) names a staged camera exactly once,
+ * - The beat duration is positive;
+ * - Every actor intent belongs to a staged scene node, and its timing anchors
+ *   lie inside `[0, duration]` in the order listed, because the list order is
+ *   the causal order ("the loose before the hit");
+ * - A node-kind hero camera target names a staged actor, set piece or camera,
+ *   and the hero intent names a supported framing and move;
+ * - Each optional `coverage` camera names a staged camera exactly once,
  *   checks staged membership for a node-kind target, and states a supported
  *   framing and move.
  *
  * When the prior beat's end state is supplied it becomes this beat's initial
  * condition: each carried actor must be a staged scene node listed once, and
- * the state is returned on success as `previous` so later stages resume from it
- * rather than resetting the world at the cut; without it `previous` is null.
- * This gate assumes typed records and does not validate carried pose values,
- * anchor cue identities or non-node target contents; `performShot` owns later
- * target resolution. Violation paths are rooted at `$script`, `$input` for the
- * blocking, and `$previous`.
+ * the state is returned on success as `previous` so later stages resume from
+ * it rather than resetting the world at the cut; without it `previous` is
+ * null. This gate assumes typed records and does not validate carried pose
+ * values, anchor cue identities or non-node target contents; `performShot`
+ * owns later target resolution. Violation paths are rooted at `$script`,
+ * `$input` for the blocking, and `$previous`.
  */
 export function blockBeat(
   script: IAutoMovieScript,
-  staged: IAutoMovieStagedSet.ISuccess,
+  staged: IAutoMovieStagedSetSuccess,
   blocking: IAutoMovieBlocking,
   previous?: IAutoMovieBeatEndState,
 ): IAutoMovieBlockedBeat {
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   validateBlockingClock(out, script.beats, blocking);
 
   const nodeIds: Set<string> = new Set(
@@ -79,7 +80,7 @@ export function blockBeat(
   const cameraIds: Set<string> = new Set(
     staged.scene.cameras.map((c: IAutoMovieCamera): string => c.id),
   );
-  const placedIds: Set<string> = new Set([...cameraIds, ...nodeIds]);
+  const placedIds: string[] = [...cameraIds, ...nodeIds];
   validatePerformShotFraming(
     out,
     "$input.camera",
@@ -89,7 +90,7 @@ export function blockBeat(
 
   if (
     blocking.camera.on.kind === "node" &&
-    !placedIds.has(blocking.camera.on.node)
+    !placedIds.includes(blocking.camera.on.node)
   )
     out.push(
       "type",
@@ -99,8 +100,9 @@ export function blockBeat(
     );
 
   // Coverage uses the same vocabulary gate as the hero intent and frame actions.
-  const covered: Map<string, number> = new Map();
-  (blocking.coverage ?? []).forEach(
+  const coverage: readonly IAutoMovieBlockingCoverage[] =
+    blocking.coverage ?? [];
+  coverage.forEach(
     (intent: IAutoMovieBlockingCoverage, i: number): void => {
       if (!cameraIds.has(intent.camera))
         out.push(
@@ -109,22 +111,24 @@ export function blockBeat(
           `a coverage camera must be a staged camera, but "${intent.camera}" is not`,
           intent.camera,
         );
-      const first: number | undefined = covered.get(intent.camera);
-      if (first !== undefined)
+      const first: number = coverage.findIndex(
+        (other: IAutoMovieBlockingCoverage): boolean =>
+          other.camera === intent.camera,
+      );
+      if (first < i)
         out.push(
           "type",
           `$input.coverage[${i}].camera`,
           `coverage camera id "${intent.camera}" is duplicated; first declared at $input.coverage[${first}].camera`,
           intent.camera,
         );
-      else covered.set(intent.camera, i);
       validatePerformShotFraming(
         out,
         `$input.coverage[${i}]`,
         intent.framing,
         intent.move,
       );
-      if (intent.on.kind === "node" && !placedIds.has(intent.on.node))
+      if (intent.on.kind === "node" && !placedIds.includes(intent.on.node))
         out.push(
           "type",
           `$input.coverage[${i}].on.node`,
@@ -135,18 +139,19 @@ export function blockBeat(
   );
 
   if (previous !== undefined) {
-    const carried: Map<string, number> = new Map();
     previous.actors.forEach(
       (actor: IAutoMovieBeatEndActorState, i: number): void => {
-        const first: number | undefined = carried.get(actor.node);
-        if (first !== undefined)
+        const first: number = previous.actors.findIndex(
+          (other: IAutoMovieBeatEndActorState): boolean =>
+            other.node === actor.node,
+        );
+        if (first < i)
           out.push(
             "type",
             `$previous.actors[${i}].node`,
             `previous beat-end actor "${actor.node}" is duplicated; first declared at $previous.actors[${first}].node`,
             actor.node,
           );
-        else carried.set(actor.node, i);
         if (!nodeIds.has(actor.node))
           out.push(
             "type",

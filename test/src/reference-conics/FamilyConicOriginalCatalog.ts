@@ -1,11 +1,16 @@
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
-import { AutoMovieEngineLoftFrame, AutoMovieEngineViewOutline } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftFrame,
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
 import { AutoMovieHumanConicSection as Section } from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieLoftRelief,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
+  IAutoMovieViewPartTop,
 } from "@automovie/interface";
 
 /** Observe original definitions independently of section/mesh admission; no curve is recovered from a skin. */
@@ -346,8 +351,8 @@ export namespace FamilyConicOriginalCatalog {
           const source: IAutoMovieViewOutline.IOutline = created.value;
           prepared.set(path, source);
           for (const s of stations(source)) {
-            const value: ReturnType<typeof AutoMovieEngineViewOutline.at> =
-              AutoMovieEngineViewOutline.at(source, s);
+            const value: ReturnType<typeof AutoMovieEngineViewOutlineRead.at> =
+              AutoMovieEngineViewOutlineRead.at(source, s);
             if (!value.success) {
               row.cause ??= value.reason;
               result.unavailable.push({
@@ -366,7 +371,7 @@ export namespace FamilyConicOriginalCatalog {
       scalar("side.positive", "mm", part.side.positive, true);
       scalar("side.negative", "mm", part.side.negative, true);
       if (part.fullness.kind === "top") {
-        const top: IAutoMovieViewPart.ITop = part.fullness;
+        const top: IAutoMovieViewPartTop = part.fullness;
         top.shoulders.forEach(
           (value: IAutoMovieViewPart.IOutline, q: number): void =>
             scalar("fullness.shoulders[" + q + "]", "share", value, false),
@@ -435,8 +440,8 @@ export namespace FamilyConicOriginalCatalog {
           prepared.get(path);
         if (source === undefined)
           throw new Error("Original scalar unavailable: " + path);
-        const result: ReturnType<typeof AutoMovieEngineViewOutline.value> =
-          AutoMovieEngineViewOutline.value(source, s);
+        const result: ReturnType<typeof AutoMovieEngineViewOutlineRead.value> =
+          AutoMovieEngineViewOutlineRead.value(source, s);
         if (!result.success) throw new Error(result.reason);
         return result.value;
       }
@@ -496,7 +501,7 @@ export namespace FamilyConicOriginalCatalog {
       result.unavailable.push({
         id: entry.id + "/axis/controls",
         cause:
-          "IAxis publishes actual at/jet readers, not original analytic handles; raw family course controls are separate metadata",
+          "IAxis publishes actual at/jet readers, not original analytic handles; raw family path controls are separate metadata",
       });
       result.unavailable.push({
         id: entry.id + "/registered-reference",

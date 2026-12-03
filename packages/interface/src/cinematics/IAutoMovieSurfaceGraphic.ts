@@ -23,17 +23,8 @@ export interface IAutoMovieSurfaceGraphic {
    * surface whose albedo is the pixel's linear colour.
    */
   emission:
-    | {
-        /** Discriminant: a self-luminous screen. */
-        kind: "emissive";
-
-        /** Luminance of a white pixel, cd/m², finite and nonnegative. */
-        luminance: number;
-      }
-    | {
-        /** Discriminant: a reflective print the scene lights. */
-        kind: "printed";
-      };
+    | IAutoMovieSurfaceGraphic.IEmissionEmissive
+    | IAutoMovieSurfaceGraphic.IEmissionPrinted;
 
   /**
    * Fill of the whole face beneath the layers, or `null` for none, which leaves
@@ -43,4 +34,22 @@ export interface IAutoMovieSurfaceGraphic {
 
   /** Layers drawn over the background in this order; possibly empty. */
   layers: readonly IAutoMovieSurfaceGraphicLayer[];
+}
+
+/** Named shapes of `IAutoMovieSurfaceGraphic`. */
+export namespace IAutoMovieSurfaceGraphic {
+  /** The `kind: "emissive"` variant of `emission` of `IAutoMovieSurfaceGraphic`. */
+  export interface IEmissionEmissive {
+    /** Discriminant: a self-luminous screen. */
+    kind: "emissive";
+
+    /** Luminance of a white pixel, cd/m², finite and nonnegative. */
+    luminance: number;
+  }
+
+  /** The `kind: "printed"` variant of `emission` of `IAutoMovieSurfaceGraphic`. */
+  export interface IEmissionPrinted {
+    /** Discriminant: a reflective print the scene lights. */
+    kind: "printed";
+  }
 }

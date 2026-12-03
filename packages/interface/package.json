@@ -4,8 +4,8 @@
   "description": "AutoMovie type contracts for code-native authoring, deterministic film data, production evidence, review, and delivery.",
   "main": "src/index.ts",
   "scripts": {
-    "build": "rimraf lib && ttsc",
-    "prepack": "node ../../scripts/copy-package-notices.mjs",
+    "build": "rimraf lib && ttsc && rolldown -c ../../config/rolldown.config.ts",
+    "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence"
   },
   "keywords": [
@@ -32,9 +32,11 @@
     "access": "public",
     "main": "lib/index.js",
     "types": "lib/index.d.ts",
+    "module": "lib/index.mjs",
     "exports": {
       ".": {
         "types": "./lib/index.d.ts",
+        "import": "./lib/index.mjs",
         "default": "./lib/index.js"
       },
       "./package.json": "./package.json"
@@ -47,6 +49,8 @@
     "typescript": "catalog:typescript",
     "@ttsc/lint": "catalog:samchon",
     "@wrtnlabs/evidence": "catalog:samchon",
-    "@ttsc/evidence": "catalog:samchon"
+    "@ttsc/evidence": "catalog:samchon",
+    "@types/node": "catalog:utils",
+    "rolldown": "catalog:rolldown"
   }
 }

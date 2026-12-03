@@ -4,100 +4,116 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { rotationVectorJacobian } from "../../../math/internal/rotationVectorJacobian";
-import { MotionTrajectoryInterval } from "./MotionTrajectoryInterval";
+import { inverseRotationVectorJacobian } from "../../../math/internal/inverseRotationVectorJacobian";
+import { AutoMovieEngineMotionSampling } from "../../AutoMovieEngineMotionSampling";
+import type { IMotionTrajectoryIntervalResult } from "./MotionTrajectoryInterval";
 import type { MotionTrajectoryRead } from "./MotionTrajectoryRead";
 import { MotionTrajectoryRotation } from "./MotionTrajectoryRotation";
-import { AutoMovieEngineMotionSampling } from "../../AutoMovieEngineMotionSampling";
 
-/*
- * Numeric quaternion projections shared by full and orientation-only reads.
- * Returned internal readers may borrow their numeric records; the public
- * trajectory boundary copies every quaternion before returning it.
+/**
+ * Prepare orientation projections for trajectory playback.
+ *
+ * Readers may return retained quaternions. The public boundary copies them.
  */
 export namespace MotionTrajectoryQuaternion {
-  /*
-   * Project fixed knots through a cubic with exact endpoint body derivatives.
-   */
-  export function fixed(
-    props: MotionTrajectoryRead.IFixed,
-  ): (time: number) => IAutoMovieQuaternion | null {
-    const { t0, t1, h, times, qs, ks, oriented }: MotionTrajectoryRead.IFixed =
-      props;
-    let interval:
-      | { index: number; vector: IAutoMovieVector3; slope: IAutoMovieVector3 }
-      | undefined;
-    return remembered((time: number): IAutoMovieQuaternion | null => {
-      if (!oriented) return null;
-      const t: number = Math.max(t0, Math.min(t1, time));
-      const i: number = Math.min(times.length - 2, Math.floor((t - t0) / h));
-      const span: number = times[i + 1]! - times[i]!;
-      const u: number = (t - times[i]!) / span;
-      if (u >= 1) return qs[i + 1]!;
-      if (interval === undefined || interval.index !== i) {
-        const vector: IAutoMovieVector3 = AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
-          AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.inverse(qs[i]!), qs[i + 1]!),
+  /** Stage a fixed turn's Hermite coefficients from its endpoint body rates. */
+  export function prepareFixed(
+    step: IFixedTurn,
+  ): (t: number) => IAutoMovieQuaternion | null {
+    const { start, end, from, to, first, last }: IFixedTurn = step;
+    const duration: number = end - start;
+    const vector: IAutoMovieVector3 =
+      AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.inverse(from),
+          to,
+        ),
+      );
+    const slope: IAutoMovieVector3 | null = inverseRotationVectorJacobian(
+      vector,
+      last,
+    );
+    // The normalized Hermite tangents are in radians. Very large rates need
+    // the basis weights applied to the duration before multiplying the rates.
+    const scaled: boolean =
+      slope !== null &&
+      (duration <= 1 ||
+        Math.max(
+          Math.abs(first.x),
+          Math.abs(first.y),
+          Math.abs(first.z),
+          Math.abs(slope.x),
+          Math.abs(slope.y),
+          Math.abs(slope.z),
+        ) < Number.MAX_VALUE / duration);
+    const outgoing: IAutoMovieVector3 = scaled
+      ? MotionTrajectoryRotation.scaled(first, duration)!
+      : first;
+    const incoming: IAutoMovieVector3 | null =
+      slope === null || !scaled
+        ? slope
+        : MotionTrajectoryRotation.scaled(slope, duration)!;
+    return (t: number): IAutoMovieQuaternion | null => {
+      if (t >= end) return to;
+      if (t <= start) return from;
+      const u: number = (t - start) / duration;
+      if (u >= 1) return to;
+      if (incoming === null)
+        throw new Error(
+          "The fixed orientation's endpoint differential is not representable",
         );
-        const slope: IAutoMovieVector3 | null = rotationVectorJacobian.inverse(
-          vector,
-          ks[i + 1]!.w!,
-        );
-        if (slope === null)
-          throw new Error(
-            "The fixed orientation's endpoint differential is not representable",
-          );
-        interval = { index: i, vector, slope };
-      }
+      const v: number = 1 - u;
       const u2: number = u * u;
-      const u3: number = u2 * u;
-      const h10: number = u3 - 2 * u2 + u;
-      const h01: number = -2 * u3 + 3 * u2;
-      const h11: number = u3 - u2;
-      const slope0: number = h10 * span;
-      const slope1: number = h11 * span;
-      const w0: IAutoMovieVector3 = ks[i]!.w!;
-      return MotionTrajectoryRotation.turn(qs[i]!, {
-        x: slope0 * w0.x + h01 * interval.vector.x + slope1 * interval.slope.x,
-        y: slope0 * w0.y + h01 * interval.vector.y + slope1 * interval.slope.y,
-        z: slope0 * w0.z + h01 * interval.vector.z + slope1 * interval.slope.z,
-      });
-    });
-  }
-
-  /*
-   * Project accepted dense rotation coefficients without the vector block.
-   */
-  export function dense(
-    locate: ReturnType<typeof MotionTrajectoryInterval>,
-    end: IAutoMovieQuaternion | null,
-  ): (time: number) => IAutoMovieQuaternion | null {
-    return remembered((time: number): IAutoMovieQuaternion | null => {
-      const located: ReturnType<typeof locate> = locate(time);
-      if (located === undefined) return end;
-      const { step, u }: typeof located = located;
-      return step.q === null
-        ? null
-        : MotionTrajectoryRotation.turn(
-            step.q,
-            MotionTrajectoryRotation.curve(step.turns, u),
-          );
-    });
-  }
-
-  /*
-   * Lend one exact requested time; the public owner always copies the result.
-   */
-  function remembered(
-    read: (time: number) => IAutoMovieQuaternion | null,
-  ): (time: number) => IAutoMovieQuaternion | null {
-    let previous: number | undefined;
-    let value: IAutoMovieQuaternion | null | undefined;
-    return (time: number): IAutoMovieQuaternion | null => {
-      if (value === undefined || !Object.is(previous, time)) {
-        value = read(time);
-        previous = time;
+      // Same factored Hermite basis as the fixed vector reader, with h00
+      // absent because the starting rotation vector is zero.
+      const h01: number = u2 * (3 - 2 * u);
+      let h10: number = u * (v * v);
+      let h11: number = -u2 * v;
+      if (!scaled) {
+        h10 *= duration;
+        h11 *= duration;
       }
-      return value;
+      return MotionTrajectoryRotation.turn(from, {
+        x: h10 * outgoing.x + h01 * vector.x + h11 * incoming.x,
+        y: h10 * outgoing.y + h01 * vector.y + h11 * incoming.y,
+        z: h10 * outgoing.z + h01 * vector.z + h11 * incoming.z,
+      });
     };
+  }
+
+  /** Project accepted dense rotation coefficients at a located time. */
+  export function prepareDense(
+    steps: readonly MotionTrajectoryRead.IDenseStep[],
+    end: IAutoMovieQuaternion | null,
+  ): (
+    located: IMotionTrajectoryIntervalResult | undefined,
+  ) => IAutoMovieQuaternion | null {
+    const turns: readonly ((u: number) => IAutoMovieQuaternion | null)[] =
+      steps.map(
+        (
+          step: MotionTrajectoryRead.IDenseStep,
+        ): ((u: number) => IAutoMovieQuaternion | null) => {
+          const q: IAutoMovieQuaternion | null = step.q;
+          if (q === null) return (): null => null;
+          const curve: (u: number) => IAutoMovieVector3 =
+            MotionTrajectoryRotation.prepareCurve(step.turns);
+          return (u: number): IAutoMovieQuaternion | null =>
+            MotionTrajectoryRotation.turn(q, curve(u));
+        },
+      );
+    return (
+      located: IMotionTrajectoryIntervalResult | undefined,
+    ): IAutoMovieQuaternion | null =>
+      located === undefined ? end : turns[located.index]!(located.u);
+  }
+
+  /** One fixed interval's orientation and body rate at each end. */
+  interface IFixedTurn {
+    start: number;
+    end: number;
+    from: IAutoMovieQuaternion;
+    to: IAutoMovieQuaternion;
+    first: IAutoMovieVector3;
+    last: IAutoMovieVector3;
   }
 }

@@ -1,7 +1,11 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
-import type { IAutoMovieMotionHumanHeldUse } from "./IAutoMovieMotionHumanHeldUse";
+import type { IAutoMovieMotionHumanHandToFaceHold } from "./IAutoMovieMotionHumanHandToFaceHold";
+import type { IAutoMovieMotionHumanHandToFaceLegacyHoldRange } from "./IAutoMovieMotionHumanHandToFaceLegacyHoldRange";
+import type { IAutoMovieMotionHumanHandToFaceLegacyTask } from "./IAutoMovieMotionHumanHandToFaceLegacyTask";
 import type { IAutoMovieMotionHumanHandToFaceRows } from "./IAutoMovieMotionHumanHandToFaceRows";
+import type { IAutoMovieMotionHumanHandToFaceTask } from "./IAutoMovieMotionHumanHandToFaceTask";
+import type { IAutoMovieMotionHumanHeldUse } from "./IAutoMovieMotionHumanHeldUse";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
  * A hand-to-face task of daily living while standing: drinking, sipping, eating
@@ -31,22 +35,31 @@ import type { IAutoMovieMotionHumanHandToFaceRows } from "./IAutoMovieMotionHuma
  *
  * With `prop`, the task is performed with the prop the hand already holds (a
  * glass a `pickUp` took): the prop's own point, a vessel's `lip` or a phone's
- * `screen`, replaces the implied tool (`HumanHeld`), the fingers keep their
+ * `screen`, replaces the implied tool, the fingers keep their
  * grip, and the hand holds the prop through the task and after it. A prop that
  * is not in the hand is refused. With the `grasp` the prop was taken up by for
- * its use, the hand holds it at the face as that grasp presents it there
- * (`HumanHeldUse`), so the task asks the wrist only what the grip was chosen
- * for; with `other` as well, the other hand takes the prop's other handle where
- * the first carries it, as a camera is held in both hands.
+ * its use, the hand holds it at the face as that grasp presents it there, so
+ * the task asks the wrist only what the grip was chosen for; with `other` as
+ * well, the other hand takes the prop's other handle where the first carries
+ * it, as a camera is held in both hands.
  */
 export namespace IAutoMovieMotionHumanHandToFace {
+  /**
+   * The task as authored: tagged, a table name alone, or an untagged row as
+   * saved before the tag.
+   */
+  export type TaskInput =
+    | IAutoMovieMotionHumanHandToFaceTask
+    | IAutoMovieMotionHumanHandToFaceRows.Task
+    | IAutoMovieMotionHumanHandToFaceLegacyTask;
+
   /** Numeric bounds for a face hold duration range, in seconds. */
   export interface ISecondsRange {
     /** Inclusive minimum duration. */
-    readonly minimumSeconds: number;
+    readonly minimumDuration: number;
 
     /** Inclusive maximum duration. */
-    readonly maximumSeconds: number;
+    readonly maximumDuration: number;
   }
 
   /** An evenly drawn hold duration bounded by its lower and upper seconds. */
@@ -55,12 +68,19 @@ export namespace IAutoMovieMotionHumanHandToFace {
     between: ISecondsRange;
   }
 
+  /**
+   * The hold as authored: tagged, bare seconds, or an untagged range as saved
+   * before the tag.
+   */
+  export type HoldInput =
+    | IAutoMovieMotionHumanHandToFaceHold
+    | number
+    | IAutoMovieMotionHumanHandToFaceLegacyHoldRange;
+
   /** Parameters. */
   export interface IParams {
     /** The task: one of the table's by name, or a row of the production's own. */
-    kind:
-      | IAutoMovieMotionHumanHandToFaceRows.Task
-      | IAutoMovieMotionHumanHandToFaceRows.IRow;
+    kind: TaskInput;
 
     /** The hand of a one-hand task; `right` when absent. */
     hand?: AutoMovieHumanSide;
@@ -73,7 +93,7 @@ export namespace IAutoMovieMotionHumanHandToFace {
      * the seed draws them between, evenly (a puff on a cigarette lasts 1.6 to
      * 2.1 s); the row's when absent.
      */
-    hold?: number | IHoldRange;
+    hold?: HoldInput;
 
     /**
      * The subject id of the prop the acting hand holds, performed with instead

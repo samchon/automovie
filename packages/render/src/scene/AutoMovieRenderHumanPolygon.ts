@@ -1,16 +1,20 @@
+import { AutoMovieEngineProduction } from "@automovie/engine";
 import type {
   IAutoMovieHumanSkeleton,
+  IAutoMoviePhysicalProfile,
   IAutoMoviePolygonBodyCue,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionRenderLayer,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieShot,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import type * as THREE from "three";
-import type { AutoMovieRenderHumanCartoon } from "./AutoMovieRenderHumanCartoon";
-import { buildHumanPolygon as buildHumanPolygonImplementation } from "./human-polygon/internal/buildHumanPolygon";
-import { buildPolygonShotActor as buildPolygonShotActorImplementation } from "./human-polygon/internal/buildPolygonShotActor";
-import { createHumanPolygonFigure as createFigureImplementation } from "./human-polygon/internal/createHumanPolygonFigure";
+import { Quaternion, Vector3 } from "three";
+
+import { AutoMovieRenderHumanCartoon } from "./AutoMovieRenderHumanCartoon";
+import { buildHumanPolygon } from "./human-polygon/internal/buildHumanPolygon";
 
 /**
  * Actual Three drawing handles for the original polygon mannequin. Inputs use
@@ -62,8 +66,7 @@ export namespace AutoMovieRenderHumanPolygon {
     parts: ReadonlyMap<string, THREE.Mesh>;
 
   /**
-     * Actual surface group by emitted bone identity; owns that bone-local
-     * frame.
+     * Posed groups by original bone identity, including non-emitting joints.
      */
     bones: ReadonlyMap<string, THREE.Group>;
 
@@ -75,9 +78,12 @@ export namespace AutoMovieRenderHumanPolygon {
 
   /**
      * Apply an admitted complete pose to existing polygon groups and refresh
-     * world matrices.
+     * world matrices; a chest compression flattens the chest front to back,
+     * and its absence restores it.
      */
-    setPose: (output: Pick<IAutoMovieHumanSkeleton.IOutput, "posed">) => void;
+    setPose: (
+      output: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
+    ) => void;
 
   /**
      * Draw the source pose with authored polygon cues at the given shot-local
@@ -98,20 +104,11 @@ export namespace AutoMovieRenderHumanPolygon {
     dispose: () => void;
   }
 
-  /** The head object of {@link IDrawing}. */
-  export type IDrawingHead = {
-    /** Attach a separately owned face or equipment in head-local metres. */
+  /** The unposed head front and posed attachment object of {@link IDrawing}. */
+  export interface IDrawingHead extends AutoMovieRenderHumanCartoon.IHeadBounds {
+    /** Attach separately owned geometry in head-local metres. */
     object: THREE.Group;
-
-    /** Minimum actual local polygon coordinate, metres. */
-    min: [number, number, number];
-
-    /** Maximum actual local polygon coordinate, metres. */
-    max: [number, number, number];
-
-    /** Frontmost local triangle X at Y/Z, undefined outside the silhouette. */
-    frontAt: (y: number, z: number) => number | undefined;
-  };
+  }
 
   /** Display colours and optional source-clock pose presentation. */
   export interface IBuildOptions {
@@ -119,6 +116,18 @@ export namespace AutoMovieRenderHumanPolygon {
     partColors?: Readonly<Record<string, number>>;
   /** Source pose, actor frame and authored polygon cues for time-based drawing. */
     presentation?: IPresentation;
+    /**
+     * The body's contact profile (`IAutoMovieHumanCanonicalBody.IBody.profile`
+     * of the body the bones come from). The drawing declares the pairs of its
+     * own parts the profile never lets collide: the parts of one segment, a
+     * joint's two segments and the profile's declared pairs. The placed-scene
+     * collision check skips those pairs and still compares every other pair,
+     * grading one within the human skin's give
+     * (`AutoMovieEngineKinematics.HUMANOID_SKIN_GIVE`, the motion tangle
+     * audit's limit) as a resting contact and a deeper one as an error.
+     * Omitted, every pair of the drawing's parts is compared with no give.
+     */
+    profile?: IAutoMoviePhysicalProfile;
   }
 
   /** Inputs for building and sampling one polygon actor within a compiled shot. */
@@ -167,7 +176,7 @@ export namespace AutoMovieRenderHumanPolygon {
     unsupported: readonly string[];
   /** Apply an evaluated pose and the face for a head pose and expression. */
     place(
-      output: Pick<Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">, "posed">,
+      output: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
       head?: AutoMovieRenderHumanCartoon.IHeadPose,
       expression?: AutoMovieRenderHumanCartoon.IExpression,
     ): void;
@@ -176,7 +185,7 @@ export namespace AutoMovieRenderHumanPolygon {
   }
 
   /**
-   * Draw a rigid polygon blockout from the generated skeleton, in metres.
+   * Build a rigid polygon drawing from Human-frame rest bones and placements.
    *
    * Every module is procedural and comes from the skeleton alone: joint
    * positions, tips and skin girth radii, never the Human's skin surfaces, so the
@@ -184,8 +193,8 @@ export namespace AutoMovieRenderHumanPolygon {
    * engine's `resolveHumanoidRingModules` owns the rings and their
    * points, which the physical profile also takes its colliders from. Modules use
    * eight-sided sections at their selected levels. Joint spans set torso, palm
-   * and foot breadth; girth radii set thickness; the neck runs from the neck
-   * joint to the head joint and the head closes on the head's tip. Each
+   * and foot breadth; girth radii set thickness. Stock chin and heel landmarks
+   * shape their existing modules without changing the joint transforms. Each
    * rest-space module is moved once by its bone's world placement. Adjacent rigid
    * modules can overlap or separate when posed; this is not skin binding or a
    * watertight skin.
@@ -200,18 +209,23 @@ export namespace AutoMovieRenderHumanPolygon {
    * The caller may attach a face to `head.object` in that same local frame.
    *
    * @param output Generated bones and placements.
-   * @param options Optional display colours keyed by emitted bone name and
-   *   authored cues sampled on the shot-local source clock.
+   * @param options Optional display colours keyed by emitted bone name,
+   *   authored cues sampled on the shot-local source clock and the body's
+   *   contact profile, whose never-colliding pairs of its own parts the
+   *   drawing declares for the placed-scene collision check.
    * @returns Owned surface, actual bone/mesh registries, pose/palette ports,
    *   generating sections, head attachment and cleanup. Local probe points use
    *   registered rest point minus the corresponding rest joint; actor-root
    *   placement belongs to the parent.
+   *   For a stock head with both rest eye joints, the attachment includes
+   *   facial sites for the optional cartoon marks.
+   * @throws {Error} When required bones, placements or dimensions are invalid.
    */
   export function build(
     output: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">,
     options: IBuildOptions = {},
   ): IDrawing {
-    return buildHumanPolygonImplementation(output, options);
+    return buildHumanPolygon(output, options);
   }
 
   /**
@@ -223,8 +237,68 @@ export namespace AutoMovieRenderHumanPolygon {
    * coincide with the drawing's axes at the origin. Dispose the drawing with the
    * usual polygon drawing owner.
    */
-  export function buildShotActor(input: IBuildShotActorProps): IShotActor {
-    return buildPolygonShotActorImplementation(input);
+  export function buildShotActor(
+    input: IBuildPolygonShotActorInput,
+  ): IBuildPolygonShotActorResult {
+    const {
+      shot,
+      subject,
+      opening,
+      poseAt,
+      actorFrameAt,
+      frameRate,
+      partColors,
+    } = input;
+    const drawing: AutoMovieRenderHumanPolygon.IDrawing = buildHumanPolygon(
+      opening,
+      {
+        ...(partColors === undefined ? {} : { partColors }),
+        presentation: {
+          subject,
+          cues: shot.polygonBodyCues ?? [],
+          poseAt,
+          ...(actorFrameAt === undefined ? {} : { actorFrameAt }),
+        },
+      },
+    );
+    const shotId: string = shot.id;
+    return {
+      drawing,
+      drawLayer: (layer: IAutoMovieProductionRenderLayer): void => {
+        if (layer.shot !== shotId)
+          throw new Error(`Polygon actor ${subject} belongs to shot ${shotId}`);
+        const seconds: number =
+          AutoMovieEngineProduction.productionFrameBoundaryToSeconds({
+            frame: layer.sourceFrame,
+            frameRate,
+          });
+        if (actorFrameAt === undefined) {
+          drawing.drawAt!(seconds);
+          return;
+        }
+        const {
+          position: translation,
+          rotation: orientation,
+        }: IAutoMovieRigidTransform = actorFrameAt(seconds);
+        const { x: tx, y: ty, z: tz }: IAutoMovieVector3 = translation;
+        const { x, y, z, w }: IAutoMovieQuaternion = orientation;
+        if (Math.abs(x ** 2 + y ** 2 + z ** 2 + w ** 2 - 1) > 1e-6)
+          throw new Error(`Invalid staging frame for polygon actor ${subject}`);
+        const position: Vector3 = new Vector3(tx, ty, tz);
+        const rotation: Quaternion = new Quaternion(x, y, z, w).normalize();
+        const parent = drawing.object.parent;
+        if (parent !== null) {
+          parent.worldToLocal(position);
+          rotation.premultiply(
+            parent.getWorldQuaternion(new Quaternion()).invert(),
+          );
+        }
+        drawing.drawAt!(seconds);
+        drawing.object.position.copy(position);
+        drawing.object.quaternion.copy(rotation);
+        drawing.object.updateWorldMatrix(true, true);
+      },
+    };
   }
 
   /**
@@ -244,7 +318,106 @@ export namespace AutoMovieRenderHumanPolygon {
    *
    * @returns The figure's root object, its drawing, the pose port and disposal.
    */
-  export function createFigure(input: ICreateFigureProps): IFigure {
-    return createFigureImplementation(input);
+  export function createFigure(
+    input: ICreateHumanPolygonFigureInput,
+  ): AutoMovieRenderHumanPolygon.IFigure {
+    const drawing: AutoMovieRenderHumanPolygon.IDrawing = buildHumanPolygon(
+      input.evaluate({}),
+      input.partColors === undefined ? {} : { partColors: input.partColors },
+    );
+    let face: ReturnType<typeof AutoMovieRenderHumanCartoon.buildFace> | null = null;
+    let key: string | null = null;
+    let disposed: boolean = false;
+    const figure: AutoMovieRenderHumanPolygon.IFigure = {
+      object: drawing.object,
+      drawing,
+      unsupported: [],
+      place: (
+        output: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
+        head?: AutoMovieRenderHumanCartoon.IHeadPose,
+        expression?: AutoMovieRenderHumanCartoon.IExpression,
+      ): void => {
+        if (disposed) throw new Error("The polygon figure is disposed");
+        drawing.setPose(output);
+        const next: string = JSON.stringify([head ?? null, expression ?? null]);
+        if (next === key) return;
+        const built: ReturnType<typeof AutoMovieRenderHumanCartoon.buildFace> =
+          AutoMovieRenderHumanCartoon.buildFace(drawing.head, expression, head);
+        if (face !== null) {
+          drawing.head.object.remove(face.object);
+          face.dispose();
+        }
+        face = built;
+        key = next;
+        drawing.head.object.add(built.object);
+        figure.unsupported = built.unsupported;
+      },
+      dispose: (): void => {
+        if (disposed) return;
+        disposed = true;
+        if (face !== null) {
+          drawing.head.object.remove(face.object);
+          face.dispose();
+          face = null;
+        }
+        drawing.dispose();
+      },
+    };
+    return figure;
   }
+}
+
+interface IBuildPolygonShotActorInput {
+  /*
+   * Compiled shot and its optional body presentation cues.
+   */
+  shot: Pick<IAutoMovieShot, "id" | "polygonBodyCues">;
+  /*
+   * Staged actor id.
+   */
+  subject: string;
+  /*
+   * Bind bones and placements used to build the polygon drawing.
+   */
+  opening: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">;
+  /*
+   * Canonical body-frame pose at a shot-local time.
+   */
+  poseAt: (seconds: number) => Pick<IAutoMovieHumanSkeleton.IOutput, "posed">;
+  /*
+   * Deterministic, synchronous actor rigid frame at shot-local time in
+   * scene-world axes. Detach sampling can read the same time again.
+   */
+  actorFrameAt?: (seconds: number) => IAutoMovieRigidTransform;
+  /*
+   * Production frame grid used by the layer's source frame.
+   */
+  frameRate: IAutoMovieProductionFrameRate;
+  /*
+   * Optional palette by emitted bone name.
+   */
+  partColors?: Readonly<Record<string, number>>;
+}
+
+interface IBuildPolygonShotActorResult {
+  /*
+   * Drawing to mount in the shot scene and dispose when finished.
+   */
+  drawing: AutoMovieRenderHumanPolygon.IDrawing;
+  /*
+   * Evaluate the visible actor for an admitted render layer of this shot.
+   */
+  drawLayer: (layer: IAutoMovieProductionRenderLayer) => void;
+}
+
+interface ICreateHumanPolygonFigureInput {
+  /*
+   * Evaluate a pose to rest bones and placements; called once with the neutral
+   * pose.
+   */ evaluate: (
+    pose: Readonly<Record<string, never>>,
+  ) => Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">;
+  /*
+   * RGB overrides by emitted bone.
+   */ partColors?: Readonly<Record<string, number>>;
 }

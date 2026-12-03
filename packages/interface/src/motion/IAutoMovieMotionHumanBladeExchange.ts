@@ -1,4 +1,5 @@
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
+import type { IAutoMovieMotionTargetPoint } from "./IAutoMovieMotionTargetPoint";
+import type { IAutoMovieMotionTargetProp } from "./IAutoMovieMotionTargetProp";
 
 /**
  * The authored marks for one staged exchange between two animated performers.
@@ -28,16 +29,15 @@ export interface IAutoMovieMotionHumanBladeExchange {
    * Nonnegative film seconds between the block's start and the opening's
    * decisive cue. The placed block supplies its own stroke cue.
    */
-  readonly blockLeadSeconds: number;
+  readonly blockLeadDuration: number;
 
   /**
    * Set-prop marker or fixed point where the opening motion would finish
    * without the staged block.
    */
-  readonly openingMark: Extract<
-    IAutoMovieMotionTarget,
-    { kind: "point" | "prop" }
-  >;
+  readonly openingMark:
+    | IAutoMovieMotionTargetProp
+    | IAutoMovieMotionTargetPoint;
 
   /**
    * Follow-through mark for the responding performer. Omit to end their chain

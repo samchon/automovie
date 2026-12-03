@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -9,12 +12,13 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
-  IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { weldHumanSimulationProfile } from "./weldHumanSimulationProfile";
+import { personContactSupport } from "../../law/internal/personContactSupport";
+import type { IHumanSimulationMember } from "./IHumanSimulationMember";
+import { placeHumanSimulationImpulses } from "./placeHumanSimulationImpulses";
 
 /*
  * The grips one simulated performer holds on another inside a window, each as
@@ -30,30 +34,23 @@ import { weldHumanSimulationProfile } from "./weldHumanSimulationProfile";
  * other in the sampled poses at the grip's first step is the pair bound, the
  * pair the authored grip actually closes.
  * Parameter performance: The performance the window samples.
- * Parameter bodies: The simulated performers' bodies, by subject.
- * Parameter profiles: The profiles the window solves, by subject: the bodies' with
- * their welds applied.
- * Parameter targets: Each simulated performer's sampled segment poses, by step.
+ * Parameter members: The simulated performers, in the window's order.
  * Parameter clock: The window's first film second, interval count and rate.
  * Returns: The grips, in performer then placement order.
  * When a gripping arm has no actuator segment in the
  * profile.
  */
 export function bindHumanSimulationGrips(
-  performance: IAutoMovieMotionHumanPerformance,
-  bodies: ReadonlyMap<string, IAutoMovieMotionHumanBody>,
-  profiles: ReadonlyMap<string, IAutoMoviePhysicalProfile>,
-  targets: ReadonlyMap<
-    string,
-    readonly Record<string, IAutoMovieRigidTransform>[]
-  >,
+  performance: IAutoMovieMotionHumanPerformance.IView,
+  members: readonly IHumanSimulationMember[],
   clock: bindHumanSimulationGrips.IClock,
 ): bindHumanSimulationGrips.IGrip[] {
+  const gripping: readonly IGripping[] = members.map(prepareGripping);
   const grips: bindHumanSimulationGrips.IGrip[] = [];
-  for (const subject of bodies.keys())
-    for (const segment of performance.segments(subject))
-      for (const window of segment.plan.contacts) {
-        const support: IAutoMovieMotionHumanContactWindow.Support =
+  for (const [gripper, own] of gripping.entries())
+    for (const segment of performance.segments(own.member.subject))
+      for (const window of segment.motion.contacts) {
+        const support: IAutoMovieMotionHumanContactWindow.ISupport =
           window.support;
         if (
           window.kind !== "grip" ||
@@ -61,25 +58,18 @@ export function bindHumanSimulationGrips(
           (window.part !== "leftHand" && window.part !== "rightHand")
         )
           continue;
-        const partner: IAutoMovieMotionHumanBody | undefined = bodies.get(
-          support.subject,
+        const { subject, body }: IHumanSimulationMember = own.member;
+        const gripped: number = members.findIndex(
+          (other: IHumanSimulationMember): boolean =>
+            other.subject === support.subject,
         );
-        if (partner === undefined || support.subject === subject) continue;
+        if (gripped === -1 || support.subject === subject) continue;
+        const partner: IGripping = gripping[gripped]!;
         const span: readonly [number, number] = steps(segment, window, clock);
-        if (span[0] > span[1]) continue;
-        const side: AutoMovieHumanSide =
-          window.part === "leftHand" ? "left" : "right";
-        const profile: IAutoMoviePhysicalProfile = profiles.get(subject)!;
-        const arm: readonly AutoMovieHumanoidBone[] = [
-          `${side}UpperArm`,
-          `${side}LowerArm`,
-        ];
-        for (const bone of arm)
-          if (
-            !profile.segments.some(
-              (s: IAutoMoviePhysicalSegment): boolean => s.bone === bone,
-            )
-          )
+        if (span[0] >= span[1]) continue;
+        const arm: IArm = window.part === "leftHand" ? LEFT : RIGHT;
+        for (const bone of arm.chain)
+          if (own.places[AutoMovieEngineBoneIndex[bone]] === undefined)
             throw new AutoMovieMotionHumanRefusal({
               kind: "parameter",
               axis: "window.subjects",
@@ -92,39 +82,38 @@ export function bindHumanSimulationGrips(
         // The hand rides its carrier when the window welds it
         // (`weldHumanSimulationProfile`), so the chain ends at the carrier and
         // the bound collider is one of the hand's own, wherever it rides.
-        const hand: AutoMovieHumanoidBone = `${side}Hand`;
-        const carried: string = carrier(bodies.get(subject)!, profile, hand);
-        const chain: string[] = [...new Set<string>([...arm, carried])];
-        const own: ReadonlySet<string> = subtree(bodies.get(subject)!, hand);
+        const carried: AutoMovieHumanoidBone = own.carrier(arm.hand);
+        const carriedIndex: number = AutoMovieEngineBoneIndex[carried];
+        const chain: AutoMovieHumanoidBone[] = [
+          ...arm.chain,
+          ...(carried === arm.chain[0] || carried === arm.chain[1]
+            ? []
+            : [carried]),
+        ];
+        const destination: ReturnType<typeof personContactSupport> =
+          personContactSupport(support);
         const held: AutoMovieHumanoidBone =
-          "region" in support
-            ? partner.surfaces.regions[support.region].bone
-            : support.bone;
-        const receiver: string = carrier(
-          partner,
-          profiles.get(support.subject)!,
-          held,
-        );
+          destination.type === "region"
+            ? partner.member.body.surfaces.regions[destination.region].bone
+            : destination.bone;
+        const receiver: AutoMovieHumanoidBone = partner.carrier(held);
         const first: readonly [string, string] = nearest(
-          profile,
-          carried,
-          (shape: IAutoMoviePhysicalShape): boolean =>
-            carried === hand ||
-            own.has(weldHumanSimulationProfile.rider(shape.id) ?? carried),
-          targets.get(subject)![span[0]]!,
-          profiles.get(support.subject)!,
-          receiver,
-          targets.get(support.subject)![span[0]]!,
+          colliders(own, carried, span[0], (rider: number): boolean =>
+            carried === arm.hand
+              ? true
+              : rides(body, rider < 0 ? carriedIndex : rider, arm.hand),
+          ),
+          colliders(partner, receiver, span[0], (): boolean => true),
         );
         grips.push({
-          subject,
-          partner: support.subject,
-          side,
+          gripper,
+          gripped,
+          side: arm.side,
           chain,
           source: { bone: carried, shape: first[0] },
           target: { bone: receiver, shape: first[1] },
-          from: span[0],
-          to: span[1],
+          start: span[0],
+          end: span[1],
         });
       }
   return grips;
@@ -142,7 +131,7 @@ export namespace bindHumanSimulationGrips {
     /*
      * First film second, step zero.
      */
-    from: number;
+    start: number;
 
     /*
      * Intervals in the window.
@@ -175,14 +164,14 @@ export namespace bindHumanSimulationGrips {
    */
   export interface IGrip {
     /*
-     * The gripping performer.
+     * The gripping performer's place among the simulated performers.
      */
-    subject: string;
+    gripper: number;
 
     /*
-     * The gripped performer.
+     * The gripped performer's place among them.
      */
-    partner: string;
+    gripped: number;
 
     /*
      * The gripping hand.
@@ -193,7 +182,7 @@ export namespace bindHumanSimulationGrips {
      * The actuator chain, proximal to distal, ending at the segment carrying
      * the hand.
      */
-    chain: string[];
+    chain: AutoMovieHumanoidBone[];
 
     /*
      * The hand's collider, on the segment that carries it.
@@ -208,109 +197,108 @@ export namespace bindHumanSimulationGrips {
     /*
      * First step the grip holds.
      */
-    from: number;
+    start: number;
 
     /*
-     * Last step the grip holds.
+     * The step after the last the grip holds.
      */
-    to: number;
+    end: number;
   }
 }
 
 /*
- * The first and last steps of a contact window inside the window's grid; the
- * first exceeds the last when it holds at none.
+ * The first step of a contact window inside the window's grid and the step
+ * after its last; the two meet when it holds at none.
  */
 function steps(
   segment: IAutoMovieMotionHumanSegment,
   window: IAutoMovieMotionHumanContactWindow,
   clock: bindHumanSimulationGrips.IClock,
 ): readonly [number, number] {
-  const begin: number = Math.max(
+  const start: number = Math.max(
     segment.entryTime,
-    segment.start + window.from * segment.plan.duration,
+    segment.offset + window.start * segment.motion.end,
   );
   const end: number = Math.min(
     segment.end,
-    segment.start + window.to * segment.plan.duration,
+    segment.offset + window.end * segment.motion.end,
   );
   const first: number = Math.max(
     1,
-    Math.ceil((begin - clock.from) * clock.rate),
+    Math.ceil((start - clock.start) * clock.rate),
   );
-  const last: number = Math.min(
-    clock.count,
-    Math.floor((end - clock.from) * clock.rate),
+  const after: number = Math.min(
+    clock.count + 1,
+    Math.ceil((end - clock.start) * clock.rate),
   );
-  return [first, last];
+  return [first, after];
 }
 
 /*
- * The profile segment that carries a rig bone: the bone's own, or its nearest
- * ancestor's.
+ * A performer with their profile's segments by bone.
  */
-function carrier(
-  body: IAutoMovieMotionHumanBody,
-  profile: IAutoMoviePhysicalProfile,
-  bone: AutoMovieHumanoidBone,
-): string {
-  const segments: ReadonlySet<string> = new Set(
-    profile.segments.map((s: IAutoMoviePhysicalSegment): string => s.bone),
-  );
-  let at: IAutoMovieBone = body.bones.get(bone)!;
-  while (!segments.has(at.bone) && at.parent !== null)
-    at = body.bones.get(at.parent)!;
-  return at.bone;
-}
-
-/*
- * A rig bone and every bone below it.
- */
-function subtree(
-  body: IAutoMovieMotionHumanBody,
-  root: AutoMovieHumanoidBone,
-): Set<string> {
-  const found: Set<string> = new Set([root]);
-  const visit = (bone: AutoMovieHumanoidBone): void => {
-    for (const child of body.topology.childrenByParent.get(bone) ?? []) {
-      found.add(child.bone);
-      visit(child.bone);
-    }
+function prepareGripping(member: IHumanSimulationMember): IGripping {
+  return {
+    member,
+    places: placeHumanSimulationImpulses.places(member.profile),
+    carrier: placeHumanSimulationImpulses.prepareCarrier(
+      member.body,
+      member.profile,
+    ),
   };
-  visit(root);
-  return found;
 }
 
 /*
- * The nearest pair of colliders of two segments in their sampled poses, the
- * first segment's colliders limited to those `keep` admits.
+ * Whether a bone is another one or lies below it.
  */
-function nearest(
-  a: IAutoMoviePhysicalProfile,
-  boneA: string,
-  keep: (shape: IAutoMoviePhysicalShape) => boolean,
-  posesA: Record<string, IAutoMovieRigidTransform>,
-  b: IAutoMoviePhysicalProfile,
-  boneB: string,
-  posesB: Record<string, IAutoMovieRigidTransform>,
-): readonly [string, string] {
-  const shapes = (
-    profile: IAutoMoviePhysicalProfile,
-    bone: string,
-  ): readonly IAutoMoviePhysicalShape[] =>
-    profile.segments.find(
-      (s: IAutoMoviePhysicalSegment): boolean => s.bone === bone,
-    )!.shapes;
+function rides(
+  body: IAutoMovieMotionHumanBody,
+  index: number,
+  root: AutoMovieHumanoidBone,
+): boolean {
+  const { bone, parent }: IAutoMovieBone = body.bones[index]!;
+  return (
+    bone === root ||
+    (parent !== null && rides(body, AutoMovieEngineBoneIndex[parent], root))
+  );
+}
+
+/*
+ * The colliders of a performer's segment at a step that `keep` admits by the
+ * bone each came from.
+ */
+function colliders(
+  { member, places }: IGripping,
+  bone: AutoMovieHumanoidBone,
+  step: number,
+  keep: (rider: number) => boolean,
+): IColliders {
+  const { profile, riders, targets }: IHumanSimulationMember = member;
+  const place: number = places[AutoMovieEngineBoneIndex[bone]]!;
+  const own: readonly number[] = riders[place]!;
+  return {
+    pose: targets[step]![bone]!,
+    shapes: profile.segments[place]!.shapes.filter(
+      (
+        _shape: IAutoMoviePhysicalProfile["segments"][number]["shapes"][number],
+        i: number,
+      ): boolean => keep(own[i]!),
+    ),
+  };
+}
+
+/*
+ * The nearest pair of colliders of two segments in their sampled poses.
+ */
+function nearest(a: IColliders, b: IColliders): readonly [string, string] {
   let best: readonly [string, string] = ["", ""];
   let least: number = Infinity;
-  for (const shapeA of shapes(a, boneA).filter(keep))
-    for (const shapeB of shapes(b, boneB)) {
-      const distance: number = AutoMovieEnginePhysics.physicalShapePairDistance(
-        posesA[boneA]!,
+  for (const shapeA of a.shapes)
+    for (const shapeB of b.shapes) {
+      const distance: number = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
         shapeA,
-        posesB[boneB]!,
         shapeB,
-      );
+      )(a.pose, b.pose);
       if (distance < least) {
         least = distance;
         best = [shapeA.id, shapeB.id];
@@ -318,3 +306,54 @@ function nearest(
     }
   return best;
 }
+
+/*
+ * A simulated performer, as a grip reads it.
+ */
+interface IGripping {
+  /* The performer. */
+  member: IHumanSimulationMember;
+
+  /* By the bone's index, the place of its segment in the profile. */
+  places: readonly (number | undefined)[];
+
+  /* The profile segment that carries a rig bone. */
+  carrier: ReturnType<typeof placeHumanSimulationImpulses.prepareCarrier>;
+}
+
+/*
+ * A segment's colliders in its pose.
+ */
+interface IColliders {
+  /* The segment's world frame. */
+  pose: IAutoMovieRigidTransform;
+
+  /* The colliders. */
+  shapes: IAutoMoviePhysicalSegment["shapes"];
+}
+
+/*
+ * A gripping arm's bones.
+ */
+interface IArm {
+  /* The side. */
+  side: AutoMovieHumanSide;
+
+  /* The upper arm and the forearm. */
+  chain: readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone];
+
+  /* The hand. */
+  hand: AutoMovieHumanoidBone;
+}
+
+const LEFT: IArm = {
+  side: "left",
+  chain: ["leftUpperArm", "leftLowerArm"],
+  hand: "leftHand",
+};
+
+const RIGHT: IArm = {
+  side: "right",
+  chain: ["rightUpperArm", "rightLowerArm"],
+  hand: "rightHand",
+};

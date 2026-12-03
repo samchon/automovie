@@ -25,16 +25,16 @@ const CHANNEL: IAutoMovieChannel = {
   path: "translation",
 };
 
-const limit: (
+function limit(
   min: (number | null)[] | null,
   max: (number | null)[] | null,
-) => IAutoMovieChannelLimit = (
-  min: (number | null)[] | null,
-  max: (number | null)[] | null,
-): IAutoMovieChannelLimit => ({ channel: CHANNEL, min, max });
+): IAutoMovieChannelLimit {
+  return { channel: CHANNEL, min, max };
+}
 
 /**
- * Clamp sampled components to channel bounds and report each crossing, preserving null-side and null-component freedoms.
+ * Clamp sampled components to channel bounds and report each crossing,
+ * preserving null-side and null-component freedoms.
  *
  * Scenarios:
  *
@@ -54,9 +54,7 @@ const limit: (
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls applyChannelLimit and observes projected components plus original-value diagnostics, catching lost null freedoms, wrong min/max direction, reordered crossings or accepted invalid intervals and widths.
  * @evidence contracts/development/testing.md#independent-expectations Interval projection gives max(0,-3)=0 and min(50,100)=50 while the unbounded 99 stays; authored limits determine diagnostic side/component/order and original values, independently of the result.
- * @evidence contracts/development/testing.md#distinguishing-cases Free, mixed and already-inside vectors accompany reversed bounds and extra bound components; coupled quaternion or anatomical constraints are outside this component-only seam.
- * @evidence contracts/development/testing.md#execution-ownership The named test_resolve_channel_limit entry synchronously executes the actual numerical helper and portable refusal cases; it starts no native renderer and changes no global implementation.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 5 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A both-sides-null limit clamps nothing and reports no violation: the value).
+ * @evidence contracts/development/common.md#meaningful-documentation Null bounds and an in-range sample preserve values. Mixed bounds clamp selected components, and inverted or over-width active bounds refuse.
  */
 export function test_resolve_channel_limit(): void {
   // 1. both sides null → untouched
@@ -75,10 +73,11 @@ export function test_resolve_channel_limit(): void {
   );
 
   // 2. mixed under/over/free
-  const mixed: IAutoMovieClampOutcome = AutoMovieEngineResolve.applyChannelLimit(
-    [-3, 99, 100],
-    limit([0, null, -5], [10, null, 50]),
-  );
+  const mixed: IAutoMovieClampOutcome =
+    AutoMovieEngineResolve.applyChannelLimit(
+      [-3, 99, 100],
+      limit([0, null, -5], [10, null, 50]),
+    );
   TestValidator.predicate(
     "mixed clamp value",
     sameValues(mixed.value, [0, 99, 50]),
@@ -119,10 +118,11 @@ export function test_resolve_channel_limit(): void {
   );
 
   // 3. within range → untouched, both comparisons take the "not crossed" side
-  const inside: IAutoMovieClampOutcome = AutoMovieEngineResolve.applyChannelLimit(
-    [5, 5, 5],
-    limit([0, 0, 0], [10, 10, 10]),
-  );
+  const inside: IAutoMovieClampOutcome =
+    AutoMovieEngineResolve.applyChannelLimit(
+      [5, 5, 5],
+      limit([0, 0, 0], [10, 10, 10]),
+    );
   TestValidator.predicate(
     "in-range keeps value",
     sameValues(inside.value, [5, 5, 5]),
@@ -137,7 +137,10 @@ export function test_resolve_channel_limit(): void {
     "inverted component range rejects",
     throwsError(
       (): IAutoMovieClampOutcome =>
-        AutoMovieEngineResolve.applyChannelLimit([7, 2, 3], limit([10, null, null], [5, null, null])),
+        AutoMovieEngineResolve.applyChannelLimit(
+          [7, 2, 3],
+          limit([10, null, null], [5, null, null]),
+        ),
       ["node:n:translation", "min[0]", "10", "max[0]", "5"],
     ),
   );

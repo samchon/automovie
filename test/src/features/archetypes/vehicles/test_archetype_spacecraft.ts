@@ -1,5 +1,11 @@
-import { AutoMovieArchetypeRefusal, AutoMovieArchetypeSpacecraft } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieArchetypeRefusal,
+  AutoMovieArchetypeSpacecraft,
+} from "@automovie/archetypes";
+import {
+  AutoMovieEngineModelValidation,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieVector3,
@@ -25,11 +31,9 @@ const MM: number = 0.001;
  *    rails.
  * 4. Check the physical seat and console contacts in a tight cabin.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Defines the set's staging behavior across the aperture, hull, and crew station.
- * @evidence contracts/development/testing.md#behavioral-verification Checks the public producer's replay, admission, refusals, collider extents, support contacts and posed hinge and handle. Checks that the rails describe solid, fixed cabin grips.
- * @evidence contracts/development/testing.md#independent-expectations Measures emitted solids against independently selected author dimensions, the ±X clearance of a rear gate, and the geometry of a quarter turn. The numerical expectations do not read the builder's bands or generating ratios.
- * @evidence contracts/development/testing.md#distinguishing-cases Compares identical and different seeds, fixed nominal dimensions, a refused hatch width, an open and a shut hatch, and a seeded set at the tight limit for cabin clearance.
- * @evidence contracts/development/testing.md#execution-ownership A discovered in-memory test using the public archetype entry point and engine model validator.
+ * @evidence contracts/development/common.md#meaningful-documentation States seeded replay, authored hull and aperture, hatch quarter-turn, clearance, fixed deck and rails and cabin contact checks.
+ * @evidence contracts/development/testing.md#behavioral-verification Measures actual public hull and contact geometry, then articulates the hatch. The leaf and carried grip must move while the deck and rail supports keep their original poses. It checks the narrow-hatch refusal.
+ * @evidence contracts/development/testing.md#independent-expectations The explicitly chosen hull and gate dimensions give the expected extents and lateral clearance. A quarter turn about the authored hinge supplies the opened leaf position.
  */
 export function test_archetype_spacecraft(): void {
   const params: AutoMovieArchetypeSpacecraft.IParams = {
@@ -41,29 +45,27 @@ export function test_archetype_spacecraft(): void {
     hatchHeight: 2.1,
     walkwayLength: 3,
   };
-  const set: ReturnType<typeof AutoMovieArchetypeSpacecraft.create> = AutoMovieArchetypeSpacecraft.create(params, 18);
+  const set: ReturnType<typeof AutoMovieArchetypeSpacecraft.create> =
+    AutoMovieArchetypeSpacecraft.create(params, 18);
   const failures: string[] = [];
 
   /** Record a discrepancy in metres against the staging tolerance. */
-  const near = (label: string, actual: number, expected: number): void => {
+  function near(label: string, actual: number, expected: number): void {
     if (!(Math.abs(actual - expected) <= MM))
       failures.push(`${label}: measured ${actual}, expected ${expected}`);
-  };
+  }
 
   /** Record a failed staging relation. */
-  const expect = (label: string, condition: boolean): void => {
+  function expect(label: string, condition: boolean): void {
     if (!condition) failures.push(label);
-  };
+  }
 
-  const first: ReturnType<typeof AutoMovieArchetypeSpacecraft.create> = AutoMovieArchetypeSpacecraft.create({}, 1010);
-  const replay: ReturnType<typeof AutoMovieArchetypeSpacecraft.create> = AutoMovieArchetypeSpacecraft.create(
-    {},
-    1010,
-  );
-  const variant: ReturnType<typeof AutoMovieArchetypeSpacecraft.create> = AutoMovieArchetypeSpacecraft.create(
-    {},
-    1011,
-  );
+  const first: ReturnType<typeof AutoMovieArchetypeSpacecraft.create> =
+    AutoMovieArchetypeSpacecraft.create({}, 1010);
+  const replay: ReturnType<typeof AutoMovieArchetypeSpacecraft.create> =
+    AutoMovieArchetypeSpacecraft.create({}, 1010);
+  const variant: ReturnType<typeof AutoMovieArchetypeSpacecraft.create> =
+    AutoMovieArchetypeSpacecraft.create({}, 1011);
   TestValidator.equals(
     "seeded spacecraft dimensions",
     first.dimensions,
@@ -81,7 +83,10 @@ export function test_archetype_spacecraft(): void {
       first.dimensions.width !== variant.dimensions.width,
   );
 
-  expect("fixed set is admitted", AutoMovieEngineValidation.validateModel({ model: set }).success);
+  expect(
+    "fixed set is admitted",
+    AutoMovieEngineModelValidation.validateModel({ model: set }).success,
+  );
   expect("set keeps its authored id", set.id === "civilian-transport");
   try {
     AutoMovieArchetypeSpacecraft.create({ hatchWidth: 0.4 }, 19);
@@ -190,9 +195,10 @@ export function test_archetype_spacecraft(): void {
 
   const closedHandle: IAutoMovieVector3 =
     set.affordance("boardingHandle").frame.translation;
-  const open: ReturnType<typeof AutoMovieArchetypeSpacecraft.create> = set.articulate({
-    boardingHatch: 90,
-  });
+  const open: ReturnType<typeof AutoMovieArchetypeSpacecraft.create> =
+    set.articulate({
+      boardingHatch: 90,
+    });
   const openHandle: IAutoMovieVector3 =
     open.affordance("boardingHandle").frame.translation;
   near(
@@ -284,19 +290,23 @@ export function test_archetype_spacecraft(): void {
     );
   }
 
-  const tight: ReturnType<typeof AutoMovieArchetypeSpacecraft.create> = AutoMovieArchetypeSpacecraft.create(
-    {
-      width: 3.4,
-      length: 6,
-      cabinHeight: 2.45,
-      hatchWidth: 1.6,
-      hatchHeight: 2.2,
-    },
-    20,
-  );
+  const tight: ReturnType<typeof AutoMovieArchetypeSpacecraft.create> =
+    AutoMovieArchetypeSpacecraft.create(
+      {
+        width: 3.4,
+        length: 6,
+        cabinHeight: 2.45,
+        hatchWidth: 1.6,
+        hatchHeight: 2.2,
+      },
+      20,
+    );
   const seat: IAutoMovieAffordance = tight.affordance("crewSeat");
   const consoleTop: IAutoMovieAffordance = tight.affordance("controlConsole");
-  expect("tight cabin is admitted", AutoMovieEngineValidation.validateModel({ model: tight }).success);
+  expect(
+    "tight cabin is admitted",
+    AutoMovieEngineModelValidation.validateModel({ model: tight }).success,
+  );
   expect(
     "crew station is a seat facing its console surface",
     seat.kind === "seat" &&

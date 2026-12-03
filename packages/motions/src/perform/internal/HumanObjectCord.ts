@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineSoftMaxParticles, AutoMovieEngineVector3, AutoMovieEngineSoftBody } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSoftBody,
+  AutoMovieEngineSoftMaxParticles,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieMotionHumanObject,
@@ -12,7 +17,9 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
- * Build a one-wide, world-space soft body from a model's declared span.
+ * Build a one-wide, world-space soft body from a model's declared span,
+ * tethered so that no particle runs farther from what holds it than the cord's
+ * length between them.
  */
 export function HumanObjectCord(
   model: IAutoMovieMotionHumanObject.ISpanModel,
@@ -28,7 +35,7 @@ export function HumanObjectCord(
   if (
     declaration === undefined ||
     declaration.length === null ||
-    !(declaration.length > 0)
+    declaration.length <= 0
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -37,10 +44,7 @@ export function HumanObjectCord(
       reason: `the span "${id}" has no positive declared rest length`,
       fix: "name a span with a positive rest length",
     });
-  if (
-    props.links < 2 ||
-    props.links >= AutoMovieEngineSoftMaxParticles
-  )
+  if (props.links < 2 || props.links >= AutoMovieEngineSoftMaxParticles)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "links",
@@ -128,8 +132,15 @@ export function HumanObjectCord(
     wind: null,
     selfCollision: props.selfCollision ?? false,
     contact: { thickness: declaration.radius, friction: props.friction },
+    // The span's declared length is the cord's length, so no particle may be
+    // farther from what holds it than the cord runs between them: the model's
+    // two attachments, or a hand's grip on an interior particle while it
+    // holds. Without the tethers a heavy cord at few sweeps sags past its
+    // length near what holds it.
+    tethers: { distance: "geodesic", stretch: 1 },
   };
-  const validation: IAutoMovieValidation = AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain });
+  const validation: IAutoMovieValidation =
+    AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain });
   if (!validation.success)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -179,11 +190,7 @@ export namespace HumanObjectCord {
         Math.abs(to.z),
         length,
       );
-    if (
-      !(length > 0) ||
-      !(distance > 0) ||
-      distance - length > precision
-    )
+    if (length <= 0 || distance <= 0 || distance - length > precision)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "span",
@@ -201,17 +208,21 @@ export namespace HumanObjectCord {
       z: chord.z / distance,
     };
     const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.lerp(from, to, 0.5),
+      AutoMovieEngineVector3.prepareLerp(from, to)(0.5),
       AutoMovieEngineVector3.scale(sagDirection(axis, gravity), sag),
     );
     const leftLinks: number = Math.floor(links / 2);
     const rightLinks: number = links - leftLinks;
+    const leftLerp: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+      AutoMovieEngineVector3.prepareLerp(from, middle);
+    const rightLerp: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+      AutoMovieEngineVector3.prepareLerp(middle, to);
     const out: number[] = [from.x, from.y, from.z];
     for (let particle: number = 1; particle < links; ++particle) {
       const point: IAutoMovieVector3 =
         particle <= leftLinks
-          ? AutoMovieEngineVector3.lerp(from, middle, particle / leftLinks)
-          : AutoMovieEngineVector3.lerp(middle, to, (particle - leftLinks) / rightLinks);
+          ? leftLerp(particle / leftLinks)
+          : rightLerp((particle - leftLinks) / rightLinks);
       out.push(point.x, point.y, point.z);
     }
     out.push(to.x, to.y, to.z);
@@ -231,7 +242,9 @@ function sagDirection(
     chord,
   );
   if (AutoMovieEngineVector3.length(normal) > 0)
-    return AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross(chord, normal));
+    return AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.cross(chord, normal),
+    );
   const perpendicular: IAutoMovieVector3 =
     Math.abs(chord.x) <= Math.abs(chord.y) &&
     Math.abs(chord.x) <= Math.abs(chord.z)
@@ -240,6 +253,9 @@ function sagDirection(
         ? { x: 0, y: 1, z: 0 }
         : { x: 0, y: 0, z: 1 };
   return AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(chord, AutoMovieEngineVector3.cross(perpendicular, chord)),
+    AutoMovieEngineVector3.cross(
+      chord,
+      AutoMovieEngineVector3.cross(perpendicular, chord),
+    ),
   );
 }

@@ -10,20 +10,25 @@ import { nclose } from "../internal/nclose";
 import { namedFacts, vclose } from "../internal/predicates";
 
 /**
- * Solve convex-cell vertices and derive volume bounds from cells, shells or no stated volume.
+ * Solve convex-cell vertices and derive volume bounds from cells, shells or no
+ * stated volume.
  *
  * Scenarios:
- * 1. A unit cube produces eight ordered corners, each coordinate within 5e-10 metres of its literal expected value.
- * 2. Six planes through the origin produce one retained point; this case observes deduplicated count rather than its coordinates.
- * 3. A plane whose normal is zero states no half-space and is skipped, so a cell carrying one is read from the planes that remain.
+ *
+ * 1. A unit cube produces eight ordered corners, each coordinate within 5e-10
+ *    metres of its literal expected value.
+ * 2. Six planes through the origin produce one retained point; this case observes
+ *    deduplicated count rather than its coordinates.
+ * 3. A plane whose normal is zero states no half-space and is skipped, so a cell
+ *    carrying one is read from the planes that remain.
  * 4. A single half-space closes nothing and produces no corners at all.
- * 5. A celled space reports the extent of the corners its cells cut, a shelled space the extent of its own vertices, and a space stating neither reports nothing rather than a box at the origin.
+ * 5. A celled space reports the extent of the corners its cells cut, a shelled
+ *    space the extent of its own vertices, and a space stating neither reports
+ *    nothing rather than a box at the origin.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls builtConvexCellVertices and builtSpaceVolumeBounds, observing ordered unit-cube coordinates, point/zero-normal/unbounded counts and cell/shell/null bounds. Duplicate cube corners, invented half-space extents, omitted volume spelling or wrong union extremes change these observations; this fixture does not isolate an independently solvable triple lying outside another plane.
  * @evidence contracts/development/testing.md#independent-expectations Six literal unit-box inequalities give all eight coordinate triples checked at 5e-10 metres; origin planes give count one, and adding a zero normal retains count eight. Local L-shaped cell endpoints and tetrahedron vertices fix their min/max through the original vclose tolerance. These are finite, well-conditioned examples rather than numerical certification of every admitted plane system.
- * @evidence contracts/development/testing.md#distinguishing-cases Unit cube, redundant/zero planes, a singleton point, an unbounded half-space, cell and shell spellings and unstated volume distinguish finite corners from invented bounds; arbitrary ill-conditioned plane systems are not numerically certified.
- * @evidence contracts/development/testing.md#execution-ownership Portable CPU unit test_architecture_convex_cell_vertices imports the actual engine/archetype operations and owns its locally enumerated cases; no dynamic registration, consumer installation, native artifact build, process, browser or GPU host is required.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 5 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A unit cube produces eight ordered corners, each coordinate within 5e-10 metres of its literal expected value.).
+ * @evidence contracts/development/common.md#meaningful-documentation Cube planes produce eight ordered vertices and intersecting planes can collapse to one point. Zero normals and an open half-space exercise degeneracies, and cell, shell and empty-space bounds stay distinct.
  */
 export function test_architecture_convex_cell_vertices(): void {
   TestValidator.predicate(
@@ -153,15 +158,16 @@ export function test_architecture_convex_cell_vertices(): void {
       [
         "a celled space measures the corners its planes cut",
         (): boolean => {
-          const box: IAutoMovieSubjectBox | null = AutoMovieEngineBuiltEnvironment.spaceVolumeBounds({
-            id: "hall",
-            kind: "room",
-            parent: null,
-            cells: [
-              boxCell("a", { x: 0, y: 0, z: 0 }, { x: 4, y: 3, z: 1 }),
-              boxCell("b", { x: 0, y: 0, z: 1 }, { x: 1, y: 3, z: 4 }),
-            ],
-          });
+          const box: IAutoMovieSubjectBox | null =
+            AutoMovieEngineBuiltEnvironment.spaceVolumeBounds({
+              id: "hall",
+              kind: "room",
+              parent: null,
+              cells: [
+                boxCell("a", { x: 0, y: 0, z: 0 }, { x: 4, y: 3, z: 1 }),
+                boxCell("b", { x: 0, y: 0, z: 1 }, { x: 1, y: 3, z: 4 }),
+              ],
+            });
           return (
             box !== null &&
             vclose(box.min, { x: 0, y: 0, z: 0 }) &&
@@ -172,21 +178,22 @@ export function test_architecture_convex_cell_vertices(): void {
       [
         "a shelled space measures its own vertices",
         (): boolean => {
-          const box: IAutoMovieSubjectBox | null = AutoMovieEngineBuiltEnvironment.spaceVolumeBounds({
-            id: "hall",
-            kind: "room",
-            parent: null,
-            cells: [],
-            shell: {
-              vertices: [
-                { x: 0, y: 0, z: 0 },
-                { x: 1, y: 0, z: 0 },
-                { x: 0, y: 1, z: 0 },
-                { x: 0, y: 0, z: 1 },
-              ],
-              triangles: [0, 2, 1, 0, 3, 2, 0, 1, 3, 1, 2, 3],
-            },
-          });
+          const box: IAutoMovieSubjectBox | null =
+            AutoMovieEngineBuiltEnvironment.spaceVolumeBounds({
+              id: "hall",
+              kind: "room",
+              parent: null,
+              cells: [],
+              shell: {
+                vertices: [
+                  { x: 0, y: 0, z: 0 },
+                  { x: 1, y: 0, z: 0 },
+                  { x: 0, y: 1, z: 0 },
+                  { x: 0, y: 0, z: 1 },
+                ],
+                triangles: [0, 2, 1, 0, 3, 2, 0, 1, 3, 1, 2, 3],
+              },
+            });
           return (
             box !== null &&
             vclose(box.min, { x: 0, y: 0, z: 0 }) &&
@@ -230,14 +237,13 @@ export function test_architecture_convex_cell_vertices(): void {
 }
 
 /**
- * Raw solved coordinates in lexicographic order for the unit-box corner oracle; the caller compares metres with a half-nanometre tolerance.
+ * Raw solved coordinates in lexicographic order for the unit-box corner oracle;
+ * the caller compares metres with a half-nanometre tolerance.
  */
-const ordered: (
+function ordered(
   vertices: readonly IAutoMovieVector3[],
-) => Array<[number, number, number]> = (
-  vertices: readonly IAutoMovieVector3[],
-): Array<[number, number, number]> =>
-  vertices
+): Array<[number, number, number]> {
+  return vertices
     .map((vertex: IAutoMovieVector3): [number, number, number] => [
       vertex.x,
       vertex.y,
@@ -250,3 +256,4 @@ const ordered: (
       ): number =>
         left[0] - right[0] || left[1] - right[1] || left[2] - right[2],
     );
+}

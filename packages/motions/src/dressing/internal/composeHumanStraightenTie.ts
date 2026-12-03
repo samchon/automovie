@@ -1,7 +1,7 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanChainCore,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide } from "@automovie/interface";
+
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 
 /*
  * Stage straightening the front blade of a tie with a short up-and-down sweep
@@ -13,11 +13,12 @@ import type {
  * Returns: The same kind of chain with one touch appended.
  */
 export function composeHumanStraightenTie<
-  Chain extends IAutoMovieMotionHumanChainCore,
+  Chain extends AutoMovieMotionHumanChainCore,
 >(chain: Chain, side: AutoMovieHumanSide, anchor?: string): Chain {
-  return chain.act(
-    "touch",
-    {
+  return chain.play({
+    name: "touch",
+    template: AutoMovieMotionHumanTouch.touch,
+    params: {
       target: { kind: "self", region: "sternum" },
       hand: side,
       kind: "rub",
@@ -26,6 +27,6 @@ export function composeHumanStraightenTie<
       count: 1,
       hold: 0,
     },
-    anchor,
-  );
+    ...(anchor === undefined ? {} : { anchor }),
+  });
 }

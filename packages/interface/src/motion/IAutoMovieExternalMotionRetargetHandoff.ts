@@ -17,10 +17,7 @@ export interface IAutoMovieExternalMotionRetargetHandoff {
   /** Copy of the decision's mapping sorted by node id in code-unit order. */
   mapping: IAutoMovieImportedNodeBoneMapping[];
 
-  /**
-   * The decision's dimensionless root-translation multiplier, checked finite
-   * and positive.
-   */
+  /** The decision's dimensionless root-translation multiplier, checked positive. */
   translationScale: number;
 
   /** The decision's target identity, checked non-blank but not resolved. */

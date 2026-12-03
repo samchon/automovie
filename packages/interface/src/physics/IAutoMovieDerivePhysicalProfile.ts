@@ -27,10 +27,10 @@ export namespace IAutoMovieDerivePhysicalProfile {
   }
 
   /** The actuator object of {@link IOptions}. */
-  export type IOptionsActuator = {
+  export interface IOptionsActuator {
     /** Radians per second. */ frequency: number;
     /** Critical-damping ratio. */ dampingRatio: number;
     /** N m per kg of downstream segments. */ torquePerKg: number;
     /** Passive angular decay rate, 1/s; zero by default. */ passiveRate?: number;
-  };
+  }
 }

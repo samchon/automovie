@@ -13,24 +13,24 @@ export function getSubsurfaceTexture(): THREE.DataTexture {
   return SHARED;
 }
 
-const { cosines: COSINES, blurs: BLURS }: typeof SUBSURFACE_TEXTURE_SIZE =
-  SUBSURFACE_TEXTURE_SIZE;
-
 /*
  * The 64-by-32 red half-float subsurface lookup, made when the module loads.
  */
 const SHARED: THREE.DataTexture = ((): THREE.DataTexture => {
   const table: number[][] = subsurfaceTable();
-  const data: Uint16Array = new Uint16Array(COSINES * BLURS);
+  const data: Uint16Array = new Uint16Array(
+    SUBSURFACE_TEXTURE_SIZE.cosines * SUBSURFACE_TEXTURE_SIZE.blurs,
+  );
   table.forEach((row: number[], j: number): void =>
     row.forEach((value: number, i: number): void => {
-      data[j * COSINES + i] = THREE.DataUtils.toHalfFloat(value);
+      data[j * SUBSURFACE_TEXTURE_SIZE.cosines + i] =
+        THREE.DataUtils.toHalfFloat(value);
     }),
   );
   const texture: THREE.DataTexture = new THREE.DataTexture(
     data,
-    COSINES,
-    BLURS,
+    SUBSURFACE_TEXTURE_SIZE.cosines,
+    SUBSURFACE_TEXTURE_SIZE.blurs,
     THREE.RedFormat,
     THREE.HalfFloatType,
   );

@@ -4,9 +4,9 @@ import { FamilyConicFit } from "../../../reference-conics/FamilyConicFit";
 import { FamilyConicSection } from "../../../reference-conics/FamilyConicSection";
 
 /**
- * A groove that is born and dies inside a family's course is a line on its own station domain (`FamilyConicFit.lined`): the plain
- * family carries the whole course, the line's featured family carries the domain's core, and over a taper at each end of the domain
- * the two are blended along every ray by a quintic weight (`FamilyConicFit.blend`). Fitted as one featured family over the whole course,
+ * A groove that is born and dies inside a family's path is a line on its own station domain (`FamilyConicFit.lined`): the plain
+ * family carries the whole path, the line's featured family carries the domain's core, and over a taper at each end of the domain
+ * the two are blended along every ray by a quintic weight (`FamilyConicFit.blend`). Fitted as one featured family over the whole path,
  * the groove's arcs must turn from concave to convex where the groove is gone, through a straight arc no conic joins, and that family
  * stands 0.87 mm off the plain skin on every station outside the groove.
  *
@@ -15,7 +15,7 @@ import { FamilyConicSection } from "../../../reference-conics/FamilyConicSection
  * depth is `4 sin^2(pi (s - 5) / 20)` mm from 5 to 25 mm and nothing elsewhere, its middle moving from 40 degrees at 0 mm to 55 at 30. The
  * plain family is `bilateral(1)` on knots 0, 7.5, 15, 22.5 and 30 mm; the line is `bilateral(0)` with one groove (an inflection, the
  * concave floor and an inflection) on the domain 5 to 25 mm with a 2 mm taper at each end, on knots 7 to 23 mm, 2 mm apart. The single
- * family it replaces is the line's layout over the whole course, on knots 3 mm apart.
+ * family it replaces is the line's layout over the whole path, on knots 3 mm apart.
  *
  * Scenarios:
  *

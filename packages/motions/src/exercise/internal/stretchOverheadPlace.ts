@@ -7,8 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { prepareHumanPlacedCarried } from "../../compose/internal/humanPlacedCarried";
+import { prepareHumanPlacedCarryFrom } from "../../compose/internal/humanPlacedCarryFrom";
+import { prepareHumanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Prepare the two overhead places carried along the chest in a side stretch.
@@ -22,16 +24,21 @@ export function stretchOverheadPlace(
   prepared: boolean,
 ): (side: AutoMovieHumanSide) => Place {
   const carry:
-    | ReturnType<typeof AutoMovieMotionHumanPlaced.carryFrom>
+    | ReturnType<typeof prepareHumanPlacedCarryFrom>
     | undefined = prepared
-    ? AutoMovieMotionHumanPlaced.carryFrom(body, entry)
+    ? prepareHumanPlacedCarryFrom(body, entry)
     : undefined;
+  const carried:
+    | ReturnType<typeof prepareHumanPlacedCarried>
+    | undefined = prepared ? undefined : prepareHumanPlacedCarried(body, entry);
+  const toward: ReturnType<typeof prepareHumanFramePoint> =
+    prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw });
   return (side: AutoMovieHumanSide): Place => {
     /*
      * The overhead point in the standing body's grid.
      */
-    const overhead = (): IAutoMovieVector3 =>
-      AutoMovieMotionHumanPlaced.grid(body, entry, side, {
+    const overhead: ReturnType<typeof prepareHumanPlacedGrid> =
+      prepareHumanPlacedGrid(body, side, {
         height: "overhead",
         lateral: "inside",
         distance: "close",
@@ -39,36 +46,31 @@ export function stretchOverheadPlace(
     /*
      * A second point one unit across toward the other hand.
      */
-    const acrossFrom = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    function acrossFrom(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         point,
-        HumanFrame.point(
-          { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-          { x: side === "left" ? -1 : 1, y: 0, z: 0 },
-        ),
+        toward({ x: side === "left" ? -1 : 1, y: 0, z: 0 }),
       );
+    }
+    const point: IAutoMovieVector3 = overhead(entry);
+    const across: IAutoMovieVector3 = acrossFrom(point);
     if (carry === undefined)
-      return (posture, _seconds, resolution) => {
-        const point: IAutoMovieVector3 = overhead();
-        const ride = (x: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieMotionHumanPlaced.carried(
-            body,
-            entry,
-            posture,
-            x,
-            resolution,
-          );
+      return (posture, _t) => {
+        function ride(x: IAutoMovieVector3): IAutoMovieVector3 {
+          return carried!(posture, x);
+        }
         return {
           point: ride(point),
-          facing: AutoMovieEngineVector3.subtract(ride(acrossFrom(point)), ride(point)),
+          facing: AutoMovieEngineVector3.subtract(ride(across), ride(point)),
         };
       };
-    const point: IAutoMovieVector3 = overhead();
-    const across: IAutoMovieVector3 = acrossFrom(point);
-    return (posture, _seconds, resolution) => {
-      const ride: ReturnType<typeof carry> = carry(posture, resolution);
+    return (posture, _t) => {
+      const ride: ReturnType<typeof carry> = carry(posture);
       const placed: IAutoMovieVector3 = ride(point);
-      return { point: placed, facing: AutoMovieEngineVector3.subtract(ride(across), placed) };
+      return {
+        point: placed,
+        facing: AutoMovieEngineVector3.subtract(ride(across), placed),
+      };
     };
   };
 }

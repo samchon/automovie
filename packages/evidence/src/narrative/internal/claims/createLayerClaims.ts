@@ -1,10 +1,10 @@
 import type { IEvidenceClaim, IEvidenceReference } from "@wrtnlabs/evidence";
 
-import type { AuthoredLayer } from "../../AuthoredLayer";
-import type { IProductionConfigProps } from "../../IProductionConfigProps";
 import type { AutoMovieEvidenceProductionStage } from "../../AutoMovieEvidenceProductionStage";
-import { createNarrativeUnitFiles } from "../createNarrativeUnitFiles";
+import type { AuthoredLayer } from "../AuthoredLayer";
+import type { IProductionConfigProps } from "../IProductionConfigProps";
 import { constructionStage } from "../constructionStage";
+import { createNarrativeUnitFiles } from "../createNarrativeUnitFiles";
 import { isCanonLayer } from "../isCanonLayer";
 import { createCoverageReference } from "../references/createCoverageReference";
 import { createLanguagePrincipleReferences } from "../references/createLanguagePrincipleReferences";
@@ -39,7 +39,10 @@ export function createLayerClaims(
   props: IProductionConfigProps,
   layer: AuthoredLayer,
 ): IEvidenceClaim[] {
-  const stage: AutoMovieEvidenceProductionStage = constructionStage(props, layer);
+  const stage: AutoMovieEvidenceProductionStage = constructionStage(
+    props,
+    layer,
+  );
   const disabled: boolean = stage === "disabled";
   const files: string[] = createUnitFiles(layer, props.narrativeScope);
 

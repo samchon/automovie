@@ -6,76 +6,75 @@ import type {
   IAutoMovieLocalHermiteField64,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBernsteinAlgebra64 as B } from "./AutoMovieEngineBernsteinAlgebra64";
-import { AutoMovieEngineBernsteinGrid64 as G } from "./AutoMovieEngineBernsteinGrid64";
-import { AutoMovieEngineBernsteinSubdivision64 as S } from "./AutoMovieEngineBernsteinSubdivision64";
-import { AutoMovieEngineCurveMath64 as V } from "./AutoMovieEngineCurveMath64";
-import { assertCurve64 } from "./curve/internal/assertCurve64";
-import { compileNormalizedPhases64 } from "./curve/internal/compileNormalizedPhases64";
+import { AutoMovieEngineBernsteinAlgebra64 } from "./AutoMovieEngineBernsteinAlgebra64";
+import { AutoMovieEngineBernsteinGrid64 } from "./AutoMovieEngineBernsteinGrid64";
+import { AutoMovieEngineBernsteinSubdivision64 } from "./AutoMovieEngineBernsteinSubdivision64";
+import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
+import { AutoMovieEngineCurve } from "./AutoMovieEngineCurve";
 
 /**
  * Local physical-station cubic Hermite fields from complete normalized open
- * courses. Fixed linear nonuniform quadratic derivative stencils commute with
+ * paths. Fixed linear nonuniform quadratic derivative stencils commute with
  * exact Bernstein restriction. This is a different field from coefficientwise
  * monotone PCHIP: scalar overshoot, zero Jacobians and intersections remain
- * possible. The explicit ruled alternative uses two-course convex interpolation
+ * possible. The explicit ruled alternative uses two-path convex interpolation
  * with station C0 only. Source corners survive.
  */
 export namespace AutoMovieEngineLocalHermiteField64 {
   /**
-   * Admit continuous open cubic courses and prepare linear physical derivative
+   * Admit continuous open cubic paths and prepare linear physical derivative
    * weights. Source curves must already share a normalized correspondence chart
    * and orientation. Interior derivatives use the nonuniform quadratic stencil;
    * endpoints use unclipped one-sided quadratic derivatives, or the common
-   * secant for exactly two courses. This preserves station positions and
+   * secant for exactly two paths. This preserves station positions and
    * physical dP/ds, not monotonicity or injectivity. Explicit ruled
-   * interpolation instead uses only the two incident courses and their convex
+   * interpolation instead uses only the two incident paths and their convex
    * blend. Its station jet chooses the right incident secant, or the last left
    * secant, as one normal authority; station continuity is C0 rather than C1.
    */
   export function prepare(
     stations: readonly number[],
-    courses: readonly IAutoMovieCubicBezierCurve64[],
+    paths: readonly IAutoMovieCubicBezierCurve64[],
     interpolation: "quadratic" | "ruled" = "quadratic",
-  ): IAutoMovieLocalHermiteField64.Prepared {
+  ): IAutoMovieLocalHermiteField64.IPrepared {
     if (interpolation !== "quadratic" && interpolation !== "ruled")
       throw new Error(
         "An explicit supported station interpolation is required",
       );
-    const count: number = courses.length;
+    const count: number = paths.length;
     if (
       count < 2 ||
       stations.length !== count ||
       stations.some(
-        (s: number, i: number): boolean => i > 0 && !(s > stations[i - 1]!),
+        (s: number, i: number): boolean => i > 0 && s <= stations[i - 1]!,
       )
     )
       throw new Error(
-        "Increasing finite physical stations and corresponding courses required",
+        "Increasing physical stations and corresponding paths required",
       );
-    const knots: number[][] = courses.map(
-      (course: IAutoMovieCubicBezierCurve64): number[] => {
-        assertCurve64(course);
+    const knots: number[][] = paths.map(
+      (path: IAutoMovieCubicBezierCurve64): number[] => {
+        AutoMovieEngineCurve.assertCurve64(path);
         if (
-          course.type !== "cubicBezier" ||
-          course.closed ||
-          course.phaseUnit !== "normalized" ||
-          course.unit !== "mm"
+          path.type !== "cubicBezier" ||
+          path.closed ||
+          path.phaseUnit !== "normalized" ||
+          path.unit !== "mm"
         )
-          throw new Error("Open normalized millimetre cubic courses required");
-        const out: number[] = compileNormalizedPhases64(
-          course.phaseIntervals,
-          course.spans.length,
+          throw new Error("Open normalized millimetre cubic paths required");
+        const out: number[] = AutoMovieEngineCurve.compileNormalizedPhases64(
+          path.phaseIntervals,
+          path.spans.length,
         );
-        for (let k: number = 1; k < course.spans.length; k++)
+        for (let k: number = 1; k < path.spans.length; k++)
           if (
-            course.spans[k - 1]![3].some(
+            path.spans[k - 1]![3].some(
               (x: number, axis: number): boolean =>
-                x !== course.spans[k]![0][axis],
+                x !== path.spans[k]![0][axis],
             )
           )
             throw new Error(
-              "A source course must have continuous span endpoints",
+              "A source path must have continuous span endpoints",
             );
         return out;
       },
@@ -83,7 +82,7 @@ export namespace AutoMovieEngineLocalHermiteField64 {
     const h: number[] = stations
       .slice(1)
       .map((s: number, i: number): number => s - stations[i]!);
-    const stencils: { interval: number; factor: number }[][] = stations.map(
+    const stencils: IPrepareStencilItem[][] = stations.map(
       (_: number, j: number): { interval: number; factor: number }[] => {
         if (count === 2) return [{ interval: 0, factor: 1 }];
         const left: number = j === 0 ? 0 : j === count - 1 ? j - 2 : j - 1;
@@ -110,10 +109,7 @@ export namespace AutoMovieEngineLocalHermiteField64 {
               ];
       },
     );
-    const locate: (j: number, u: number) => number = (
-      j: number,
-      u: number,
-    ): number => {
+    function locate(j: number, u: number): number {
       let lo: number = 0,
         hi: number = knots[j]!.length - 2;
       while (lo < hi) {
@@ -122,28 +118,23 @@ export namespace AutoMovieEngineLocalHermiteField64 {
         else hi = m - 1;
       }
       return lo;
-    };
-    const coefficients: (
+    }
+    function coefficients(
       j: number,
       k: number,
-    ) => AutoMovieBernsteinPolynomial64 = (
-      j: number,
-      k: number,
-    ): AutoMovieBernsteinPolynomial64 =>
-      courses[j]!.spans[k]!.map(
+    ): AutoMovieBernsteinPolynomial64 {
+      return paths[j]!.spans[k]!.map(
         (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => [
           p[0],
           p[1],
           p[2],
         ],
       );
-    const combine: (
+    }
+    function combine(
       j: number,
       values: Map<number, AutoMovieBernsteinPolynomial64>,
-    ) => AutoMovieBernsteinPolynomial64 = (
-      j: number,
-      values: Map<number, AutoMovieBernsteinPolynomial64>,
-    ): AutoMovieBernsteinPolynomial64 => {
+    ): AutoMovieBernsteinPolynomial64 {
       const out: AutoMovieBernsteinPolynomial64 = Array.from(
         { length: 4 },
         (): AutoMovieVector3Tuple => [0, 0, 0],
@@ -158,9 +149,9 @@ export namespace AutoMovieEngineLocalHermiteField64 {
                 values.get(interval)![k]![axis]!) /
                 h[interval]!);
       return out;
-    };
+    }
     return {
-      interval: (index: number): IAutoMovieLocalHermiteField64.Cell[] => {
+      interval: (index: number): IAutoMovieLocalHermiteField64.ICell[] => {
         if (index < 0 || index >= count - 1)
           throw new Error("Station interval index outside field");
         const support: number[] =
@@ -183,7 +174,7 @@ export namespace AutoMovieEngineLocalHermiteField64 {
         ].sort((a: number, b: number): number => a - b);
         return partition
           .slice(0, -1)
-          .map((a: number, k: number): IAutoMovieLocalHermiteField64.Cell => {
+          .map((a: number, k: number): IAutoMovieLocalHermiteField64.ICell => {
             const b: number = partition[k + 1]!,
               values: Map<number, AutoMovieBernsteinPolynomial64> = new Map();
             for (const j of support) {
@@ -192,7 +183,7 @@ export namespace AutoMovieEngineLocalHermiteField64 {
                 width: number = knots[j]![piece + 1]! - start;
               values.set(
                 j,
-                S.restrict(
+                AutoMovieEngineBernsteinSubdivision64.restrict(
                   coefficients(j, piece),
                   (a - start) / width,
                   (b - start) / width,
@@ -209,17 +200,17 @@ export namespace AutoMovieEngineLocalHermiteField64 {
                       (
                         p: AutoMovieVector3Tuple,
                         c: number,
-                      ): AutoMovieVector3Tuple => V.mix(p, last[c]!, 1 / 3),
+                      ): AutoMovieVector3Tuple => AutoMovieEngineCurveMath64.mix(p, last[c]!, 1 / 3),
                     ),
                     first.map(
                       (
                         p: AutoMovieVector3Tuple,
                         c: number,
-                      ): AutoMovieVector3Tuple => V.mix(p, last[c]!, 2 / 3),
+                      ): AutoMovieVector3Tuple => AutoMovieEngineCurveMath64.mix(p, last[c]!, 2 / 3),
                     ),
                     last,
                   ]
-                : G.hermite(
+                : AutoMovieEngineBernsteinGrid64.hermite(
                     first,
                     last,
                     combine(index, values),
@@ -232,16 +223,14 @@ export namespace AutoMovieEngineLocalHermiteField64 {
       station: (
         index: number,
         u: number,
-      ): IAutoMovieLocalHermiteField64.Jet => {
+      ): IAutoMovieLocalHermiteField64.IJet => {
         if (index < 0 || index >= count || u < 0 || u > 1)
           throw new Error("Station jet outside admitted chart");
-        const point: (j: number) => AutoMovieVector3Tuple = (
-          j: number,
-        ): AutoMovieVector3Tuple => {
+        function point(j: number): AutoMovieVector3Tuple {
           const k: number = locate(j, u),
             width: number = knots[j]![k + 1]! - knots[j]![k]!;
-          return B.value(coefficients(j, k), (u - knots[j]![k]!) / width);
-        };
+          return AutoMovieEngineBernsteinAlgebra64.value(coefficients(j, k), (u - knots[j]![k]!) / width);
+        }
         const k: number = locate(index, u),
           width: number = knots[index]![k + 1]! - knots[index]![k]!,
           stationPartial: AutoMovieVector3Tuple = [0, 0, 0];
@@ -253,8 +242,8 @@ export namespace AutoMovieEngineLocalHermiteField64 {
             stationPartial[axis] = (last[axis]! - first[axis]!) / h[incident]!;
           return {
             position: point(index),
-            coursePartial: B.value(
-              B.tangent(coefficients(index, k), 1 / width),
+            pathPartial: AutoMovieEngineBernsteinAlgebra64.value(
+              AutoMovieEngineBernsteinAlgebra64.tangent(coefficients(index, k), 1 / width),
               (u - knots[index]![k]!) / width,
             ),
             stationPartial,
@@ -272,13 +261,18 @@ export namespace AutoMovieEngineLocalHermiteField64 {
         }
         return {
           position: point(index),
-          coursePartial: B.value(
-            B.tangent(coefficients(index, k), 1 / width),
+          pathPartial: AutoMovieEngineBernsteinAlgebra64.value(
+            AutoMovieEngineBernsteinAlgebra64.tangent(coefficients(index, k), 1 / width),
             (u - knots[index]![k]!) / width,
           ),
           stationPartial,
         };
       },
     };
+  }
+
+  interface IPrepareStencilItem {
+    interval: number;
+    factor: number;
   }
 }

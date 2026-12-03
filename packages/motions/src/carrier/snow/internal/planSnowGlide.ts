@@ -4,35 +4,29 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
-  AutoMovieMotionHumanChannel,
-  IAutoMovieAffordance,
+  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionClockInstant,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanMountRider,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSurface,
-  IAutoMovieMotionTarget,
-  IAutoMoviePose,
-  IAutoMoviePoseResolution,
-  IAutoMovieQuaternion,
+  IAutoMovieMotionHumanSurfaceSnowGlide,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArm } from "../../../compose/internal/AutoMovieMotionHumanArm";
-import { composeMotionHumanAction } from "../../../compose/internal/composeMotionHumanAction";
+import { AutoMovieMotionHumanGrip } from "../../../authoring/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
+import { planHumanAction } from "../../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../../law/internal/HumanBound";
-import { HumanMountRider } from "../../../lexicon/internal/HumanMountRider";
 import { HumanSurfaceGlide } from "../../internal/HumanSurfaceGlide";
-import { pivotSurfaceFoot } from "../../internal/pivotSurfaceFoot";
+import { preparePivotSurfaceFoot } from "../../internal/pivotSurfaceFoot";
+import { prepareSwungArms } from "../../internal/swungArms";
 import { admitSnowGlide } from "./admitSnowGlide";
 
 /*
@@ -49,35 +43,47 @@ import { admitSnowGlide } from "./admitSnowGlide";
  * infeasible.
  */
 export function planSnowGlide(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISnowGlideParams>,
-): IAutoMovieMotionHumanActionPlan {
-  const transfer: IAutoMovieMotionHumanSurface.ISkiEdgeTransfer | undefined =
-    context.params.edgeTransfer;
-  const stroke: IAutoMovieMotionHumanSurface.INordicStroke | undefined =
-    context.params.nordic;
-  admitSnowGlide(context.params.duration, transfer, stroke);
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurfaceSnowGlide>,
+): IAutoMovieMotionHumanAuthoring.IPrepare {
+  const params: IAutoMovieMotionHumanSurfaceSnowGlide = context.params;
+  if (params.type === "alpine")
+    admitSnowGlide(params.duration, params.edgeTransfer);
 
   const base: IAutoMovieMotionHumanActionPlan = HumanSurfaceGlide.plan(context);
-  if (transfer === undefined && stroke === undefined) return base;
-  if (transfer !== undefined) {
-    return {
+  if (params.type === "plain") return unaccompanied(base);
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  if (params.type === "alpine") {
+    const transfer: IAutoMovieMotionHumanSurface.ISkiEdgeTransfer =
+      params.edgeTransfer;
+    const recovery: number = base.end - transfer.time;
+    const preparePivots = (
+      edge: IAutoMovieMotionHumanSurface.IBladeEdge,
+    ): IPivots => ({
+      left: preparePivotSurfaceFoot(edge.pivots.left, FORWARD),
+      right: preparePivotSurfaceFoot(edge.pivots.right, FORWARD),
+    });
+    const firstPivots: IPivots = preparePivots(transfer.first);
+    const nextPivots: IPivots = preparePivots(transfer.next);
+    return unaccompanied({
       ...base,
       events: [
         ...base.events,
-        { name: "edgeChange", share: transfer.at / base.duration },
+        { name: "edgeChange", time: transfer.time },
       ].sort(byShare),
-      posture: (at: number): IAutoMovieMotionHumanPosture => {
-        const posture: IAutoMovieMotionHumanPosture = base.posture(at);
-        const first: boolean = at <= transfer.at;
+      posture: (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+        const posture: IAutoMovieMotionHumanPosture =
+          base.posture(t, projection, evaluation);
+        const first: boolean = t < transfer.time;
         const edge: IAutoMovieMotionHumanSurface.IBladeEdge = first
           ? transfer.first
           : transfer.next;
-        const share: number = first
-          ? at / transfer.at
-          : (at - transfer.at) / (base.duration - transfer.at);
-        const weight: number =
-          AutoMovieEngineMotionSampling.minimumJerkShare(2 * share) *
-          (1 - AutoMovieEngineMotionSampling.minimumJerkShare(2 * share - 1));
+        const pivot: IPivots = first ? firstPivots : nextPivots;
+        const ratio: number = first
+          ? t / transfer.time
+          : (t - transfer.time) / recovery;
+        const weight: number = share(2 * ratio) * (1 - share(2 * ratio - 1));
         const twist: number =
           transfer.counter * weight * Math.sign(edge.degrees);
         const chest: readonly [number, number, number] = posture.joints
@@ -90,42 +96,35 @@ export function planSnowGlide(
           },
           limbs: {
             ...posture.limbs,
-            leftLeg: pivotSurfaceFoot(
-              posture.limbs.leftLeg!,
-              edge.pivots.left,
-              FORWARD,
-              edge.degrees * weight,
-            ),
-            rightLeg: pivotSurfaceFoot(
+            leftLeg: pivot.left(posture.limbs.leftLeg!, edge.degrees * weight),
+            rightLeg: pivot.right(
               posture.limbs.rightLeg!,
-              edge.pivots.right,
-              FORWARD,
               edge.degrees * weight,
             ),
           },
         };
       },
-    };
+    });
   }
-  if (stroke === undefined) return base;
-  const { start: catchAt, end: release }: typeof stroke.window = stroke.window;
-  HumanBound.within(
+  const stroke: IAutoMovieMotionHumanSurface.INordicStroke = params.nordic;
+  const { start, end }: typeof stroke.window = stroke.window;
+  AutoMovieMotionHumanRefusal.Bound.within(
     "nordic.window.start",
-    catchAt,
+    start,
     0,
-    base.duration,
+    base.end,
     "s",
     "both",
   );
-  HumanBound.within(
+  AutoMovieMotionHumanRefusal.Bound.within(
     "nordic.window.end",
-    release,
-    catchAt,
-    base.duration,
+    end,
+    start,
+    base.end,
     "s",
     "both",
   );
-  HumanBound.within(
+  AutoMovieMotionHumanRefusal.Bound.within(
     "nordic.kick",
     stroke.kick,
     0,
@@ -134,181 +133,141 @@ export function planSnowGlide(
     "minimum",
   );
   const pole: IAutoMovieMotionHumanPropReader = context.prop(stroke.on);
-  const named: IAutoMovieMotionTarget = {
-    kind: "prop",
-    subject: stroke.on,
-    point: stroke.grip,
-  };
-  const affordance: IAutoMovieAffordance | undefined =
-    pole.prop.affordances?.find(
-      (item: IAutoMovieAffordance): boolean => item.id === stroke.grip,
-    );
-  const radius: number = (affordance?.aperture ?? 0) / 2;
+  if (!Object.hasOwn(pole.prop.points, stroke.grip) && pole.prop.point === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "nordic.grip",
+      value: stroke.grip,
+      feasible: {
+        kind: "alternatives",
+        values: Object.keys(pole.prop.points),
+      },
+      reason: `${stroke.on} has no point named ${stroke.grip}`,
+      fix: "name one of the pole's grip points",
+    });
+  // The opposite ski kicks.
+  const kicksRight: boolean = stroke.hand === "left";
+  const duration: number = base.end;
+  const holding: number = end - start;
+  const recovery: number = duration - end;
 
-  // A pole whose grip moves within it says where; a rigid pole carries its
-  // rest point and handle frame on its displayed frame, as a rider's hands
-  // read a carried handle (`HumanRideHands`).
-  const read = (at: number): IAutoMovieMotionHumanMountRider.IHoldGrip => {
-    const film: number = context.start + at;
-    const moving: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-      pole.prop.point?.(stroke.grip, film);
-    if (moving === undefined && !Object.hasOwn(pole.prop.points, stroke.grip))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "nordic.grip",
-        value: stroke.grip,
-        feasible: {
-          kind: "alternatives",
-          values: Object.keys(pole.prop.points),
-        },
-        reason: `${stroke.on} has no point named ${stroke.grip}`,
-        fix: "name one of the pole's grip points",
-      });
-    const contact: IAutoMovieMotionHumanProp.IPlacedPoint =
-      moving ?? context.aim(named, film);
-    const rotation: IAutoMovieQuaternion | undefined =
-      moving?.rotation ??
-      (affordance === undefined
-        ? undefined
-        : AutoMovieEngineQuaternion.multiply(
-            pole.frame(film).rotation,
-            affordance.frame.rotation,
-          ));
-    return {
-      point: contact.point,
-      normal: contact.normal,
-      radius,
-      ...(rotation === undefined
-        ? {}
-        : { axis: AutoMovieEngineQuaternion.rotateVector(rotation, HANDLE) }),
-    };
-  };
-  read(catchAt);
-  read(release);
-  const leg: AutoMovieHumanLimb =
-    stroke.hand === "left" ? "rightLeg" : "leftLeg";
-  const duration: number = base.duration;
-  const events: IAutoMovieMotionEvent[] = [
-    ...base.events,
-    { name: "poleCatch", share: catchAt / duration },
-    { name: "poleRelease", share: release / duration },
-  ].sort(byShare);
+  // The glide's clock with the pole's catch and release as instants: the
+  // glide to the catch, the pole phase to the release, the recovery to the
+  // end. A catch at the start or a release at the end names that end.
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        ...(start > 0
+          ? [{ name: "glide", length: start, fixed: true, event: false }]
+          : []),
+        { name: "poleCatch", length: holding, fixed: true },
+        ...(end < duration
+          ? [{ name: "poleRelease", length: recovery, fixed: true }]
+          : []),
+      ],
+      ...(end < duration ? {} : { names: { end: "poleRelease" } }),
+    });
 
   // The glide with the opposite ski's kick through the pole phase.
   const kicked: IAutoMovieMotionHumanActionPlan = {
     ...base,
-    events,
-    contacts: [
-      ...base.contacts,
-      {
-        part: `${stroke.hand}Hand`,
-        kind: "grip",
-        support: { kind: "prop", subject: stroke.on },
-        from: catchAt / duration,
-        to: release / duration,
-      },
-    ],
-    posture: (
-      at: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
-      resolution?: IAutoMoviePoseResolution.ISource,
-      projection?: (pose: IAutoMoviePose) => IAutoMoviePose,
-    ): IAutoMovieMotionHumanPosture => {
+    posture: (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
       const posture: IAutoMovieMotionHumanPosture = base.posture(
-        at,
-        channels,
-        resolution,
+        t,
         projection,
+        evaluation,
       );
-      const foot: IAutoMovieHumanLimbGoal | undefined = posture.limbs[leg];
+      const foot: IAutoMovieHumanLimbGoal | undefined = kicksRight
+        ? posture.limbs.rightLeg
+        : posture.limbs.leftLeg;
       if (foot === undefined) return posture;
-      const amount: number =
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          (at - catchAt) / (release - catchAt),
-        ) *
-        (1 -
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            (at - release) / (duration - release),
-          ));
-      const kick: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(foot.rotation!, {
-        x: 0,
-        y: 0,
-        z: -stroke.kick * amount,
-      });
+      const amount: number = holding === 0
+        ? 0
+        : share((t - start) / holding) *
+          (recovery === 0 ? 1 : 1 - share((t - end) / recovery));
+      const kick: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        foot.rotation!,
+        {
+          x: 0,
+          y: 0,
+          z: -stroke.kick * amount,
+        },
+      );
+      const moved: IAutoMovieHumanLimbGoal = {
+        ...foot,
+        point: AutoMovieEngineVector3.add(foot.point, kick),
+        bend: AutoMovieEngineVector3.add(foot.bend, kick),
+      };
       return {
         ...posture,
         limbs: {
           ...posture.limbs,
-          [leg]: {
-            ...foot,
-            point: AutoMovieEngineVector3.add(foot.point, kick),
-            bend: AutoMovieEngineVector3.add(foot.bend, kick),
-          },
+          ...(kicksRight ? { rightLeg: moved } : { leftLeg: moved }),
         },
       };
     },
   };
 
-  // The pole hand's whole stroke is one planned arm (the planner's
-  // trajectory over the action, `AutoMovieMotionHumanArm.carried`): it
-  // leaves its rest at the start, takes the grip by the catch, rides the
-  // moving grip to the release and returns by the end. A grip goal solved
-  // afresh at each second chose its elbow anew at each, and turned it over
-  // between two of them.
-  const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArm.carried({
-    body: context.body,
-    side: stroke.hand,
-    from: 0,
-    to: duration,
-    rest: AutoMovieMotionHumanArm.angles(context.entry.pose, stroke.hand),
-    weight: (at: number): number =>
-      (catchAt > 0
-        ? AutoMovieEngineMotionSampling.minimumJerkShare(at / catchAt)
-        : 1) *
-      (release < duration
-        ? 1 -
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            (at - release) / (duration - release),
-          )
-        : 1),
-    span: { start: 0, ready: catchAt, relax: release, end: duration },
-    goal: (
-      posture: IAutoMovieMotionHumanPosture,
-      at: number,
-    ): IAutoMovieHumanLimbGoal =>
-      HumanMountRider.hold(context.body, stroke.hand, posture, read(at), 1, {})
-        .arm,
-  });
-  const composed: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: kicked,
-      clock: motionClock(
-        duration,
-        events.map(
-          (event: IAutoMovieMotionEvent): IAutoMovieMotionClockInstant => ({
-            name: event.name,
-            seconds: event.share * duration,
-          }),
-        ),
-      ),
-      primitives: [arm],
-    });
-  // The glide writes the whole body: the composed arm is its own, not a
-  // channel it leaves to a carrier.
-  const { channels: _arm, ...written }: IAutoMovieMotionHumanActionPlan =
-    composed;
-  void _arm;
-  return { ...kicked, ...written };
+  // The pole hand leaves its rest at the start, takes the pole's grip by the
+  // catch and rides it as the pole moves (`AutoMovieMotionHumanGrip.on`, one
+  // planned arm over the stroke), lets go at the release and is back by the
+  // end; the grip's contact window is the grip owner's.
+  const riding: IAutoMovieMotionHumanPreparedPart = prepareBase(
+    kicked,
+    [kicksRight ? "right" : "left"],
+  );
+  return {
+    phases,
+    base: riding,
+    parts: [
+      AutoMovieMotionHumanGrip.on(context, {
+        phases,
+        target: { type: "site", entity: stroke.on, site: stroke.grip },
+        side: stroke.hand,
+        start: "start",
+        time: "poleCatch",
+        take: false,
+        beneath: riding,
+        ...(end < duration
+          ? { release: "poleRelease", back: "end" }
+          : {}),
+      }),
+    ],
+  };
+
+  function unaccompanied(
+    plan: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanAuthoring.IPrepare {
+    return {
+      phases: AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [{ name: "traverse", length: plan.end, fixed: true, event: false }],
+      }),
+      base: prepareBase(plan),
+      parts: [],
+    };
+  }
+
+  function prepareBase(
+    plan: IAutoMovieMotionHumanActionPlan,
+    sides?: readonly AutoMovieHumanSide[],
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareHumanPlan(
+      planHumanAction(prepareSwungArms(plan, context.body, sides), context),
+    );
+  }
 }
+/*
+ * One edge's pivot of each ski, prepared for the goal and the cant it turns by.
+ */
+interface IPivots {
+  left: (goal: IAutoMovieHumanLimbGoal, degrees: number) => IAutoMovieHumanLimbGoal;
+  right: (goal: IAutoMovieHumanLimbGoal, degrees: number) => IAutoMovieHumanLimbGoal;
+}
+
 /*
  * The ski's local forward axis.
  */
 const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-
-/*
- * The axis a handle is wrapped about: its affordance frame's local +X.
- */
-const HANDLE: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 
 /*
  * Emit simultaneous support events in chronological order.
@@ -317,5 +276,5 @@ function byShare(
   left: IAutoMovieMotionEvent,
   right: IAutoMovieMotionEvent,
 ): number {
-  return left.share - right.share;
+  return left.time - right.time;
 }

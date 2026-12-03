@@ -54,7 +54,7 @@ import type { IAutoMovieMotionHumanFoot } from "./IAutoMovieMotionHumanFoot";
  * `standing`; the seat window ends at seat-off.
  *
  * A seat above 1.2 of the popliteal height with a foot off the floor, as a bar
- * stool or a saddle is sat on, is got off instead ({@link HumanMountOff}), ahead
+ * stool or a saddle is sat on, is got off instead, ahead
  * of the seat or to the side `to` names, with the same events.
  */
 export namespace IAutoMovieMotionHumanRise {
@@ -99,7 +99,7 @@ export namespace IAutoMovieMotionHumanRise {
    * seconds since the action's start and the heels' raise in degrees at a
    * second.
    */
-  export type ILegsProps = {
+  export interface ILegsProps {
     /**
      * Borrowed body measurements and joint ranges used to compose the rising
      * legs.
@@ -108,9 +108,9 @@ export namespace IAutoMovieMotionHumanRise {
     /** Foot placement and support stance maintained during the rise. */
     stance: IAutoMovieMotionHumanRise.Stance;
     /** Beginning of the leg primitive in action-relative seconds. */
-    from: number;
+    start: number;
     /** End of the leg primitive in action-relative seconds. */
-    to: number;
+    end: number;
     /**
      * Retained synchronous callback returning HEEL-raise pitch in degrees for
      * foot placement and toe flexion. Receives the action-relative second
@@ -119,6 +119,6 @@ export namespace IAutoMovieMotionHumanRise {
      * primitives retain props, stance and callback; captured inputs must stay
      * stable and exceptions propagate.
      */
-    degrees: (seconds: number) => number;
-  };
+    degrees: (t: number) => number;
+  }
 }

@@ -1,17 +1,19 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanJacobian,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanFitTargetSlopes
-} from "../../../../../packages/motions/src/posture/internal/HumanFitTargetSlopes";
 import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
+import { humanFitTargetSlopesRotation } from "../../../../../packages/motions/src/posture/internal/humanFitTargetSlopesRotation";
+import { prepareHumanFitTargetSlopesNormal } from "../../../../../packages/motions/src/posture/internal/humanFitTargetSlopesNormal";
 
 /** Central differences' step, radians. */
 const STEP: number = 1e-5;
@@ -23,10 +25,9 @@ const DIFFERENCE: number = 1e-8;
 function exp(v: IAutoMovieVector3): IAutoMovieQuaternion {
   const angle: number = AutoMovieEngineVector3.length(v);
   if (angle === 0) return { x: 0, y: 0, z: 0, w: 1 };
-  return AutoMovieEngineQuaternion.fromAxisAngle(
+  return AutoMovieEngineQuaternion.prepareAxisAngle(
     AutoMovieEngineVector3.scale(v, 1 / angle),
-    (angle * 180) / Math.PI,
-  );
+  )((angle * 180) / Math.PI);
 }
 
 /** A quaternion's rotation vector, `Log`, on the short arc. */
@@ -64,6 +65,10 @@ function twist(
  * 3. The goal normal +Y and the effector's local +Y turned 40 degrees about +Z:
  *    the slopes match central differences of the least turn.
  * 4. Agreeing normals give ω less its part along w; opposite normals are refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines the derivative of angular residuals for target rotation and normal, including agreeing and opposite directions.
+ * @evidence contracts/development/testing.md#behavioral-verification Compares direct rotational and normal slopes with small central perturbations for compound and near-zero inputs.
+ * @evidence contracts/development/testing.md#independent-expectations Lie-group log/exp differences independently predict each derivative. On the desired normal the parallel angular component vanishes and opposite normals refuse.
  */
 export function test_motions_posture_fit_target_slopes(): void {
   const motions: IAutoMovieMotionHumanJacobian.ITwist[] = [
@@ -72,26 +77,36 @@ export function test_motions_posture_fit_target_slopes(): void {
   ];
 
   // 1 and 2. The inverse right Jacobian.
-  const matches = (e: IAutoMovieVector3): boolean =>
-    HumanFitTargetSlopes.rotation(e, motions).every(
+  function matches(e: IAutoMovieVector3): boolean {
+    return humanFitTargetSlopesRotation(e, motions).every(
       (slope: IAutoMovieVector3, k: number): boolean => {
         const omega: IAutoMovieVector3 = motions[k]!.angular;
-        const at = (h: number): IAutoMovieVector3 =>
-          log(AutoMovieEngineQuaternion.multiply(exp(e), exp(AutoMovieEngineVector3.scale(omega, h))));
+        function at(h: number): IAutoMovieVector3 {
+          return log(
+            AutoMovieEngineQuaternion.multiply(
+              exp(e),
+              exp(AutoMovieEngineVector3.scale(omega, h)),
+            ),
+          );
+        }
         return vclose(
           slope,
-          AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(at(STEP), at(-STEP)), 1 / (2 * STEP)),
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.subtract(at(STEP), at(-STEP)),
+            1 / (2 * STEP),
+          ),
           DIFFERENCE,
         );
       },
     );
+  }
   const e: IAutoMovieVector3 = { x: 0.3, y: -0.5, z: 0.8 };
   TestValidator.predicate(
     "the inverse right Jacobian",
     matches(e) &&
       matches({ x: 1e-5, y: 0, z: 0 }) &&
-      vclose(HumanFitTargetSlopes.rotation(e, [twist(e)])[0]!, e, 1e-15) &&
-      HumanFitTargetSlopes.rotation(e, []).length === 0,
+      vclose(humanFitTargetSlopesRotation(e, [twist(e)])[0]!, e, 1e-15) &&
+      humanFitTargetSlopesRotation(e, []).length === 0,
   );
 
   // 3. The least turn.
@@ -100,29 +115,39 @@ export function test_motions_posture_fit_target_slopes(): void {
       world: { x: 0, y: 1, z: 0 },
       local: { x: 0, y: 1, z: 0 },
     };
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 0, z: 1 },
-    40,
-  );
-  const turn = (q: IAutoMovieQuaternion): IAutoMovieVector3 => {
-    const n: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(q, goal.local);
+  const rotation: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(40);
+  function turn(q: IAutoMovieQuaternion): IAutoMovieVector3 {
+    const n: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      q,
+      goal.local,
+    );
     const c: IAutoMovieVector3 = AutoMovieEngineVector3.cross(goal.world, n);
     const sine: number = AutoMovieEngineVector3.length(c);
     return AutoMovieEngineVector3.scale(
       c,
       Math.atan2(sine, AutoMovieEngineVector3.dot(goal.world, n)) / sine,
     );
-  };
+  }
   TestValidator.predicate(
     "the least turn's slopes",
-    HumanFitTargetSlopes.normal(goal, rotation, motions).every(
+    prepareHumanFitTargetSlopesNormal(goal)(rotation, motions).every(
       (slope: IAutoMovieVector3, k: number): boolean => {
         const omega: IAutoMovieVector3 = motions[k]!.angular;
-        const at = (h: number): IAutoMovieVector3 =>
-          turn(AutoMovieEngineQuaternion.multiply(exp(AutoMovieEngineVector3.scale(omega, h)), rotation));
+        function at(h: number): IAutoMovieVector3 {
+          return turn(
+            AutoMovieEngineQuaternion.multiply(
+              exp(AutoMovieEngineVector3.scale(omega, h)),
+              rotation,
+            ),
+          );
+        }
         return vclose(
           slope,
-          AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(at(STEP), at(-STEP)), 1 / (2 * STEP)),
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.subtract(at(STEP), at(-STEP)),
+            1 / (2 * STEP),
+          ),
           DIFFERENCE,
         );
       },
@@ -134,15 +159,16 @@ export function test_motions_posture_fit_target_slopes(): void {
   TestValidator.predicate(
     "agreeing normals, and opposite ones refused",
     vclose(
-      HumanFitTargetSlopes.normal(goal, flat, motions)[0]!,
+      prepareHumanFitTargetSlopesNormal(goal)(flat, motions)[0]!,
       { x: 1, y: 0, z: -0.4 },
       1e-15,
     ) &&
       throwsError(
         (): unknown =>
-          HumanFitTargetSlopes.normal(
-            goal,
-            AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 180),
+          prepareHumanFitTargetSlopesNormal(goal)(
+            AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+              180,
+            ),
             motions,
           ),
         "non-antiparallel",

@@ -17,6 +17,7 @@ import type { IAutoMovieMotionHumanLexiconLabourParams } from "./IAutoMovieMotio
 import type { IAutoMovieMotionHumanLexiconManipulateParams } from "./IAutoMovieMotionHumanLexiconManipulateParams";
 import type { IAutoMovieMotionHumanLexiconMusketDrillParams } from "./IAutoMovieMotionHumanLexiconMusketDrillParams";
 import type { IAutoMovieMotionHumanLexiconPoseParams } from "./IAutoMovieMotionHumanLexiconPoseParams";
+import type { IAutoMovieMotionHumanLexiconPrecisionSportParams } from "./IAutoMovieMotionHumanLexiconPrecisionSportParams";
 import type { IAutoMovieMotionHumanLexiconPursuitParams } from "./IAutoMovieMotionHumanLexiconPursuitParams";
 import type { IAutoMovieMotionHumanLexiconRegraspParams } from "./IAutoMovieMotionHumanLexiconRegraspParams";
 import type { IAutoMovieMotionHumanLexiconRevolverParams } from "./IAutoMovieMotionHumanLexiconRevolverParams";
@@ -25,7 +26,6 @@ import type { IAutoMovieMotionHumanLexiconSocialParams } from "./IAutoMovieMotio
 import type { IAutoMovieMotionHumanLexiconSportCarryParams } from "./IAutoMovieMotionHumanLexiconSportCarryParams";
 import type { IAutoMovieMotionHumanLexiconSportGymParams } from "./IAutoMovieMotionHumanLexiconSportGymParams";
 import type { IAutoMovieMotionHumanLexiconSportParams } from "./IAutoMovieMotionHumanLexiconSportParams";
-import type { IAutoMovieMotionHumanLexiconSportSwingParams } from "./IAutoMovieMotionHumanLexiconSportSwingParams";
 import type { IAutoMovieMotionHumanLexiconSportThrowParams } from "./IAutoMovieMotionHumanLexiconSportThrowParams";
 import type { IAutoMovieMotionHumanLexiconSportWorkoutParams } from "./IAutoMovieMotionHumanLexiconSportWorkoutParams";
 import type { IAutoMovieMotionHumanLexiconStageFightParams } from "./IAutoMovieMotionHumanLexiconStageFightParams";
@@ -173,10 +173,12 @@ export interface IAutoMovieMotionHumanLexiconParams {
   support: IAutoMovieMotionHumanLexiconSupportParams;
 
   /**
-   * Export-name to open parameters for the sportSwing family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the sportSwing family: the precision
+   * strokes that meet a real ball with a held bat, racket, club, stick or cue,
+   * or the bare hand. Registered law names are read from the runtime law
+   * records.
    */
-  sportSwing: IAutoMovieMotionHumanLexiconSportSwingParams;
+  sportSwing: IAutoMovieMotionHumanLexiconPrecisionSportParams;
 
   /**
    * Export-name to open parameters for the sportThrow family; registered law

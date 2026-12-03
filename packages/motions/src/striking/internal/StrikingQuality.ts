@@ -71,10 +71,9 @@ export namespace StrikingQuality {
           : accuracy === "miss"
             ? AutoMovieEngineVector3.scale(lift, 4 * input.radius + 0.05)
             : accuracy;
-    const sigma: number = HumanSkill.scatter(
-      input.skill,
+    const sigma: number = HumanSkill.prepareScatter(input.skill)(
       input.distance,
-      input.seconds,
+      input.duration,
     );
     const lateral: number = HumanSkill.quantity(input.skill, "path", 1, 0.3);
     const scatter: IAutoMovieVector3 = AutoMovieEngineVector3.add(

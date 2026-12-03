@@ -55,7 +55,7 @@ export namespace IAutoMovieMeasureContact {
     /** The acting side. */ a: IAutoMovieMeasureContact.ISide;
     /** The receiving side. */ b: IAutoMovieMeasureContact.ISide;
     /** Prepared native geometric queries. */ queries: IAutoMoviePreparePhysicalGeometry.IQueries;
-    /** Film seconds of the measurement. */ seconds: number;
+    /** Film seconds of the measurement. */ time: number;
     /** Farthest separation the query reports, metres; 1 by default. */ prediction?: number;
     /** Separation counted as contact, metres; 0 by default. */ tolerance?: number;
   };

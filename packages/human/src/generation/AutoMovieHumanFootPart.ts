@@ -12,6 +12,7 @@ import type {
 import { AutoMovieHumanConstructionView } from "./AutoMovieHumanConstructionView";
 import { AutoMovieHumanSiteControls } from "./AutoMovieHumanSiteControls";
 import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
+import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
 
 /**
  * One foot's body as a part lofted from its views (#3049): straight along the
@@ -67,7 +68,7 @@ export namespace AutoMovieHumanFootPart {
   ): IAutoMovieHumanSourceDefinition {
     const declaration: IAutoMovieHumanSectionSource = source(input);
     const prepared: IAutoMovieHumanSourceDefinition =
-      base ?? AutoMovieHumanSiteViewPart.define(declaration);
+      base ?? AutoMovieHumanSiteDefinition.of(declaration);
     if (prepared.part === null || input.dorsal === undefined) return prepared;
     const part: IAutoMovieViewPart = {
       ...prepared.part,

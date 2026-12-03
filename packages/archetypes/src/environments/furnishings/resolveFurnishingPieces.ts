@@ -5,6 +5,8 @@ import type {
   IAutoMovieFurnishingLayout,
   IAutoMovieFurnishingOverride,
   IAutoMovieFurnishingRelation,
+  IAutoMovieFurnishingRelationFacing,
+  IAutoMovieFurnishingRelationWall,
   IAutoMovieModel,
   IAutoMoviePropBox,
   IAutoMovieVector3,
@@ -33,9 +35,11 @@ import { FurnishingRect } from "./FurnishingRect";
  * Returns: Each piece's placement in record order and the wall of each piece a
  * `wall` relation placed.
  * Naming the occurrence and role for a malformed relation or clearance,
- * a missing, later or other-wall reference, a box outside the room or
- * entering a blocked rectangle, and a clearance outside the room or entered
- * by a blocked rectangle.
+ * a missing, later or other-wall reference, and a clearance outside the room
+ * or entered by a blocked rectangle. A box outside the room or entering a
+ * blocked rectangle is the `site` refusal `FurnishingRect.claim` raises at the
+ * role, or at `overrides.<role>` when an override placed it, with the range or
+ * nearest clear origin that fits.
  */
 export function resolveFurnishingPieces(
   props: resolveFurnishingPieces.IProps,
@@ -51,15 +55,11 @@ export function resolveFurnishingPieces(
   const clearances: Set<string> = new Set();
 
   // Name why a relation's reference to another role cannot be read yet.
-  const earlier: (
+  function earlier(
     role: string,
     field: string,
     name: string,
-  ) => FurnishingRect.IPlacement = (
-    role: string,
-    field: string,
-    name: string,
-  ): FurnishingRect.IPlacement => {
+  ): FurnishingRect.IPlacement {
     const found: FurnishingRect.IPlacement | undefined = placed.get(name);
     if (found !== undefined) return found;
     throw new Error(
@@ -67,13 +67,12 @@ export function resolveFurnishingPieces(
         ? `${id} ${role} place.${field} "${name}" is a later piece; a relation names only an earlier one`
         : `${id} ${role} place.${field} "${name}" names no piece of the room`,
     );
-  };
+  }
 
   for (const role of roles) {
     const piece: resolveFurnishingPieces.IPiece = props.pieces[role]!;
-    const override:
-      | IAutoMovieFurnishingOverride
-      | undefined = props.overrides?.[role];
+    const override: IAutoMovieFurnishingOverride | undefined =
+      props.overrides?.[role];
     let placement: FurnishingRect.IPlacement;
     let heading: number;
     if (override !== undefined) {
@@ -95,11 +94,11 @@ export function resolveFurnishingPieces(
         heading,
       );
     } else if (piece.place.kind === "facing") {
-      const place: IAutoMovieFurnishingRelation.IFacing = piece.place;
+      const place: IAutoMovieFurnishingRelationFacing = piece.place;
       const offset: number = place.offset ?? 0;
-      if (!(place.distance >= 0))
+      if (place.distance < 0)
         throw new Error(
-          `${id} ${role} place.distance needs a finite nonnegative distance`,
+          `${id} ${role} place.distance needs a nonnegative distance`,
         );
       const target: FurnishingRect.IPlacement = earlier(
         role,
@@ -130,7 +129,7 @@ export function resolveFurnishingPieces(
         heading,
       );
     } else {
-      const place: IAutoMovieFurnishingRelation.IWall = piece.place;
+      const place: IAutoMovieFurnishingRelationWall = piece.place;
       const frame: IWallFrame = wallFrame(place.wall, width, depth);
       const gap: number = place.gap ?? 0;
       const offset: number = place.offset ?? 0;
@@ -138,7 +137,7 @@ export function resolveFurnishingPieces(
       const elevation: number = place.elevation ?? (lowest > 0 ? lowest : 0);
       if (elevation < 0)
         throw new Error(
-          `${id} ${role} place needs a finite offset and gap and a finite nonnegative elevation`,
+          `${id} ${role} place needs an offset, a gap and a nonnegative elevation`,
         );
       let start: number = offset;
       if (place.after !== undefined) {
@@ -172,7 +171,14 @@ export function resolveFurnishingPieces(
       });
       walls.set(role, place.wall);
     }
-    FurnishingRect.claim(id, role, placement, room, blocked);
+    FurnishingRect.claim(
+      id,
+      role,
+      override === undefined ? role : `overrides.${role}`,
+      placement,
+      room,
+      blocked,
+    );
     placed.set(role, placement);
     headings.set(role, heading);
     reserve(id, role, piece, placement, aisle, room, blocked, clearances);
@@ -310,9 +316,9 @@ function reserve(
     const front: boolean = side === "front";
     const face: number = front ? max.x - min.x : max.z - min.z;
     const span: number = clear.width ?? Math.max(face, aisle);
-    if (!(clear.depth > 0) || !(span > 0))
+    if (clear.depth <= 0 || span <= 0)
       throw new Error(
-        `${id} ${role} ${name} clearance needs a positive finite depth and width`,
+        `${id} ${role} ${name} clearance needs a positive depth and width`,
       );
     const centre: number = front ? (min.x + max.x) / 2 : (min.z + max.z) / 2;
     const local: FurnishingRect.IRect = front

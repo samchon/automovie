@@ -1,4 +1,7 @@
-import { AutoMovieEngineAnalysisMaxSamples, AutoMovieEngineEnvironment } from "@automovie/engine";
+import {
+  AutoMovieEngineAnalysisMaxSamples,
+  AutoMovieEngineEnvironment,
+} from "@automovie/engine";
 import type {
   IAutoMovieAnalysisRun,
   IAutoMovieEnvelopeAssembly,
@@ -130,7 +133,7 @@ export function assertAnalysisEnvelopeHygrothermalPart3(
                 assemblies: [{ ...wall, interiorFilm: 0 }],
                 bridges: [],
               }),
-            "interiorFilm must be a finite number above zero",
+            "interiorFilm must be above zero",
           ),
       ],
       [
@@ -141,7 +144,7 @@ export function assertAnalysisEnvelopeHygrothermalPart3(
               thermal: IAutoMovieAnalysisRun;
               moisture: IAutoMovieAnalysisRun;
             } => study({ assemblies: [{ ...wall, area: -1 }], bridges: [] }),
-            "area must be a finite number above zero",
+            "area must be above zero",
           ),
       ],
       [
@@ -195,7 +198,7 @@ export function assertAnalysisEnvelopeHygrothermalPart3(
                 ],
                 bridges: [],
               }),
-            "conductivity must be a finite number above zero",
+            "conductivity must be above zero",
           ),
       ],
       [
@@ -264,7 +267,7 @@ export function assertAnalysisEnvelopeHygrothermalPart3(
                   },
                 ],
               }),
-            "linear transmittance must be a finite number at or above zero",
+            "linear transmittance must be at or above zero",
           ),
       ],
       [
@@ -285,7 +288,7 @@ export function assertAnalysisEnvelopeHygrothermalPart3(
                   },
                 ],
               }),
-            "length must be a finite number above zero",
+            "length must be above zero",
           ),
       ],
       [
@@ -328,7 +331,7 @@ export function assertAnalysisEnvelopeHygrothermalPart3(
         (): boolean =>
           throwsError(
             (): IAutoMovieAnalysisRun => air({ volume: 0 }),
-            "space volume must be a finite number above zero",
+            "space volume must be above zero",
           ),
       ],
       [
@@ -336,7 +339,7 @@ export function assertAnalysisEnvelopeHygrothermalPart3(
         (): boolean =>
           throwsError(
             (): IAutoMovieAnalysisRun => air({ supplyFlow: -1 }),
-            "supply flow must be null or a finite number",
+            "supply flow must be null or at or above zero",
           ),
       ],
       [
@@ -352,7 +355,7 @@ export function assertAnalysisEnvelopeHygrothermalPart3(
         (): boolean =>
           throwsError(
             (): IAutoMovieAnalysisRun => air({ occupantCarbonDioxide: -1 }),
-            "occupantCarbonDioxide must be a finite number at or above zero",
+            "occupantCarbonDioxide must be at or above zero",
           ),
       ],
       [
@@ -389,7 +392,8 @@ export function assertAnalysisEnvelopeHygrothermalPart3(
       ],
       [
         "a dew point of saturated air",
-        (): boolean => nclose(AutoMovieEngineEnvironment.dewPoint(20, 1), 20, 1e-9),
+        (): boolean =>
+          nclose(AutoMovieEngineEnvironment.dewPoint(20, 1), 20, 1e-9),
       ],
     ]),
     {

@@ -1,65 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 export * from "./AutoMovieEngineArchitecture";
 
 export * from "./AutoMovieEngineArchitectureAssembly";
@@ -67,6 +5,8 @@ export * from "./AutoMovieEngineArchitectureAssembly";
 export * from "./AutoMovieEngineBuiltEnvironment";
 
 export * from "./AutoMovieEngineBuiltEnvironmentWorkflow";
+
+export * from "./AutoMovieEngineBuiltRoute";
 
 export * from "./AutoMovieEngineDesignLineage";
 

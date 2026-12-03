@@ -17,12 +17,10 @@ import {
 } from "../internal/softFixtures";
 
 /** A curtain small enough to hang well inside the room's convex cell. */
-const panel: (
-  overrides?: Partial<IAutoMovieSoftBodyDomain>,
-) => IAutoMovieSoftBodyDomain = (
+function panel(
   overrides: Partial<IAutoMovieSoftBodyDomain> = {},
-): IAutoMovieSoftBodyDomain =>
-  softPanel({
+): IAutoMovieSoftBodyDomain {
+  return softPanel({
     columns: 3,
     rows: 3,
     overrides: {
@@ -36,21 +34,19 @@ const panel: (
       ...overrides,
     },
   });
+}
 
-const check: (props: {
+function check(props: {
   furnishings?: IAutoMovieSoftFurnishing[];
   domains?: IAutoMovieSoftBodyDomain[];
   semantic?: boolean;
-}) => IAutoMovieValidation = (props: {
-  furnishings?: IAutoMovieSoftFurnishing[];
-  domains?: IAutoMovieSoftBodyDomain[];
-  semantic?: boolean;
-}): IAutoMovieValidation =>
-  AutoMovieEngineSoftFurnishing.validateSoftFurnishings({
+}): IAutoMovieValidation {
+  return AutoMovieEngineSoftFurnishing.validateSoftFurnishings({
     environment: roomEnvironment({ semantic: props.semantic }),
     furnishings: props.furnishings ?? [softFurnishing()],
     domains: props.domains ?? [panel()],
   });
+}
 
 /**
  * The binding between a building and a soft-body domain resolves, and what the
@@ -69,39 +65,40 @@ const check: (props: {
  *    inside the room's convex cell.
  * 2. Every reference is checked: a wrong environment, an unknown space, an unknown
  *    or duplicated support element, an unsupplied domain, a duplicated domain
- *    id, a duplicated furnishing id and an undeclared named state are each named.
+ *    id, a duplicated furnishing id and an undeclared named state are each
+ *    named.
  * 3. A domain that fails its own validation is reported at the address the binding
  *    knows it by, keeping its original kind and severity.
  * 4. A panel hanging outside the room is refused, while a purely semantic space
  *    with no convex cells is not geometrically checked at all — inventing a
  *    volume would be the design deciding a fact nobody stated. A panel whose
  *    rest array is the wrong length is refused for that and **not**
- *    additionally accused of hanging outside the room; the malformed rest field is reported.
+ *    additionally accused of hanging outside the room; the malformed rest field
+ *    is reported.
  * 5. Containment reads the configuration the panel is actually **held** in, not
  *    the authored rest mesh: an anchor holding its ring beyond the wall is
  *    refused even though every rest particle is inside, the named state the
  *    furnishing holds is refused for the same reason, and the identical state
  *    left unheld is not — a boundary condition nobody applied is not a panel
  *    hanging anywhere.
- * 6. Two furnishings cannot draw one panel, whether their bindings cite the
- *    same or different environments. The production-wide findings are ordered
- *    by domain and furnishing id rather than authoring order; a caller that
+ * 6. Two furnishings cannot draw one panel, whether their bindings cite the same
+ *    or different environments. The production-wide findings are ordered by
+ *    domain and furnishing id rather than authoring order; a caller that
  *    performs that join once can skip repeating it in each environment-local
  *    validation pass.
  * 7. The lowering's capability matrix: a furnishing paired with a domain it does
  *    not draw is `not-run`, an invalid domain is `not-run` with no geometry, an
  *    undeclared named state is `not-run`, a request for cloth-on-cloth contact
  *    is `unsupported` and returns the rest configuration rather than a solve,
- *    `mode: "rest"` is reported as `rest`, only an ordinary `simulated`
- *    and only an ordinary `simulated` furnishing is reported as `solved`.
- * 8. The probed invalid times are reported without throwing. A second landing
- *    past the step budget the domain declared for itself is as `not-run` with no geometry rather than being sent to the solver.
+ *    `mode: "rest"` is reported as `rest`, only an ordinary `simulated` and
+ *    only an ordinary `simulated` furnishing is reported as `solved`.
+ * 8. The probed invalid times are reported without throwing. A second landing past
+ *    the step budget the domain declared for itself is as `not-run` with no
+ *    geometry rather than being sent to the solver.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Exercises validateSoftFurnishings references, domain refusal paths and held-particle containment, then the shared ownership/lowering helper checks global deterministic ownership and explicit computation statuses, missing geometry and clock refusals. These are actual validator/lowering outputs rather than renderer appearances.
  * @evidence contracts/development/testing.md#independent-expectations The room spans X/Z [-8,8] and Y [-4,4], so authored X=40 particles or held anchors lie outside while a semantic room supplies no geometric premise. Literal identity conflicts and lexicographic a-domain/z-domain plus alpha/beta ownership supply independent expectations. The 1/64 s clock maps 0.5 to step 32, 16 to 1024 beyond budget 1000, and 15.625 to its exact boundary. Containment assertions do not prove whole-face or future-trajectory containment.
- * @evidence contracts/development/testing.md#distinguishing-cases Eight groups preserve complete/reference-invalid bindings, re-pathed domain errors, geometric versus semantic/unmeasurable panels, held/unheld/unknown states, local/global and reordered ownership, prevalidated ownership, rest/solved/unsupported/not-run lowering and time limits. Malformed container shapes, live moving boundaries and unexpected solver failures are outside these cases; the test does not establish that lowering can never throw.
- * @evidence contracts/development/testing.md#execution-ownership The named test_soft_furnishing_binding entry invokes assertSoftFurnishingOwnershipAndLowering synchronously with the same panel function object and shared furnishing/room fixtures. All cases are portable CPU joins and lowering, with no production renderer, host or dynamically registered cases.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 8 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A complete binding validates clean, and the panel's rest mesh really is).
+ * @evidence contracts/development/common.md#meaningful-documentation Valid and defective room bindings exercise reference resolution and held-geometry containment. Competing furnishings, mismatched domains and invalid clocks exercise ownership and lowering.
  */
 export function test_soft_furnishing_binding(): void {
   TestValidator.equals(

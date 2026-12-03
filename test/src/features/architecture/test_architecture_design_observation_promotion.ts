@@ -13,9 +13,12 @@ import { assertArchitectureDesignObservationPromotionPart1 } from "../internal/a
 const PLAN_DIGEST: string =
   "sha256:1111111111111111111111111111111111111111111111111111111111111111" as string;
 
-/** The authored raster frame maps one source coordinate unit to 0.01 world metres. */
-const planFrame: () => IAutoMovieDesignSourceFrame =
-  (): IAutoMovieDesignSourceFrame => ({
+/**
+ * The authored raster frame maps one source coordinate unit to 0.01 world
+ * metres.
+ */
+function planFrame(): IAutoMovieDesignSourceFrame {
+  return {
     id: "plan-1",
     page: 1,
     view: "plan",
@@ -37,11 +40,12 @@ const planFrame: () => IAutoMovieDesignSourceFrame =
     up: { x: 0, y: 1, z: 0 },
     north: { x: 0, y: 0, z: -1 },
     transform: null,
-  });
+  };
+}
 
 /** The unsettled section: two plausible scales and no chosen one. */
-const sectionFrame: () => IAutoMovieDesignSourceFrame =
-  (): IAutoMovieDesignSourceFrame => ({
+function sectionFrame(): IAutoMovieDesignSourceFrame {
+  return {
     ...planFrame(),
     id: "section-1",
     view: "section",
@@ -63,13 +67,18 @@ const sectionFrame: () => IAutoMovieDesignSourceFrame =
     scale: null,
     axisY: { x: 0, y: -1, z: 0 },
     north: null,
-  });
+  };
+}
 
 /**
- * The same pavilion sheet, arranged so every promotion verdict is reachable: one clean west run, two competing north centrelines, one occluded door, a label that is text rather than geometry, a section line whose scale nobody settled, a reading no analysis ever claimed, and two analyses that produced nothing at all.
+ * The same pavilion sheet, arranged so every promotion verdict is reachable:
+ * one clean west run, two competing north centrelines, one occluded door, a
+ * label that is text rather than geometry, a section line whose scale nobody
+ * settled, a reading no analysis ever claimed, and two analyses that produced
+ * nothing at all.
  */
-const observation: () => IAutoMovieDesignReference =
-  (): IAutoMovieDesignReference => ({
+function observation(): IAutoMovieDesignReference {
+  return {
     version: 1,
     id: "pavilion-plan",
     asset: "public/design-references/pavilion-plan.png",
@@ -80,7 +89,7 @@ const observation: () => IAutoMovieDesignReference =
       {
         id: "west-run",
         frame: "plan-1",
-        kind: "polyline",
+        type: "polyline",
         points: [
           { x: 100, y: 100 },
           { x: 100, y: 500 },
@@ -91,7 +100,7 @@ const observation: () => IAutoMovieDesignReference =
       {
         id: "north-outer",
         frame: "plan-1",
-        kind: "line",
+        type: "line",
         points: [
           { x: 100, y: 100 },
           { x: 700, y: 100 },
@@ -101,7 +110,7 @@ const observation: () => IAutoMovieDesignReference =
       {
         id: "north-inner",
         frame: "plan-1",
-        kind: "line",
+        type: "line",
         points: [
           { x: 100, y: 120 },
           { x: 700, y: 120 },
@@ -111,14 +120,14 @@ const observation: () => IAutoMovieDesignReference =
       {
         id: "room-label",
         frame: "plan-1",
-        kind: "text",
+        type: "text",
         points: [{ x: 400, y: 300 }],
         text: "PAVILION",
       },
       {
         id: "section-wall",
         frame: "section-1",
-        kind: "line",
+        type: "line",
         points: [
           { x: 200, y: 600 },
           { x: 200, y: 200 },
@@ -128,7 +137,7 @@ const observation: () => IAutoMovieDesignReference =
       {
         id: "stray-run",
         frame: "plan-1",
-        kind: "line",
+        type: "line",
         points: [
           { x: 20, y: 20 },
           { x: 40, y: 20 },
@@ -142,7 +151,7 @@ const observation: () => IAutoMovieDesignReference =
         frame: "plan-1",
         subject: "wall-centerline",
         outcome: {
-          status: "observed",
+          success: true,
           candidates: ["wall-west", "wall-north-outer", "wall-north-inner"],
         },
       },
@@ -150,20 +159,21 @@ const observation: () => IAutoMovieDesignReference =
         id: "label-read",
         frame: "plan-1",
         subject: "room-label",
-        outcome: { status: "observed", candidates: ["room-name"] },
+        outcome: { success: true, candidates: ["room-name"] },
       },
       {
         id: "section-wall-read",
         frame: "section-1",
         subject: "wall-centerline",
-        outcome: { status: "observed", candidates: ["section-wall-line"] },
+        outcome: { success: true, candidates: ["section-wall-line"] },
       },
       {
         id: "opening-detection",
         frame: "plan-1",
         subject: "opening",
         outcome: {
-          status: "unsupported",
+          success: false,
+          type: "unsupported",
           reason:
             "This host reads no door symbol library, so the swing arc is not resolved into an opening.",
         },
@@ -173,7 +183,8 @@ const observation: () => IAutoMovieDesignReference =
         frame: "section-1",
         subject: "storey-datum",
         outcome: {
-          status: "not-run",
+          success: false,
+          type: "not-run",
           reason:
             "The section scale is unsettled, so no datum extraction was attempted.",
         },
@@ -239,23 +250,22 @@ const observation: () => IAutoMovieDesignReference =
         open: true,
       },
     ],
-  });
+  };
+}
 
 /** Every withholding as `candidate:reason`, so a verdict is pinned per reading. */
-const verdicts: (
+function verdicts(
   mutate: (value: IAutoMovieDesignReference) => void,
   minimumConfidence?: number,
-) => { promoted: string[]; withheld: string[]; skipped: string[] } = (
-  mutate: (value: IAutoMovieDesignReference) => void,
-  minimumConfidence?: number,
-): { promoted: string[]; withheld: string[]; skipped: string[] } => {
+): { promoted: string[]; withheld: string[]; skipped: string[] } {
   const value: IAutoMovieDesignReference = observation();
   mutate(value);
-  const promotion: IAutoMovieDesignPromotion = AutoMovieEngineDesignLineage.promoteDesignObservations(
-    minimumConfidence === undefined
-      ? { reference: value }
-      : { reference: value, minimumConfidence },
-  );
+  const promotion: IAutoMovieDesignPromotion =
+    AutoMovieEngineDesignLineage.promoteDesignObservations(
+      minimumConfidence === undefined
+        ? { reference: value }
+        : { reference: value, minimumConfidence },
+    );
   return {
     promoted: promotion.promoted.map(
       (entry: IAutoMovieDesignPromotedReading): string => entry.candidate,
@@ -269,28 +279,41 @@ const verdicts: (
         `${entry.analysis}:${entry.status}`,
     ),
   };
-};
+}
 
 /**
- * Promote eligible recorded observations into proposed metric outlines while preserving withheld/skipped reasons and source data.
+ * Promote eligible recorded observations into proposed metric outlines while
+ * preserving withheld/skipped reasons and source data.
  *
  * Scenarios:
- * 1. Out of six readings of one sheet, exactly one promotes: the rest are withheld as ambiguous, blocked, non-geometric, unscaled, or unclaimed, and the two barren analyses are reported as skipped rather than as silence.
- * 2. Two competing centrelines are both withheld, and neither is chosen by confidence, count, or order: ambiguity is not broken by the engine.
- * 3. Deleting the competition is not enough — a 0.6 reading still fails the default certainty floor, and clears it only when the caller lowers the bar on purpose.
- * 4. At the lowered 0.5 floor an open issue still blocks the 0.6-confidence inner reading; closing it releases that candidate beside the already eligible readings.
- * 5. A text label never becomes geometry, and an unsettled section scale is refused rather than resolved to either of its two candidates.
- * 6. A reading no analysis produced is withheld as unobserved, so a candidate cannot enter the design by simply existing.
- * 7. The same authored reference produces equal promotion data twice, and it still equals a fresh source fixture after the calls.
- * 8. The mapping from sheet to world is hand-checked, including the frame's optional placement transform, and refuses outright on an unsettled scale.
- * 9. A direct coordinate-query call with a degenerate axis maps without dividing by zero; this bypasses reference admission, which rejects that frame.
- * 10. An invalid reference and an out-of-range confidence floor both throw instead of returning a partial promotion.
+ *
+ * 1. Out of six readings of one sheet, exactly one promotes: the rest are withheld
+ *    as ambiguous, blocked, non-geometric, unscaled, or unclaimed, and the two
+ *    barren analyses are reported as skipped rather than as silence.
+ * 2. Two competing centrelines are both withheld, and neither is chosen by
+ *    confidence, count, or order: ambiguity is not broken by the engine.
+ * 3. Deleting the competition is not enough — a 0.6 reading still fails the
+ *    default certainty floor, and clears it only when the caller lowers the bar
+ *    on purpose.
+ * 4. At the lowered 0.5 floor an open issue still blocks the 0.6-confidence inner
+ *    reading; closing it releases that candidate beside the already eligible
+ *    readings.
+ * 5. A text label never becomes geometry, and an unsettled section scale is
+ *    refused rather than resolved to either of its two candidates.
+ * 6. A reading no analysis produced is withheld as unobserved, so a candidate
+ *    cannot enter the design by simply existing.
+ * 7. The same authored reference produces equal promotion data twice, and it still
+ *    equals a fresh source fixture after the calls.
+ * 8. The mapping from sheet to world is hand-checked, including the frame's
+ *    optional placement transform, and refuses outright on an unsettled scale.
+ * 9. A direct coordinate-query call with a degenerate axis maps without dividing
+ *    by zero; this bypasses reference admission, which rejects that frame.
+ * 10. An invalid reference and an out-of-range confidence floor both throw instead
+ *     of returning a partial promotion.
  *
  * @evidence contracts/development/testing.md#behavioral-verification The ordered assertion part calls promoteDesignObservations, designReferenceWorldPoint and designFrameScale, inspecting promoted ids/outlines/semantic label, withholding reason codes, skipped analysis/status pairs, scale answers and refusal fragments. Releasing ambiguous/unclaimed/text readings or inventing a section scale changes these observations; independent detail-message wording and image recognition accuracy are not asserted.
  * @evidence contracts/development/testing.md#independent-expectations Authored 0.01 m/unit coordinates map to (1,0,1),(1,0,5),(3,0,5), and scale 2 plus a Y quarter-turn and translation (10,1,-2) maps (500,400) to (18,1,-12) under original vclose limits. Literal gate outcomes distinguish default floor 1, lowered 0.5 and zero; plain-data replay/nonmutation use sameProductData at numeric tolerance zero and share the same product function, beside those independent coordinates and verdicts.
- * @evidence contracts/development/testing.md#distinguishing-cases Ambiguity, confidence floors, open/closed issues, text, unsettled scale, unclaimed readings, nonmutation/replay, axis normalization/degeneracy, frame placement and invalid input retain the cases; the declared PNG path is never decoded and the promoted outline is not an adopted design.
- * @evidence contracts/development/testing.md#execution-ownership Portable CPU unit test_architecture_design_observation_promotion is the discoverable entry and owns the ordered cases delegated to assertArchitectureDesignObservationPromotionPart1; those helpers are called explicitly, with no dynamic registration, native artifact build, process, browser or GPU host.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 10 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Out of six readings of one sheet, exactly one promotes: the rest are withheld as ambiguous, blocked, non-geometric, unscaled, or...).
+ * @evidence contracts/development/common.md#meaningful-documentation Candidate certainty, competition, blocking issues and provenance distinguish promoted from withheld readings. A hand-mapped frame checks sheet coordinates, and invalid reference or threshold inputs throw.
  */
 export function test_architecture_design_observation_promotion(): void {
   assertArchitectureDesignObservationPromotionPart1(

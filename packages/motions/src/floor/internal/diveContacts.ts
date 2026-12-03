@@ -16,15 +16,15 @@ import type {
 export function diveContacts(
   prepared: diveContacts.IPrepared,
 ): IAutoMovieMotionHumanContactWindow[] {
-  const { share, crouch, kind, travel, toLeft }: diveContacts.IPrepared =
+  const { ratio, crouch, kind, travel, toLeft }: diveContacts.IPrepared =
     prepared;
   return [
     ...(["leftFoot", "rightFoot"] as const).map(
       (part: PlanContactsPart): IAutoMovieMotionHumanContactWindow => ({
         part,
         kind: "plant",
-        from: 0,
-        to: share(crouch),
+        start: 0,
+        end: ratio(crouch),
         support: { kind: "ground" },
         // A dive's foot rolls about its held ball at the toe-off.
         ...(kind === "dive" ? { socket: "ball" as const } : {}),
@@ -33,8 +33,8 @@ export function diveContacts(
     {
       part: "seat",
       kind: "lie",
-      from: share(kind === "dive" ? crouch + travel : crouch + 0.3 * travel),
-      to: 1,
+      start: ratio(kind === "dive" ? crouch + travel : crouch + 0.3 * travel),
+      end: 1,
       support: { kind: "ground" },
     },
     // A slide's feet stay on the floor and slide with it, bearing.
@@ -43,8 +43,8 @@ export function diveContacts(
           (part: PlanContactsPart2): IAutoMovieMotionHumanContactWindow => ({
             part,
             kind: "bear",
-            from: share(crouch),
-            to: 1,
+            start: ratio(crouch),
+            end: 1,
             support: { kind: "ground" },
           }),
         )
@@ -54,8 +54,8 @@ export function diveContacts(
           {
             part: toLeft > 0 ? ("leftHand" as const) : ("rightHand" as const),
             kind: "plant" as const,
-            from: share(crouch + travel),
-            to: 1,
+            start: ratio(crouch + travel),
+            end: 1,
             support: { kind: "ground" as const },
           },
         ]
@@ -72,9 +72,9 @@ export namespace diveContacts {
    */
   export interface IPrepared {
     /*
-     * The `share` `dive.plan` prepared.
+     * The `ratio` `dive.plan` prepared.
      */
-    share: (seconds: number) => number;
+    ratio: (t: number) => number;
 
     /*
      * The `crouch` `dive.plan` prepared.

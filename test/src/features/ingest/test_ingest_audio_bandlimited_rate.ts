@@ -1,7 +1,9 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import { AutoMovieIngestAudio } from "@automovie/ingest";
 import { TestValidator } from "@nestia/e2e";
 
 import { createDialogueReceiptFixture } from "../internal/createDialogueReceiptFixture";
+import { nclose } from "../internal/nclose";
 
 /**
  * Converting a WAVE source's rate leaves no spectral image above the source's
@@ -13,12 +15,12 @@ import { createDialogueReceiptFixture } from "../internal/createDialogueReceiptF
  *    above 12 kHz at least 60 dB below the tone.
  * 2. Converting the same bytes twice gives identical samples.
  * 3. The converted length is round(24000 × 48000 / 24000) = 48000 samples.
+ * 4. The shared Kaiser evaluator matches three nonzero order-zero Bessel reference
+ *    values and returns one at zero.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Lists the tone, the measured band and the 60 dB requirement, the repeat and the length.
  * @evidence contracts/development/testing.md#behavioral-verification Runs ingest's public decoder on WAVE bytes and measures the output spectrum. Linear interpolation leaves the 14 kHz image of a 10 kHz tone about 20 dB down, so it fails.
  * @evidence contracts/development/testing.md#independent-expectations The 60 dB bound and the 12 kHz edge come from the requirement; the spectrum is a direct DFT under a 4-term Blackman-Harris window, whose −92 dB sidelobes keep the tone's own leakage below the bound.
- * @evidence contracts/development/testing.md#distinguishing-cases Separates the passband tone from any image or alias above the source Nyquist frequency; same-rate decoding is owned by the decoder's other tests.
- * @evidence contracts/development/testing.md#execution-ownership Portable in-memory unit test entered through `test_ingest_audio_bandlimited_rate`; it starts no process.
  */
 export function test_ingest_audio_bandlimited_rate(): void {
   const tone: Float32Array = Float32Array.from(
@@ -33,12 +35,13 @@ export function test_ingest_audio_bandlimited_rate(): void {
       samples: tone,
       sampleRate: 24_000,
     });
-  const decode: () => Float32Array = (): Float32Array =>
-    AutoMovieIngestAudio.decodeAsset({
+  function decode(): Float32Array {
+    return AutoMovieIngestAudio.decodeAsset({
       path: "tone.wav",
       bytes: pcm,
       sampleRate: 48_000,
     }).samples;
+  }
   const first: Float32Array = decode();
   const second: Float32Array = decode();
 
@@ -58,9 +61,7 @@ export function test_ingest_audio_bandlimited_rate(): void {
       );
     },
   );
-  const magnitude: (frequency: number) => number = (
-    frequency: number,
-  ): number => {
+  function magnitude(frequency: number): number {
     let re: number = 0;
     let im: number = 0;
     for (let n: number = 0; n < size; ++n) {
@@ -69,7 +70,7 @@ export function test_ingest_audio_bandlimited_rate(): void {
       im += windowed[n]! * Math.sin(angle);
     }
     return Math.hypot(re, im);
-  };
+  }
   const bin: number = 48_000 / size;
   let peak: number = 0;
   for (let f: number = 9_900; f <= 10_100; f += bin / 4)
@@ -86,4 +87,22 @@ export function test_ingest_audio_bandlimited_rate(): void {
     first.length === 48_000 &&
       first.every((x: number, k: number): boolean => x === second[k]),
   );
+
+  const bessel: readonly IKaiserReference[] = [
+    { x: 0, value: 1 },
+    { x: 1, value: 1.2660658777520082 },
+    { x: 4, value: 11.30192195213633 },
+    { x: 8, value: 427.56411572180485 },
+  ];
+  TestValidator.predicate(
+    "Bessel I0 reference values cover the Kaiser kernel arguments",
+    bessel.every((sample: IKaiserReference): boolean =>
+      nclose(AutoMovieEngineMath.kaiserBesselI0(sample.x), sample.value, 1e-12),
+    ),
+  );
+}
+
+interface IKaiserReference {
+  x: number;
+  value: number;
 }

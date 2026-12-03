@@ -37,15 +37,11 @@ import { AutoMovieEngineLoftStations } from "../../AutoMovieEngineLoftStations";
 import { AutoMovieEngineSolidBody } from "../../AutoMovieEngineSolidBody";
 import { AutoMovieEngineSolidChain } from "../../AutoMovieEngineSolidChain";
 import { AutoMovieEngineSolidIntersection } from "../../AutoMovieEngineSolidIntersection";
-import { AutoMovieEngineSolidMesh } from "../../AutoMovieEngineSolidMesh";
 import { AutoMovieEngineSolidTrim } from "../../AutoMovieEngineSolidTrim";
 import { AutoMovieEngineViewLoft } from "../../AutoMovieEngineViewLoft";
-import { constructionContinuationRealize } from "./constructionContinuationRealize";
-import { constructionPortRealize } from "./constructionPortRealize";
-import { constructionProfileRealize } from "./constructionProfileRealize";
-import { constructionProfileSkin } from "./constructionProfileSkin";
-import { constructionSplitRealize } from "./constructionSplitRealize";
-import { fairSolidMesh } from "./fairSolidMesh";
+import { AutoMovieEngineConstruction } from "../../AutoMovieEngineConstruction";
+import { AutoMovieEngineSolidBodyMerge } from "../../AutoMovieEngineSolidBodyMerge";
+import { AutoMovieEngineSolidMeshWrite } from "../../AutoMovieEngineSolidMeshWrite";
 
 /*
  * Realize operator and boundary records with no final skin when explicitly
@@ -53,12 +49,7 @@ import { fairSolidMesh } from "./fairSolidMesh";
  */
 export function realizeConstruction(
   construction: IAutoMovieConstruction,
-  props: IAutoMovieConstructionRealization.IProps & {
-    /*
-     * Omit only the final skin.
-     */
-    skin: false;
-  },
+  props: IAutoMovieConstructionRealization.IWithoutSkinProps,
 ): IAutoMovieConstructionRealization.IWithoutSkin;
 
 /*
@@ -66,12 +57,7 @@ export function realizeConstruction(
  */
 export function realizeConstruction(
   construction: IAutoMovieConstruction,
-  props: IAutoMovieConstructionRealization.IProps & {
-    /*
-     * Draw the final skin, also the default when omitted.
-     */
-    skin?: true;
-  },
+  props: IAutoMovieConstructionRealization.IWithSkinProps,
 ): IAutoMovieConstructionRealization.IRealization;
 
 /*
@@ -118,7 +104,7 @@ export function realizeConstruction(
 ):
   | IAutoMovieConstructionRealization.IRealization
   | IAutoMovieConstructionRealization.IWithoutSkin {
-  if (!(props.chord > 0))
+  if (props.chord <= 0)
     throw new Error(
       `realizeAutoMovieConstruction: chord ${props.chord} m is not positive`,
     );
@@ -128,8 +114,7 @@ export function realizeConstruction(
    * The call's request, read once without changing construction admission.
    */
   const withSkin: boolean = props.skin !== false;
-  const S: number = AutoMovieEngineConstructionViews.SCALE;
-  const chord: number = props.chord * S;
+  const chord: number = props.chord * AutoMovieEngineConstructionViews.SCALE;
   const body: IAutoMovieSolidBody.IBody = AutoMovieEngineSolidBody.create(
     construction.name,
     [],
@@ -170,23 +155,25 @@ export function realizeConstruction(
     node: IAutoMovieConstructionView | IAutoMovieConstructionSource,
   ): void {
     try {
-      const partResult: IAutoMovieResult<IAutoMovieViewPart> =
+      const part: IAutoMovieResult<IAutoMovieViewPart> =
         AutoMovieEngineConstructionViews.part(node, props.sources);
-      if (!partResult.success)
+      if (!part.success)
         return report(
           node.name,
           node.type === "source" ? "source" : "axis",
-          partResult.reason,
+          part.reason,
         );
-      const part: IAutoMovieViewPart = partResult.value;
-      const loft: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(part);
+      const loft: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(
+        part.value,
+      );
       absorb(node.name, loft.diagnostics);
       if (loft.chain === null) return;
       let chain: IAutoMovieLoftChain = loft.chain;
       const override: IAutoMovieConstructionState.IOverride | undefined =
         state.overrides.get(node.name);
       if (override !== undefined) {
-        const replaced: IAutoMovieResult<IAutoMovieLoftChain> = override.apply(chain);
+        const replaced: IAutoMovieResult<IAutoMovieLoftChain> =
+          override.apply(chain);
         if (!replaced.success) override.error = replaced.reason;
         else {
           chain = replaced.value;
@@ -277,32 +264,38 @@ export function realizeConstruction(
     const { atlas, index }: { atlas: IAutoMovieSolidAtlas; index: number[] } =
       AutoMovieEngineSolidBody.atlas(body, partIndex);
     const face: number = index.indexOf(hostIndex);
-    const tolerance: number = node.tolerance * S;
+    const tolerance: number = node.tolerance * AutoMovieEngineConstructionViews.SCALE;
     // A mixed join declares its contact as a loop both surfaces share, so nothing is seeded or traced (`AutoMovieEngineConstructionSharedLoop`).
     let input: IAutoMovieSolidBody.IMerge["join"];
     if (node.loop !== undefined) {
       const prepared:
         | IAutoMovieConstructionSharedLoop.IPrepared
         | IAutoMovieConstructionSharedLoop.IRefusal =
-        AutoMovieEngineConstructionSharedLoop.create(node, partSurface, atlas, face);
-      if (!("join" in prepared))
-        return fail(prepared.contract, prepared.detail);
+        AutoMovieEngineConstructionSharedLoop.create(
+          node,
+          partSurface,
+          atlas,
+          face,
+        );
+      if (!prepared.success) return fail(prepared.contract, prepared.detail);
       input = prepared.join;
     } else {
       const layers: number[] = state.chains
         .get(node.seed.partFace)!
         .layers.map((l: IAutoMovieLoftChain.ILayer): number => l.y);
-      const seed: IAutoMovieSolidIntersection.IInput["seed"] | string =
-        AutoMovieEngineConstructionSeeds.create(
-          node.seed,
-          partSurface,
-          layers,
-          atlas.faces[face]!,
-          face,
-          tolerance,
-        );
-      if (typeof seed === "string") return fail("seed", seed);
-      const parameter: IAutoMovieSolidIntersection.Parameter =
+      const seedResult: IAutoMovieResult<
+        IAutoMovieSolidIntersection.IInput["seed"]
+      > = AutoMovieEngineConstructionSeeds.create(
+        node.seed,
+        partSurface,
+        layers,
+        atlas.faces[face]!,
+        face,
+        tolerance,
+      );
+      if (!seedResult.success) return fail("seed", seedResult.reason);
+      const seed: IAutoMovieSolidIntersection.IInput["seed"] = seedResult.value;
+      const parameter: IAutoMovieSolidIntersection.IParameter =
         AutoMovieEngineConstructionViews.parameter(node.parameter);
       let traced: IAutoMovieConstructionWidths.ITraced | null = null;
       if (
@@ -321,7 +314,11 @@ export function realizeConstruction(
           });
         if (r.curve === null) {
           absorb(node.name, r.diagnostics);
-          return AutoMovieEngineConstructionState.restore(body, state, snapshot);
+          return AutoMovieEngineConstructionState.restore(
+            body,
+            state,
+            snapshot,
+          );
         }
         traced = {
           curve: r.curve,
@@ -330,34 +327,37 @@ export function realizeConstruction(
           diff: node.kind === "diff",
         };
       }
-      const width: IAutoMovieSolidJoin.IInput["width"] | string =
+      const width: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"]> =
         AutoMovieEngineConstructionWidths.create(
           node.partWidth,
           node.hostWidth,
           parameter.kind === "phase",
           traced,
         );
-      if (typeof width === "string") return fail("width", width);
+      if (!width.success) return fail("width", width.reason);
       input = {
         seed,
         parameter,
         count: node.count,
         tolerance,
         grazing: node.grazing,
-        width,
+        width: width.value,
         ...(traced === null ? {} : { curve: traced.curve }),
         ...(node.clamp === true ? { clamp: true } : {}),
       };
     }
     if (node.kind === "diff") body.faces[partIndex]!.inverted = true;
-    const merged: IAutoMovieSolidBody.IMerged = AutoMovieEngineSolidBody.merge(body, {
-      name: node.name,
-      kind: node.kind,
-      part: partIndex,
-      join: input,
-      count: node.count,
-      rows: node.rows,
-    });
+    const merged: IAutoMovieSolidBody.IMerged = AutoMovieEngineSolidBodyMerge.merge(
+      body,
+      {
+        name: node.name,
+        kind: node.kind,
+        part: partIndex,
+        join: input,
+        count: node.count,
+        rows: node.rows,
+      },
+    );
     absorb(node.name, merged.diagnostics);
     if (merged.blend === null || merged.join === null)
       return AutoMovieEngineConstructionState.restore(body, state, snapshot);
@@ -369,7 +369,7 @@ export function realizeConstruction(
     if (node.fair !== undefined)
       (state.fairs ??= []).push({
         surface: body.faces[blendFace]!.surface,
-        radius: node.fair * S,
+        radius: node.fair * AutoMovieEngineConstructionViews.SCALE,
       });
     state.joins.push({
       name: node.name,
@@ -385,7 +385,7 @@ export function realizeConstruction(
    * realized.
    */
   function continuation(node: IAutoMovieConstructionContinuation): void {
-    constructionContinuationRealize(node, body, state, walk, report);
+    AutoMovieEngineConstruction.constructionContinuationRealize(node, body, state, walk, report);
   }
 
   /*
@@ -410,7 +410,7 @@ export function realizeConstruction(
           station,
           phase,
         }: IAutoMovieConstructionChartPoint): AutoMovieEngineSolidTrim.IGuess => ({
-          station: station * S,
+          station: station * AutoMovieEngineConstructionViews.SCALE,
           phase,
         }),
       ),
@@ -419,8 +419,9 @@ export function realizeConstruction(
     absorb(node.name, result.diagnostics);
     if (result.trim === null) return;
     const t: IAutoMovieSolidTrim.ITrim = result.trim;
-    const count: number = AutoMovieEngineSolidTrim.DENSITY * node.landmarks.length;
-    const owner: number = AutoMovieEngineSolidMesh.owner(body.mesh, surface);
+    const count: number =
+      AutoMovieEngineSolidTrim.DENSITY * node.landmarks.length;
+    const owner: number = AutoMovieEngineSolidMeshWrite.owner(body.mesh, surface);
     const chart: [number, number][] = Array.from(
       { length: count },
       (_: unknown, m: number): [number, number] => {
@@ -431,7 +432,7 @@ export function realizeConstruction(
       },
     );
     const vertices: number[] = chart.map((c: [number, number]): number =>
-      AutoMovieEngineSolidMesh.vertex(
+      AutoMovieEngineSolidMeshWrite.vertex(
         body.mesh,
         surface.jet(c[0], c[1]).p,
         owner,
@@ -463,7 +464,7 @@ export function realizeConstruction(
       case "source":
         return view(node);
       case "profile":
-        return constructionProfileRealize(
+        return AutoMovieEngineConstruction.constructionProfileRealize(
           node,
           props.profiles,
           body,
@@ -475,21 +476,9 @@ export function realizeConstruction(
       case "continue":
         return continuation(node);
       case "split":
-        return constructionSplitRealize(
-          node,
-          body,
-          state,
-          walk,
-          report,
-        );
+        return AutoMovieEngineConstruction.constructionSplitRealize(node, body, state, walk, report);
       case "port":
-        return constructionPortRealize(
-          node,
-          body,
-          state,
-          walk,
-          report,
-        );
+        return AutoMovieEngineConstruction.constructionPortRealize(node, body, state, walk, report);
       case "trim":
         return trim(node);
     }
@@ -503,19 +492,12 @@ export function realizeConstruction(
         report(face, "face triangulation", detail),
     );
     AutoMovieEngineConstructionSkin.close(body, state, open);
-    constructionProfileSkin(
-      body,
-      state.profileEnds ?? [],
-      open,
-      report,
-    );
+    AutoMovieEngineConstruction.constructionProfileSkin(body, state.profileEnds ?? [], open, report);
 
     // The fills a split or a merge declares, and the construction's own fills about its datum points (`IAutoMovieConstruction.fills`), once
     // every face is drawn and closed, so each region reads the whole skin round it. A region about a surface (a merge's blend) starts from
     // every vertex that surface owns; a datum's disc is centred on the skin vertex nearest it.
-    const regions: { vertices: number[]; radius: number }[] = (
-      state.fairs ?? []
-    )
+    const regions: IRealizeConstructionRegion[] = (state.fairs ?? [])
       .map(
         (
           fair: NonNullable<
@@ -524,7 +506,7 @@ export function realizeConstruction(
         ): { vertices: number[]; radius: number } => {
           if (fair.surface === undefined)
             return { vertices: fair.vertices ?? [], radius: fair.radius };
-          const owner: number = AutoMovieEngineSolidMesh.owner(
+          const owner: number = AutoMovieEngineSolidMeshWrite.owner(
             body.mesh,
             fair.surface,
           );
@@ -538,9 +520,8 @@ export function realizeConstruction(
         (fair: { vertices: number[] }): boolean => fair.vertices.length > 0,
       );
     for (const [k, fill] of (construction.fills ?? []).entries()) {
-      const scale: number = AutoMovieEngineConstructionViews.SCALE;
-      const radius: number = fill.radius * scale;
-      if (!(radius > 0)) {
+      const radius: number = fill.radius * AutoMovieEngineConstructionViews.SCALE;
+      if (radius <= 0) {
         report(
           construction.name,
           "fill",
@@ -553,23 +534,23 @@ export function realizeConstruction(
       let distance: number = Infinity;
       for (let v: number = 0; 3 * v < positions.length; v++) {
         const d: number = Math.hypot(
-          positions[3 * v]! - fill.point[0] * scale,
-          positions[3 * v + 1]! - fill.point[1] * scale,
-          positions[3 * v + 2]! - fill.point[2] * scale,
+          positions[3 * v]! - fill.point[0] * AutoMovieEngineConstructionViews.SCALE,
+          positions[3 * v + 1]! - fill.point[1] * AutoMovieEngineConstructionViews.SCALE,
+          positions[3 * v + 2]! - fill.point[2] * AutoMovieEngineConstructionViews.SCALE,
         );
         if (d < distance) [nearest, distance] = [v, d];
       }
-      if (!(distance <= radius)) {
+      if (distance > radius) {
         report(
           construction.name,
           "fill",
-          `fill ${k}: no skin vertex lies within its radius of its point (nearest ${distance / scale} m)`,
+          `fill ${k}: no skin vertex lies within its radius of its point (nearest ${distance / AutoMovieEngineConstructionViews.SCALE} m)`,
         );
         continue;
       }
       regions.push({ vertices: [nearest], radius });
     }
-    fairSolidMesh(body.mesh, regions);
+    AutoMovieEngineConstruction.fairSolidMesh(body.mesh, regions);
   }
   const published: IAutoMovieSolidBody.IPublished =
     AutoMovieEngineSolidBody.publish(body);
@@ -606,4 +587,9 @@ export function realizeConstruction(
         diagnostics: state.diagnostics,
       }
     : { ...records, mesh: null, diagnostics: state.diagnostics };
+}
+
+interface IRealizeConstructionRegion {
+  vertices: number[];
+  radius: number;
 }

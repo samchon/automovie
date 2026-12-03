@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -5,9 +6,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanLeg
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLeg";
+import { prepareHumanLegPlacement } from "../../../../../packages/motions/src/compose/internal/prepareHumanLegPlacement";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -25,12 +24,16 @@ import { vclose } from "../../internal/vclose";
  * 3. A current foot rotation of 90 degrees about Y reads a metre along X under the
  *    direct changing-rotation branch. The normalized turn permits 32 ulps in
  *    metres for unit-scale calculations.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the prepared knee and toe geometry, free and bearing reads, goal ownership and a changed foot rotation.
+ * @evidence contracts/development/testing.md#behavioral-verification Uses a prepared placement reader with a stored leg, mutates the original rest observations and samples fixed and turned placements with and without bearing.
+ * @evidence contracts/development/testing.md#independent-expectations The first bend adds a forward metre to the saved rest knee. The local contact uses the original ankle-to-toe subtraction. Under a quarter turn the metre offset is along +X, checked to 32 ulps at unit scale.
  */
 export async function test_motions_compose_leg_placement_preparation(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const knee: IAutoMovieVector3 = body.rest.get("leftLowerLeg")!;
-  const toes: IAutoMovieVector3 = body.rest.get("leftToes")!;
-  const ankle: IAutoMovieVector3 = body.rest.get("leftFoot")!;
+  const knee: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!;
+  const toes: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftToes]!;
+  const ankle: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
   const original: IAutoMovieVector3 = { ...knee };
   const offset: IAutoMovieVector3 = {
     x: toes.x - ankle.x,
@@ -45,8 +48,8 @@ export async function test_motions_compose_leg_placement_preparation(): Promise<
     root: { x: 1, y: 1, z: 1 },
     yaw: 0,
   };
-  const read: ReturnType<typeof AutoMovieMotionHumanLeg.preparePlacement> =
-    AutoMovieMotionHumanLeg.preparePlacement(body, "left", position.rotation);
+  const read: ReturnType<typeof prepareHumanLegPlacement> =
+    prepareHumanLegPlacement(body, "left", position.rotation);
   knee.x += 0.75;
   toes.z += 0.125;
   const first: IAutoMovieHumanLimbGoal = read(posture, position, true);

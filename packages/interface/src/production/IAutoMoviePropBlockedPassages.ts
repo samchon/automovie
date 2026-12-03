@@ -31,7 +31,7 @@ export namespace IAutoMoviePropBlockedPassages {
    * Intrusion is {@link propBoundsOverlap}, so a volume that only touches a
    * passage does not block it.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed built environment whose rest opening fills and connector routes
      * define passage volumes. The one-shot query does not retain it after
@@ -40,9 +40,9 @@ export namespace IAutoMoviePropBlockedPassages {
     environment: IAutoMovieBuiltEnvironment;
     /**
      * Borrowed world-axis-aligned volume in metres, normally prop occupancy or
-     * clearance. Finite ordered corners are a caller/placement-validation
-     * premise; touching alone does not block.
+     * clearance. Ordered corners are a caller/placement-validation premise;
+     * touching alone does not block.
      */
     bounds: IAutoMoviePropBox;
-  };
+  }
 }

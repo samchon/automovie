@@ -1,4 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { IAutoMovieMotionHumanFrame } from "./IAutoMovieMotionHumanFrame";
 import type { IAutoMovieMotionCoupling } from "./IAutoMovieMotionCoupling";
 import type { IAutoMovieMotionMeetingRole } from "./IAutoMovieMotionMeetingRole";
@@ -30,6 +32,12 @@ export interface IAutoMovieMotionMeeting {
    */
   normals?: Readonly<Record<string, IAutoMovieVector3>>;
 
+  /** Fitted turns about the outward normals, in degrees by contact name. */
+  turns?: Readonly<Record<string, number>>;
+
+  /** The admitted world frames of a fixed tabletop pose. */
+  tabletop?: IAutoMovieMotionMeeting.ITabletop;
+
   /** The shared instants, film seconds. */
   instants: IAutoMovieMotionMeetingTiming;
 
@@ -48,6 +56,16 @@ export interface IAutoMovieMotionMeeting {
 
 /** Operation-local contracts supporting IAutoMovieMotionMeeting. */
 export namespace IAutoMovieMotionMeeting {
+  /** Both palms and both elbow supports at one fixed tabletop key. */
+  export interface ITabletop {
+    /** The authored palm frames, by role name, reached by both displayed arms. */
+    frames: Readonly<Record<string, IAutoMovieRigidTransform>>;
+    /** The verified material support frames, by role name. */
+    elbows: Readonly<Record<string, IAutoMovieRigidTransform>>;
+    /** The displayed fixed key that holds both contacts, by role name. */
+    poses: Readonly<Record<string, IAutoMoviePose>>;
+  }
+
   /**
    * The film seconds a meeting holds over, as the composition states them: the
    * contact is made no earlier than `from` and left at `to`, and the partners
@@ -57,10 +75,10 @@ export namespace IAutoMovieMotionMeeting {
    */
   export interface IWindow {
     /** The earliest film second of the contact; the natural one when absent. */
-    from?: number;
+    start?: number;
 
     /** The film second the contact is left; the natural one when absent. */
-    to?: number;
+    end?: number;
   }
 
   /**

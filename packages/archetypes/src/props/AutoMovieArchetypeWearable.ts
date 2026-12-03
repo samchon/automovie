@@ -1,59 +1,86 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createWearable as createWearableImplementation } from "./internal/createWearable";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { WearableRecipe } from "./internal/WearableRecipe";
 import { WornPropDraw } from "./internal/WornPropDraw";
-import { AutoMovieArchetypeWatch } from "./AutoMovieArchetypeWatch";
-import { AutoMovieArchetypeHat } from "./AutoMovieArchetypeHat";
-import { AutoMovieArchetypeSpectacles } from "./AutoMovieArchetypeSpectacles";
-import { AutoMovieArchetypeCyclingHelmet } from "./AutoMovieArchetypeCyclingHelmet";
 
-/** Public operations for Auto Movie Archetype Wearable. */
+/** Replays saved watches, hats, spectacles and cycling helmets. */
 export namespace AutoMovieArchetypeWearable {
   /**
-   * Read a saved wearable recipe and call the producer for its kind.
+   * Build the named wearable selected by a saved recipe.
    *
-   * @param params The saved kind, fixed values, optional identifier and model
-   *   when applicable.
-   * @param seed The seed that draws the saved dimensions and model, or undefined
-   *   for the original defaults.
-   * @returns The selected prop in its original frame.
-   * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter lies
-   *   outside its admitted recipe.
+   * @param params Saved kind, optional scene ID and measurement overrides
+   *   admitted by that shape. The default ID is `wearable`.
+   * @param seed Numeric seed for omitted measurements. Omit it for the recorded
+   *   band defaults.
+   * @returns The wearable in its authored local frame with its holding and
+   *   wearing sites. A watch also has a readable dial.
+   * @throws {AutoMovieArchetypeRefusal} If the kind or fixed value is
+   *   inadmissible.
    */
-  export function create(params: AutoMovieArchetypeWearable.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeWearable.Affordance, AutoMovieArchetypeWearable.Dimension> {
-    return createWearableImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeWearable.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeWearable.Affordance,
+    AutoMovieArchetypeWearable.Dimension
+  > {
+    const kind: AutoMovieArchetypeWearable.Kind = params.kind;
+
+    // The saved input spans every variant. The selected producer checks its original recipe.
+    return WearableRecipe.PRODUCERS[kind](params, seed);
   }
 
-  /** The original kind for the saved wearable recipe. */
+  /**
+   * The kinds, each built by its own producer: `watch`, a wristwatch
+   * (`AutoMovieArchetypeWatch`), `hat` (`AutoMovieArchetypeHat`), `spectacles`
+   * (`AutoMovieArchetypeSpectacles`) and `helmet`, a cycling helmet
+   * (`AutoMovieArchetypeCyclingHelmet`).
+   */
   export type Kind = WornPropDraw.Kind;
 
-  /** The original kinds for the saved wearable recipe. */
-  export const KINDS: typeof WornPropDraw.KINDS = WornPropDraw.KINDS;
+  /** Accepted saved selectors in gallery order. */
+  export const KINDS: typeof WornPropDraw.KINDS = WearableRecipe.KINDS;
 
-  /** The original thin for the saved wearable recipe. */
+  /**
+   * Authored thickness of the watch strap, hat brim and spectacle frame, 0.004
+   * metres.
+   */
   export const THIN: typeof WornPropDraw.THIN = WornPropDraw.THIN;
 
-  /** The original strap for the saved wearable recipe. */
+  /** Authored width of the straight watch strap, 0.02 metres. */
   export const STRAP: typeof WornPropDraw.STRAP = WornPropDraw.STRAP;
 
-  /** The original affordance for the saved wearable recipe. */
+  /**
+   * The affordance ids across the four kinds; each kind's own producer states
+   * its places:
+   *
+   * - `hold`: where a hand takes the item to put it on or take it off: a hat's
+   *   brim or a helmet's side wall on its right, the spectacles' bridge at the
+   *   front, or a watch's case side.
+   * - `brace`: a helmet's left side wall, where the second hand takes it
+   *   opposite the hold to put it on with both hands; only the helmet has it.
+   * - `wear`: the socket that seats on the body: the crown's inside onto the
+   *   head, facing down, for a hat or helmet; the bridge's back onto the nose
+   *   for spectacles; the strap's inside onto the wrist for a watch.
+   * - `face`: a watch's dial, facing up, which the wearer reads; only the watch
+   *   has it.
+   */
   export type Affordance = WornPropDraw.Affordance;
 
-  /** The original dimension for the saved wearable recipe. */
+  /**
+   * Three geometric measures in metres and whole mass in kilograms. Width,
+   * depth and height describe the selected model's physical shape.
+   */
   export type Dimension = WornPropDraw.Dimension;
 
-  /** The original units for the saved wearable recipe. */
+  /** Units shared by the four wearable measurement records. */
   export const UNITS: typeof WornPropDraw.UNITS = WornPropDraw.UNITS;
 
-  /** The original iparams for the saved wearable recipe. */
+  /** Saved kind, optional scene ID and measurements admitted by that shape. */
   export type IParams = WornPropDraw.IParams;
 
-  /** The original bands for the saved wearable recipe. */
+  /** Applicable width, depth, height and mass ranges for each saved shape. */
   export const BANDS: typeof WornPropDraw.BANDS = WornPropDraw.BANDS;
 
-  /** The named producer selected by each saved kind. */
-  export const PRODUCERS = {
-    watch: AutoMovieArchetypeWatch.create,
-    hat: AutoMovieArchetypeHat.create,
-    spectacles: AutoMovieArchetypeSpectacles.create,
-    helmet: AutoMovieArchetypeCyclingHelmet.create,
-  } as const satisfies Readonly<Record<Kind, unknown>>;}
+  /** Maps each saved selector to its narrow named authoring factory. */
+  export const PRODUCERS = WearableRecipe.PRODUCERS;
+}

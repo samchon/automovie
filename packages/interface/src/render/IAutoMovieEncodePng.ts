@@ -10,7 +10,7 @@ export namespace IAutoMovieEncodePng {
    * Dimensions/channel count/buffer length are checked before encoding; host
    * allocation failures still propagate.
    */
-  export type IProps = {
+  export interface IProps {
     /** Positive safe integer columns in pixels, checked by the encoder. */
     width: number;
 
@@ -29,5 +29,5 @@ export namespace IAutoMovieEncodePng {
      * premultiplication or color conversion.
      */
     pixels: Uint8Array;
-  };
+  }
 }

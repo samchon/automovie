@@ -30,7 +30,7 @@ import { CamelCohorts } from "./CamelCohorts";
  * default.
  * Returns: Fresh coarse body controls; the producer owns the separate hump and
  * tack.
- * For nonpositive or nonfinite instance height.
+ * For a nonpositive instance height.
  */
 export function buildCamelBody(
   withersHeight?: number,
@@ -40,8 +40,6 @@ export function buildCamelBody(
     CamelCohorts.MEASURES[cohort];
   if (m === undefined)
     throw new RangeError(`Unknown dromedary reference ${cohort}`);
-  const limb: typeof SEGMENTS = SEGMENTS;
-  const c: typeof CONSTRUCTION = CONSTRUCTION;
   const scale: number =
     m.withers / CamelCohorts.MEASURES[CamelCohorts.DEFAULT].withers;
   return QuadrupedBodyProfile({
@@ -53,21 +51,21 @@ export function buildCamelBody(
       neckRadius: m.neckGirth / (2 * Math.PI),
       head: m.head,
       headDiameter: m.headBreadth,
-      tail: c.tailLength * m.withers,
+      tail: CONSTRUCTION.tailLength * m.withers,
     },
     fore: [
-      limb.fore[0] * scale,
-      limb.fore[1] * scale,
-      limb.fore[2] * scale,
-      limb.fore[3] * scale,
+      SEGMENTS.fore[0] * scale,
+      SEGMENTS.fore[1] * scale,
+      SEGMENTS.fore[2] * scale,
+      SEGMENTS.fore[3] * scale,
     ],
     hind: [
-      limb.hind[0] * scale,
-      limb.hind[1] * scale,
-      limb.hind[2] * scale,
-      limb.hind[3] * scale,
+      SEGMENTS.hind[0] * scale,
+      SEGMENTS.hind[1] * scale,
+      SEGMENTS.hind[2] * scale,
+      SEGMENTS.hind[3] * scale,
     ],
-    construction: c,
+    construction: CONSTRUCTION,
     withersHeight: withersHeight === undefined ? m.withers : withersHeight,
     colors: { coat: "#aa7951", tail: "#664830" },
   });

@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanBodyIdentity } from "./IAutoMovieHumanBodyIdentity";
 import type { IAutoMovieHumanConicLoft } from "./IAutoMovieHumanConicLoft";
-import type { IAutoMovieHumanNativeProjectionCourse } from "./IAutoMovieHumanNativeProjectionCourse";
+import type { IAutoMovieHumanNativeProjectionPath } from "./IAutoMovieHumanNativeProjectionPath";
 import type { IAutoMovieHumanF1 } from "./IAutoMovieHumanF1";
 import type { IAutoMovieHumanF1SegmentLengths } from "./IAutoMovieHumanF1SegmentLengths";
 
@@ -28,7 +28,7 @@ export namespace IAutoMovieHumanF1NativeLaw {
   > {
     /**
      * Hip104, omphalion268.60, bare underbust427.69, bare bust475.16, neck
-     * skin690.26 and head792mm on the accepted trunk course.
+     * skin690.26 and head792mm on the accepted trunk path.
      */
     wall: Record<
       | "hipSkin"
@@ -48,11 +48,11 @@ export namespace IAutoMovieHumanF1NativeLaw {
     roots: Record<"arm" | "leg" | "breast" | "nose", ISize>;
 
     /**
-     * Breast projection, carried as the cap's rail-to-pole world chord, mm.
-     * Its ratio to f1's scales the whole mound along the breast's course
-     * about the chest wall's foot, the breast's family and the trunk round
-     * its port loop alike (`AutoMovieHumanF1BreastProjection`). Bust and
-     * underbust girths (ISO 8559-1) are derived checks.
+     * Breast projection, carried as the cap's rail-to-pole world chord, mm. Its
+     * ratio to f1's scales the whole mound along the breast's path about the
+     * chest wall's foot (`AutoMovieHumanF1BreastProjection`). The breast's
+     * family and the trunk round its port loop scale alike. Bust and underbust
+     * girths (ISO 8559-1) are derived checks.
      */
     breastProjection: number;
 
@@ -70,22 +70,22 @@ export namespace IAutoMovieHumanF1NativeLaw {
 
     /**
      * The hand's and the foot's calipers at their sites, and one finger's and
-     * one toe's at their joints' sites (`AutoMovieHumanF1NativeSites`:
-     * `extremities` and `digits`, the representative middle finger and big
-     * toe). Their normalized shape/layout priors retain the existing working
-     * families.
+     * one toe's at their joints' sites. `AutoMovieHumanF1NativeSites` reads
+     * them as `extremities` and `digits`, with the middle finger and big toe as
+     * representatives. Their normalized shape/layout priors retain the existing
+     * working families.
      */
     extremities: Record<"hand" | "foot" | "finger" | "toe", ISize>;
 
     /**
      * The joint-centre segment lengths, mm
      * (`AutoMovieHumanF1SegmentLengths.IFields`). Each moves the joint centre
-     * at its segment's far end, and the stations of the run between its two
-     * centres keep their place within the run (`AutoMovieHumanMaterialCourse`).
-     * The limbs', the hand's, the foot's and the phalanges' lengths are
-     * generated, and so are the trunk's and the neck's (`pelvisToThorax`,
-     * `thoraxToHead`), through the trunk's material map of covarying
-     * landmarks and the neck's reliefs (`AutoMovieHumanF1TrunkLength`).
+     * at its segment's far end. The stations of the run between its two centres
+     * keep their place within the run (`AutoMovieHumanMaterialPath`). The
+     * limbs', the hand's, the foot's and the phalanges' lengths are generated.
+     * So are the trunk's and the neck's (`pelvisToThorax`, `thoraxToHead`),
+     * through the trunk's material map of covarying landmarks and the neck's
+     * reliefs (`AutoMovieHumanF1TrunkLength`).
      */
     lengths: IAutoMovieHumanF1SegmentLengths.IFields;
   }
@@ -129,13 +129,17 @@ export namespace IAutoMovieHumanF1NativeLaw {
     tapeFamilies: (fields: ITapeFields) => ITapeFamilies;
   }
 
-  export type ITapeFamilies = {
+  /** The source families a tape is measured on. */
+  export interface ITapeFamilies {
+    /** The trunk's conic family. */
     trunk: IAutoMovieHumanConicLoft.IFamily;
+
+    /** The breast's conic family. */
     breast: IAutoMovieHumanConicLoft.IFamily;
-  };
+  }
 
   /** The calibration object of {@link IPrepared}. */
-  export type IPreparedCalibration = {
+  export interface IPreparedCalibration {
     /** Complete-source caliper read attempts during this preparation. */
     nativeSourceReadAttempts: number;
 
@@ -143,9 +147,9 @@ export namespace IAutoMovieHumanF1NativeLaw {
      * Endpoint Point0 and station2 attempts for the one original projection
      * datum, separate from calipers.
      */
-    originalProjection: IAutoMovieHumanNativeProjectionCourse.IProjectionOwner["calibration"];
+    originalProjection: IAutoMovieHumanNativeProjectionPath.IProjectionOwner["calibration"];
 
     /** Elapsed preparation interval measured by the existing caller, ms. */
     milliseconds: number;
-  };
+  }
 }

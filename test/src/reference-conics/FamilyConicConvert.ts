@@ -1,4 +1,8 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineViewChain as Q, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineViewChain as Q,
+} from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanConicSection as S,
@@ -13,7 +17,7 @@ import type {
 } from "@automovie/interface";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 import { FamilyConicFair as F } from "./FamilyConicFair";
 import { FamilyConicLayout as L } from "./FamilyConicLayout";
@@ -27,7 +31,7 @@ import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
  * The one-shot conversion of a part's sections to a conic family (#3401, #3412 stage 1): source section, fair, convert, layout from the
  * groove count, map arcs to anchors, smooth along stations, loft alone, clay frames beside the reference.
  *
- * - Fair: each section's radius about its course point by the periodic smoothing spline (`FamilyConicFair`) at the region's own cutoff,
+ * - Fair: each section's radius about its path point by the periodic smoothing spline (`FamilyConicFair`) at the region's own cutoff,
  *   the narrowest feature its source keeps (`cutoff`).
  * - Convert: the recovery converter (`approximateRecoveryConicsAhn`, contract `AutoMovieRecoveryConicApproximation`), unchanged,
  *   broken at the faired inflections and at an invented closure's ends.
@@ -37,20 +41,20 @@ import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
  *   linear least-squares natural cubic on shared knots, lofted alone through the engine, rendered in clay beside the reference in four
  *   views, and admitted every 0.25 mm between stations with its values rounded as stored.
  *
- * A region entry (`FamilyConicConvert<Region>.ts`) reads its sections in their course's chart and hands them over; this file holds no
+ * A region entry (`FamilyConicConvert<Region>.ts`) reads its sections in their path's chart and hands them over; this file holds no
  * region. Output goes to `test/.shots/family-conic-convert/<time>/`: `<part>.convert.txt` and `.json`, and the loft's frames and
  * `<part>.family.json`.
  */
 export namespace FamilyConicConvert {
-  /** One source section in its course's chart, mm, the course point at the origin. */
+  /** One source section in its path's chart, mm, the path point at the origin. */
   export interface ISection {
-    /** Its station along the course, mm. */
+    /** Its station along the path, mm. */
     s: number;
 
-    /** Its points, counter-clockwise about the course. */
+    /** Its points, counter-clockwise about the path. */
     points: C.P[];
 
-    /** Where an invented closure leaves and rejoins the skin, phases about the course, radians, counter-clockwise from the first. */
+    /** Where an invented closure leaves and rejoins the skin, phases about the path, radians, counter-clockwise from the first. */
     closure?: [number, number];
 
     /** Several invented closures, each as `closure`: a trunk loop closed across both arm cuts. */
@@ -59,7 +63,7 @@ export namespace FamilyConicConvert {
 
   /** One station converted at one tolerance. */
   export interface IStation {
-    /** Its station along the course, mm, as the section gives it. */
+    /** Its station along the path, mm, as the section gives it. */
     s: number;
 
     /** The converter's sampled tolerance it was converted at, mm. */
@@ -77,7 +81,7 @@ export namespace FamilyConicConvert {
     /** Arcs on the invented closure. */
     closure: number;
 
-    /** Skin arcs that bend inward, toward the course. */
+    /** Skin arcs that bend inward, toward the path. */
     inward: number;
 
     /** The grooves of at least `FamilyConicSection.FEATURE_LEAST` turn: the layout's grooves. */
@@ -92,7 +96,7 @@ export namespace FamilyConicConvert {
     /** The faired radius's mean departure from the source's over 720 rays, mm. */
     fairMeanMm: number;
 
-    /** Rays from the course, of 720, that meet the source more than once: zero for a star-shaped section. */
+    /** Rays from the path, of 720, that meet the source more than once: zero for a star-shaped section. */
     folds: number;
 
     /** The source's girth, mm. */
@@ -114,12 +118,12 @@ export namespace FamilyConicConvert {
     bumps: IHollow[];
   }
 
-  /** A hollow of the source section under its convex hull (the tape), read along the rays from the course. */
+  /** A hollow of the source section under its convex hull (the tape), read along the rays from the path. */
   export interface IHollow {
     /** Phase of its deepest point, radians. */
     middle: number;
 
-    /** Its depth at its deepest point, mm along the ray from the course to the hull. */
+    /** Its depth at its deepest point, mm along the ray from the path to the hull. */
     depthMm: number;
 
     /** Its width where it is deeper than the threshold, mm along the hull. */
@@ -180,7 +184,7 @@ export namespace FamilyConicConvert {
 
   /**
    * How far a feature's middle may move between neighbouring stations and still be the same line, radians of phase: 12 degrees, about a
-   * third of the narrowest spacing between features seen from their courses (the nose's alar creases and hand's late valleys, 35 to 40
+   * third of the narrowest spacing between features seen from their paths (the nose's alar creases and hand's late valleys, 35 to 40
    * degrees apart).
    */
   export const TRACK: number = (12 * Math.PI) / 180;
@@ -222,7 +226,7 @@ export namespace FamilyConicConvert {
       : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2;
   }
 
-  /** Rays from the course that meet the section more than once, of 720. */
+  /** Rays from the path that meet the section more than once, of 720. */
   export function folds(points: readonly C.P[]): number {
     const count: { count: number } = { count: 0 };
     for (let k: number = 0; k < 720; ++k)
@@ -582,12 +586,12 @@ export namespace FamilyConicConvert {
     fairMm?: number;
 
     /** The loft, when the region asks for one. */
-    loft?: ICourse;
+    loft?: IPath;
   }
 
-  /** A region's course, as the Human package's family reads it (`AutoMovieHumanConicLoft.IFamily`), and its sections' stations on it. */
-  export interface ICourse {
-    /** The course's first end, joints and last end, mm (`AutoMovieEngineViewAxis.jointed`). */
+  /** A region's path, as the Human package's family reads it (`AutoMovieHumanConicLoft.IFamily`), and its sections' stations on it. */
+  export interface IPath {
+    /** The path's first end, joints and last end, mm (`AutoMovieEngineViewAxis.jointed`). */
     centres: AutoMovieVector3Tuple[];
 
     /** Each joint's half turn arclength, mm (`AutoMovieEngineViewAxis.jointed`). */
@@ -596,7 +600,7 @@ export namespace FamilyConicConvert {
     /** The chart's first axis at the first segment (`AutoMovieEngineViewAxis.jointed`). */
     up: AutoMovieVector3Tuple;
 
-    /** A section's station on this course, from its own `s`. */
+    /** A section's station on this path, from its own `s`. */
     station: (s: number) => number;
 
     /** The limb layout's median depth. */
@@ -612,8 +616,8 @@ export namespace FamilyConicConvert {
     sections: readonly ISection[],
     options: IOptions = {},
   ): Promise<string> {
-    const root: string = path.resolve(process.cwd(), "..");
-    const out: string = path.join(
+    const root: string = nodePath.resolve(process.cwd(), "..");
+    const out: string = nodePath.join(
       root,
       "test/.shots/family-conic-convert",
       new Date().toISOString().replaceAll(":", "-"),
@@ -909,11 +913,11 @@ export namespace FamilyConicConvert {
       fairMm,
     );
     await fs.writeFile(
-      path.join(out, name + ".convert.txt"),
+      nodePath.join(out, name + ".convert.txt"),
       text.join("\n") + "\n",
     );
     await fs.writeFile(
-      path.join(out, name + ".convert.json"),
+      nodePath.join(out, name + ".convert.json"),
       JSON.stringify({
         name,
         fairMm,
@@ -950,7 +954,7 @@ export namespace FamilyConicConvert {
     name: string,
     sections: readonly ISection[],
     stations: readonly IStation[],
-    given: ICourse | undefined,
+    given: IPath | undefined,
     out: string,
     text: string[],
     fairMm: number,
@@ -1035,7 +1039,7 @@ export namespace FamilyConicConvert {
     );
     const joined: ILine[] = join(pieces);
     // Which hollow lines persist: a groove line is a longitudinal control curve that runs along the form (lofting.md, One section family),
-    // so a hollow is kept as a line only where it runs along the course at least as far as its own wavelength, twice its median width at
+    // so a hollow is kept as a line only where it runs along the path at least as far as its own wavelength, twice its median width at
     // half depth (`IHollow.halfMm`); a shorter one is a pit, named and left to the wall's fairing. The rule is the region's own scale, as
     // the fairing cutoff is (`cutoff`): on f1's hand short hollows split its runs fourteen times over 25 stations.
     const lineOf: L.ILine[] = [];
@@ -1147,7 +1151,7 @@ export namespace FamilyConicConvert {
               ? "; at the domain's end, next to the folded sections above: the neighbouring family's"
               : "";
         named.push(
-          `dropped hollow line at ${degrees(median(line.phases)).toFixed(0)} deg over ${line.stations[0]}-${line.stations.at(-1)}: runs ${f2(extent)} mm along the course against its wavelength ${f2(wavelength)} mm, a groove at ${seen} station(s), depth ${span2(line.depths)} mm${atEnd}`,
+          `dropped hollow line at ${degrees(median(line.phases)).toFixed(0)} deg over ${line.stations[0]}-${line.stations.at(-1)}: runs ${f2(extent)} mm along the path against its wavelength ${f2(wavelength)} mm, a groove at ${seen} station(s), depth ${span2(line.depths)} mm${atEnd}`,
         );
       }
     }
@@ -1183,8 +1187,8 @@ export namespace FamilyConicConvert {
       `bridge for the fit tool's featured family (one family over the domain): ${bridgeFile}`,
     );
     if (given === undefined) return { families };
-    // The hoisted family builder below sees the course the return established.
-    const course: ICourse = given;
+    // The hoisted family builder below sees the path the return established.
+    const path: IPath = given;
     // One family's steps 4 to 7: layout, read, smoothing, admission and the engine's loft.
     async function build(
       tag: string,
@@ -1266,7 +1270,7 @@ export namespace FamilyConicConvert {
       const ends: [number, number, number, number][] = range.map(
         (st: IStation): [number, number, number, number] => L.extremes(st.arcs),
       );
-      const plan = L.layout(course.depth, lineOf, ends);
+      const plan = L.layout(path.depth, lineOf, ends);
       text.push(
         `extremes (u+, v+, u-, v-) deg, first and last station: ${ends[0]!.map((x: number): string => degrees(x).toFixed(0)).join(",")} / ${ends
           .at(-1)!
@@ -1274,7 +1278,7 @@ export namespace FamilyConicConvert {
           .join(",")}`,
       );
       text.push(
-        `layout: limb(${course.depth}) with ${plan.runs.length} groove run(s) after base anchors ${plan.runs.map((r: IAutoMovieHumanConicSection.IFeatureRun): number => r.after).join(",") || "-"}: ${plan.layout.anchors.length} anchors, ${S.units(plan.layout).length} fields; ${plan.outside.length} station(s) where a line leaves its quarter${plan.outside.length > 0 ? ": " + plan.outside.slice(0, 8).join(", ") : ""}`,
+        `layout: limb(${path.depth}) with ${plan.runs.length} groove run(s) after base anchors ${plan.runs.map((r: IAutoMovieHumanConicSection.IFeatureRun): number => r.after).join(",") || "-"}: ${plan.layout.anchors.length} anchors, ${S.units(plan.layout).length} fields; ${plan.outside.length} station(s) where a line leaves its quarter${plan.outside.length > 0 ? ": " + plan.outside.slice(0, 8).join(", ") : ""}`,
       );
       // Every station's fields read off its own chain, and how far that layout chain lies from the converted chain.
       const rows: number[][] = [];
@@ -1310,15 +1314,15 @@ export namespace FamilyConicConvert {
         ...faults.slice(0, 8).map((x: string): string => "read refused " + x),
       );
       // Smoothing along the stations.
-      const s0: number = course.station(range[0]!.s),
-        s1: number = course.station(range.at(-1)!.s);
+      const s0: number = path.station(range[0]!.s),
+        s1: number = path.station(range.at(-1)!.s);
       const count: number = Math.max(2, Math.round((s1 - s0) / KNOT_MM) + 1);
       const knots: number[] = Array.from(
         { length: count },
         (_: unknown, k: number): number => s0 + ((s1 - s0) * k) / (count - 1),
       );
       const values: number[][] = L.smooth(
-        range.map((st: IStation): number => course.station(st.s)),
+        range.map((st: IStation): number => path.station(st.s)),
         rows,
         knots,
       );
@@ -1327,9 +1331,9 @@ export namespace FamilyConicConvert {
       // quarter alone (2.6 mm) the nose's two long families were tessellated 2.4 mm round against their bands' 0.5 mm and read as fluting.
       const family: IAutoMovieHumanConicLoft.IFamily = {
         name: "convert." + tag,
-        centres: course.centres,
-        halves: course.halves,
-        up: course.up,
+        centres: path.centres,
+        halves: path.halves,
+        up: path.up,
         pitch: Math.min(fairMm / 4, girthOf(range) / JOIN.count),
         layout: plan.layout,
         knots,
@@ -1342,7 +1346,7 @@ export namespace FamilyConicConvert {
         ),
       };
       await fs.writeFile(
-        path.join(out, tag + ".family.json"),
+        nodePath.join(out, tag + ".family.json"),
         JSON.stringify(family),
       );
       text.push(
@@ -1364,7 +1368,7 @@ export namespace FamilyConicConvert {
       );
       range.forEach((st: IStation, i: number): void => {
         const smoothed: number[] = L.stored(
-          reader(course.station(st.s)),
+          reader(path.station(st.s)),
           plan.layout,
         );
         const a = L.meeting(rows[i]!, plan.layout),
@@ -1397,7 +1401,7 @@ export namespace FamilyConicConvert {
       range.forEach((st: IStation, i: number): void => {
         const own: ISection = source(st.s);
         const smoothed: number[] = L.stored(
-          reader(course.station(st.s)),
+          reader(path.station(st.s)),
           plan.layout,
         );
         const readChain = S.resolve(rows[i]!, plan.layout).input,
@@ -1433,7 +1437,7 @@ export namespace FamilyConicConvert {
       });
       const sourceError: { s: number; max: number; mean: number }[] = range.map(
         (st: IStation): { s: number; max: number; mean: number } => {
-          const section = S.chain(reader(course.station(st.s)), plan.layout);
+          const section = S.chain(reader(path.station(st.s)), plan.layout);
           const ring: C.P[] =
             section.fault !== null
               ? []
@@ -1569,13 +1573,13 @@ export namespace FamilyConicConvert {
         await build(name + "." + k, range.slice(fam.from, fam.to + 1), lines),
       );
     }
-    // The closure's phases at a course station: the nearest source section's.
+    // The closure's phases at a path station: the nearest source section's.
     function closureAt(s: number): [number, number][] {
       return closuresOf(
         sections.reduce(
           (a: ISection, b: ISection): ISection =>
-            Math.abs(course.station(b.s) - s) <
-            Math.abs(course.station(a.s) - s)
+            Math.abs(path.station(b.s) - s) <
+            Math.abs(path.station(a.s) - s)
               ? b
               : a,
         ),
@@ -1667,8 +1671,8 @@ export namespace FamilyConicConvert {
           positions: Array.from(real.mesh.positions),
           indices: Array.from(real.mesh.indices),
         };
-        // The skin's tessellation by owner: the median length of its edges that run round the course (columns) and along it (rows), mm.
-        const stationOf = along(course);
+        // The skin's tessellation by owner: the median length of its edges that run round the path (columns) and along it (rows), mm.
+        const stationOf = along(path);
         const spacing: Map<string, { round: number[]; along: number[] }> =
           new Map(
             owners.map((o: IOwner) => [
@@ -1704,7 +1708,7 @@ export namespace FamilyConicConvert {
             ).push(length);
           }
         text.push(
-          "skin edges by owner, median mm (round the course / along it): " +
+          "skin edges by owner, median mm (round the path / along it): " +
             [...spacing]
               .map(
                 ([o, v]): string =>
@@ -1722,7 +1726,7 @@ export namespace FamilyConicConvert {
     const frames: string[] =
       shown.length === 0
         ? []
-        : await render(name, shown, course, out, closureAt, skin, owners);
+        : await render(name, shown, path, out, closureAt, skin, owners);
     text.push(
       "",
       `frames (${frames.length}) of ${shown.length} lofted families together, in ${out}`,
@@ -1742,7 +1746,7 @@ export namespace FamilyConicConvert {
     /** The fit tool's part the bridge is for. */
     part: string;
 
-    /** The family's domain on the part's course, mm: its star-shaped run between the folds, split ends or openings that end it. */
+    /** The family's domain on the part's path, mm: its star-shaped run between the folds, split ends or openings that end it. */
     domain: [number, number];
 
     /** The region's fairing cutoff, mm: the fit tool's seeds convert each section at it (`FamilyConicSection.converted`). */
@@ -1778,7 +1782,7 @@ export namespace FamilyConicConvert {
     spans: readonly [number, number][],
     fairMm: number,
     out: string,
-    course: ICourse | undefined,
+    path: IPath | undefined,
   ): Promise<string> {
     const ends: [number, number, number, number][] = range.map(
       (st: IStation): [number, number, number, number] => L.extremes(st.arcs),
@@ -1843,8 +1847,8 @@ export namespace FamilyConicConvert {
         };
       },
     );
-    const station = course?.station ?? ((s: number): number => s);
-    const file: string = path.join(out, name + ".bridge.json");
+    const station = path?.station ?? ((s: number): number => s);
+    const file: string = nodePath.join(out, name + ".bridge.json");
     const record: IBridge = {
       part: name,
       domain: [station(range[0]!.s), station(range.at(-1)!.s)],
@@ -1866,7 +1870,7 @@ export namespace FamilyConicConvert {
       : `${file} (${outside} line station(s) outside their run's extremes left out of the windows)`;
   }
 
-  /** A point of an engine section at a phase from the course, by its ray (`AutoMovieEngineViewChain.radius`'s reading through the chain's samples). */
+  /** A point of an engine section at a phase from the path, by its ray (`AutoMovieEngineViewChain.radius`'s reading through the chain's samples). */
   function ringPoint(section: ReturnType<typeof S.chain>, phi: number): C.P {
     const r: number = Q.radius(section, phi);
     return [r * Math.cos(phi), r * Math.sin(phi)];
@@ -1956,7 +1960,7 @@ export namespace FamilyConicConvert {
     rows: 8,
   };
 
-  /** The largest girth of the stations' converted chains, mm: each chain's arcs' chords summed, round the course. */
+  /** The largest girth of the stations' converted chains, mm: each chain's arcs' chords summed, round the path. */
   function girthOf(stations: readonly IStation[]): number {
     return Math.max(
       ...stations.map((st: IStation): number =>
@@ -1985,10 +1989,10 @@ export namespace FamilyConicConvert {
     owner: string;
   }
 
-  /** A point's station on a straight course, from its first centre toward its last, mm (the nose's course is straight). */
-  function along(course: ICourse): (p: readonly number[]) => number {
-    const c0: number[] = course.centres[0]!,
-      c1: number[] = course.centres.at(-1)!;
+  /** A point's station on a straight path, from its first centre toward its last, mm (the nose's path is straight). */
+  function along(path: IPath): (p: readonly number[]) => number {
+    const c0: number[] = path.centres[0]!,
+      c1: number[] = path.centres.at(-1)!;
     const length: number = Math.hypot(
       c1[0]! - c0[0]!,
       c1[1]! - c0[1]!,
@@ -2016,12 +2020,12 @@ export namespace FamilyConicConvert {
   /**
    * The lofted families beside the reference under one camera per view, framed on the reference's zone, in three stages: the reference, the
    * families' clay (each family in its own colour, the triangles on a section's invented closure, two of their three corners within the
-   * closure's phases at their station in the course's chart, in `CLOSURE_COLOUR`), and the reference with every family's section ring every
+   * closure's phases at their station in the path's chart, in `CLOSURE_COLOUR`), and the reference with every family's section ring every
    * 2 mm and at its ends drawn over it, so the clay is compared place for place.
    *
-   * @param closureAt The closures' phases at a course station, none where the section has none.
+   * @param closureAt The closures' phases at a path station, none where the section has none.
    * @param joined The families realized joined by their continuations, metres: drawn as the clay in place of the separate families, its
-   *   closure told apart by each vertex's station on the straight course and its phase in that station's chart.
+   *   closure told apart by each vertex's station on the straight path and its phase in that station's chart.
    */
   async function render(
     name: string,
@@ -2031,13 +2035,13 @@ export namespace FamilyConicConvert {
       s1: number;
       family: IAutoMovieHumanConicLoft.IFamily;
     }[],
-    course: ICourse,
+    path: IPath,
     out: string,
     closureAt: (s: number) => readonly (readonly [number, number])[],
     joined?: { positions: readonly number[]; indices: readonly number[] },
     owners: readonly IOwner[] = [],
   ): Promise<string[]> {
-    const source: R.ISource = await R.load(path.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
     const reference: N.Mesh[] = [source.body, source.head].map(
       (mesh, i: number): N.Mesh => ({
         id: "reference." + i,
@@ -2054,7 +2058,7 @@ export namespace FamilyConicConvert {
           mesh.positions[i + 1]!,
           mesh.positions[i + 2]!,
         ];
-        if (course.zone(p)) near.push(p);
+        if (path.zone(p)) near.push(p);
       }
     const clay: N.Mesh[] = [];
     const owned: N.Mesh[] = [];
@@ -2071,7 +2075,7 @@ export namespace FamilyConicConvert {
         const closures: readonly (readonly [number, number])[] = closureAt(s);
         const ring: N.Point[] = [];
         for (let j: number = 0; j < about; ++j) {
-          const p = AutoMovieEngineLoftChain.point(
+          const p = AutoMovieEngineLoftPoint.point(
             chain,
             s,
             (2 * Math.PI * j) / about,
@@ -2128,11 +2132,11 @@ export namespace FamilyConicConvert {
       );
     });
     if (joined !== undefined && lofted.length > 0) {
-      // The joined skin in place of the separate families: each vertex's station on the course's straight line from its first centre to its
-      // last (the nose's course), and its phase in that station's chart.
+      // The joined skin in place of the separate families: each vertex's station on the path's straight line from its first centre to its
+      // last (the nose's path), and its phase in that station's chart.
       const axis = H.axis(lofted[0]!.family);
-      const c0: number[] = course.centres[0]!,
-        c1: number[] = course.centres.at(-1)!;
+      const c0: number[] = path.centres[0]!,
+        c1: number[] = path.centres.at(-1)!;
       const length: number = Math.hypot(
         c1[0]! - c0[0]!,
         c1[1]! - c0[1]!,
@@ -2177,7 +2181,7 @@ export namespace FamilyConicConvert {
         ).push(a, b, c);
       }
       // The owner frame: each triangle by its first corner's station, a family in its colour, a band in `BAND_COLOUR`, the closure apart.
-      const stationOf = along(course);
+      const stationOf = along(path);
       const groups: Map<string, number[]> = new Map();
       for (let t: number = 0; t + 2 < joined.indices.length; t += 3) {
         const [a, b, c] = [
@@ -2251,7 +2255,7 @@ export namespace FamilyConicConvert {
           "depth",
           "f1 | " + stage + " | " + name + " " + view,
         ).png;
-        await fs.writeFile(path.join(out, file), png);
+        await fs.writeFile(nodePath.join(out, file), png);
         files.push(
           file +
             " " +

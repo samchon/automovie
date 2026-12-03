@@ -22,24 +22,23 @@ import { nclose, qclose, throwsError, vclose } from "../../internal/predicates";
  * Declared convex cells own their visible closed solids, mass and colliders.
  *
  * Scenarios:
- * 1. An off-origin 2 by 3 by 4 metre box cell, rotated 30 degrees about Z
- *    and translated, retains its analytic centroid and full inertia tensor.
- * 2. Two separated wall cells with unequal thickness allocate mass by their
- *    own volumes and retain two hulls with a two-metre empty interval.
+ *
+ * 1. An off-origin 2 by 3 by 4 metre box cell, rotated 30 degrees about Z and
+ *    translated, retains its analytic centroid and full inertia tensor.
+ * 2. Two separated wall cells with unequal thickness allocate mass by their own
+ *    volumes and retain two hulls with a two-metre empty interval.
  * 3. Mutating the caller's points after build changes neither mesh nor hull.
- * 4. Empty, singleton, coplanar and nonfinite point sets and repeated part ids
- *    refuse through the public builder rather than returning a proxy solid.
+ * 4. Empty, singleton and coplanar point sets and repeated part ids refuse through
+ *    the public builder rather than returning a proxy solid.
  * 5. One admitted box cell serves moving and fixed rigid instances. They retain
  *    shared mesh identity and separately placed colliders through articulation,
  *    explicit repose and prefixed placed assemblies.
  * 6. Fracturing one wall cell preserves each piece's actual mesh, hull and
  *    analytic mass properties, with total mass conserved across both pieces.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names all six scenarios, SI dimensions, input ownership, current-transform behavior and fracture conservation. Local helpers explain box construction and tensor expectations; convexCellObservation owns coordinate and artifact checks, delegating topology to convexCellClosedBox.
- * @evidence contracts/development/testing.md#behavioral-verification Builds public convex cells and reads actual parts, properties, moments and shapes. Checks every local/world corner, exact per-cell hulls, volume-dependent mass, current transforms, reused-cell geometry identity and real fracture pieces, with convexCellClosedBox checking finite attributes, closed outward mesh triangles and analytic volume; catches hidden primitive substitutes, missing colliders, enclosing hulls, stale poses, per-instance geometry regeneration, aliased caller points and lost cell metadata after splitting.
- * @evidence contracts/development/testing.md#independent-expectations Named box dimensions give V=width*height*depth and central moments m*(the other two squared dimensions)/12. A stated Z rotation gives R*I*transpose(R), and separated cells use volume weights and the parallel-axis theorem. Eight directly enumerated corners give independent local and world bounds at 1e-10 metres; triangle volume and moments use 1e-9 absolute tolerance. AutoMovieArchetypeConvexCell.of authors the reused fixture once; none of its computed coordinates or mass data supply expectations. These well-conditioned boxes do not certify arbitrary hull numerics or rendered pixels.
- * @evidence contracts/development/testing.md#distinguishing-cases Off-origin local centroid, nonzero off-diagonal inertia, translation, unequal separated cells, caller mutation, empty/singleton/coplanar/nonfinite inputs, convex and mixed primitive id collisions, raw versus reused cells, moving versus fixed rigid instances, repose, placed prefixed articulation and one detached wall cell are owned here. Existing primitive mass, fracture threshold and assembly tests own their broader contracts.
- * @evidence contracts/development/testing.md#execution-ownership The discovered test_archetype_convex_cell entry owns finite in-memory fixtures and public runtime calls. It starts no compiler, process, viewer, renderer, browser or GPU and registers no dynamic cases.
+ * @evidence contracts/development/common.md#meaningful-documentation Describes local and world hull corners, transferred mass properties, safely reused geometry, caller mutations and cell conservation after fracture.
+ * @evidence contracts/development/testing.md#behavioral-verification Exercises public convex-cell and builder calls, reads world and local shapes and moments, and verifies a detached cell's actual geometry. It also checks caller mutation, malformed and duplicate cells, geometry reuse, repose and placed articulation.
+ * @evidence contracts/development/testing.md#independent-expectations A rectangular solid has volume given by the product of its sides and central moments given by each perpendicular pair of squared sides times mass over twelve. The authored rotation and translation give the eight world corners. Volume weights and the parallel-axis theorem give the separated body tensor.
  */
 export function test_archetype_convex_cell(): void {
   // 1. A translated, rotated cell whose local centroid is not its origin.
@@ -251,7 +250,7 @@ export function test_archetype_convex_cell(): void {
     },
   );
 
-  // 4. Degenerate solids and nonfinite coordinates cannot become valid cells.
+  // 4. Degenerate solids cannot become valid cells.
   const invalid: readonly IAutoMovieVector3[][] = [
     [],
     [{ x: 0, y: 0, z: 0 }],
@@ -261,14 +260,6 @@ export function test_archetype_convex_cell(): void {
       { x: 0, y: 1, z: 0 },
       { x: 1, y: 1, z: 0 },
     ],
-    ...["x", "y", "z"].map((axis: string, index: number): IAutoMovieVector3[] =>
-      corners.map(
-        (point: IAutoMovieVector3, pointIndex: number): IAutoMovieVector3 =>
-          pointIndex === 0
-            ? { ...point, [axis]: [NaN, Infinity, -Infinity][index]! }
-            : { ...point },
-      ),
-    ),
   ];
   for (const points of invalid)
     TestValidator.predicate(
@@ -466,7 +457,10 @@ function boxCorners(
   return points;
 }
 
-/** All six central tensor entries are checked, including products that must stay zero. */
+/**
+ * All six central tensor entries are checked, including products that must stay
+ * zero.
+ */
 function expectMass(
   label: string,
   actual: AutoMovieArchetypeMass.IProperties,

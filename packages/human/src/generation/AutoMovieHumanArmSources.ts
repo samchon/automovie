@@ -21,6 +21,8 @@ import { AutoMovieHumanArmFrame } from "./AutoMovieHumanArmFrame";
 import { AutoMovieHumanArmHandControls } from "./AutoMovieHumanArmHandControls";
 import { AutoMovieHumanArmInterim } from "./AutoMovieHumanArmInterim";
 import { AutoMovieHumanArmWalk } from "./AutoMovieHumanArmWalk";
+import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
+import { AutoMovieHumanHandParent } from "./AutoMovieHumanHandParent";
 
 /**
  * Arm and hand original factories from direct rest/attachment definitions,
@@ -36,7 +38,7 @@ export namespace AutoMovieHumanArmSources {
   ): string[] {
     return [
       ...FINGERS.map(
-        (finger: (typeof FINGERS)[number]): string =>
+        (finger: "Index" | "Middle" | "Ring" | "Little"): string =>
           `finger.${side}.${finger.toLowerCase()}`,
       ),
       `thumb.${side}`,
@@ -94,8 +96,8 @@ export namespace AutoMovieHumanArmSources {
 
     // The common chart is skeletal geometry only. Its local palm controls
     // close no upper-arm tape or bideltoid constraint for a digit request.
-    const frame: () => IAutoMovieHumanArmFrame.IOutput = lazy(
-      (): IAutoMovieHumanArmFrame.IOutput => {
+    const frame: () => IAutoMovieHumanArmFrame.IOutput =
+      AutoMovieHumanSiteViewPart.lazy((): IAutoMovieHumanArmFrame.IOutput => {
         const value: IAutoMovieResult<IAutoMovieHumanArmFrame.IOutput> =
           AutoMovieHumanArmFrame.create({
             name: `arm.${side}`,
@@ -111,41 +113,44 @@ export namespace AutoMovieHumanArmSources {
           });
         if (!value.success) throw new Error(value.reason);
         return value.value;
-      },
-    );
-    const shared: () => IAutoMovieHumanArmHandControls.IOutput = lazy(
-      (): IAutoMovieHumanArmHandControls.IOutput =>
-        AutoMovieHumanArmHandControls.create(frame()),
-    );
+      });
+    const shared: () => IAutoMovieHumanArmHandControls.IOutput =
+      AutoMovieHumanSiteViewPart.lazy(
+        (): IAutoMovieHumanArmHandControls.IOutput =>
+          AutoMovieHumanArmHandControls.create(frame()),
+      );
 
-    const armControls: () => IAutoMovieHumanArmWalk.IPrepared = lazy(
-      (): IAutoMovieHumanArmWalk.IPrepared =>
-        AutoMovieHumanArmWalk.prepare(
-          `arm.${side}`,
-          { shoulder, elbow, wrist },
-          knuckle,
-          palmDepth / 2,
-          arm,
-          { elbow: depth("elbow"), wrist: depth("wrist") },
-          AutoMovieHumanTrunkRows.MAX_GAP,
-          crease,
-          hand.frame.across,
-          {
-            breadth: input.arms.bideltoid,
-            lateral: Math.abs(shoulder[2]),
-            humerus,
-          },
-          { frame: frame(), hand: shared() },
-        ),
-    );
-    const armDefinition: () => IAutoMovieHumanSourceDefinition = lazy(
-      (): IAutoMovieHumanSourceDefinition =>
-        AutoMovieHumanSiteViewPart.fromControls(armControls()),
-    );
-    const handParent: () => IAutoMovieHumanHandParent.IOutput = lazy(
-      (): IAutoMovieHumanHandParent.IOutput =>
-        AutoMovieHumanHandAttachment.fromControls(shared().hand),
-    );
+    const armControls: () => IAutoMovieHumanArmWalk.IPrepared =
+      AutoMovieHumanSiteViewPart.lazy(
+        (): IAutoMovieHumanArmWalk.IPrepared =>
+          AutoMovieHumanArmWalk.prepare(
+            `arm.${side}`,
+            { shoulder, elbow, wrist },
+            knuckle,
+            palmDepth / 2,
+            arm,
+            { elbow: depth("elbow"), wrist: depth("wrist") },
+            AutoMovieHumanTrunkRows.MAX_GAP,
+            crease,
+            hand.frame.across,
+            {
+              breadth: input.arms.bideltoid,
+              lateral: Math.abs(shoulder[2]),
+              humerus,
+            },
+            { frame: frame(), hand: shared() },
+          ),
+      );
+    const armDefinition: () => IAutoMovieHumanSourceDefinition =
+      AutoMovieHumanSiteViewPart.lazy(
+        (): IAutoMovieHumanSourceDefinition =>
+          AutoMovieHumanSiteDefinition.publish(armControls()),
+      );
+    const handParent: () => IAutoMovieHumanHandParent.IOutput =
+      AutoMovieHumanSiteViewPart.lazy(
+        (): IAutoMovieHumanHandParent.IOutput =>
+          AutoMovieHumanHandParent.fromControls(shared().hand),
+      );
     function branch(
       walk: IAutoMovieHumanDigitWalk.IInput,
     ): IAutoMovieHumanBodyLane.IDigit {
@@ -188,11 +193,11 @@ export namespace AutoMovieHumanArmSources {
     const digits: Map<string, () => IAutoMovieHumanBodyLane.IDigit> = new Map(
       FINGERS.map(
         (
-          f: (typeof FINGERS)[number],
+          f: "Index" | "Middle" | "Ring" | "Little",
           k: number,
         ): [string, () => IAutoMovieHumanBodyLane.IDigit] => [
           `finger.${side}.${f.toLowerCase()}`,
-          lazy(
+          AutoMovieHumanSiteViewPart.lazy(
             (): IAutoMovieHumanBodyLane.IDigit =>
               finger(f, (k + 2) as 2 | 3 | 4 | 5),
           ),
@@ -201,7 +206,7 @@ export namespace AutoMovieHumanArmSources {
     );
     digits.set(
       `thumb.${side}`,
-      lazy(
+      AutoMovieHumanSiteViewPart.lazy(
         (): IAutoMovieHumanBodyLane.IDigit =>
           branch(
             AutoMovieHumanDigitInterim.finger(
@@ -262,9 +267,3 @@ const FINGERS: readonly ("Index" | "Middle" | "Ring" | "Little")[] = [
   "Ring",
   "Little",
 ];
-
-/*
- * The existing call-owned original factory memo; failures are not substituted.
- */
-const { lazy }: Pick<typeof AutoMovieHumanSiteViewPart, "lazy"> =
-  AutoMovieHumanSiteViewPart;

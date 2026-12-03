@@ -104,26 +104,29 @@ export namespace AutoMovieHumanLegLaws {
       (a: { height: number }, b: { height: number }): number =>
         a.height - b.height,
     );
-    const skin: IAutoMovieNaturalCubicSpline = AutoMovieEngineNaturalSpline.create(
-      rows.map((row: { height: number }): number => row.height),
-      rows.map((row: { value: number }): number => row.value),
-    );
+    const skin: IAutoMovieNaturalCubicSpline =
+      AutoMovieEngineNaturalSpline.create(
+        rows.map((row: { height: number }): number => row.height),
+        rows.map((row: { value: number }): number => row.value),
+      );
     function frontShare(height: number): number {
       return AutoMovieEngineNaturalSpline.evaluate(
         skin,
         Math.max(rows[0]!.height, Math.min(rows.at(-1)!.height, height)),
       );
     }
-
-    // The lateral share of the breadth about the bone line: the thigh's from
-    // the knee centre toward the crotch, the shank's from the ankle's site to
-    // the knee centre.
-    const T: typeof AutoMovieHumanReferenceOutlines =
-      AutoMovieHumanReferenceOutlines;
     function lateral(height: number): number {
       return height >= knee
-        ? T.at(T.THIGH_SPLIT, "lateral", (height - knee) / (crotch - knee))
-        : T.at(T.SHANK_SPLIT, "lateral", (height - ankle) / (knee - ankle));
+        ? AutoMovieHumanReferenceOutlines.at(
+            AutoMovieHumanReferenceOutlines.THIGH_SPLIT,
+            "lateral",
+            (height - knee) / (crotch - knee),
+          )
+        : AutoMovieHumanReferenceOutlines.at(
+            AutoMovieHumanReferenceOutlines.SHANK_SPLIT,
+            "lateral",
+            (height - ankle) / (knee - ankle),
+          );
     }
 
     // A site's box from its girth: the estimated breadth over depth at the
@@ -134,8 +137,7 @@ export namespace AutoMovieHumanLegLaws {
       girth: number,
     ): IAutoMovieHumanLegWalk.ISiteLaw {
       const span: number = (height - malleolus) / (crotch - malleolus);
-      const box: IOfBox =
-        AutoMovieHumanLegSectionProportion.box(girth, span);
+      const box: IOfBox = AutoMovieHumanLegSectionProportion.box(girth, span);
       const front: number = frontShare(height);
       const out: number = lateral(height) * box.breadth;
       const inward: number = box.breadth - out;
@@ -191,7 +193,13 @@ export namespace AutoMovieHumanLegLaws {
     return Object.assign(resolve, { intermediate });
   }
 
-  interface IOfRow { height: number; value: number }
+  interface IOfRow {
+    height: number;
+    value: number;
+  }
 
-  interface IOfBox { breadth: number; depth: number }
+  interface IOfBox {
+    breadth: number;
+    depth: number;
+  }
 }

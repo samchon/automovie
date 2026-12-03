@@ -1,12 +1,14 @@
-import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiagnostics";
+import type { IAutoMoviePlaybackEvent } from "../production/IAutoMoviePlaybackEvent";
 import type { IAutoMovieCaptureBudget } from "./IAutoMovieCaptureBudget";
 import type { IAutoMovieCaptureCellRecord } from "./IAutoMovieCaptureCellRecord";
 import type { IAutoMovieCaptureComparison } from "./IAutoMovieCaptureComparison";
 import type { IAutoMovieCaptureLayout } from "./IAutoMovieCaptureLayout";
 import type { IAutoMovieCaptureRequestEntry } from "./IAutoMovieCaptureRequestEntry";
+import type { IAutoMovieCaptureSubject } from "./IAutoMovieCaptureSubject";
 import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
 import type { IAutoMovieCaptureVideoSource } from "./IAutoMovieCaptureVideoSource";
 import type { IAutoMovieCaptureWindow } from "./IAutoMovieCaptureWindow";
+import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiagnostics";
 
 /** The final capture record, written after the last file is complete. */
 export interface IAutoMovieCaptureCompleteRecord {
@@ -14,22 +16,7 @@ export interface IAutoMovieCaptureCompleteRecord {
   state: "complete";
 
   /** The subject's name, clock and raster. */
-  subject: {
-    /** Name of the subject. */
-    name: string;
-
-    /** Running time in seconds. */
-    durationSeconds: number;
-
-    /** Frames per second of its grid. */
-    fps: number;
-
-    /** Still width in pixels. */
-    width: number;
-
-    /** Still height in pixels. */
-    height: number;
-  };
+  subject: IAutoMovieCaptureSubject.IIdentity;
 
   /** Source revision the host drew from, such as a commit hash. */
   revision: string;
@@ -47,10 +34,13 @@ export interface IAutoMovieCaptureCompleteRecord {
   times: IAutoMovieCaptureTime[];
 
   /**
-   * The frames planned around each event and cut, with whether the
-   * subject's bounds cut them.
+   * The frames planned around each event and cut, with whether the subject's
+   * bounds cut them.
    */
   windows: IAutoMovieCaptureWindow[];
+
+  /** The selected occurrence, including its source shot, entry and exact time. */
+  playedCue?: Readonly<IAutoMoviePlaybackEvent>;
 
   /** One row per planned cell, in plan order. */
   rows: IAutoMovieCaptureCellRecord[];
@@ -62,8 +52,8 @@ export interface IAutoMovieCaptureCompleteRecord {
   comparison: IAutoMovieCaptureComparison | null;
 
   /**
-   * The video file the stills were taken from, with its detected cuts, or
-   * null for a drawn subject.
+   * The video file the stills were taken from, with its detected cuts, or null
+   * for a drawn subject.
    */
   video: IAutoMovieCaptureVideoSource | null;
 
@@ -71,12 +61,11 @@ export interface IAutoMovieCaptureCompleteRecord {
    * Findings and coverage for captured samples that supplied diagnostics,
    * without a full delivery schedule.
    *
-   * A scaffolded film that supplies its human performance carries the
-   * physical bounds of the whole performance in every sampled packet, so
-   * each sampled cell adds one coverage row per bound and performer and one
-   * per pair: with P performers up to 16P + P(P - 1) / 2 rows, 33 with two.
-   * A verdict is then compared between rounds only at instants both rounds
-   * sampled.
+   * A scaffolded film that supplies its human performance carries the physical
+   * bounds of the whole performance in every sampled packet, so each sampled
+   * cell adds one coverage row per bound and performer and one per pair: with P
+   * performers up to 16P + P(P - 1) / 2 rows, 33 with two. A verdict is then
+   * compared between rounds only at instants both rounds sampled.
    */
   diagnostics?: IAutoMovieInspectionDiagnostics.IAudit;
 

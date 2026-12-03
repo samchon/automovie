@@ -1,10 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeAppliance } from "../AutoMovieArchetypeAppliance";
 
 /*
@@ -35,7 +33,6 @@ export function WasherDrum(
   front: number,
   centre: number,
 ): void {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const drumFront: number = front - LIP_DEPTH;
   const area: number =
     (DRUM_SIDES * DRUM_RADIUS ** 2 * Math.sin(TURN / DRUM_SIDES)) / 2;
@@ -45,8 +42,8 @@ export function WasherDrum(
 
   builder.box(
     "body-back",
-    v(width, height, drumBack),
-    v(0, height / 2, drumBack / 2),
+    AutoMovieEngineVector3.create(width, height, drumBack),
+    AutoMovieEngineVector3.create(0, height / 2, drumBack / 2),
     {
       color: "#e9eae6",
     },
@@ -77,29 +74,31 @@ export function WasherDrum(
     id: "drumAperture",
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, centre, front),
-      v(0, 0, 1),
-      v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, centre, front),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     width: span,
     height: span,
   });
 
-  // The outside stops pull laundry clear of the side before it aligns with
-  // the loading port. The next two stops take it through the port and past
-  // the lip before it descends to the drum floor.
+  // The stops lie on the port's axis: the opening in the body's front plane,
+  // then the drum's front behind the lip, and the drum floor's front edge
+  // below it, where a load comes to rest. How far past that edge the load
+  // lies, and how the hand comes to the opening, are the loading law's
+  // (`putDownAperture`), from the load and within its loader's reach.
   for (const [id, x, y, z] of [
-    ["loadApproach", 0.41, centre, front + 0.165],
-    ["loadAlign", 0, centre, front + 0.165],
     ["loadOpening", 0, centre, front],
-    ["drumEntry", 0, centre, drumFront - 0.16],
-    ["drumSeat", 0, drumBottom, drumFront - 0.16],
+    ["drumEntry", 0, centre, drumFront],
+    ["drumSeat", 0, drumBottom, drumFront],
   ] as const)
     builder.affordance({
       id,
       kind: "socket",
-      frame: AutoMovieArchetypeFrame.upright(v(x, y, z)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(x, y, z),
+      ),
       extent: null,
     });
 }

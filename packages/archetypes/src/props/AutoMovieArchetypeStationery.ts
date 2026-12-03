@@ -1,78 +1,125 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStationery as createStationeryImplementation } from "./internal/createStationery";
-import { StationeryDraw } from "./internal/StationeryDraw";
-import { AutoMovieArchetypeBook } from "./AutoMovieArchetypeBook";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypePaper } from "./AutoMovieArchetypePaper";
-import { AutoMovieArchetypePen } from "./AutoMovieArchetypePen";
-import { AutoMovieArchetypeClipboard } from "./AutoMovieArchetypeClipboard";
+import { StationeryDraw } from "./internal/StationeryDraw";
+import { StationeryRecipe } from "./internal/StationeryRecipe";
 
-/** Public operations for Auto Movie Archetype Stationery. */
+/** Replays saved stationery recipes through their named producers. */
 export namespace AutoMovieArchetypeStationery {
   /**
-   * Read a saved stationery recipe and call the producer for its kind.
+   * Build a saved book, sheet, pen, clipboard or folded map.
    *
-   * @param params The saved kind, fixed values, optional identifier and model
-   *   when applicable.
-   * @param seed The seed that draws the saved dimensions and model, or undefined
-   *   for the original defaults.
-   * @returns The selected prop in its original frame.
-   * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter lies
-   *   outside its admitted recipe.
+   * @param params Saved kind, optional scene ID and applicable finite
+   *   dimensions. Only a clipboard uses a catalogue model.
+   * @param seed Numeric seed for omitted values. Without it bands use midpoints
+   *   and the clipboard uses model `56055`.
+   * @returns The named construction with its original `stationery` default ID
+   *   and local contact frames.
+   * @throws {AutoMovieArchetypeRefusal} If a kind, model or fixed value is
+   *   inadmissible.
    */
-  export function create(params: AutoMovieArchetypeStationery.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeStationery.Affordance, AutoMovieArchetypeStationery.Dimension> {
-    return createStationeryImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeStationery.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStationery.Affordance,
+    AutoMovieArchetypeStationery.Dimension
+  > {
+    const kind: AutoMovieArchetypeStationery.Kind = params.kind;
+    if (kind === "paper" || kind === "map")
+      return AutoMovieArchetypePaper.create(
+        { ...params, format: StationeryRecipe.PRODUCER_VARIANTS[kind] },
+        seed,
+      );
+
+    // The saved input spans every variant. The selected producer checks its original recipe.
+    return StationeryRecipe.PRODUCERS[kind](params, seed);
   }
 
-  /** The original kind for the saved stationery recipe. */
+  /**
+   * The kinds, each built by its own producer: `book`
+   * (`AutoMovieArchetypeBook`), `paper`, a loose sheet, and `map`, a folded map
+   * (both `AutoMovieArchetypePaper`), `pen` (`AutoMovieArchetypePen`) and
+   * `clipboard` (`AutoMovieArchetypeClipboard`).
+   */
   export type Kind = StationeryDraw.Kind;
 
-  /** The original kinds for the saved stationery recipe. */
-  export const KINDS: typeof StationeryDraw.KINDS = StationeryDraw.KINDS;
+  /** Saved stationery selectors in gallery order. */
+  export const KINDS: typeof StationeryDraw.KINDS = StationeryRecipe.KINDS;
 
-  /** The original affordance for the saved stationery recipe. */
+  /**
+   * The affordance ids across the kinds; each kind builds the subset its own
+   * producer lists:
+   *
+   * - `grip`: where the hand holds the prop: a precision pinch at a sheet's,
+   *   map's or clipboard's `+Z` edge or on a pen's barrel, or a power grip on a
+   *   closed book's spine on `-X`.
+   * - `face`: the working face: the upper face written or read on, a pen's
+   *   writing tip along `+Z`, a book's front cover riding `hinge`, or a map's
+   *   moving panel riding `fold`.
+   * - `hinge`: a book cover's hinge along the spine on `-X`, opening 180 degrees.
+   * - `edge`: the book cover's free edge on `+X`, pinched to open it, riding
+   *   `hinge`.
+   * - `page`: a book leaf's hinge at the spine, turning 180 degrees.
+   * - `page-edge`: the leaf's free edge on `+X`, pinched to turn it, riding
+   *   `page`.
+   * - `fold`: a folded map's crease on `+X`, a hinge along `-Z` that unfolds the
+   *   moving panel 180 degrees.
+   * - `fold-edge`: the map's moving panel's free edge, pinched to unfold it,
+   *   riding `fold`.
+   * - `support-grip`: the map's fixed layer's `+Z` edge, pinched by the other
+   *   hand.
+   */
   export type Affordance = StationeryDraw.Affordance;
 
-  /** The original dimension for the saved stationery recipe. */
+  /**
+   * Panel width along X, length along Z and thickness along Y in metres. A pen
+   * uses length and barrel diameter as `thickness`. Mass is in kilograms.
+   */
   export type Dimension = StationeryDraw.Dimension;
 
-  /** The original units for the saved stationery recipe. */
+  /** Units shared by the stationery bands and clipboard catalogue. */
   export const UNITS: typeof StationeryDraw.UNITS = StationeryDraw.UNITS;
 
-  /** The original iparams for the saved stationery recipe. */
+  /**
+   * Saved kind, optional scene ID, applicable finite dimensions and an optional
+   * clipboard catalogue model.
+   */
   export type IParams = StationeryDraw.IParams;
 
-  /** The original figures for the saved stationery recipe. */
+  /** Geometry and mass of one admitted clipboard catalogue entry. */
   export type Figures = StationeryDraw.Figures;
 
-  /** The original model for the saved stationery recipe. */
+  /** Esselte clipboard catalogue numbers `56055` and `604037`. */
   export type Model = StationeryDraw.Model;
 
-  /** The original models for the saved stationery recipe. */
+  /**
+   * Clipboard model rows with the shared A4 board dimensions and distinct
+   * masses.
+   */
   export const MODELS: typeof StationeryDraw.MODELS = StationeryDraw.MODELS;
 
-  /** The original bands for the saved stationery recipe. */
+  /**
+   * Free dimensions by saved kind. The clipboard obtains its dimensions from
+   * its selected model.
+   */
   export const BANDS: typeof StationeryDraw.BANDS = StationeryDraw.BANDS;
 
-  /** The named producer selected by each saved kind. */
-  export const PRODUCERS = {
-    book: AutoMovieArchetypeBook.create,
-    paper: AutoMovieArchetypePaper.create,
-    pen: AutoMovieArchetypePen.create,
-    clipboard: AutoMovieArchetypeClipboard.create,
-    map: AutoMovieArchetypePaper.create,
-  } as const satisfies Readonly<Record<Kind, unknown>>;
+  /**
+   * Named factories keyed by saved kind. Paper and map share the paper factory
+   * and use distinct formats.
+   */
+  export const PRODUCERS = StationeryRecipe.PRODUCERS;
 
-  /** Each saved selector's named variant. */
+  /** Named paper formats corresponding to the two saved paper selectors. */
   export interface IProducerVariants {
-    /** The named variant for the saved `paper` selector. */
+    /** The format for a saved loose-paper recipe. */
     paper: AutoMovieArchetypePaper.Format;
 
-    /** The named variant for the saved `map` selector. */
+    /** The format for a saved folding-map recipe. */
     map: AutoMovieArchetypePaper.Format;
   }
 
-  /** The named format selected by a legacy paper or map recipe. */
-  export const PRODUCER_VARIANTS: Readonly<IProducerVariants> = {
-    paper: "sheet",
-    map: "foldedMap",
-  };}
+  /** Mapping from saved `paper` to `sheet` and saved `map` to `foldedMap`. */
+  export const PRODUCER_VARIANTS: Readonly<IProducerVariants> =
+    StationeryRecipe.PRODUCER_VARIANTS;
+}

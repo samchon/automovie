@@ -7,11 +7,11 @@ description: Researches, plans, writes and repairs a film's narrative.
 
 | Read | For |
 | --- | --- |
-| [Workflow](workflow/SKILL.md) | Choosing authorship or running the required narrative passes |
+| [Workflow](workflow/SKILL.md) | Choose authorship or run narrative passes |
 | [Planning](planning/SKILL.md) | Set requirements and direction, find gaps and study a practice |
-| [Layers](layers/SKILL.md) | Write settings, brief, treatment, script, screenplay, shots or cuts |
-| [Inspection](correction/inspection.md) | Classifying a long-route body and checking changed passages |
-| [Repair](correction/repair.md) | Repairing a cause, concretizing a beat, or expanding a pilot |
-| [Answers](answers.md) | Writing and placing the answers to the story contracts |
+| [Layers](layers/SKILL.md) | Write settings, brief, treatment, script or screenplay |
+| [Inspection](correction/inspection.md) | Classify a long-route body or check changed passages |
+| [Repair](correction/repair.md) | Repair a cause, resolve a missing decision or expand a pilot |
+| [Answers](answers.md) | Write and place answers to story contracts |
 | [Document layout](document-layout.md) | Locate documents, answers or reviews, or admit given work |
-| [Story contracts](../contracts/story/SKILL.md) | Finding relevant questions by task and layer |
+| [Story contracts](../contracts/story/SKILL.md) | Find questions by task and layer |

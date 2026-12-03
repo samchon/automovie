@@ -1,6 +1,7 @@
 import type {
   IAutoMovieHumanCanonicalBody,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieScheduleCue,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 
@@ -8,11 +9,13 @@ import type { IPlaygroundComposition } from "../structures/IPlaygroundCompositio
 import { PlaygroundBodies } from "./PlaygroundBodies";
 import { PlaygroundChain } from "./PlaygroundChain";
 import { PlaygroundObjects } from "./PlaygroundObjects";
+import { playgroundObjectInstants } from "./playgroundObjectInstants";
 
 /**
- * Builds the `AutoMovieMotionHumanPerformance` of a composition, which `TakeCompute` calls
- * in the take worker for the playground and every scene alike, so a scene
- * is the performance the playground shows for the same composition.
+ * Builds the `AutoMovieMotionHumanPerformance` of a composition, which
+ * `TakeCompute` calls in the take worker for the playground and every scene
+ * alike, so a scene is the performance the playground shows for the same
+ * composition.
  */
 export namespace PlaygroundPerformance {
   /** One performer to draw. */
@@ -30,22 +33,46 @@ export namespace PlaygroundPerformance {
   /** A built performance and what drawing it needs. */
   export interface IBuilt {
     /** The performance. */
-    performance: IAutoMovieMotionHumanPerformance;
+    performance: AutoMovieMotionHumanPerformance;
 
     /** Each performer's body, in the composition's order. */
     figures: IFigure[];
   }
 
   /**
-   * Build a composition.
+   * Build a composition. An object that waits on an action's instant
+   * (`IPlaygroundComposition.Seconds`) is placed after that action: the
+   * composition is first built with it holding at its start, the timing that
+   * waits on its own cue tracks left out and each chain ending with the last
+   * action its instants need (`playgroundObjectInstants.held`), its instants
+   * are read from that performance, and the composition is built again with
+   * them placed. Every read of the object before an instant sees it stationary
+   * in both, so the action it waits on plays as it was placed.
    *
    * @param composition The composition.
    * @returns The performance and its figures.
-   * @throws {AutoMovieMotionHumanRefusal} When the package refuses the composition.
-   * @throws {Error} When the composition needs an operator, a row or a prop the installed packages lack.
+   * @throws {AutoMovieMotionHumanRefusal} When the package refuses the
+   *   composition.
+   * @throws {Error} When the composition needs an operator, a row or a prop the
+   *   installed packages lack, or an object waits on an action instant the
+   *   composition does not place or on an action that waits on it.
    */
   export function build(composition: IPlaygroundComposition): IBuilt {
-    const built: PlaygroundChain.IBuilt = PlaygroundChain.build(composition);
+    const waits: Set<string> = playgroundObjectInstants.waiting(composition);
+    if (waits.size === 0) return once(composition);
+    playgroundObjectInstants.check(composition, waits);
+    const held: IBuilt = once(
+      playgroundObjectInstants.held(composition, waits),
+    );
+    return once(playgroundObjectInstants.placed(composition, held.performance));
+  }
+
+  /*
+   * Build a composition whose objects wait on no unplaced instant, or hold
+   * while they do.
+   */
+  function once(composition: IPlaygroundComposition): IBuilt {
+    const node = PlaygroundChain.build(composition);
     const figures: IFigure[] = [];
     const input: IAutoMovieMotionHumanPerformance.IInput = {
       seed: composition.seed,
@@ -64,20 +91,19 @@ export namespace PlaygroundPerformance {
           return {
             subject: performer.subject,
             body: prepared.body,
-            at: { x: performer.x, y: 0, z: performer.z },
+            at: { x: performer.x, y: performer.y ?? 0, z: performer.z },
             yaw: performer.yaw,
-            proficiency: { level: performer.proficiency },
+            proficiency: { type: "level", level: performer.proficiency },
           };
         },
       ),
-      composition: built.composition,
+      composition: node,
       ...(composition.forces === undefined
         ? {}
         : { forces: composition.forces }),
     };
 
-    // Props exist only where the composition places objects; lexicon rows are
-    // registered only where the installed package takes registered laws.
+    // Props and cue tracks come from the same placed objects.
     const gaits: Record<string, IPlaygroundComposition.ICue[]> = {};
     const props: IAutoMovieMotionHumanPerformance.IInput["props"] =
       PlaygroundObjects.props(
@@ -87,24 +113,22 @@ export namespace PlaygroundPerformance {
       );
 
     // The authored cue tracks and each ridden animal's own gait track reach the performance as one set of tracks.
-    const cues: Record<string, readonly IPlaygroundComposition.ICue[]> = {
-      ...(composition.cues ?? {}),
-      ...gaits,
-    };
+    const cues: Record<string, readonly IAutoMovieScheduleCue[]> =
+      Object.fromEntries(
+        Object.entries({ ...composition.cues, ...gaits }).map(
+          ([id, track]) => [
+            id,
+            track.map(({ name, seconds }) => ({ name, time: seconds })),
+          ],
+        ),
+      );
     const full: IAutoMovieMotionHumanPerformance.IInput = {
       ...input,
       ...(props === undefined || props.length === 0 ? {} : { props }),
       ...(Object.keys(cues).length === 0 ? {} : { cues }),
     };
     return {
-      performance: new AutoMovieMotionHumanPerformance(
-        built.laws.length === 0
-          ? full
-          : ({
-              ...full,
-              laws: built.laws,
-            } as IAutoMovieMotionHumanPerformance.IInput),
-      ),
+      performance: new AutoMovieMotionHumanPerformance(full),
       figures,
     };
   }

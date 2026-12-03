@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
@@ -15,8 +18,7 @@ import type { AutoMovieArchetypeSpan } from "../AutoMovieArchetypeSpan";
  * Parameter id: The real part carrying the anchor.
  * Parameter point: Construction point in model metres.
  * Returns: A part-local span endpoint derived from that part frame.
- * For a missing carrier, nonfinite point or
- * non-rigid frame.
+ * For a missing carrier or a non-rigid frame.
  */
 export function archetypeSpanAnchor(
   archetype: string,
@@ -54,7 +56,7 @@ export function archetypeSpanAnchor(
     ![frame.scale.x, frame.scale.y, frame.scale.z].every(
       (scale: number): boolean => scale === 1,
     ) ||
-    !(Math.abs(norm - 1) <= 64 * Number.EPSILON)
+    Math.abs(norm - 1) > 64 * Number.EPSILON
   )
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
@@ -63,7 +65,7 @@ export function archetypeSpanAnchor(
       value: id,
       feasible: null,
       reason:
-        "a span anchor requires an existing rigid part and a finite model-space point",
+        "a span anchor requires an existing rigid part and a model-space point",
       fix: "build the actual carrier first and supply its model-space attachment point",
     });
   const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

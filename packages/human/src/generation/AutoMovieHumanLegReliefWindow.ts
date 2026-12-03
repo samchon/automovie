@@ -49,7 +49,6 @@ export namespace AutoMovieHumanLegReliefWindow {
       throw new Error(
         `The ${window.name} window needs a positive local radius`,
       );
-    const n: number = COUNT;
     const centre: number =
       input.at ??
       AutoMovieHumanLegStations.heightAt(
@@ -71,12 +70,14 @@ export namespace AutoMovieHumanLegReliefWindow {
     // Control k peaks at the window fraction (k - 1) / (n - 3), so the inner
     // controls sample the separable profile there; the outer three rings stay zero.
     const heights: number[] = [];
-    for (let i: number = 0; i < n; i++)
-      for (let j: number = 0; j < n; j++) {
-        const inner: boolean = i >= 3 && i <= n - 4 && j >= 3 && j <= n - 4;
+    for (let i: number = 0; i < COUNT; i++)
+      for (let j: number = 0; j < COUNT; j++) {
+        const inner: boolean =
+          i >= 3 && i <= COUNT - 4 && j >= 3 && j <= COUNT - 4;
         heights.push(
           inner
-            ? bump((i - 1) / (n - 3), 0.5) * bump((j - 1) / (n - 3), 0.5)
+            ? bump((i - 1) / (COUNT - 3), 0.5) *
+                bump((j - 1) / (COUNT - 3), 0.5)
             : 0,
         );
       }
@@ -85,8 +86,8 @@ export namespace AutoMovieHumanLegReliefWindow {
       stations,
       phases,
       axis: window.axis,
-      rows: n,
-      columns: n,
+      rows: COUNT,
+      columns: COUNT,
       heights,
     };
 

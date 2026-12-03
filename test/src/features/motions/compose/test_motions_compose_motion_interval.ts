@@ -1,10 +1,11 @@
-import {
-  AutoMovieMotionInterval
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionInterval";
+import { prepareMotionIntervalLinear } from "../../../../../packages/motions/src/compose/internal/motionIntervalLinear";
+import { prepareMotionIntervalProgress } from "../../../../../packages/motions/src/compose/internal/motionIntervalProgress";
+import type { IMotionIntervalPrepared } from "../../../../../packages/motions/src/compose/internal/IMotionIntervalPrepared";
+import { prepareMotionClock } from "../../../../../packages/motions/src/compose/internal/prepareMotionClock";
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
-import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";
 
 /** Rounding of one quotient and one quintic, unitless. */
 const ROUNDING: number = 1e-12;
@@ -12,8 +13,8 @@ const ROUNDING: number = 1e-12;
 /**
  * `AutoMovieMotionInterval` reads progress over a window: `linear` is the
  * clamped uniform share, `progress` its minimum-jerk share `10u³ − 15u⁴ + 6u⁵`
- * (Flash and Hogan 1985), and `prepare` reads the same over a clock's named
- * window.
+ * (Flash and Hogan 1985), and `motionClock.prepare` reads the same over a
+ * clock's named window.
  *
  * Scenarios:
  *
@@ -22,16 +23,23 @@ const ROUNDING: number = 1e-12;
  * 2. A window of no length steps at its close.
  * 3. A named window of a clock (`reach` at 0.5 s to `hold` at 2.5 s) reads the
  *    same as its seconds.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names clamping before and after, quarter-window minimum jerk, a zero-length step and a prepared named interval.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls AutoMovieMotionInterval linear and progress with authored seconds and queries motionClock.prepare's named-window reader on one clock.
+ * @evidence contracts/development/testing.md#independent-expectations Both interior inputs are one quarter of their windows. The quintic at one quarter gives 0.103515625. Equal endpoints switch to share 1 exactly at the shared second.
  */
 export function test_motions_compose_motion_interval(): void {
+  const linear = prepareMotionIntervalLinear(1, 3);
+  const point = prepareMotionIntervalLinear(2, 2);
+  const progress = prepareMotionIntervalProgress(1, 3);
   // 1. Uniform and minimum-jerk shares.
   TestValidator.predicate(
     "clamped uniform and minimum-jerk progress",
-    AutoMovieMotionInterval.linear(1, 3, 0) === 0 &&
-      nclose(AutoMovieMotionInterval.linear(1, 3, 1.5), 0.25, ROUNDING) &&
-      AutoMovieMotionInterval.linear(1, 3, 4) === 1 &&
+    linear(0) === 0 &&
+      nclose(linear(1.5), 0.25, ROUNDING) &&
+      linear(4) === 1 &&
       nclose(
-        AutoMovieMotionInterval.progress(1, 3, 1.5),
+        progress(1.5),
         0.103515625,
         ROUNDING,
       ),
@@ -40,20 +48,19 @@ export function test_motions_compose_motion_interval(): void {
   // 2. A window of no length.
   TestValidator.predicate(
     "an empty window steps at its close",
-    AutoMovieMotionInterval.linear(2, 2, 1.999) === 0 &&
-      AutoMovieMotionInterval.linear(2, 2, 2) === 1,
+    point(1.999) === 0 &&
+      point(2) === 1,
   );
 
   // 3. A named window.
-  const named: AutoMovieMotionInterval.IPrepared =
-    AutoMovieMotionInterval.prepare(
-      linearMotionClock(3, [
-        { name: "reach", seconds: 0.5 },
-        { name: "hold", seconds: 2.5 },
-      ]),
-      "reach",
-      "hold",
-    );
+  const named: IMotionIntervalPrepared = prepareMotionClock(
+    motionClock(3, [
+      { name: "reach", time: 0.5 },
+      { name: "hold", time: 2.5 },
+    ]),
+    "reach",
+    "hold",
+  );
   TestValidator.predicate(
     "a named window reads its seconds",
     nclose(named.linear(1), 0.25, ROUNDING) &&

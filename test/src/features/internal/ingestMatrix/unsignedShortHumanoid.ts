@@ -3,12 +3,13 @@ import { humanoidDocument } from "./humanoidDocument";
 import { set } from "./set";
 
 /**
- * Encode full unsigned-short skin weights and their independently computed view extents.
+ * Encode full unsigned-short skin weights and their independently computed view
+ * extents.
  */
-export const unsignedShortHumanoid: () => {
+export function unsignedShortHumanoid(): {
   document: ExternalModelMatrixObject;
   payload: Buffer;
-} = (): { document: ExternalModelMatrixObject; payload: Buffer } => {
+} {
   const document: ExternalModelMatrixObject = humanoidDocument();
   document.buffers = [{ byteLength: 84, uri: "human.bin" }];
   document.bufferViews = [
@@ -22,4 +23,4 @@ export const unsignedShortHumanoid: () => {
   for (let vertex: number = 0; vertex < 3; ++vertex)
     payload.writeUInt16LE(65535, 60 + vertex * 8);
   return { document, payload };
-};
+}

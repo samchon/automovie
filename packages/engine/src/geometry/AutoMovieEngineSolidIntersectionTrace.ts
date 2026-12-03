@@ -1,6 +1,8 @@
 import type {
   IAutoMovieLoftContract,
+  IAutoMovieResult,
   IAutoMovieSolidAtlas,
+  IAutoMovieSolidHost,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidIntersectionWalk,
   IAutoMovieSolidSurface,
@@ -10,7 +12,6 @@ import type {
 import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
 import { AutoMovieEngineSolidIntersectionWalk } from "./AutoMovieEngineSolidIntersectionWalk";
 import { AutoMovieEngineSolidTraceLaw } from "./AutoMovieEngineSolidTraceLaw";
-import type { AutoMovieSolidTraceObservation } from "./construction/AutoMovieSolidTraceObservation";
 import { AutoMovieEngineSolidTraceSolve } from "./AutoMovieEngineSolidTraceSolve";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 
@@ -56,7 +57,7 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
     /*
      * Borrow the requested parameter or use the original phase default.
      */
-    const parameter: Parameter = input.parameter ?? { kind: "phase" };
+    const parameter: IAutoMovieSolidIntersection.IParameter = input.parameter ?? { kind: "phase" };
 
     /*
      * Original diagnostic identity for this part/host pair.
@@ -71,19 +72,16 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
     /*
      * Return the unchanged null-curve failure shape.
      */
-    const report: (
+    function report(
       contract: string,
       detail: string,
-    ) => IAutoMovieSolidIntersection.IResult = (
-      contract: string,
-      detail: string,
-    ): IAutoMovieSolidIntersection.IResult => {
+    ): IAutoMovieSolidIntersection.IResult {
       diagnostics.push({ producer, level: 6, contract, detail });
       return { curve: null, diagnostics };
-    };
+    }
     if (part.period === undefined)
       return report("periodic part", `${part.name} has no periodic phase`);
-    if (!(count >= 8))
+    if (count < 8)
       return report("trace count", `${count} points per turn, under 8`);
 
     /*
@@ -106,13 +104,13 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
     /*
      * Seed corrected by the existing law-specific solve.
      */
-    let first: IPoint | null;
+    let first: IAutoMovieSolidIntersection.IPoint | null;
 
     /*
      * The last meeting attempt's refusal, named in the diagnostic when the seed
      * or the trace is lost.
      */
-    const attempt: AutoMovieSolidTraceObservation.IState = {
+    const attempt: AutoMovieEngineSolidTraceSolve.IObservation = {
       failure: null,
       trial: null,
       meeting: null,
@@ -123,18 +121,18 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
      * That refusal as text, where the solver recorded one: its guard, face,
      * chart point, residual and crossings left.
      */
-    const refusal: () => string = (): string => {
-      const last: AutoMovieSolidTraceObservation.IFailure | null =
+    function refusal(): string {
+      const last: AutoMovieEngineSolidTraceSolve.IFailure | null =
         attempt.failure;
       return last === null
         ? ""
         : `: ${last.reason} on host face ${host.faces[last.face]?.name ?? last.face} at [${last.chart.join(", ")}], gap ${last.gap ?? "unread"} mm, crossings left ${last.budget ?? "unread"}`;
-    };
+    }
     if (parameter.kind === "arc") {
       /*
        * Arc preparation with the unchanged public step constants.
        */
-      const walked: IAutoMovieSolidIntersectionWalk.IWalk | string =
+      const walkedResult: IAutoMovieResult<IAutoMovieSolidIntersectionWalk.IWalk> =
         AutoMovieEngineSolidIntersectionWalk.create(
           part,
           host,
@@ -145,7 +143,9 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
           walkPoints,
           closingSteps,
         );
-      if (typeof walked === "string") return report("traced loop", walked);
+      if (!walkedResult.success)
+        return report("traced loop", walkedResult.reason);
+      const walked: IAutoMovieSolidIntersectionWalk.IWalk = walkedResult.value;
       law = walked.law;
       t0 = 0;
       first = AutoMovieEngineSolidTraceSolve.solve(
@@ -170,7 +170,7 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
           "the angle parameter's normal and reference are parallel or zero",
         );
       law = made;
-      const seedJet: IJet | null = AutoMovieEngineSolidDomain.jet(
+      const seedJet: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
         part,
         input.seed.s,
         input.seed.phi,
@@ -203,12 +203,12 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
     /*
      * The same point array later exposed publicly and captured by at.
      */
-    const points: IPoint[] = [first];
+    const points: IAutoMovieSolidIntersection.IPoint[] = [first];
 
     /*
      * Latest accepted point, including the final closure observation.
      */
-    let current: IPoint = first;
+    let current: IAutoMovieSolidIntersection.IPoint = first;
     for (let i: number = 1; i <= count; i++) {
       /*
        * Original uniform target over one turn.
@@ -218,7 +218,7 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
       /*
        * Next point returned by the unchanged continuation owner.
        */
-      const next: IPoint | null = AutoMovieEngineSolidTraceSolve.advance(
+      const next: IAutoMovieSolidIntersection.IPoint | null = AutoMovieEngineSolidTraceSolve.advance(
         part,
         host,
         law,
@@ -280,12 +280,16 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
     /*
      * Part metric used by the original closure test.
      */
-    const a0: IJet | null = AutoMovieEngineSolidDomain.jet(part, first.s, first.phi);
+    const a0: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
+      part,
+      first.s,
+      first.phi,
+    );
 
     /*
      * Host metric at the original starting chart point.
      */
-    const b0: IJet | null = AutoMovieEngineSolidDomain.jet(
+    const b0: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
       home,
       first.y,
       first.theta,
@@ -301,12 +305,12 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
      * speeds.
      */
     const closed: number = Math.max(
-      Math.abs(current.s - first.s) * norm(a0.u),
-      Math.abs(current.phi - partShift - first.phi) * norm(a0.v),
-      same ? Math.abs(current.y - first.y) * norm(b0.u) : Infinity,
-      Math.abs(current.theta - shift - first.theta) * norm(b0.v),
+      Math.abs(current.s - first.s) * AutoMovieEngineSolidVector.norm(a0.u),
+      Math.abs(current.phi - partShift - first.phi) * AutoMovieEngineSolidVector.norm(a0.v),
+      same ? Math.abs(current.y - first.y) * AutoMovieEngineSolidVector.norm(b0.u) : Infinity,
+      Math.abs(current.theta - shift - first.theta) * AutoMovieEngineSolidVector.norm(b0.v),
     );
-    if (!(closed <= 10 * tolerance))
+    if (closed > 10 * tolerance)
       return report(
         "one loop per contact",
         `the trace returns ${closed} mm from its start after one turn`,
@@ -318,12 +322,14 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
       /*
        * Original ordered part-domain then host-domain observation.
        */
-      const outside: string | null =
-        beyond(part, p.s) ?? beyond(host.faces[p.face]!, p.y);
-      if (outside !== null)
+      const partDomain: IAutoMovieResult<undefined> = beyond(part, p.s);
+      const domain: IAutoMovieResult<undefined> = !partDomain.success
+        ? partDomain
+        : beyond(host.faces[p.face]!, p.y);
+      if (!domain.success)
         return report(
           "inside the layers",
-          `at t ${p.t}: ${outside}; build the part far enough to cross its host inside both chains' layers`,
+          `at t ${p.t}: ${domain.reason}; build the part far enough to cross its host inside both chains' layers`,
         );
     }
 
@@ -340,7 +346,7 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
     /*
      * Reader capturing the original points array, law and surfaces.
      */
-    const at: ICurve["at"] = (t: number): IPoint | null => {
+    const at: IAutoMovieSolidIntersection.ICurve["at"] = (t: number): IAutoMovieSolidIntersection.IPoint | null => {
       // The nearest traced point by parameter, the loop's own copy of the
       // start closing the turn.
 
@@ -362,15 +368,20 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
       /*
        * Original stored point or shifted copy used for correction.
        */
-      const from: IPoint =
+      const from: IAutoMovieSolidIntersection.IPoint =
         k >= count
-          ? AutoMovieEngineSolidTraceSolve.shifted(points[0]!, shift, partShift, turn)
+          ? AutoMovieEngineSolidTraceSolve.shifted(
+              points[0]!,
+              shift,
+              partShift,
+              turn,
+            )
           : points[k]!;
 
       /*
        * Correction result before restoring whole-turn shifts.
        */
-      const p: IPoint | null = AutoMovieEngineSolidTraceSolve.advance(
+      const p: IAutoMovieSolidIntersection.IPoint | null = AutoMovieEngineSolidTraceSolve.advance(
         part,
         host,
         law,
@@ -412,13 +423,17 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
   export function beyond(
     surface: IAutoMovieSolidSurface,
     u: number,
-  ): string | null {
+  ): IAutoMovieResult<undefined> {
     /*
      * Current borrowed surface interval, without a cached copy.
      */
     const d: [number, number] | undefined = surface.domain;
-    if (d === undefined || (u >= d[0] && u <= d[1])) return null;
-    return `${surface.name}'s u ${u} lies outside its layers ${d[0]} to ${d[1]}`;
+    if (d === undefined || (u >= d[0] && u <= d[1]))
+      return { success: true, value: undefined };
+    return {
+      success: false,
+      reason: `${surface.name}'s u ${u} lies outside its layers ${d[0]} to ${d[1]}`,
+    };
   }
 
   /**
@@ -429,36 +444,21 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
    * @returns The atlas.
    */
   export function atlas(
-    host: IAutoMovieSolidSurface | IAutoMovieSolidAtlas,
+    host: IAutoMovieSolidHost.IInput,
   ): IAutoMovieSolidAtlas {
-    if ("faces" in host) return host;
+    // An untagged host is read by the surface's own `jet` reader, never by a
+    // `faces` member, so a surface carrying `faces: undefined` stays a surface.
+    let surface: IAutoMovieSolidSurface;
+    if ("type" in host) {
+      if (host.type === "atlas") return host.atlas;
+      surface = host.surface;
+    } else if ("jet" in host) surface = host;
+    else return host;
     return {
-      name: host.name,
-      faces: [host],
+      name: surface.name,
+      faces: [surface],
       kept: (): boolean => true,
       across: (): null => null,
     };
   }
 }
-
-/*
- * Original world-vector norm used by closure observations.
- */
-const { norm }: typeof AutoMovieEngineSolidVector = AutoMovieEngineSolidVector;
-/*
- * Original surface jet used by the closure measurement.
- */
-type IJet = IAutoMovieSolidSurface.IJet;
-/*
- * The existing public point and its implicit parameter rates.
- */
-type IPoint = IAutoMovieSolidIntersection.IPoint;
-/*
- * Existing declared parameter kind and angle data.
- */
-type Parameter = IAutoMovieSolidIntersection.Parameter;
-
-/*
- * Original public curve with its shared point array and reader.
- */
-type ICurve = IAutoMovieSolidIntersection.ICurve;

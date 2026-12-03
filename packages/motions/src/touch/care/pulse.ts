@@ -2,9 +2,10 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanCare,
-  IAutoMovieMotionHumanChainCore,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanTouch } from "../AutoMovieMotionHumanTouch";
 import { PULSE_HOLD } from "./PULSE_HOLD";
 
 /*
@@ -14,18 +15,22 @@ import { PULSE_HOLD } from "./PULSE_HOLD";
  * right hand when absent.
  * Returns: The chain with the check appended.
  */
-export function pulse<Chain extends IAutoMovieMotionHumanChainCore>(
+export function pulse<Chain extends AutoMovieMotionHumanChainCore>(
   chain: Chain,
   params: IAutoMovieMotionHumanCare.IPulse,
 ): Chain {
   const side: AutoMovieHumanSide = params.side ?? "right";
   const region: AutoMovieHumanoidRegion =
     params.site === "carotid" ? "neckLeft" : "wristLeft";
-  return chain.act("touch", {
-    target: { kind: "person", subject: params.partner, region },
-    hand: side,
-    kind: "hold",
-    effector: "fingertips",
-    hold: PULSE_HOLD,
+  return chain.play({
+    name: "touch",
+    template: AutoMovieMotionHumanTouch.touch,
+    params: {
+      target: { kind: "person", subject: params.partner, region },
+      hand: side,
+      kind: "hold",
+      effector: "fingertips",
+      hold: PULSE_HOLD,
+    },
   });
 }

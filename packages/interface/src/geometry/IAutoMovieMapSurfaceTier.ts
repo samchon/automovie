@@ -19,7 +19,7 @@ export namespace IAutoMovieMapSurfaceTier {
    * `locateSurfaceCoordinate`. Both tiers must come from the same
    * network, whose patch list is the shared chart.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Source tier's borrowed quad charts. The mapping reads face corners,
      * without measuring spatial positions.
@@ -39,14 +39,14 @@ export namespace IAutoMovieMapSurfaceTier {
      * corner discriminator.
      */
     at: IAutoMovieSubdivisionParameter;
-  };
+  }
 
   /**
    * Destination binding together with the network chart address through which
    * it was transferred. Both records are freshly allocated and retain no cage
    * storage.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Newly allocated destination quad address, with corner=null and local u/v
      * in [0,1], suitable for that cage's subdivision output.
@@ -59,5 +59,5 @@ export namespace IAutoMovieMapSurfaceTier {
      * position.
      */
     coordinate: IAutoMovieSurfaceCoordinate;
-  };
+  }
 }

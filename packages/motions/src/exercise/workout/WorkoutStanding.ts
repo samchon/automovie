@@ -40,7 +40,7 @@ export namespace WorkoutStanding {
      */
     deadlift: {
       midfoot: true,
-      ...WorkoutStance(
+      ...WorkoutStance.kind(
         WorkoutStance.ANKLES,
         WorkoutStance.FEET,
         0,
@@ -48,10 +48,9 @@ export namespace WorkoutStanding {
         (
           body: IAutoMovieMotionHumanBody,
         ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-          WorkoutStance.rest(body, 1.2),
+          WorkoutStance.prepareRest(body)(1.2),
           WorkoutKind.step(
-            ExerciseKey.from(
-              body,
+            ExerciseKey.prepareFrom(body)(
               { pitch: 70, neck: -25 },
               { ...ExerciseKey.stood(70, 75, 25), shoulder: 70, elbow: 3 },
             ),
@@ -66,7 +65,7 @@ export namespace WorkoutStanding {
     /*
      * A back squat: the hands at the shoulders, down to a level thigh and up.
      */
-    backSquat: WorkoutStance(
+    backSquat: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0.8,
@@ -75,14 +74,13 @@ export namespace WorkoutStanding {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.from(body, {}, { shoulder: 20, raise: 60, elbow: 140 }),
+          ExerciseKey.prepareFrom(body)({}, { shoulder: 20, raise: 60, elbow: 140 }),
           1.2,
           "rise",
           "top",
         ),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: 35, neck: -10 },
             {
               ...ExerciseKey.stood(35, 115, 30),
@@ -102,7 +100,7 @@ export namespace WorkoutStanding {
      * A kettlebell swing: from the hinge with the arms between the legs to
      * standing with the arms level.
      */
-    kettlebellSwing: WorkoutStance(
+    kettlebellSwing: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0.8,
@@ -111,8 +109,7 @@ export namespace WorkoutStanding {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: 50, neck: -20 },
             {
               ...ExerciseKey.stood(50, 30, 10),
@@ -126,8 +123,7 @@ export namespace WorkoutStanding {
           "back",
         ),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: -3 },
             { hip: -3, shoulder: 87, raise: 0, elbow: 3 },
           ),
@@ -144,7 +140,7 @@ export namespace WorkoutStanding {
      */
     overheadPress: {
       midfoot: true,
-      ...WorkoutStance(
+      ...WorkoutStance.kind(
         WorkoutStance.ANKLES,
         WorkoutStance.FEET,
         0.8,
@@ -153,13 +149,13 @@ export namespace WorkoutStanding {
           body: IAutoMovieMotionHumanBody,
         ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
           WorkoutKind.step(
-            ExerciseKey.from(body, {}, { shoulder: 70, raise: 20, elbow: 140 }),
+            ExerciseKey.prepareFrom(body)({}, { shoulder: 70, raise: 20, elbow: 140 }),
             1,
             "lower",
             "rack",
           ),
           WorkoutKind.step(
-            ExerciseKey.from(body, {}, { shoulder: 178, raise: 0, elbow: 3 }),
+            ExerciseKey.prepareFrom(body)({}, { shoulder: 178, raise: 0, elbow: 3 }),
             1,
             "press",
             "lockout",
@@ -172,7 +168,7 @@ export namespace WorkoutStanding {
      * Arm circles: both straight arms forward, overhead, out to the side and
      * down.
      */
-    armCircles: WorkoutStance(
+    armCircles: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0.3,
@@ -181,25 +177,25 @@ export namespace WorkoutStanding {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.from(body, {}, { elbow: 3 }),
+          ExerciseKey.prepareFrom(body)({}, { elbow: 3 }),
           0.35,
           "lower",
           "down",
         ),
         WorkoutKind.step(
-          ExerciseKey.from(body, {}, { shoulder: 90, elbow: 3 }),
+          ExerciseKey.prepareFrom(body)({}, { shoulder: 90, elbow: 3 }),
           0.35,
           "lift",
           "front",
         ),
         WorkoutKind.step(
-          ExerciseKey.from(body, {}, { shoulder: 175, elbow: 3 }),
+          ExerciseKey.prepareFrom(body)({}, { shoulder: 175, elbow: 3 }),
           0.35,
           "raise",
           "up",
         ),
         WorkoutKind.step(
-          ExerciseKey.from(body, {}, { raise: 90, elbow: 3 }),
+          ExerciseKey.prepareFrom(body)({}, { raise: 90, elbow: 3 }),
           0.35,
           "open",
           "side",
@@ -211,7 +207,7 @@ export namespace WorkoutStanding {
      * Leg swings: the right leg swung forward and back over the standing left
      * foot.
      */
-    legSwings: WorkoutStance(
+    legSwings: WorkoutStance.kind(
       ["leftFoot"],
       WorkoutStance.LEFT,
       0,
@@ -219,16 +215,15 @@ export namespace WorkoutStanding {
       (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        WorkoutStance.rest(body, 0.4),
+        WorkoutStance.prepareRest(body)(0.4),
         WorkoutKind.step(
-          ExerciseKey.from(body, {}, {}, {}, { hip: 60, knee: 5 }),
+          ExerciseKey.prepareFrom(body)({}, {}, {}, { hip: 60, knee: 5 }),
           0.4,
           "swing",
           "front",
         ),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: 5 },
             {},
             { hip: 5 },
@@ -244,7 +239,7 @@ export namespace WorkoutStanding {
     /*
      * Butt kicks in place: one heel brought to the seat, alternating.
      */
-    buttKicks: WorkoutStance(
+    buttKicks: WorkoutStance.kind(
       ["hips"],
       [],
       0,
@@ -252,9 +247,9 @@ export namespace WorkoutStanding {
       (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        WorkoutStance.rest(body, 0.2),
+        WorkoutStance.prepareRest(body)(0.2),
         WorkoutKind.step(
-          ExerciseKey.from(body, {}, { elbow: 80 }, {}, { knee: 120 }),
+          ExerciseKey.prepareFrom(body)({}, { elbow: 80 }, {}, { knee: 120 }),
           0.2,
           "kick",
           "heelUp",
@@ -267,7 +262,7 @@ export namespace WorkoutStanding {
      * The B-skip in place: the knee driven up and the shank reached forward,
      * alternating.
      */
-    bSkip: WorkoutStance(
+    bSkip: WorkoutStance.kind(
       ["hips"],
       [],
       0,
@@ -275,15 +270,15 @@ export namespace WorkoutStanding {
       (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        WorkoutStance.rest(body, 0.25),
+        WorkoutStance.prepareRest(body)(0.25),
         WorkoutKind.step(
-          ExerciseKey.from(body, {}, { elbow: 80 }, {}, { hip: 90, knee: 90 }),
+          ExerciseKey.prepareFrom(body)({}, { elbow: 80 }, {}, { hip: 90, knee: 90 }),
           0.25,
           "drive",
           "kneeUp",
         ),
         WorkoutKind.step(
-          ExerciseKey.from(body, {}, { elbow: 80 }, {}, { hip: 70, knee: 10 }),
+          ExerciseKey.prepareFrom(body)({}, { elbow: 80 }, {}, { hip: 70, knee: 10 }),
           0.15,
           "extend",
           "reach",
@@ -296,7 +291,7 @@ export namespace WorkoutStanding {
      * A skipping rope's hops: both feet off the floor by 3 % of the stature
      * (provisional), the elbows at the sides.
      */
-    jumpRope: WorkoutStance(
+    jumpRope: WorkoutStance.kind(
       ["hips"],
       [],
       0.3,
@@ -305,14 +300,13 @@ export namespace WorkoutStanding {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.from(body, {}, { raise: 15, elbow: 80 }),
+          ExerciseKey.prepareFrom(body)({}, { raise: 15, elbow: 80 }),
           0.15,
           "land",
           "landed",
         ),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { lift: 0.03 },
             { ankle: -25, raise: 15, elbow: 80 },
           ),

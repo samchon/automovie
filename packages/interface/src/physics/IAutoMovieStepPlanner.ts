@@ -5,26 +5,27 @@ import type { IAutoMovieFootfallPattern } from "./IAutoMovieFootfallPattern";
  *
  * The schedule uses film seconds and world X/Z placements in metres with radian
  * yaw/pitch; reserved intervals and generated swings share one ordered history.
- * AutoMovieEngineStepPlanner constructs and freezes its owned schedule, indexes steps
- * by bone and returns detached placements and step records from at. Sampling
- * accepts any finite time and a known bone, using initial/final planted poses
- * outside its schedule. This plan requests kinematic support movement and does
- * not observe physical landings.
+ * The planner owns the schedule and indexes it by bone. A prepared reader
+ * returns a detached placement and, during a step, a detached step record.
+ * Sampling accepts any finite time and a known bone, using initial/final
+ * planted poses outside its schedule. This plan requests kinematic support
+ * movement and does not observe physical landings.
  */
 export interface IAutoMovieStepPlanner {
   /**
-   * Borrowed recursively frozen schedule ordered by start time; includes
+   * Borrowed schedule in start-time order. It includes
    * generated swings and authored reservations.
    */
   readonly steps: readonly IAutoMovieStepPlanner.IStep[];
 
   /**
-   * Sample a declared bone at any finite film second. Returns detached
-   * placement and optional step data; before/after the schedule the support is
-   * planted at its initial/final location. Throws for unknown bone or nonfinite
-   * time.
+   * Bind a declared support bone and return its random-access reader in film seconds.
+   * A step owns its start and yields at its end. Outside the schedule the
+   * support stays planted at its initial or final location.
+   *
+   * @throws {Error} When the schedule has no such support bone.
    */
-  at(bone: string, seconds: number): IAutoMovieStepPlanner.IState;
+  prepareAt(bone: string): (t: number) => IAutoMovieStepPlanner.IState;
 }
 
 /**
@@ -36,8 +37,8 @@ export namespace IAutoMovieStepPlanner {
    * Floor-plane support anchor, heading, pitch and vertical clearance.
    *
    * Point is [world X,world Z] metres, yaw about +Y and pitch about the support
-   * lateral axis are radians, clearance is metres. AutoMovieEngineStepPlanner copies
-   * desired placements into its schedule and returns detached sampled
+   * lateral axis are radians, clearance is metres. AutoMovieEngineStepPlanner
+   * copies desired placements into its schedule and returns detached sampled
    * placements; the swing helper uses a sine clearance arc. Placement numbers
    * must be finite; swing admission checks them, while the constructor checks
    * desired placements as scheduling reaches them. A placement alone makes no
@@ -66,10 +67,11 @@ export namespace IAutoMovieStepPlanner {
    *
    * Start and end are finite film seconds with end > start; bone must name a
    * declared support and same-bone reservations may not overlap.
-   * AutoMovieEngineStepPlanner copies reservation data into scheduled reserved steps
-   * and samples the desired placement at their end. The constructor admits
-   * identity and timing. A reservation governs scheduling rather than native
-   * contact, and its endpoint may lie outside the overall construction window.
+   * AutoMovieEngineStepPlanner copies reservation data into scheduled reserved
+   * steps and samples the desired placement at their end. The constructor
+   * admits identity and timing. A reservation governs scheduling rather than
+   * native contact, and its endpoint may lie outside the overall construction
+   * window.
    */
   export interface IReservation {
     /** Endpoint bone id. */
@@ -88,11 +90,9 @@ export namespace IAutoMovieStepPlanner {
    *
    * Inherited times and bone identify the interval; kind selects either
    * interpolated swing sampling or a held reserved departure until end.
-   * AutoMovieEngineStepPlanner freezes schedule steps and returns structured clones
-   * through at; standalone step records remain mutable unless their owner
-   * freezes them. from/to are requested placements, not measured landings. A
-   * reserved sample does not reconstruct the authored movement inside its
-   * reserved interval.
+   * The schedule lends these records. The reader returns a copy with each
+   * active sample. The endpoints describe the requested placements. A
+   * reservation holds the departure throughout its interval.
    */
   export interface IStep extends IAutoMovieStepPlanner.IReservation {
     /** Movement owner. */
@@ -109,9 +109,8 @@ export namespace IAutoMovieStepPlanner {
    * Requested support phase and placement at one sampled film second.
    *
    * Progress lies in [0,1], with zero before any step and one after a completed
-   * step; step is absent while planted. AutoMovieEngineStepPlanner.at returns
-   * detached mutable placement and optional step data, preserving its frozen
-   * schedule. For reserved phases placement stays at step.from until the end;
+   * step. The step is absent while planted. Each read owns its placement and
+   * optional step record. For reserved phases placement stays at step.from until the end;
    * callers need their authored motion for the reserved trajectory. phase is a
    * plan state, not observed contact.
    */
@@ -126,7 +125,7 @@ export namespace IAutoMovieStepPlanner {
      * Fraction through the active interval in [0,1]; zero before all steps and
      * one after a completed step.
      */
-    progress: number;
+    ratio: number;
 
     /** Absent while planted. */
     step?: IAutoMovieStepPlanner.IStep;
@@ -138,12 +137,12 @@ export namespace IAutoMovieStepPlanner {
    *
    * Film times use seconds, rate ticks/s, distances metres and angles radians;
    * pattern supplies support identities, phase ordering and minimum remaining
-   * support count. AutoMovieEngineStepPlanner consumes callbacks synchronously during
-   * construction and copies placements and reservations; it retains no callback
-   * after construction and propagates callback errors. The constructor checks
-   * interval, principal budgets, pattern and reservations. Callers supply
-   * finite scheduling margins, overlap, lever factors, heading results and
-   * complete desired placements; those auxiliary scalars are not all
+   * support count. AutoMovieEngineStepPlanner consumes callbacks synchronously
+   * during construction and copies placements and reservations; it retains no
+   * callback after construction and propagates callback errors. The constructor
+   * checks interval, principal budgets, pattern and reservations. Callers
+   * supply finite scheduling margins, overlap, lever factors, heading results
+   * and complete desired placements; those auxiliary scalars are not all
    * independently admitted.
    */
   export interface IInput {
@@ -171,16 +170,14 @@ export namespace IAutoMovieStepPlanner {
      * ends, possibly beyond end; outputs are cloned. Exceptions abort
      * construction, and the callback is not retained.
      */
-    desired: (
-      seconds: number,
-    ) => Record<string, IAutoMovieStepPlanner.IPlacement>;
+    desired: (t: number) => Record<string, IAutoMovieStepPlanner.IPlacement>;
 
     /**
      * Pure synchronous body heading about +Y in radians at film seconds, used
      * for leading-support ordering. Supply finite values; exceptions abort
      * construction and the callback is not retained.
      */
-    heading: (seconds: number) => number;
+    heading: (t: number) => number;
 
     /**
      * Authored unavailable intervals; empty schedules no reservations.
@@ -192,8 +189,8 @@ export namespace IAutoMovieStepPlanner {
     duration: number;
 
     /**
-     * Positive finite weighted placement-error trigger in metres; includes
-     * yawLever and pitchLever contributions.
+     * Positive weighted placement-error trigger in metres; includes yawLever
+     * and pitchLever contributions.
      */
     threshold: number;
 

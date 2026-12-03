@@ -27,6 +27,10 @@ import { resealFilmEffect } from "../../internal/resealFilmEffect";
  *    identities.
  * 3. Refuse invalid versions, clocks, intervals, digests and canonical data while
  *    accepting an unchanged reseal.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify half-open cue support, seek independence, stale identities and malformed sealed/runtime fields.
+ * @evidence contracts/development/testing.md#behavioral-verification The test samples a materialized film at direct frame positions and compares the resulting effects with known individual samples. It varies owner identity, frame, distance, schema, bounds and digest fields while exercising a valid reseal.
+ * @evidence contracts/development/testing.md#independent-expectations The authored frame intervals include their first frame and exclude their tail. Equal accepted data can be resealed without changing which cues own a frame. The independent requested owner identity and timeline clock distinguish stale data from malformed field shapes.
  */
 export function test_engine_film_effect_runtime_sampling(): void {
   const timeline: IAutoMovieFilmTimeline = filmEffectTimeline();
@@ -38,23 +42,19 @@ export function test_engine_film_effect_runtime_sampling(): void {
     IAutoMovieCompiledFilmEffect,
     IAutoMovieCompiledFilmEffect,
   ] = effects as [IAutoMovieCompiledFilmEffect, IAutoMovieCompiledFilmEffect];
-  const sample: (
+  function sample(
     timelineFrame: number,
     cameraDistance?: number | undefined,
-    candidates?: readonly IAutoMovieCompiledFilmEffect[],
-    current?: IAutoMovieFilmEffectCurrentIdentity,
-  ) => IAutoMovieProductionFilmEffectSample[] = (
-    timelineFrame: number,
-    cameraDistance?: number,
     candidates: readonly IAutoMovieCompiledFilmEffect[] = effects,
     current: IAutoMovieFilmEffectCurrentIdentity = identity,
-  ): IAutoMovieProductionFilmEffectSample[] =>
-    AutoMovieEngineEffect.sampleProductionFilmEffects({
+  ): IAutoMovieProductionFilmEffectSample[] {
+    return AutoMovieEngineEffect.sampleProductionFilmEffects({
       identity: current,
       effects: candidates,
       timelineFrame,
       cameraDistance,
     });
+  }
 
   TestValidator.equals(
     "active windows follow the half-open cue frames",
@@ -109,9 +109,9 @@ export function test_engine_film_effect_runtime_sampling(): void {
     ["mist", []],
   );
 
-  const refusal: (task: () => unknown) => string = (
-    task: () => unknown,
-  ): string => filmEffectRefusal(task);
+  function refusal(task: () => unknown): string {
+    return filmEffectRefusal(task);
+  }
   TestValidator.equals(
     "malformed identity, frame and distance are refused as input",
     [
@@ -208,7 +208,7 @@ export function test_engine_film_effect_runtime_sampling(): void {
       draft.effect.end = 1.01;
     }),
     resealFilmEffect(mist, (draft: IAutoMovieCompiledFilmEffect): void => {
-      draft.effect.fixedStepSeconds = 0.05;
+      draft.effect.fixedStepDuration = 0.05;
     }),
     // Canonical JSON refuses this value, so it cannot be resealed; the
     // validator must still classify it under its own refusal code.

@@ -1,20 +1,12 @@
-import type {
-  IProductionConfigProps
-} from "../../../../packages/evidence/src/narrative/IProductionConfigProps";
-import {
-  createPackageContract
-} from "../../../../packages/evidence/src/narrative/internal/createPackageContract";
-import {
-  createPackagePopulationContract
-} from "../../../../packages/evidence/src/narrative/internal/createPackagePopulationContract";
-import {
-  createProductionConfig
-} from "../../../../packages/evidence/src/narrative/internal/createProductionConfig";
 import { AutoMovieTemplateScaffold } from "@automovie/template";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
+import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
+import { createGraphConfig } from "../../../../packages/evidence/src/narrative/internal/createGraphConfig";
+import { createPackageContract } from "../../../../packages/evidence/src/narrative/internal/createPackageContract";
+import { createPackagePopulationContract } from "../../../../packages/evidence/src/narrative/internal/createPackagePopulationContract";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 
 /**
@@ -33,8 +25,6 @@ import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture
  *
  * @evidence contracts/development/testing.md#behavioral-verification Installs the scaffold's actual screenplay questions in a native graph and checks the verdict before and after restoring the two sets of answers. The long script has no expression answers throughout.
  * @evidence contracts/development/testing.md#independent-expectations The four wording, fidelity, exchange and rhythm items need section evidence. The three comparisons each need one file respondent. The fixture answers the screenplay's other items independently.
- * @evidence contracts/development/testing.md#distinguishing-cases Both short and long screenplays must pass. The long script can close before the screenplay opens. Explicit work and language duties exercise separate selection paths.
- * @evidence contracts/development/testing.md#execution-ownership This portable test calls the scaffold and Evidence APIs in process. Each route owns its temporary production and removes it in finally.
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the draft and final respondents, their checks, the local contracts and the supported stages.
  */
 export async function test_evidence_production_screenplay_expression(): Promise<void> {
@@ -100,11 +90,11 @@ export async function test_evidence_production_screenplay_expression(): Promise<
           ),
         );
       }
-      const check = async (...missing: string[]): Promise<void> => {
+      async function check(...missing: string[]): Promise<void> {
         await ProductionWorkflowFixture.certify(root, props);
         const { report } = await ProductionWorkflowFixture.evaluate(
           root,
-          createProductionConfig(props).claims,
+          createGraphConfig(props).claims,
         );
         const messages: string = report.diagnostics
           .map((issue) => issue.message)
@@ -115,7 +105,7 @@ export async function test_evidence_production_screenplay_expression(): Promise<
             messages.includes(item),
             `Missing diagnostic for ${item}: ${messages}`,
           );
-      };
+      }
 
       if (mode === "long") {
         const discovery: string = path.join(
@@ -215,7 +205,7 @@ export async function test_evidence_production_screenplay_expression(): Promise<
           Object.assign(props.construction, {
             screenplay: ["disabled", value],
           });
-          assert.throws(() => createProductionConfig(props), /stage|tuple/i);
+          assert.throws(() => createGraphConfig(props), /stage|tuple/i);
         }
       }
     } finally {

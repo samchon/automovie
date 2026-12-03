@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanFootSectors,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 
 /**
  * A section ring of pieces, each owning a fixed run of the ring's phases (its
@@ -66,12 +66,12 @@ export namespace AutoMovieHumanFootSectors {
     }
     return {
       at: (t: number): AutoMovieVector2Tuple => {
-        const x: number = (G.wrap(t) / G.TWO_PI) * total;
+        const x: number = (AutoMovieHumanFootGeometry.wrap(t) / AutoMovieHumanFootGeometry.TWO_PI) * total;
         let i: number = 0;
         while (i + 1 < shares.length && x >= starts[i + 1]!) i++;
         return pointOf(pieces[i]!, (x - starts[i]!) / shares[i]!);
       },
-      start: (index: number): number => (starts[index]! / total) * G.TWO_PI,
+      start: (index: number): number => (starts[index]! / total) * AutoMovieHumanFootGeometry.TWO_PI,
       find: (v: number, list: number[]): number => {
         // The nearest point of the listed pieces across, for a cleft the
         // ring does not reach: the web then pinches at the ring's own edge.
@@ -87,9 +87,9 @@ export namespace AutoMovieHumanFootSectors {
             // Every vertex is a candidate, including a terminal endpoint and
             // an exact hit on a segment with constant across coordinate.
             if (a[0] === v)
-              return G.wrap(
+              return AutoMovieHumanFootGeometry.wrap(
                 ((starts[i]! + (p.lengths[j]! / L) * shares[i]!) / total) *
-                  G.TWO_PI,
+                  AutoMovieHumanFootGeometry.TWO_PI,
               );
             if (
               b !== undefined &&
@@ -99,13 +99,13 @@ export namespace AutoMovieHumanFootSectors {
               const w: number = (v - a[0]) / (b[0] - a[0]);
               const f: number =
                 (p.lengths[j]! + w * (p.lengths[j + 1]! - p.lengths[j]!)) / L;
-              return G.wrap(((starts[i]! + f * shares[i]!) / total) * G.TWO_PI);
+              return AutoMovieHumanFootGeometry.wrap(((starts[i]! + f * shares[i]!) / total) * AutoMovieHumanFootGeometry.TWO_PI);
             }
             if (Math.abs(a[0] - v) < gap) {
               gap = Math.abs(a[0] - v);
-              nearest = G.wrap(
+              nearest = AutoMovieHumanFootGeometry.wrap(
                 ((starts[i]! + (p.lengths[j]! / L) * shares[i]!) / total) *
-                  G.TWO_PI,
+                  AutoMovieHumanFootGeometry.TWO_PI,
               );
             }
           }

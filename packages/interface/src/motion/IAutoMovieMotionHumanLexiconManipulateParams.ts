@@ -19,6 +19,7 @@ import type { IAutoMovieMotionHumanConduct } from "./IAutoMovieMotionHumanConduc
 import type { IAutoMovieMotionHumanCymbalStrike } from "./IAutoMovieMotionHumanCymbalStrike";
 import type { IAutoMovieMotionHumanFirefight } from "./IAutoMovieMotionHumanFirefight";
 import type { IAutoMovieMotionHumanSideDrumStrike } from "./IAutoMovieMotionHumanSideDrumStrike";
+import type { IAutoMovieMotionHumanPanToss } from "./IAutoMovieMotionHumanPanToss";
 
 /**
  * Open parameters of the manipulate lexicon family, keyed by each runtime
@@ -135,4 +136,7 @@ export interface IAutoMovieMotionHumanLexiconManipulateParams {
 
   /** Strike a staged cymbal with a held stick. */
   cymbalStrike: IAutoMovieMotionHumanCymbalStrike;
+
+  /** Toss food in a held sauté pan: shake, push, flick the lip and catch. */
+  panToss: IAutoMovieMotionHumanPanToss.IParams;
 }

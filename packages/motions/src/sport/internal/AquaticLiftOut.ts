@@ -1,4 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -9,21 +15,24 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { AquaticEdge } from "./AquaticEdge";
 import { AquaticPosture } from "./AquaticPosture";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 
 /*
  * An assisted removal from the water as the American Red Cross Lifeguarding
@@ -51,14 +60,15 @@ export namespace AquaticLiftOut {
       (Math.atan2(-edge.out.x, -edge.out.z) * 180) / Math.PI -
         entry.posture.yaw,
     );
-    const shape = (
+    const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
+      AquaticPosture.prepareKey(entry.posture);
+    const exercise = ExerciseKey.prepareFrom(body);
+    function shape(
       trunk: IAutoMovieMotionHumanExerciseKey.ITrunk,
       limb: IAutoMovieMotionHumanExerciseKey.ILimb,
-    ): IAutoMovieMotionHumanPosture =>
-      AquaticPosture.key(
-        entry.posture,
-        ExerciseKey.from(body, { ...trunk, yaw: turn }, limb),
-      );
+    ): IAutoMovieMotionHumanPosture {
+      return keyed(exercise({ ...trunk, yaw: turn }, limb));
+    }
     const hang: IAutoMovieMotionHumanPosture = shape(
       {},
       { shoulder: 165, raise: 12, elbow: 10, hip: 5, knee: 10, ankle: -20 },
@@ -72,42 +82,59 @@ export namespace AquaticLiftOut {
       { shoulder: 170, raise: 15, elbow: 20, hip: 25, knee: 10, ankle: -30 },
     );
     const face: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       entry.posture,
       hang,
     );
     const fold: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       hang,
       over,
     );
     const lie: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       over,
       lying,
     );
     const hipsAt: ReturnType<typeof AquaticPosture.markers> =
       AquaticPosture.markers(body, ["hips"]);
-    const hipsOf = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-      hipsAt(posture).get("hips")!.worldPosition;
+    function hipsOf(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+      return hipsAt(posture)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    }
     // The hips' path: hanging at the wall, raised to just above the deck,
     // over the lip as the trunk folds, resting on it.
+    const deckPoint = AquaticEdge.prepareAt(edge);
     const path: readonly IAutoMovieVector3[] = [
       hipsOf(entry.posture),
-      AquaticEdge.at(edge, WALL, 0, water - HANG - edge.lip.y),
-      AquaticEdge.at(edge, WALL, 0, 0.1),
-      AquaticEdge.at(edge, 0.15, 0, 0.12),
-      AquaticEdge.at(edge, 0.12, 0, 0.11),
+      deckPoint(WALL, 0, water - HANG - edge.lip.y),
+      deckPoint(WALL, 0, 0.1),
+      deckPoint(0.15, 0, 0.12),
+      deckPoint(0.12, 0, 0.11),
     ];
     const marks: readonly number[] = [0, FACE, LIFT, OVER, 1];
+    const segmentAt = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      marks.length,
+      (i) => marks[i]!,
+    );
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const segments = path.slice(0, -1).map((from, i) => {
+      const at = AutoMovieEngineVector3.prepareLerp(from, path[i + 1]!);
+      const start: number = marks[i]!;
+      const span: number = marks[i + 1]! - start;
+      return (u: number): IAutoMovieVector3 =>
+        at(share(Math.min(1, (u - start) / span)));
+    });
     const plan: IAutoMovieMotionHumanActionPlan = {
-      duration: DURATION,
+      end: DURATION,
       contacts: [],
       events: [
-        { name: "facing", share: FACE },
-        { name: "lifted", share: LIFT },
-        { name: "over", share: OVER },
-        { name: "lying", share: 1 },
+        { name: "facing", time: FACE * DURATION },
+        { name: "lifted", time: LIFT * DURATION },
+        { name: "over", time: OVER * DURATION },
+        { name: "lying", time: DURATION },
       ],
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const u: number = Math.max(0, Math.min(1, seconds / DURATION));
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const u: number = Math.max(0, Math.min(1, t / DURATION));
         const shaped: IAutoMovieMotionHumanPosture =
           u < FACE
             ? face(u / FACE)
@@ -117,32 +144,33 @@ export namespace AquaticLiftOut {
                 ? fold((u - LIFT) / (OVER - LIFT))
                 : lie((u - OVER) / (1 - OVER));
         // The path's leg under way: the last one once the lift-out is done.
-        const next: number = marks.findIndex(
-          (mark: number): boolean => u < mark,
-        );
-        const leg: number = next < 1 ? marks.length - 2 : next - 1;
-        const target: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-          path[leg]!,
-          path[leg + 1]!,
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            Math.min(1, (u - marks[leg]!) / (marks[leg + 1]! - marks[leg]!)),
-          ),
-        );
+        const next: number = segmentAt(u);
+        const leg: number =
+          next < 1 || next >= marks.length ? marks.length - 2 : next - 1;
+        const target: IAutoMovieVector3 = segments[leg]!(u);
         return AquaticPosture.translate(
           shaped,
-          AutoMovieEngineVector3.add(shaped.root, AutoMovieEngineVector3.subtract(target, hipsOf(shaped))),
+          AutoMovieEngineVector3.add(
+            shaped.root,
+            AutoMovieEngineVector3.subtract(target, hipsOf(shaped)),
+          ),
         );
       },
     };
-    const deck: HumanMaterialContact.ISite | undefined = AquaticEdge.deck(
+    const deck: IHumanMaterialContactSite | undefined = AquaticEdge.deck(
       context,
       edge,
     );
     if (deck !== undefined)
       AquaticEdge.admit(
         edge,
-        deck.at(context.start + DURATION),
-        [HumanTrunk.region(body, plan.posture(DURATION), "sternum").point],
+        deck.at(context.offset + DURATION),
+        [
+          prepareHumanTrunkRegion({
+            body,
+            region: "sternum",
+          })(plan.posture(DURATION)).point,
+        ],
         "victim's chest",
       );
     return plan;
@@ -156,19 +184,19 @@ export namespace AquaticLiftOut {
     context: AquaticPosture.Context,
     water: number,
   ): IAutoMovieMotionHumanActionPlan {
-    const { body, entry, start } = context;
+    const { body, entry, offset: start } = context;
     const edge: AquaticEdge.IEdge = deckOf(context, water);
-    const deck: HumanMaterialContact.ISite | undefined = AquaticEdge.deck(
+    const deck: IHumanMaterialContactSite | undefined = AquaticEdge.deck(
       context,
       edge,
     );
     if (deck !== undefined) {
-      const at: HumanMaterialContact.IFace = deck.at(start);
+      const at: IHumanMaterialContactFace = deck.at(start);
       for (const side of HumanHand.SIDES)
         AquaticEdge.admit(
           edge,
           at,
-          HumanFoot.sole(body, side, entry.feet[side]),
+          prepareHumanFootSole(body, side)(entry.feet[side]),
           `${side} sole`,
         );
     }
@@ -176,59 +204,63 @@ export namespace AquaticLiftOut {
     const victim: IAutoMovieMotionHumanPerformerReader =
       context.performer(partner);
     const size: number = body.measure.stature;
-    const forward: IAutoMovieVector3 = HumanFrame.forward(entry.posture.yaw);
-    const left: IAutoMovieVector3 = HumanFrame.point(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: entry.posture.yaw },
-      { x: 1, y: 0, z: 0 },
-    );
-    const squat: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
-      ExerciseKey.from(
-        body,
+    const forward: IAutoMovieVector3 = humanFrameForward(entry.posture.yaw);
+    const left: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: entry.posture.yaw,
+    })({ x: 1, y: 0, z: 0 });
+    const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
+      AquaticPosture.prepareKey(entry.posture);
+    const exercise = ExerciseKey.prepareFrom(body);
+    const squat: IAutoMovieMotionHumanPosture = keyed(
+      exercise(
         { pitch: 40, neck: -15 },
         { hip: 95, knee: 105, shoulder: 60, raise: 15, elbow: 30 },
       ),
     );
-    const pull: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
-      ExerciseKey.from(
-        body,
+    const pull: IAutoMovieMotionHumanPosture = keyed(
+      exercise(
         { pitch: 12, neck: -5 },
         { hip: 25, knee: 20, shoulder: 70, raise: 15, elbow: 20 },
       ),
     );
-    const stand: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
-      ExerciseKey.from(body, { pitch: 3 }, { hip: 4, knee: 4, elbow: 15 }),
+    const stand: IAutoMovieMotionHumanPosture = keyed(
+      exercise({ pitch: 3 }, { hip: 4, knee: 4, elbow: 15 }),
     );
     const down: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       entry.posture,
       squat,
     );
     const rise: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       squat,
       pull,
     );
     const settle: ReturnType<typeof AquaticPosture.blend> =
-      AquaticPosture.blend(pull, stand);
+      AquaticPosture.blend(body, pull, stand);
     const hipsAt: ReturnType<typeof AquaticPosture.markers> =
       AquaticPosture.markers(body, ["hips"]);
-    const hips0: IAutoMovieVector3 = hipsAt(entry.posture).get(
-      "hips",
-    )!.worldPosition;
+    const hips0: IAutoMovieVector3 = hipsAt(entry.posture)[
+      AutoMovieEngineBoneIndex.hips
+    ]!.worldPosition;
 
     // Each hand grips the victim's wrist on its own side of the rescuer's
     // facing, read where the victim faces the wall.
-    const hands: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+    const hands: readonly AutoMovieHumanoidBone[] = [
       "leftHand",
       "rightHand",
       "leftLowerArm",
       "rightLowerArm",
-    ]);
-    const faced: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      victim.bones(start + FACE * DURATION, hands);
-    const leftward = (bone: AutoMovieHumanoidBone): number =>
-      AutoMovieEngineVector3.dot(faced.get(bone)!.worldPosition, left);
+    ];
+    const victimAt = victim.prepareBones(hands);
+    const faced: IAutoMovieResolvedBones = victimAt(start + FACE * DURATION);
+    function leftward(bone: AutoMovieHumanoidBone): number {
+      return AutoMovieEngineVector3.dot(
+        faced[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
+        left,
+      );
+    }
     const wrists: Wrists =
       leftward("leftHand") >= leftward("rightHand")
         ? { left: "leftHand", right: "rightHand" }
@@ -238,8 +270,10 @@ export namespace AquaticLiftOut {
     const far: number = Math.max(
       ...(["left", "right"] as const).map((side: AutoMovieHumanSide): number =>
         Math.hypot(
-          faced.get(wrists[side])!.worldPosition.x - hips0.x,
-          faced.get(wrists[side])!.worldPosition.z - hips0.z,
+          faced[AutoMovieEngineBoneIndex[wrists[side]]]!.worldPosition.x -
+            hips0.x,
+          faced[AutoMovieEngineBoneIndex[wrists[side]]]!.worldPosition.z -
+            hips0.z,
         ),
       ),
     );
@@ -253,56 +287,77 @@ export namespace AquaticLiftOut {
         fix: "stand the rescuer at the edge beside the victim's line",
       });
 
-    const grip = (
+    // Each hand's grip on the victim's wrist it takes.
+    function prepareGrip(
       side: AutoMovieHumanSide,
+    ): (
       posture: IAutoMovieMotionHumanPosture,
-      bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    ): IAutoMovieHumanLimbGoal => {
-      const wrist: IAutoMovieVector3 = bones.get(wrists[side])!.worldPosition;
-      const elbow: IAutoMovieVector3 = bones.get(
-        wrists[side] === "leftHand" ? "leftLowerArm" : "rightLowerArm",
-      )!.worldPosition;
-      const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(wrist, elbow),
-      );
-      // The palm closes on the wrist from the rescuer's side of it.
-      const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(wrist, posture.root);
-      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(
-          toward,
-          AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(toward, axis)),
-        ),
-      );
-      const frame: ReturnType<typeof HumanHand.offset> = HumanHand.offset(
-        body,
-        side,
-        "grip",
-      );
-      const rotation: IAutoMovieQuaternion = HumanHand.align(frame, {
-        normal,
-        forward: axis,
-      });
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        wrist,
-        AutoMovieEngineQuaternion.rotateVector(rotation, frame.point),
-      );
-      return {
-        point,
-        rotation,
-        contact: frame.point,
-        bend: AutoMovieEngineVector3.add(point, {
-          ...AutoMovieEngineVector3.scale(left, side === "left" ? 0.25 : -0.25),
-          y: -0.2,
-        }),
+      bones: IAutoMovieResolvedBones,
+    ) => IAutoMovieHumanLimbGoal {
+      const wristIndex: number = AutoMovieEngineBoneIndex[wrists[side]];
+      const elbowIndex: number =
+        wrists[side] === "leftHand"
+          ? AutoMovieEngineBoneIndex.leftLowerArm
+          : AutoMovieEngineBoneIndex.rightLowerArm;
+      const frame = HumanHand.prepareOffset(body, side, "grip")();
+      const align: ReturnType<typeof prepareHumanHandAlignment> =
+        prepareHumanHandAlignment(frame);
+      const bend: IAutoMovieVector3 = {
+        ...AutoMovieEngineVector3.scale(left, side === "left" ? 0.25 : -0.25),
+        y: -0.2,
       };
+      return (
+        posture: IAutoMovieMotionHumanPosture,
+        bones: IAutoMovieResolvedBones,
+      ): IAutoMovieHumanLimbGoal => {
+        const wrist: IAutoMovieVector3 = bones[wristIndex]!.worldPosition;
+        const elbow: IAutoMovieVector3 = bones[elbowIndex]!.worldPosition;
+        const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.subtract(wrist, elbow),
+        );
+        // The palm closes on the wrist from the rescuer's side of it.
+        const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          wrist,
+          posture.root,
+        );
+        const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.subtract(
+            toward,
+            AutoMovieEngineVector3.scale(
+              axis,
+              AutoMovieEngineVector3.dot(toward, axis),
+            ),
+          ),
+        );
+        const rotation: IAutoMovieQuaternion = align({
+          normal,
+          forward: axis,
+        });
+        const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          wrist,
+          AutoMovieEngineQuaternion.rotateVector(rotation, frame.point),
+        );
+        return {
+          point,
+          rotation,
+          contact: frame.point,
+          bend: AutoMovieEngineVector3.add(point, bend),
+        };
+      };
+    }
+    const grips: Readonly<
+      Record<AutoMovieHumanSide, ReturnType<typeof prepareGrip>>
+    > = {
+      left: prepareGrip("left"),
+      right: prepareGrip("right"),
     };
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
       ...(["left", "right"] as const).map(
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
           part: `${side}Foot`,
           kind: "plant",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: deck?.support ?? { kind: "prop", subject: edge.id },
         }),
       ),
@@ -310,23 +365,28 @@ export namespace AquaticLiftOut {
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
           part: `${side}Hand`,
           kind: "grip",
-          from: FACE,
-          to: RELEASE,
+          start: FACE,
+          end: RELEASE,
           support: { kind: "person", subject: partner, bone: wrists[side] },
         }),
       ),
     ];
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const leftGoal = prepareHumanLegGoal(body, "left");
+    const rightGoal = prepareHumanLegGoal(body, "right");
+    const back: number = BACK * size;
+    const squatDepth: number = SQUAT * size;
     const plan: IAutoMovieMotionHumanActionPlan = {
-      duration: DURATION,
+      end: DURATION,
       contacts,
       events: [
-        { name: "grip", share: FACE },
-        { name: "lifted", share: LIFT },
-        { name: "released", share: RELEASE },
-        { name: "standing", share: 1 },
+        { name: "grip", time: FACE * DURATION },
+        { name: "lifted", time: LIFT * DURATION },
+        { name: "released", time: RELEASE * DURATION },
+        { name: "standing", time: DURATION },
       ],
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const u: number = Math.max(0, Math.min(1, seconds / DURATION));
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const u: number = Math.max(0, Math.min(1, t / DURATION));
         const shaped: IAutoMovieMotionHumanPosture =
           u < FACE
             ? down(u / FACE)
@@ -337,53 +397,54 @@ export namespace AquaticLiftOut {
         // the planted feet as the legs straighten.
         const depth: number =
           u < FACE
-            ? AutoMovieEngineMotionSampling.minimumJerkShare(u / FACE)
+            ? share(u / FACE)
             : u < LIFT
-              ? 1 - 0.7 * AutoMovieEngineMotionSampling.minimumJerkShare((u - FACE) / (LIFT - FACE))
-              : 0.3 * (1 - AutoMovieEngineMotionSampling.minimumJerkShare((u - LIFT) / (1 - LIFT)));
+              ? 1 - 0.7 * share((u - FACE) / (LIFT - FACE))
+              : 0.3 * (1 - share((u - LIFT) / (1 - LIFT)));
         const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.subtract(hips0, AutoMovieEngineVector3.scale(forward, BACK * size * depth)),
-          { x: 0, y: -SQUAT * size * depth, z: 0 },
+          AutoMovieEngineVector3.subtract(
+            hips0,
+            AutoMovieEngineVector3.scale(forward, back * depth),
+          ),
+          { x: 0, y: -squatDepth * depth, z: 0 },
         );
         const placed: IAutoMovieMotionHumanPosture = AquaticPosture.translate(
           shaped,
           AutoMovieEngineVector3.add(
             shaped.root,
-            AutoMovieEngineVector3.subtract(target, hipsAt(shaped).get("hips")!.worldPosition),
+            AutoMovieEngineVector3.subtract(
+              target,
+              hipsAt(shaped)[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+            ),
           ),
         );
         const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
           ...placed.limbs,
         };
-        for (const side of ["left", "right"] as const)
-          limbs[`${side}Leg`] = AutoMovieMotionHumanLeg.goal(
-            body,
-            placed,
-            side,
-            entry.feet[side],
-            true,
-          );
+        limbs.leftLeg = leftGoal(placed, entry.feet.left, true);
+        limbs.rightLeg = rightGoal(placed, entry.feet.right, true);
         if (u <= (RELEASE + 1) / 2) {
-          const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-            victim.bones(start + seconds, hands);
-          for (const side of ["left", "right"] as const)
-            limbs[`${side}Arm`] = grip(side, placed, bones);
+          const bones: IAutoMovieResolvedBones = victimAt(start + t);
+          limbs.leftArm = grips.left(placed, bones);
+          limbs.rightArm = grips.right(placed, bones);
         }
         return { ...placed, limbs };
       },
     };
 
-    // Both hands reach from the entered arms onto the wrists as one course,
+    // Both hands reach from the entered arms onto the wrists as one trajectory,
     // hold them through the lift and return to the standing key's arms.
-    return courseArmGoal({
+    const restOf: ReturnType<typeof AquaticPosture.prepareRest> =
+      AquaticPosture.prepareRest(body, entry.posture);
+    return trajectoryArmGoal({
       context,
       plan,
       side: "left",
-      rest: AquaticPosture.rest(body, entry.posture, "left"),
+      rest: restOf("left"),
       with: [
         {
           side: "right",
-          rest: AquaticPosture.rest(body, entry.posture, "right"),
+          rest: restOf("right"),
         },
       ],
       span: {

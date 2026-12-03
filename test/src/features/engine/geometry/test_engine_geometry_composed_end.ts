@@ -1,15 +1,18 @@
 import { AutoMovieEngineConstructionComposedEnd } from "@automovie/engine";
-import type { IAutoMovieConstructionComposedEnd } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionComposedEnd,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 type V3 = [number, number, number];
 
 /**
- * `AutoMovieEngineConstructionComposedEnd.create` composes an end from its children's
- * sections: the forks lie at the sections' crossings, each child keeps the
- * lobes of its own curve, each seam plane through the forks holds the bisector
- * of the two children's axes, and all of them move with a child's size and
- * axis.
+ * `AutoMovieEngineConstructionComposedEnd.create` composes an end from its
+ * children's sections: the forks lie at the sections' crossings, each child
+ * keeps the lobes of its own curve, each seam plane through the forks holds the
+ * bisector of the two children's axes, and all of them move with a child's size
+ * and axis.
  *
  * Fixture (millimetres): the end plane z = 0 with the normal (0, 0, 1);
  * sections A, B, C in that order, circles of radius 9 about (-14, 0), (0, 0)
@@ -46,48 +49,65 @@ type V3 = [number, number, number];
  * 7. Distances to the outline in the end plane: its own points 0 within 1e-9; the
  *    point (0, 23) is 14 off, (+-23, 0) is 0, (-7, 8) above a valley is
  *    hypot(7, 8) - 9, the origin 9.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes fork, lobe, seam, outline and distance checks with changed section geometry and invalid join premises.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds a composed end from three sampled section functions and measures the returned forks, phases, plane frames, pieces and distances before varying a radius or axis.
+ * @evidence contracts/development/testing.md#independent-expectations The radical lines of equal radius-9 circles at spacing 14 lie halfway between their centres, with crossing ordinates ±√32. Section angles and half-angle axis bisectors independently determine phases and seam frames.
  */
 export function test_engine_geometry_composed_end(): void {
   const turn: number = 2 * Math.PI;
-  const ellipse = (
+  function ellipse(
     name: string,
     x: number,
     a: number,
     b: number,
     axis: V3,
-  ): IAutoMovieConstructionComposedEnd.ISection => ({
-    name,
-    axis,
-    at: (psi: number): { point: V3; first: V3 } => ({
-      point: [x + a * Math.cos(psi), b * Math.sin(psi), 0],
-      first: [-a * Math.sin(psi), b * Math.cos(psi), 0],
-    }),
-  });
-  const lean = (angle: number): V3 => [Math.sin(angle), 0, Math.cos(angle)];
-  const compose = (
+  ): IAutoMovieConstructionComposedEnd.ISection {
+    return {
+      name,
+      axis,
+      at: (psi: number): { point: V3; first: V3 } => ({
+        point: [x + a * Math.cos(psi), b * Math.sin(psi), 0],
+        first: [-a * Math.sin(psi), b * Math.cos(psi), 0],
+      }),
+    };
+  }
+  function lean(angle: number): V3 {
+    return [Math.sin(angle), 0, Math.cos(angle)];
+  }
+  function compose(
     sections: IAutoMovieConstructionComposedEnd.ISection[],
-  ): IAutoMovieConstructionComposedEnd.IComposition | string =>
-    AutoMovieEngineConstructionComposedEnd.create({
+  ): IAutoMovieResult<IAutoMovieConstructionComposedEnd.IComposition> {
+    return AutoMovieEngineConstructionComposedEnd.create({
       point: [0, 0, 0],
       normal: [0, 0, 1],
       sections,
       samples: 32,
     });
-  const base = (): IAutoMovieConstructionComposedEnd.ISection[] => [
-    ellipse("A", -14, 9, 9, lean(-0.2)),
-    ellipse("B", 0, 9, 9, lean(0)),
-    ellipse("C", 14, 9, 9, lean(0.2)),
-  ];
-  const wrap = (x: number): number => ((x % turn) + turn) % turn;
-  const near = (x: number, y: number): number =>
-    Math.abs(((((x - y + Math.PI) % turn) + turn) % turn) - Math.PI);
-  const off = (p: readonly number[], q: readonly number[]): number =>
-    Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!);
-  const dot = (p: readonly number[], q: readonly number[]): number =>
-    p[0]! * q[0]! + p[1]! * q[1]! + p[2]! * q[2]!;
+  }
+  function base(): IAutoMovieConstructionComposedEnd.ISection[] {
+    return [
+      ellipse("A", -14, 9, 9, lean(-0.2)),
+      ellipse("B", 0, 9, 9, lean(0)),
+      ellipse("C", 14, 9, 9, lean(0.2)),
+    ];
+  }
+  function wrap(x: number): number {
+    return ((x % turn) + turn) % turn;
+  }
+  function near(x: number, y: number): number {
+    return Math.abs(((((x - y + Math.PI) % turn) + turn) % turn) - Math.PI);
+  }
+  function off(p: readonly number[], q: readonly number[]): number {
+    return Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!);
+  }
+  function dot(p: readonly number[], q: readonly number[]): number {
+    return p[0]! * q[0]! + p[1]! * q[1]! + p[2]! * q[2]!;
+  }
 
-  const made = compose(base());
-  if (typeof made === "string") throw new Error(`base: ${made}`);
+  const madeResult = compose(base());
+  if (!madeResult.success) throw new Error(`base: ${madeResult.reason}`);
+  const made = madeResult.value;
   const y: number = Math.sqrt(32);
 
   // 1.
@@ -146,10 +166,11 @@ export function test_engine_geometry_composed_end(): void {
       );
     });
   });
-  const holds = (i: number, psi: number): boolean =>
-    made.lobes[i]!.some(
+  function holds(i: number, psi: number): boolean {
+    return made.lobes[i]!.some(
       ([from, to]: [number, number]): boolean => wrap(psi - from) <= to - from,
     );
+  }
   for (const psi of [Math.PI / 2, Math.PI, (3 * Math.PI) / 2])
     TestValidator.equals(`A holds ${psi}`, holds(0, psi), true);
   TestValidator.equals("B holds pi/2", holds(1, Math.PI / 2), true);
@@ -192,12 +213,13 @@ export function test_engine_geometry_composed_end(): void {
   });
 
   // 4.
-  const grown = compose([
+  const grownResult = compose([
     ellipse("A", -14, 9, 9, lean(-0.2)),
     ellipse("B", 0, 11, 11, lean(0)),
     ellipse("C", 14, 9, 9, lean(0.2)),
   ]);
-  if (typeof grown === "string") throw new Error(`grown: ${grown}`);
+  if (!grownResult.success) throw new Error(`grown: ${grownResult.reason}`);
+  const grown = grownResult.value;
   const gx: number = (196 + 81 - 121) / 28 - 14;
   const gy: number = Math.sqrt(81 - (gx + 14) ** 2);
   TestValidator.predicate(
@@ -217,22 +239,24 @@ export function test_engine_geometry_composed_end(): void {
   );
   TestValidator.predicate("tabulated fork is off", stale >= 1.4);
   TestValidator.predicate("composed fork is on", own <= 1e-9);
-  const leaned = compose([
+  const leanedResult = compose([
     ellipse("A", -14, 9, 9, lean(-0.5)),
     ellipse("B", 0, 9, 9, lean(0)),
     ellipse("C", 14, 9, 9, lean(0.2)),
   ]);
-  if (typeof leaned === "string") throw new Error(`leaned: ${leaned}`);
+  if (!leanedResult.success) throw new Error(`leaned: ${leanedResult.reason}`);
+  const leaned = leanedResult.value;
   TestValidator.predicate(
     "leaned normal",
     off(leaned.seams[0]!.normal, [Math.cos(0.25), 0, Math.sin(0.25)]) <= 1e-12,
   );
-  const oval = compose([
+  const ovalResult = compose([
     ellipse("A", -14, 9, 9, lean(-0.2)),
     ellipse("B", 0, 9, 6, lean(0)),
     ellipse("C", 14, 9, 9, lean(0.2)),
   ]);
-  if (typeof oval === "string") throw new Error(`oval: ${oval}`);
+  if (!ovalResult.success) throw new Error(`oval: ${ovalResult.reason}`);
+  const oval = ovalResult.value;
   for (const seam of oval.seams)
     for (const fork of seam.forks) {
       const px: number = fork.point[0];
@@ -249,16 +273,16 @@ export function test_engine_geometry_composed_end(): void {
     }
 
   // 5.
-  const refuses = (
+  function refuses(
     sections: IAutoMovieConstructionComposedEnd.ISection[],
     word: string,
-  ): void => {
+  ): void {
     const result = compose(sections);
     TestValidator.predicate(
       `refused ${word}`,
-      typeof result === "string" && result.includes(word),
+      !result.success && result.reason.includes(word),
     );
-  };
+  }
   refuses(
     [
       ellipse("A", -20, 9, 9, lean(0)),

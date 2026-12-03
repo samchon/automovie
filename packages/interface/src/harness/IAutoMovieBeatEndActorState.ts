@@ -51,15 +51,15 @@ export interface IAutoMovieBeatEndActorState {
    * performance's start offset, floored at zero. A static actor reports the
    * shot-local instant itself.
    */
-  localTime: number;
+  time: number;
 
   /**
    * Seconds into the gait cycle, in `[0, period)`, or `null` without motion or
    * a cycle. A carried `gaitCycle` is authoritative, including on arranged
-   * non-looping clips, but an invalid period or nonfinite phase yields null;
-   * without it, a positive-duration looping clip wraps `localTime` by duration.
-   * The reference synthesizer uses this phase to resume a gait rather than
-   * restarting its cycle.
+   * non-looping clips, but an invalid period yields null; without it, a
+   * positive-duration looping clip wraps `localTime` by duration. The reference
+   * synthesizer uses this phase to resume a gait rather than restarting its
+   * cycle.
    */
   gaitPhase: number | null;
 

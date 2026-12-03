@@ -1,16 +1,20 @@
-import { AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanCollidersCast } from "../../posture/internal/humanCollidersCast";
 
 /*
  * How far a lying body slides toward a partner across the support before it
@@ -38,39 +42,48 @@ export namespace lieTogetherReach {
     posture: IAutoMovieMotionHumanPosture,
     offset: IAutoMovieVector3,
     partner: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     rest: number,
   ): IAutoMovieVector3 {
     const full: number = AutoMovieEngineVector3.length(offset);
     if (full < SETTLED) return offset;
-    const way: IAutoMovieVector3 = AutoMovieEngineVector3.scale(offset, 1 / full);
+    const way: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      offset,
+      1 / full,
+    );
     const mine: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliders.placed(
-        body,
-        poseBones(body, resolveHumanPosture(body, posture)),
+      prepareHumanColliderPlacement(body)(
+        preparePoseBones(body)(prepareResolveHumanPosture(body)(posture).pose),
       ).filter(
         (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-          !REACHING.has(segment.bone),
+          !REACHING.includes(segment.bone),
       );
     const yours: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliders.placed(partner, bones);
-    const gap = (s: number): number => {
+      prepareHumanColliderPlacement(partner)(bones);
+    const pairs = mine.map((m) => ({
+      pose: m.pose,
+      distances: yours.flatMap((y) =>
+        m.shapes.flatMap((a) =>
+          y.shapes.map((b) => {
+            const distance = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(a, b);
+            return (pose: IAutoMovieMotionHumanColliders.IPlaced["pose"]): number =>
+              distance(pose, y.pose);
+          }),
+        ),
+      ),
+    }));
+    function gap(along: number): number {
       let least: number = Infinity;
-      for (const m of mine) {
+      for (const trial of pairs) {
         const pose: IAutoMovieMotionHumanColliders.IPlaced["pose"] = {
-          ...m.pose,
-          position: AutoMovieEngineVector3.addScaled(m.pose.position, way, s),
+          ...trial.pose,
+          position: AutoMovieEngineVector3.addScaled(trial.pose.position, way, along),
         };
-        for (const y of yours)
-          for (const a of m.shapes)
-            for (const b of y.shapes)
-              least = Math.min(
-                least,
-                AutoMovieEnginePhysics.physicalShapePairDistance(pose, a, y.pose, b),
-              );
+        for (const distance of trial.distances)
+          least = Math.min(least, distance(pose));
       }
       return least;
-    };
+    }
     let s: number = 0;
     for (let step: number = 0; step < STEPS && s < full; ++step) {
       const left: number = gap(s) - rest;
@@ -88,19 +101,16 @@ export namespace lieTogetherReach {
    * Parameter point: The point, world metres.
    * Returns: The hit, or undefined where nothing of the partner lies beneath.
    */
-  export function beneath(
+  export function prepareBeneath(
     partner: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    point: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanColliders.IHit | undefined {
-    const above: number = point.y + partner.measure.chestDepth;
-    return HumanColliders.cast(
-      partner,
-      bones,
-      { ...point, y: above },
-      { x: 0, y: -1, z: 0 },
-      above + partner.measure.chestDepth,
-    );
+    bones: IAutoMovieResolvedBones,
+  ): (point: IAutoMovieVector3) => IAutoMovieMotionHumanColliders.IHit | undefined {
+    const cast = prepareHumanCollidersCast(partner)(bones);
+    const depth: number = partner.measure.chestDepth;
+    return (point: IAutoMovieVector3) => {
+      const above: number = point.y + depth;
+      return cast({ ...point, y: above }, { x: 0, y: -1, z: 0 }, above + depth);
+    };
   }
 }
 
@@ -108,8 +118,7 @@ export namespace lieTogetherReach {
  * The bones that reach on past the slide's stop, the head laid on the partner
  * by the neck (`lieTogetherNeck`).
  */
-const REACHING: ReadonlySet<AutoMovieHumanoidBone> =
-  new Set<AutoMovieHumanoidBone>(["neck", "head"]);
+const REACHING: readonly AutoMovieHumanoidBone[] = ["neck", "head"];
 
 /*
  * The slide's convergence, metres: under a tenth of a millimetre of gap left.

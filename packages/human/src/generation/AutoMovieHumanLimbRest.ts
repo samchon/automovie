@@ -116,7 +116,7 @@ function leg(
   side: "left" | "right",
   ankleHeight: number,
   hipForward: number,
-): IAutoMovieHumanLimbRest.Leg {
+): IAutoMovieHumanLimbRest.ILegPlacement {
   const sign: number = side === "left" ? 1 : -1;
   const ankleForward: number = AutoMovieHumanBodyFrame.skeletalAnkleForward(
     inputs.fat,

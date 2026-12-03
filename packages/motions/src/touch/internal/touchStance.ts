@@ -8,16 +8,19 @@ import type {
   IAutoMovieMotionHumanTouchStance,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
+import { prepareHumanTouchStanceReaches } from "../../compose/internal/humanTouchStanceReaches";
+import { solveHumanTouchStance } from "../../compose/internal/solveHumanTouchStance";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
+import { pickUpAdjustStepped } from "../../handling/internal/pickUpAdjustStepped";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * A touch's stance, chosen between two candidates in this order as Vahrenkamp
  * et al. 2013's Algorithm 1 tries base poses
- * (`AutoMovieMotionHumanTouchStance.choose`): the existing base, and, for a
+ * (`chooseHumanTouchStance`): the existing base, and, for a
  * grounded performer with an external target, one step. The arm keeps the very
  * same target and the step uses the pick-up's reach adjustment, on the reach
  * and return portions of the touch's clock.
@@ -32,7 +35,7 @@ export function touchStance(
   mayStep: boolean,
 ): touchStance.IChosen {
   const feet: IAutoMovieMotionHumanRise.Stance | undefined = props.feet;
-  return AutoMovieMotionHumanTouchStance.choose<
+  return chooseHumanTouchStance<
     touchStance.Base,
     touchStance.IChosen
   >({
@@ -41,7 +44,7 @@ export function touchStance(
     reach: (base: touchStance.Base): touchStance.IChosen =>
       base === "planted"
         ? {
-            stance: AutoMovieMotionHumanTouchStance.solve(props),
+            stance: solveHumanTouchStance(props),
             base: planted,
           }
         : stepped(props, feet!),
@@ -91,7 +94,7 @@ function planted(
   context: touchStance.IContext,
   clock: IAutoMovieMotionClock,
 ): IAutoMovieMotionHumanActionPlan {
-  return AutoMovieMotionHumanBase.under(context, clock.duration);
+  return humanBaseUnder(context, clock.end);
 }
 
 /*
@@ -126,18 +129,24 @@ function stepped(
       rotation: posture.limbs.rightLeg?.rotation ?? feet.right.rotation,
     },
   });
-  const candidate = (
+  // The props every candidate shares; a candidate adds its posture and feet.
+  const shared: IAutoMovieMotionHumanTouchStance.IProps = {
+    ...props,
+    placements,
+  };
+  function candidate(
     posture: IAutoMovieMotionHumanPosture,
-    heels?: IAutoMovieMotionHumanTouchStance.IProps["heels"],
-  ): IAutoMovieMotionHumanTouchStance.IStance =>
-    AutoMovieMotionHumanTouchStance.solve({
-      ...props,
+    prepareHeels?: IAutoMovieMotionHumanTouchStance.IProps["prepareHeels"],
+  ): IAutoMovieMotionHumanTouchStance.IStance {
+    return solveHumanTouchStance({
+      ...shared,
       standing: posture,
       feet: placements(posture),
-      placements,
-      ...(heels === undefined ? {} : { heels }),
+      ...(prepareHeels === undefined ? {} : { prepareHeels }),
     });
-  const stride: pickUpPosture.IStance | null = pickUpAdjust.stepped(
+  }
+  const reaches = prepareHumanTouchStanceReaches(candidate);
+  const stride: pickUpPosture.IStance | null = pickUpAdjustStepped(
     { body },
     side,
     wrist(standing, 0),
@@ -151,7 +160,7 @@ function stepped(
     undefined,
     share * length,
     (posture: IAutoMovieMotionHumanPosture): boolean =>
-      AutoMovieMotionHumanTouchStance.reaches(candidate, posture),
+      reaches(posture),
   );
   if (stride === null || stride.step === undefined)
     throw new AutoMovieMotionHumanRefusal({
@@ -163,20 +172,23 @@ function stepped(
       fix: "move the target nearer the performer",
     });
   const landed: number = stride.step.on;
+  const { share: jerk }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const plants = pickUpAdjust.preparePlants(stride);
   const stance: IAutoMovieMotionHumanTouchStance.IStance = candidate(
     stride.posture,
-    (clock: IAutoMovieMotionClock, seconds: number): number => {
+    (clock: IAutoMovieMotionClock): ((t: number) => number) => {
       // A foot rolls onto the forefoot after it lands, and returns flat
       // before the reverse swing leaves the ground.
-      const ready: number = clock.at("ready");
-      const relax: number = clock.at("relax");
-      const up: number =
-        clock.at("start") + (ready - clock.at("start")) * landed;
-      const flat: number = relax + (clock.at("end") - relax) * (1 - landed);
-      return (
-        AutoMovieEngineMotionSampling.minimumJerkShare((seconds - up) / (ready - up)) -
-        AutoMovieEngineMotionSampling.minimumJerkShare((seconds - relax) / (flat - relax))
-      );
+      const ready: number = clock.time("ready");
+      const relax: number = clock.time("relax");
+      const start: number = clock.time("start");
+      const up: number = start + (ready - start) * landed;
+      const flat: number = relax + (clock.time("end") - relax) * (1 - landed);
+      const lift: number = ready - up;
+      const lower: number = flat - relax;
+      return (t: number): number =>
+        jerk((t - up) / lift) - jerk((t - relax) / lower);
     },
   );
   return {
@@ -185,27 +197,23 @@ function stepped(
       _context: touchStance.IContext,
       clock: IAutoMovieMotionClock,
     ): IAutoMovieMotionHumanActionPlan => {
-      const ready: number = clock.at("ready");
-      const relax: number = clock.at("relax");
+      const ready: number = clock.time("ready");
+      const relax: number = clock.time("relax");
+      const weight: (t: number) => number = clock.envelope(
+        ["start", "ready"],
+        ["relax", "end"],
+      );
       return {
-        duration: clock.duration,
+        end: clock.end,
         events: [],
-        contacts: pickUpAdjust.plants(
-          stride,
+        contacts: plants(
           ready,
           relax,
-          clock.duration - relax,
+          clock.end - relax,
           1,
         ),
-        posture: (
-          seconds,
-          _channels,
-          resolution,
-        ): IAutoMovieMotionHumanPosture =>
-          stride.at(
-            clock.envelope(["start", "ready"], ["relax", "end"], seconds),
-            resolution,
-          ),
+        posture: (t): IAutoMovieMotionHumanPosture =>
+          stride.at(weight(t)),
       };
     },
   };

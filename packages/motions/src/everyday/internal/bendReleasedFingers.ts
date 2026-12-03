@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -7,54 +10,53 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * Extend the knuckles while a wrist near the floor turns the fingers down.
  */
-export function bendReleasedFingers(
+export function prepareBendReleasedFingers(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  to: number,
-  weight: (seconds: number) => number,
+  end: number,
+  weight: (t: number) => number,
   floor: number,
   travel: number,
 ): IAutoMovieMotionHumanPrimitive {
-  const handOnly: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([`${side}Hand`]);
-  const readWrist = poseBones.prepare(body, handOnly);
-  const fingers: readonly AutoMovieHumanoidBone[] = [
-    `${side}IndexProximal`,
-    `${side}MiddleProximal`,
-    `${side}RingProximal`,
-    `${side}LittleProximal`,
-  ];
+  const handOnly: readonly AutoMovieHumanoidBone[] = [`${side}Hand`];
+  const readWrist = preparePoseBones(body, handOnly);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, handOnly);
+  const frame: ReturnType<typeof HumanHand.prepareFrame> =
+    HumanHand.prepareFrame(body, side, "palm", "flat");
+  // Each finger's knuckle with its least flexion, where the rig gives one.
+  const fingers: { bone: AutoMovieHumanoidBone; minimum: number | undefined }[] =
+    (
+      [
+        `${side}IndexProximal`,
+        `${side}MiddleProximal`,
+        `${side}RingProximal`,
+        `${side}LittleProximal`,
+      ] as const
+    ).map((bone: AutoMovieHumanoidBone) => ({
+      bone,
+      minimum: AutoMovieEngineKinematics.getConstraint(
+        bone,
+        body.bones[AutoMovieEngineBoneIndex[bone]]?.constraint ?? null,
+      )?.flexion?.min,
+    }));
   return {
     channels: [`${side}Hand`],
     reads: ["root", "trunk", `${side}Arm`, `${side}Hand`],
-    from: 0,
-    to,
-    write: (shown, seconds, _before, resolution, projection) => {
-      const w = weight(seconds);
+    start: 0,
+    end: end,
+    write: (shown, t, _before) => {
+      const w = weight(t);
       const joints = { ...shown.joints };
       if (travel * (1 - w) <= body.measure.hand) {
-        const pose = resolveHumanPosture.seeded(
-          body,
-          shown,
-          undefined,
-          {},
-          resolution,
-          handOnly,
-          projection,
-        ).pose;
-        const hand = HumanHand.frame(
-          body,
-          readWrist(pose),
-          side,
-          "palm",
-          "flat",
-        );
+        const pose = resolve(shown).pose;
+        const hand = frame(readWrist(pose));
         const tilt: number = Math.atan2(
           -hand.forward.y,
           Math.hypot(hand.forward.x, hand.forward.z),
@@ -64,11 +66,9 @@ export function bendReleasedFingers(
         );
         const extension: number = (Math.max(0, tilt - clear) * 180) / Math.PI;
         if (extension > 0)
-          for (const bone of fingers) {
+          for (const { bone, minimum: least } of fingers) {
             const original = joints[bone]!;
-            const minimum =
-              AutoMovieEngineKinematics.getConstraint(bone, body.bones.get(bone)?.constraint ?? null)
-                ?.flexion?.min ?? original[0];
+            const minimum = least ?? original[0];
             joints[bone] = [
               Math.max(minimum, original[0] - extension),
               original[1],

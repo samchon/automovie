@@ -4,9 +4,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanTouchPath
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTouchPath";
+import { prepareHumanTouchPathReach } from "../../../../../packages/motions/src/compose/internal/humanTouchPathReach";
+import { prepareLayHumanTouchPath } from "../../../../../packages/motions/src/compose/internal/layHumanTouchPath";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -35,6 +34,10 @@ const ROUNDING: number = 1e-12;
  * 2. A place straight ahead of the elbow on that region lies along the fallback.
  * 3. Reaching that same place points straight to it from the elbow; a place on the
  *    solved elbow points straight up.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names a tangent lay, degenerate fallback, direct reach and the on-elbow upward default.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls HumanTouchPath lay and reach on a stored shoulder and fixed world targets, using one supplied elbow for the zero-length case.
+ * @evidence contracts/development/testing.md#independent-expectations Removing the +Z normal component from (0.2, 0.1, 0.3) gives the tangent (0.2, 0.1, 0), while direct reach keeps all three before normalization. A parallel tangent uses the literal fallback and zero reach uses +Y.
  */
 export async function test_motions_compose_touch_path(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -50,6 +53,8 @@ export async function test_motions_compose_touch_path(): Promise<void> {
   const normal: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   const fallback: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
 
+  const lay = prepareLayHumanTouchPath(body, "left");
+  const reach = prepareHumanTouchPathReach(body, "left");
   // 1. Across the region.
   const place: IAutoMovieVector3 = AutoMovieEngineVector3.add(elbow, {
     x: 0.2,
@@ -59,10 +64,7 @@ export async function test_motions_compose_touch_path(): Promise<void> {
   TestValidator.predicate(
     "laid across the region's normal",
     vclose(
-      AutoMovieMotionHumanTouchPath.lay(
-        body,
-        posture,
-        "left",
+      lay(posture,
         place,
         normal,
         fallback,
@@ -76,10 +78,7 @@ export async function test_motions_compose_touch_path(): Promise<void> {
   TestValidator.predicate(
     "the fallback along the normal",
     vclose(
-      AutoMovieMotionHumanTouchPath.lay(
-        body,
-        posture,
-        "left",
+      lay(posture,
         AutoMovieEngineVector3.add(elbow, { x: 0, y: 0, z: 0.3 }),
         normal,
         fallback,
@@ -93,17 +92,13 @@ export async function test_motions_compose_touch_path(): Promise<void> {
   TestValidator.predicate(
     "reached end on, or straight up on the elbow",
     vclose(
-      AutoMovieMotionHumanTouchPath.reach(body, posture, "left", place),
+      reach(posture, place),
       AutoMovieEngineVector3.normalize({ x: 0.2, y: 0.1, z: 0.3 }),
       ROUNDING,
     ) &&
       vclose(
-        AutoMovieMotionHumanTouchPath.reach(
-          body,
-          posture,
-          "left",
+        reach(posture,
           place,
-          "natural",
           place,
         ),
         { x: 0, y: 1, z: 0 },

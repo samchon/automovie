@@ -1,13 +1,13 @@
 import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineGravity,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
-  AutoMovieEngineGravity,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
   IAutoMovieAffordance,
   IAutoMovieMotionClock,
@@ -25,24 +25,27 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropLaunch,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AthleticsRunUp } from "./AthleticsRunUp";
 import { fieldThrowKeys } from "./fieldThrowKeys";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
  * A field event's throw. In a circle the feet stand in the power position
@@ -177,7 +180,7 @@ export namespace fieldThrow {
     const p: IAutoMovieMotionHumanFieldThrow.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const spec: IEvent = EVENTS[p.event];
-    HumanBound.above("distance", p.distance, 0, "m");
+    AutoMovieMotionHumanRefusal.Bound.above("distance", p.distance, 0, "m");
     const side: AutoMovieHumanSide | undefined =
       context.entry.holds.right === p.implement
         ? "right"
@@ -201,7 +204,7 @@ export namespace fieldThrow {
 
     // The area: its contact, its centre and the throw's direction.
     const read: IAutoMovieMotionHumanPropReader = context.prop(p.area);
-    const placed: IAutoMovieRigidTransform = read.frame(context.start);
+    const placed: IAutoMovieRigidTransform = read.frame(context.offset);
     const id: string = p.event === "javelin" ? "arc" : "circle";
     const contact: IAutoMovieAffordance | undefined = (
       read.prop.affordances ?? []
@@ -216,13 +219,19 @@ export namespace fieldThrow {
       });
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       placed.position,
-      AutoMovieEngineQuaternion.rotateVector(placed.rotation, contact.frame.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        placed.rotation,
+        contact.frame.translation,
+      ),
     );
-    const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(placed.rotation, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
+    const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      placed.rotation,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
     const yaw: number = (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI;
 
     // The javelin is cut from a run at the non-throwing foot's footfall.
@@ -245,15 +254,22 @@ export namespace fieldThrow {
     // still in the air at the block, comes down on the ground beneath it.
     const ball: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
       left: {
-        ...HumanFoot.point(body, "left", "ball", context.entry.feet.left),
+        ...prepareHumanFootPoint(body, "left", "ball")()(
+          context.entry.feet.left,
+        ),
         y: centre.y,
       },
       right: {
-        ...HumanFoot.point(body, "right", "ball", context.entry.feet.right),
+        ...prepareHumanFootPoint(body, "right", "ball")()(
+          context.entry.feet.right,
+        ),
         y: centre.y,
       },
     };
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(ball.left, ball.right, 0.5);
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+      ball.left,
+      ball.right,
+    )(0.5);
 
     // Each foot keeps the turn it was entered with off the body's heading
     // (its toe-out) while it pivots, so the throw starts on the feet as
@@ -261,20 +277,24 @@ export namespace fieldThrow {
     const facing: number = yaw - spec.turn;
     const out: Record<AutoMovieHumanSide, number> = {
       left: AutoMovieEngineMath.wrapDegrees(
-        HumanFoot.heading(context.entry.feet.left.rotation) - facing,
+        humanFootHeading(context.entry.feet.left.rotation) - facing,
       ),
       right: AutoMovieEngineMath.wrapDegrees(
-        HumanFoot.heading(context.entry.feet.right.rotation) - facing,
+        humanFootHeading(context.entry.feet.right.rotation) - facing,
       ),
     };
-    const footAt: (
+    function prepareFoot(
       s: AutoMovieHumanSide,
-      heading: number,
-    ) => IAutoMovieMotionHumanFoot.IPlacement = (
-      s: AutoMovieHumanSide,
-      heading: number,
-    ): IAutoMovieMotionHumanFoot.IPlacement =>
-      HumanFoot.pivot(body, s, "ball", ball[s], heading + out[s], 0);
+    ): (heading: number) => IAutoMovieMotionHumanFoot.IPlacement {
+      const pivot = prepareHumanFootPivotPlacement(body, s, {
+        type: "socket",
+        socket: "ball",
+      });
+      const point: IAutoMovieVector3 = ball[s];
+      const toeOut: number = out[s];
+      return (heading) => pivot(point, heading + toeOut, 0);
+    }
+    const footAt = { left: prepareFoot("left"), right: prepareFoot("right") };
 
     // A foot touching outside the circle, or past the arc, is a foul.
     const radius: number =
@@ -283,19 +303,29 @@ export namespace fieldThrow {
         : (contact.width ?? 2.135) / 2;
     const middleOfArc: IAutoMovieVector3 =
       p.event === "javelin"
-        ? AutoMovieEngineVector3.subtract(centre, AutoMovieEngineVector3.scale(ahead, radius))
+        ? AutoMovieEngineVector3.subtract(
+            centre,
+            AutoMovieEngineVector3.scale(ahead, radius),
+          )
         : centre;
     // Read on the feet as entered and as turned to the release.
-    for (const s of ["left", "right"] as const)
-      for (const foot of [context.entry.feet[s], footAt(s, yaw)])
+    for (const s of ["left", "right"] as const) {
+      const checks = {
+        heel: prepareHumanFootPoint(body, s, "heel")(),
+        toe: prepareHumanFootPoint(body, s, "toe")(),
+      };
+      for (const foot of [context.entry.feet[s], footAt[s](yaw)])
         for (const point of ["heel", "toe"] as const) {
-          const at: IAutoMovieVector3 = HumanFoot.point(body, s, point, foot);
+          const at: IAutoMovieVector3 = checks[point](foot);
           const out: number =
             Math.hypot(at.x - middleOfArc.x, at.z - middleOfArc.z) - radius;
           const beyond: boolean =
             p.event === "javelin"
               ? out > 0 &&
-                AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(at, middleOfArc), ahead) > 0
+                AutoMovieEngineVector3.dot(
+                  AutoMovieEngineVector3.subtract(at, middleOfArc),
+                  ahead,
+                ) > 0
               : out > 0;
           if (beyond)
             throw new AutoMovieMotionHumanRefusal({
@@ -307,46 +337,35 @@ export namespace fieldThrow {
               fix: "stand further inside the throwing area",
             });
         }
+    }
 
     // The clock and the posture.
     const release: number = spec.seconds + DELIVER;
     const duration: number = release + RECOVER;
     const clock: IAutoMovieMotionClock = motionClock(duration, [
-      { name: "windup", seconds: 0 },
-      { name: "release", seconds: release },
-      { name: "recover", seconds: duration },
+      { name: "windup", time: 0 },
+      { name: "release", time: release },
+      { name: "recover", time: duration },
     ]);
     const keys: fieldThrowKeys.IKeys = fieldThrowKeys(body, p.event, side);
-    const heading: (t: number) => number = (t: number): number =>
-      spec.seconds <= 0
+    const enter = prepareExerciseKeyBlend(keys.wind, keys.release);
+    const recover = prepareExerciseKeyBlend(keys.release, keys.stand);
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    function heading(t: number): number {
+      return spec.seconds <= 0
         ? yaw
         : yaw -
-          spec.turn *
-            (1 -
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                Math.min(1, Math.max(0, t / spec.seconds)),
-              ));
-    const joints: (t: number) => IAutoMovieMotionHumanExerciseKey.IKey = (
-      t: number,
-    ): IAutoMovieMotionHumanExerciseKey.IKey =>
-      t <= spec.seconds
+            spec.turn * (1 - share(Math.min(1, Math.max(0, t / spec.seconds))));
+    }
+    function joints(t: number): IAutoMovieMotionHumanExerciseKey.IKey {
+      return t <= spec.seconds
         ? keys.wind
         : t <= release
-          ? fieldThrowKeys.blend(
-              keys.wind,
-              keys.release,
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                (t - spec.seconds) / DELIVER,
-              ),
-            )
-          : fieldThrowKeys.blend(
-              keys.release,
-              keys.stand,
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                Math.min(1, (t - release) / RECOVER),
-              ),
-            );
-    const hipsRest: IAutoMovieVector3 = body.rest.get("hips")!;
+          ? enter(share((t - spec.seconds) / DELIVER))
+          : recover(share(Math.min(1, (t - release) / RECOVER)));
+    }
+    const hipsRest: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex.hips]!;
     const hipsHeight: number =
       centre.y +
       Math.sqrt(
@@ -356,15 +375,13 @@ export namespace fieldThrow {
             (AutoMovieEngineVector3.distance(ball.left, ball.right) / 2) ** 2,
         ),
       ) +
-      body.rest.get("leftFoot")!.y +
-      (hipsRest.y - body.rest.get("leftUpperLeg")!.y);
-    const postureAt: (
+      body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y +
+      (hipsRest.y - body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.y);
+    const hips: IAutoMovieVector3 = { ...middle, y: hipsHeight };
+    function postureAt(
       base: IAutoMovieMotionHumanPosture,
       t: number,
-    ) => IAutoMovieMotionHumanPosture = (
-      base: IAutoMovieMotionHumanPosture,
-      t: number,
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       const key: IAutoMovieMotionHumanExerciseKey.IKey = joints(t);
       const turned: IAutoMovieMotionHumanPosture = {
         ...base,
@@ -373,39 +390,43 @@ export namespace fieldThrow {
         roll: 0,
         joints: { ...base.joints, ...key.joints },
       };
-      const hips: IAutoMovieVector3 = { ...middle, y: hipsHeight };
       return {
         ...turned,
         root: AutoMovieEngineVector3.subtract(
           hips,
-          AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(turned), hipsRest),
+          AutoMovieEngineQuaternion.rotateVector(
+            humanPostureHeading(turned),
+            hipsRest,
+          ),
         ),
       };
-    };
+    }
     const primitives: IAutoMovieMotionHumanPrimitive[] = [
       {
         channels: ["root", "trunk", "head", "leftArm", "rightArm"],
         reads: ["root", "trunk"],
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
         ): IAutoMovieMotionHumanPosture => postureAt(posture, t),
       },
       ...(["left", "right"] as const).map(
-        (s: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive =>
-          AutoMovieMotionHumanLeg.place({
+        (s: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive => {
+          const read = footAt[s];
+          return placeHumanLeg({
             body,
             side: s,
-            from: 0,
-            to: duration,
+            start: 0,
+            end: duration,
             placement: (
               _: IAutoMovieMotionHumanPosture,
               t: number,
-            ): IAutoMovieMotionHumanFoot.IPlacement => footAt(s, heading(t)),
+            ): IAutoMovieMotionHumanFoot.IPlacement => read(heading(t)),
             planted: (): boolean => true,
-          }),
+          });
+        },
       ),
     ];
 
@@ -415,16 +436,18 @@ export namespace fieldThrow {
       context.entry.posture,
       release,
     );
-    const grip: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const grip: IAutoMovieResolvedBones = preparePoseBones(
       body,
-      resolveHumanPosture(body, released),
-      undefined,
       HumanHand.frameBones(body, side, "grip"),
-    );
-    const hand: IAutoMovieResolvedBone = grip.get(`${side}Hand`)!;
+    )(prepareResolveHumanPosture(body)(released).pose);
+    const hand: IAutoMovieResolvedBone =
+      grip[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
     const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      HumanHand.frame(body, grip, side, "grip").point,
-      AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, held.frame.position),
+      HumanHand.prepareFrame(body, side, "grip")(grip).point,
+      AutoMovieEngineQuaternion.rotateVector(
+        hand.worldRotation,
+        held.frame.position,
+      ),
     );
     const landing: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       middleOfArc,
@@ -443,7 +466,7 @@ export namespace fieldThrow {
     const speed: number = Math.sqrt(
       (g * d * d) / (2 * Math.cos(a) ** 2 * Math.max(1e-9, lift)),
     );
-    if (!(lift > 0) || speed > spec.speed)
+    if (lift <= 0 || speed > spec.speed)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "distance",
@@ -454,38 +477,40 @@ export namespace fieldThrow {
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(flat, 1 / d);
     const launch: IAutoMovieMotionPropLaunch = {
       prop: p.implement,
-      seconds: release,
+      time: release,
       point,
       velocity: {
         x: along.x * speed * Math.cos(a),
         y: speed * Math.sin(a),
         z: along.z * speed * Math.cos(a),
       },
-      rotation: AutoMovieEngineQuaternion.multiply(hand.worldRotation, held.frame.rotation),
+      rotation: AutoMovieEngineQuaternion.multiply(
+        hand.worldRotation,
+        held.frame.rotation,
+      ),
     };
-    const plan: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: AutoMovieMotionHumanBase.still(duration, context.entry.posture, [
-          ...(["left", "right"] as const).map(
-            (s: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
-              part: `${s}Foot`,
-              kind: "pivot",
-              from: 0,
-              to: 1,
-              support: { kind: "ground" },
-            }),
-          ),
-          {
-            part: `${side}Hand`,
-            kind: "grip",
-            from: 0,
-            to: release / duration,
-            support: { kind: "prop", subject: p.implement },
-          },
-        ]),
-        clock,
-        primitives,
-      });
+    const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base: humanBaseStill(duration, context.entry.posture, [
+        ...(["left", "right"] as const).map(
+          (s: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
+            part: `${s}Foot`,
+            kind: "pivot",
+            start: 0,
+            end: 1,
+            support: { kind: "ground" },
+          }),
+        ),
+        {
+          part: `${side}Hand`,
+          kind: "grip",
+          start: 0,
+          end: release / duration,
+          support: { kind: "prop", subject: p.implement },
+        },
+      ]),
+      clock,
+      primitives,
+    });
     return { ...plan, launches: [launch] };
   }
 }

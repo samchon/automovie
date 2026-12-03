@@ -20,14 +20,20 @@ export interface IAutoMovieServiceSchematicEdge {
   to: string;
 
   /** Projected centre line, in declaration order. */
-  points: Array<{
+  points: Array<IAutoMovieServiceSchematicEdge.IPoint>;
+
+  /** Developed length of the **unprojected** centre line, in metres. */
+  length: number;
+}
+
+/** Named shapes of `IAutoMovieServiceSchematicEdge`. */
+export namespace IAutoMovieServiceSchematicEdge {
+  /** The `points` of `IAutoMovieServiceSchematicEdge`. */
+  export interface IPoint {
     /** World X coordinate in metres, copied into the plan. */
     x: number;
 
     /** World Z coordinate in metres; this plan ordinate is not world height. */
     y: number;
-  }>;
-
-  /** Developed length of the **unprojected** centre line, in metres. */
-  length: number;
+  }
 }

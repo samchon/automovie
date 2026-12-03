@@ -4,9 +4,9 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "./AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "./AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "./AutoMovieEngineVector3";
-import { AutoMovieEngineMath } from "./AutoMovieEngineMath";
 
 /**
  * Pure 4×4 matrix math in column-major order, element `m[col * 4 + row]`, the
@@ -21,34 +21,24 @@ import { AutoMovieEngineMath } from "./AutoMovieEngineMath";
  * returns a new value.
  */
 export namespace AutoMovieEngineMatrix4 {
-  /** A new identity matrix. */
-  export const identity: () => number[] = (): number[] => [
-    1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
-  ];
+  /** Create a column-major four-by-four identity matrix. */
+  export function identity(): number[] {
+    return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  }
 
   /**
-   * The matrix `T · R · S` of a translation, rotation and scale, so a point is
-   * scaled, then rotated, then translated.
+   * Build a column-major affine matrix that scales, rotates and then translates
+   * a point.
    *
-   * The arithmetic is the same as `three.js` `AutoMovieEngineMatrix4.compose`, so engine and
-   * viewer agree bit for bit. The rotation must be a unit quaternion; any other
-   * length scales and skews the basis instead of rotating it. A zero scale
-   * component yields a zero basis column, which `decompose` accepts.
-   *
-   * @param t Translation, in parent units.
-   * @param r Unit rotation quaternion.
-   * @param s Per-axis scale factor.
-   * @returns A new column-major matrix.
+   * Supply a unit rotation quaternion. Scale is per source axis, and a zero
+   * factor collapses its basis column. Translation is in the destination
+   * frame.
    */
-  export const compose: (
+  export function compose(
     t: IAutoMovieVector3,
     r: IAutoMovieQuaternion,
     s: IAutoMovieVector3,
-  ) => number[] = (
-    t: IAutoMovieVector3,
-    r: IAutoMovieQuaternion,
-    s: IAutoMovieVector3,
-  ): number[] => {
+  ): number[] {
     const x2: number = r.x + r.x;
     const y2: number = r.y + r.y;
     const z2: number = r.z + r.z;
@@ -79,19 +69,15 @@ export namespace AutoMovieEngineMatrix4 {
       t.z,
       1,
     ];
-  };
+  }
 
   /**
-   * The matrix product `a · b`, which applies `b` first and then `a`.
+   * Multiply two column-major four-by-four matrices into a fresh matrix.
    *
-   * @param a Outer (later) transform, column-major.
-   * @param b Inner (earlier) transform, column-major.
-   * @returns A new column-major matrix; neither input is changed.
+   * For transforms, the right-hand matrix acts first. Provide complete
+   * matrices. Scalar products and sums retain binary64 rounding and range.
    */
-  export const multiply: (a: number[], b: number[]) => number[] = (
-    a: number[],
-    b: number[],
-  ): number[] => {
+  export function multiply(a: number[], b: number[]): number[] {
     const out: number[] = new Array<number>(16);
     for (let col: number = 0; col < 4; ++col)
       for (let row: number = 0; row < 4; ++row) {
@@ -101,85 +87,84 @@ export namespace AutoMovieEngineMatrix4 {
         out[col * 4 + row] = sum;
       }
     return out;
-  };
+  }
 
   /**
-   * The translation column of a matrix, which for a world matrix is the world
-   * position of its local origin.
+   * Read a column-major affine matrix's translation into a fresh vector.
    *
-   * @param m Column-major matrix.
-   * @returns A new vector of elements 12, 13 and 14.
+   * For a world matrix, this is the world position of the matrix's local
+   * origin.
    */
-  export const position: (m: number[]) => IAutoMovieVector3 = (
-    m: number[],
-  ): IAutoMovieVector3 => ({
-    x: m[12]!,
-    y: m[13]!,
-    z: m[14]!,
-  });
+  export function position(m: number[]): IAutoMovieVector3 {
+    return { x: m[12]!, y: m[13]!, z: m[14]! };
+  }
 
   /**
-   * The image of a point under an affine matrix, `m · (p, 1)`, with the fourth
-   * row ignored.
+   * Map a point through a column-major affine transform.
    *
-   * Every matrix this namespace builds is affine, so the ignored row is always
-   * `(0, 0, 0, 1)` and no perspective divide is needed. A direction is not a
-   * point: it must not take the translation column, so transform it with the
-   * rotation and scale instead.
-   *
-   * @param m Column-major affine matrix, element `m[col * 4 + row]`.
-   * @param p Point in the matrix's source space.
-   * @returns A fresh point in the target space.
+   * Apply its three basis columns and translation. Supply a point in the source
+   * frame and an affine matrix. The result is a fresh point in the destination
+   * frame.
    */
-  export const transformPoint: (
-    m: number[],
+  export function transformPoint(
+    m: readonly number[],
     p: IAutoMovieVector3,
-  ) => IAutoMovieVector3 = (
-    m: number[],
-    p: IAutoMovieVector3,
-  ): IAutoMovieVector3 => ({
-    x: m[0]! * p.x + m[4]! * p.y + m[8]! * p.z + m[12]!,
-    y: m[1]! * p.x + m[5]! * p.y + m[9]! * p.z + m[13]!,
-    z: m[2]! * p.x + m[6]! * p.y + m[10]! * p.z + m[14]!,
-  });
+  ): IAutoMovieVector3 {
+    return {
+      x: m[0]! * p.x + m[4]! * p.y + m[8]! * p.z + m[12]!,
+      y: m[1]! * p.x + m[5]! * p.y + m[9]! * p.z + m[13]!,
+      z: m[2]! * p.x + m[6]! * p.y + m[10]! * p.z + m[14]!,
+    };
+  }
 
   /**
-   * Splits an affine matrix into the translation, rotation and scale that
-   * {@link compose} would rebuild it from.
+   * Map a direction through a column-major affine transform.
    *
-   * The world driver pass reads a node's world position and orientation this
-   * way, recomputes it for an aim, parent or IK driver, and composes it back.
-   * Scale is the length of each basis column and is never negative, since
-   * validators admit only positive scale and the engine never mirrors. A matrix
-   * with a mirrored or sheared basis, such as a child rotated under a
-   * non-uniformly scaled parent, has no exact decomposition; its rotation is
-   * then an approximation that need not be unit length.
+   * Apply its three basis columns without the translation, so a scaled or
+   * sheared basis also scales or shears the direction.
    *
-   * A collapsed axis, whose basis column has length exactly zero, carries no
-   * direction, so its rotation axis is completed from the others: one missing
-   * axis is the right-handed cross product of the remaining two, and with only
-   * one axis left the other two follow the shortest-arc rotation that carries
-   * that axis's canonical direction onto it. A fully collapsed matrix has the
-   * identity rotation. For a finite unsheared matrix, composing the result
-   * again reproduces every nonzero column to rounding, and the rotation is a
-   * finite unit quaternion.
-   *
-   * @param m Column-major affine matrix.
-   * @returns New position, rotation and scale; `m` is unchanged.
+   * @param m The column-major affine matrix.
+   * @param d The direction in the source frame.
+   * @returns The direction in the destination frame, not normalized.
    */
-  export const decompose: (
-    m: number[],
-  ) => IAutoMovieMatrix4.IDecomposeResult = (
-    m: number[],
-  ): IAutoMovieMatrix4.IDecomposeResult => {
+  export function transformDirection(
+    m: readonly number[],
+    d: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    return {
+      x: m[0]! * d.x + m[4]! * d.y + m[8]! * d.z,
+      y: m[1]! * d.x + m[5]! * d.y + m[9]! * d.z,
+      z: m[2]! * d.x + m[6]! * d.y + m[10]! * d.z,
+    };
+  }
+
+  /**
+   * Read translation, rotation and nonnegative scale from a column-major affine
+   * matrix.
+   *
+   * Scale is the length of each basis column. For an ordinary unsheared
+   * nonmirrored basis, composing these fields recovers the transform to
+   * rounding. A collapsed basis is completed from its surviving directions,
+   * with identity rotation when all axes collapse.
+   *
+   * Sheared or mirrored inputs give an approximate rotation. Subnormal columns
+   * can amplify their stored directional error and skew the recovered
+   * rotation.
+   */
+  export function decompose(m: number[]): IAutoMovieMatrix4.IDecomposeResult {
     const sx: number = Math.hypot(m[0]!, m[1]!, m[2]!);
     const sy: number = Math.hypot(m[4]!, m[5]!, m[6]!);
     const sz: number = Math.hypot(m[8]!, m[9]!, m[10]!);
-    const [u, v, n]: IAutoMovieVector3[] = completeBasis([
+    const columns: (IAutoMovieVector3 | null)[] = [
       sx === 0 ? null : { x: m[0]! / sx, y: m[1]! / sx, z: m[2]! / sx },
       sy === 0 ? null : { x: m[4]! / sy, y: m[5]! / sy, z: m[6]! / sy },
       sz === 0 ? null : { x: m[8]! / sz, y: m[9]! / sz, z: m[10]! / sz },
-    ]) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
+    ];
+    const [u, v, n]: IAutoMovieVector3[] = completeBasis(
+      isSubnormalScale(sx) || isSubnormalScale(sy) || isSubnormalScale(sz)
+        ? recoverSubnormalBasis(m, [sx, sy, sz], columns)
+        : columns,
+    ) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
 
     // Rotation basis r[row][col]: column c is basis vector c.
     const r00: number = u.x;
@@ -192,6 +177,9 @@ export namespace AutoMovieEngineMatrix4 {
     const r12: number = n.y;
     const r22: number = n.z;
 
+    // three.js Quaternion.setFromRotationMatrix's Shepperd arithmetic, kept
+    // instead of the shared basis reader so decomposition stays bit-identical
+    // with the viewer, as compose does.
     const trace: number = r00 + r11 + r22;
     let x: number;
     let y: number;
@@ -227,7 +215,7 @@ export namespace AutoMovieEngineMatrix4 {
       rotation: { x, y, z, w },
       scale: { x: sx, y: sy, z: sz },
     };
-  };
+  }
 
   /*
    * Canonical X, Y and Z axes, the identity basis.
@@ -238,15 +226,89 @@ export namespace AutoMovieEngineMatrix4 {
     { x: 0, y: 0, z: 1 },
   ];
 
+  const MINIMUM_NORMAL_SCALE: number = 2 ** -1022;
+
+  // Allow rounding from the input normalization, cross product and dot
+  // product when deciding whether two resolved axes determine a proper basis.
+  const BASIS_ROUNDOFF: number = 32 * Number.EPSILON;
+
+  function isSubnormalScale(scale: number): boolean {
+    return scale > 0 && scale < MINIMUM_NORMAL_SCALE;
+  }
+
+  function recoverSubnormalBasis(
+    matrix: readonly number[],
+    scales: readonly [number, number, number],
+    columns: readonly (IAutoMovieVector3 | null)[],
+  ): readonly (IAutoMovieVector3 | null)[] {
+    const weakAxes: number[] = [0, 1, 2].filter((axis: number): boolean =>
+      isSubnormalScale(scales[axis]!),
+    );
+    if (weakAxes.length !== 1) return columns;
+    const weak: number = weakAxes[0]!;
+    const at: number = 4 * weak;
+    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+      x: matrix[at]!,
+      y: matrix[at + 1]!,
+      z: matrix[at + 2]!,
+    });
+    const result: (IAutoMovieVector3 | null)[] = columns.slice();
+    result[weak] = direction;
+    const next: number = (weak + 1) % 3;
+    const after: number = (weak + 2) % 3;
+    if (scales[next] === 0 && scales[after] === 0) return result;
+
+    const missing: number =
+      columns[0] === null
+        ? 0
+        : columns[1] === null
+          ? 1
+          : columns[2] === null
+            ? 2
+            : -1;
+    if (missing < 0) {
+      const alignment: number = AutoMovieEngineVector3.dot(
+        columns[next]!,
+        columns[after]!,
+      );
+      if (Math.abs(alignment) > BASIS_ROUNDOFF) return columns;
+    }
+    const replace: number = missing < 0 ? weak : missing;
+    const cross: IAutoMovieVector3 = crossBasisColumn(result, replace);
+    if (AutoMovieEngineVector3.length(cross) <= BASIS_ROUNDOFF) return columns;
+    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(cross);
+    // The two strong axes determine handedness only when the represented
+    // weak axis agrees with their cyclic cross product.
+    if (
+      missing < 0 &&
+      AutoMovieEngineVector3.dot(normal, direction) <= BASIS_ROUNDOFF
+    )
+      return columns;
+    result[replace] = normal;
+    if (missing >= 0)
+      result[weak] = AutoMovieEngineVector3.normalize(
+        crossBasisColumn(result, weak),
+      );
+    return result;
+  }
+
+  function crossBasisColumn(
+    columns: readonly (IAutoMovieVector3 | null)[],
+    axis: number,
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.cross(
+      columns[(axis + 1) % 3]!,
+      columns[(axis + 2) % 3]!,
+    );
+  }
+
   /*
    * Replaces each null (collapsed) column of a unit basis with its orthonormal
    * completion, leaving every present column unchanged.
    */
-  const completeBasis: (
+  function completeBasis(
     columns: readonly (IAutoMovieVector3 | null)[],
-  ) => IAutoMovieVector3[] = (
-    columns: readonly (IAutoMovieVector3 | null)[],
-  ): IAutoMovieVector3[] => {
+  ): IAutoMovieVector3[] {
     const present: number[] = [0, 1, 2].filter(
       (axis: number): boolean => columns[axis] !== null,
     );
@@ -255,7 +317,10 @@ export namespace AutoMovieEngineMatrix4 {
       const missing: number = 3 - present[0]! - present[1]!;
       const next: IAutoMovieVector3 = columns[(missing + 1) % 3]!;
       const after: IAutoMovieVector3 = columns[(missing + 2) % 3]!;
-      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(next, after);
+      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+        next,
+        after,
+      );
       // Parallel survivors span one direction only, like a single survivor.
       if (AutoMovieEngineVector3.length(normal) === 0)
         return alignedBasis((missing + 1) % 3, next);
@@ -267,24 +332,26 @@ export namespace AutoMovieEngineMatrix4 {
     if (present.length === 1)
       return alignedBasis(present[0]!, columns[present[0]!]!);
     return AXES.slice();
-  };
+  }
 
   /*
    * The identity basis turned by the shortest arc that carries canonical axis
    * `axis` onto the unit vector `direction`, with that column set to
    * `direction` itself.
    */
-  const alignedBasis: (
+  function alignedBasis(
     axis: number,
     direction: IAutoMovieVector3,
-  ) => IAutoMovieVector3[] = (
-    axis: number,
-    direction: IAutoMovieVector3,
-  ): IAutoMovieVector3[] => {
-    const turn: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(AXES[axis]!, direction);
+  ): IAutoMovieVector3[] {
+    const turn: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
+      AXES[axis]!,
+      direction,
+    );
     return AXES.map(
       (canonical: IAutoMovieVector3, at: number): IAutoMovieVector3 =>
-        at === axis ? direction : AutoMovieEngineQuaternion.rotateVector(turn, canonical),
+        at === axis
+          ? direction
+          : AutoMovieEngineQuaternion.rotateVector(turn, canonical),
     );
-  };
+  }
 }

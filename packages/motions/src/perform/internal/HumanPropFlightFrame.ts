@@ -1,4 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineAir } from "@automovie/engine";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
@@ -13,7 +19,6 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { HumanPropFrame } from "./HumanPropFrame";
 import { HumanPropOutcome } from "./HumanPropOutcome";
 
 /*
@@ -21,101 +26,136 @@ import { HumanPropOutcome } from "./HumanPropOutcome";
  */
 export namespace HumanPropFlightFrame {
   /*
-   * Read the displayed world frame at film seconds from an already selected
-   * flight.
+   * Read the displayed world frame of a flight at film seconds.
    */
-  export function sample(
+  export function prepareSample(
     self: IAutoMovieMotionHumanPerformanceState,
-    latest: IAutoMovieMotionHumanPropFlight.IFlight,
-    seconds: number,
-  ): IAutoMovieRigidTransform {
-    if (seconds < latest.end) {
-      const state: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
-        latest.projectile,
-        seconds - latest.launch,
-      );
-      return originFrame(
-        latest.published.sphere,
-        state.position,
-        state.rotation!,
-      );
-    }
-
-    // After the first contact: the leg running at that second, or the
-    // contact the last one ended at.
-    let contact: IAutoMovieMotionHumanPropFlight.IContact = latest.contact!;
-    const t: number = seconds - latest.launch;
-    for (const leg of latest.legs ?? []) {
-      if (t < leg.from) break;
-      if (t < leg.end) {
-        const state: IAutoMovieProjectileState = HumanPropOutcome.at(leg, t);
-        return originFrame(
-          latest.published.sphere,
-          state.position,
-          state.rotation ?? contact.offset.rotation,
-        );
-      }
-      contact = leg.contact!;
-    }
-    const carrier: IAutoMovieRigidTransform | undefined = struckFrame(
-      self,
-      contact.struck,
-      seconds,
+    latest: Omit<IAutoMovieMotionHumanPropFlight.IFlight, "frame">,
+  ): (t: number) => IAutoMovieRigidTransform {
+    const origin: ReturnType<typeof prepareOriginFrame> = prepareOriginFrame(
+      latest.published.sphere,
     );
-    return carrier === undefined
-      ? contact.offset
-      : HumanPropFrame.compose(carrier, contact.offset);
+    const legs: readonly ILeg[] = (latest.legs ?? []).map(
+      (leg: IAutoMovieMotionHumanPropOutcome.ILeg): ILeg => ({
+        start: leg.start,
+        end: leg.end,
+        at: leg.at,
+        contact:
+          leg.contact === undefined
+            ? undefined
+            : prepareRested(self, leg.contact),
+      }),
+    );
+    const first: IRested | undefined =
+      latest.contact === undefined
+        ? undefined
+        : prepareRested(self, latest.contact);
+    return (t: number): IAutoMovieRigidTransform => {
+      const local: number = t - latest.launch;
+      if (t < latest.end) {
+        const state: IAutoMovieProjectileState = latest.at(local);
+        return origin(state.position, state.rotation!);
+      }
+
+      // After the first contact: the leg running at that second, or the
+      // contact the last one ended at.
+      let contact: IRested = first!;
+      for (const leg of legs) {
+        if (local < leg.start) break;
+        if (local < leg.end) {
+          const state: IAutoMovieProjectileState = leg.at(local);
+          return origin(state.position, state.rotation ?? contact.rotation);
+        }
+        contact = leg.contact!;
+      }
+      return contact.frame(t);
+    };
   }
 
   /*
    * Place the contact on the film clock and express the displayed rest relative
    * to what it struck.
    */
-  export function contactOf(
+  export function prepareContactOf(
     self: IAutoMovieMotionHumanPerformanceState,
     prop: IAutoMovieMotionHumanProp,
+    sphere: IAutoMovieMotionPropLaunch["sphere"],
+  ): (
     meeting: IAutoMovieMotionHumanPropOutcome.IMeeting,
     projectile: IAutoMovieProjectile,
     zero: number,
-    sphere: IAutoMovieMotionPropLaunch["sphere"],
-  ): IAutoMovieMotionHumanPropFlight.IContact {
-    const state: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
-      projectile,
-      meeting.hit.time,
-    );
-    const at: number = zero + meeting.hit.time;
-    const world: IAutoMovieRigidTransform = originFrame(
-      sphere,
-      HumanPropOutcome.rest(prop, meeting.struck, state, sphere?.radius),
-      state.rotation!,
-    );
-    const carrier: IAutoMovieRigidTransform | undefined = struckFrame(
+  ) => IAutoMovieMotionHumanPropFlight.IContact {
+    const origin: ReturnType<typeof prepareOriginFrame> =
+      prepareOriginFrame(sphere);
+    const rest: ReturnType<typeof HumanPropOutcome.prepareRest> =
+      HumanPropOutcome.prepareRest(prop, sphere?.radius);
+    const decide: ReturnType<typeof HumanPropOutcome.prepareDecide> =
+      HumanPropOutcome.prepareDecide(prop, sphere?.radius);
+    return (
+      meeting: IAutoMovieMotionHumanPropOutcome.IMeeting,
+      projectile: IAutoMovieProjectile,
+      zero: number,
+    ): IAutoMovieMotionHumanPropFlight.IContact => {
+      const state: IAutoMovieProjectileState = AutoMovieEngineAir.prepareProjectile(
+        projectile,
+      )(meeting.hit.time);
+      const world: IAutoMovieRigidTransform = origin(
+        rest(meeting.struck, state),
+        state.rotation!,
+      );
+      const carrier: IAutoMovieRigidTransform | undefined = prepareStruckFrame(
+        self,
+        meeting.struck,
+      )(zero + meeting.hit.time);
+      return {
+        struck: meeting.struck,
+        point: meeting.hit.point,
+        normal: meeting.hit.normal!,
+        velocity: state.velocity,
+        offset:
+          carrier === undefined
+            ? world
+            : AutoMovieEngineRigidTransform.prepareRelative(carrier)(world),
+        outcome: decide(meeting.struck)?.kind ?? "stick",
+      };
+    };
+  }
+
+  /*
+   * Where a prop rests after a contact, riding what it struck.
+   */
+  function prepareRested(
+    self: IAutoMovieMotionHumanPerformanceState,
+    { struck, offset }: IAutoMovieMotionHumanPropFlight.IContact,
+  ): IRested {
+    const carrier: ReturnType<typeof prepareStruckFrame> = prepareStruckFrame(
       self,
-      meeting.struck,
-      at,
+      struck,
     );
     return {
-      struck: meeting.struck,
-      point: meeting.hit.point,
-      normal: meeting.hit.normal!,
-      velocity: state.velocity,
-      offset:
-        carrier === undefined ? world : HumanPropFrame.relative(carrier, world),
-      outcome:
-        HumanPropOutcome.decide(prop, meeting.struck, sphere?.radius)?.kind ??
-        "stick",
+      rotation: offset.rotation,
+      frame: (t: number): IAutoMovieRigidTransform => {
+        const placed: IAutoMovieRigidTransform | undefined = carrier(t);
+        return placed === undefined
+          ? offset
+          : AutoMovieEngineRigidTransform.prepareCompose(placed)(offset);
+      },
     };
   }
 
   /*
    * Convert a projectile's centre back to the displayed prop origin.
    */
-  function originFrame(
+  function prepareOriginFrame(
     sphere: IAutoMovieMotionPropLaunch["sphere"],
+  ): (
     position: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
-  ): IAutoMovieRigidTransform {
-    return {
+  ) => IAutoMovieRigidTransform {
+    return (
+      position: IAutoMovieVector3,
+      rotation: IAutoMovieQuaternion,
+    ): IAutoMovieRigidTransform => ({
       position:
         sphere === undefined
           ? position
@@ -124,29 +164,57 @@ export namespace HumanPropFlightFrame {
               AutoMovieEngineQuaternion.rotateVector(rotation, sphere.centre),
             ),
       rotation,
-    };
+    });
   }
 
   /*
    * The world frame of what a flight struck at a second: a bone's, a prop's, or
    * none for the floor.
    */
-  function struckFrame(
+  function prepareStruckFrame(
     self: IAutoMovieMotionHumanPerformanceState,
-    struck: IAutoMovieMotionHumanPropFlight.Struck,
-    seconds: number,
-  ): IAutoMovieRigidTransform | undefined {
+    struck: IAutoMovieMotionHumanPropFlight.IStruck,
+  ): (t: number) => IAutoMovieRigidTransform | undefined {
     switch (struck.kind) {
-      case "person":
-        return HumanPropFrame.bone(
-          HumanPerformanceRead.bones(self, struck.subject, seconds).get(
-            struck.bone,
-          )!,
-        );
+      case "person": {
+        const index: number = AutoMovieEngineBoneIndex[struck.bone];
+        const shown: ReturnType<typeof HumanPerformanceRead.prepareBones> =
+          HumanPerformanceRead.prepareBones(self, struck.subject);
+        return (t: number): IAutoMovieRigidTransform =>
+          AutoMovieEngineRigidTransform.bone(shown(t)[index]!);
+      }
       case "prop":
-        return HumanPerformanceRead.prop(self, struck.subject, seconds);
+        return HumanPerformanceRead.prepareProp(self, struck.subject);
       case "ground":
-        return undefined;
+        return (): undefined => undefined;
     }
   }
+}
+
+/*
+ * A leg of a flight after its first contact.
+ */
+interface ILeg {
+  /* Seconds since the launch it starts. */
+  start: number;
+
+  /* Seconds since the launch it ends. */
+  end: number;
+
+  /* The centre's state at seconds since the launch. */
+  at: IAutoMovieMotionHumanPropOutcome.ILeg["at"];
+
+  /* Where its contact leaves the prop; none for one no contact ends. */
+  contact: IRested | undefined;
+}
+
+/*
+ * A prop at rest on what it struck.
+ */
+interface IRested {
+  /* Its rotation there. */
+  rotation: IAutoMovieQuaternion;
+
+  /* Its world frame at a film second. */
+  frame: (t: number) => IAutoMovieRigidTransform;
 }

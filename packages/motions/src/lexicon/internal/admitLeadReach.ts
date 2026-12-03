@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanMountRider,
@@ -36,7 +39,7 @@ export function admitLeadReach(
     lead.radius ?? 0,
   );
   const distance: number = AutoMovieEngineVector3.distance(effector, skin);
-  if (!(distance <= LIMIT))
+  if (distance > LIMIT)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "leadReach",

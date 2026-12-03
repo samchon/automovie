@@ -24,7 +24,7 @@ export namespace IAutoMovieCompileDefinedShot {
    * gait phase, root velocity, foot plants and mount. The runtime's foot plants
    * for a node the performance replanted are replaced by the new ones.
    */
-  export type IProps<Context> = {
+  export interface IProps<Context> {
     /** Registered source export, as {@link defineShot} returned it. */
     shot: IAutoMovieDefinedShot<Context>;
 
@@ -33,5 +33,5 @@ export namespace IAutoMovieCompileDefinedShot {
 
     /** Host motion, rig, scene and continuity capabilities the phases read. */
     runtime: IAutoMovieEngineShotRuntime;
-  };
+  }
 }

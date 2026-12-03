@@ -20,11 +20,9 @@ import type {
  * ProductionDesign.renderBudgets has no execution reader connecting this text
  * to automatic render-job refusal.
  */
-export const renderBudgetRefusal: (
+export function renderBudgetRefusal(
   evidence: IAutoMovieRenderBudgetEvidence,
-) => string | null = (
-  evidence: IAutoMovieRenderBudgetEvidence,
-): string | null => {
+): string | null {
   const over: IAutoMovieRenderBudgetAssessment[] = evidence.shots.filter(
     (shot: IAutoMovieRenderBudgetAssessment): boolean => shot.status === "over",
   );
@@ -78,4 +76,4 @@ export const renderBudgetRefusal: (
   return unknownMessage === null
     ? overMessage
     : `${overMessage}\n${unknownMessage}`;
-};
+}

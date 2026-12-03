@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { nclose, vclose } from "../../internal/predicates";
+import { nclose } from "../../internal/nclose";
+import { vclose } from "../../internal/vclose";
 
 /** Standard gravity, metres per second squared. */
 const G: number = 9.80665;
@@ -23,11 +23,11 @@ function refusedOn(run: () => unknown, field: string): boolean {
 }
 
 /**
- * `AutoMovieEnginePhysicalProjectile.continueFlight` continues a flight after a hit: a bounce reflects the
- * normal velocity by the restitution and rolls instead when the rebound would
- * rise no higher than the roll radius under gravity pressing it into the
- * surface; a surface pushes, never pulls, so a rebound off a ceiling falls away
- * and a roll against outward gravity is refused.
+ * A prepared continuation reflects normal velocity by the restitution at a
+ * hit. It rolls when the rebound would rise less than the roll radius under
+ * gravity pressing it into the surface; a surface pushes, never pulls, so a
+ * rebound off a ceiling falls away and a roll against outward gravity is
+ * refused.
  *
  * Scenarios:
  *
@@ -41,6 +41,10 @@ function refusedOn(run: () => unknown, field: string): boolean {
  *    one of 0.25, the rebound's height `2^2 / 16`, stays in flight at (3, 2,
  *    0); a radius of 0.5 rolls at (3, 0, 0), decelerating at `8 r` for a
  *    resistance of 0 or 2.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Documents floor and ceiling response under pressing, zero and outward gravity, including the strict roll-height boundary.
+ * @evidence contracts/development/testing.md#behavioral-verification Continues typed impacts against opposite normals and gravity choices, samples roll or flight and submits invalid rolling inputs.
+ * @evidence contracts/development/testing.md#independent-expectations Rebound height v²/(2g) is 0.25 m for the 2 m/s, 8 m/s² case. Equality remains flight, greater radius rolls, and a no-gravity roll keeps 2 m/s.
  */
 export function test_engine_physics_projectile_continue(): void {
   // 1. A surface pushes, never pulls.
@@ -57,34 +61,35 @@ export function test_engine_physics_projectile_continue(): void {
     normal: { x: 0, y: -1, z: 0 },
     collider: "ceiling",
   };
-  const bounce: IAutoMovieProjectileContinue.Outcome = {
+  const bounce: IAutoMovieProjectileContinue.IOutcome = {
     kind: "bounce",
     restitution: 1,
     friction: 0,
     roll: { radius: 0.1, resistance: 0.1 },
   };
-  const away = AutoMovieEnginePhysicalProjectile.continueFlight(ceiling, hit, bounce);
-  const floor = AutoMovieEnginePhysicalProjectile.continueFlight(
+  const away = AutoMovieEnginePhysicalProjectile.prepareContinueFlight(
+    ceiling,
+    bounce,
+  )(hit);
+  const floor = AutoMovieEnginePhysicalProjectile.prepareContinueFlight(
     { origin: zero, velocity: { x: 0, y: -0.1, z: 0 }, gravity },
-    { ...hit, point: zero, normal: { x: 0, y: 1, z: 0 }, collider: "floor" },
     bounce,
-  );
-  const neutral = AutoMovieEnginePhysicalProjectile.continueFlight(
+  )({ ...hit, point: zero, normal: { x: 0, y: 1, z: 0 }, collider: "floor" });
+  const neutral = AutoMovieEnginePhysicalProjectile.prepareContinueFlight(
     { ...ceiling, gravity: zero },
-    hit,
     bounce,
-  );
-  const rolling = AutoMovieEnginePhysicalProjectile.continueFlight(
+  )(hit);
+  const rolling = AutoMovieEnginePhysicalProjectile.prepareContinueFlight(
     { ...ceiling, gravity: zero, velocity: { x: 2, y: 0, z: 0 } },
-    hit,
     { kind: "roll", resistance: 0.1 },
-  );
-  const rolled = AutoMovieEnginePhysicalProjectile.continuedAt(rolling, 1);
+  )(hit);
+  const awayAt = AutoMovieEnginePhysicalProjectile.prepareContinued(away);
+  const rolled = AutoMovieEnginePhysicalProjectile.prepareContinued(rolling)(1);
   TestValidator.predicate(
     "a surface pushes",
     away.kind === "flight" &&
       nclose(away.projectile.velocity.y, -0.1, 0) &&
-      AutoMovieEnginePhysicalProjectile.continuedAt(away, 1).position.y < 10 &&
+      awayAt(1).position.y < 10 &&
       floor.kind === "roll" &&
       nclose(floor.deceleration, 0.1 * G, 0) &&
       neutral.kind === "flight" &&
@@ -96,7 +101,10 @@ export function test_engine_physics_projectile_continue(): void {
   );
   let refused: boolean = false;
   try {
-    AutoMovieEnginePhysicalProjectile.continueFlight(ceiling, hit, { kind: "roll", resistance: 0.1 });
+    AutoMovieEnginePhysicalProjectile.prepareContinueFlight(ceiling, {
+      kind: "roll",
+      resistance: 0.1,
+    })(hit);
   } catch (error: unknown) {
     refused = error instanceof RangeError;
   }
@@ -113,52 +121,53 @@ export function test_engine_physics_projectile_continue(): void {
     point: zero,
     normal: { x: 0, y: 1, z: 0 },
   };
-  const under = (y: number): IAutoMovieProjectile => ({
-    ...flight,
-    gravity: { x: 0, y, z: 0 },
-  });
-  const outcome = (roll?: {
+  function under(y: number): IAutoMovieProjectile {
+    return {
+      ...flight,
+      gravity: { x: 0, y, z: 0 },
+    };
+  }
+  function outcome(roll?: {
     radius: number;
     resistance: number;
-  }): IAutoMovieProjectileContinue.Outcome => ({
-    kind: "bounce",
-    restitution: 1,
-    friction: 0,
-    ...(roll === undefined ? {} : { roll }),
-  });
+  }): IAutoMovieProjectileContinue.IOutcome {
+    return {
+      kind: "bounce",
+      restitution: 1,
+      friction: 0,
+      ...(roll === undefined ? {} : { roll }),
+    };
+  }
   let admitted: boolean = true;
   for (const y of [-8, 0, 8]) {
     for (const field of ["radius", "resistance"] as const)
       admitted &&= refusedOn(
         () =>
-          AutoMovieEnginePhysicalProjectile.continueFlight(
+          AutoMovieEnginePhysicalProjectile.prepareContinueFlight(
             under(y),
-            ground,
             outcome({
               radius: 0.125,
               resistance: 0.5,
               [field]: -Number.MIN_VALUE,
             }),
-          ),
+          )(ground),
         field,
       );
     for (const radius of [undefined, 0, 0.25]) {
-      const continued = AutoMovieEnginePhysicalProjectile.continueFlight(
+      const continued = AutoMovieEnginePhysicalProjectile.prepareContinueFlight(
         under(y),
-        ground,
         outcome(radius === undefined ? undefined : { radius, resistance: 2 }),
-      );
+      )(ground);
       admitted &&=
         continued.kind === "flight" &&
         vclose(continued.projectile.velocity, { x: 3, y: 2, z: 0 }, 0);
     }
   }
   for (const resistance of [0, 2]) {
-    const continued = AutoMovieEnginePhysicalProjectile.continueFlight(
+    const continued = AutoMovieEnginePhysicalProjectile.prepareContinueFlight(
       flight,
-      ground,
       outcome({ radius: 0.5, resistance }),
-    );
+    )(ground);
     admitted &&=
       continued.kind === "roll" &&
       vclose(continued.velocity, { x: 3, y: 0, z: 0 }, 0) &&

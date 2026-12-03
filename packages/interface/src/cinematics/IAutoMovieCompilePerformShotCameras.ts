@@ -30,7 +30,7 @@ export namespace IAutoMovieCompilePerformShotCameras {
    * subject. {@link compileCameraClearanceReports} then reports any take whose
    * physical envelope is obstructed into the context's collector.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Id of the staged camera elected by gatePerformShotCamera; this compiler
      * assumes the lookup succeeds.
@@ -101,5 +101,5 @@ export namespace IAutoMovieCompilePerformShotCameras {
      * selected camera declares an envelope.
      */
     runtime: IAutoMovieCameraClearanceRuntime | undefined;
-  };
+  }
 }

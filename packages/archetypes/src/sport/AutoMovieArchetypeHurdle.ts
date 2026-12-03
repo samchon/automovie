@@ -1,24 +1,22 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeHurdleData } from "./internal/AutoMovieArchetypeHurdleData";
-
 
 /** Constructs the hurdle archetype from its recipe. */
 export namespace AutoMovieArchetypeHurdle {
-/**
-   * The races: the men's 110 m and the women's 100 m sprint hurdles, and the
-   * men's and the women's 400 m hurdles.
+  /**
+   * The races, each fixing the top bar's height:
+   *
+   * - `men110`: the men's 110 m sprint hurdles, 1.067 m.
+   * - `women100`: the women's 100 m sprint hurdles, 0.838 m.
+   * - `men400`: the men's 400 m hurdles, 0.914 m.
+   * - `women400`: the women's 400 m hurdles, 0.762 m.
    */
   export type Kind = "men110" | "women100" | "men400" | "women400";
 
@@ -53,103 +51,128 @@ export namespace AutoMovieArchetypeHurdle {
   }
 
   /**
- * A track hurdle of a sprint or a 400 m hurdles race.
- *
- * It stands across the lane, its top bar along `X` centred over the origin with
- * its face toward `-Z`, the way the runner comes, and its two feet running back
- * along `+Z` from the uprights. `top` is the top bar's upper edge, the edge a
- * hurdler's lead leg clears, along `+X` with `+Y` up and `+Z` out of its face
- * toward the runner; `bar` the top bar itself, a rod a hand may take.
- *
- * @param params The race and any dimension the author fixes.
- * @param seed The seed that draws every dimension left free inside its band;
- *   absent, each takes the middle of its band.
- * @returns The hurdle.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
- */
-export function create(
-  params: AutoMovieArchetypeHurdle.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeHurdle.Affordance, AutoMovieArchetypeHurdle.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHurdle.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHurdle.Dimension>(
-      "hurdle",
-      AutoMovieArchetypeHurdle.UNITS,
-      seed,
-      params,
-    );
-  const kind: AutoMovieArchetypeHurdle.Kind = ArchetypeDraw.choice(
-    "hurdle",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeHurdle.KINDS,
-  );
-  const d: Record<AutoMovieArchetypeHurdle.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeHurdle.BANDS[kind],
-    AutoMovieArchetypeHurdle.BANDS,
-  );
-  const builder: AutoMovieArchetypeBuilder<
+   * A track hurdle of a sprint or a 400 m hurdles race.
+   *
+   * It stands across the lane, its top bar along `X` centred over the origin
+   * with its face toward `-Z`, the way the runner comes, and its two feet
+   * running back along `+Z` from the uprights. `top` is the top bar's upper
+   * edge, the edge a hurdler's lead leg clears, along `+X` with `+Y` up and
+   * `+Z` out of its face toward the runner; `bar` the top bar itself, a rod a
+   * hand may take.
+   *
+   * @param params The race and any dimension the author fixes.
+   * @param seed The seed that draws every dimension left free inside its band;
+   *   absent, each takes the middle of its band.
+   * @returns The hurdle.
+   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+   */
+  export function create(
+    params: AutoMovieArchetypeHurdle.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeHurdle.Affordance,
     AutoMovieArchetypeHurdle.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    id: params.id,
-    name: "hurdle",
-    draw,
-  });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const bar: number = AutoMovieArchetypeHurdle.BAR;
-  const foot: number = AutoMovieArchetypeHurdle.FOOT;
-  const post: number = AutoMovieArchetypeHurdle.POST;
-  for (const side of [-1, 1] as const) {
-    const x: number = (side * (d.width - post)) / 2;
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHurdle.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHurdle.Dimension>(
+        "hurdle",
+        AutoMovieArchetypeHurdle.UNITS,
+        seed,
+        params,
+      );
+    const kind: AutoMovieArchetypeHurdle.Kind = params.kind;
+    const d: Record<AutoMovieArchetypeHurdle.Dimension, number> =
+      draw.dimensions(
+        AutoMovieArchetypeHurdle.BANDS[kind],
+        AutoMovieArchetypeHurdle.BANDS,
+      );
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeHurdle.Affordance,
+      AutoMovieArchetypeHurdle.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "composite",
+      acoustic: "metal",
+      id: params.id,
+      name: "hurdle",
+      draw,
+    });
+    for (const side of [-1, 1] as const) {
+      const x: number = (side * (d.width - AutoMovieArchetypeHurdle.POST)) / 2;
+      builder.box(
+        side < 0 ? "leftFoot" : "rightFoot",
+        AutoMovieEngineVector3.create(
+          AutoMovieArchetypeHurdle.POST,
+          AutoMovieArchetypeHurdle.POST,
+          AutoMovieArchetypeHurdle.FOOT,
+        ),
+        AutoMovieEngineVector3.create(
+          x,
+          AutoMovieArchetypeHurdle.POST / 2,
+          AutoMovieArchetypeHurdle.FOOT / 2,
+        ),
+        { color: "#2c2f33" },
+      );
+      builder.rod(
+        side < 0 ? "leftUpright" : "rightUpright",
+        AutoMovieArchetypeHurdle.POST / 2,
+        AutoMovieEngineVector3.create(x, AutoMovieArchetypeHurdle.POST, 0),
+        AutoMovieEngineVector3.create(
+          x,
+          d.height - AutoMovieArchetypeHurdle.BAR,
+          0,
+        ),
+        { color: "#8a8d91" },
+      );
+    }
     builder.box(
-      side < 0 ? "leftFoot" : "rightFoot",
-      v(post, post, foot),
-      v(x, post / 2, foot / 2),
-      { color: "#2c2f33" },
+      "bar",
+      AutoMovieEngineVector3.create(
+        d.width,
+        AutoMovieArchetypeHurdle.BAR,
+        AutoMovieArchetypeHurdle.BAR_DEPTH,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        d.height - AutoMovieArchetypeHurdle.BAR / 2,
+        0,
+      ),
+      { color: "#f2f2f2", density: 0.3 },
     );
-    builder.rod(
-      side < 0 ? "leftUpright" : "rightUpright",
-      post / 2,
-      v(x, post, 0),
-      v(x, d.height - bar, 0),
-      { color: "#8a8d91" },
-    );
+    builder.affordance({
+      id: "top",
+      kind: "ledge",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(
+          0,
+          d.height,
+          -AutoMovieArchetypeHurdle.BAR_DEPTH / 2,
+        ),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(-1, 0, 0),
+      ),
+      extent: null,
+      length: d.width,
+    });
+    builder.affordance({
+      id: "bar",
+      kind: "bar",
+      symmetry: "half",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(
+          0,
+          d.height - AutoMovieArchetypeHurdle.BAR / 2,
+          0,
+        ),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
+      extent: null,
+      grip: "power",
+      aperture: AutoMovieArchetypeHurdle.BAR_DEPTH,
+      length: d.width,
+    });
+    return builder.build(d.mass);
   }
-  builder.box(
-    "bar",
-    v(d.width, bar, AutoMovieArchetypeHurdle.BAR_DEPTH),
-    v(0, d.height - bar / 2, 0),
-    { color: "#f2f2f2", density: 0.3 },
-  );
-  builder.affordance({
-    id: "top",
-    kind: "ledge",
-    frame: AutoMovieArchetypeFrame.facing(
-      v(0, d.height, -AutoMovieArchetypeHurdle.BAR_DEPTH / 2),
-      v(0, 1, 0),
-      v(-1, 0, 0),
-    ),
-    extent: null,
-    length: d.width,
-  });
-  builder.affordance({
-    id: "bar",
-    kind: "bar",
-    symmetry: "half",
-    frame: AutoMovieArchetypeFrame.facing(
-      v(0, d.height - bar / 2, 0),
-      v(0, 0, -1),
-      v(1, 0, 0),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: AutoMovieArchetypeHurdle.BAR_DEPTH,
-    length: d.width,
-  });
-  return builder.build(d.mass);
-}
 
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = [

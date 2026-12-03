@@ -26,7 +26,7 @@ export namespace AutoMovieEngineConstructionState {
       faces: body.faces.length,
       cycles: body.faces.map(
         (f: IAutoMovieSolidBody.IFace): IAutoMovieSolidCycle.ICycle[] =>
-          f.cycles.map(copy),
+          f.cycles.map(AutoMovieEngineSolidCycle.copy),
       ),
       inverted: body.faces.map(
         (f: IAutoMovieSolidBody.IFace): boolean | undefined => f.inverted,
@@ -83,13 +83,5 @@ export namespace AutoMovieEngineConstructionState {
     if (state.fairs !== undefined) state.fairs.length = s.fairs;
     state.joins.length = s.joins;
     state.trims.length = s.trims;
-  }
-
-  /*
-   * A deep copy of a cycle, by the cycle's own copy, so a snapshot keeps its
-   * exact curve and boundary readers (`AutoMovieEngineSolidCycle.copy`).
-   */
-  function copy(c: IAutoMovieSolidCycle.ICycle): IAutoMovieSolidCycle.ICycle {
-    return AutoMovieEngineSolidCycle.copy(c);
   }
 }

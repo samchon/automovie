@@ -1,5 +1,18 @@
-import { AutoMovieArchetypeUnits, AutoMovieArchetypeAppliance, AutoMovieArchetypeSanitary } from "@automovie/archetypes";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieArchetypeAppliance,
+  AutoMovieArchetypeSanitary,
+  AutoMovieArchetypeShower,
+  AutoMovieArchetypeUnits,
+} from "@automovie/archetypes";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { archetypeExtent } from "../../internal/archetypeExtent";
@@ -8,37 +21,51 @@ import { archetypeExtent } from "../../internal/archetypeExtent";
 const MM: number = 1e-3;
 
 /**
- * The fixtures' and appliances' doors and lids move the way the thing does: a toilet lid lowers onto its seat and side-hung doors swing out toward the side they are opened from, each carrying its handle; a door no source gives an opening for stays shut.
+ * The fixtures' and appliances' doors and lids move the way the thing does: a
+ * toilet lid lowers onto its seat and side-hung doors swing out toward the side
+ * they are opened from, each carrying its handle; a door no source gives an
+ * opening for stays shut, and a shower valve turns its cartridge's stated
+ * travel.
  *
  * Scenarios:
- * 1. A toilet's lid, standing open at rest, lies on the seat ring at its full travel: its underside at the seat's height and its far edge at the bowl's front, within a millimetre.
- * 2. A fridge's door at its full travel, 90 degrees, stands out toward `+Z` from its `+X` hinge edge by the fridge's width, its handle with it; the freezer door at rest is unmoved.
- * 3. A washing machine's door opens the maker's 160 degrees, and opened square it stands out toward `+Z` from its `-X` hinge edge by its own width.
- * 4. A microwave's door states no travel: any travel but 0 is refused.
- * 5. A washbasin mixer's lever turns GROHE's 50 degrees each way, swinging its front toward `+X` and, turned back by its reverse, as far toward `-X`, and lifts GROHE's 39 degrees, raising its front; lifted after turning, it lifts in its turned plane.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Poses produced archetypes and measures the moved colliders; a lid that lifts instead of lowering, a door that swings into the cabinet or about the wrong edge, a handle left behind, or a door opened past what its source gives is caught with the numbers.
- * @evidence contracts/development/testing.md#independent-expectations Expected places come from each thing's own drawn dimensions and the geometry of a quarter turn about the door's edge (a leaf of width `w` turned square reaches `w` out), not from the articulation code; the fridge's 90 and the washer's 160 degrees are the makers' and the millimetre is #3368's tolerance.
- * @evidence contracts/development/testing.md#distinguishing-cases A lid lowered from open, side-hung doors on both edges, a moved and an unmoved door on one model, and a door that does not open; the shared articulation rules belong to `test_archetype_contract_articulation`.
- * @evidence contracts/development/testing.md#execution-ownership A unit test over in-memory models, discovered by its exported name; it starts no host.
- * @evidence contracts/development/common.md#meaningful-documentation States the five scenarios and what each pins.
+ * 1. A toilet's lid, standing open at rest, lies on the seat ring at its full
+ *    travel: its underside at the seat's height and its far edge at the bowl's
+ *    front, within a millimetre.
+ * 2. A fridge's door at its full travel, 90 degrees, stands out toward `+Z` from
+ *    its `+X` hinge edge by the fridge's width, its handle with it; the freezer
+ *    door at rest is unmoved.
+ * 3. A washing machine's door opens the maker's 160 degrees, and opened square it
+ *    stands out toward `+Z` from its `-X` hinge edge by its own width.
+ * 4. A microwave's door states no travel: any travel but 0 is refused.
+ * 5. A washbasin mixer's lever turns GROHE's 50 degrees each way, swinging its
+ *    front toward `+X` and, turned back by its reverse, as far toward `-X`, and
+ *    lifts GROHE's 39 degrees, raising its front; lifted after turning, it
+ *    lifts in its turned plane.
+ * 6. A shower's valve turns the pressure-balance cartridge's 150 degrees from
+ *    closed to full hot: turned 150 degrees, its grip frame has turned 150
+ *    degrees about its own `+Y`, out of the wall, and its place is unmoved; a
+ *    turn of 151 degrees is refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes lid and door motion, both hinge edges, carried grips and the resting door without a travel range.
+ * @evidence contracts/development/testing.md#behavioral-verification Articulates actual generated fixtures and measures their moving colliders and contacts. Opposite hinge placements, a stationary sibling door and a control with no opening range exercise different ownership cases.
+ * @evidence contracts/development/testing.md#independent-expectations A leaf turned 90 degrees reaches one leaf width beyond its hinge axis. The stated maker travel limits and one millimetre tolerance give the door and refusal expectations.
  */
 export function test_archetype_fixture_articulation(): void {
   const findings: string[] = [];
-  const near = (what: string, got: number, wanted: number): void => {
+  function near(what: string, got: number, wanted: number): void {
     if (!(Math.abs(got - wanted) <= MM))
       findings.push(`${what}: ${got}, ${wanted} expected`);
-  };
+  }
 
   // 1. The toilet's lid.
-  const toilet: ReturnType<typeof AutoMovieArchetypeSanitary.create> = AutoMovieArchetypeSanitary.create(
-    { kind: "toilet" },
-    6,
-  );
+  const toilet: ReturnType<typeof AutoMovieArchetypeSanitary.create> =
+    AutoMovieArchetypeSanitary.create({ kind: "toilet" }, 6);
   const seat: number = toilet.dimensions.seat!;
-  const closed: ReturnType<typeof AutoMovieArchetypeSanitary.create> = toilet.articulate({
-    lid: toilet.affordance("lid").travel!,
-  });
+  const closed: ReturnType<typeof AutoMovieArchetypeSanitary.create> =
+    toilet.articulate({
+      lid: toilet.affordance("lid").travel!,
+    });
   near(
     "the lowered lid's underside",
     archetypeExtent(closed, "y", ["lid"]).low,
@@ -53,19 +80,18 @@ export function test_archetype_fixture_articulation(): void {
     findings.push("the lid does not stand open at rest");
 
   // 2. The fridge's doors.
-  const fridge: ReturnType<typeof AutoMovieArchetypeAppliance.create> = AutoMovieArchetypeAppliance.create(
-    { kind: "refrigerator" },
-    6,
-  );
+  const fridge: ReturnType<typeof AutoMovieArchetypeAppliance.create> =
+    AutoMovieArchetypeAppliance.create({ kind: "refrigerator" }, 6);
   const width: number = fridge.dimensions.width!;
   const face: number = fridge.affordance("fridgeDoor").frame.translation.z;
   if (fridge.affordance("fridgeDoor").travel !== 90)
     findings.push(
       `the fridge door opens ${fridge.affordance("fridgeDoor").travel} degrees, the maker's 90 expected`,
     );
-  const opened: ReturnType<typeof AutoMovieArchetypeAppliance.create> = fridge.articulate({
-    fridgeDoor: 90,
-  });
+  const opened: ReturnType<typeof AutoMovieArchetypeAppliance.create> =
+    fridge.articulate({
+      fridgeDoor: 90,
+    });
   near(
     "the open fridge door's reach",
     archetypeExtent(opened, "z", ["fridgeDoor-leaf"]).high,
@@ -90,10 +116,8 @@ export function test_archetype_fixture_articulation(): void {
   );
 
   // 3. The washer's door.
-  const washer: ReturnType<typeof AutoMovieArchetypeAppliance.create> = AutoMovieArchetypeAppliance.create(
-    { kind: "washingMachine" },
-    6,
-  );
+  const washer: ReturnType<typeof AutoMovieArchetypeAppliance.create> =
+    AutoMovieArchetypeAppliance.create({ kind: "washingMachine" }, 6);
   if (washer.affordance("door").travel !== 160)
     findings.push(
       `the washer door opens ${washer.affordance("door").travel} degrees, the maker's 160 expected`,
@@ -112,10 +136,8 @@ export function test_archetype_fixture_articulation(): void {
   );
 
   // 4. The microwave's door does not open.
-  const microwave: ReturnType<typeof AutoMovieArchetypeAppliance.create> = AutoMovieArchetypeAppliance.create(
-    { kind: "microwave" },
-    6,
-  );
+  const microwave: ReturnType<typeof AutoMovieArchetypeAppliance.create> =
+    AutoMovieArchetypeAppliance.create({ kind: "microwave" }, 6);
   try {
     microwave.articulate({ door: 30 });
     findings.push("the microwave's door opened without a source for its angle");
@@ -123,10 +145,8 @@ export function test_archetype_fixture_articulation(): void {
     // Refused, as a door that states no travel is.
   }
   // 5. The basin mixer's lever.
-  const basin: ReturnType<typeof AutoMovieArchetypeSanitary.create> = AutoMovieArchetypeSanitary.create(
-    { kind: "washbasin" },
-    6,
-  );
+  const basin: ReturnType<typeof AutoMovieArchetypeSanitary.create> =
+    AutoMovieArchetypeSanitary.create({ kind: "washbasin" }, 6);
   if (
     basin.affordance("tap").travel !== 50 ||
     basin.affordance("tap").reverse !== 50 ||
@@ -173,6 +193,40 @@ export function test_archetype_fixture_articulation(): void {
     0.045 * Math.sin(50 * AutoMovieArchetypeUnits.DEGREE) +
       0.0075 * Math.cos(50 * AutoMovieArchetypeUnits.DEGREE),
   );
+  // 6. The shower's valve.
+  const shower: ReturnType<typeof AutoMovieArchetypeShower.create> =
+    AutoMovieArchetypeShower.create({}, 6);
+  const valve: IAutoMovieTransform = shower.affordance("control").frame;
+  if (shower.affordance("control").travel !== 150)
+    findings.push(
+      `the shower valve turns ${shower.affordance("control").travel} degrees, the cartridge's 150 expected`,
+    );
+  const hot: IAutoMovieTransform = shower
+    .articulate({ control: 150 })
+    .affordance("control").frame;
+  // The turn from rest to full hot, in the valve's own rest frame.
+  const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    AutoMovieEngineQuaternion.inverse(valve.rotation),
+    hot.rotation,
+  );
+  const expected: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(150);
+  near(
+    "the full-hot valve's turn about its own +Y, radians",
+    AutoMovieEngineQuaternion.angle(relative, expected),
+    0,
+  );
+  near(
+    "the turned valve's place",
+    AutoMovieEngineVector3.distance(hot.translation, valve.translation),
+    0,
+  );
+  try {
+    shower.articulate({ control: 151 });
+    findings.push("the shower valve turned past full hot");
+  } catch {
+    // Refused beyond the cartridge's stop.
+  }
   TestValidator.equals(
     "fixture and appliance doors move as the things do",
     findings,

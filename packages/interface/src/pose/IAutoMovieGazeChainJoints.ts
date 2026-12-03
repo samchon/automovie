@@ -29,7 +29,7 @@ export namespace IAutoMovieGazeChainJoints {
    * head. A missing per-bone constraint falls back to the default humanoid ROM,
    * as the gate does.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Rig used to find head/neck ancestry and effective ROM. Null, missing
      * bones, or a non-neck head parent keeps the full aim on head.
@@ -46,5 +46,5 @@ export namespace IAutoMovieGazeChainJoints {
      * exact original quaternion.
      */
     twistDeg: number;
-  };
+  }
 }

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStrikingHeld,
@@ -138,11 +141,13 @@ export namespace HumanFirearmReady {
   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
     const { tool, arm, chest, line, low, posture } = props;
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-    const region: IReady = READY[low ? "lowReady" : "highReady"];
-    const sights: IAutoMovieVector3 = low ? line : AutoMovieEngineVector3.scale(line, -1);
-    const frame = (
+    const region: IReady = low ? READY.lowReady : READY.highReady;
+    const sights: IAutoMovieVector3 = low
+      ? line
+      : AutoMovieEngineVector3.scale(line, -1);
+    function frame(
       values: readonly number[],
-    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
+    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
       const [elevation, roll, ahead, rise] = values as readonly [
         number,
         number,
@@ -155,9 +160,19 @@ export namespace HumanFirearmReady {
         AutoMovieEngineVector3.scale(line, Math.cos(e)),
         AutoMovieEngineVector3.scale(up, Math.sin(e)),
       );
-      return StrikingHeld.hand(
+      return StrikingHeld.prepareHand(
         tool,
         tool.length,
+        bore,
+        roll === 0
+          ? sights
+          : AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieEngineQuaternion.prepareAxisAngle(
+                AutoMovieEngineVector3.normalize(bore),
+              )(roll),
+              sights,
+            ),
+      )(
         AutoMovieEngineVector3.add(
           chest,
           AutoMovieEngineVector3.add(
@@ -165,22 +180,15 @@ export namespace HumanFirearmReady {
             AutoMovieEngineVector3.scale(up, rise * arm),
           ),
         ),
-        bore,
-        roll === 0
-          ? sights
-          : AutoMovieEngineQuaternion.rotateVector(
-              AutoMovieEngineQuaternion.fromAxisAngle(AutoMovieEngineVector3.normalize(bore), roll),
-              sights,
-            ),
       );
-    };
+    }
     const nominal: number[] = [
       region.elevation[2],
       0,
       region.ahead[2],
       region.rise[2],
     ];
-    return StrikingRoll.chosen(context, tool, {
+    return StrikingRoll.prepareChosen(context, tool, tool.length)({
       frame,
       tried: [
         nominal,
@@ -217,7 +225,6 @@ export namespace HumanFirearmReady {
           greatest: region.rise[1] ?? (props.shoulder.y - chest.y) / arm,
         },
       ],
-      back: tool.length,
       posture,
     });
   }

@@ -35,20 +35,27 @@ const HALF: number = 0.125;
  *    on.
  * 3. Failed landing: the same push after a failed landing is unrecoverable, and
  *    the failure is kept.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains capture state, outside distance and failure history when a planted body is quiet or pushed.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans balance for two fixed soles and a center above them at rest, with forward velocity and after a failed landing.
+ * @evidence contracts/development/testing.md#independent-expectations At rest the capture point is the center's floor projection and frequency is √(g/h). At 1 m/s and 3 Hz the forward lead is 1/3 m and the explicit landing failure remains.
  */
 export function test_engine_physics_physical_balance_plan(): void {
   const failures: string[] = [];
-  const near = (name: string, actual: number, expected: number): void => {
+  function near(name: string, actual: number, expected: number): void {
     if (!(Math.abs(actual - expected) <= PhysicalTolerance.ACCUMULATED))
       failures.push(`${name}: ${actual} against ${expected}`);
-  };
-  const sole = (x: number): IAutoMovieVector3[] =>
-    [x - 0.05, x + 0.05].flatMap((across: number): IAutoMovieVector3[] =>
+  }
+  function sole(x: number): IAutoMovieVector3[] {
+    return [x - 0.05, x + 0.05].flatMap((across: number): IAutoMovieVector3[] =>
       [-HALF, HALF].map(
         (ahead: number): IAutoMovieVector3 => ({ x: across, y: 0, z: ahead }),
       ),
     );
-  const stance: Parameters<typeof AutoMovieEnginePhysicalBalance.plan>[0]["stance"] = {
+  }
+  const profile = { segments: [], mass: 1 };
+  const planAt = AutoMovieEnginePhysicalBalance.preparePlan(profile, undefined);
+  const stance: AutoMovieEnginePhysicalBalance.IPlanInput["stance"] = {
     planted: [
       { bone: "leftFoot", points: sole(0.1), position: { x: 0.1, y: 0, z: 0 } },
       {
@@ -60,36 +67,38 @@ export function test_engine_physics_physical_balance_plan(): void {
     plane: 0,
     tilt: 0,
   };
-  const plan = (
+  function plan(
     state: IAutoMoviePhysicalRecoveryState,
     velocity: number,
-  ): ReturnType<typeof AutoMovieEnginePhysicalBalance.plan> => {
+  ): AutoMovieEnginePhysicalBalance.IPlanResult {
     const center: IAutoMovieVector3 = { x: 0, y: HEIGHT, z: 0 };
     const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     // The authored command's centre stands in for the profile's segments.
-    const sense: Parameters<typeof AutoMovieEnginePhysicalBalance.plan>[0]["sense"] = {
+    const sense: AutoMovieEnginePhysicalBalance.IPlanSense = {
       center,
       velocity: { x: 0, y: 0, z: velocity },
       gravity: GRAVITY,
       floor: 0,
-      seconds: 0,
+      time: 0,
       command: { center, velocity: zero, acceleration: zero },
-      profile: { segments: [], mass: 1 },
+      profile,
       targets: {},
     };
-    return AutoMovieEnginePhysicalBalance.plan({ state, sense, stance });
-  };
-  const stale = (failed: boolean): IAutoMoviePhysicalRecoveryState => ({
-    last: "supported",
-    steps: [],
-    offsets: {},
-    outsideSince: 0.1,
-    ...(failed ? { failedLanding: true } : {}),
-  });
+    return planAt({ state, sense, stance });
+  }
+  function stale(failed: boolean): IAutoMoviePhysicalRecoveryState {
+    return {
+      last: "supported",
+      steps: [],
+      offsets: {},
+      outsideSince: 0.1,
+      ...(failed ? { failedLanding: true } : {}),
+    };
+  }
 
   // 1. Quiet.
   const given: IAutoMoviePhysicalRecoveryState = stale(true);
-  const quiet: ReturnType<typeof AutoMovieEnginePhysicalBalance.plan> = plan(given, 0);
+  const quiet: AutoMovieEnginePhysicalBalance.IPlanResult = plan(given, 0);
   if (
     quiet.state.last !== "supported" ||
     quiet.assessment.state !== "supported"
@@ -111,7 +120,7 @@ export function test_engine_physics_physical_balance_plan(): void {
   near("quiet capture z", quiet.assessment.capturePoint.z, 0);
 
   // 2. Pushed, at a held rate.
-  const pushed: ReturnType<typeof AutoMovieEnginePhysicalBalance.plan> = plan(
+  const pushed: AutoMovieEnginePhysicalBalance.IPlanResult = plan(
     { ...stale(false), omega: 3 },
     1,
   );
@@ -123,7 +132,7 @@ export function test_engine_physics_physical_balance_plan(): void {
     failures.push("pushed: the outside clock was cleared");
 
   // 3. Failed landing.
-  const failed: ReturnType<typeof AutoMovieEnginePhysicalBalance.plan> = plan(
+  const failed: AutoMovieEnginePhysicalBalance.IPlanResult = plan(
     { ...stale(true), omega: 3 },
     1,
   );

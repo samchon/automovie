@@ -69,7 +69,7 @@ export namespace AutoMovieHumanKnuckleSection {
     const along: number[] = points.map((p: [number, number]): number => p[0]);
     return {
       breadth: Math.max(...along) - Math.min(...along),
-      girth: AutoMovieEnginePlanarHull.perimeter(points, 0, 1),
+      girth: AutoMovieEnginePlanarHull.preparePerimeter(0, 1)(points),
     };
   }
 }

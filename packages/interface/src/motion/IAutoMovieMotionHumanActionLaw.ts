@@ -1,24 +1,21 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { AutoMovieMotionHumanChannelClaim } from "./AutoMovieMotionHumanChannelClaim";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanStrikingHeld } from "./IAutoMovieMotionHumanStrikingHeld";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanInterruptRow } from "./IAutoMovieMotionHumanInterruptRow";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanStrikingHeld } from "./IAutoMovieMotionHumanStrikingHeld";
 
 /**
- * One human action as a deterministic law: given its context (the body, the
- * parameters, the skill, the state it is entered from and its targets) it plans
- * its timing, events and contacts once, and its plan gives the posture at any
- * second as a pure function.
+ * A human action's planner and its participation in a performance.
  *
- * `interrupts` is the action's closed cancel table, keyed by the action it may
- * cut into: only a cut that falls inside a listed window is legal, and an
- * undeclared cut is refused when the performance is built, with the legal
- * windows in the message, the way fighting-game cancel tables fire only
- * declared transitions.
+ * The planner uses the bound body, parameters, skill, entry state and targets
+ * to produce an action plan with a posture reader on the action's own clock.
+ *
+ * The cut tables declare when a performance may leave this action or enter it
+ * from another one. An undeclared cut is refused during performance preparation.
  */
 export interface IAutoMovieMotionHumanActionLaw<P = object> {
   /**
@@ -149,6 +146,32 @@ export interface IAutoMovieMotionHumanActionLaw<P = object> {
    * @returns The plant, or undefined.
    */
   plants?(params: P): IAutoMovieMotionHumanActionLaw.IPlant | undefined;
+
+  /**
+   * The flying prop this action takes and the hands it takes it with (a
+   * catch's), read from its own parameters before it is planned. The prop's
+   * flight, as this action reads it while it plans
+   * (`IAutoMovieMotionHumanPropReader.flightApproach`), leaves those hands out
+   * of what the prop meets, since the plan places them; the admitted capture's
+   * hands are left out alike over their fitted approach. Undefined when these
+   * parameters take nothing; absent when the action never does.
+   *
+   * @param params The action's resolved parameters.
+   * @returns The prop and the hands, or undefined.
+   */
+  catches?(params: P): IAutoMovieMotionHumanActionLaw.ICatch | undefined;
+
+  /**
+   * The entities an occurrence reads through `context.entity` (the horse a
+   * rider sits on, the cart a person pushes), so the performance plans them
+   * before this performer; every entity in the performance when absent.
+   * Reading an entity the law did not declare is refused with `participant`
+   * on axis `reads`.
+   *
+   * @param params The occurrence's parameters.
+   * @returns The entity ids.
+   */
+  reads?(params: P): readonly string[];
 }
 
 /**
@@ -184,7 +207,7 @@ export namespace IAutoMovieMotionHumanActionLaw {
 
   /**
    * A pose an action will hold a tool in: the arguments its plan judges the
-   * pose by (`StrikingHeld.strayed`) and the most it lets the tool stray.
+   * pose by and the most it lets the tool stray.
    */
   export interface IDemand {
     /**
@@ -232,6 +255,18 @@ export namespace IAutoMovieMotionHumanActionLaw {
   }
 
   /**
+   * A flying prop an action takes, and the hands it takes it with
+   * (`IAutoMovieMotionHumanActionLaw.catches`).
+   */
+  export interface ICatch {
+    /** The taken prop's subject id. */
+    prop: string;
+
+    /** The hands that take it, the ones its flight leaves out. */
+    hands: readonly AutoMovieHumanSide[];
+  }
+
+  /**
    * What is known of an action before it is planned, as an earlier action
    * weighs a grip for it: its own parameters, the body, the skill, the props
    * and the aiming of the earlier action's context, the second the demand is
@@ -240,14 +275,14 @@ export namespace IAutoMovieMotionHumanActionLaw {
    */
   export type IAhead<P = object> = Pick<
     IAutoMovieMotionHumanActionContext<P>,
-    "subject" | "body" | "params" | "skill" | "prop" | "aim"
+    "subject" | "body" | "params" | "skill" | "prop" | "prepareAim"
   > & {
     /**
      * The film second the demand is read at: the earlier action's start, where
      * it reads the props and the targets too, since its own end is not known
      * before its grasp is chosen.
      */
-    start: number;
+    time: number;
 
     /** The grip weighed. */
     grip: IAutoMovieMotionHumanActionLaw.IGrip;

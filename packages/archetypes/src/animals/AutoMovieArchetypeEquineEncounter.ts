@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
@@ -6,17 +9,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-  type AutoMovieArchetypeRide,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineEncounterCue } from "./AutoMovieArchetypeEquineEncounterCue";
 import { AutoMovieArchetypeEquineExpression } from "./AutoMovieArchetypeEquineExpression";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
 import { AutoMovieArchetypeEquineStance } from "./AutoMovieArchetypeEquineStance";
 import type { AutoMovieArchetypeEquineStanceCue } from "./AutoMovieArchetypeEquineStanceCue";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 
 /**
  * Two horses' agonistic encounter on one scene clock: threats, bites, rearing
@@ -24,20 +26,20 @@ import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBo
  * the struck horse's response and an optional retreat.
  *
  * Each horse rides into the encounter and halts. A strike or kick is a stance
- * row (`EquineEncounterRows`) whose hooves go to the aimed region's surface on
- * the other horse's halted body, read from its bar: the region's point on the
- * bar's axis pushed out along the bar's radius toward the attacker; the hoof's
- * endpoint goes onto that point with its terminal bar along the inward normal,
- * so the hoof's sole meets the surface end-on without entering it. A bite is a
- * touching muzzle reach (`AutoMovieArchetypeEquineExpression`) onto the
- * region's surface facing the biter's poll, so the head comes in along the
- * surface's normal, tracked on the other horse's staged ride. A threat pins
- * both ears back and faces the other horse's head. When each contact act ends
- * the struck horse pins its ears and turns its head to the attacker for
- * `RESPONSE`, so the touched region holds still while touched and the
- * attacker's limbs are back down. A retreat plays its own ride from its start
- * second, beginning at the halt. An unreachable region is refused by the stance
- * or the reach.
+ * row whose hooves go to the aimed region's surface on the other horse's halted
+ * body, read from its bar: the region's point on the bar's axis pushed out
+ * toward the attacker to the bar's surface, the barrel's oval on the trunk and
+ * the hindquarters; the hoof's endpoint goes onto that point with its terminal
+ * bar along the inward normal, so the hoof's sole meets the surface end-on
+ * without entering it. A bite is a touching muzzle reach
+ * (`AutoMovieArchetypeEquineExpression`) onto the region's surface facing the
+ * biter's poll, so the head comes in along the surface's normal, tracked on the
+ * other horse's staged ride. A threat pins both ears back and faces the other
+ * horse's head. When each contact act ends the struck horse pins its ears and
+ * turns its head to the attacker for `RESPONSE`, so the touched region holds
+ * still while touched and the attacker's limbs are back down. A retreat plays
+ * its own ride from its start second, beginning at the halt. An unreachable
+ * region is refused by the stance or the reach.
  */
 export namespace AutoMovieArchetypeEquineEncounter {
   /**
@@ -59,7 +61,7 @@ export namespace AutoMovieArchetypeEquineEncounter {
       horses[0].ride.at(horses[0].ride.duration),
       horses[1].ride.at(horses[1].ride.duration),
     ];
-    const stanceOf = (horse: number): AutoMovieArchetypeRide.IRide<Id, D> => {
+    function stanceOf(horse: number): AutoMovieArchetypeRide.IRide<Id, D> {
       const me: AutoMovieArchetypeRide.ISample<Id, D> = halts[horse]!;
       const other: AutoMovieArchetypeRide.ISample<Id, D> = halts[1 - horse]!;
       const rows: AutoMovieArchetypeEquineStanceCue.Cue[] = [];
@@ -93,19 +95,26 @@ export namespace AutoMovieArchetypeEquineEncounter {
         horses[horse]!.ride,
         rows,
       );
-    };
+    }
     const stances: Pair<AutoMovieArchetypeRide.IRide<Id, D>> = [
       stanceOf(0),
       stanceOf(1),
     ];
-    const stagedOf = (horse: number): AutoMovieArchetypeRide.IRide<Id, D> => {
-      const other: AutoMovieArchetypeRide.IRide<Id, D> = stances[1 - horse]!;
-      const head = (seconds: number): IAutoMovieVector3 =>
-        center(other.at(seconds), "head");
+    // Both the aimed point and the obstacles read the other's visible base.
+    // Keep the expression layers outside this pair so their reads stay acyclic.
+    const placed: Pair<AutoMovieArchetypeRide.IRide<Id, D>> = [
+      retreated(stances[0], horses[0].retreat),
+      retreated(stances[1], horses[1].retreat),
+    ];
+    function stagedOf(horse: number): AutoMovieArchetypeRide.IRide<Id, D> {
+      const other: AutoMovieArchetypeRide.IRide<Id, D> = placed[1 - horse]!;
+      function head(t: number): IAutoMovieVector3 {
+        return center(other.at(t), "head");
+      }
       const cues: AutoMovieArchetypeEquineExpressionCue.Cue[] = [];
-      const face = (
+      function face(
         window: AutoMovieArchetypeEquineExpressionCue.IWindow,
-      ): void => {
+      ): void {
         cues.push({ kind: "ear", side: "left", carriage: "pinned", ...window });
         cues.push({
           kind: "ear",
@@ -118,7 +127,7 @@ export namespace AutoMovieArchetypeEquineEncounter {
           target: { kind: "track", at: head },
           ...window,
         });
-      };
+      }
       for (const act of acts) {
         if (act.horse === horse && act.kind === "threat")
           face({ from: act.from, to: act.to, ease: act.ease });
@@ -133,12 +142,12 @@ export namespace AutoMovieArchetypeEquineEncounter {
             ease: act.ease,
             target: {
               kind: "track",
-              at: (seconds: number): IAutoMovieVector3 =>
-                bitten(biter, other.at(seconds), act.region),
+              at: (t: number): IAutoMovieVector3 =>
+                bitten(biter, other.at(t), act.region),
             },
             around: {
-              at: (seconds: number): AutoMovieArchetypeRide.IPose<Id, D> =>
-                other.at(seconds),
+              at: (t: number): AutoMovieArchetypeRide.IPose<Id, D> =>
+                other.at(t),
             },
           });
         } else if (act.horse !== horse) {
@@ -148,11 +157,9 @@ export namespace AutoMovieArchetypeEquineEncounter {
             act.kind === "bite"
               ? act.to
               : act.from + act.entry + act.hold + act.exit;
-          const attacker: AutoMovieArchetypeRide.IRide<Id, D> =
-            stances[1 - horse]!;
           const window: AutoMovieArchetypeEquineExpressionCue.IWindow = {
             from: contact,
-            to: contact + RESPONSE.seconds,
+            to: contact + RESPONSE.duration,
             ease: RESPONSE.ease,
           };
           cues.push({
@@ -169,11 +176,7 @@ export namespace AutoMovieArchetypeEquineEncounter {
           });
           cues.push({
             kind: "attend",
-            target: {
-              kind: "track",
-              at: (seconds: number): IAutoMovieVector3 =>
-                center(attacker.at(seconds), "head"),
-            },
+            target: { kind: "track", at: head },
             ...window,
           });
         }
@@ -185,7 +188,7 @@ export namespace AutoMovieArchetypeEquineEncounter {
           cues,
         );
       return retreated(expressed, horses[horse]!.retreat);
-    };
+    }
     return [stagedOf(0), stagedOf(1)];
   }
 
@@ -197,27 +200,29 @@ export namespace AutoMovieArchetypeEquineEncounter {
     retreat: AutoMovieArchetypeEquineEncounterCue.IRetreat<Id, D> | undefined,
   ): AutoMovieArchetypeRide.IRide<Id, D> {
     if (retreat === undefined) return ride;
-    const at = (seconds: number): AutoMovieArchetypeRide.ISample<Id, D> =>
-      seconds < retreat.from
-        ? ride.at(seconds)
-        : retreat.ride.at(seconds - retreat.from);
+    const after: AutoMovieArchetypeEquineEncounterCue.IRetreat<Id, D> = retreat;
+    function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
+      return t < after.from
+        ? ride.at(t)
+        : after.ride.at(t - after.from);
+    }
     return {
       plan: ride.plan,
       duration: retreat.from + retreat.ride.duration,
       instants: [
         ...ride.instants.filter(
-          (instant: Instant): boolean => instant.seconds < retreat.from,
+          (instant: Instant): boolean => instant.time < retreat.from,
         ),
         ...retreat.ride.instants.map(
           (instant: Instant): Instant => ({
             ...instant,
-            seconds: instant.seconds + retreat.from,
+            time: instant.time + retreat.from,
           }),
         ),
       ],
       at,
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
-        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(seconds);
+      frame: (id: Id, t: number): IAutoMovieTransform => {
+        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(t);
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
           sample.archetype.affordance(id).frame,
@@ -277,7 +282,9 @@ export namespace AutoMovieArchetypeEquineEncounter {
       neck.from,
     );
     const link: number = AutoMovieEngineVector3.distance(neck.from, neck.to);
-    const muzzle: number = AutoMovieEngineVector3.distance(head.from, head.to) + head.radius;
+    const muzzle: number =
+      AutoMovieEngineVector3.distance(head.from, head.to) +
+      head.section.halfDepth;
     let poll: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(
       biter.placement,
       head.from,
@@ -335,18 +342,39 @@ export namespace AutoMovieArchetypeEquineEncounter {
           0.9,
           Math.max(
             0.1,
-            AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(toward, start), axis) / span,
+            AutoMovieEngineVector3.dot(
+              AutoMovieEngineVector3.subtract(toward, start),
+              axis,
+            ) / span,
           ),
         )
       : where.along;
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(start, end, along);
-    const out: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(toward, centre);
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+      start,
+      end,
+    )(along);
+    const out: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      toward,
+      centre,
+    );
     const radial: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.addScaled(out, axis, -AutoMovieEngineVector3.dot(out, axis)),
+      AutoMovieEngineVector3.addScaled(
+        out,
+        axis,
+        -AutoMovieEngineVector3.dot(out, axis),
+      ),
+    );
+    const side: QuadrupedBarrel.ISurface = QuadrupedBarrel.surface(
+      shape.section,
+      AutoMovieEngineQuaternion.rotateVector(
+        sample.placement.rotation,
+        shape.lateral,
+      ),
+      radial,
     );
     return {
-      point: AutoMovieEngineVector3.addScaled(centre, radial, shape.radius),
-      normal: radial,
+      point: AutoMovieEngineVector3.addScaled(centre, radial, side.reach),
+      normal: side.normal,
     };
   }
 
@@ -360,17 +388,29 @@ export namespace AutoMovieArchetypeEquineEncounter {
     const shape: IBar = bar(sample.archetype, id);
     return AutoMovieArchetypeFrame.point(
       sample.placement,
-      AutoMovieEngineVector3.lerp(shape.from, shape.to, 0.5),
+      AutoMovieEngineVector3.prepareLerp(shape.from, shape.to)(0.5),
     );
   }
 
   /*
-   * A bar part's ends and radius in model space.
+   * A bar part's ends and section in model space: the barrel's oval, or a
+   * round bar's circle.
    */
   function bar<Id extends string, D extends string>(
     model: AutoMovieArchetype<Id, D>,
     id: string,
   ): IBar {
+    const barrel: QuadrupedBarrel.IBar | undefined = QuadrupedBarrel.find(
+      model,
+      id,
+    );
+    if (barrel !== undefined)
+      return {
+        from: barrel.from,
+        to: barrel.to,
+        section: barrel.section,
+        lateral: QuadrupedBarrel.lateral(barrel),
+      };
     const part: IAutoMovieModelPart = model.parts.find(
       (each: IAutoMovieModelPart): boolean => each.id === id,
     )!;
@@ -392,7 +432,11 @@ export namespace AutoMovieArchetypeEquineEncounter {
     return {
       from: AutoMovieEngineVector3.subtract(part.transform!.translation, half),
       to: AutoMovieEngineVector3.add(part.transform!.translation, half),
-      radius,
+      section: { halfWidth: radius, halfDepth: radius },
+      lateral: AutoMovieEngineQuaternion.rotateVector(
+        part.transform!.rotation,
+        { x: 1, y: 0, z: 0 },
+      ),
     };
   }
 }
@@ -400,7 +444,7 @@ export namespace AutoMovieArchetypeEquineEncounter {
 /*
  * How long a struck horse's response lasts, seconds, and its ease: authored.
  */
-const RESPONSE: Readonly<IResponse> = { seconds: 1.2, ease: 0.2 };
+const RESPONSE: Readonly<IResponse> = { duration: 1.2, ease: 0.2 };
 
 /*
  * Each region's bar and the share along it, from the bar's start, of its aimed
@@ -429,7 +473,7 @@ interface IResponse {
   /*
    * Seconds it lasts.
    */
-  seconds: number;
+  duration: number;
 
   /*
    * Seconds of its ease in and out.
@@ -471,7 +515,7 @@ interface ISurface {
 type Pair<T> = readonly [T, T];
 
 /*
- * A bar's ends and radius.
+ * A bar's ends and section.
  */
 interface IBar {
   /*
@@ -485,9 +529,14 @@ interface IBar {
   to: IAutoMovieVector3;
 
   /*
-   * Its radius.
+   * Its section; a round bar's semi-axes are both its radius.
    */
-  radius: number;
+  section: QuadrupedBarrel.ISection;
+
+  /*
+   * Its unit lateral direction, model space.
+   */
+  lateral: IAutoMovieVector3;
 }
 
 /*

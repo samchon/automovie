@@ -21,7 +21,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * elbow in place (the fitted elbow within `HELD` of its place, as far as
  * upright) is refused with the angle it holds. The winner's trunk holds its
  * lean; the loser's bends toward the pin as the pin comes, by the force
- * exchanged (`HumanForceTrunk`): its shoulder resists at its eccentric
+ * exchanged: its shoulder resists at its eccentric
  * internal-rotation peak per body mass (Tasiopoulos et al. 2018, provisional
  * beyond men at 60 degrees a second) and its trunk holds that torque at the
  * side-bending share its stiffness gives (Watt, Callaway and Williams 2022).
@@ -49,7 +49,7 @@ export namespace IAutoMovieMotionHumanArmWrestle {
     wins: boolean;
 
     /** Seconds of struggle from `go` to the start of the pin; 3 when absent. */
-    seconds?: number;
+    duration?: number;
 
     /**
      * How far from upright the forearms end at the pin, degrees; both roles
@@ -61,10 +61,10 @@ export namespace IAutoMovieMotionHumanArmWrestle {
   }
 
   /** The pad object of {@link IParams}. */
-  export type IParamsPad = {
+  export interface IParamsPad {
     /** Scene subject carrying the pad. */
     prop: string;
     /** The pad's finite face. */
     point: string;
-  };
+  }
 }

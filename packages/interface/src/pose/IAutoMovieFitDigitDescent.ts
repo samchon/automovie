@@ -6,24 +6,15 @@ export namespace IAutoMovieFitDigitDescent {
     start: readonly number[];
 
     /**
-     * The primary residual, metres.
+     * Both residuals at `x`, metres.
      *
-     * Synchronously return a nonempty finite metre residual vector of fixed
-     * length for borrowed coordinate values. The solver evaluates
-     * finite-difference probes as well as trials; leave coordinates unchanged
-     * and propagate failures. No callback is retained after descent.
+     * Synchronously return finite metre residual vectors of fixed lengths for
+     * borrowed coordinate values: a nonempty primary, and a secondary that an
+     * empty vector disables. Leave coordinates unchanged and propagate
+     * failures. Reads include finite-difference probes for columns without
+     * a derivative.
      */
-    primary: (x: readonly number[]) => number[];
-
-    /**
-     * The secondary residual, metres; empty when there is none.
-     *
-     * Synchronously return a fixed-length finite metre residual vector; an
-     * empty vector disables the secondary task. Trial/probe coordinates are
-     * borrowed and must not be mutated. Exceptions abort descent and the
-     * callback is not retained.
-     */
-    secondary: (x: readonly number[]) => number[];
+    read: (x: readonly number[]) => IReading;
 
     /**
      * The variables projected into their range.
@@ -55,5 +46,35 @@ export namespace IAutoMovieFitDigitDescent {
       x: readonly number[],
       J1: readonly (readonly number[])[],
     ) => number;
+
+    /**
+     * The Jacobian of the stacked primary and secondary residuals at `x`, rows
+     * by residual and columns by variable, in closed form: for a revolute
+     * variable, its column of a point task is the joint's world axis crossed
+     * with the point's offset from the joint, `w x (p - o)`, read from one
+     * forward pass (pinocchio b4a2283, `algorithm/frames.hpp`,
+     * `getFrameJacobian`). When omitted, the descent uses the reading's
+     * analytic columns and probes the remaining coordinates.
+     */
+    jacobian?: (x: readonly number[]) => number[][];
+  }
+
+  /** Both residuals of one candidate, metres. */
+  export interface IReading {
+    /** The primary residual. */
+    primary: number[];
+
+    /** The secondary residual; empty when there is none. */
+    secondary: number[];
+
+    /**
+     * Derivatives from the same posed reading, evaluated only for an accepted
+     * candidate and when the descent has no full Jacobian callback.
+     *
+     * Return one entry per variable, ordered as the coordinates. Each entry
+     * stacks primary then secondary derivatives in residual order. Leave an
+     * entry undefined when that coordinate needs two finite-difference reads.
+     */
+    jacobianColumns?: () => readonly (readonly number[] | undefined)[];
   }
 }

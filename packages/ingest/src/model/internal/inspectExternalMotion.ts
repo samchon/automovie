@@ -5,7 +5,7 @@ import type {
   IAutoMovieTrack,
 } from "@automovie/interface";
 
-import { AUTOMOVIE_GLTF_MOTION_INTERPRETATION_PROFILE } from "./AUTOMOVIE_GLTF_MOTION_INTERPRETATION_PROFILE";
+import { AutoMovieIngestExternalModel } from "../AutoMovieIngestExternalModel";
 import type { IAccessorSource } from "./IAccessorSource";
 import { SHAPE_COMPONENTS } from "./SHAPE_COMPONENTS";
 import { inspectExternalMotionNodes } from "./inspectExternalMotionNodes";
@@ -26,21 +26,16 @@ import { requiredArray } from "./requiredArray";
  * Missing interpolation means LINEAR; unknown interpolation, duplicate
  * node/path channels and malformed data throw with the field path.
  */
-export function inspectExternalMotion(props: {
-  path: string;
-  byteLength: number;
-  animations: unknown[];
-  nodes: unknown[];
-  parentByIndex: readonly (number | undefined)[];
-  source: IAccessorSource;
-}): IAutoMovieExternalMotionInspection | undefined {
+export function inspectExternalMotion(
+  props: IInspectExternalMotionProps,
+): IAutoMovieExternalMotionInspection | undefined {
   if (props.animations.length === 0) return undefined;
   const nodes: IAutoMovieExternalMotionNodeInspection[] =
     inspectExternalMotionNodes(props.nodes, props.parentByIndex);
   const nodeIds: string[] = nodes.map(
     (node: IAutoMovieExternalMotionNodeInspection): string => node.id,
   );
-  // Shared accessors reuse finite FLOAT decoding; each track owns a copy and
+  // Shared accessors reuse FLOAT decoding; each track owns a copy and
   // still checks its times, interpolation-specific arity and quaternion values.
   const decoded: Map<string, number[]> = new Map<string, number[]>();
   function readOnce(
@@ -182,7 +177,7 @@ export function inspectExternalMotion(props: {
             Math.max(maximum, track.times[track.times.length - 1]!),
           0,
         ),
-        loop: false,
+        loop: "none",
         tracks,
       };
     },
@@ -190,7 +185,7 @@ export function inspectExternalMotion(props: {
   return {
     path: props.path,
     byteLength: props.byteLength,
-    interpretation: AUTOMOVIE_GLTF_MOTION_INTERPRETATION_PROFILE,
+    interpretation: AutoMovieIngestExternalModel.motionInterpretationProfile,
     nodes,
     nodeIds,
     takes,
@@ -233,13 +228,7 @@ function validateMotionTimes(times: number[], path: string): void {
       );
 }
 
-function validateMotionOutput(props: {
-  path: string;
-  targetPath: AutoMovieMotionTargetPath;
-  interpolation: IAutoMovieTrack["interpolation"];
-  keyframes: number;
-  values: number[];
-}): void {
+function validateMotionOutput(props: IValidateMotionOutputProps): void {
   const factor: number = props.interpolation === "cubicspline" ? 3 : 1;
   const width: number | null =
     props.targetPath === "weights"
@@ -270,4 +259,21 @@ function validateMotionOutput(props: {
     if (Math.abs(magnitude - 1) > 1e-4)
       throw new Error(`${props.path} contains a non-unit rotation keyframe.`);
   }
+}
+
+interface IInspectExternalMotionProps {
+  path: string;
+  byteLength: number;
+  animations: unknown[];
+  nodes: unknown[];
+  parentByIndex: readonly (number | undefined)[];
+  source: IAccessorSource;
+}
+
+interface IValidateMotionOutputProps {
+  path: string;
+  targetPath: AutoMovieMotionTargetPath;
+  interpolation: IAutoMovieTrack["interpolation"];
+  keyframes: number;
+  values: number[];
 }

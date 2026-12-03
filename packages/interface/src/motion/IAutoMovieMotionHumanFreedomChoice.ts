@@ -1,7 +1,10 @@
+import type { IAutoMovieMotionHumanFreedomChoiceFreedomBounded } from "./IAutoMovieMotionHumanFreedomChoiceFreedomBounded";
+import type { IAutoMovieMotionHumanFreedomChoiceFreedomWrapped } from "./IAutoMovieMotionHumanFreedomChoiceFreedomWrapped";
+
 /**
  * The values of the freedoms a law leaves a held thing's grasp or pose, chosen
  * by what the fitted body makes of them: the one shared chooser of a held
- * tool's pose (`StrikingRoll.chosen`) and of a kept grip on a handle
+ * tool's pose and of a kept grip on a handle
  * (`pushSled`).
  *
  * A law states a pose by values (a roll about a tool's line, a lean inside a
@@ -21,31 +24,9 @@ export namespace IAutoMovieMotionHumanFreedomChoice {
    * in the freedom's own unit (degrees or metres); 0 holds the freedom at its
    * tried value.
    */
-  export type Freedom =
-    | {
-        /**
-         * Coordinate-domain discriminant: finite bounded interval or periodic
-         * wrapped coordinate.
-         */
-        kind: "bounded";
-        /** Search increment in the coordinate's own units. */
-        step: number;
-        /** Inclusive lower coordinate bound in the coordinate's own units. */
-        least: number;
-        /** Inclusive upper coordinate bound in the coordinate's own units. */
-        greatest: number;
-      }
-    | {
-        /**
-         * Coordinate-domain discriminant: finite bounded interval or periodic
-         * wrapped coordinate.
-         */
-        kind: "wrapped";
-        /** Search increment in the coordinate's own units. */
-        step: number;
-        /** Positive wrapping period in the coordinate's own units. */
-        period: number;
-      };
+  export type IFreedom =
+    | IAutoMovieMotionHumanFreedomChoiceFreedomBounded
+    | IAutoMovieMotionHumanFreedomChoiceFreedomWrapped;
 
   /** The freedoms of a pose as a law states them for `chosen`. */
   export interface IProblem {
@@ -56,7 +37,7 @@ export namespace IAutoMovieMotionHumanFreedomChoice {
     tried: readonly (readonly number[])[];
 
     /** Each value's freedom, in the values' order. */
-    freedoms: readonly IAutoMovieMotionHumanFreedomChoice.Freedom[];
+    freedoms: readonly IAutoMovieMotionHumanFreedomChoice.IFreedom[];
 
     /**
      * How far the fitted hand misses the pose the values give, metres, at each

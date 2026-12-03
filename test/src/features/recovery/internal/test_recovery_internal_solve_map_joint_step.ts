@@ -15,20 +15,28 @@ import { nclose } from "../../internal/nclose";
  *    full-design solve in every coordinate.
  * 2. An unobserved camera direction or undersized original-design budget refuses
  *    before damping can manufacture rank.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the seventeen camera coordinates, complete-design comparison and rank and budget refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Runs physical block elimination with zero and positive damping, then submits an unobservable column and insufficient storage.
+ * @evidence contracts/development/testing.md#independent-expectations The independently assembled full dense design supplies expected increments for both damping values. Its omitted camera direction cannot gain rank.
  */
 export function test_recovery_internal_solve_map_joint_step(): void {
   const budget: ReturnType<
     typeof createRecoverySceneNumericalFixture
   >["input"]["budget"] = createRecoverySceneNumericalFixture().input.budget;
   let state: number = 31;
-  const random: () => number = (): number => {
+  function random(): number {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return state / 0x100000000 - 0.5;
-  };
+  }
   const cameraWidth: number = 17;
-  const blocks: Parameters<typeof AutoMovieRecoveryCameraMap.solveMapJointStep>[0] = Array.from(
+  const blocks: Parameters<
+    typeof AutoMovieRecoveryCameraMap.solveMapJointStep
+  >[0] = Array.from(
     { length: 8 },
-    (): Parameters<typeof AutoMovieRecoveryCameraMap.solveMapJointStep>[0][number] => ({
+    (): Parameters<
+      typeof AutoMovieRecoveryCameraMap.solveMapJointStep
+    >[0][number] => ({
       pointRows: Array.from({ length: 8 }, (): number[] =>
         Array.from({ length: 3 }, random),
       ),
@@ -39,8 +47,14 @@ export function test_recovery_internal_solve_map_joint_step(): void {
     }),
   );
   for (const damping of [0, 0.03]) {
-    const actual: ReturnType<typeof AutoMovieRecoveryCameraMap.solveMapJointStep> =
-      AutoMovieRecoveryCameraMap.solveMapJointStep(blocks, 1e-8, damping, budget);
+    const actual: ReturnType<
+      typeof AutoMovieRecoveryCameraMap.solveMapJointStep
+    > = AutoMovieRecoveryCameraMap.solveMapJointStep(
+      blocks,
+      1e-8,
+      damping,
+      budget,
+    );
     const width: number = cameraWidth + 3 * blocks.length;
     const rows: number[][] = [],
       right: number[] = [];
@@ -76,12 +90,13 @@ export function test_recovery_internal_solve_map_joint_step(): void {
         );
         right.push(0);
       }
-    const factors: ReturnType<typeof AutoMovieEngineMath.decomposeSingularMatrix> =
-      AutoMovieEngineMath.decomposeSingularMatrix(normalized, {
-        maxEntries: budget.maxLinearEntries,
-        maxSweeps: 128,
-        orthogonalityTolerance: 1e-12,
-      });
+    const factors: ReturnType<
+      typeof AutoMovieEngineMath.decomposeSingularMatrix
+    > = AutoMovieEngineMath.decomposeSingularMatrix(normalized, {
+      maxEntries: budget.maxLinearEntries,
+      maxSweeps: 128,
+      orthogonalityTolerance: 1e-12,
+    });
     const expected: number[] = new Array<number>(width).fill(0);
     for (let component: number = 0; component < width; component++) {
       const coefficient: number =
@@ -106,7 +121,9 @@ export function test_recovery_internal_solve_map_joint_step(): void {
       ),
     );
   }
-  const missing: Parameters<typeof AutoMovieRecoveryCameraMap.solveMapJointStep>[0] = blocks.map(
+  const missing: Parameters<
+    typeof AutoMovieRecoveryCameraMap.solveMapJointStep
+  >[0] = blocks.map(
     (block: (typeof blocks)[number]): (typeof blocks)[number] => ({
       ...block,
       cameraRows: block.cameraRows.map((row: number[]): number[] =>
@@ -117,7 +134,8 @@ export function test_recovery_internal_solve_map_joint_step(): void {
     }),
   );
   for (const action of [
-    (): unknown => AutoMovieRecoveryCameraMap.solveMapJointStep(missing, 1e-8, 1, budget),
+    (): unknown =>
+      AutoMovieRecoveryCameraMap.solveMapJointStep(missing, 1e-8, 1, budget),
     (): unknown =>
       AutoMovieRecoveryCameraMap.solveMapJointStep(blocks, 1e-8, 1, {
         ...budget,

@@ -1,10 +1,8 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeRefusal,
-  type AutoMovieArchetypeRide,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineComfortCue } from "./AutoMovieArchetypeEquineComfortCue";
 import { AutoMovieArchetypeEquineExpression } from "./AutoMovieArchetypeEquineExpression";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
@@ -16,7 +14,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadru
  * The standing horse's rest, comfort and elimination behaviours over a halt,
  * and seeded idle cycles of them.
  *
- * Each act expands into stance rows (`EquineComfortRows` through
+ * Each act expands into stance rows (played through
  * `AutoMovieArchetypeEquineStance`) and expression cues
  * (`AutoMovieArchetypeEquineExpression`), both ending in the neutral halt by
  * the act's end: a standing rest rests a hind hoof on its toe; a doze lowers
@@ -40,16 +38,16 @@ export namespace AutoMovieArchetypeEquineComfort {
    * @param acts The acts, not overlapping.
    * @returns The ride with the acts layered over its halt.
    * @throws {AutoMovieArchetypeRefusal} For an act asked for while the horse is
-   *   moving, a window that is not finite and positive, pawing with a stroke
-   *   count that is not a positive whole number, overlapping acts, or anything
-   *   the stance or the expression layer refuses.
+   *   moving, a window that is not positive, pawing with a stroke count that is
+   *   not a positive whole number, overlapping acts, or anything the stance or
+   *   the expression layer refuses.
    */
   export function after<Id extends string, D extends string>(
     animal: AutoMovieArchetype<Id, D>,
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
     acts: readonly AutoMovieArchetypeEquineComfortCue.Act[],
   ): AutoMovieArchetypeEquineExpression.IRide<Id, D> {
-    const refuse = (axis: string, value: unknown, reason: string): never => {
+    function refuse(axis: string, value: unknown, reason: string): never {
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: animal.archetype,
@@ -57,9 +55,9 @@ export namespace AutoMovieArchetypeEquineComfort {
         value,
         feasible: null,
         reason,
-        fix: "Ask for comfort acts once the horse has halted, each over a finite positive window, one after another.",
+        fix: "Ask for comfort acts once the horse has halted, each over a positive window, one after another.",
       });
-    };
+    }
     const rows: AutoMovieArchetypeEquineStanceCue.Cue[] = [];
     const cues: AutoMovieArchetypeEquineExpressionCue.Cue[] = [];
     let last: number = -Infinity;
@@ -69,7 +67,7 @@ export namespace AutoMovieArchetypeEquineComfort {
         q: AutoMovieArchetypeEquineComfortCue.Act,
       ): number => p.from - q.from,
     )) {
-      if (!(act.seconds > 0))
+      if (act.seconds <= 0)
         refuse("seconds", act.seconds, `a ${act.kind} needs a positive window`);
       if (act.from < last)
         refuse("from", act.from, `the ${act.kind} overlaps the act before it`);
@@ -79,7 +77,7 @@ export namespace AutoMovieArchetypeEquineComfort {
           act.from,
           `the ${act.kind} is asked for while the horse is moving`,
         );
-      if (act.kind === "paw" && !(act.strokes > 0))
+      if (act.kind === "paw" && act.strokes <= 0)
         refuse(
           "strokes",
           act.strokes,
@@ -109,10 +107,12 @@ export namespace AutoMovieArchetypeEquineComfort {
     to: number,
   ): AutoMovieArchetypeEquineComfortCue.Act[] {
     const acts: AutoMovieArchetypeEquineComfortCue.Act[] = [];
-    const draw = (slot: number, domain: number): number =>
-      AutoMovieEngineMath.seededValue(seed, slot, domain);
-    const within = (bounds: Bounds, value: number): number =>
-      bounds[0] + (bounds[1] - bounds[0]) * value;
+    function draw(slot: number, domain: number): number {
+      return AutoMovieEngineMath.seededValue(seed, slot, domain);
+    }
+    function within(bounds: Bounds, value: number): number {
+      return bounds[0] + (bounds[1] - bounds[0]) * value;
+    }
     let side: AutoMovieArchetypeEquineExpressionCue.Side =
       draw(0, 0) < 0.5 ? "left" : "right";
     let at: number = from;
@@ -164,26 +164,30 @@ export namespace AutoMovieArchetypeEquineComfort {
     cues: AutoMovieArchetypeEquineExpressionCue.Cue[],
   ): void {
     const s: number = act.seconds;
-    const phases = (
+    function phases(
       entry: number,
       hold: number,
       exit: number,
       delay: number = 0,
-    ): AutoMovieArchetypeEquineStanceCue.IPhases => ({
-      from: act.from + delay * s,
-      entry: entry * s,
-      hold: hold * s,
-      exit: exit * s,
-    });
-    const window = (
+    ): AutoMovieArchetypeEquineStanceCue.IPhases {
+      return {
+        from: act.from + delay * s,
+        entry: entry * s,
+        hold: hold * s,
+        exit: exit * s,
+      };
+    }
+    function window(
       ease: number,
       from: number = 0,
       to: number = 1,
-    ): AutoMovieArchetypeEquineExpressionCue.IWindow => ({
-      from: act.from + from * s,
-      to: act.from + to * s,
-      ease: Math.min(ease, ((to - from) * s) / 4),
-    });
+    ): AutoMovieArchetypeEquineExpressionCue.IWindow {
+      return {
+        from: act.from + from * s,
+        to: act.from + to * s,
+        ease: Math.min(ease, ((to - from) * s) / 4),
+      };
+    }
     if (act.kind === "rest")
       rows.push({ kind: "rest", side: act.side, ...phases(0.15, 0.7, 0.15) });
     else if (act.kind === "paw")

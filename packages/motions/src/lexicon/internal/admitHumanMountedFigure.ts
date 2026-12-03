@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanMountedSeats } from "./HumanMountedSeats";
 
@@ -21,8 +20,8 @@ import { HumanMountedSeats } from "./HumanMountedSeats";
  * Parameter figures: Every figure, in order.
  * Parameter index: The figure admitted.
  * Parameter parts: Every supporting part, in the order the law lists them.
- * Parameter hands: The contact each hand holds so far, filled as figures are
- * admitted.
+ * Parameter hands: The contact each hand holds before this figure.
+ * Returns: The contact each hand holds once this figure is admitted.
  * Parameter planted: Whether each entry foot stands on something.
  * Parameter stride: The performance's stride, seconds, when given.
  * For a transfer of no time, a negative hold, a support
@@ -37,13 +36,15 @@ export function admitHumanMountedFigure(
   figures: readonly IAutoMovieMotionHumanMounted.IFigure[],
   index: number,
   parts: readonly HumanMountedSeats.Part[],
-  hands: Partial<Record<AutoMovieHumanSide, string>>,
+  hands: Readonly<Partial<Record<AutoMovieHumanSide, string>>>,
   planted: Readonly<Record<AutoMovieHumanSide, boolean>>,
   stride: number | undefined,
-): void {
+): Partial<Record<AutoMovieHumanSide, string>> {
+  let left: string | undefined = hands.left;
+  let right: string | undefined = hands.right;
   const figure: IAutoMovieMotionHumanMounted.IFigure = figures[index]!;
-  HumanBound.above(`figures.${index}.transfer`, figure.transfer, 0, "s");
-  HumanBound.least(`figures.${index}.seconds`, figure.hold, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above(`figures.${index}.transfer`, figure.transfer, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.least(`figures.${index}.seconds`, figure.hold, 0, "s");
   const [required, optional]: readonly [
     readonly HumanMountedSeats.Part[],
     readonly HumanMountedSeats.Part[],
@@ -88,7 +89,7 @@ export function admitHumanMountedFigure(
       });
     if (part === "leftHand" || part === "rightHand") {
       const side: AutoMovieHumanSide = part === "leftHand" ? "left" : "right";
-      const held: string | undefined = hands[side];
+      const held: string | undefined = side === "left" ? left : right;
       if (held !== undefined && held !== id)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
@@ -98,7 +99,8 @@ export function admitHumanMountedFigure(
           reason: `the ${side} hand already holds ${held} in this performance`,
           fix: "keep each hand on one contact, or split the performance",
         });
-      hands[side] = id;
+      if (side === "left") left = id;
+      else right = id;
     }
   }
 
@@ -125,20 +127,21 @@ export function admitHumanMountedFigure(
       fix: "hold a handle or a stirrup through the transfer, or keep the seat",
     });
   // An entered figure's stirrups are the entry's own, and a hand ride pushes both reins once a stride.
-  for (const side of ["left", "right"] as const)
-    if (
-      figure.seat === "entered" &&
-      figure.supports?.[`${side}Foot`] !== undefined &&
-      !planted[side]
-    )
+  for (const side of ["left", "right"] as const) {
+    const stirrup: string | undefined =
+      side === "left"
+        ? figure.supports?.leftFoot
+        : figure.supports?.rightFoot;
+    if (figure.seat === "entered" && stirrup !== undefined && !planted[side])
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
         axis: `figures.${index}.supports.${side}Foot`,
-        value: figure.supports[`${side}Foot`],
+        value: stirrup,
         feasible: null,
         reason: `the entered seat names the ${side} stirrup, and the entry's ${side} foot rests on nothing`,
         fix: "enter with that foot in its stirrup, or leave it out of the entered figure",
       });
+  }
   if (
     figure.handRide === true &&
     (stride === undefined ||
@@ -154,4 +157,8 @@ export function admitHumanMountedFigure(
         "a hand ride pushes both held reins once a stride, and the performance names no stride or the figure holds no two reins",
       fix: "give the carrier's stride and both hands' reins",
     });
+  return {
+    ...(left === undefined ? {} : { left }),
+    ...(right === undefined ? {} : { right }),
+  };
 }

@@ -50,7 +50,7 @@ export namespace IAutoMovieMotionHumanEffort {
     /**
      * -1 light to 1 strong. Strong reaches farther and swings the arms more:
      * extent `1 + 0.1 weight`, arm swing `1 + 0.2 weight`
-     * (`HumanEffort.modifiers`, provisional).
+     * (provisional).
      */
     weight?: number;
 

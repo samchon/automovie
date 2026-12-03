@@ -24,79 +24,79 @@ const METRICS: readonly AutoMovieRenderMetric[] = [
   "fluidParticles",
 ];
 
-const report: (
-  measured?: Partial<Record<AutoMovieRenderMetric, number | null>>,
-) => IAutoMovieRenderReport = (
+function report(
   measured: Partial<Record<AutoMovieRenderMetric, number | null>> = {},
-): IAutoMovieRenderReport => ({
-  version: 1,
-  protocol: "automovie.render-report.v1",
-  tier: "evidence",
-  status: Object.values(measured).some(
-    (value: number | null): value is null => value === null,
-  )
-    ? "incomplete"
-    : "within",
-  findings: METRICS.map(
-    (
-      metric: AutoMovieRenderMetric,
-    ): {
-      metric: AutoMovieRenderMetric;
-      status: "not-run" | "unbudgeted";
-      measured: number | null;
-      limit: null;
-      excess: number;
-      contributors: never[];
-      omittedContributors: number;
-      omittedCost: number;
-      recovery: string | null;
-    } => ({
-      metric,
-      status: measured[metric] === null ? "not-run" : "unbudgeted",
-      measured: measured[metric] === undefined ? 10 : measured[metric],
-      limit: null,
-      excess: 0,
-      contributors: [],
-      omittedContributors: 0,
-      omittedCost: 0,
-      recovery:
-        measured[metric] === null ? `measure ${metric} before capture` : null,
-    }),
-  ),
-  mask: "sha256:mask",
-  target: {
-    protocol: "automovie.render-target.v1",
-    renderer: { api: "webgl2", vendor: "fixture", device: "fixture" },
-    settings: {
-      width: 640,
-      height: 360,
-      pixelRatio: 1,
-      shadows: true,
-      shadowType: "pcf",
-      toneMapping: "none",
-      exposure: 1,
+): IAutoMovieRenderReport {
+  return {
+    version: 1,
+    protocol: "automovie.render-report.v1",
+    tier: "evidence",
+    status: Object.values(measured).some(
+      (value: number | null): value is null => value === null,
+    )
+      ? "incomplete"
+      : "within",
+    findings: METRICS.map(
+      (
+        metric: AutoMovieRenderMetric,
+      ): {
+        metric: AutoMovieRenderMetric;
+        status: "not-run" | "unbudgeted";
+        measured: number | null;
+        limit: null;
+        excess: number;
+        contributors: never[];
+        omittedContributors: number;
+        omittedCost: number;
+        recovery: string | null;
+      } => ({
+        metric,
+        status: measured[metric] === null ? "not-run" : "unbudgeted",
+        measured: measured[metric] === undefined ? 10 : measured[metric],
+        limit: null,
+        excess: 0,
+        contributors: [],
+        omittedContributors: 0,
+        omittedCost: 0,
+        recovery:
+          measured[metric] === null ? `measure ${metric} before capture` : null,
+      }),
+    ),
+    mask: "sha256:mask",
+    target: {
+      protocol: "automovie.render-target.v1",
+      renderer: { api: "webgl2", vendor: "fixture", device: "fixture" },
+      settings: {
+        width: 640,
+        height: 360,
+        pixelRatio: 1,
+        shadows: true,
+        shadowType: "pcf",
+        toneMapping: "none",
+        exposure: 1,
+      },
+      assets: [],
+      digest: "sha256:target",
     },
-    assets: [],
-    digest: "sha256:target",
-  },
-  digest: "sha256:report",
-});
+    digest: "sha256:report",
+  };
+}
 
-const observation: (
-  override?: Partial<IAutoMovieRenderObservation>,
-) => IAutoMovieRenderObservation = (
+function observation(
   override: Partial<IAutoMovieRenderObservation> = {},
-): IAutoMovieRenderObservation => ({
-  meshes: 3,
-  drawCalls: 3,
-  triangles: 9,
-  materials: 2,
-  textures: 1,
-  lights: 1,
-  shadowMaps: 1,
-  instanceSlots: 4,
-  ...override,
-});
+): IAutoMovieRenderObservation {
+  return {
+    meshes: 3,
+    drawCalls: 3,
+    triangles: 9,
+    materials: 2,
+    textures: 1,
+    lights: 1,
+    shadowMaps: 1,
+    instanceSlots: 4,
+    ...override,
+  };
+}
 
 /**
  * Actual scene-graph counts never inherit a preflight verdict they did not
@@ -112,6 +112,10 @@ const observation: (
  *    runtime checks.
  * 5. Duplicate, non-finite, and negative report or renderer values stay unchecked
  *    instead of passing or manufacturing a breach.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Checks observed scene counts against report bounds. Missing or invalid facts cannot establish agreement.
+ * @evidence contracts/development/testing.md#behavioral-verification Passes typed reports and observations with agreed counts, multiple breaches, preflight-only metrics, and malformed inputs.
+ * @evidence contracts/development/testing.md#independent-expectations The fixture gives literal counts and limits. Missing or invalid data cannot establish agreement, and two known breaches must both appear in canonical order.
  */
 export function test_render_root_audit_render_observation(): void {
   TestValidator.equals(

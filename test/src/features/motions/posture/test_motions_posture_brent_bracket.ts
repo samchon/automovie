@@ -1,7 +1,6 @@
-import {
-  minimizeHumanBrent
-} from "../../../../../packages/motions/src/posture/internal/minimizeHumanBrent";
+import { prepareMinimizeHumanBrent } from "../../../../../packages/motions/src/posture/internal/minimizeHumanBrent";
 import { TestValidator } from "@nestia/e2e";
+import type { IMinimizeHumanBrentMinimum } from "../../../../../packages/motions/src/posture/internal/IMinimizeHumanBrentMinimum";
 
 /** The absolute tolerance `t` the searches are run to. */
 const T: number = 1e-5;
@@ -18,7 +17,7 @@ function tolerance(x: number, t: number): number {
 }
 
 /**
- * `minimizeHumanBrent` is Brent's `localmin` (Brent 1973, ch. 5): golden
+ * `prepareMinimizeHumanBrent` prepares Brent's `localmin` (Brent 1973, ch. 5): golden
  * section safeguarding parabolic interpolation inside a shrinking bracket, no
  * point evaluated within `tol = √ε |x| + t` of another, the result the minimum
  * within `3 tol` on a unimodal function and a local minimum on any other.
@@ -34,18 +33,21 @@ function tolerance(x: number, t: number): number {
  *    point within `3 tol` of 5 and not past it.
  * 4. On `sin x` over [0, 4π], with two minima, it returns one of them, 3π/2 or
  *    7π/2, within `3 tol`.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Documents safeguarded local minimization, evaluation spacing and relative tolerance at large coordinates.
+ * @evidence contracts/development/testing.md#behavioral-verification Runs the minimizer on a parabola, a large-offset quartic, a monotone function and a two-minimum sine interval.
+ * @evidence contracts/development/testing.md#independent-expectations Known vertices, upper endpoint and sine minima provide references independent of search, while √ε|x| + t specifies spacing and localization scale.
  */
 export function test_motions_posture_brent_bracket(): void {
   // 1. The parabola.
   const seen: number[] = [];
-  const vertex: minimizeHumanBrent.IMinimum = minimizeHumanBrent(
+  const vertex: IMinimizeHumanBrentMinimum = prepareMinimizeHumanBrent(T)(
     (x: number): number => {
       seen.push(x);
       return (x - 0.3) * (x - 0.3);
     },
     0,
     1,
-    T,
   );
   TestValidator.predicate(
     "the vertex exactly, inside the bracket, the evaluations apart",
@@ -58,11 +60,10 @@ export function test_motions_posture_brent_bracket(): void {
 
   // 2. The relative tolerance.
   const c: number = 1e6 + 0.25;
-  const far: minimizeHumanBrent.IMinimum = minimizeHumanBrent(
+  const far: IMinimizeHumanBrentMinimum = prepareMinimizeHumanBrent(1e-6)(
     (x: number): number => (x - c) ** 4,
     1e6,
     1e6 + 1,
-    1e-6,
   );
   TestValidator.predicate(
     "within three tolerances far from zero",
@@ -70,11 +71,10 @@ export function test_motions_posture_brent_bracket(): void {
   );
 
   // 3. The upper end.
-  const edge: minimizeHumanBrent.IMinimum = minimizeHumanBrent(
+  const edge: IMinimizeHumanBrentMinimum = prepareMinimizeHumanBrent(T)(
     (x: number): number => -x,
     2,
     5,
-    T,
   );
   TestValidator.predicate(
     "the least end, not past it",
@@ -82,11 +82,10 @@ export function test_motions_posture_brent_bracket(): void {
   );
 
   // 4. Two minima.
-  const wave: minimizeHumanBrent.IMinimum = minimizeHumanBrent(
+  const wave: IMinimizeHumanBrentMinimum = prepareMinimizeHumanBrent(T)(
     Math.sin,
     0,
     4 * Math.PI,
-    T,
   );
   TestValidator.predicate(
     "one of the local minima",

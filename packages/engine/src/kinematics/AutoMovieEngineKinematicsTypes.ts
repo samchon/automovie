@@ -1,49 +1,24 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHingedArmArticulation,
-  IAutoMovieJointAxes,
-  IAutoMovieJointConstraint,
+  IAutoMovieHingedArmSwivel,
   IAutoMovieQuaternion,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieEngineHingedArmSwivel } from "./AutoMovieEngineHingedArmSwivel";
 
 /** Independent, type-only contracts for AutoMovieEngineKinematics operations. */
 export namespace AutoMovieEngineKinematicsTypes {
-  /** Current axes and limits already selected by the ordinary arm scorer. */
-  export interface IReadPreparedBendClinicalInput {
-    /** Bone identifier for the upper arm. */
-    upperBone: AutoMovieHumanoidBone;
-    /** Bone identifier for the lower arm. */
-    lowerBone: AutoMovieHumanoidBone;
-    /** Bone identifier for the hand. */
-    handBone: AutoMovieHumanoidBone;
-    /** Joint basis used to read the upper arm bend. */
-    upperBasis: IAutoMovieJointAxes;
-    /** Joint basis used to read the lower arm bend. */
-    lowerBasis: IAutoMovieJointAxes;
-    /** Prepared angular axes for the lower arm. */
-    lowerAxes: IAutoMovieJointAxes;
-    /** Prepared angular axes for the hand. */
-    handAxes: IAutoMovieJointAxes;
-    /** Upper arm joint constraint, or null when absent. */
-    upperRange: IAutoMovieJointConstraint | null;
-    /** Lower arm joint constraint, or null when absent. */
-    lowerRange: IAutoMovieJointConstraint | null;
-    /** Hand joint constraint, or null when absent. */
-    handRange: IAutoMovieJointConstraint | null;
-  }
   /**
    * Inputs for the hinged two-bone articulation solver.
    *
    * The solver's props: the interface chain and target with the engine's
    * certificates and prepared geometry.
    */
-  export interface IAutoMovieEngineKinematicsHingedArmArticulationProps extends Omit<
-    IAutoMovieHingedArmArticulation.IProps,
-    "score" | "tie"
-  > {
+  export interface IAutoMovieEngineKinematicsHingedArmArticulationProps<
+    Branch = undefined,
+  > extends Pick<IAutoMovieHingedArmArticulation.IProps, "excluded" | "near"> {
     /**
      * A seed the caller holds for a cold fit, a branch and swivel it chose for
      * a nearby target: never the answer by itself, only a legal candidate whose
@@ -67,33 +42,48 @@ export namespace AutoMovieEngineKinematicsTypes {
      * first's optima), so `exact` need then be right only to its bucket. The
      * score and its lazy readers describe the same unchanged objective
      * throughout this synchronous solve. The candidate's swivel, degrees, and
-     * its branch's poser are passed for a caller that reads them.
+     * its branch's own certificate (`certify`) are passed for a caller that
+     * reads them.
      */
     score: (
       upper: IAutoMovieQuaternion,
       lower: IAutoMovieQuaternion,
       swivel: number,
-      posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
-    ) => {
-      overshoot: number;
-      deviation: number;
-      exact?: () => number;
-      tiebreak?: () => number;
-    };
+      certified: ((swivel: number) => boolean) | undefined,
+      branch: Branch,
+    ) => IAutoMovieEngineKinematicsHingedArmArticulationPropsScoreResult;
+
+    /**
+     * Prepare what a bend branch gives every candidate of it, once a branch
+     * (its mid joint's one rotation and what is read of it); `score` is given
+     * it at each candidate. Absent, `score` is given `undefined`.
+     */
+    branch?: (
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+    ) => Branch;
+
+    /**
+     * Prepare a bend branch's certificate of its candidates, once a branch;
+     * `score` reads it at each candidate's swivel.
+     */
+    certify?: (
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+    ) => (swivel: number) => boolean;
 
     /**
      * Given the root's bone-local rotation at a swivel on one bend branch,
      * degrees, and that branch's poser, a certified lower bound of the exact
-     * `deviation` of every candidate at a swivel from `low` to `high` degrees;
-     * omitted, every step is scored. The cold sweep then scores only the steps
-     * the bound cannot place behind a legal candidate (`hingedSwivelBounded`),
-     * with the full sweep's choice: under a `tie` by the deviation's bucket,
-     * and after the `minimum` certificate's test of the sweep's first
-     * candidate.
+     * `deviation` of every candidate at a swivel from `low` to `high` degrees.
+     * The cold sweep tests a bound over a group before it bounds individual
+     * brackets. It skips a group or bracket only when its whole interval
+     * ranks strictly behind a legal candidate. With `tie`, this comparison
+     * uses deviation buckets. The `minimum` certificate still tests the
+     * sweep's first candidate before bounding. Without `bound`, the sweep
+     * scores every admitted step when that certificate does not end it.
      */
     bound?: (
       upper: (swivel: number) => IAutoMovieQuaternion,
-      posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
     ) => (low: number, high: number) => number;
 
     /**
@@ -103,18 +93,20 @@ export namespace AutoMovieEngineKinematicsTypes {
      * and returns a legal result that `met` accepts; otherwise the sweep
      * decides.
      */
-    pole?: (posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>) => number | null;
+    pole?: (
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+    ) => number | null;
 
     /**
      * Given a branch's poser, every swivel on it, degrees, at which a requested
-     * term that only isolated swivels can meet is met (`immobileAxisSwivels`),
+     * term that only isolated swivels can meet is met (`AutoMovieEngineKinematics.prepareImmobileAxisSwivels`),
      * in closed form; null or none when the analysis does not apply. A cold fit
      * with no `tie` or `minimum` scores those candidates alone and returns the
      * best when it is legal and `met` accepts it; otherwise the pole start and
      * the sweep decide as without it.
      */
     closed?: (
-      posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
     ) => readonly number[] | null;
 
     /**
@@ -125,7 +117,7 @@ export namespace AutoMovieEngineKinematicsTypes {
      * vanished. A continued fit centres its search there (`hingedSwivelNear`).
      */
     nearest?: (
-      posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
       swivel: number,
     ) => number | null;
 
@@ -142,12 +134,14 @@ export namespace AutoMovieEngineKinematicsTypes {
      * a cold fit skips the pole start, whose result `met` would refuse, and the
      * sweep decides at once; omitted, nothing is certified.
      */
-    unmet?: (posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>) => boolean;
+    unmet?: (
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+    ) => boolean;
 
     /**
      * Given a branch's root rotation by swivel, degrees, the swivels at which
      * each of the root joint's limits is least violated, in closed form
-     * (`boxLeastSwivels`); null where the analysis does not apply. Read only by
+     * (`AutoMovieEngineKinematics.prepareBoxLeastSwivels`); null where the analysis does not apply. Read only by
      * a cold fit whose certified refusal (`excluded`) refuses every swivel of
      * every swept branch: no candidate is legal, and the least overshoot is
      * searched for locally from the best of these swivels instead of by the
@@ -165,10 +159,19 @@ export namespace AutoMovieEngineKinematicsTypes {
      * them there. Never called for a degenerate chain.
      */
     chosen?: (
-      posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
       swivel: number,
     ) => void;
 
+    /**
+     * Exact source/target geometry of the chain, point and hinge range
+     * (`AutoMovieEngineHingedArmSwivel.prepare`).
+     */
+    prepared: IAutoMovieHingedArmSwivel.IPreparedTarget;
+  }
+
+  /** What a hinged two-bone solver is fixed to, at every target. */
+  export interface IAutoMovieEngineKinematicsHingedArmArticulationFixed {
     /**
      * Whether `pole` is a place the law's own elbow search chose
      * (`IAutoMovieFitChainToTargetProps.placed`), authoritative as a hint is
@@ -201,23 +204,25 @@ export namespace AutoMovieEngineKinematicsTypes {
      * mathematical certificate, not a reach or convergence tolerance.
      */
     minimum?: IAutoMovieEngineKinematicsHingedArmArticulationPropsMinimum;
-
-    /**
-     * Exact source/target geometry of this same unchanged chain, point and
-     * hinge range.
-     */
-    prepared?: AutoMovieEngineHingedArmSwivel.IPreparedTarget;
   }
 
-  /** The minimum object of {@link IAutoMovieEngineKinematicsHingedArmArticulationProps}. */
-  export type IAutoMovieEngineKinematicsHingedArmArticulationPropsMinimum = { overshoot: number; deviation: number };
+  /**
+   * The minimum object of
+   * {@link IAutoMovieEngineKinematicsHingedArmArticulationProps}.
+   */
+  export interface IAutoMovieEngineKinematicsHingedArmArticulationPropsMinimum {
+    /** Certified lower bound of every score's ROM overshoot, degrees. */
+    overshoot: number;
+    /** Certified lower bound of every score's exact deviation. */
+    deviation: number;
+  }
 
   /**
    * Velocity records exchanged by native FK derivatives and mass reduction.
    *
    * One rigid frame's velocity in the resolved bones' common coordinate frame.
    * Angular and linear rates are simultaneous, with explicit zero vectors for a
-   * producer-proven fixed frame. Finite admission belongs to propagation.
+   * producer-proven fixed frame. Admission belongs to propagation.
    */
   export interface IAutoMovieEngineKinematicsBoneRate {
     /** Velocity at the bone origin, common-frame metres per second. */
@@ -249,12 +254,15 @@ export namespace AutoMovieEngineKinematicsTypes {
 
   /** A named tagged refusal for invalid, singular, or unrepresentable systems. */
   export interface IAutoMovieEngineKinematicsSolveResolvedRateRefusal {
+    /** Always false: the solve refused. */
+    success: false;
+
     /**
-     * Unsupported means invalid/non-square inputs; singular is the existing
-     * LU pivot gate; unrepresentable means arithmetic or diagnostics lost
+     * Unsupported means invalid/non-square inputs; singular is the existing LU
+     * pivot gate; unrepresentable means arithmetic or diagnostics lost
      * finite/nonzero data.
      */
-    status: "unsupported" | "singular" | "unrepresentable";
+    type: "unsupported" | "singular" | "unrepresentable";
   }
   /**
    * All arrays are fresh; no returned diagnostic is a certified physical error
@@ -265,7 +273,7 @@ export namespace AutoMovieEngineKinematicsTypes {
      * Actual completed square numerical solve, subject to the measured
      * diagnostics.
      */
-    status: "solved";
+    success: true;
     /** Coordinate units/second, in the supplied Jacobian's column order. */
     velocity: number[];
     /** J*velocity-goalRate, in each original task row's units/second. */
@@ -288,5 +296,47 @@ export namespace AutoMovieEngineKinematicsTypes {
     normwiseBackwardError: number;
   }
 
+  /**
+   * The result of `score` of
+   * `IAutoMovieEngineKinematicsHingedArmArticulationProps`.
+   */
+  export interface IAutoMovieEngineKinematicsHingedArmArticulationPropsScoreResult {
+    /** Total ROM overshoot, degrees; compared first. */
+    overshoot: number;
 
+    /**
+     * A certified lower bound of `overshoot`, degrees, known without reading
+     * it. With it, `overshoot` may be a getter: the sweep reads it only where a
+     * comparison cannot be decided without it or a legality test asks for it,
+     * and the choice is the one reading every overshoot gives. Absent,
+     * `overshoot` is read at once.
+     */
+    floor?: number;
+
+    /**
+     * Whether `overshoot` is above 0, where that is cheaper to learn than the
+     * overshoot itself (an obstruction read only until its first excess). It
+     * must agree with `overshoot > 0`; the sweep then reads the overshoot only
+     * to rank two illegal candidates. Absent, legality is read off `overshoot`.
+     */
+    positive?: () => boolean;
+
+    /**
+     * Effort tie-break, compared second. With `exact`, a lower bound of the
+     * tie-break rather than its value.
+     */
+    deviation: number;
+
+    /**
+     * Lazy exact tie-break, read only when the `deviation` bound cannot decide
+     * a comparison. With a `tie`, it need be right only to its bucket.
+     */
+    exact?: () => number;
+
+    /**
+     * Lazy second key under a `tie`: the lesser value decides between
+     * deviations in one bucket.
+     */
+    tiebreak?: () => number;
+  }
 }

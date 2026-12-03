@@ -28,7 +28,7 @@ export namespace AutoMovieHumanF1FieldModel {
    * @evidence contracts/development/common.md#meaningful-documentation Names both owners and the units their members carry (mm).
    */
   export interface IPrimary {
-    /** Joint-centre segment lengths, mm, which move the chain's joint centres, frames and course runs. */
+    /** Joint-centre segment lengths, mm, which move the chain's joint centres, frames and path runs. */
     lengths: IAutoMovieHumanF1SegmentLengths.IFields;
 
     /** The hip joint centre breadth and the directional tissue calipers at the measurement sites, mm. */
@@ -114,7 +114,7 @@ export namespace AutoMovieHumanF1FieldModel {
       posture: "rest frame; independent of pose",
       source: "f1's rig bind joints: twice the femur origin's lateral offset in the pelvis frame (AutoMovieHumanF1NativeCalibration.readReference)",
       identifiable: "measured",
-      drives: ["Placing.CHAIN femur offset z", "every leg datum and course past the femur", "AutoMovieHumanF1Datums.legOrigin"],
+      drives: ["Placing.CHAIN femur offset z", "every leg datum and path past the femur", "AutoMovieHumanF1Datums.legOrigin"],
       owner: "AutoMovieHumanHipSupportPlacement",
     },
     {
@@ -127,7 +127,7 @@ export namespace AutoMovieHumanF1FieldModel {
       posture: "rigid; no posture changes it",
       source: "f1's chain (AutoMovieHumanF1SegmentLengths.reference)",
       identifiable: "measured",
-      drives: ["Placing.CHAIN forearm, hand, tibia, foot offsets", "the arm, hand and leg course centres past each joint", "AutoMovieHumanF1NativeSites.maps: the knots and sites of each run by tau"],
+      drives: ["Placing.CHAIN forearm, hand, tibia, foot offsets", "the arm, hand and leg path centres past each joint", "AutoMovieHumanF1NativeSites.maps: the knots and sites of each run by tau"],
       owner: "AutoMovieHumanF1SegmentLengths",
     },
     {
@@ -137,14 +137,14 @@ export namespace AutoMovieHumanF1FieldModel {
       unit: "mm",
       definition: "trunk runs: the hip centres' midpoint to suprasternale (Wu et al. 2005 IJ), suprasternale to the bitragion midpoint (Farkas)",
       frame: "pelvis and thorax",
-      posture: "standing reference; the trunk length moves suprasternale along the trunk's course, keeping its offset square to the course",
+      posture: "standing reference; the trunk length moves suprasternale along the trunk's path, keeping its offset square to the path",
       source: "f1's chain",
       identifiable: "measured",
       drives: [
-        "Placing.CHAIN thorax offset along the trunk course (AutoMovieHumanF1TrunkLength.thorax)",
+        "Placing.CHAIN thorax offset along the trunk path (AutoMovieHumanF1TrunkLength.thorax)",
         "the trunk's material map through ANSUR II women's landmark slopes: iliocristale, tenth rib, chest point, axilla (AutoMovieHumanF1TrunkLength.map)",
         "the humerus's and the breast's joint centres and the thorax's datums, carried by that map (AutoMovieHumanF1TrunkLength.carry, local)",
-        "thoraxToHead: the head's offset along the trunk course, the neck's level ramp in the same map and two neck reliefs to the head's oblique underside (AutoMovieHumanF1TrunkLength.reliefs)",
+        "thoraxToHead: the head's offset along the trunk path, the neck's level ramp in the same map and two neck reliefs to the head's oblique underside (AutoMovieHumanF1TrunkLength.reliefs)",
       ],
       owner: "AutoMovieHumanF1SegmentLengths with AutoMovieHumanF1TrunkLength",
     },
@@ -153,12 +153,12 @@ export namespace AutoMovieHumanF1FieldModel {
       layer: "length",
       members: ["lengths.headHeight"],
       unit: "mm",
-      definition: "the head above the bitragion midpoint to the vertex along the trunk's course; ANSUR II reads tragion to top of head (women 126.5 mm, SD 6.5)",
+      definition: "the head above the bitragion midpoint to the vertex along the trunk's path; ANSUR II reads tragion to top of head (women 126.5 mm, SD 6.5)",
       frame: "head",
       posture: "standing, head level",
       source: "f1's crown datum (axisCrown's offset in the head, 142 mm)",
       identifiable: "measured",
-      drives: ["the crown datum along the course (AutoMovieHumanF1SegmentLengths.local)", "the trunk's map over the cranial vault, from 845 mm on f1's course to the crown (AutoMovieHumanF1TrunkLength.VAULT); the face, the eyes, the ears and the nose stay rigid below it"],
+      drives: ["the crown datum along the path (AutoMovieHumanF1SegmentLengths.local)", "the trunk's map over the cranial vault, from 845 mm on f1's path to the crown (AutoMovieHumanF1TrunkLength.VAULT); the face, the eyes, the ears and the nose stay rigid below it"],
       owner: "AutoMovieHumanF1SegmentLengths with AutoMovieHumanF1TrunkLength",
     },
     {
@@ -166,7 +166,7 @@ export namespace AutoMovieHumanF1FieldModel {
       layer: "length",
       members: ["lengths.handLength", "lengths.handBreadth", "lengths.footLength", "lengths.footBreadth", "lengths.phalanges"],
       unit: "mm",
-      definition: "the hand's wrist-centre-to-third-metacarpal-head length and second-to-fifth metacarpal head spread; the foot's ankle-centre-to-course-end length square to the sole and its first-to-fifth metatarsophalangeal spread; each finger's bone lengths. Joint-centre quantities: ISO 7250-1 6.3.1 hand length and ISO 8559-1 5.5.5 foot length are landmark lengths and enter through an adapter",
+      definition: "the hand's wrist-centre-to-third-metacarpal-head length and second-to-fifth metacarpal head spread; the foot's ankle-centre-to-path-end length square to the sole and its first-to-fifth metatarsophalangeal spread; each finger's bone lengths. Joint-centre quantities: ISO 7250-1 6.3.1 hand length and ISO 8559-1 5.5.5 foot length are landmark lengths and enter through an adapter",
       frame: "hand and foot frames; each phalanx's parent",
       posture: "rigid",
       source: "f1's chain and datums",
@@ -184,7 +184,7 @@ export namespace AutoMovieHumanF1FieldModel {
       posture: "reference pose",
       source: "f1's landmarks and joint centres (AutoMovieHumanF1Landmarks, AutoMovieHumanF1Joints)",
       identifiable: "measured",
-      drives: ["every family's course, up direction and relief directions (AutoMovieHumanF1Placement.repose)"],
+      drives: ["every family's path, up direction and relief directions (AutoMovieHumanF1Placement.repose)"],
       owner: "AutoMovieHumanF1Frames, AutoMovieHumanF1Placing",
     },
     {
@@ -218,9 +218,9 @@ export namespace AutoMovieHumanF1FieldModel {
       layer: "tissue",
       members: ["tissue.wall", "tissue.arm", "tissue.leg", "tissue.extremities", "tissue.roots"],
       unit: "mm",
-      definition: "the bare wall's directional calipers at the sites of AutoMovieHumanF1NativeSites: depth = +u reach + -u reach, breadth = +v + -v, in the course-normal section plane",
-      frame: "the family's course chart at the site",
-      posture: "reference pose; limbs in their course-normal planes (ANSUR II's perpendicular convention, not ISO 8559-1's horizontal)",
+      definition: "the bare wall's directional calipers at the sites of AutoMovieHumanF1NativeSites: depth = +u reach + -u reach, breadth = +v + -v, in the path-normal section plane",
+      frame: "the family's path chart at the site",
+      posture: "reference pose; limbs in their path-normal planes (ANSUR II's perpendicular convention, not ISO 8559-1's horizontal)",
       source: "f1's stored families (AutoMovieHumanF1NativeCalibration.readReference)",
       identifiable: "identifiable",
       drives: ["the directional ratio profiles of the trunk, arm, leg, hand and roots (NativeBuild, NativeRoots)", "feature heights on each wall"],
@@ -231,13 +231,13 @@ export namespace AutoMovieHumanF1FieldModel {
       layer: "tissue",
       members: ["tissue.breastProjection"],
       unit: "mm",
-      definition: "the breast course's world chord from its rail to its native pole; not a published breast projection",
+      definition: "the breast path's world chord from its rail to its native pole; not a published breast projection",
       frame: "figure frame",
       posture: "reference pose",
       source: "f1's breast family",
       identifiable: "identifiable",
       drives: [
-        "AutoMovieHumanNativeProjectionCourse: the breast's course scaled about the chest wall's foot",
+        "AutoMovieHumanNativeProjectionPath: the breast's path scaled about the chest wall's foot",
         "the trunk's reliefs round the breast's port loop, the same axial scale faded outside the loop (AutoMovieHumanF1BreastProjection)",
       ],
       owner: "AutoMovieHumanF1BreastProjection with the projection owner",
@@ -252,7 +252,7 @@ export namespace AutoMovieHumanF1FieldModel {
       members: ["checks.girths", "checks.bareBust"],
       unit: "mm",
       definition: "ISO 8559-1 hip (5.3.13), under bust (5.3.8), bust (5.3.4) and neck (5.3.2) girths and the girth at omphalion; limb girths at the same sites as their calipers; read as taut tapes on the generated source",
-      frame: "horizontal planes (trunk); course-normal planes (limbs)",
+      frame: "horizontal planes (trunk); path-normal planes (limbs)",
       posture: "reference pose",
       source: "derived from the generated source at the stations of AutoMovieHumanF1NativeSites (AutoMovieHumanF1NativeTape)",
       identifiable: "measured",
@@ -284,9 +284,9 @@ export namespace AutoMovieHumanF1FieldModel {
     { quantity: "the gluteal furrow", reason: "f1 shows no gluteal notch; the thigh site stands at the crotch's height", needs: "a gluteal furrow height input or another landmark rule", to: "#3187" },
     { quantity: "quadrant fullness and conic shoulders under a tissue change", reason: "the directional ratio is affine and keeps every share; whether fat changes a quadrant's fullness needs people who differ in fat", needs: "other people", to: "#3205" },
     { quantity: "a toe's bone lengths and a digit's own girth", reason: "no source gives them and f1 gives one value each; toes follow the foot's length and digits their hand's or foot's ratio", needs: "other people or a published phalangeal series", to: "#3205" },
-    { quantity: "the breast's projection as a published measure", reason: "the field is the cap's chord, not the mound's projection from the chest wall; the chest wall under the mound does not show on f1's skin and stands as the plane square to the breast's course through the loop's lowest point", needs: "the mound law's inputs at their sites (bust girth, under-bust girth, bust point breadth and heights: AutoMovieHumanMoundLaw) and a bare chest wall", to: "#3187" },
+    { quantity: "the breast's projection as a published measure", reason: "the field is the cap's chord, not the mound's projection from the chest wall; the chest wall under the mound does not show on f1's skin and stands as the plane square to the breast's path through the loop's lowest point", needs: "the mound law's inputs at their sites (bust girth, under-bust girth, bust point breadth and heights: AutoMovieHumanMoundLaw) and a bare chest wall", to: "#3187" },
     { quantity: "the trunk's landmark slopes for a person other than ANSUR II's mean woman", reason: "the slopes are one population's regressions on the trunk's length alone; build, sex and posture are not covariates of them yet", needs: "the same regressions with more covariates, and men's slopes for a male figure", to: "#3205" },
-    { quantity: "the neck's top: menton 703, under the ears 755, occiput 783 mm on f1's trunk course", reason: "read on f1's skin and ear; the menton and the occiput have published heights, the mastoid's under the lobe does not", needs: "the head's landmarks generated by the head's own law (#3187)", to: "#3205" },
+    { quantity: "the neck's top: menton 703, under the ears 755, occiput 783 mm on f1's trunk path", reason: "read on f1's skin and ear; the menton and the occiput have published heights, the mastoid's under the lobe does not", needs: "the head's landmarks generated by the head's own law (#3187)", to: "#3205" },
     { quantity: "every coefficient read on f1 alone (site taus of the provisional sites, held shares)", reason: "one person supports no covariate relation", needs: "the held-out people of the cross-person campaign", to: "#3205" },
   ];
 
@@ -296,19 +296,19 @@ export namespace AutoMovieHumanF1FieldModel {
    */
   export const CONSTRAINTS: readonly string[] = [
     "Every segment length and every caliper is positive (AutoMovieHumanSegmentScaling and the native builder refuse others).",
-    "Along each course the sites keep their anatomical order: hip, omphalion, under bust, bust, neck, head; mid upper arm, elbow, forearm, wrist, metacarpals; thigh, knee, calf, ankle, ball of foot. The scale profile refuses anchors that do not increase.",
+    "Along each path the sites keep their anatomical order: hip, omphalion, under bust, bust, neck, head; mid upper arm, elbow, forearm, wrist, metacarpals; thigh, knee, calf, ankle, ball of foot. The scale profile refuses anchors that do not increase.",
     "Every site stays inside its run (tau in [0, 1]), so a length change never carries a site across a joint.",
-    "Course run ends increase strictly (AutoMovieHumanCourseRuns.map), which bounds how short a segment may be against its neighbours' turns.",
+    "Path run ends increase strictly (AutoMovieHumanPathRuns.map), which bounds how short a segment may be against its neighbours' turns.",
     "The hip joint centres lie inside the hip wall: hipJointCentreBreadth is smaller than the hip caliper's breadth.",
     "Girth order along each limb (wrist below the forearm maximum; ankle below the calf, the calf below the knee's level thigh) holds on the derived checks.",
   ];
 
   /** The changes this model asks of `AutoMovieHumanF1NativeFieldTypes`, whose owner applies them. */
   export const REQUESTS: readonly string[] = [
-    "IFields gains the segment lengths of AutoMovieHumanF1SegmentLengths.IFields (by reference) so the native path moves joint centres and courses.",
+    "IFields gains the segment lengths of AutoMovieHumanF1SegmentLengths.IFields (by reference) so the native path moves joint centres and paths.",
     "IFields.leg gains a thigh site (AutoMovieHumanF1NativeSites.REFERENCE.leg.thigh), replacing the root rail's stand-in for the thigh.",
     "IFields.extremities drops finger and toe: each digit follows its hand's or foot's profile at its own root.",
-    "ISize splits into the four directional reaches (+u, -u, +v, -v), the limb law's per-direction profile, or states that depth and breadth fix the course's place in its section.",
+    "ISize splits into the four directional reaches (+u, -u, +v, -v), the limb law's per-direction profile, or states that depth and breadth fix the path's place in its section.",
     "The doc comments of IFields.wall, roots and extremities cite AutoMovieHumanF1NativeSites instead of literal stations.",
   ];
 }

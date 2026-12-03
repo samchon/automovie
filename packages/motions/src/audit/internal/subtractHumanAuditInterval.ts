@@ -1,32 +1,28 @@
 /*
  * Film intervals less one interval: each piece cut at the removed interval's
- * ends, its part before `from` and its part after `to` kept where they are of
- * positive length (`solvedHumanAuditSpans.unsolved`, which removes each span a
- * solved window owns).
- * Parameter pieces: The intervals, each a first and last film second, in order.
- * Parameter from: The removed interval's first film second.
- * Parameter to: The removed interval's last film second.
+ * ends, its part before the `start` and its part after the `end` kept where
+ * they are of positive length (`solvedHumanAuditSpans.unsolved`, which removes
+ * each span a solved window owns).
+ * Parameter pieces: The intervals, film seconds, in order.
+ * Parameter removed: The removed interval, film seconds.
  * Returns: What is left, in order.
  */
 export function subtractHumanAuditInterval(
-  pieces: readonly subtractHumanAuditInterval.Interval[],
-  from: number,
-  to: number,
-): subtractHumanAuditInterval.Interval[] {
+  pieces: readonly subtractHumanAuditInterval.IInterval[],
+  removed: subtractHumanAuditInterval.IInterval,
+): subtractHumanAuditInterval.IInterval[] {
   return pieces.flatMap(
-    ([
-      a,
-      b,
-    ]: subtractHumanAuditInterval.Interval): subtractHumanAuditInterval.Interval[] => {
-      const before: subtractHumanAuditInterval.Interval = [
-        a,
-        Math.min(b, from),
-      ];
-      const after: subtractHumanAuditInterval.Interval = [Math.max(a, to), b];
-      return [before, after].filter(
-        ([c, d]: subtractHumanAuditInterval.Interval): boolean => d > c,
-      );
-    },
+    ({
+      start,
+      end,
+    }: subtractHumanAuditInterval.IInterval): subtractHumanAuditInterval.IInterval[] =>
+      [
+        { start, end: Math.min(end, removed.start) },
+        { start: Math.max(start, removed.end), end },
+      ].filter(
+        (piece: subtractHumanAuditInterval.IInterval): boolean =>
+          piece.end > piece.start,
+      ),
   );
 }
 
@@ -35,7 +31,18 @@ export function subtractHumanAuditInterval(
  */
 export namespace subtractHumanAuditInterval {
   /*
-   * A first and last film second.
+   * An interval, film seconds.
    */
-  export type Interval = readonly [number, number];
+  export interface IInterval {
+    /*
+     * Its first second.
+     */
+    start: number;
+
+    /*
+     * Where it ends, out of it.
+     */
+    end: number;
+  }
 }
+

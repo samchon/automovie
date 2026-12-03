@@ -15,7 +15,7 @@ export namespace AutoMovieHumanHeadInputs {
    *
    * The ankle-relative C7 datum precedes either source. A whole-section
    * anterior maximum does not locate the midsagittal front neck point.
-   * Its X is instead a dependent point of the common base-course family,
+   * Its X is instead a dependent point of the common base-path family,
    * whose public tape is closed explicitly after the normal definition.
    */
   export function of(

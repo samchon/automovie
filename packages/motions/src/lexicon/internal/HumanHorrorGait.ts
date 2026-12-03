@@ -2,12 +2,11 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
-
-import { walk } from "../../gait/internal/walk";
+import { prepareHumanGaitStyled } from "./HumanGaitStyled";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
 
 /*
  * Horror and fantasy gaits as screen exaggerations of pathological walks (Perry
@@ -98,7 +97,7 @@ export namespace HumanHorrorGait {
    * arms hanging.
    */
   export const shamble: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.ILimp> =
-    styled(
+    prepareHumanGaitStyled(
       "shamble",
       (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.ILimp>,
@@ -109,7 +108,7 @@ export namespace HumanHorrorGait {
         const pace: number =
           1 + SCATTER * (2 * context.random("shamble").float(0) - 1);
         return {
-          ...gait({ ...SHAMBLE, froude: SHAMBLE.froude * pace * pace }),
+          ...prepareGait({ ...SHAMBLE, froude: SHAMBLE.froude * pace * pace }),
           stiff: side,
           limp: { side, share: 0.2 },
           unevenness: 2,
@@ -121,12 +120,12 @@ export namespace HumanHorrorGait {
    * A lurch: one knee held stiff at a slow cadence, the arms held still.
    */
   export const lurch: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.ILimp> =
-    styled(
+    prepareHumanGaitStyled(
       "lurch",
       (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.ILimp>,
       ): IAutoMovieMotionHumanWalkGait => ({
-        ...gait(LURCH),
+        ...prepareGait(LURCH),
         stiff: context.params.side ?? "right",
       }),
     );
@@ -135,14 +134,17 @@ export namespace HumanHorrorGait {
    * A stalk: a hunched creep on deeply bent knees.
    */
   export const stalk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    styled("stalk", (): IAutoMovieMotionHumanWalkGait => gait(STALK));
+    prepareHumanGaitStyled(
+      "stalk",
+      (): IAutoMovieMotionHumanWalkGait => prepareGait(STALK),
+    );
 
   /*
    * The walking gait at a factor record's Froude number with its step, lean,
    * drop and arms.
    */
-  function gait(factors: IFactors): IAutoMovieMotionHumanWalkGait {
-    const walking: IAutoMovieMotionHumanWalkGait = walk.walking(factors.froude);
+  function prepareGait(factors: IFactors): IAutoMovieMotionHumanWalkGait {
+    const walking: IAutoMovieMotionHumanWalkGait = walkWalking(factors.froude);
     return {
       ...walking,
       step: (froude: number): number => factors.step * walking.step(froude),
@@ -155,27 +157,6 @@ export namespace HumanHorrorGait {
       ...(factors.drop === 0
         ? {}
         : { bob: { mean: -factors.drop, amplitude: 0 } }),
-    };
-  }
-
-  /*
-   * A walk in a gait of its own, under a name: the walk's cuts and yields,
-   * planned by its stepping plan.
-   */
-  function styled<P extends IAutoMovieMotionHumanGait.IParams>(
-    name: string,
-    of: (
-      context: IAutoMovieMotionHumanActionContext<P>,
-    ) => IAutoMovieMotionHumanWalkGait,
-  ): IAutoMovieMotionHumanActionLaw<P> {
-    return {
-      name,
-      family: walk.name,
-      interrupts: walk.interrupts,
-      yields: walk.yields,
-      plan: (
-        context: IAutoMovieMotionHumanActionContext<P>,
-      ): IAutoMovieMotionHumanActionPlan => walk.locomote(context, of(context)),
     };
   }
 }

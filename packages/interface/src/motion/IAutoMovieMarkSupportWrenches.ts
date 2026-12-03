@@ -28,16 +28,15 @@ export namespace IAutoMovieMarkSupportWrenches {
      * instant (with 1e-9-second tolerance) until, but not including, its
      * instant plus `interval`.
      */
-    seconds: number;
+    time: number;
     /**
      * Cache step each record governs, seconds: the reciprocal of the cache
-     * rate; markSupportWrenches rejects nonfinite or nonpositive
-     * values.
+     * rate; markSupportWrenches rejects nonpositive values.
      */
     interval: number;
     /**
-     * Arrow length per newton, metres/newton; markSupportWrenches
-     * rejects nonfinite or nonpositive values.
+     * Arrow length per newton, metres/newton; markSupportWrenches rejects
+     * nonpositive values.
      */
     metresPerNewton: number;
   };

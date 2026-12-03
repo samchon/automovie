@@ -10,8 +10,8 @@ import type { SceneArchetype } from "../src/scenes/package/SceneArchetype";
 
 /**
  * Read a placed prop's affordance where the take displays it: the model is
- * articulated to the performance's state for that prop at that second, and
- * the affordance's model frame is composed with the prop's displayed frame.
+ * articulated to the performance's state for that prop at that second, and the
+ * affordance's model frame is composed with the prop's displayed frame.
  *
  * @param performance The planned performance.
  * @param model The prop's archetype model, at rest.
@@ -21,15 +21,15 @@ import type { SceneArchetype } from "../src/scenes/package/SceneArchetype";
  * @returns The articulated affordance and its world frame in metres.
  */
 export function sceneAffordanceFrame(
-  performance: IAutoMovieMotionHumanPerformance,
+  performance: IAutoMovieMotionHumanPerformance.IView,
   model: SceneArchetype.Model,
   subject: string,
   id: string,
   seconds: number,
 ): sceneAffordanceFrame.IPlaced {
-  const root: IAutoMovieRigidTransform = performance.prop(subject, seconds);
+  const root: IAutoMovieRigidTransform = performance.prop(subject)(seconds);
   const site: IAutoMovieAffordance = model
-    .articulate(performance.state(subject, seconds))
+    .articulate(performance.state(subject)(seconds))
     .affordance(id);
   return {
     site,

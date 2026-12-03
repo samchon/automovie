@@ -50,11 +50,11 @@ export namespace AutoMovieEngineSolidRibbon {
     const j: IAutoMovieSolidSurface.IJet = surface.jet(u, v);
     return {
       point: j.p,
-      first: combine([
+      first: AutoMovieEngineSolidVector.combine([
         [a * du, j.u],
         [a * dv, j.v],
       ]),
-      second: combine([
+      second: AutoMovieEngineSolidVector.combine([
         [a * a * du * du, j.uu],
         [2 * a * a * du * dv, j.uv],
         [a * a * dv * dv, j.vv],
@@ -63,4 +63,3 @@ export namespace AutoMovieEngineSolidRibbon {
   }
 }
 
-const { combine } = AutoMovieEngineSolidVector;

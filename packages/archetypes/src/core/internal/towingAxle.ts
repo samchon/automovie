@@ -11,7 +11,7 @@ import { AutoMovieArchetypeFrame } from "../AutoMovieArchetypeFrame";
  * Parameter right: Producer-declared right wheel spin contact.
  * Returns: A fresh model-space midpoint, metres, at the neutral wheel
  * clearance.
- * For nonfinite/noncollinear centres, unsupported spin
+ * For noncollinear centres, unsupported spin
  * axes or nonpositive clearance.
  */
 export function towingAxle(
@@ -20,9 +20,9 @@ export function towingAxle(
 ): IAutoMovieVector3 {
   const a: IAutoMovieVector3 = left.frame.translation;
   const b: IAutoMovieVector3 = right.frame.translation;
-  if (!(a.y > 0 && b.y > 0))
+  if (a.y <= 0 || b.y <= 0)
     throw new RangeError(
-      "Towing requires actual finite wheel centres with positive ground clearance",
+      "Towing requires actual wheel centres with positive ground clearance",
     );
   const scale: number = Math.max(
     Math.abs(a.x),

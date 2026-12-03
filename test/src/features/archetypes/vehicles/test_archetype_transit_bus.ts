@@ -2,7 +2,7 @@ import {
   AutoMovieArchetypeFrame,
   AutoMovieArchetypeTransitBus,
 } from "@automovie/archetypes";
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -24,18 +24,16 @@ import { vclose } from "../../internal/vclose";
  *    clearance, the seat surface and the position of each handhold.
  * 3. Check the sourced bus dimensions and the fixed axle positions in both closed
  *    and open poses.
- * 4. Replay numeric and string seeds, measure the space between the opposing
- *    seats, and open both doors across different seating fits.
+ * 4. Replay a numeric seed, measure the space between the opposing seats, and open
+ *    both doors across different seating fits.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the posed and fixed geometry and the two independent passenger routes.
- * @evidence contracts/development/testing.md#behavioral-verification Admits real models, measures primitive boxes and seat clearance, checks passenger affordance frames, and observes partial and full door openings.
- * @evidence contracts/development/testing.md#independent-expectations New Flyer's 40-foot diesel figures give the 102-inch width, 40 ft 2 in body, 14-inch step and 283.75-inch wheelbase. The aisle uses the brochure's metric interval and the handhold uses the Access Board's grasping interval. The scenic door width fixes the leaf positions without using the model's travel values.
- * @evidence contracts/development/testing.md#distinguishing-cases Opens each bay separately to distinguish coupled and uncoupled motion. Equal seeds replay the seating fit and a different seed changes the physical clearance with both boarding routes intact.
- * @evidence contracts/development/testing.md#execution-ownership Runs deterministically on local factory results without a host.
+ * @evidence contracts/development/common.md#meaningful-documentation Defines the independent curbside routes, fixed seating and axles, passenger contacts and repeated numeric seed.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds actual models at repeated and differing numeric seeds. Measures seat and aisle clearances and passenger frames and observes each door pair independently at rest, halfway and fully open.
+ * @evidence contracts/development/testing.md#independent-expectations Uses New Flyer's 102 inch width, 40 foot 2 inch body, 14 inch step and 283.75 inch wheelbase. The brochure aisle interval and Access Board grip interval bound the measured cabin. Authored door width determines leaf positions.
  */
 export function test_archetype_transit_bus(): void {
   const bus: ReturnType<typeof AutoMovieArchetypeTransitBus.create> =
-    AutoMovieArchetypeTransitBus.create("city-bus");
+    AutoMovieArchetypeTransitBus.create({ id: "city-bus" });
   const length: number = 482 * 0.0254;
   const width: number = 102 * 0.0254;
   const floor: number = 14 * 0.0254;
@@ -158,7 +156,7 @@ export function test_archetype_transit_bus(): void {
       TestValidator.predicate(
         name + " opens symmetrically at " + travel,
         () =>
-          AutoMovieEngineValidation.validateModel({ model: pose }).success &&
+          AutoMovieEngineModelValidation.validateModel({ model: pose }).success &&
           nclose(leader.z - leader.depth / 2, z + travel) &&
           nclose(follower.z + follower.depth / 2, z - travel) &&
           nclose(parkedLeader.z - parkedLeader.depth / 2, otherZ) &&
@@ -191,11 +189,25 @@ export function test_archetype_transit_bus(): void {
 }
 
 /** Measures the seat-bank clearance and the boarding contacts at different fits. */
-function checkSeatingFits(neutral: ReturnType<typeof AutoMovieArchetypeTransitBus.create>): void {
-  const seeded: typeof neutral = AutoMovieArchetypeTransitBus.create("city-bus", 0);
-  const replay: typeof neutral = AutoMovieArchetypeTransitBus.create("city-bus", 0);
-  const textSeed: typeof neutral = AutoMovieArchetypeTransitBus.create("city-bus", 0);
-  const other: typeof neutral = AutoMovieArchetypeTransitBus.create("city-bus", 1014);
+function checkSeatingFits(
+  neutral: ReturnType<typeof AutoMovieArchetypeTransitBus.create>,
+): void {
+  const seeded: typeof neutral = AutoMovieArchetypeTransitBus.create(
+    { id: "city-bus" },
+    0,
+  );
+  const replay: typeof neutral = AutoMovieArchetypeTransitBus.create(
+    { id: "city-bus" },
+    0,
+  );
+  const textSeed: typeof neutral = AutoMovieArchetypeTransitBus.create(
+    { id: "city-bus" },
+    0,
+  );
+  const other: typeof neutral = AutoMovieArchetypeTransitBus.create(
+    { id: "city-bus" },
+    1014,
+  );
   const neutralClearance: number = aisleClearance(neutral);
   const seededClearance: number = aisleClearance(seeded);
   const otherClearance: number = aisleClearance(other);
@@ -236,7 +248,7 @@ function checkSeatingFits(neutral: ReturnType<typeof AutoMovieArchetypeTransitBu
     );
     TestValidator.predicate(
       "the configured bus admits both open doors",
-      () => AutoMovieEngineValidation.validateModel({ model: opened }).success,
+      () => AutoMovieEngineModelValidation.validateModel({ model: opened }).success,
     );
     for (const name of ["front", "rear"] as const) {
       const z: number = neutral.affordance(`${name}Doorway`).frame.translation
@@ -264,7 +276,9 @@ function checkSeatingFits(neutral: ReturnType<typeof AutoMovieArchetypeTransitBu
 }
 
 /** Reads opposing cushion edges at a station with seats on both sides. */
-function aisleClearance(bus: ReturnType<typeof AutoMovieArchetypeTransitBus.create>): number {
+function aisleClearance(
+  bus: ReturnType<typeof AutoMovieArchetypeTransitBus.create>,
+): number {
   const street: ReturnType<typeof box> = box(bus, "street-0.98-cushion--1");
   const curb: ReturnType<typeof box> = box(bus, "curb-0.98-cushion-1");
   return street.x - street.width / 2 - (curb.x + curb.width / 2);

@@ -1,12 +1,13 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieRenderSoftPropFrame } from "../render/IAutoMovieRenderSoftPropFrame";
-import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPerformance";
+import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /** Dimensions and film address of a driven skipping rope. */
 export interface IAutoMovieMotionHumanRopeSkipPresentation {
   /** Performance containing the registered `ropeSkip` action. */
-  performance: IAutoMovieMotionHumanPerformance;
+  performance: IAutoMovieMotionHumanRopeSkipPresentation.IFilm;
 
   /** Placed performer turning the rope. */
   performer: string;
@@ -38,6 +39,25 @@ export interface IAutoMovieMotionHumanRopeSkipPresentation {
 
 /** Presentation records for a driven rope. */
 export namespace IAutoMovieMotionHumanRopeSkipPresentation {
+  /** What the rope reads of the performance: the turner's actions and bones. */
+  export interface IFilm {
+    /**
+     * A person's placed actions, in order.
+     *
+     * @param subject The person.
+     * @returns The segments.
+     */
+    segments(subject: string): readonly IAutoMovieMotionHumanSegment[];
+
+    /**
+     * A person's world bones at a film second.
+     *
+     * @param subject The person.
+     * @returns The reader of the resolved bones by rig bone from film seconds.
+     */
+    bones(subject: string): (t: number) => IAutoMovieResolvedBones;
+  }
+
   /** Rigid handle placements and the derived tube path at one film instant. */
   export interface IFrame {
     /**

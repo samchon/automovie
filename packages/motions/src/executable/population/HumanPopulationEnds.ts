@@ -77,7 +77,7 @@ export namespace HumanPopulationEnds {
     /*
      * The sex whose statistics build it.
      */
-    sex: Sex;
+    sex: HumanPopulationSurvey.Sex;
 
     /*
      * Whether every default test run reads it; the rest run under the extended
@@ -105,13 +105,15 @@ export namespace HumanPopulationEnds {
    * is built.
    */
   export const ENDS: readonly IEnd[] = (["female", "male"] as const).flatMap(
-    (sex: Sex): IEnd[] => {
+    (sex: HumanPopulationSurvey.Sex): IEnd[] => {
       const s: string = sex === "female" ? "f" : "m";
-      const end: (label: string, drivers: IDrivers, core?: boolean) => IEnd = (
+      function end(
         label: string,
         drivers: IDrivers,
         core: boolean = false,
-      ): IEnd => ({ name: `${s}-${label}`, sex, core, drivers });
+      ): IEnd {
+        return { name: `${s}-${label}`, sex, core, drivers };
+      }
       const z: number = HumanPopulationSurvey.Z;
 
       return [
@@ -160,14 +162,22 @@ export namespace HumanPopulationEnds {
    * Parameter end: The end.
    * Returns: Every surveyed measure of the end.
    */
-  export function measures(end: IEnd): Record<Variable, number> {
-    const sex: Sex = end.sex;
+  export function measures(
+    end: IEnd,
+  ): Record<HumanPopulationSurvey.Variable, number> {
+    const sex: HumanPopulationSurvey.Sex = end.sex;
     const d: IDrivers = end.drivers;
-    const known: Map<number, number> = new Map();
-    const fix: (v: Variable, z: number | undefined) => void = (
-      v: Variable,
+    const known: HumanPopulationConditional.IKnown[] = [];
+    function value(index: number): number | undefined {
+      return known.find(
+        (one: HumanPopulationConditional.IKnown): boolean =>
+          one.index === index,
+      )?.value;
+    }
+    function fix(
+      v: HumanPopulationSurvey.Variable,
       z: number | undefined,
-    ): void => {
+    ): void {
       if (z === undefined) return;
       const at: HumanPopulationConditional.IMoments =
         HumanPopulationConditional.moments(
@@ -175,23 +185,30 @@ export namespace HumanPopulationEnds {
           known,
           HumanPopulationConditional.index(v),
         );
-      known.set(HumanPopulationConditional.index(v), at.mean + z * at.sd);
-    };
+      known.push({
+        index: HumanPopulationConditional.index(v),
+        value: at.mean + z * at.sd,
+      });
+    }
 
     fix("stature", d.stature);
     if (d.bmi !== undefined) {
       const stature: number =
-        known.get(HumanPopulationConditional.index("stature")) ??
+        value(HumanPopulationConditional.index("stature")) ??
         HumanPopulationSurvey.SURVEY[sex].mean[
           HumanPopulationConditional.index("stature")
         ];
       const [mean, sd]: readonly [number, number] =
         HumanPopulationSurvey.BMI[sex];
-      known.set(HumanPopulationConditional.index("stature"), stature);
-      known.set(
-        HumanPopulationConditional.index("mass"),
-        (mean + d.bmi * sd) * (stature / 1000) ** 2,
-      );
+      if (d.stature === undefined)
+        known.push({
+          index: HumanPopulationConditional.index("stature"),
+          value: stature,
+        });
+      known.push({
+        index: HumanPopulationConditional.index("mass"),
+        value: (mean + d.bmi * sd) * (stature / 1000) ** 2,
+      });
     }
     fix("bicepsFlexed", d.muscle);
     fix("crotchHeight", d.crotchHeight);
@@ -205,22 +222,25 @@ export namespace HumanPopulationEnds {
     const bounds: [number, number, number][] = limits(sex);
     for (let round: number = 0; ; round++) {
       const x: number[] = HumanPopulationSurvey.VARIABLES.map(
-        (_v: Variable, i: number): number =>
-          known.get(i) ??
+        (_v: HumanPopulationSurvey.Variable, i: number): number =>
+          value(i) ??
           HumanPopulationConditional.moments(sex, known, i).mean,
       );
       const out: [number, number, number][] = bounds.filter(
         ([i, lo, hi]: [number, number, number]): boolean =>
-          !known.has(i) && (x[i]! < lo || x[i]! > hi),
+          value(i) === undefined && (x[i]! < lo || x[i]! > hi),
       );
       if (out.length === 0 || round === HumanPopulationSurvey.VARIABLES.length)
         return Object.fromEntries(
           HumanPopulationSurvey.VARIABLES.map(
-            (v: Variable, i: number): [Variable, number] => [v, x[i]!],
+            (
+              v: HumanPopulationSurvey.Variable,
+              i: number,
+            ): [HumanPopulationSurvey.Variable, number] => [v, x[i]!],
           ),
-        ) as Record<Variable, number>;
+        ) as Record<HumanPopulationSurvey.Variable, number>;
       for (const [i, lo, hi] of out)
-        known.set(i, Math.min(hi, Math.max(lo, x[i]!)));
+        known.push({ index: i, value: Math.min(hi, Math.max(lo, x[i]!)) });
     }
   }
 
@@ -231,18 +251,19 @@ export namespace HumanPopulationEnds {
    * Parameter sex: The surveyed sex.
    * Returns: `[measure index, least, greatest]` for every measure.
    */
-  export function limits(sex: Sex): [number, number, number][] {
+  export function limits(
+    sex: HumanPopulationSurvey.Sex,
+  ): [number, number, number][] {
     const t: HumanPopulationSurvey.ISurvey = HumanPopulationSurvey.SURVEY[sex];
     const out: [number, number][] = HumanPopulationSurvey.VARIABLES.map(
-      (_v: Variable, i: number): [number, number] => [t.min[i]!, t.max[i]!],
+      (_v: HumanPopulationSurvey.Variable, i: number): [number, number] => [
+        t.min[i]!,
+        t.max[i]!,
+      ],
     );
-    const narrow: (i: number, lo: number, hi: number) => void = (
-      i: number,
-      lo: number,
-      hi: number,
-    ): void => {
+    function narrow(i: number, lo: number, hi: number): void {
       out[i] = [Math.max(out[i]![0], lo), Math.min(out[i]![1], hi)];
-    };
+    }
 
     for (const [key, v] of HumanPopulationAnchors.DIRECT)
       narrow(
@@ -271,6 +292,3 @@ export namespace HumanPopulationEnds {
     );
   }
 }
-type Sex = HumanPopulationSurvey.Sex;
-
-type Variable = HumanPopulationSurvey.Variable;

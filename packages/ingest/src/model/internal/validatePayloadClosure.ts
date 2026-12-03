@@ -15,14 +15,9 @@ import { object } from "./object";
  * synchronous inspector, while image formats and sparse contents remain
  * uninspected.
  */
-export function validatePayloadClosure(props: {
-  format: "gltf" | "glb" | "vrm";
-  bin: Uint8Array | null;
-  buffers: unknown[];
-  bufferViews: unknown[];
-  images: unknown[];
-  resolveResource?: AutoMovieExternalModelResourceResolver;
-}): Uint8Array[] {
+export function validatePayloadClosure(
+  props: IValidatePayloadClosureProps,
+): Uint8Array[] {
   const payloads: Uint8Array[] = props.buffers.map(
     (value: unknown, index: number): Uint8Array => {
       const buffer: Record<string, unknown> = object(
@@ -107,4 +102,13 @@ export function validatePayloadClosure(props: {
       );
   });
   return payloads;
+}
+
+interface IValidatePayloadClosureProps {
+  format: "gltf" | "glb" | "vrm";
+  bin: Uint8Array | null;
+  buffers: unknown[];
+  bufferViews: unknown[];
+  images: unknown[];
+  resolveResource?: AutoMovieExternalModelResourceResolver;
 }

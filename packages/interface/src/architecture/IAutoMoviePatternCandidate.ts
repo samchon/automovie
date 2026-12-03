@@ -3,11 +3,10 @@ import type { IAutoMoviePatternPoint } from "./IAutoMoviePatternPoint";
 /**
  * One module a zone's own program proposes, before any clipping.
  *
- * `generateSurfacePattern` forms the module's four corners by turning
- * `±size / 2` by `rotationDeg` about `center`, and throws on the first
- * candidate whose id is blank or repeated in its zone, whose centre, rotation
- * or grain is not finite, whose size is not above zero, or whose corners reach
- * further than the zone's `reach` from the cell origin.
+ * `generateSurfacePattern` forms the module's four corners by turning `±size /
+ * 2` by `rotationDeg` about `center`. It throws on the first candidate whose id
+ * is blank or repeated in its zone. It also throws on a size not above zero, or
+ * corners beyond the zone's `reach` from the cell origin.
  */
 export interface IAutoMoviePatternCandidate {
   /** Stable module identity, unique inside its zone. */
@@ -17,16 +16,7 @@ export interface IAutoMoviePatternCandidate {
   center: IAutoMoviePatternPoint;
 
   /** Module footprint in metres; the joint is the gap the author leaves. */
-  size: {
-    /**
-     * Module extent along its own U axis before rotation, in metres; it need
-     * not be the longer side.
-     */
-    u: number;
-
-    /** Module extent along its own V axis before rotation, in metres. */
-    v: number;
-  };
+  size: IAutoMoviePatternCandidate.ISize;
 
   /** In-plane module rotation in degrees, counter-clockwise about the normal. */
   rotationDeg: number;
@@ -39,14 +29,28 @@ export interface IAutoMoviePatternCandidate {
    *
    * This is what book-matching is: two slabs cut from one block and opened like
    * a page, so the second shows the first's image reversed. A rectangle is
-   * unchanged by that flip, so the piece keeps the same footprint and the same
-   * instance slot; what reverses is the material across it, which is why the
-   * flip only becomes visible through
+   * unchanged by that flip, so the piece keeps the same footprint and instance
+   * slot. Only the material across it reverses, so the flip shows only through
    * {@link patternTextureTransforms}.
    *
    * It is not the grain turned. {@link grainDeg} states the direction the grain
-   * runs on the surface either way, so a mirrored pair whose grain runs one way
-   * is continuous grain and is not reported as a break.
+   * runs on the surface either way. A mirrored pair whose grain runs one way is
+   * continuous and not reported as a break.
    */
   mirror: boolean;
+}
+
+/** Footprint of a pattern candidate's module. */
+export namespace IAutoMoviePatternCandidate {
+  /** Module footprint along its own axes before rotation, in metres. */
+  export interface ISize {
+    /**
+     * Module extent along its own U axis before rotation, in metres; it need
+     * not be the longer side.
+     */
+    u: number;
+
+    /** Module extent along its own V axis before rotation, in metres. */
+    v: number;
+  }
 }

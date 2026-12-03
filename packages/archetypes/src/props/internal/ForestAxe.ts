@@ -1,12 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetypeBand,
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeLongTool } from "../AutoMovieArchetypeLongTool";
 import { ForestAxeData } from "./ForestAxeData";
 
@@ -39,7 +37,9 @@ export namespace ForestAxe {
    * The forest axe's bands; it has no drawn shaft diameter.
    */
   export const BANDS: Readonly<
-    Partial<Record<AutoMovieArchetypeLongTool.Dimension, IAutoMovieArchetypeBand>>
+    Partial<
+      Record<AutoMovieArchetypeLongTool.Dimension, IAutoMovieArchetypeBand>
+    >
   > = {
     length: AutoMovieArchetypeBand.metres(
       25 * AutoMovieArchetypeUnits.INCH,
@@ -145,4 +145,6 @@ type Builder = AutoMovieArchetypeBuilder<
 /*
  * A long tool's drawn dimensions.
  */
-type Drawn = Readonly<Partial<Record<AutoMovieArchetypeLongTool.Dimension, number>>>;
+type Drawn = Readonly<
+  Partial<Record<AutoMovieArchetypeLongTool.Dimension, number>>
+>;

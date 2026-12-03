@@ -8,7 +8,11 @@ import type {
   IAutoMovieCaptureSubject,
   IAutoMovieRasterImage,
 } from "@automovie/interface";
-import { AutoMovieRenderCaptureFolder, AutoMovieRenderPicture, AutoMovieRenderCapture } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderCaptureFolder,
+  AutoMovieRenderPicture,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
 import { rejectsError } from "../internal/rejectsError";
@@ -65,9 +69,7 @@ function flat(shade: number): IAutoMovieRasterImage {
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs the public video capture against in-memory storage and a runner that writes what FFmpeg would (the report and the numbered stills) for the arguments it receives, then reads the records and comparisons. It catches captures that lose cut frames or unmatched cells, compare pixels across backends or pair file beauty with a different pass. No FFmpeg is launched.
  * @evidence contracts/development/testing.md#independent-expectations The runner selects frames by evaluating the planned `select` expression itself, so the stills it writes follow the arguments, and every expected frame and second is worked from 10 fps by hand; the side-by-side rule is the campaign's decision that pixels are compared within one backend only.
- * @evidence contracts/development/testing.md#distinguishing-cases A full-length file against a short one, file against source and file against file, cuts against none, a refused request, and a source with beauty before depth, after depth, or absent. Argument and report formats are owned by `test_capture_video_ffmpeg_plans`, and frame windows by `test_capture_frame_windows`.
- * @evidence contracts/development/testing.md#execution-ownership A portable unit discovered as `test_capture_video_pairing`; its runner is in memory and starts no process.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the cases, each naming the input and the behavior it pins.
+ * @evidence contracts/development/common.md#meaningful-documentation Recorded subprocess requests and numbered fixture frames exercise cut windows, short input, same- and different-backend pairing, incompatible passes and early refusals.
  */
 export async function test_capture_video_pairing(): Promise<void> {
   const memory: createCaptureMemory.IMemory = createCaptureMemory();
@@ -112,22 +114,17 @@ export async function test_capture_video_pairing(): Promise<void> {
           await AutoMovieRenderPicture.encodeRasterPng(flat(n * 10)),
         );
     };
-  const request: (
+  function request(
     text: string,
-  ) => ReturnType<typeof AutoMovieRenderCapture.parsePlanRequest> = (
-    text: string,
-  ): ReturnType<typeof AutoMovieRenderCapture.parsePlanRequest> =>
-    AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams(text));
-  const video: (
-    text: string,
-    report: string,
-    held: number,
-  ) => Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> = (
+  ): ReturnType<typeof AutoMovieRenderCapture.parsePlanRequest> {
+    return AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams(text));
+  }
+  function video(
     text: string,
     report: string,
     held: number,
-  ): Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> =>
-    AutoMovieRenderCapture.runVideo({
+  ): Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> {
+    return AutoMovieRenderCapture.runVideo({
       file: "clip.mp4",
       subject: SOURCE,
       request: request(text),
@@ -136,11 +133,10 @@ export async function test_capture_video_pairing(): Promise<void> {
       run: runner(report, held),
       revision: "r",
     });
+  }
 
   /** Write a round that draws the source in a different backend. */
-  const source: (text: string) => Promise<void> = async (
-    text: string,
-  ): Promise<void> => {
+  async function source(text: string): Promise<void> {
     const plan: IAutoMovieCapturePlan = AutoMovieRenderCapture.plan({
       request: request(text),
       subject: SOURCE,
@@ -164,7 +160,7 @@ export async function test_capture_video_pairing(): Promise<void> {
         backend: "swiftshader",
       }),
     });
-  };
+  }
   await source("rate=2&round=source");
 
   // 1 and 2. Two runs, frames around the cut, the cut recorded.

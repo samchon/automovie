@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -8,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
 
 /*
  * The working points and axes read from a held prop's rigid frame. A two-point
@@ -37,7 +40,9 @@ export namespace StrikingHeldFrame {
   ): IAutoMovieMotionHumanStrikingHeld.ITool {
     const prop: string = held.prop;
     const side: AutoMovieHumanSide = held.side;
-    const tip: IReadTip = motionHumanHeld.point(held, points.tip);
+    const pointOf: ReturnType<typeof prepareHumanHeldPoint> =
+      prepareHumanHeldPoint(held);
+    const tip: IReadEdged = pointOf(points.tip);
     // An explicit origin defines the working line separately from the
     // point's normal. Without one, a working
     // affordance whose +Y the archetype declares along the tool (a muzzle, a
@@ -51,7 +56,7 @@ export namespace StrikingHeldFrame {
         ? undefined
         : AutoMovieEngineVector3.subtract(
             tip.point,
-            motionHumanHeld.point(held, points.from).point,
+            pointOf(points.from).point,
           );
     if (runFrom !== undefined && AutoMovieEngineVector3.length(runFrom) === 0)
       throw new AutoMovieMotionHumanRefusal({
@@ -75,16 +80,14 @@ export namespace StrikingHeldFrame {
       AutoMovieEngineQuaternion.rotateVector(pointFrame, { x: 0, y: 0, z: 1 }),
       AutoMovieEngineQuaternion.rotateVector(pointFrame, { x: 1, y: 0, z: 0 }),
     ];
-    const edged: IReadEdged | undefined =
-      points.edge !== undefined &&
-      held.affordances.some(
-        (a: IAutoMovieAffordance): boolean => a.id === points.edge,
-      )
-        ? motionHumanHeld.point(held, points.edge)
-        : undefined;
-    const run: number | undefined = held.affordances.find(
+    const edge: IAutoMovieAffordance | undefined = held.affordances.find(
       (a: IAutoMovieAffordance): boolean => a.id === points.edge,
-    )?.length;
+    );
+    const edged: IReadEdged | undefined =
+      points.edge !== undefined && edge !== undefined
+        ? pointOf(points.edge)
+        : undefined;
+    const run: number | undefined = edge?.length;
     const length: number =
       runFrom === undefined
         ? Math.max(0, AutoMovieEngineVector3.dot(tip.point, axis))
@@ -101,9 +104,15 @@ export namespace StrikingHeldFrame {
         edged === undefined || run === undefined
           ? null
           : [
-              AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(tip.point, edged.point), axis) -
+              AutoMovieEngineVector3.dot(
+                AutoMovieEngineVector3.subtract(tip.point, edged.point),
+                axis,
+              ) -
                 run / 2,
-              AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(tip.point, edged.point), axis) +
+              AutoMovieEngineVector3.dot(
+                AutoMovieEngineVector3.subtract(tip.point, edged.point),
+                axis,
+              ) +
                 run / 2,
             ],
       held,
@@ -129,11 +138,11 @@ export namespace StrikingHeldFrame {
    * absent.
    * Returns: A perpendicular unit vector.
    */
-  export const square = (
+  export function square(
     axis: IAutoMovieVector3,
     direction: IAutoMovieVector3,
     fallback?: readonly IAutoMovieVector3[],
-  ): IAutoMovieVector3 => {
+  ): IAutoMovieVector3 {
     for (const candidate of [
       direction,
       ...(fallback ?? [
@@ -143,20 +152,19 @@ export namespace StrikingHeldFrame {
     ]) {
       const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         candidate,
-        AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(candidate, axis)),
+        AutoMovieEngineVector3.scale(
+          axis,
+          AutoMovieEngineVector3.dot(candidate, axis),
+        ),
       );
-      if (AutoMovieEngineVector3.length(across) > 1e-6) return AutoMovieEngineVector3.normalize(across);
+      if (AutoMovieEngineVector3.length(across) > 1e-6)
+        return AutoMovieEngineVector3.normalize(across);
     }
     return { x: 1, y: 0, z: 0 };
-  };
+  }
 }
 
 /*
  * The record of `IReadEdged`'s site.
  */
 type IReadEdged = { point: IAutoMovieVector3; direction: IAutoMovieVector3 };
-
-/*
- * The record of `IReadTip`'s site.
- */
-type IReadTip = { point: IAutoMovieVector3; direction: IAutoMovieVector3 };

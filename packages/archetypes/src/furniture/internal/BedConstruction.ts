@@ -1,14 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import { CareBedConstruction } from "./CareBedConstruction";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeBed } from "../AutoMovieArchetypeBed";
 import { MATTRESS_SIZES } from "../constants/MATTRESS_SIZES";
-import { AutoMovieArchetypeBed } from "../AutoMovieArchetypeBed";
+import { BedRecipe } from "./BedRecipe";
+import { CareBedConstruction } from "./CareBedConstruction";
 
 /*
  * Bed and stretcher constructions sharing measured sizing and rest dimensions.
@@ -54,14 +53,20 @@ export namespace BedConstruction {
       builder.box(
         "headboard",
         AutoMovieEngineVector3.create(width, height + 0.4, 0.04),
-        AutoMovieEngineVector3.create(0, (height + 0.4) / 2, -length / 2 - 0.02),
+        AutoMovieEngineVector3.create(
+          0,
+          (height + 0.4) / 2,
+          -length / 2 - 0.02,
+        ),
         { color: "#8a6a4a" },
       );
     }
     builder.affordance({
       id: "surface",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, height, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, height, 0),
+      ),
       extent: null,
       width,
       depth: length,
@@ -172,10 +177,8 @@ export namespace BedConstruction {
 /*
  * The model-space construction for the selected contact IDs.
  */
-type Builder<Id extends AutoMovieArchetypeBed.Affordance> = AutoMovieArchetypeBuilder<
-  Id,
-  AutoMovieArchetypeBed.Dimension
->;
+type Builder<Id extends AutoMovieArchetypeBed.Affordance> =
+  AutoMovieArchetypeBuilder<Id, AutoMovieArchetypeBed.Dimension>;
 
 /*
  * Model dimensions in the legacy family's recorded units.
@@ -209,22 +212,24 @@ function draw<Id extends AutoMovieArchetypeBed.Affordance>(
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBed.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBed.Dimension>(
       "bed",
-      AutoMovieArchetypeBed.UNITS,
+      BedRecipe.UNITS,
       seed,
       params,
     );
-  const size: Readonly<Partial<Record<AutoMovieArchetypeBed.Dimension, number>>> =
-    session.model<AutoMovieArchetypeBed.Mattress>(
-      "size",
-      params.size,
-      MATTRESS_SIZES[kind],
-    ).figures;
+  const size: Readonly<
+    Partial<Record<AutoMovieArchetypeBed.Dimension, number>>
+  > = session.model<AutoMovieArchetypeBed.Mattress>(
+    "size",
+    params.size,
+    MATTRESS_SIZES[kind],
+  ).figures;
   const d: Partial<Record<AutoMovieArchetypeBed.Dimension, number>> = {
-    ...session.dimensions(AutoMovieArchetypeBed.BANDS[kind], AutoMovieArchetypeBed.BANDS),
+    ...session.dimensions(BedRecipe.BANDS[kind], BedRecipe.BANDS),
     ...size,
   };
   const builder: Builder<Id> = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "soft",
     id: params.id,
     name:
       kind === "mattress"

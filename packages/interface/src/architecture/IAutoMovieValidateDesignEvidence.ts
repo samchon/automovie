@@ -21,11 +21,11 @@ export namespace IAutoMovieValidateDesignEvidence {
    * candidate set here rather than refused; the production builder reports that
    * collision as `design-reference-duplicate`.
    */
-  export type IProps = {
+  export interface IProps {
     /** Observed documents the citations may point at, keyed by their `id`. */
     references: readonly IAutoMovieDesignReference[];
 
     /** Authored citations from building subjects to observed candidates. */
     evidence: readonly IAutoMovieDesignEvidence[];
-  };
+  }
 }

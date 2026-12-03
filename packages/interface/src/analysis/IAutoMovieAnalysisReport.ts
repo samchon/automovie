@@ -4,11 +4,9 @@ import type { IAutoMovieAnalysisGap } from "./IAutoMovieAnalysisGap";
 /**
  * A bounded verdict over every analysis run of one design revision.
  *
- * The report has one row per domain and at most the caller-selected positive
- * gap bound, defaulting to the engine's `AutoMovieEngineAnalysisReportMaxGaps` of
- * 16. Fixed bounds limit retained rows independently of run count; retained
- * revision, gap reasons and remedies still determine byte size.
- * {@link omittedGaps} counts every gap beyond the bound.
+ * One row per domain, and at most the caller-selected positive gap bound,
+ * defaulting to `AutoMovieEngineAnalysisReportMaxGaps` (16). `omittedGaps`
+ * counts gaps beyond the bound.
  *
  * A required unanswered domain, superseded revision or unavailable metric
  * prevents `meets`. A current measured miss takes precedence over those gaps;
@@ -23,15 +21,13 @@ export interface IAutoMovieAnalysisReport {
   protocol: "automovie.analysis-report.v1";
 
   /**
-   * Worst outcome: `misses` when any metric of a current-revision run violates
-   * its declared target, otherwise `incomplete` when anything is missing or
-   * stale, otherwise `meets`.
+   * Worst outcome: `misses` when a current-revision run violates a declared
+   * target, else `incomplete` when anything is missing or stale, else `meets`.
    *
-   * Meets means every submitted run solved against this revision, every
-   * required domain has a run, every metric produced a value and every compared
-   * target was satisfied. Unknown-key or wrong-unit targets produce warnings
-   * outside this rollup and can therefore coexist with meets; it does not
-   * certify every originally requested target.
+   * `meets` means every run solved against this revision, every required domain
+   * has a run, every metric has a value and every compared target is satisfied.
+   * Unknown-key or wrong-unit targets warn outside this rollup, so they can
+   * coexist with `meets`.
    */
   status: "meets" | "misses" | "incomplete";
 

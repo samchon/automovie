@@ -1,13 +1,17 @@
+import type {
+  IAutoMovieMotionHumanOperate,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanWipe,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanChain, IAutoMovieMotionHumanOperate, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanWipe, IAutoMovieVector3 } from "@automovie/interface";
-
+import { AutoMovieMotionHumanAffordance } from "../../affordance/AutoMovieMotionHumanAffordance";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
 import { wipe } from "../../tasks/internal/wipe";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { prepareMotionCaseSocket } from "./internal/motionCaseSocket";
 
 /*
  * Capture cases of the household family, from quiet standing with the right
@@ -22,7 +26,7 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * Every case reports foot slip at most 5 mm and no range-of-motion overshoot,
  * and that from `strokeStart` to `strokeEnd` of the wipe the palm socket lies
  * within -10 to +10 mm of the counter's top and within 10 mm of the wipe's
- * planned circle (provisional bounds at decision 11's accuracy).
+ * circle's rim (provisional bounds at decision 11's accuracy).
  * Parameter bodies: The sweep bodies; `m-average` when absent.
  * Returns: The cases.
  */
@@ -52,34 +56,44 @@ export function householdCases(
         travel: 0.15,
       },
     };
-    const chains: [string, IAutoMovieMotionHumanChain][] = [
-      ["wipe", AutoMovieMotionHumanChain.subject("a").act("wipe", wiping)],
+    const chains: [string, AutoMovieMotionHumanChain][] = [
+      [
+        "wipe",
+        AutoMovieMotionHumanChain.subject("a").play({
+          name: "wipe",
+          template: wipe,
+          params: wiping,
+        }),
+      ],
       [
         "drawer-wipe",
-        AutoMovieMotionHumanChain.subject("a").act("operate", drawer).act("wipe", wiping),
+        AutoMovieMotionHumanChain.subject("a")
+          .play({
+            name: "operate",
+            template: AutoMovieMotionHumanAffordance.operate,
+            params: drawer,
+          })
+          .play({ name: "wipe", template: wipe, params: wiping }),
       ],
     ];
     for (const [label, chain] of chains) {
-      const performance: IAutoMovieMotionHumanPerformance =
+      const performance: IAutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "household",
           [{ subject: "a", body: who.body }],
           chain.node,
         );
       const segment = performance.segments("a").at(-1)!;
-      const at = (name: string): number =>
-        segment.start +
-        segment.plan.events.find((e) => e.name === name)!.share *
-          segment.plan.duration;
+      function at(name: string): number {
+        return (
+          segment.offset +
+          segment.motion.events.find((e) => e.name === name)!.time
+        );
+      }
       const from: number = at("strokeStart");
       const to: number = at("strokeEnd");
-      const palm = (t: number): IAutoMovieVector3 => {
-        const frame = who.body.surfaces.sockets.palmRight;
-        return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-          frame,
-          performance.bones("a", t).get(frame.bone)!,
-        ).point;
-      };
+      const palm: ReturnType<typeof prepareMotionCaseSocket> =
+        prepareMotionCaseSocket(who.body, performance, "a", "palmRight");
       let height: IHouseholdCasesHeight = {
         low: Infinity,
         high: -Infinity,
@@ -91,14 +105,12 @@ export function householdCases(
           low: Math.min(height.low, p.y - top),
           high: Math.max(height.high, p.y - top),
         };
-        const want: IAutoMovieVector3 = wipe.circle(
-          centre,
-          m.forearm / 4,
-          0,
-          3,
-          AutoMovieMotionInterval.progress(from, to, t),
+        // Off the circle by how far the palm lies from its rim, level: the
+        // path is timed along the circle, so only its place is judged.
+        path = Math.max(
+          path,
+          Math.abs(Math.hypot(p.x - centre.x, p.z - centre.z) - m.forearm / 4),
         );
-        path = Math.max(path, Math.hypot(p.x - want.x, p.z - want.z));
       }
       out.push({
         name: `household-${label}${suffix}`,

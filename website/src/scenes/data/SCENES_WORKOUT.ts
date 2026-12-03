@@ -112,9 +112,9 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("highKnees", {
           count: 4,
           tempo: {
-            eccentricSeconds: 0.35,
-            bottomPauseSeconds: 0,
-            concentricSeconds: 0.35,
+            eccentricDuration: 0.35,
+            bottomPauseDuration: 0,
+            concentricDuration: 0.35,
           },
         }),
         act("stand", { hold: 0.3 }),
@@ -131,9 +131,9 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("lunges", {
           count: 2,
           tempo: {
-            eccentricSeconds: 1.5,
-            bottomPauseSeconds: 0,
-            concentricSeconds: 1,
+            eccentricDuration: 1.5,
+            bottomPauseDuration: 0,
+            concentricDuration: 1,
           },
         }),
       ]),
@@ -185,9 +185,9 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("highKnees", {
           count: 4,
           tempo: {
-            eccentricSeconds: 0.35,
-            bottomPauseSeconds: 0,
-            concentricSeconds: 0.35,
+            eccentricDuration: 0.35,
+            bottomPauseDuration: 0,
+            concentricDuration: 0.35,
           },
         }),
         act("burpee", { count: 4 }),
@@ -195,9 +195,9 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("highKnees", {
           count: 4,
           tempo: {
-            eccentricSeconds: 0.35,
-            bottomPauseSeconds: 0,
-            concentricSeconds: 0.35,
+            eccentricDuration: 0.35,
+            bottomPauseDuration: 0,
+            concentricDuration: 0.35,
           },
         }),
       ]),
@@ -289,9 +289,9 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("highKnees", {
           count: 4,
           tempo: {
-            eccentricSeconds: 0.35,
-            bottomPauseSeconds: 0,
-            concentricSeconds: 0.35,
+            eccentricDuration: 0.35,
+            bottomPauseDuration: 0,
+            concentricDuration: 0.35,
           },
         }),
         act("jumpRope", { count: 16 }),
@@ -308,9 +308,9 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("aSkip", {
           count: 6,
           tempo: {
-            eccentricSeconds: 0.35,
-            bottomPauseSeconds: 0,
-            concentricSeconds: 0.35,
+            eccentricDuration: 0.35,
+            bottomPauseDuration: 0,
+            concentricDuration: 0.35,
           },
         }),
       ]),

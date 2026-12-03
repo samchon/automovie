@@ -1,110 +1,103 @@
-import { AutoMovieEngineResolve } from "@automovie/engine";
+import {
+  AutoMovieEngineResolve,
+  AutoMovieEngineSequence,
+} from "@automovie/engine";
 import type {
   IAutoMovieChannel,
+  IAutoMovieClip,
   IAutoMovieCopyDriver,
   IAutoMovieDrivenDriver,
   IAutoMovieDriver,
   IAutoMovieNode,
+  IAutoMovieQuaternion,
   IAutoMovieSampledChannel,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { qclose } from "../../internal/predicates";
 import { throwsError } from "../../internal/throwsError";
 
 /** Rounding of one blend. */
 const ROUNDING: number = 1e-12;
 
 /** A group node at a place. */
-const node: (id: string, x: number, y: number, z: number) => IAutoMovieNode = (
-  id: string,
-  x: number,
-  y: number,
-  z: number,
-): IAutoMovieNode => ({
-  id,
-  name: null,
-  parent: null,
-  kind: "group",
-  transform: {
-    translation: { x, y, z },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  },
-  mesh: null,
-  camera: null,
-  light: null,
-  skin: null,
-});
+function node(id: string, x: number, y: number, z: number): IAutoMovieNode {
+  return {
+    id,
+    name: null,
+    parent: null,
+    kind: "group",
+    transform: {
+      translation: { x, y, z },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    mesh: null,
+    camera: null,
+    light: null,
+    skin: null,
+  };
+}
 
 /** The nodes: a at the origin, b at (2, 4, 6), c at the origin. */
-const nodes: () => Map<string, IAutoMovieNode> = (): Map<
-  string,
-  IAutoMovieNode
-> =>
-  new Map(
+function nodes(): Map<string, IAutoMovieNode> {
+  return new Map(
     [node("a", 0, 0, 0), node("b", 2, 4, 6), node("c", 0, 0, 0)].map(
       (entry: IAutoMovieNode): [string, IAutoMovieNode] => [entry.id, entry],
     ),
   );
+}
 
 /** A copy of the translation of `source` onto `owner`. */
-const copy: (
+function copy(
   owner: string,
   source: string,
   influence: number,
-) => IAutoMovieCopyDriver = (
-  owner: string,
-  source: string,
-  influence: number,
-): IAutoMovieCopyDriver => ({
-  type: "copy",
-  owner,
-  source,
-  translation: true,
-  rotation: false,
-  scale: false,
-  influence,
-});
+): IAutoMovieCopyDriver {
+  return {
+    type: "copy",
+    owner,
+    source,
+    translation: true,
+    rotation: false,
+    scale: false,
+    influence,
+  };
+}
 
 /** A scalar pointer channel. */
-const scalar: (pointer: string) => IAutoMovieChannel = (
-  pointer: string,
-): IAutoMovieChannel => ({ kind: "pointer", pointer, valueType: "scalar" });
+function scalar(pointer: string): IAutoMovieChannel {
+  return { kind: "pointer", pointer, valueType: "scalar" };
+}
 
 /** A sample holding a scalar on a pointer. */
-const sample: (
+function sample(
   pointer: string,
   value: number,
-) => Map<string, IAutoMovieSampledChannel> = (
-  pointer: string,
-  value: number,
-): Map<string, IAutoMovieSampledChannel> =>
-  new Map([[`ptr:${pointer}`, { channel: scalar(pointer), value: [value] }]]);
+): Map<string, IAutoMovieSampledChannel> {
+  return new Map([
+    [`ptr:${pointer}`, { channel: scalar(pointer), value: [value] }],
+  ]);
+}
 
 /** A driven driver from /in to /out. */
-const driven: (
+function driven(
   change: Partial<IAutoMovieDrivenDriver>,
-) => IAutoMovieDrivenDriver = (
-  change: Partial<IAutoMovieDrivenDriver>,
-): IAutoMovieDrivenDriver => ({
-  type: "driven",
-  output: scalar("/out"),
-  source: scalar("/in"),
-  ...change,
-});
+): IAutoMovieDrivenDriver {
+  return {
+    type: "driven",
+    output: scalar("/out"),
+    source: scalar("/in"),
+    ...change,
+  };
+}
 
 /** The value written to /out after one driver. */
-const out: (
-  source: number,
-  change: Partial<IAutoMovieDrivenDriver>,
-) => number = (
-  source: number,
-  change: Partial<IAutoMovieDrivenDriver>,
-): number => {
+function out(source: number, change: Partial<IAutoMovieDrivenDriver>): number {
   const sampled: Map<string, IAutoMovieSampledChannel> = sample("/in", source);
   AutoMovieEngineResolve.resolveDrivers([driven(change)], sampled, nodes());
   return sampled.get("ptr:/out")!.value[0]!;
-};
+}
 
 /**
  * `resolveDrivers` applies the value drivers (copy and driven) to a sample in
@@ -120,8 +113,59 @@ const out: (
  * 3. An IK driver is returned untouched.
  * 4. An influence of 2, a copy from a node that is not given, and a driven output
  *    on a translation are refused.
+ * 5. Clip sampling and a half-influence copy resolve the shortest arc to an
+ *    opposite-sign quarter-turn quaternion.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names copy influence, dependency order, linear and curved remaps, deferred IK, and three invalid inputs.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls `resolveDrivers` on small typed sample maps for copy, remap, curve and deferred IK, then checks mutated channel values, the returned IK identity, and errors for malformed inputs.
+ * @evidence contracts/development/testing.md#independent-expectations Half of source translation (2, 4, 6) gives (1, 2, 3). The dependency chain carries the full source to c. Scaling 0–10 into 0–100 gives 50 from 5 and 200 from 20, capped at 100 when requested. The curve's midpoint gives 5.
  */
 export function test_engine_resolve_resolve_drivers(): void {
+  const turn: IAutoMovieChannel = { kind: "node", node: "b", path: "rotation" };
+  const quarter: number = -Math.SQRT1_2;
+  const clip: IAutoMovieClip = {
+    id: "signed-turn",
+    name: null,
+    duration: 1,
+    loop: "none",
+    tracks: [
+      {
+        channel: turn,
+        times: [0, 1],
+        values: [0, 0, 0, 1, 0, 0, quarter, quarter],
+        interpolation: "linear",
+      },
+    ],
+  };
+  const { keys, sample: sampleClip } =
+    AutoMovieEngineSequence.prepareSampleClip(clip);
+  const mid: number[] = sampleClip(0.5)[keys.indexOf("node:b:rotation")]!.value;
+  const sampled: Map<string, IAutoMovieSampledChannel> = new Map([
+    ["node:b:rotation", { channel: turn, value: [0, 0, quarter, quarter] }],
+  ]);
+  AutoMovieEngineResolve.resolveDrivers(
+    [{ ...copy("a", "b", 0.5), translation: false, rotation: true }],
+    sampled,
+    nodes(),
+  );
+  const copied: number[] = sampled.get("node:a:rotation")!.value;
+  const eighth: IAutoMovieQuaternion = {
+    x: 0,
+    y: 0,
+    z: Math.sin(Math.PI / 8),
+    w: Math.cos(Math.PI / 8),
+  };
+  TestValidator.predicate(
+    "clip sampling and the copy driver take the same shortest quarter-turn arc",
+    [mid, copied].every((value: number[]): boolean =>
+      qclose(
+        { x: value[0]!, y: value[1]!, z: value[2]!, w: value[3]! },
+        eighth,
+        ROUNDING,
+      ),
+    ),
+  );
+
   const half: Map<string, IAutoMovieSampledChannel> = new Map();
   AutoMovieEngineResolve.resolveDrivers([copy("a", "b", 0.5)], half, nodes());
   TestValidator.equals(

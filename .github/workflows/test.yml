@@ -14,7 +14,15 @@ concurrency:
 
 jobs:
   test:
+    name: test (shard ${{ matrix.shard }} of 2)
     runs-on: ubuntu-latest
+    # Each shard runs every second case of the name-sorted selection
+    # (`--shard=<index>/<count>`), so both see the slow motion cases. Setup,
+    # the type check and module loading, about four minutes, repeat per shard.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -22,10 +30,38 @@ jobs:
           node-version: 22.x
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - run: pnpm install
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: ttsc-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.cache/ttsc
           key: ttsc-test-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: pnpm --filter @automovie/test start
+          restore-keys: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
+      # `pnpm test`, keeping ttsx's exit status: 2 means ttsx stopped before
+      # the program ran, as on a type error.
+      - id: tests
+        name: Type-check and run the tests
+        working-directory: test
+        run: |
+          status=0
+          node_modules/.bin/ttsx src/index.ts --shard=${{ matrix.shard }}/2 || status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit "$status"
         env:
           NODE_OPTIONS: --max-old-space-size=8192
+      # A type error left a push with no test result. Run the tests then from
+      # an esbuild bundle, as `pnpm test:esbuild` does locally; the job fails
+      # either way.
+      - name: Run the tests from an esbuild bundle after a type error
+        if: ${{ failure() && steps.tests.outputs.status == '2' }}
+        run: pnpm --filter @automovie/test esbuild --shard=${{ matrix.shard }}/2
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+      # ttsc builds its plugins before it checks a type or runs a test, so a
+      # run that fails still saves them; the next push then skips the
+      # minutes a plugin build costs.
+      - if: ${{ !cancelled() && steps.ttsc-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/ttsc
+          key: ${{ steps.ttsc-cache.outputs.cache-primary-key }}

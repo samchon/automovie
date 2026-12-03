@@ -6,9 +6,8 @@ import type {
   IAutoMovieMotionHumanStretch,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { stretchHoldInputs } from "./stretchHoldInputs";
 
 /*
@@ -25,17 +24,17 @@ export namespace stretchHoldClock {
     /*
      * The hold's first whole grid second, between arrival and release.
      */
-    first: number;
+    start: number;
 
     /*
      * Its last whole grid second.
      */
-    last: number;
+    end: number;
 
     /*
      * The compressed second of an original one.
      */
-    local: (seconds: number) => number;
+    collapse: (t: number) => number;
 
     /*
      * The clock with every instant at its compressed second.
@@ -57,26 +56,27 @@ export namespace stretchHoldClock {
     clock: IAutoMovieMotionClock,
     step: number,
   ): ICompressed | undefined {
-    const begin: number = Math.ceil(clock.at("reachEnd") / step);
-    const end: number = Math.floor(clock.at("release") / step);
-    if (begin >= end) return undefined;
-    const first: number = begin * step;
-    const last: number = end * step;
-    const removed: number = (end - begin) * step;
-    const local = (seconds: number): number =>
-      seconds <= first ? seconds : seconds <= last ? first : seconds - removed;
+    const from: number = Math.ceil(clock.time("reachEnd") / step);
+    const to: number = Math.floor(clock.time("release") / step);
+    if (from >= to) return undefined;
+    const start: number = from * step;
+    const end: number = to * step;
+    const removed: number = (to - from) * step;
+    function collapse(t: number): number {
+      return t <= start ? t : t <= end ? start : t - removed;
+    }
     return {
-      first,
-      last,
-      local,
+      start,
+      end,
+      collapse,
       clock: motionClock(
-        local(clock.duration),
+        collapse(clock.end),
         clock.instants.map(
           (
             instant: IAutoMovieMotionClockInstant,
           ): IAutoMovieMotionClockInstant => ({
             name: instant.name,
-            seconds: local(instant.seconds),
+            time: collapse(instant.time),
           }),
         ),
       ),
@@ -91,53 +91,43 @@ export namespace stretchHoldClock {
     context: Context,
     clock: IAutoMovieMotionClock,
     build: Build,
-  ): Plan {
-    const original: Plan = build(clock, false);
+  ): IAutoMovieMotionHumanActionPlan {
+    const original: IAutoMovieMotionHumanActionPlan = build(clock, false);
     const held: ICompressed | undefined = compress(
       clock,
-      AutoMovieMotionHumanArmCourse.STEP,
+      HUMAN_ARM_TRAJECTORY_STEP,
     );
     if (held === undefined) return original;
     if (!stretchHoldInputs(context) || context.params.kind === "neckSide")
       return original;
-    const { first, last, local }: ICompressed = held;
-    const compact: Plan = build(held.clock, true);
+    const { start, end, collapse }: ICompressed = held;
+    const compact: IAutoMovieMotionHumanActionPlan = build(held.clock, true);
     const actual: Reader = original.posture;
-    const hold: Reader = (seconds, channels, resolution, projection) =>
+    const hold: Reader = (t, projection, evaluation) =>
       projection !== undefined && projection !== context.body.projection
-        ? actual(seconds, channels, resolution, projection)
-        : compact.posture(local(seconds), channels, resolution, projection);
+        ? actual(t, projection, evaluation)
+        : compact.posture(collapse(t), projection, evaluation);
 
     // A raw read without an outside solver sees this law's unlayered posture.
     // The display separately proves the absence of interacting motion layers.
-    const raw: Reader = (seconds, channels, resolution, projection) =>
-      resolution === undefined && projection === undefined
-        ? hold(seconds, channels)
-        : actual(seconds, channels, resolution, projection);
-    original.posture = raw;
-    HumanPreparedPlayback.attach(original, context.body, {
-      mode: "bare-posture",
-      phases: [
-        {
-          from: 0,
-          to: clock.duration,
-          sample: (
-            ...args: Parameters<Reader>
-          ): HumanPreparedPlayback.ISample => ({
-            posture: hold(...args),
-          }),
-        },
-      ],
-    });
-    const window: readonly [number, number] = [first, last];
-    Object.defineProperty(original, "still", {
+    const raw: Reader = (t, projection, evaluation) =>
+      projection === undefined
+        ? hold(t, projection, evaluation)
+        : actual(t, projection, evaluation);
+    const planned: IAutoMovieMotionHumanActionPlan = {
+      ...original,
+      posture: raw,
+    };
+    const window: NonNullable<IAutoMovieMotionHumanActionPlan["still"]> = {
+      start,
+      end,
+    };
+    Object.defineProperty(planned, "still", {
       configurable: true,
-      get: (): readonly [number, number] | undefined =>
-        HumanPreparedPlayback.owns(original, original.posture)
-          ? window
-          : undefined,
-      set: (value: Plan["still"]): void => {
-        Object.defineProperty(original, "still", {
+      get: (): IAutoMovieMotionHumanActionPlan["still"] =>
+        planned.posture === raw ? window : undefined,
+      set: (value: IAutoMovieMotionHumanActionPlan["still"]): void => {
+        Object.defineProperty(planned, "still", {
           configurable: true,
           enumerable: true,
           writable: true,
@@ -145,15 +135,13 @@ export namespace stretchHoldClock {
         });
       },
     });
-    return original;
+    return planned;
   }
 }
-/*
- * The original plan's own reader and the exact location wrapper placement gave
- * it.
- */
-type Plan = IAutoMovieMotionHumanActionPlan;
-type Reader = Plan["posture"];
-type Build = (clock: IAutoMovieMotionClock, prepared: boolean) => Plan;
+type Reader = IAutoMovieMotionHumanActionPlan["posture"];
+type Build = (
+  clock: IAutoMovieMotionClock,
+  prepared: boolean,
+) => IAutoMovieMotionHumanActionPlan;
 type Context =
   IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStretch.IParams>;

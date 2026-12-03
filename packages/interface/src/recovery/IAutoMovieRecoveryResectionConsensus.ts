@@ -1,6 +1,6 @@
 import type {
   IAutoMovieRecoveryMapPose,
-  IAutoMovieRecoveryResectionRefinementOperation,
+  IAutoMovieRecoveryResectionRefinement,
 } from "..";
 
 /** Qualified robust resection or explicit support and convergence refusal. */
@@ -33,5 +33,5 @@ export interface IAutoMovieRecoveryResectionConsensus {
   refusalReasons: string[];
 
   /** Last completed final fit, including explicit nonconvergence, or null. */
-  refinement: ReturnType<IAutoMovieRecoveryResectionRefinementOperation.Operation> | null;
+  refinement: IAutoMovieRecoveryResectionRefinement.IResult | null;
 }

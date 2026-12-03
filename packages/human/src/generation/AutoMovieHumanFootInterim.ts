@@ -19,7 +19,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanFootArch } from "./AutoMovieHumanFootArch";
-import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 import { AutoMovieHumanFootBreadth } from "./AutoMovieHumanFootBreadth";
 import { AutoMovieHumanFootConnection } from "./AutoMovieHumanFootConnection";
 import { AutoMovieHumanFootDorsum } from "./AutoMovieHumanFootDorsum";
@@ -27,6 +26,7 @@ import { AutoMovieHumanFootHost } from "./AutoMovieHumanFootHost";
 import { AutoMovieHumanFootPart } from "./AutoMovieHumanFootPart";
 import { AutoMovieHumanFootSource } from "./AutoMovieHumanFootSource";
 import { AutoMovieHumanFootToeSources } from "./AutoMovieHumanFootToeSources";
+import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
 
 /**
  * A foot and its toes from the person's foot dimensions and the reference set's
@@ -67,11 +67,6 @@ import { AutoMovieHumanFootToeSources } from "./AutoMovieHumanFootToeSources";
  * not measured phalangeal joint centres; the latter remains owed.
  */
 export namespace AutoMovieHumanFootInterim {
-  /** Actual production names; enumeration performs no geometry or full-parent request. */
-  export function names(side: "left" | "right"): readonly string[] {
-    return AutoMovieHumanFootToeSources.names(side);
-  }
-
   /**
    * Define the foot and its toe attachments in one shared source frame.
    * Head-u is transferred from its retained global forefoot support fraction,
@@ -112,7 +107,9 @@ export namespace AutoMovieHumanFootInterim {
     } else {
       completedPart = leg.part;
       if (completedPart === null)
-        throw new Error(`The ${name} foot needs its actual prepared leg source`);
+        throw new Error(
+          `The ${name} foot needs its actual prepared leg source`,
+        );
       axis = completedPart.axis;
     }
     const station: number | null = leg.ankleStation;
@@ -206,7 +203,7 @@ export namespace AutoMovieHumanFootInterim {
       toes: AutoMovieHumanFootToeSources.create(foot, controls),
       diagnostics,
       definition(): IAutoMovieHumanSourceDefinition {
-        return AutoMovieHumanSiteViewPart.fromControls(controls);
+        return AutoMovieHumanSiteDefinition.publish(controls);
       },
     };
   }

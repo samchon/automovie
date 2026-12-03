@@ -4,7 +4,7 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
 
 /**
  * The swimming strokes written as keyed postures on the water plane : the
- * breaststroke, the backstroke and floating on the back.
+ * breaststroke, backstroke, butterfly and floating on the back.
  *
  * The hip joints travel half a chest's depth under the declared plane through
  * the stroke's joint-space keys. Surface backstroke and floating use a
@@ -21,11 +21,13 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
  * - Backstroke: the arms alternate half a cycle apart, each recovering straight
  *   over the water and pulling out to the side and down to the hip, with one
  *   leg beat an arm (provisional; a six-beat kick is not written).
+ * - Butterfly: bilateral catch, pull, push and recovery with two simultaneous
+ *   leg undulations at the mean V50 cadence of Chollet et al. (2006).
  * - Floating: one posture held, the arms and the legs a little apart.
  *
  * Events: `stroke{i}` at each cycle's start, and `relax`.
  *
- * First pass: no body roll in the backstroke, no undulation, no glide speed
+ * First pass: no body roll in the backstroke, no glide speed
  * that falls between kicks (the hips travel at a constant speed), no start,
  * turn or finish, and the mouth's clearance for the breaststroke's breath is
  * the key's head lift, not solved against the plane.
@@ -35,7 +37,7 @@ export namespace IAutoMovieMotionHumanSwimStroke {
    * The strokes on a body (provisional angles, seconds and speeds). A keyed
    * stroke's name.
    */
-  export type Name = "breaststroke" | "backstroke" | "float";
+  export type Name = "breaststroke" | "backstroke" | "butterfly" | "float";
 
   /**
    * One stroke: its keys with the seconds taken to reach each from the one
@@ -48,8 +50,8 @@ export namespace IAutoMovieMotionHumanSwimStroke {
     /**
      * The hips' speed, metres a second, along the way the stroke travels
      * (provisional): 0.9 for the breaststroke, 1 for the backstroke, 0 for
-     * floating (`SwimStroke.strokes`); the front crawl glides at 1 m/s
-     * (`swim`). Skill does not change it.
+     * floating. Butterfly uses the V50 mean, 1.73 m/s (Chollet et al.,
+     * 2006, Table 1). Skill does not change it.
      */
     speed: number;
 
@@ -64,7 +66,7 @@ export namespace IAutoMovieMotionHumanSwimStroke {
    * Plan a keyed stroke using the body's entry, water height, cycle count and
    * tempo. The hip target may be held for an external translation model.
    */
-  export type IPlanProps = {
+  export interface IPlanProps {
     /** Borrowed swimmer body measurements and constraints. */
     body: IAutoMovieMotionHumanBody;
     /** Posture at the stroke sequence's entry. */
@@ -77,7 +79,7 @@ export namespace IAutoMovieMotionHumanSwimStroke {
     cycles: number;
     /** Hold the hip target horizontally while using the same keyed motion. */
     stationary?: boolean;
-    /** Dimensionless multiplier applied to every authored stroke-key duration. */
+    /** Stroke-key seconds multiplier. Butterfly admits exactly 1. */
     tempo: number;
-  };
+  }
 }

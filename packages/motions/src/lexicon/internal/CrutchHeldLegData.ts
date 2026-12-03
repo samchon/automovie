@@ -1,16 +1,16 @@
 import type { IAutoMovieMotionHumanSequentialConvex } from "@automovie/interface";
-import { HumanSequentialConvex as SCO } from "../../posture/internal/HumanSequentialConvex";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 
 export namespace CrutchHeldLegData {
   /*
-   * Trajopt's sco settings for a joint-space course (`OptimizeProblem`,
+   * Trajopt's sco settings for a joint-space trajectory (`OptimizeProblem`,
    * src/trajopt/problem_description.cpp lines 244-257, github.com/joschu/trajopt
    * at commit 8da5bb00b690647318a12fa4f5dd7e6c8a0f501c, BSD-2-Clause), the same
-   * the arm course is solved at (`HumanArmOptimiser`), its boxes read in this
-   * course's degrees.
+   * the arm trajectory is solved at (`HumanArmOptimiser`), its boxes read in this
+   * trajectory's degrees.
    */
   export const LEG: Readonly<IAutoMovieMotionHumanSequentialConvex.IParameters> = {
-    ...SCO.DEFAULTS,
+    ...HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
     maxIter: 40,
     minApproxImproveFrac: 0.001,
     improveRatioThreshold: 0.2,
@@ -26,7 +26,7 @@ export namespace CrutchHeldLegData {
   export const WIDTH: number = 5;
 
   /*
-   * The leg's segments the held leg's course keeps clear, by bone suffix.
+   * The leg's segments the held leg's trajectory keeps clear, by bone suffix.
    */
   export const LEG_BONES: readonly string[] = ["UpperLeg", "LowerLeg", "Foot", "Toes"];
 }

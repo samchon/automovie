@@ -5,7 +5,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * A keyed contact sequence: digits of one hand or both pressing sites of a prop
  * one after another, timed by the caller or by skill. Typing, a piano's keys, a
  * guitar's frets, a phone's keypad and a dial are the same structure and are
- * rows of this law (`HumanManipulate`).
+ * rows of this law.
  *
  * The prop's sites are its affordances: each contact names one, whose frame's
  * translation is the site and whose `+Y` is the site's outward normal, read in
@@ -23,8 +23,8 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  *
  * Each press is two goals. The arm carries the hand so the pressing digit's
  * tip, the digit straight and the others curled clear of the keys
- * (`manipulateShape`), stands over its site at the hover height, drawn back by
- * as much as its swing down to the key shortens its reach (`manipulateReach`),
+ * (`AutoMovieMotionHumanHand.pressShape`), stands over its site at the hover height, drawn back by
+ * as much as its swing down to the key shortens its reach (`AutoMovieMotionHumanHand.pressWrist`),
  * moving between placements on minimum-jerk paths; the digit's own inverse
  * kinematics (`IAutoMovieMotionHumanPosture.digits`) then takes the tip down by
  * the key's travel and up again. Times come from `at` when every contact gives
@@ -36,13 +36,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  */
 export namespace IAutoMovieMotionHumanManipulate {
   /** A digit of a hand. */
-  export type Finger = (readonly [
-    "thumb",
-    "index",
-    "middle",
-    "ring",
-    "little",
-  ])[number];
+  export type Finger = "thumb" | "index" | "middle" | "ring" | "little";
 
   /** One contact of the sequence. */
   export interface IContact {
@@ -59,7 +53,7 @@ export namespace IAutoMovieMotionHumanManipulate {
      * Seconds from the act's start to the press; every contact gives it or none
      * does.
      */
-    at?: number;
+    time?: number;
 
     /**
      * How far the site gives under the press, metres; the affordance's

@@ -1,20 +1,18 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRefusal,
-} from "../../core";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
-import { EquineObstacle } from "./EquineObstacle";
 import type { QuadrupedRideClock } from "../quadruped/QuadrupedRideClock";
 import type { QuadrupedStridePlan } from "../quadruped/QuadrupedStridePlan";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
+import { EquineObstacle } from "./EquineObstacle";
 import { spotEquineTakeoff } from "./spotEquineTakeoff";
 
 /*
- * One horse jump over the obstacles authored in the course's footing, and the
+ * One horse jump over the obstacles authored in the trajectory's footing, and the
  * scripted baulk that stops before them.
  *
  * The jump keeps the canter's own footfalls up to the takeoff stride. In that
@@ -22,7 +20,7 @@ import { spotEquineTakeoff } from "./spotEquineTakeoff";
  * both hinds push off together, and the non-leading fore lands `FORE` after the
  * final hind liftoff; between the two the hoof clock holds still
  * (`QuadrupedRideClock.IHold`) while the body flies a ballistic arc at the
- * course's constant ground speed. The limbs keep their posture on the trunk
+ * trajectory's constant ground speed. The limbs keep their posture on the trunk
  * while the clock holds. The flight's length is the least that lifts the
  * displayed body, in that posture, over each rail and ditch by the authored
  * clearance: the centre of mass's path is concave, so each part only needs the
@@ -30,7 +28,8 @@ import { spotEquineTakeoff } from "./spotEquineTakeoff";
  * flight in closed form (`leastEquineFlight`). The canter stride and takeoff
  * spot that need the shortest flight are taken, the approach's strides
  * lengthening or shortening within the gait's declared timing spread to reach
- * that spot, read on the posture at the middle of a nominal flight (`LONGEST`),
+ * that spot, read on the posture at the middle of a nominal flight
+ * (`spotEquineTakeoff`),
  * and planEquineFlight then measures the flown, tucked and pitched body through
  * the whole flight and settles the flight on the least that clears.
  *
@@ -78,23 +77,6 @@ export namespace EquineJump {
   export const FORE: number = 0.05;
 
   /*
-   * The nominal flight whose middle posture a candidate's closed form reads,
-   * seconds: the longest aerial time Clayton, St George, Sinclair and Hobbs
-   * 2021 (J Equine Vet Sci 104:103698, Table 1) measured over Olympic fences,
-   * 0.73 s over the 1.50 m by 1.80 m spread (verticals to 1.60 m, 0.54 to 0.69
-   * s), fences near the admitted `HEIGHT`. Its middle shows the trunk level and
-   * the limbs tucked as a real flight's.
-   */
-  export const LONGEST: number = 0.73;
-
-  /*
-   * Takeoff spots tried on each side of a candidate stride's own, evenly across
-   * the approach's admitted adjustment: authored, a resolution; the rounds then
-   * measure the chosen spot.
-   */
-  export const SPOTS: number = 10;
-
-  /*
    * Rounds in which the ride measures its flown body over the obstacles and
    * adjusts the held flight: a shortfall extends it, a surplus shortens it by
    * half, so the closed form's flight, read with untucked fores at one held
@@ -112,7 +94,7 @@ export namespace EquineJump {
 
   /** Jump the obstacles on this leg. */
   export interface IJump {
-    /** The discriminator. */
+    /** Selects this technique: the obstacles jumped. */
     kind: "jump";
     /**
      * Metres the lowest displayed part keeps above each obstacle, at least 0:
@@ -123,7 +105,7 @@ export namespace EquineJump {
 
   /** Stop before the obstacle and settle: the leg ends at a halt with a pause. */
   export interface IBaulk {
-    /** The discriminator. */
+    /** Selects this technique: a stop before the obstacle. */
     kind: "baulk";
   }
 
@@ -139,11 +121,11 @@ export namespace EquineJump {
      */
     index: number;
     /*
-     * Course distance of the leg's start, metres.
+     * Trajectory distance of the leg's start, metres.
      */
     start: number;
     /*
-     * Course distance of the leg's end, metres.
+     * Trajectory distance of the leg's end, metres.
      */
     end: number;
     /*
@@ -247,7 +229,7 @@ export namespace EquineJump {
    * Parameter index: The leg's index.
    * Parameter leg: The leg.
    * Parameter technique: The technique.
-   * Parameter plan: The admitted course plan.
+   * Parameter plan: The admitted trajectory plan.
    * Parameter footing: The authored footing.
    * Returns: The jump request, or undefined for an admitted baulk.
    * For a leg that is not a level forward
@@ -260,7 +242,7 @@ export namespace EquineJump {
     index: number,
     leg: AutoMovieArchetypeQuadruped.IRideLeg,
     technique: Technique,
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     footing: AutoMovieArchetypeQuadrupedFooting.IScene | undefined,
   ): IRequest | undefined {
     if (
@@ -269,7 +251,7 @@ export namespace EquineJump {
       (leg.rise ?? 0) !== 0
     )
       refuse("A jump or a baulk needs a level forward straight leg");
-    const span: AutoMovieArchetypeCourse.ILegSpan = plan.legSpans[index]!;
+    const span: AutoMovieArchetypeTrajectory.ILegSpan = plan.legSpans[index]!;
     if (technique.kind === "baulk") {
       if (
         leg.pause === undefined ||
@@ -278,7 +260,7 @@ export namespace EquineJump {
         refuse("A baulk must bring the horse to a halt and pause there");
       return undefined;
     }
-    if (!(technique.clearance >= 0))
+    if (technique.clearance < 0)
       refuse("The clearance must be a nonnegative number of metres");
     const obstacles: EquineObstacle.IObstacle[] = EquineObstacle.read(
       plan,
@@ -333,7 +315,7 @@ export namespace EquineJump {
    * obstacle.
    * Parameter archetype: The source archetype name.
    * Parameter request: The admitted jump.
-   * Parameter plan: The course plan.
+   * Parameter plan: The trajectory plan.
    * Parameter species: The ride's species.
    * Parameter trial: Assemble the ride with moved landings, without a hold or with
    * a flight's.
@@ -344,7 +326,7 @@ export namespace EquineJump {
   export function plan(
     archetype: string,
     request: IRequest,
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     trial: (
       moved: readonly QuadrupedStridePlan.IMoved[],
       flight: IFlight | undefined,
@@ -358,7 +340,7 @@ export namespace EquineJump {
       first.strides.secondsAt(n) < plan.when(request.end);
       n++
     ) {
-      const stride: QuadrupedStridePlan.IStride = first.strides.strideOf(n);
+      const stride: QuadrupedStridePlan.IPreparedStride = first.strides.strideOf(n);
       if (
         !AutoMovieArchetypeQuadrupedGait.LEADED.includes(stride.gait) ||
         [n - 1, n + 1, n + 2].some((k: number): boolean => {
@@ -387,7 +369,7 @@ export namespace EquineJump {
       )
         best = spot;
     }
-    if (best === undefined || !(best.flight.hold.duration > 0))
+    if (best === undefined || best.flight.hold.duration <= 0)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype,
@@ -460,7 +442,7 @@ export namespace EquineJump {
   function takeoff(
     trial: ITrial,
     n: number,
-    stride: QuadrupedStridePlan.IStride,
+    stride: QuadrupedStridePlan.IPreparedStride,
   ): ICandidate | undefined {
     const strides: QuadrupedStridePlan.IPlan = trial.strides;
     const lead: AutoMovieArchetypeQuadrupedBody.Limb =
@@ -468,8 +450,9 @@ export namespace EquineJump {
     const other: AutoMovieArchetypeQuadrupedBody.Limb =
       stride.lead === "left" ? "rightFore" : "leftFore";
     const start: number = strides.landing(lead, n);
-    const next = (limb: AutoMovieArchetypeQuadrupedBody.Limb): number =>
-      strides.latest(limb, start) + 1;
+    function next(limb: AutoMovieArchetypeQuadrupedBody.Limb): number {
+      return strides.latest(limb, start) + 1;
+    }
     const hinds: readonly AutoMovieArchetypeQuadrupedBody.Limb[] = [
       "leftHind",
       "rightHind",
@@ -482,13 +465,12 @@ export namespace EquineJump {
         ): number => strides.landing(a, next(a)) - strides.landing(b, next(b)),
       );
     const first: number = strides.landing(leading!, next(leading!));
-    const timing: AutoMovieArchetypeQuadrupedGait.ITiming = trial.clock.timing(
-      stride.gait,
+    const timing: AutoMovieArchetypeQuadrupedGait.ITiming = stride.timing(
       strides.secondsAt(first),
     );
     const takeoff: number = first + GAP + (timing.hindDuty ?? timing.duty);
     const landing: number = takeoff + FORE;
-    if (!(landing < strides.landing(lead, n + 1))) return undefined;
+    if (landing >= strides.landing(lead, n + 1)) return undefined;
     return {
       moved: [
         { limb: trailing!, index: next(trailing!), phase: first + GAP },

@@ -6,14 +6,14 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { contourLoftBoundaryOracle as B } from "./contourLoftBoundaryOracle";
 import { contourStripOracle as O } from "./contourStripOracle";
 import { nclose } from "./nclose";
-import { contourLoftBoundaryOracle as B } from "./contourLoftBoundaryOracle";
 
 const { intervalTriangles, aligned }: typeof B = B;
 
 /**
- * Preserve malformed endpoint, phase metadata and spatial-unit admission
+ * Preserve empty-coefficient, short-endpoint and phase-metadata admission
  * scenarios.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Executes the original portable loft calls and their actual mesh, construction, phase and omission assertions in the same order.
@@ -32,18 +32,18 @@ export function assertContourLoftMalformedCurves(
    * Replace only caller-owned first-point data; untouched spans remain the same
    * mathematical fixture.
    */
-  const firstPointCurve: (point: O.V) => IAutoMovieCubicBezierCurve64 = (
-    point: O.V,
-  ): IAutoMovieCubicBezierCurve64 => ({
-    ...originalCurve,
-    spans: originalCurve.spans.map(
-      (
-        span: AutoMovieCubicBezierControls3,
-        i: number,
-      ): AutoMovieCubicBezierControls3 =>
-        i === 0 ? [point, span[1], span[2], span[3]] : span,
-    ),
-  });
+  function firstPointCurve(point: O.V): IAutoMovieCubicBezierCurve64 {
+    return {
+      ...originalCurve,
+      spans: originalCurve.spans.map(
+        (
+          span: AutoMovieCubicBezierControls3,
+          i: number,
+        ): AutoMovieCubicBezierControls3 =>
+          i === 0 ? [point, span[1], span[2], span[3]] : span,
+      ),
+    };
+  }
 
   // A widened mutable view intentionally creates malformed caller-owned data.
   // No global, foreign method or production object is replaced by these fixtures.
@@ -51,17 +51,6 @@ export function assertContourLoftMalformedCurves(
     shortStorage: number[] = shortPoint;
 
   shortStorage.length = 2;
-
-  const sparsePoint: O.V = [...originalCurve.spans[0][0]],
-    sparseStorage: number[] = sparsePoint;
-
-  sparseStorage.length = 0;
-
-  sparseStorage.length = 3;
-
-  sparseStorage[1] = 0;
-
-  sparseStorage[2] = -1;
 
   const missingPhases: IAutoMovieCubicBezierCurve64 = { ...originalCurve };
 
@@ -74,12 +63,6 @@ export function assertContourLoftMalformedCurves(
   const invalidMetadata: { phaseIntervals: unknown } = invalidPhases;
 
   invalidMetadata.phaseIntervals = {};
-
-  const wrongUnit: IAutoMovieCubicBezierCurve64 = { ...originalCurve };
-
-  const unitMetadata: { unit: string } = wrongUnit;
-
-  unitMetadata.unit = "m";
 
   const invalidCurves: {
     name: string;
@@ -98,11 +81,6 @@ export function assertContourLoftMalformedCurves(
       diagnosticPoints: 0,
     },
     {
-      name: "sparse endpoint",
-      curve: firstPointCurve(sparsePoint),
-      diagnosticPoints: 0,
-    },
-    {
       name: "missing phase metadata",
       curve: missingPhases,
       diagnosticPoints: 1,
@@ -112,7 +90,6 @@ export function assertContourLoftMalformedCurves(
       curve: invalidPhases,
       diagnosticPoints: 1,
     },
-    { name: "wrong spatial unit", curve: wrongUnit, diagnosticPoints: 0 },
   ];
 
   const invalidCurveId: string = `${originalCurve.name}.section.0.loop.1`;

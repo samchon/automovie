@@ -37,15 +37,14 @@ export class AutoMovieRenderDialogueMouthRecorder {
 
   /** Sample `track` for every read of `mouths`. */
   public constructor(track: IAutoMovieDialogueMouthTrack) {
-    const entry: (actor: string) => IAutoMovieDrawnMouth = (
-      actor: string,
-    ): IAutoMovieDrawnMouth => {
-      const known: IAutoMovieDrawnMouth | undefined = this.read.get(actor);
+    const read: Map<string, IAutoMovieDrawnMouth> = this.read;
+    function entry(actor: string): IAutoMovieDrawnMouth {
+      const known: IAutoMovieDrawnMouth | undefined = read.get(actor);
       if (known !== undefined) return known;
       const created: IAutoMovieDrawnMouth = { actor };
-      this.read.set(actor, created);
+      read.set(actor, created);
       return created;
-    };
+    }
     this.mouths = {
       jaw: (actor: string, seconds: number): number => {
         const jaw: number = AutoMovieEngineSound.sampleDialogueMouth({

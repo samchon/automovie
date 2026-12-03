@@ -26,13 +26,20 @@ export interface IAutoMovieHingedChainGeometry {
    * The mid joint's legal rotation about `hinge`, radians, `min <= max` and no
    * wider than a full turn; every hinge angle is legal when absent.
    */
-  range?: {
+  range?: IAutoMovieHingedChainGeometry.IRange;
+}
+
+/** Named shapes of `IAutoMovieHingedChainGeometry`. */
+export namespace IAutoMovieHingedChainGeometry {
+  /** The `range` of `IAutoMovieHingedChainGeometry`. */
+  export interface IRange {
     /** Lower rig rotation about hinge, radians. */
     min: number;
     /**
      * Upper rig rotation about hinge, radians; caller ensures min <= max <= min
-     * + 2*pi.
+     *
+     * - 2*pi.
      */
     max: number;
-  };
+  }
 }

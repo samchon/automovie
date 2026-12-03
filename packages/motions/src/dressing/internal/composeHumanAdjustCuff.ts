@@ -1,7 +1,7 @@
-import type {
-  IAutoMovieMotionHumanChainCore,
-  IAutoMovieMotionHumanGetDressed,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanGetDressed } from "@automovie/interface";
+
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 
 /*
  * Stage a cuff adjustment by presenting the sleeved wrist across the waist and
@@ -13,16 +13,17 @@ import type {
  * Returns: The same kind of chain with one touch appended.
  */
 export function composeHumanAdjustCuff<
-  Chain extends IAutoMovieMotionHumanChainCore,
+  Chain extends AutoMovieMotionHumanChainCore,
 >(
   chain: Chain,
   params: IAutoMovieMotionHumanGetDressed.IAdjustCuff,
   anchor?: string,
 ): Chain {
   const cuff = params.cuff;
-  return chain.act(
-    "touch",
-    {
+  return chain.play({
+    name: "touch",
+    template: AutoMovieMotionHumanTouch.touch,
+    params: {
       target: {
         kind: "self",
         region: cuff === "left" ? "wristLeft" : "wristRight",
@@ -32,6 +33,6 @@ export function composeHumanAdjustCuff<
       effector: "fingertips",
       hold: 0.2,
     },
-    anchor,
-  );
+    ...(anchor === undefined ? {} : { anchor }),
+  });
 }

@@ -1,3 +1,5 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
+
 /*
  * Convert mono samples from one rate to another by band-limited interpolation
  * (Smith and Gossett, "A flexible sampling-rate conversion method", ICASSP
@@ -81,19 +83,6 @@ const STOPBAND_DB: number = 80;
 const TABLE_DENSITY: number = 512;
 
 /*
- * Modified Bessel function of the first kind, order zero, by its power series.
- */
-function besselI0(x: number): number {
-  let sum: number = 1;
-  let term: number = 1;
-  for (let k: number = 1; term > sum * 1e-21; ++k) {
-    term *= (x / (2 * k)) * (x / (2 * k));
-    sum += term;
-  }
-  return sum;
-}
-
-/*
  * The windowed sinc `sinc(u) × I0(β √(1 − (u/Z)²)) / I0(β)` at `u = i /
  * TABLE_DENSITY`, for `u` from 0 to `ZERO_CROSSINGS`, followed by one zero so
  * the last interpolation step ends at the window's edge. `β = 0.1102 (A − 8.7)`
@@ -104,13 +93,16 @@ const KERNEL: Float64Array = ((): Float64Array => {
   const beta: number = 0.1102 * (STOPBAND_DB - 8.7);
   const entries: number = ZERO_CROSSINGS * TABLE_DENSITY;
   const table: Float64Array = new Float64Array(entries + 2);
-  const norm: number = besselI0(beta);
+  const norm: number = AutoMovieEngineMath.kaiserBesselI0(beta);
   for (let index: number = 0; index <= entries; ++index) {
     const u: number = index / TABLE_DENSITY;
     const sinc: number = u === 0 ? 1 : Math.sin(Math.PI * u) / (Math.PI * u);
     const ratio: number = u / ZERO_CROSSINGS;
     table[index] =
-      (sinc * besselI0(beta * Math.sqrt(Math.max(0, 1 - ratio * ratio)))) /
+      (sinc *
+        AutoMovieEngineMath.kaiserBesselI0(
+          beta * Math.sqrt(Math.max(0, 1 - ratio * ratio)),
+        )) /
       norm;
   }
   return table;

@@ -19,16 +19,15 @@ export namespace IAutoMovieMaterializeCompiledInstanceSet {
    * compiled with the base group's default first, which is the choice list
    * every member is regenerated against afterwards.
    *
-   * Bounds are measured by regenerating each slot through {@link instanceSlot},
-   * so a member whose seeded variation is non-finite, or whose route is missing
-   * or has no length, refuses compilation instead of producing a set no
-   * consumer can regenerate. Member radii are supplied host estimates that this
-   * kernel does not verify against geometry; missing estimates use the base
-   * then 0.5m. The digest is SHA-256 over canonical JSON v2 computed without a
-   * Node built-in, equal to the Node builder's digest of the same canonical
-   * bytes.
+   * Bounds are measured by regenerating each slot through {@link prepareInstanceSlot},
+   * so a member whose route is missing or has no length refuses compilation
+   * instead of producing a set no consumer can regenerate. Member radii are
+   * supplied host estimates that this kernel does not verify against geometry;
+   * missing estimates use the base then 0.5m. The digest is SHA-256 over
+   * canonical JSON v2 computed without a Node built-in, equal to the Node
+   * builder's digest of the same canonical bytes.
    */
-  export type IProps = {
+  export interface IProps {
     /** Instance set design to compile. */
     instanceSet: IAutoMovieInstanceSetDesign;
     /** World routes a route layout resolves its route from. */
@@ -44,5 +43,5 @@ export namespace IAutoMovieMaterializeCompiledInstanceSet {
      * a metre.
      */
     projectionRadii?: ReadonlyMap<string, number>;
-  };
+  }
 }

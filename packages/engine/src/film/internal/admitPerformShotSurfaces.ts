@@ -8,9 +8,9 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { validateFontSources } from "../../typography/internal/validateFontSources";
 import { appendPracticalSurfacesArtifact } from "../../validation/internal/appendPracticalSurfacesArtifact";
 import { appendSurfaceGraphicsArtifact } from "../../validation/internal/appendSurfaceGraphicsArtifact";
+import { AutoMovieEngineTypography } from "../../typography/AutoMovieEngineTypography";
 
 /*
  * Admit a shot's authored prop surfaces against the staged nodes and the
@@ -37,19 +37,9 @@ export function admitPerformShotSurfaces(
   nodes: readonly IAutoMovieSceneNode[],
   duration: number,
   out: IAutoMovieViolationCollector,
-  cameras?: {
-    /*
-     * Ids of the staged cameras.
-     */
-    ids: ReadonlySet<string>;
-
-    /*
-     * The live camera, when the camera gate chose one.
-     */
-    shot?: string;
-  },
+  cameras?: IAdmitPerformShotSurfacesCameras,
 ): Pick<IAutoMovieShot, "practicalSurfaces" | "surfaceGraphics" | "fonts"> {
-  validateFontSources(props.fonts, "$input.fonts", out);
+  AutoMovieEngineTypography.validateFontSources(props.fonts, "$input.fonts", out);
   appendPracticalSurfacesArtifact(
     props.practicalSurfaces,
     nodes,
@@ -110,4 +100,16 @@ export function admitPerformShotSurfaces(
           ),
         }),
   };
+}
+
+interface IAdmitPerformShotSurfacesCameras {
+  /*
+   * Ids of the staged cameras.
+   */
+  ids: ReadonlySet<string>;
+
+  /*
+   * The live camera, when the camera gate chose one.
+   */
+  shot?: string;
 }

@@ -1,4 +1,4 @@
-import { reportResourceRetirement } from "./internal/reportResourceRetirement";
+import { AutoMovieRenderSceneResource } from "./AutoMovieRenderSceneResource";
 
 /**
  * Retain the actual pending and failed retirements of one resource owner.
@@ -20,11 +20,8 @@ export class AutoMovieRenderResourceRetirementScope {
   >();
   private readonly entries: Map<
     () => Promise<void>,
-    Promise<{ success: true } | { success: false; error: unknown }>
-  > = new Map<
-    () => Promise<void>,
-    Promise<{ success: true } | { success: false; error: unknown }>
-  >();
+    Promise<IRetirementOutcome>
+  > = new Map<() => Promise<void>, Promise<IRetirementOutcome>>();
 
   /** Refuse preparation or publication after this resource owner was closed. */
   public requireOpen(): void {
@@ -67,15 +64,15 @@ export class AutoMovieRenderResourceRetirementScope {
    */
   public track(retire: () => Promise<void>): void {
     if (this.entries.has(retire)) return;
-    const outcome: Promise<
-      { success: true } | { success: false; error: unknown }
-    > = Promise.resolve()
+    const outcome: Promise<IRetirementOutcome> = Promise.resolve()
       .then(retire)
-      .then((): { success: true } => ({ success: true }))
-      .catch((error: unknown): { success: false; error: unknown } => ({
-        success: false,
-        error,
-      }));
+      .then((): IRetirementSuccess => ({ success: true }))
+      .catch(
+        (error: unknown): IRetirementFailure => ({
+          success: false,
+          error,
+        }),
+      );
     this.entries.set(retire, outcome);
   }
 
@@ -87,37 +84,31 @@ export class AutoMovieRenderResourceRetirementScope {
     const failures: unknown[] = [];
     const observed: Set<() => Promise<void>> = new Set<() => Promise<void>>();
     while (true) {
-      const next: [
-        () => Promise<void>,
-        Promise<{ success: true } | { success: false; error: unknown }>,
-      ][] = [...this.entries].filter(
+      const next: [() => Promise<void>, Promise<IRetirementOutcome>][] = [
+        ...this.entries,
+      ].filter(
         ([retire]: [
           () => Promise<void>,
-          Promise<{ success: true } | { success: false; error: unknown }>,
+          Promise<IRetirementOutcome>,
         ]): boolean => !observed.has(retire),
       );
       if (next.length === 0) break;
-      const outcomes: (
-        | { success: true }
-        | { success: false; error: unknown }
-      )[] = await Promise.all(
+      const outcomes: IRetirementOutcome[] = await Promise.all(
         next.map(
           ([, outcome]: [
             () => Promise<void>,
-            Promise<{ success: true } | { success: false; error: unknown }>,
-          ]): Promise<{ success: true } | { success: false; error: unknown }> =>
-            outcome,
+            Promise<IRetirementOutcome>,
+          ]): Promise<IRetirementOutcome> => outcome,
         ),
       );
       for (const [index, [retire]] of next.entries()) {
         observed.add(retire);
-        const outcome: { success: true } | { success: false; error: unknown } =
-          outcomes[index]!;
+        const outcome: IRetirementOutcome = outcomes[index]!;
         if (outcome.success) this.entries.delete(retire);
         else failures.push(outcome.error);
       }
     }
-    reportResourceRetirement(
+    AutoMovieRenderSceneResource.reportRetirement(
       failures.map((error: unknown): (() => never) => (): never => {
         throw error;
       }),
@@ -136,4 +127,25 @@ export class AutoMovieRenderResourceRetirementScope {
     }
     return this.closing;
   }
+}
+
+/*
+ * One retirement attempt's outcome: removed on success, kept with its cause on
+ * failure.
+ */
+type IRetirementOutcome = IRetirementSuccess | IRetirementFailure;
+
+/*
+ * A retirement that completed.
+ */
+interface IRetirementSuccess {
+  success: true;
+}
+
+/*
+ * A retirement that failed, with its original cause.
+ */
+interface IRetirementFailure {
+  success: false;
+  error: unknown;
 }

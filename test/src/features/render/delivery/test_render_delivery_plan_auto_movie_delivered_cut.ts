@@ -1,7 +1,6 @@
-import {
-  planDeliveredCut
-} from "../../../../../packages/render/src/delivery/internal/planDeliveredCut";
 import { TestValidator } from "@nestia/e2e";
+
+import { planDeliveredCut } from "../../../../../packages/render/src/delivery/internal/planDeliveredCut";
 
 /**
  * `planDeliveredCut` maps timeline entries onto the frames drawn.
@@ -13,9 +12,13 @@ import { TestValidator } from "@nestia/e2e";
  *    frame.
  * 2. An entry passed over before any frame reaches it gets the empty range.
  * 3. A timeline with no entry is refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Maps each cut entry to its delivered frame interval, including a boundary on an exact frame and an entry with no sample.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls delivered-cut planning on a four-frame clock, a skipped entry, and an empty timeline.
+ * @evidence contracts/development/testing.md#independent-expectations Time one maps to frame two on the half-second grid. The two explicit half-open ranges and the skipped empty range pin frame ownership.
  */
 export function test_render_delivery_plan_auto_movie_delivered_cut(): void {
-  const entry = (
+  function entry(
     index: number,
     start: number,
   ): {
@@ -24,20 +27,25 @@ export function test_render_delivery_plan_auto_movie_delivered_cut(): void {
     start: number;
     played: number;
     offset: number;
-  } => ({
-    entry: index,
-    shot: `shot:${index}`,
-    start,
-    played: 1,
-    offset: 0,
-  });
+  } {
+    return {
+      entry: index,
+      shot: `shot:${index}`,
+      start,
+      played: 1,
+      offset: 0,
+    };
+  }
   const times: number[] = [0, 0.5, 1, 1.5];
   TestValidator.equals(
     "two entries",
     planDeliveredCut({
       timeline: { entries: [entry(0, 0), entry(1, 1)], runtime: 2 },
       times,
-    }).map((row: { liveFrames: [number, number] }): [number, number] => row.liveFrames),
+    }).map(
+      (row: { liveFrames: [number, number] }): [number, number] =>
+        row.liveFrames,
+    ),
     [
       [0, 2],
       [2, 4],
@@ -51,7 +59,10 @@ export function test_render_delivery_plan_auto_movie_delivered_cut(): void {
         runtime: 2,
       },
       times,
-    }).map((row: { liveFrames: [number, number] }): [number, number] => row.liveFrames),
+    }).map(
+      (row: { liveFrames: [number, number] }): [number, number] =>
+        row.liveFrames,
+    ),
     [
       [0, 2],
       [2, 2],

@@ -1,5 +1,5 @@
 import { TestValidator } from "@nestia/e2e";
-import { AutoMovieCliCommand } from "automovie";
+import { AutoMovieCliCommand, type AutoMovieCommand } from "automovie";
 
 import { throwsError } from "../internal/predicates";
 
@@ -14,23 +14,79 @@ import { throwsError } from "../internal/predicates";
  *    `--force` and `--name <name>` in any order.
  * 3. `add` splits `shorts/<name>` or `series/<name>` into its family and one
  *    directory segment, with optional single `--force` and `--name`.
- * 4. `capture`, `render`, `review` and `check` keep their option tokens in order.
- *    `capture` and `check` also accept an empty token list.
+ * 4. Production commands keep their option tokens in order. `capture`, `check`,
+ *    `test` and `build` also accept an empty token list.
  * 5. Unknown and removed commands (`start` and `sync` among them), unknown or
  *    repeated options, a missing `--name` value, missing, extra or blank
  *    directories, an unknown family, an unportable or padded segment, and a
  *    standalone flag beside other tokens all refuse with a message naming the
  *    correction.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Calls the exported parser with literal requests and asserts the returned command and option tokens or the refusal's correction.
- * @evidence contracts/development/testing.md#independent-expectations Expected requests, option order and the supported command list come from the CLI grammar in the README and usage text. Fragment matching checks only the part of each refusal covered by the assertion.
- * @evidence contracts/development/testing.md#distinguishing-cases Covers empty input, each standalone spelling alone and beside an extra token, every create option together in a shuffled order, both families, zero, blank and two targets, an unknown option per command, a dash-leading directory, repeated flags, `--name` missing, blank or followed by an option, a target without family, with an unknown family or an extra segment, empty, `..`, separator-bearing and padded segments, and the removed `start`, `sync` and `inspect-external` commands; execution of an admitted request belongs to `run` and the project name to `test_cli_project_name`.
- * @evidence contracts/development/testing.md#execution-ownership A unit test discovered by the `test_` prefix that calls the pure parser in-process with literal argument arrays, starting no process and registering no dynamic cases.
- * @evidence contracts/development/common.md#meaningful-documentation The comment states the behavior under test and lists each scenario with the property it pins.
+ * @evidence contracts/development/common.md#meaningful-documentation Describes standalone help and version, workspace and production targets, delegated option order, and the grammar's refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the exported parser on literal argument arrays. Checks parsed create and add targets and the original production command tokens, and tests messages for unsupported commands, repeated options and invalid targets.
+ * @evidence contracts/development/testing.md#independent-expectations Uses hand-written request objects and literal token lists, with distinct message fragments for unknown commands, conflicting options and invalid name or target forms.
  */
 export function test_cli_command_arguments(): void {
-  const read = (...args: string[]): AutoMovieCliCommand.Request =>
-    AutoMovieCliCommand.readArguments(args);
+  interface ICommand<Name extends string> {
+    command: Name;
+  }
+  interface ICreateRequest extends ICommand<"create"> {
+    directory: string;
+    workspace: boolean;
+    force: boolean;
+    name?: string;
+  }
+  interface IAddRequest extends ICommand<"add"> {
+    family: "shorts" | "series";
+    directory: string;
+    force: boolean;
+    name?: string;
+  }
+  interface IProductionRequest<Name extends string> extends ICommand<Name> {
+    args: string[];
+  }
+  interface IExpectedRequests {
+    help: ICommand<"help">;
+    version: ICommand<"version">;
+    create: ICreateRequest;
+    add: IAddRequest;
+    capture: IProductionRequest<"capture">;
+    inspect: IProductionRequest<"inspect">;
+    render: IProductionRequest<"render">;
+    review: IProductionRequest<"review">;
+    check: IProductionRequest<"check">;
+    physics: IProductionRequest<"physics">;
+    candidate: IProductionRequest<"candidate">;
+    "motion-take": IProductionRequest<"motion-take">;
+    test: IProductionRequest<"test">;
+    build: IProductionRequest<"build">;
+  }
+
+  type Command = keyof IExpectedRequests;
+  type Fields<Value> = { [Key in keyof Value]: Value[Key] };
+  type Equal<Left, Right> =
+    (<Value>() => Value extends Left ? 1 : 2) extends <
+      Value,
+    >() => Value extends Right ? 1 : 2
+      ? true
+      : false;
+  type BranchChecks = {
+    [Name in Command]: Equal<
+      Fields<Extract<AutoMovieCommand, ICommand<Name>>>,
+      Fields<IExpectedRequests[Name]>
+    >;
+  };
+  type VerifiedRequest<Passed extends true> = Passed extends true
+    ? AutoMovieCommand
+    : never;
+  type RequestChecks =
+    | Equal<AutoMovieCommand["command"], Command>
+    | Equal<ReturnType<typeof AutoMovieCliCommand.readArguments>, AutoMovieCommand>
+    | BranchChecks[Command];
+
+  function read(...args: string[]): VerifiedRequest<RequestChecks> {
+    return AutoMovieCliCommand.readArguments(args);
+  }
   for (const args of [[], ["-h"], ["--help"]] as const)
     TestValidator.equals("standalone help", read(...args), { command: "help" });
   for (const flag of ["-v", "--version"] as const)
@@ -145,10 +201,30 @@ export function test_cli_command_arguments(): void {
     command: "check",
     args: [],
   });
+  TestValidator.equals(
+    "production utilities keep their input tokens",
+    [
+      read("physics", "input.ts", "take.amphys"),
+      read("candidate", "open", "--output", "take"),
+      read("motion-take", "save", "take.ts", "take.json", "0.5"),
+      read("test", "--include", "walk", "--exclude=turn"),
+      read("test"),
+      read("build"),
+      read("build", "--outDir", "out"),
+    ],
+    [
+      { command: "physics", args: ["input.ts", "take.amphys"] },
+      { command: "candidate", args: ["open", "--output", "take"] },
+      { command: "motion-take", args: ["save", "take.ts", "take.json", "0.5"] },
+      { command: "test", args: ["--include", "walk", "--exclude=turn"] },
+      { command: "test", args: [] },
+      { command: "build", args: [] },
+      { command: "build", args: ["--outDir", "out"] },
+    ],
+  );
   // Each refusal names its correction: the one command, the one option, the
   // directory count, a non-blank directory, or a standalone flag.
-  const commandCorrection: string =
-    "the commands are create, add, capture, inspect, render, review and check";
+  const commandCorrection: string = "See automovie --help.";
   const invalid: readonly (readonly [readonly string[], string])[] = [
     [["unknown"], commandCorrection],
     [["start", "project"], commandCorrection],
@@ -186,6 +262,6 @@ export function test_cli_command_arguments(): void {
   for (const [args, correction] of invalid)
     TestValidator.predicate(
       `refuses ${JSON.stringify(args)}`,
-      throwsError((): AutoMovieCliCommand.Request => read(...args), correction),
+      throwsError((): AutoMovieCommand => read(...args), correction),
     );
 }

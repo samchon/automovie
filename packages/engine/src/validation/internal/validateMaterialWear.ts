@@ -1,23 +1,24 @@
 import type {
   IAutoMovieMaterialWear,
-  IAutoMovieViolationCollector,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
+import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
 
-import { validateColor } from "./validateColor";
-
-/*
- * Admit one material's wear record: a safe-integer seed within [0, 2³² − 1], at
- * least one of `edge` and `grime`, and in each present layer a linear colour, a
- * roughness within [0, 1], a width above zero and an amount within (0, 1]. An
- * absent record is left alone; findings are reported at each field's own path.
- * Parameter wear: The `wear` field.
- * Parameter path: Diagnostic path of the field.
- * Parameter collector: Caller-owned sink receiving findings in field order.
+/**
+ * Admit one material's wear record: a safe-integer seed within [0, 2⁵³ − 1],
+ * at least one of `edge` and `grime`, and in each present layer a linear
+ * colour, a roughness within [0, 1], a width above zero and an amount within
+ * (0, 1]. An absent record is left alone; findings are reported at each
+ * field's own path.
+ *
+ * @param wear The `wear` field.
+ * @param path Diagnostic path of the field.
+ * @param collector Caller-owned sink receiving findings in field order.
  */
 export function validateMaterialWear(
   wear: IAutoMovieMaterialWear | undefined,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink.IPositiveRangeItems,
 ): void {
   if (wear === undefined) return;
   if (wear.seed < 0 || wear.seed > 4294967295)
@@ -38,10 +39,10 @@ export function validateMaterialWear(
     const layer: IAutoMovieMaterialWear["edge"] = wear[name];
     if (layer === undefined) continue;
     const at: string = `${path}.${name}`;
-    validateColor(layer.color, `${at}.color`, collector);
+    AutoMovieEngineValidation.validateColor(layer.color, `${at}.color`, collector);
     collector.range(`${at}.roughness`, layer.roughness, 0, 1, "wear roughness");
     collector.positive(`${at}.width`, layer.width, "wear width");
-    if (!(layer.amount > 0 && layer.amount <= 1))
+    if (layer.amount <= 0 || layer.amount > 1)
       collector.push(
         "range",
         `${at}.amount`,

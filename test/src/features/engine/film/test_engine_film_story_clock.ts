@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineStory } from "@automovie/engine";
 import type {
   IAutoMovieShotStoryTime,
   IAutoMovieStoryInterval,
@@ -36,22 +36,15 @@ const REALIZED: Readonly<Record<string, number>> = {
  * explicit refusal overrides; the owning entry derives expected story seconds
  * and messages from these inputs.
  */
-const sync: (
-  events: ReadonlyArray<{ shot: string; event: string }>,
-  toleranceSeconds: number,
-  overrides?: {
-    pin?: (shot: string) => IAutoMovieShotStoryTime | null;
-    realized?: (shot: string, event: string) => number | null;
-  },
-) => ReturnType<typeof AutoMovieEngineFilm.evaluateAutoMovieStorySync> = (
+function sync(
   events: ReadonlyArray<{ shot: string; event: string }>,
   toleranceSeconds: number,
   overrides: {
     pin?: (shot: string) => IAutoMovieShotStoryTime | null;
     realized?: (shot: string, event: string) => number | null;
   } = {},
-): ReturnType<typeof AutoMovieEngineFilm.evaluateAutoMovieStorySync> =>
-  AutoMovieEngineFilm.evaluateAutoMovieStorySync({
+): ReturnType<typeof AutoMovieEngineStory.evaluateAutoMovieStorySync> {
+  return AutoMovieEngineStory.evaluateAutoMovieStorySync({
     events,
     toleranceSeconds,
     pin:
@@ -62,6 +55,7 @@ const sync: (
       ((shot: string, event: string): number | null =>
         REALIZED[`${shot} ${event}`] ?? null),
   });
+}
 
 /**
  * The production story clock: what the film asserts happened, as opposed to the
@@ -80,18 +74,25 @@ const sync: (
  * 5. An unmeasurable operand — no pin, no realization, an overflowed story time —
  *    refuses the claim and names which operand it was, and an empty claim is
  *    refused because it addresses no event.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios separate shot-local mapping from simultaneous story time, inclusive tolerance, named distant operands and unmeasurable claims.
+ * @evidence contracts/development/testing.md#behavioral-verification The test calls the public time and interval projections and evaluates sync claims over prepared realizations and clock pins, then compares verdicts, event addresses and gap diagnostics.
+ * @evidence contracts/development/testing.md#independent-expectations An origin and explicit multiplier map each authored local instant and interval by affine arithmetic. Pins chosen to meet create zero gap, and separated pins give a fixed gap compared to an inclusive tolerance. Each missing pin, realization or invalid arithmetic case lacks a specific independently required operand.
  */
 export function test_engine_film_story_clock(): void {
-  const defaultTime: number = AutoMovieEngineFilm.autoMovieStoryTime({ originSeconds: 10 }, 4);
-  const explicitTime: number = AutoMovieEngineFilm.autoMovieStoryTime(
+  const defaultTime: number = AutoMovieEngineStory.autoMovieStoryTime(
+    { originSeconds: 10 },
+    4,
+  );
+  const explicitTime: number = AutoMovieEngineStory.autoMovieStoryTime(
     { originSeconds: 10, rate: 0.5 },
     4,
   );
   const pin: IAutoMovieShotStoryTime = { originSeconds: 10, rate: 0.5 };
   const whole: IAutoMovieStoryInterval.IResult =
-    AutoMovieEngineFilm.autoMovieStoryInterval(pin, { from: 0, to: 6 });
+    AutoMovieEngineStory.autoMovieStoryInterval(pin, { from: 0, to: 6 });
   const event: IAutoMovieStoryInterval.IResult =
-    AutoMovieEngineFilm.autoMovieStoryInterval(pin, { from: 2, to: 6 });
+    AutoMovieEngineStory.autoMovieStoryInterval(pin, { from: 2, to: 6 });
   TestValidator.predicate(
     "a pin maps shot-local time onto the story clock",
     (): boolean =>
@@ -266,7 +267,7 @@ export function test_engine_film_story_clock(): void {
       [
         "overflowedNamesReason",
         (): boolean =>
-          overflowed.summary.includes("is not a finite number") &&
+          overflowed.summary.includes("overflows binary64") &&
           overflowed.points[0]?.storySeconds === null,
       ],
       ["emptyRefused", (): boolean => empty.passed === false],

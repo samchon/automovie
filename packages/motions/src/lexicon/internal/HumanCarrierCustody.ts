@@ -1,10 +1,11 @@
 import type {
-  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPickUp,
+  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { pickUp } from "../../handling/internal/pickUp";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 
 /*
  * Take a mounted display object from its carrier with the ordinary pickup grip
@@ -18,10 +19,13 @@ import { pickUp } from "../../handling/internal/pickUp";
  * and a 0.1 m lift (`IAutoMovieMotionHumanPickUp`); taking a held item from its
  * carrier, a tray or a mannequin.
  */
-export const HumanCarrierCustody: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPickUp.IParams> =
-  {
-    name: "takeFromCarrier",
-    family: pickUp.name,
+export function HumanCarrierCustody(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
+): IAutoMovieMotionHumanPrepared {
+  const pickUp: IAutoMovieMotionHumanPrepared =
+    AutoMovieMotionHumanHandling.pickUp(context);
+  return {
+    ...pickUp,
     interrupts: {
       ...pickUp.interrupts,
       stand: [
@@ -29,7 +33,7 @@ export const HumanCarrierCustody: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
           window: { start: "gripClosed", end: "lifted" },
           kind: "inertialize",
           entry: 0,
-          blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+          blend: AutoMovieMotionHumanCut.blend("deliberate"),
           keep: ["grip"],
         },
         ...pickUp.interrupts.stand!,
@@ -41,7 +45,7 @@ export const HumanCarrierCustody: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
           window: { start: "gripClosed", end: 1 },
           kind: "inertialize",
           entry: 0,
-          blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+          blend: AutoMovieMotionHumanCut.blend("deliberate"),
           keep: ["grip"],
         },
       ],
@@ -52,12 +56,10 @@ export const HumanCarrierCustody: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
           window: { start: "gripClosed", end: 1 },
           kind: "inertialize",
           entry: 0,
-          blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+          blend: AutoMovieMotionHumanCut.blend("deliberate"),
           keep: ["grip"],
         },
       ],
     },
-    // Over a carrier the pick-up claims only the reaching arm (`pickUpOver`).
-    overlay: true,
-    plan: pickUp.plan,
   };
+}

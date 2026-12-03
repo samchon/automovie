@@ -6,7 +6,7 @@ import type { IAutoMovieHumanLegIdentity } from "./IAutoMovieHumanLegIdentity";
  * Independent hand and foot dimensions. Lengths use millimetres. Omission
  * declares the corresponding domain absent. Each field is its identity field's
  * anatomical measurement, taken on its own side; a value taken by another
- * definition, such as a source mesh's own course, is a different measurement
+ * definition, such as a source mesh's own path, is a different measurement
  * and does not belong here.
  */
 export interface IAutoMovieHumanExtremityDimensions {

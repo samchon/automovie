@@ -1,6 +1,6 @@
 import {
-  AutoMovieRenderSceneResource,
   AutoMovieRenderSceneRenderMode,
+  AutoMovieRenderSceneResource,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
@@ -9,14 +9,14 @@ const failing = (error: unknown) => (): void => {
 };
 
 /** The error a call throws, or undefined when it returns. */
-const caught = (call: () => void): unknown => {
+function caught(call: () => void): unknown {
   try {
     call();
   } catch (error) {
     return error;
   }
   return undefined;
-};
+}
 
 /**
  * `restoreRenderModeState` runs every restoration and then reports the
@@ -24,13 +24,17 @@ const caught = (call: () => void): unknown => {
  *
  * Scenarios:
  *
- * 1. Every operation runs although an earlier one failed; one failure is thrown
- *    as it is, several as an `AggregateError` in order, nested aggregates
+ * 1. Every operation runs although an earlier one failed; one failure is thrown as
+ *    it is, several as an `AggregateError` in order, nested aggregates
  *    flattened.
  * 2. A primary failure stays first, and alone it is thrown as it is.
  * 3. No failure returns.
  * 4. A retirement with two failures reports one `AggregateError` whose message
  *    names both causes; a single failure is rethrown unchanged.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The cases describe restoration order, primary error precedence, flattening and the retirement report wording.
+ * @evidence contracts/development/testing.md#behavioral-verification Checks that all restorations run, nested failures flatten in order, a primary error stays first, and a sole failure keeps its identity.
+ * @evidence contracts/development/testing.md#independent-expectations Uses callback order markers and independently created error identities to specify ordered, flattened and single-failure results.
  */
 export function test_render_scene_restore_render_mode_state(): void {
   const ran: string[] = [];
@@ -43,7 +47,11 @@ export function test_render_scene_restore_render_mode_state(): void {
   TestValidator.equals(
     "single",
     caught((): void =>
-      AutoMovieRenderSceneRenderMode.restoreState([mark("1"), failing(a), mark("2")]),
+      AutoMovieRenderSceneRenderMode.restoreState([
+        mark("1"),
+        failing(a),
+        mark("2"),
+      ]),
     ),
     a,
   );
@@ -65,7 +73,9 @@ export function test_render_scene_restore_render_mode_state(): void {
   );
   TestValidator.equals(
     "primary alone",
-    caught((): void => AutoMovieRenderSceneRenderMode.restoreState([], { error: a })),
+    caught((): void =>
+      AutoMovieRenderSceneRenderMode.restoreState([], { error: a }),
+    ),
     a,
   );
   const primaryFirst = caught((): void =>
@@ -90,7 +100,9 @@ export function test_render_scene_restore_render_mode_state(): void {
   );
   TestValidator.equals(
     "single retirement",
-    caught((): void => AutoMovieRenderSceneResource.reportRetirement([failing(c)])),
+    caught((): void =>
+      AutoMovieRenderSceneResource.reportRetirement([failing(c)]),
+    ),
     c,
   );
 }

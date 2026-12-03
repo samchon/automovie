@@ -2,24 +2,24 @@ import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
+import type { IAutoMovieHumanLimbGoalAxisRange } from "./IAutoMovieHumanLimbGoalAxisRange";
 import type { IAutoMovieMotionClock } from "./IAutoMovieMotionClock";
 import type { IAutoMovieMotionHumanArmAngles } from "./IAutoMovieMotionHumanArmAngles";
 import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
+import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
+import type { IAutoMovieMotionHumanHeldUse } from "./IAutoMovieMotionHumanHeldUse";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget";
 import type { IAutoMovieMotionHumanTouchContacts } from "./IAutoMovieMotionHumanTouchContacts";
 import type { IAutoMovieMotionHumanTouchEffector } from "./IAutoMovieMotionHumanTouchEffector";
-import type { IAutoMovieMotionHumanTouchForm } from "./IAutoMovieMotionHumanTouchForm";
-import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
-import type { IAutoMovieMotionHumanHeldUse } from "./IAutoMovieMotionHumanHeldUse";
-import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
-import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
-import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
-import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanTouchEffectors } from "./IAutoMovieMotionHumanTouchEffectors";
+import type { IAutoMovieMotionHumanTouchForm } from "./IAutoMovieMotionHumanTouchForm";
 import type { IAutoMovieMotionHumanTouchSite } from "./IAutoMovieMotionHumanTouchSite";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
+import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
  * Touching a partner: a touch, a high five, a kiss and a leg touch.
@@ -46,7 +46,6 @@ import type { IAutoMovieMotionHumanTouchSite } from "./IAutoMovieMotionHumanTouc
  *   interface.
  */
 
-
 /** The parameter types of the Touch methods. */
 /**
  * A touch while standing: one hand, or both, laid on a region of a partner or
@@ -58,19 +57,18 @@ import type { IAutoMovieMotionHumanTouchSite } from "./IAutoMovieMotionHumanTouc
  * hands over the ears), each item a row of `(effector, region, kind, timing)`.
  *
  * The hand reaches the region in the free-space transport time of the distance
- * (`motionHumanTiming.transport`), repeats the kind's stroke `count`
- * times (`AutoMovieMotionHumanTouchForm.FORMS`), dwells for the hold and goes
- * back in the reach's time; the manner's tempo scales every span and its extent
- * the lift and the travel. The feet stay planted and the body keeps the entry
- * posture. A region of the performer's limbs is read on the entry pose, so it
- * must ride a limb the touch does not move, except a region on the other arm: a
- * person scratching or patting their own forearm first brings it up, so that
- * arm is carried on the same envelope to its forearm held across the front of
- * the waist, palm down, and the region is read on the arm held there
- * (`present`). A region above the shoulder that the standing arm does not reach
- * (a taller person's cheek) is risen to on the toes, and a region beyond the
- * standing arm (a thigh slapped while standing) is leaned into, each as far as
- * the hand needs (`AutoMovieMotionHumanTouchStance`), a leg's region then read
+ * (`motionHumanTiming.transport`), repeats the kind's stroke `count` times,
+ * dwells for the hold and goes back in the reach's time; the manner's tempo
+ * scales every span and its extent the lift and the travel. The feet stay
+ * planted and the body keeps the entry posture. A region of the performer's
+ * limbs is read on the entry pose, so it must ride a limb the touch does not
+ * move, except a region on the other arm: a person scratching or patting their
+ * own forearm first brings it up, so that arm is carried on the same envelope
+ * to its forearm held across the front of the waist, palm down, and the region
+ * is read on the arm held there (`present`). A region above the shoulder that
+ * the standing arm does not reach (a taller person's cheek) is risen to on the
+ * toes, and a region beyond the standing arm (a thigh slapped while standing)
+ * is leaned into, each as far as the hand needs, a leg's region then read
  * on the legs as the lean leaves them; one still out of reach at the lean's
  * limit is refused. A seated or carried body does not rise.
  *
@@ -87,6 +85,18 @@ export namespace IAutoMovieMotionHumanTouch {
   export interface IHold {
     /** The nominal touch dwell, seconds; 1 when absent, a brief greeting. */
     hold?: number;
+  }
+
+  /**
+   * A touch's turn of the laid effector about the region's normal, chosen by
+   * the arm planner (`ITouch.turn`).
+   */
+  export interface ITurn {
+    /**
+     * The admitted turns, degrees about the region's outward normal, the laid
+     * direction at 0.
+     */
+    axis: IAutoMovieHumanLimbGoalAxisRange;
   }
   /** The `touch` parameters a preset fixes: `kind`. */
   export type ITouchKindPreset = Pick<
@@ -173,12 +183,27 @@ export namespace IAutoMovieMotionHumanTouch {
     balance?: IAutoMovieMotionHumanBalance;
 
     /**
-     * The region touched: a partner's (`person`) or the performer's own
-     * (`self`).
+     * The site touched on a person, the performer, a prop or another target
+     * admitted by the scene.
      */
     target: IAutoMovieMotionTarget;
 
-    /** The kind; `pat` when absent. */
+    /**
+     * Follow a moving prop's site from where it was at the start of the action.
+     * Use `"observed"` with a prop target and one bare hand. The reach aims at
+     * the initial site and corrects toward the site's sampled world position as
+     * it moves. The played stroke end refuses if the hand misses its requested
+     * position by more than 0.01 metres. Omit this setting to use the touch
+     * law's usual planning for the chosen target.
+     */
+    tracking?: "observed";
+
+    /**
+     * The kind; `pat` when absent. A `hold` rests the hand still on its region,
+     * except one hand's hold of a prop affordance that declares a grip (a
+     * rail's bar, a handle): the hand takes it as a grip does, its digits
+     * closed on it, and lets go at `relax` without carrying the prop.
+     */
     kind?: IAutoMovieMotionHumanTouchForm.Kind;
 
     /**
@@ -218,7 +243,7 @@ export namespace IAutoMovieMotionHumanTouch {
      * With `prop` on a region of the performer's own, the grasp the tool was
      * taken up by for its use (`pickUp`'s `handle` and `use.line`): the stroke
      * holds the tool as that grasp presents it at the region
-     * (`HumanGraspUse.presented`, the region as the use's place) and moves only
+     * (the region as the use's place) and moves only
      * its point, as a razor keeps its angle on the jaw. Absent, the prop's
      * point faces into the region.
      */
@@ -259,7 +284,7 @@ export namespace IAutoMovieMotionHumanTouch {
     /**
      * The arms' segments that lie on the performer's own body while the hands
      * are on their regions, as a self-hug's forearms lie on each other and on
-     * the chest (`AutoMovieMotionHumanTouchContacts.sided`); none when absent.
+     * the chest; none when absent.
      */
     rests?: readonly IAutoMovieMotionHumanTouchContacts.IDeclared[];
 
@@ -310,9 +335,7 @@ export namespace IAutoMovieMotionHumanTouch {
      * The region at a second.
      *
      * @param posture The posture written so far in this frame.
-     * @param seconds Seconds since the action's start.
-     * @param resolution Optional same-body FK metadata borrowed only during
-     *   this invocation.
+     * @param t Seconds since the action's start.
      * @param projection Optional genuine same-body ROM metadata borrowed only
      *   during this invocation.
      * @returns The region's point in world metres and its unit normal, pointing
@@ -320,9 +343,8 @@ export namespace IAutoMovieMotionHumanTouch {
      */
     region(
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      t: number,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">;
 
     /** The kind. */
@@ -357,10 +379,9 @@ export namespace IAutoMovieMotionHumanTouch {
 
     /**
      * What the effector's along axis lies on: the travel's tangent, or `arm`,
-     * the direction away from the elbow across the region
-     * (`AutoMovieMotionHumanTouchPath.lay`), or `reach`, for an effector that
-     * meets its place end on: its facing axis runs from the elbow straight to
-     * the place (`AutoMovieMotionHumanTouchPath.reach`) and its along axis lies
+     * the direction away from the elbow across the region, or `reach`, for an
+     * effector that meets its place end on: its facing axis runs from the elbow
+     * straight to the place and its along axis lies
      * on the world's up, or `upright`, the world's up as a held vessel stands,
      * the effector facing against `facing`, or `limb`, the long axis of the
      * touched limb (`facing`) square to the region's normal, so a flat hand
@@ -372,27 +393,38 @@ export namespace IAutoMovieMotionHumanTouch {
     /**
      * The hand's rotation the stroke keeps, world, on the entry posture, turned
      * with the posture's heading: a held tool laid as the grasp chosen for its
-     * use presents it (`HumanGraspUse.presented`), so only its point moves. The
+     * use presents it, so only its point moves. The
      * effector is laid by `lay` when absent.
      */
     held?: IAutoMovieQuaternion;
 
     /**
-     * With `upright`, the level world direction the effector faces against
-     * (`AutoMovieMotionHumanTouchUpright`); the region's level normal when
-     * absent. With `limb`, the touched limb's long axis, world, that the
-     * effector's along axis follows; the travel's tangent when absent.
+     * A turn of the laid effector about the region's normal that the arm
+     * planner chooses for the hold, as a goal family
+     * (`IAutoMovieHumanLimbGoal.family`): the effector's along axis is turned
+     * about the normal by the chosen value from the direction `lay` gives it,
+     * in degrees within the axis's range, preferred at its `from`. A flat face
+     * resting on its region lies flat at every turn about the normal (a held
+     * phone's screen on the ear), so the arm's admission alone decides it. The
+     * effector lies as `lay` lays it when absent.
+     */
+    turn?: IAutoMovieMotionHumanTouch.ITurn;
+
+    /**
+     * With `upright`, the level world direction the effector faces against; the
+     * region's level normal when absent. With `limb`, the touched limb's long
+     * axis, world, that the effector's along axis follows; the travel's tangent
+     * when absent.
      */
     facing?: IAutoMovieVector3;
 
     /**
      * With `upright` or `held`, how far the vessel leans toward the region at
-     * the face, degrees (`AutoMovieMotionHumanTouchUpright.tip`): the goal
+     * the face, degrees: the goal
      * holds it so leaned, so the arm is carried toward the arm that holds it at
-     * the lips, while the hand's attitude on the way
-     * (`AutoMovieMotionHumanDrinkingArm.carried`) carries it as it is laid or
-     * held, tipped over the last `TIP` of the carry's progress and righted over
-     * the first `TIP` of the way back; no lean when absent.
+     * the lips, while the hand's attitude on the way carries it as it is laid
+     * or held, tipped over the last `TIP` of the carry's progress and righted
+     * over the first `TIP` of the way back; no lean when absent.
      */
     lean?: number;
 
@@ -419,7 +451,7 @@ export namespace IAutoMovieMotionHumanTouch {
      * the hand, so the hand's fingers are read against the body like any other
      * part).
      */
-    contact?: IAutoMovieMotionHumanContactWindow.Support;
+    contact?: IAutoMovieMotionHumanContactWindow.ISupport;
 
     /**
      * `keep` leaves the fingers as the base holds them, as a hand that grips a
@@ -455,9 +487,9 @@ export namespace IAutoMovieMotionHumanTouch {
     skinDistance?: number;
 
     /**
-     * The region and the colliders as a plan perceives them, for a touch of
-     * another person (`IAutoMovieMotionHumanArmCarry.ICarry.perceived`); the
-     * hand then follows the person on the hold.
+     * The target region and optional colliders as the initial plan perceives
+     * them. A touch of another person or an observed prop follows the sampled
+     * site during the reach and hold.
      */
     perceived?: Pick<IAutoMovieMotionHumanTouch.ITouch, "region" | "others">;
 
@@ -474,18 +506,15 @@ export namespace IAutoMovieMotionHumanTouch {
      * (`IAutoMovieHumanLimbGoal.rests`); none when absent.
      *
      * @param posture The posture written so far in this frame.
-     * @param seconds Seconds since the action's start.
-     * @param resolution Optional same-body FK metadata borrowed only during
-     *   this invocation.
+     * @param t Seconds since the action's start.
      * @param projection Optional genuine same-body ROM metadata borrowed only
      *   during this invocation.
      * @returns The colliders, placed in the world, kept clear of and rested on.
      */
     others?(
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      t: number,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): Pick<IAutoMovieHumanLimbGoal, "clear" | "rests">;
   }
 }

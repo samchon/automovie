@@ -21,7 +21,7 @@ export namespace IAutoMovieHumanLegProximal {
     phase: number;
     /** Actual world contact, calibration mm. */
     point: AutoMovieVector3Tuple;
-    /** Actual source station on the unchanged child course, mm. */
+    /** Actual source station on the unchanged child path, mm. */
     station: number;
     /** Signed native v direction of the outward guide. */
     outward: 1 | -1;

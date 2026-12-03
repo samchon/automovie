@@ -4,16 +4,15 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanCatchObject,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPlacedAction,
-  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropLaunch,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { stageCatch } from "./stageCatch";
+import { prepareStageCatch, stageCatch } from "./stageCatch";
 import { stageDeflectRebound } from "./stageDeflectRebound";
+import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
 
 /*
  * A deliberate deflection of an incoming ball: the staged interception of
@@ -53,12 +52,9 @@ export const stageDeflect: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanC
 function planStageDeflect(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCatchObject.IStageParams>,
 ): IAutoMovieMotionHumanCatchObject.IPlan {
-  const caught: IAutoMovieMotionHumanCatchObject.IPlan =
-    stageCatch.plan(context);
-  const { ball, partner: from }: IAutoMovieMotionHumanCatchObject.IStageParams =
-    context.params;
-  const contact: number = caught.contact!;
-  const reader: IAutoMovieMotionHumanPropReader = context.prop(ball);
+  const { plan: caught, launch: incoming, reader } = prepareStageCatch(context);
+  const { ball }: IAutoMovieMotionHumanCatchObject.IStageParams = context.params;
+  const contact: number = humanContactSeconds(caught)!;
   const restitution: number | undefined = reader.prop.body?.restitution;
   if (restitution === undefined)
     throw new AutoMovieMotionHumanRefusal({
@@ -75,19 +71,15 @@ function planStageDeflect(
     restitution,
     context.params.intercept ?? contact,
   );
-  const source: IAutoMovieMotionHumanPlacedAction = context.action(from);
-  const sphere: IAutoMovieMotionPropLaunch["sphere"] =
-    source.plan.launches?.find(
-      (launch: IAutoMovieMotionPropLaunch): boolean => launch.prop === ball,
-    )?.sphere;
-  const frame: IAutoMovieRigidTransform = reader.frame(context.start + contact);
+  const sphere: IAutoMovieMotionPropLaunch["sphere"] = incoming.sphere;
+  const frame: IAutoMovieRigidTransform = reader.frame(context.offset + contact);
   const hands: readonly AutoMovieHumanSide[] =
     context.params.hands === "one"
       ? [context.params.hand ?? "right"]
       : ["left", "right"];
   const launch: IAutoMovieMotionPropLaunch = {
     prop: ball,
-    seconds: contact,
+    time: contact,
     point: frame.position,
     rotation: frame.rotation,
     velocity,
@@ -97,17 +89,15 @@ function planStageDeflect(
 
   // The hands meet the ball and let it go at once: no hold, and no
   // support window on the ball from the touch on.
-  const share: number = contact / caught.duration;
+  const share: number = contact / caught.end;
   return {
     ...caught,
     holds: (caught.holds ?? []).filter((hold): boolean => hold.prop !== ball),
     contacts: caught.contacts.filter(
       (window: IAutoMovieMotionHumanContactWindow): boolean =>
-        !(
-          window.support.kind === "prop" &&
-          window.support.subject === ball &&
-          window.from >= share - 1e-9
-        ),
+        window.support.kind !== "prop" ||
+        window.support.subject !== ball ||
+        window.start < share - 1e-9,
     ),
     launches: [...(caught.launches ?? []), launch],
   };

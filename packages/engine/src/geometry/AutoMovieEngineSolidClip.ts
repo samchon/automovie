@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieSolidBlendChain,
   IAutoMovieSolidBody,
   IAutoMovieSolidClip,
@@ -9,7 +10,7 @@ import type {
 
 import { AutoMovieEngineSolidCycle } from "./AutoMovieEngineSolidCycle";
 import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
-import { AutoMovieEngineSolidMesh } from "./AutoMovieEngineSolidMesh";
+import { AutoMovieEngineSolidMeshWrite } from "./AutoMovieEngineSolidMeshWrite";
 
 /**
  * A host rail laid onto the faces of a body: its points with the crossings
@@ -78,23 +79,23 @@ export namespace AutoMovieEngineSolidClip {
    */
   export function rail(
     body: IAutoMovieSolidBody.IBody,
-    join: SolidClipJoin,
-    blend: SolidClipColumns,
+    join: IJoin,
+    blend: IColumns,
     index: number[],
     count: number,
-  ): IAutoMovieSolidClip.IRailPoint[] | string {
+  ): IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[]> {
     const faces: number[] = (
       blend.host.faces ?? blend.host.chart.map((): number => 0)
     ).map((f: number): number => index[f]!);
-    const point = (
+    function point(
       face: number,
       chart: [number, number],
       phase: number,
       across?: [number, number],
-    ): IAutoMovieSolidClip.IRailPoint => {
+    ): IAutoMovieSolidClip.IRailPoint {
       const surface: IAutoMovieSolidSurface = body.faces[face]!.surface;
-      const owner: number = AutoMovieEngineSolidMesh.owner(body.mesh, surface);
-      const vertex: number = AutoMovieEngineSolidMesh.vertex(
+      const owner: number = AutoMovieEngineSolidMeshWrite.owner(body.mesh, surface);
+      const vertex: number = AutoMovieEngineSolidMeshWrite.vertex(
         body.mesh,
         surface.jet(chart[0], chart[1]).p,
         owner,
@@ -108,7 +109,7 @@ export namespace AutoMovieEngineSolidClip {
         chart: new Map([[face, chart]]),
         ...(across !== undefined ? { across } : {}),
       };
-    };
+    }
     const out: IAutoMovieSolidClip.IRailPoint[] = [];
     for (let k: number = 0; k < count; k++) {
       out.push(
@@ -125,15 +126,15 @@ export namespace AutoMovieEngineSolidClip {
       // The crossing: the last parameter on this face and the first on the next.
       let lo: number = blend.seed + (2 * Math.PI * k) / count;
       let hi: number = blend.seed + (2 * Math.PI * (k + 1)) / count;
-      let low: SolidClipSample | null = join.rail(lo);
-      let high: SolidClipSample | null = join.rail(hi);
+      let low: ISample | null = join.rail(lo);
+      let high: ISample | null = join.rail(hi);
       for (
         let i: number = 0;
         i < BISECTIONS && low !== null && high !== null;
         i++
       ) {
         const m: number = (lo + hi) / 2;
-        const r: SolidClipSample | null = join.rail(m);
+        const r: ISample | null = join.rail(m);
         // At the crossing itself the rail may stand on the boundary of both
         // faces and settle on neither; once the bracket is a millionth of a
         // column the two ends already place the crossing.
@@ -151,7 +152,7 @@ export namespace AutoMovieEngineSolidClip {
           let dead: [number, number] = [m, m];
           for (let j: number = 0; j < BISECTIONS; j++) {
             const a: number = (lo + dead[0]) / 2;
-            const ra: SolidClipSample | null = join.rail(a);
+            const ra: ISample | null = join.rail(a);
             if (ra === null) dead = [a, dead[1]];
             else if (index[ra.hostFace] === faces[k]) {
               lo = a;
@@ -160,7 +161,7 @@ export namespace AutoMovieEngineSolidClip {
           }
           for (let j: number = 0; j < BISECTIONS; j++) {
             const b: number = (dead[1] + hi) / 2;
-            const rb: SolidClipSample | null = join.rail(b);
+            const rb: ISample | null = join.rail(b);
             if (rb === null) dead = [dead[0], b];
             else if (index[rb.hostFace] === next) {
               hi = b;
@@ -185,7 +186,10 @@ export namespace AutoMovieEngineSolidClip {
             (gap <= CROSSING || off[0] <= off[1] + CROSSING)
           )
             break;
-          return `no rail at t ${m}, between the columns at t ${lo} and ${hi} where the rail leaves face ${faces[k]} for face ${next} (its two ends stand ${gap} mm apart and ${off[0]} mm off the seam, which stands ${off[1]} mm off its chord)`;
+          return {
+            success: false,
+            reason: `no rail at t ${m}, between the columns at t ${lo} and ${hi} where the rail leaves face ${faces[k]} for face ${next} (its two ends stand ${gap} mm apart and ${off[0]} mm off the seam, which stands ${off[1]} mm off its chord)`,
+          };
         }
         if (index[r.hostFace] === faces[k]) {
           lo = m;
@@ -196,9 +200,15 @@ export namespace AutoMovieEngineSolidClip {
         }
       }
       if (low === null || high === null)
-        return `no rail at the column ${low === null ? `t ${lo}` : `t ${hi}`} beside the crossing from face ${faces[k]} to face ${next}`;
+        return {
+          success: false,
+          reason: `no rail at the column ${low === null ? `t ${lo}` : `t ${hi}`} beside the crossing from face ${faces[k]} to face ${next}`,
+        };
       if (index[low.hostFace] !== faces[k] || index[high.hostFace] !== next)
-        return `the rail's crossing from face ${faces[k]} to face ${next} lands on faces ${index[low.hostFace]} and ${index[high.hostFace]} (t ${lo} to ${hi})`;
+        return {
+          success: false,
+          reason: `the rail's crossing from face ${faces[k]} to face ${next} lands on faces ${index[low.hostFace]} and ${index[high.hostFace]} (t ${lo} to ${hi})`,
+        };
       const crossing: IAutoMovieSolidClip.IRailPoint = point(
         faces[k]!,
         [low.host[0], low.host[1]],
@@ -208,7 +218,7 @@ export namespace AutoMovieEngineSolidClip {
       crossing.chart.set(index[high.hostFace]!, [high.host[0], high.host[1]]);
       out.push(crossing);
     }
-    return out;
+    return { success: true, value: out };
   }
 
   /**
@@ -226,19 +236,22 @@ export namespace AutoMovieEngineSolidClip {
     rail: IAutoMovieSolidClip.IRailPoint[],
     blend: number,
     kind: IAutoMovieSolidCycle.ICycle["kind"],
-  ): string | null {
+  ): IAutoMovieResult<undefined> {
     const n: number = rail.length;
-    const along = (
+    function along(
       a: IAutoMovieSolidClip.IRailPoint,
       b: IAutoMovieSolidClip.IRailPoint,
-    ): IAutoMovieSolidCycle.INeighbour => ({
-      face: blend,
-      from: [0, a.phase],
-      to: [
-        0,
-        b.phase + 2 * Math.PI * Math.round((a.phase - b.phase) / (2 * Math.PI)),
-      ],
-    });
+    ): IAutoMovieSolidCycle.INeighbour {
+      return {
+        face: blend,
+        from: [0, a.phase],
+        to: [
+          0,
+          b.phase +
+            2 * Math.PI * Math.round((a.phase - b.phase) / (2 * Math.PI)),
+        ],
+      };
+    }
 
     // One face: the rail is its own loop.
     const first: number = rail[0]!.faces[0]!;
@@ -264,7 +277,7 @@ export namespace AutoMovieEngineSolidClip {
           ): IAutoMovieSolidCycle.INeighbour => along(r, rail[(k + 1) % n]!),
         ),
       });
-      return null;
+      return { success: true, value: undefined };
     }
 
     // Runs from crossing to crossing, each on one face. A run that joins two
@@ -296,23 +309,41 @@ export namespace AutoMovieEngineSolidClip {
             ),
       );
       if (face === undefined)
-        return `the rail's run from phase ${entry.phase} to ${exit.phase} lies on no one face`;
-      const failed: string | null = clip(body, face, run, along);
-      if (failed === ACROSS) {
+        return {
+          success: false,
+          reason: `the rail's run from phase ${entry.phase} to ${exit.phase} lies on no one face`,
+        };
+      const clipped: IAutoMovieResult<ClipDisposition> = clip(
+        body,
+        face,
+        run,
+        along,
+      );
+      if (!clipped.success) return clipped;
+      if (clipped.value === "across") {
         const first: IAutoMovieSolidClip.IRailPoint[] | undefined =
           pending.get(face);
         if (first === undefined) pending.set(face, run);
         else {
           pending.delete(face);
-          const paired: string | null = clipPair(body, face, first, run, along);
-          if (paired !== null) return paired;
+          const paired: IAutoMovieResult<undefined> = clipPair(
+            body,
+            face,
+            first,
+            run,
+            along,
+          );
+          if (!paired.success) return paired;
         }
-      } else if (failed !== null) return failed;
+      }
       k = j;
     }
     for (const face of pending.keys())
-      return `the rail enters face ${body.faces[face]!.surface.name} through one trim and leaves through another, and crosses it only once`;
-    return null;
+      return {
+        success: false,
+        reason: `the rail enters face ${body.faces[face]!.surface.name} through one trim and leaves through another, and crosses it only once`,
+      };
+    return { success: true, value: undefined };
   }
 
   /*
@@ -332,8 +363,8 @@ export namespace AutoMovieEngineSolidClip {
     body: IAutoMovieSolidBody.IBody,
     face: number,
     next: number,
-    low: SolidClipSample,
-    high: SolidClipSample,
+    low: ISample,
+    high: ISample,
   ): [number, number] {
     const at: [number, number] = [low.host[0], low.host[1]];
     const f: IAutoMovieSolidBody.IFace = body.faces[face]!;
@@ -342,12 +373,7 @@ export namespace AutoMovieEngineSolidClip {
     const period: number | undefined = f.surface.period;
 
     // The shared segment nearest the first end, in the first face's chart.
-    let best: {
-      a: [number, number];
-      b: [number, number];
-      neighbour: IAutoMovieSolidCycle.INeighbour;
-      distance: number;
-    } | null = null;
+    let best: ISeamBest | null = null;
     for (const cycle of f.cycles)
       for (let k: number = 0; k < cycle.neighbours.length; k++) {
         const neighbour: IAutoMovieSolidCycle.INeighbour = cycle.neighbours[k]!;
@@ -372,17 +398,14 @@ export namespace AutoMovieEngineSolidClip {
 
     // The chord between the segment's two vertices, the first face's reading of its middle and the second face's.
     const { a, b, neighbour: n } = best;
-    const read = (
+    function read(
       surface: IAutoMovieSolidSurface,
       c: [number, number],
-    ): [number, number, number] | null => {
-      const jet: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
-        surface,
-        c[0],
-        c[1],
-      );
+    ): [number, number, number] | null {
+      const jet: IAutoMovieSolidSurface.IJet | null =
+        AutoMovieEngineSolidDomain.jet(surface, c[0], c[1]);
       return jet === null ? null : [jet.p[0], jet.p[1], jet.p[2]];
-    };
+    }
     const p: [number, number, number] | null = read(f.surface, a);
     const q: [number, number, number] | null = read(f.surface, b);
     const here: [number, number, number] | null = read(f.surface, [
@@ -395,10 +418,15 @@ export namespace AutoMovieEngineSolidClip {
     ]);
     if (p === null || q === null || here === null || there === null)
       return [Infinity, 0];
-    const off = (x: readonly number[]): number =>
-      Math.hypot(
-        ...nearest(p, q, x).map((y: number, i: number): number => y - x[i]!),
+    // Bound after the refusal, so the hoisted reader below sees a present chord.
+    const chord: readonly [readonly number[], readonly number[]] = [p, q];
+    function off(x: readonly number[]): number {
+      return Math.hypot(
+        ...nearest(chord[0], chord[1], x).map(
+          (y: number, i: number): number => y - x[i]!,
+        ),
       );
+    }
     return [
       Math.max(off(low.hostPoint), off(high.hostPoint)),
       Math.max(off(here), off(there)),
@@ -439,9 +467,9 @@ export namespace AutoMovieEngineSolidClip {
    * A rebuilt cycle's per-segment exact boundaries, or nothing where every
    * segment is a chord.
    */
-  function carried(segments: (IAutoMovieSolidCycle.IExactSegment | null)[]): {
-    segments?: (IAutoMovieSolidCycle.IExactSegment | null)[];
-  } {
+  function carried(
+    segments: (IAutoMovieSolidCycle.IExactSegment | null)[],
+  ): ICarriedResult {
     return segments.some(
       (s: IAutoMovieSolidCycle.IExactSegment | null): boolean => s !== null,
     )
@@ -450,9 +478,9 @@ export namespace AutoMovieEngineSolidClip {
   }
 
   /*
-   * What `clip` returns for a run that joins two of the face's trims.
+   * A run joining two trims waits for its partner before either trim is updated.
    */
-  const ACROSS: string = "across";
+  type ClipDisposition = "clipped" | "across";
 
   /*
    * Place a rail crossing into the face's trim it lies on: the trim that
@@ -467,10 +495,7 @@ export namespace AutoMovieEngineSolidClip {
     const f: IAutoMovieSolidBody.IFace = body.faces[face]!;
     const period: number | undefined = f.surface.period;
     const c: [number, number] = p.chart.get(face)!;
-    let best: {
-      cycle: IAutoMovieSolidCycle.ICycle;
-      foot: IAutoMovieSolidCycle.IFoot;
-    } | null = null;
+    let best: IPlaceBest | null = null;
     for (const cycle of f.cycles) {
       const at: number = cycle.vertices.indexOf(p.vertex);
       if (at >= 0) return [cycle, at];
@@ -523,7 +548,11 @@ export namespace AutoMovieEngineSolidClip {
     cycle.vertices.splice(k, 0, p.vertex);
     cycle.chart.splice(k, 0, [
       c[0],
-      AutoMovieEngineSolidCycle.shift(c[1], cycle.chart[foot.segment]![1], period),
+      AutoMovieEngineSolidCycle.shift(
+        c[1],
+        cycle.chart[foot.segment]![1],
+        period,
+      ),
     ]);
     cycle.neighbours.splice(
       foot.segment,
@@ -552,7 +581,7 @@ export namespace AutoMovieEngineSolidClip {
       a: IAutoMovieSolidClip.IRailPoint,
       b: IAutoMovieSolidClip.IRailPoint,
     ) => IAutoMovieSolidCycle.INeighbour,
-  ): string | null {
+  ): IAutoMovieResult<undefined> {
     const f: IAutoMovieSolidBody.IFace = body.faces[face]!;
     const period: number | undefined = f.surface.period;
     const [e1, x1, e2, x2]: IAutoMovieSolidClip.IRailPoint[] = [
@@ -577,21 +606,27 @@ export namespace AutoMovieEngineSolidClip {
           p === null,
       )
     )
-      return `face ${f.surface.name} has no trim for the rail to cross`;
+      return {
+        success: false,
+        reason: `face ${f.surface.name} has no trim for the rail to cross`,
+      };
     const a: IAutoMovieSolidCycle.ICycle = placed[0]![0];
     const b: IAutoMovieSolidCycle.ICycle = placed[1]![0];
     if (a === b || placed[2]![0] !== b || placed[3]![0] !== a)
-      return `the rail's two runs across face ${f.surface.name} do not each join its two trims`;
+      return {
+        success: false,
+        reason: `the rail's two runs across face ${f.surface.name} do not each join its two trims`,
+      };
     // An arc of a trim from one crossing to another, walked in the trim's own
     // order (`step` 1) or against it (-1). The band's two rims run the same way
     // round, so one of the two arcs is walked against its trim's order, or the
     // new cycle would wind once round the period.
-    const arc = (
+    function arc(
       cycle: IAutoMovieSolidCycle.ICycle,
       from: IAutoMovieSolidClip.IRailPoint,
       to: IAutoMovieSolidClip.IRailPoint,
       step: 1 | -1,
-    ): number[] => {
+    ): number[] {
       const m: number = cycle.vertices.length;
       const out: number[] = [];
       for (
@@ -603,24 +638,26 @@ export namespace AutoMovieEngineSolidClip {
         if (cycle.vertices[k] === to.vertex) break;
       }
       return out;
-    };
-    const reverse = (
+    }
+    function reverse(
       n: IAutoMovieSolidCycle.INeighbour,
-    ): IAutoMovieSolidCycle.INeighbour => ({
-      face: n.face,
-      from: n.to,
-      to: n.from,
-    });
+    ): IAutoMovieSolidCycle.INeighbour {
+      return {
+        face: n.face,
+        from: n.to,
+        to: n.from,
+      };
+    }
 
     // One closed cycle: the arc of `p`, then the run `r`, the arc of `q`, then the run `s`, each run starting where its arc ends.
-    const build = (
+    function build(
       p: IAutoMovieSolidCycle.ICycle,
       pArc: number[],
       r: IAutoMovieSolidClip.IRailPoint[],
       q: IAutoMovieSolidCycle.ICycle,
       qArc: number[],
       s: IAutoMovieSolidClip.IRailPoint[],
-    ): IAutoMovieSolidCycle.ICycle => {
+    ): IAutoMovieSolidCycle.ICycle {
       const vertices: number[] = [];
       const chart: [number, number][] = [];
       const neighbours: IAutoMovieSolidCycle.INeighbour[] = [];
@@ -665,7 +702,11 @@ export namespace AutoMovieEngineSolidClip {
       for (let k: number = 1; k < chart.length; k++)
         chart[k] = [
           chart[k]![0],
-          AutoMovieEngineSolidCycle.shift(chart[k]![1], chart[k - 1]![1], period),
+          AutoMovieEngineSolidCycle.shift(
+            chart[k]![1],
+            chart[k - 1]![1],
+            period,
+          ),
         ];
       return {
         kind: "island",
@@ -674,18 +715,19 @@ export namespace AutoMovieEngineSolidClip {
         neighbours,
         ...carried(segments),
       };
-    };
+    }
     // Of the arc directions on the second trim, the one whose cycle closes without winding round the period.
-    const unwound = (
+    function unwound(
       make: (step: 1 | -1) => IAutoMovieSolidCycle.ICycle,
-    ): IAutoMovieSolidCycle.ICycle => {
-      const turn = (k: IAutoMovieSolidCycle.ICycle): number =>
-        period === undefined
+    ): IAutoMovieSolidCycle.ICycle {
+      function turn(k: IAutoMovieSolidCycle.ICycle): number {
+        return period === undefined
           ? 0
           : Math.abs(k.chart[k.chart.length - 1]![1] - k.chart[0]![1]);
+      }
       const [plus, minus]: IAutoMovieSolidCycle.ICycle[] = [make(1), make(-1)];
       return turn(plus) <= turn(minus) ? plus : minus;
-    };
+    }
     const one: IAutoMovieSolidCycle.ICycle = unwound(
       (step: 1 | -1): IAutoMovieSolidCycle.ICycle =>
         build(a, arc(a, x2, e1, 1), first, b, arc(b, x1, e2, step), second),
@@ -708,8 +750,9 @@ export namespace AutoMovieEngineSolidClip {
       inner[Math.floor(inner.length / 2)];
     let chosen: IAutoMovieSolidCycle.ICycle = one;
     if (probe !== undefined && probe.across !== undefined) {
-      const at = (p: IAutoMovieSolidClip.IRailPoint): number[] =>
-        body.mesh.positions.slice(3 * p.vertex, 3 * p.vertex + 3);
+      function at(p: IAutoMovieSolidClip.IRailPoint): number[] {
+        return body.mesh.positions.slice(3 * p.vertex, 3 * p.vertex + 3);
+      }
       const gap = (
         u: IAutoMovieSolidClip.IRailPoint,
         v: IAutoMovieSolidClip.IRailPoint,
@@ -723,26 +766,32 @@ export namespace AutoMovieEngineSolidClip {
         Math.min(gap(probe, first[index - 1]!), gap(probe, first[index + 1]!));
       const c: [number, number] = probe.chart.get(face)!;
       const e: [number, number] = probe.across;
-      const keeps = (k: IAutoMovieSolidCycle.ICycle): boolean =>
-        AutoMovieEngineSolidCycle.kept(
-          k,
-          c[0] + side * e[0],
-          c[1] + side * e[1],
-          period,
-        ) &&
-        !AutoMovieEngineSolidCycle.kept(
-          k,
-          c[0] - side * e[0],
-          c[1] - side * e[1],
-          period,
+      function keeps(k: IAutoMovieSolidCycle.ICycle): boolean {
+        return (
+          AutoMovieEngineSolidCycle.kept(
+            k,
+            c[0] + side * e[0],
+            c[1] + side * e[1],
+            period,
+          ) &&
+          !AutoMovieEngineSolidCycle.kept(
+            k,
+            c[0] - side * e[0],
+            c[1] - side * e[1],
+            period,
+          )
         );
+      }
       if (keeps(two) && !keeps(one)) chosen = two;
       else if (!keeps(one))
-        return `neither side of the rail's two runs across face ${f.surface.name} keeps the face past the rail`;
+        return {
+          success: false,
+          reason: `neither side of the rail's two runs across face ${f.surface.name} keeps the face past the rail`,
+        };
     }
     f.cycles.splice(f.cycles.indexOf(a), 1, chosen);
     f.cycles.splice(f.cycles.indexOf(b), 1);
-    return null;
+    return { success: true, value: undefined };
   }
 
   /*
@@ -756,7 +805,7 @@ export namespace AutoMovieEngineSolidClip {
       a: IAutoMovieSolidClip.IRailPoint,
       b: IAutoMovieSolidClip.IRailPoint,
     ) => IAutoMovieSolidCycle.INeighbour,
-  ): string | null {
+  ): IAutoMovieResult<ClipDisposition> {
     const f: IAutoMovieSolidBody.IFace = body.faces[face]!;
     const period: number | undefined = f.surface.period;
     const entry: IAutoMovieSolidClip.IRailPoint = run[0]!;
@@ -774,43 +823,55 @@ export namespace AutoMovieEngineSolidClip {
       exit,
     );
     if (inPlace === null || outPlace === null)
-      return `face ${f.surface.name} has no trim for the rail to cross`;
+      return {
+        success: false,
+        reason: `face ${f.surface.name} has no trim for the rail to cross`,
+      };
     // A run that joins two trims cuts nothing off by itself; `trim` pairs it with the next such run.
-    if (inPlace[0] !== outPlace[0]) return ACROSS;
+    if (inPlace[0] !== outPlace[0]) return { success: true, value: "across" };
     const cycle: IAutoMovieSolidCycle.ICycle = inPlace[0];
     const ia: number = cycle.vertices.indexOf(entry.vertex);
     const ib: number = cycle.vertices.indexOf(exit.vertex);
     if (ia < 0 || ib < 0)
-      return `the rail's run on face ${f.surface.name} does not meet its trim at both ends (entry at ${ia}, exit at ${ib})`;
+      return {
+        success: false,
+        reason: `the rail's run on face ${f.surface.name} does not meet its trim at both ends (entry at ${ia}, exit at ${ib})`,
+      };
     const off: IAutoMovieSolidClip.IRailPoint | undefined = run.find(
       (p: IAutoMovieSolidClip.IRailPoint): boolean => !p.chart.has(face),
     );
     if (off !== undefined)
-      return `the rail's run on face ${f.surface.name} holds a point at phase ${off.phase} with no chart on that face (faces ${off.faces.join(", ")})`;
+      return {
+        success: false,
+        reason: `the rail's run on face ${f.surface.name} holds a point at phase ${off.phase} with no chart on that face (faces ${off.faces.join(", ")})`,
+      };
     const short: boolean =
       cycle.chart.length !== cycle.vertices.length ||
       cycle.neighbours.length !== cycle.vertices.length;
     if (short)
-      return `face ${f.surface.name}'s trim holds ${cycle.vertices.length} vertices, ${cycle.chart.length} chart points and ${cycle.neighbours.length} neighbours`;
+      return {
+        success: false,
+        reason: `face ${f.surface.name}'s trim holds ${cycle.vertices.length} vertices, ${cycle.chart.length} chart points and ${cycle.neighbours.length} neighbours`,
+      };
 
     // The two candidates: the arc from the exit round to the entry, then the
     // run; or the arc from the entry to the exit, then the run backwards.
     const m: number = cycle.vertices.length;
-    const arc = (from: number, to: number): number[] => {
+    function arc(from: number, to: number): number[] {
       const out: number[] = [];
       for (let k: number = from; ; k = (k + 1) % m) {
         out.push(k);
         if (k === to) break;
       }
       return out;
-    };
+    }
     const inner: IAutoMovieSolidClip.IRailPoint[] = run.slice(1, -1);
-    const build = (
+    function build(
       positions: number[],
       tail: IAutoMovieSolidClip.IRailPoint[],
       head: IAutoMovieSolidClip.IRailPoint,
       last: IAutoMovieSolidClip.IRailPoint,
-    ): IAutoMovieSolidCycle.ICycle => {
+    ): IAutoMovieSolidCycle.ICycle {
       const vertices: number[] = positions.map(
         (k: number): number => cycle.vertices[k]!,
       );
@@ -841,7 +902,11 @@ export namespace AutoMovieEngineSolidClip {
       for (let k: number = 1; k < chart.length; k++)
         chart[k] = [
           chart[k]![0],
-          AutoMovieEngineSolidCycle.shift(chart[k]![1], chart[k - 1]![1], period),
+          AutoMovieEngineSolidCycle.shift(
+            chart[k]![1],
+            chart[k - 1]![1],
+            period,
+          ),
         ];
       return {
         kind: cycle.kind,
@@ -851,7 +916,7 @@ export namespace AutoMovieEngineSolidClip {
         ...(cycle.along === undefined ? {} : { along: cycle.along }),
         ...carried(segments),
       };
-    };
+    }
     const one: IAutoMovieSolidCycle.ICycle = build(
       arc(ib, ia),
       inner,
@@ -870,8 +935,9 @@ export namespace AutoMovieEngineSolidClip {
       inner[Math.floor(inner.length / 2)];
     let chosen: IAutoMovieSolidCycle.ICycle = one;
     if (probe !== undefined && probe.across !== undefined) {
-      const at = (p: IAutoMovieSolidClip.IRailPoint): number[] =>
-        body.mesh.positions.slice(3 * p.vertex, 3 * p.vertex + 3);
+      function at(p: IAutoMovieSolidClip.IRailPoint): number[] {
+        return body.mesh.positions.slice(3 * p.vertex, 3 * p.vertex + 3);
+      }
       const gap = (
         a: IAutoMovieSolidClip.IRailPoint,
         b: IAutoMovieSolidClip.IRailPoint,
@@ -885,22 +951,28 @@ export namespace AutoMovieEngineSolidClip {
         Math.min(gap(probe, run[index - 1]!), gap(probe, run[index + 1]!));
       const c: [number, number] = probe.chart.get(face)!;
       const e: [number, number] = probe.across;
-      const keeps = (k: IAutoMovieSolidCycle.ICycle): boolean =>
-        AutoMovieEngineSolidCycle.kept(
-          k,
-          c[0] + side * e[0],
-          c[1] + side * e[1],
-          period,
-        ) &&
-        !AutoMovieEngineSolidCycle.kept(
-          k,
-          c[0] - side * e[0],
-          c[1] - side * e[1],
-          period,
+      function keeps(k: IAutoMovieSolidCycle.ICycle): boolean {
+        return (
+          AutoMovieEngineSolidCycle.kept(
+            k,
+            c[0] + side * e[0],
+            c[1] + side * e[1],
+            period,
+          ) &&
+          !AutoMovieEngineSolidCycle.kept(
+            k,
+            c[0] - side * e[0],
+            c[1] - side * e[1],
+            period,
+          )
         );
+      }
       if (keeps(two) && !keeps(one)) chosen = two;
       else if (!keeps(one))
-        return `neither side of the rail's run on face ${f.surface.name} keeps the face past the rail`;
+        return {
+          success: false,
+          reason: `neither side of the rail's run on face ${f.surface.name} keeps the face past the rail`,
+        };
       // Both keep the side past the rail where the run's two crossings lie on a trim whose removed side the run stands outside, as a
       // cut under a port's band runs over the host's skin below the port's hole: one candidate is the hole widened by the cut, the
       // other the cut alone, which would give the face back the hole's whole inside. A cut only takes more of a face away, so the one
@@ -912,7 +984,7 @@ export namespace AutoMovieEngineSolidClip {
         chosen = two;
     }
     f.cycles.splice(f.cycles.indexOf(cycle), 1, chosen);
-    return null;
+    return { success: true, value: "clipped" };
   }
 
   /*
@@ -940,7 +1012,7 @@ export namespace AutoMovieEngineSolidClip {
         -SIDE * (b[1] - a[1]),
         SIDE * (b[0] - a[0]),
       ];
-      if (!(Math.hypot(off[0], off[1]) > 0)) continue;
+      if (Math.hypot(off[0], off[1]) <= 0) continue;
       const plus: [number, number] = [middle[0] + off[0], middle[1] + off[1]];
       const minus: [number, number] = [middle[0] - off[0], middle[1] - off[1]];
       const keepsPlus: boolean = AutoMovieEngineSolidCycle.kept(
@@ -950,34 +1022,63 @@ export namespace AutoMovieEngineSolidClip {
         period,
       );
       if (
-        keepsPlus === AutoMovieEngineSolidCycle.kept(old, minus[0], minus[1], period)
+        keepsPlus ===
+        AutoMovieEngineSolidCycle.kept(old, minus[0], minus[1], period)
       )
         continue;
       const removed: [number, number] = keepsPlus ? minus : plus;
-      if (AutoMovieEngineSolidCycle.kept(candidate, removed[0], removed[1], period))
+      if (
+        AutoMovieEngineSolidCycle.kept(
+          candidate,
+          removed[0],
+          removed[1],
+          period,
+        )
+      )
         count++;
     }
     return count;
   }
-}
 
-/** The column data the host rail needs from its blend. */
-type SolidClipColumns = Pick<
-  IAutoMovieSolidBlendChain.IBlend,
-  "across" | "seed"
-> & {
-  /** The columns' host chart and optional atlas face indices. */
-  host: Pick<IAutoMovieSolidBlendChain.IBlend["host"], "chart" | "faces">;
-};
+  interface ISeamBest {
+    a: [number, number];
+    b: [number, number];
+    neighbour: IAutoMovieSolidCycle.INeighbour;
+    distance: number;
+  }
 
-/** The original host face and its chart and world positions at a rail read. */
-type SolidClipSample = Pick<
-  IAutoMovieSolidRail.IRail,
-  "hostFace" | "host" | "hostPoint"
->;
+  interface ICarriedResult {
+    segments?: (IAutoMovieSolidCycle.IExactSegment | null)[];
+  }
 
-/** The join operation used to settle a crossing between adjacent columns. */
-interface SolidClipJoin {
-  /** Read the rail at curve parameter t in radians, or null on local failure. */
-  rail(t: number): SolidClipSample | null;
+  interface IPlaceBest {
+    cycle: IAutoMovieSolidCycle.ICycle;
+    foot: IAutoMovieSolidCycle.IFoot;
+  }
+
+  /** The column data {@link rail} reads from a blend. */
+  export interface IColumns extends Pick<
+    IAutoMovieSolidBlendChain.IBlend,
+    "across" | "seed"
+  > {
+    /** The columns' host chart and optional atlas face indices. */
+    host: Pick<IAutoMovieSolidBlendChain.IBlend["host"], "chart" | "faces">;
+  }
+
+  /** The original host face and its chart and world positions at a rail read. */
+  export type ISample = Pick<
+    IAutoMovieSolidRail.IRail,
+    "hostFace" | "host" | "hostPoint"
+  >;
+
+  /** The join {@link rail} reads to settle a crossing between two columns. */
+  export interface IJoin {
+    /**
+     * Read the rail at a curve parameter.
+     *
+     * @param t The curve parameter, radians.
+     * @returns The rail's host sample, or null where the rail fails locally.
+     */
+    rail(t: number): ISample | null;
+  }
 }

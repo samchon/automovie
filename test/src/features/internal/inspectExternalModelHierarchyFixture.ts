@@ -6,14 +6,14 @@ import type {
 
 import type { IExternalModelHierarchyFixture } from "./IExternalModelHierarchyFixture";
 
-/** Inspect the existing resident declarations through the selected profile, wrapping the unchanged JSON in GLB only for VRM. */
-export const inspectExternalModelHierarchyFixture: (
+/**
+ * Inspect the existing resident declarations through the selected profile,
+ * wrapping the unchanged JSON in GLB only for VRM.
+ */
+export function inspectExternalModelHierarchyFixture(
   fixture: IExternalModelHierarchyFixture,
   profile: AutoMovieExternalModelIngestProfile,
-) => IAutoMovieExternalModelInspection = (
-  fixture: IExternalModelHierarchyFixture,
-  profile: AutoMovieExternalModelIngestProfile,
-): IAutoMovieExternalModelInspection => {
+): IAutoMovieExternalModelInspection {
   const vrm: boolean = profile === "vrm-humanoid-v1";
   const document: IExternalModelHierarchyFixture["document"] & {
     /** VRM extension names added only for the existing VRM profile case. */
@@ -45,10 +45,10 @@ export const inspectExternalModelHierarchyFixture: (
     profile,
     resolveResource: (): Buffer => fixture.payload,
   });
-};
+}
 
 /** Encode the original single-JSON-chunk GLB container with space padding. */
-const glb: (json: Buffer) => Buffer = (json: Buffer): Buffer => {
+function glb(json: Buffer): Buffer {
   const paddedLength: number = Math.ceil(json.length / 4) * 4;
   const bytes: Buffer = Buffer.alloc(20 + paddedLength, 0x20);
   bytes.writeUInt32LE(0x46546c67, 0);
@@ -58,4 +58,4 @@ const glb: (json: Buffer) => Buffer = (json: Buffer): Buffer => {
   bytes.writeUInt32LE(0x4e4f534a, 16);
   json.copy(bytes, 20);
   return bytes;
-};
+}

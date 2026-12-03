@@ -1,15 +1,21 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame, type IAutoMovieArchetypeBand } from "../core";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeShotData } from "./internal/AutoMovieArchetypeShotData";
 
 /** Canonical producer and authoring contract for Shot. */
 export namespace AutoMovieArchetypeShot {
-  /** The categories. */
+  /**
+   * The categories:
+   *
+   * - `men`: the men's shot, 110 to 130 mm across and 7.26 kg.
+   * - `women`: the women's shot, 95 to 110 mm across and 4 kg.
+   */
   export type Kind = "men" | "women";
 
   /** The affordance ids: `grip`, the shot as a hand holds it, at its centre. */
@@ -51,7 +57,12 @@ export namespace AutoMovieArchetypeShot {
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
   > = {
     men: {
-      diameter: AutoMovieArchetypeShotData.band("m", 0.11, 0.13, "the men's 110 to 130 mm across"),
+      diameter: AutoMovieArchetypeShotData.band(
+        "m",
+        0.11,
+        0.13,
+        "the men's 110 to 130 mm across",
+      ),
       mass: AutoMovieArchetypeShotData.band(
         "kg",
         7.26,
@@ -60,7 +71,12 @@ export namespace AutoMovieArchetypeShot {
       ),
     },
     women: {
-      diameter: AutoMovieArchetypeShotData.band("m", 0.095, 0.11, "the women's 95 to 110 mm across"),
+      diameter: AutoMovieArchetypeShotData.band(
+        "m",
+        0.095,
+        0.11,
+        "the women's 95 to 110 mm across",
+      ),
       mass: AutoMovieArchetypeShotData.band(
         "kg",
         4,
@@ -73,9 +89,9 @@ export namespace AutoMovieArchetypeShot {
   /**
    * A competition shot, the men's or the women's.
    *
-   * It rests on the floor, its lowest point at the origin and its centre a radius
-   * above it. `grip` is the shot as the putting hand holds it, at its centre, its
-   * diameter the aperture: the put pushes it from the neck.
+   * It rests on the floor, its lowest point at the origin and its centre a
+   * radius above it. `grip` is the shot as the putting hand holds it, at its
+   * centre, its diameter the aperture: the put pushes it from the neck.
    *
    * @param params The category and any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -86,7 +102,10 @@ export namespace AutoMovieArchetypeShot {
   export function create(
     params: AutoMovieArchetypeShot.IParams,
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypeShot.Affordance, AutoMovieArchetypeShot.Dimension> {
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeShot.Affordance,
+    AutoMovieArchetypeShot.Dimension
+  > {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeShot.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeShot.Dimension>(
         "shot",
@@ -94,12 +113,7 @@ export namespace AutoMovieArchetypeShot {
         seed,
         params,
       );
-    const kind: AutoMovieArchetypeShot.Kind = ArchetypeDraw.choice(
-      "shot",
-      "kind",
-      params.kind,
-      AutoMovieArchetypeShot.KINDS,
-    );
+    const kind: AutoMovieArchetypeShot.Kind = params.kind;
     const d: Record<AutoMovieArchetypeShot.Dimension, number> = draw.dimensions(
       AutoMovieArchetypeShot.BANDS[kind],
     );
@@ -112,7 +126,11 @@ export namespace AutoMovieArchetypeShot {
       name: `${kind}'s shot`,
       draw,
     });
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, d.diameter / 2, 0);
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      d.diameter / 2,
+      0,
+    );
     builder.ball("shot", d.diameter / 2, centre, { color: "#4a4d52" });
     builder.affordance({
       id: "grip",

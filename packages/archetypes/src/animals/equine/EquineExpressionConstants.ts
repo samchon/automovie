@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { type AutoMovieArchetypeRide } from "../../core";
+import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../AutoMovieArchetypeEquineExpressionCue";
 import { EquineExpressionAdmission } from "./EquineExpressionAdmission";
 
@@ -43,7 +43,7 @@ export namespace EquineExpressionConstants {
   /*
    * A neck shake's rate, Hz, and roll, degrees: authored.
    */
-  export const SHAKE: Readonly<{ hertz: number; degrees: number }> = {
+  export const SHAKE: Readonly<IShake> = {
     hertz: 3,
     degrees: 25,
   };
@@ -66,7 +66,7 @@ export namespace EquineExpressionConstants {
   /*
    * A tail swish's rate, Hz, and swing, degrees: authored.
    */
-  export const SWISH: Readonly<{ hertz: number; degrees: number }> = {
+  export const SWISH: Readonly<ISwish> = {
     hertz: 1,
     degrees: 30,
   };
@@ -115,4 +115,16 @@ export namespace EquineExpressionConstants {
     string,
     string
   >["instants"][number];
+
+  /** The `SHAKE`. */
+  export interface IShake {
+    hertz: number;
+    degrees: number;
+  }
+
+  /** The `SWISH`. */
+  export interface ISwish {
+    hertz: number;
+    degrees: number;
+  }
 }

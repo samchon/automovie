@@ -1,5 +1,5 @@
 import type {
-  AutoMovieRecoveryCurveData,
+  IAutoMovieReconstructRecovery,
   IAutoMovieRecoveryDomainLedger,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryReconstructedModel,
@@ -8,9 +8,13 @@ import type {
   IAutoMovieRecoveryTensorFamiliesInput,
 } from "@automovie/interface";
 
-import { describeRecoveryDomains } from "./describeRecoveryDomains";
+import { AutoMovieRecoveryCurveConversion } from "../../curves/AutoMovieRecoveryCurveConversion";
+import {
+  type IRecoveryCancellation,
+  pollRecoveryCancellation,
+} from "../../internal/pollRecoveryCancellation";
+import { AutoMovieRecoveryReconstruction } from "../AutoMovieRecoveryReconstruction";
 import { reconstructRecovery } from "./reconstructRecovery";
-import { convertRecoveryCurves } from "../../curves/internal/convertRecoveryCurves";
 
 /*
  * Reconstruct saved cubic and domain coefficients without access to source
@@ -22,68 +26,64 @@ import { convertRecoveryCurves } from "../../curves/internal/convertRecoveryCurv
  * geometry or certify smoothness.
  */
 export function reconstructRecoveryModel(
-  input:
-    | IAutoMovieRecoveryTensorFamiliesInput
-    | AutoMovieRecoveryCurveData<
-        IAutoMovieRecoveryTensorFamiliesInput,
-        "hermite"
-      >,
+  input: IAutoMovieReconstructRecovery.IModelInput,
   options: IAutoMovieRecoveryOptions = {},
 ): IAutoMovieRecoveryResult<IAutoMovieRecoveryReconstructedModel> {
   const operator: IAutoMovieRecoveryResult<never>["operator"] =
     "legacy-contour-v1";
-  let cancellationRequested: boolean = false;
-  let probe: (() => boolean) | undefined;
-  const cancelled: () => boolean = (): boolean => {
-    const requested: boolean | undefined = probe?.();
-    cancellationRequested = requested === true;
-    return cancellationRequested;
+  const cancellation: IRecoveryCancellation = {
+    probe: options.cancelled,
+    requested: false,
+    callback: false,
   };
   try {
-    probe = options.cancelled;
-
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before reconstruction"],
       };
     if (input.loft.intervals === undefined)
       return {
         operator,
-        status: "refused",
+        success: false,
+        type: "refused",
         diagnostics: [
           "A saved cubic bundle with explicit interval incidence is required",
         ],
       };
 
     const canonical: IAutoMovieRecoveryTensorFamiliesInput =
-      convertRecoveryCurves(input, "bezier");
+      AutoMovieRecoveryCurveConversion.convertBundle(input, "bezier");
     options.onProgress?.("reconstruction", 0, 1);
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before reconstruction"],
       };
     const value: IAutoMovieRecoveryReconstruction = reconstructRecovery(
       canonical,
       { observeWork: options.observeWork },
     );
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before publication"],
       };
     options.onProgress?.("reconstruction", 1, 1);
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before publication"],
       };
-    const membership: IAutoMovieRecoveryDomainLedger = describeRecoveryDomains(
+    const membership: IAutoMovieRecoveryDomainLedger = AutoMovieRecoveryReconstruction.describeDomains(
       canonical,
       value,
     );
@@ -122,14 +122,16 @@ export function reconstructRecoveryModel(
       );
     return {
       operator,
-      status: partial ? "partial" : "complete",
+      success: true,
+      type: partial ? "partial" : "complete",
       value: { ...value, membership },
       diagnostics,
     };
   } catch (failure: unknown) {
     return {
       operator,
-      status: cancellationRequested ? "cancelled" : "failed",
+      success: false,
+      type: cancellation.requested ? "cancelled" : "failed",
       diagnostics: [
         failure instanceof Error ? failure.message : String(failure),
       ],

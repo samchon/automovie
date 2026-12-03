@@ -2,7 +2,7 @@ import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 
 /**
  * Ordered digit bone directions and millimetre lengths consumed by the digit
- * course builder.
+ * path builder.
  *
  * The interface package owns these declarations; AutoMovieHumanHandDigitBones
  * in Human supplies their runtime values.

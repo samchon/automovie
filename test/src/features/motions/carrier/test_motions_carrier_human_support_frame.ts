@@ -1,17 +1,15 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  HumanSupportFrame
-} from "../../../../../packages/motions/src/carrier/internal/HumanSupportFrame";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanSupportCarry } from "../../../../../packages/motions/src/carrier/internal/HumanSupportCarry";
+import { HumanSupportFrame } from "../../../../../packages/motions/src/carrier/internal/HumanSupportFrame";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -38,29 +36,29 @@ namespace part_human_support_frame_board {
    * 3. The same fast prop is not refused for a body already standing on it.
    */
   export function verify(): void {
-    const context: (
+    function context(
       supports: HumanSupportFrame.IBoardContext["entry"]["supports"],
-    ) => HumanSupportFrame.IBoardContext = (
-      supports: HumanSupportFrame.IBoardContext["entry"]["supports"],
-    ): HumanSupportFrame.IBoardContext => ({
-      entry: { supports },
-      start: 0.5,
-      prop: (
-        subject: string,
-      ): ReturnType<HumanSupportFrame.IBoardContext["prop"]> => ({
-        frame: (seconds: number): IAutoMovieRigidTransform => ({
-          position: {
-            x: (subject === "fast" ? GAIT + OVER : GAIT - OVER) * seconds,
-            y: 0,
-            z: 0,
-          },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
+    ): HumanSupportFrame.IBoardContext {
+      return {
+        entry: { supports },
+        offset: 0.5,
+        prop: (
+          subject: string,
+        ): ReturnType<HumanSupportFrame.IBoardContext["prop"]> => ({
+          frame: (seconds: number): IAutoMovieRigidTransform => ({
+            position: {
+              x: (subject === "fast" ? GAIT + OVER : GAIT - OVER) * seconds,
+              y: 0,
+              z: 0,
+            },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          }),
         }),
-      }),
-      performer: (subject: string): never => {
-        throw new Error(`no performer ${subject}`);
-      },
-    });
+        performer: (subject: string): never => {
+          throw new Error(`no performer ${subject}`);
+        },
+      };
+    }
     HumanSupportFrame.board(context([]), "slow", GAIT);
     HumanSupportFrame.board(
       context([
@@ -100,7 +98,7 @@ namespace part_human_support_frame_floor {
    * `HumanSupportFrame`'s entry readings: `contact` is what an entry part bears
    * on, the ground when it declares none; `floor` is the height of the floor
    * the planted feet touch, the lowest of their sole sockets, the ground's 0
-   * with no foot planted; `at` reads a ground support as a still frame at its
+   * with no foot planted; `prepareAt` reads a ground support as a still frame at its
    * height.
    *
    * The body is built whole (`humanFixtureBody`): the sole sockets are read
@@ -162,10 +160,7 @@ namespace part_human_support_frame_floor {
         ROUNDING,
       ) && HumanSupportFrame.floor(body, lifted) === 0,
     );
-    const frame: ReturnType<typeof HumanSupportFrame.at> = HumanSupportFrame.at(
-      low,
-      1,
-    );
+    const frame = HumanSupportFrame.prepareAt(low)(1);
     TestValidator.equals(
       "the ground",
       [frame.support, frame.position, frame.velocity, frame.acceleration],
@@ -176,19 +171,82 @@ namespace part_human_support_frame_floor {
         { x: 0, y: 0, z: 0 },
       ],
     );
+    const reads: number[] = [];
+    const riding: IAutoMovieMotionHumanActionContext<object> =
+      motionActionContext(
+        body,
+        {},
+        {
+          supports: [
+            {
+              part: "leftFoot",
+              kind: "plant",
+              support: { kind: "prop", subject: "cart" },
+            },
+          ],
+          props: [
+            {
+              subject: "cart",
+              frame: {
+                position: { x: 0, y: 0, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+              points: {},
+              motion: (seconds: number): IAutoMovieRigidTransform => {
+                reads.push(seconds);
+                return {
+                  position: { x: seconds, y: 0, z: 0 },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
+                };
+              },
+            },
+          ],
+        },
+      );
+    const aimed: IAutoMovieMotionHumanActionPlan = HumanSupportCarry.plan(
+      riding,
+      {
+        end: 1,
+        events: [],
+        contacts: [],
+        posture: () => riding.entry.posture,
+      },
+      ["rightArm"],
+      {
+        pivot: { x: 0, y: 1.6, z: 0 },
+        target: { x: 0, y: 1.6, z: 10 },
+        arms: 30,
+      },
+    );
+    reads.length = 0;
+    aimed.posture(0.75);
+    TestValidator.equals(
+      "an aimed carry reuses its bound entry and reads the requested frame",
+      reads,
+      [0.75],
+    );
   }
 }
 
 /**
- * `HumanSupportFrame`'s unit contract: its board and floor frames.
+ * Check support declarations, floor height and relative boarding speed.
  *
- * Its parts, each documented with its own scenarios:
+ * Scenarios:
  *
- * - `human_support_frame_board`: `HumanSupportFrame.board` refuses stepping from
- *   the ground onto a prop that moves faster at the action's start than the
- *   gait can match, naming the prop's speed and the feasible range up to the
- *   gait's;
- * - `human_support_frame_floor`: `HumanSupportFrame`'s entry readings:
+ * 1. At a gait of 1.2 m/s admit a prop 1 mm/s slower. The faster prop refuses on
+ *    `on` with its measured speed and feasible range, unless the entry already
+ *    bears on it.
+ * 2. Read ground for undeclared contact and the cart for the declared left-foot
+ *    plant.
+ * 3. Raise the standing entry by 0.5 m and raise its floor by the same amount.
+ *    With both feet lifted, use zero. Read the ground frame at the origin with
+ *    zero velocity and acceleration.
+ * 4. On a translating prop, one aimed posture reuses its prepared entry frame
+ *    and reads only the requested second.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios specify gait speed, boarding state, floor height and ground-frame reads.
+ * @evidence contracts/development/testing.md#behavioral-verification Separate fixtures exercise the boarding gate and the entry's actual feet and support records.
+ * @evidence contracts/development/testing.md#independent-expectations The prop transforms prescribe both speeds directly, and a constant 0.5 m root translation shifts both posed soles by that amount.
  */
 export async function test_motions_carrier_human_support_frame(): Promise<void> {
   part_human_support_frame_board.verify();

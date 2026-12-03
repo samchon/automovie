@@ -12,16 +12,18 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../internal/predicates";
 import { test12ValuesClose } from "../internal/test12ValuesClose";
 
-const line: (speaker?: string | null) => IAutoMovieProductionDialogueLine = (
+function line(
   speaker: string | null = "narrator",
-): IAutoMovieProductionDialogueLine => ({
-  id: "line",
-  text: "A line",
-  language: "en",
-  ...(speaker === null ? {} : { speaker }),
-  startFrame: 10,
-  endFrame: 20,
-});
+): IAutoMovieProductionDialogueLine {
+  return {
+    id: "line",
+    text: "A line",
+    language: "en",
+    ...(speaker === null ? {} : { speaker }),
+    startFrame: 10,
+    endFrame: 20,
+  };
+}
 
 // At 24 fps and 48 kHz one frame is 2 000 samples, so from the line's start
 // frame 10 these shares fall on frames 12..15 and 17..19.
@@ -37,12 +39,13 @@ const rates: { sourceSampleRate: number; fps: number } = {
 };
 
 /** The viseme with the largest weight. */
-const heaviest = (weights: IAutoMovieHumanVisemeWeights): string =>
-  Object.entries(weights).reduce(
+function heaviest(weights: IAutoMovieHumanVisemeWeights): string {
+  return Object.entries(weights).reduce(
     (best: [string, number], entry: [string, number | undefined]) =>
       (entry[1] ?? 0) > best[1] ? [entry[0], entry[1] ?? 0] : best,
     ["", -1],
   )[0];
+}
 
 /**
  * Supplied emission-frame visemes join explicitly, preserve gaps, and seek
@@ -64,9 +67,7 @@ const heaviest = (weights: IAutoMovieHumanVisemeWeights): string =>
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls joinDialogueVisemes with explicit speaker bindings and supplied timing, then sampleDialogueExpression at active/gap/backward-seek frames. Asserts the complete ordered timeline, separate authored/mouth layers, borrowed authored identity, closed not-run reasons, and malformed timing refusals.
  * @evidence contracts/development/testing.md#independent-expectations Literal line [10,20), 2 000 samples per frame and the authored shares determine three ranges with the pause as `sil`. Frame 13 lies inside the aa range and frame 16 inside the pause, so they must lead with aa and sil, and the authored sad intensity remains 0.75; these expectations do not call the join or sampler to calculate their answers.
- * @evidence contracts/development/testing.md#distinguishing-cases Active-gap-active seeking distinguishes range selection from retained playback state; absent speaker, absent actor and duplicate bindings retain different reasons. Empty/overlapping/out-of-line/negative timing each require the stated Error cause; coarticulation bounds belong to `test_engine_dialogue_viseme_coarticulation`.
- * @evidence contracts/development/testing.md#execution-ownership Uses local timing/binding/expression records and synchronous pure APIs with existing throwsError and structural numeric comparator, without audio, scene/actor application, clocks, global replacement or a new host. Fixture timing does not authenticate final audio bytes, prove lip synchrony, or certify production pipeline wiring.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A line from frame 10 to 20 bound to one actor, with visemes at 12..15 and).
+ * @evidence contracts/development/common.md#meaningful-documentation Timed source samples join one actor and produce speech, pause and replay values. Missing speakers or bindings and malformed timings exercise separate unavailable and refused outcomes.
  */
 export function test_engine_dialogue_viseme_join(): void {
   const compiled: IAutoMovieDialogueVisemeCompilation =
@@ -86,7 +87,7 @@ export function test_engine_dialogue_viseme_join(): void {
     },
     {
       join: {
-        status: "available",
+        success: true,
         actor: "actor",
         timing: "emission",
         composition: "mouth-layer-over-authored-expression",
@@ -169,9 +170,9 @@ export function test_engine_dialogue_viseme_join(): void {
       }).join,
     },
     {
-      missingSpeaker: { status: "not-run", reason: "speaker-not-declared" },
-      missingActor: { status: "not-run", reason: "speaker-actor-not-found" },
-      ambiguous: { status: "not-run", reason: "speaker-actor-ambiguous" },
+      missingSpeaker: { success: false, reason: "speaker-not-declared" },
+      missingActor: { success: false, reason: "speaker-actor-not-found" },
+      ambiguous: { success: false, reason: "speaker-actor-ambiguous" },
     },
   );
 
@@ -215,16 +216,12 @@ export function test_engine_dialogue_viseme_join(): void {
     { absentTiming: true, overlap: true },
   );
 
-  const joinWith: (props: {
+  function joinWith(props: {
     line?: IAutoMovieProductionDialogueLine;
     visemes?: IAutoMovieProductionViseme[];
     actor?: string;
-  }) => IAutoMovieDialogueVisemeCompilation = (props: {
-    line?: IAutoMovieProductionDialogueLine;
-    visemes?: IAutoMovieProductionViseme[];
-    actor?: string;
-  }): IAutoMovieDialogueVisemeCompilation =>
-    AutoMovieEngineSound.joinDialogueVisemes({
+  }): IAutoMovieDialogueVisemeCompilation {
+    return AutoMovieEngineSound.joinDialogueVisemes({
       line: props.line ?? line(),
       bindings: [
         {
@@ -235,6 +232,7 @@ export function test_engine_dialogue_viseme_join(): void {
       visemes: props.visemes ?? visemes,
       ...rates,
     });
+  }
   TestValidator.equals(
     "every malformed line and viseme boundary is refused at the join",
     {

@@ -1,4 +1,11 @@
-import { AutoMovieEngineSubjects, AutoMovieEngineQuaternion, AutoMovieEngineTransform, AutoMovieEngineBuiltEnvironmentWorkflow, AutoMovieEngineFilm, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineBuiltEnvironmentWorkflow,
+  AutoMovieEngineProductionValidation,
+  AutoMovieEngineProp,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSubjects,
+  AutoMovieEngineTransform,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieClip,
@@ -31,9 +38,10 @@ import { requireEnvironmentFrame } from "./requireEnvironmentFrame";
  * Emitted arrays keep source item order even when a reference is forward.
  * Parameter recipe: Named items, optional seed and optional rigid world frame.
  * Returns: The stage set and space, compile runtime records, architectural
- * records, named world frames and the support of every set piece, judged
+ * records, named world frames, the support of every set piece, judged
  * against the merged space, the other pieces, the walls furnishing relations
- * hung pieces on and each building's own sweep at its placement height.
+ * hung pieces on and each building's own sweep at its placement height, and
+ * where each building opening's moving leaf meets a staged piece.
  * For malformed identity or placement, missing or cyclic references,
  * conflicting emitted identities or invalid support or prop declarations.
  */
@@ -41,7 +49,8 @@ export function createEnvironment(
   recipe: IAutoMovieEnvironmentRecipe,
 ): IAutoMovieEnvironment {
   requirePath(recipe.id, "$input.id");
-  const root: IAutoMovieTransform = recipe.frame ?? AutoMovieEngineTransform.identity();
+  const root: IAutoMovieTransform =
+    recipe.frame ?? AutoMovieEngineTransform.identity();
   requireEnvironmentFrame(root, "$input.frame");
 
   const items: Map<string, IAutoMovieEnvironmentItem> = new Map(
@@ -124,10 +133,11 @@ export function createEnvironment(
       let offset: IAutoMovieVector3 = localOrigin;
       let parent: IAutoMovieTransform = root;
       if (at !== undefined) {
-        if ("anchor" in at) {
+        // Tagged and saved untagged anchor placements both name an anchor, which an absolute point never has.
+        if (at.anchor !== undefined) {
           offset = at.offset ?? localOrigin;
           parent = anchor(at.anchor, `${path}.at`);
-        } else offset = at;
+        } else offset = { x: at.x, y: at.y, z: at.z };
       }
       const local: IAutoMovieTransform = AutoMovieEngineTransform.of(
         offset,
@@ -244,13 +254,25 @@ export function createEnvironment(
       );
   }
   if (props.length !== 0)
-    requireValid(AutoMovieEngineFilm.validatePropPlacements({ set, props, builtEnvironments }));
+    requireValid(
+      AutoMovieEngineProp.validatePropPlacements({
+        set,
+        props,
+        builtEnvironments,
+      }),
+    );
 
   const spaces: readonly IAutoMovieSpace[] = merged.spaces ?? [];
   requireUnique(spaces, (space: IAutoMovieSpace): string => space.id, "spaces");
   const space: IAutoMovieSpace | undefined =
-    spaces.length !== 0 ? AutoMovieEngineBuiltEnvironmentWorkflow.mergeAutoMovieSpaces(recipe.id, spaces) : undefined;
-  if (space !== undefined) requireValid(AutoMovieEngineValidation.validateSpace({ space }));
+    spaces.length !== 0
+      ? AutoMovieEngineBuiltEnvironmentWorkflow.mergeAutoMovieSpaces(
+          recipe.id,
+          spaces,
+        )
+      : undefined;
+  if (space !== undefined)
+    requireValid(AutoMovieEngineProductionValidation.validateSpace({ space }));
 
   const worldIds: ReadonlyArray<
     readonly [string, readonly { readonly id: string }[] | undefined]
@@ -301,6 +323,12 @@ export function createEnvironment(
       mounts,
       buildings,
     }),
+    clearance:
+      AutoMovieEngineBuiltEnvironmentWorkflow.environmentOpeningClearance({
+        set,
+        models: [...models.values()],
+        buildings: builtEnvironments,
+      }),
   };
 }
 

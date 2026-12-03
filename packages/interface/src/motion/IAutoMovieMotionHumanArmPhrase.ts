@@ -1,4 +1,5 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { AutoMovieMotionHumanTimingPause } from "./AutoMovieMotionHumanTimingPause";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
@@ -7,7 +8,6 @@ import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionClock } from "./IAutoMovieMotionClock";
 import type { IAutoMovieMotionHumanArmTarget } from "./IAutoMovieMotionHumanArmTarget";
-import type { IAutoMovieMotionHumanTiming } from "./IAutoMovieMotionHumanTiming";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
@@ -82,7 +82,7 @@ export namespace IAutoMovieMotionHumanArmPhrase {
   }
 
   /** The phrase. */
-  export type Phrase = (readonly ["visit", "stroke", "oscillate"])[number];
+  export type Phrase = "visit" | "stroke" | "oscillate";
 
   /** A point offset in the performer's frame by shares of the arm's length. */
   export interface IOffset {
@@ -158,7 +158,7 @@ export namespace IAutoMovieMotionHumanArmPhrase {
     facing?: IAutoMovieMotionHumanHand.IFacing;
 
     /** A visit's hold on its place; a beat when absent. */
-    hold?: IAutoMovieMotionHumanTiming.Pause;
+    hold?: AutoMovieMotionHumanTimingPause;
 
     /** The manner; neutral when absent. */
     manner?: IAutoMovieMotionManner;
@@ -209,15 +209,14 @@ export namespace IAutoMovieMotionHumanArmPhrase {
      * positive progress each write calls it both at that progress and at zero
      * with the same posture and seconds, regardless of contact or extent;
      * zero-weight writes may call it. Keep captured inputs stable; exceptions
-     * propagate. It may optionally borrow same-body FK and genuine ROM metadata
-     * as its fourth/fifth arguments only during that invocation.
+     * propagate. It may optionally borrow genuine ROM metadata as its
+     * fourth argument only during that invocation.
      */
     path: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      progress: number,
-      resolution?: Parameters<IAutoMovieMotionHumanArmTarget.Frame>[2],
-      projection?: Parameters<IAutoMovieMotionHumanArmTarget.Frame>[3],
+      t: number,
+      ratio: number,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ) => IAutoMovieMotionHumanArmTarget.ITarget;
   };
 
@@ -270,7 +269,7 @@ export namespace IAutoMovieMotionHumanArmPhrase {
      */
     pose: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       swing: number,
     ) => IAutoMovieMotionHumanArmTarget.ITarget;
   };

@@ -17,6 +17,7 @@ import type {
 import {
   AutoMovieMotionHumanBody,
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanGait,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 
@@ -109,19 +110,23 @@ export function pondTrail(): compileEnvironmentExample.IInput {
     environmentExampleBody();
   const walk: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
     seed: "pond-walk",
-    laws: [],
     performers: [
       {
         subject: walker.node,
-        body: AutoMovieMotionHumanBody.create(model.skeleton, model.profile),
+        body: AutoMovieMotionHumanBody.create(
+          model.skeleton,
+          model.profile,
+          model.anthropometry,
+        ),
         at: walker.position,
         yaw: walker.facingDeg,
-        proficiency: { level: "trained" },
+        proficiency: { type: "level", level: "trained" },
       },
     ],
-    composition: AutoMovieMotionHumanChain.subject(walker.node).walk({
-      to: destination,
-      pace: "normal",
+    composition: AutoMovieMotionHumanChain.subject(walker.node).play({
+      name: "walk",
+      template: AutoMovieMotionHumanGait.walk,
+      params: { to: destination, pace: "normal" },
     }).node,
   });
   const motion: ReturnType<typeof bakeEnvironmentPerformance> =

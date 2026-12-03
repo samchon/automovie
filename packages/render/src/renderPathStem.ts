@@ -11,16 +11,14 @@
  * such as `a/b` and `a_b`; callers that need distinct paths must keep their
  * targets distinct after this mapping.
  */
-export const renderPathStem: (target: string) => string = (
-  target: string,
-): string => {
+export function renderPathStem(target: string): string {
   const cleaned: string = target
     .replace(/[^A-Za-z0-9_.-]+/g, "_")
     .replace(/\.+$/, "");
   if (cleaned.length === 0) return "render";
   const base: string = cleaned.split(".")[0]!.toLowerCase();
   return WINDOWS_RESERVED_NAMES.has(base) ? `_${cleaned}` : cleaned;
-};
+}
 
 /*
  * Windows reserved device names, matched case-insensitively against a stem's

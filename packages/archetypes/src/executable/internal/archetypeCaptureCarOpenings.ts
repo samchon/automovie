@@ -1,7 +1,7 @@
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core";
-import { AutoMovieArchetypeCar } from "../../vehicles";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
 import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 
@@ -36,7 +36,7 @@ export function archetypeCaptureCarOpenings(): Readonly<
       )
         continue;
       const contact: IAutoMovieAffordance = car.affordance(id);
-      if (!((contact.travel ?? 0) > 0))
+      if ((contact.travel ?? 0) <= 0)
         throw new RangeError(
           `Car inspection requires the actual ${kind}/${contact.id} travel`,
         );

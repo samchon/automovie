@@ -41,10 +41,13 @@ const SWAY = {
   id: "sway",
 };
 
-/** Stage the banner and its optional performance with the requested compiled formation. */
-export const geometryFormationTestCompiledShot = (
+/**
+ * Stage the banner and its optional performance with the requested compiled
+ * formation.
+ */
+export function geometryFormationTestCompiledShot(
   props: IGeometryFormationTestCompiledShotProps,
-): IAutoMovieCompiledShotSource => {
+): IAutoMovieCompiledShotSource {
   const hero = props.runtime?.heroes[0];
   const nodes: IAutoMovieSceneNode[] =
     props.banner === "absent" || hero === undefined
@@ -101,4 +104,4 @@ export const geometryFormationTestCompiledShot = (
     formationSlotMotions: props.slotMotions ?? [],
     effects: [],
   };
-};
+}

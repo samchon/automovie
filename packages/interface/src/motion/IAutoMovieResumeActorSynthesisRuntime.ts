@@ -6,23 +6,23 @@ import type { IAutoMovieActorContext } from "./IAutoMovieActorContext";
  * operations.
  */
 export namespace IAutoMovieResumeActorSynthesisRuntime {
-  /**
-   * Build per-action context and placement maps from a verified previous beat,
-   * when supplied. Carried pose, facing, root position and gait phase replace
-   * the staged values; horizontal speed below 1e-6 m/s keeps the authored
-   * speed. Entries and nested pose data are borrowed.
-   */
-  export type IResult = {
-    /**
-     * Call-local resumed actor lookup; nested poses, rigs and unchanged
-     * contexts are borrowed.
-     */
-    contexts: Map<string, IAutoMovieActorContext>;
+  /** One staged node: an actor, a set piece or a camera. */
+  export interface IStaged {
+    /** The node's id. */
+    node: string;
 
-    /**
-     * Call-local staged-id lookup with known prior actor translations
-     * substituted; values are borrowed.
-     */
-    nodes: Map<string, IAutoMovieVector3>;
-  };
+    /** Where it is placed, world metres; null when it is not placed. */
+    position: IAutoMovieVector3 | null;
+
+    /** Its synthesis context; null when it is no actor. */
+    context: IAutoMovieActorContext | null;
+  }
+
+  /**
+   * The staged nodes of one action, resumed from a verified previous beat when
+   * supplied, in staging order. Carried pose, facing, root position and gait
+   * phase replace the staged values; horizontal speed below 1e-6 m/s keeps the
+   * authored speed. Nested pose data are borrowed.
+   */
+  export type IResult = readonly IStaged[];
 }

@@ -1,20 +1,40 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSittingVolley, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSittingVolley,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanArmTargetFromWrist } from "../../compose/internal/humanArmTargetFromWrist";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { seated } from "../../everyday/internal/seated";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
-import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanSittingVolleyPhases } from "./humanSittingVolleyPhases";
+import { prepareCarryHumanPosture } from "../../posture/internal/carryHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSittingVolleyData } from "./HumanSittingVolleyData";
+import {
+  humanSittingVolleyPhases,
+  prepareHumanSittingVolleyPhases,
+} from "./humanSittingVolleyPhases";
+import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * Shift a court-supported seat by pressing on one stationary palm, then release
@@ -31,7 +51,9 @@ export const HumanSittingVolley: IAutoMovieMotionHumanActionLaw<IAutoMovieMotion
   {
     name: "sittingVolley",
     interrupts: {
-      any: [{ window: { start: "receive", end: 1 }, kind: "inertialize", entry: 0 }],
+      any: [
+        { window: { start: "receive", end: 1 }, kind: "inertialize", entry: 0 },
+      ],
     },
     yields: ["head"],
     plan: planHumanSittingVolley,
@@ -51,9 +73,9 @@ function planHumanSittingVolley(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSittingVolley.ISittingVolley>,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params }: typeof context = context;
-  const { hand, lateral, duration: seconds, target }: typeof params = params;
-  HumanBound.above("duration", seconds, 0, "s");
-  HumanBound.within(
+  const { hand, lateral, duration, target }: typeof params = params;
+  AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.within(
     "lateral",
     lateral,
     -HumanSittingVolleyData.SHIFT * body.measure.thigh,
@@ -61,18 +83,27 @@ function planHumanSittingVolley(
     "m",
   );
   for (const coordinate of [target.x, target.y, target.z])
-    HumanBound.above("target", coordinate, -Number.MAX_VALUE, "m");
+    AutoMovieMotionHumanRefusal.Bound.above(
+      "target",
+      coordinate,
+      -Number.MAX_VALUE,
+      "m",
+    );
 
   const low: IAutoMovieMotionHumanPosture = entry.posture;
+  // The entry's seat on the ground, read once where the entry's supports enter.
+  let grounded: boolean = false;
+  for (const support of entry.supports)
+    if (
+      support.part === "seat" &&
+      support.kind === "seat" &&
+      support.support.kind === "ground"
+    )
+      grounded = true;
   if (
     entry.base.kind !== "seated" ||
     entry.base.seat !== undefined ||
-    !entry.supports.some(
-      (support): boolean =>
-        support.part === "seat" &&
-        support.kind === "seat" &&
-        support.support.kind === "ground",
-    )
+    !grounded
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
@@ -86,44 +117,58 @@ function planHumanSittingVolley(
 
   // The floor pose owns the ground contact. The seat socket is an
   // anatomical anchor rather than the lowest point of the seated mesh.
-  const seatPoint: IAutoMovieVector3 = seated.socket(body, low);
-  const heading: IAutoMovieQuaternion = HumanFrame.turn(low.yaw);
-  const left: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(heading, {
-    x: 1,
-    y: 0,
-    z: 0,
-  });
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(heading, {
-    x: 0,
-    y: 0,
-    z: 1,
-  });
-  const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(left, lateral);
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    entry.pose,
+  const seatPoint: IAutoMovieVector3 = seated.prepareSocket(body)(low);
+  const rooted: ReturnType<typeof seated.prepareRoot> =
+    seated.prepareRoot(body);
+  const carryLow: ReturnType<ReturnType<typeof prepareCarryHumanPosture>> =
+    prepareCarryHumanPosture(HumanSittingVolleyData.ORIGIN)(low);
+  const inclined: ReturnType<typeof prepareHumanTrunkPoseIncline> =
+    prepareHumanTrunkPoseIncline();
+  const phasesAt: ReturnType<typeof prepareHumanSittingVolleyPhases> =
+    prepareHumanSittingVolleyPhases();
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const readBones: ReturnType<typeof preparePoseBones> =
+    preparePoseBones(body);
+  const heading: IAutoMovieQuaternion = humanFrameTurn(low.yaw);
+  const left: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    heading,
+    {
+      x: 1,
+      y: 0,
+      z: 0,
+    },
   );
-  const palmFrame: ReturnType<typeof HumanHandTarget.prepareFrame> =
-    HumanHandTarget.prepareFrame(
+  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    heading,
+    {
+      x: 0,
+      y: 0,
+      z: 1,
+    },
+  );
+  const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(left, lateral);
+  const bones: IAutoMovieResolvedBones = readBones(entry.pose);
+  const palmFrame: ReturnType<typeof prepareHumanHandTargetFrame> =
+    prepareHumanHandTargetFrame(
       body,
       hand,
       { x: 0, y: 1, z: 0 },
       { surface: "palm", shape: "flat", forward },
     );
-  const handOffset: IAutoMovieVector3 = HumanHand.offset(
+  const handOffset: IAutoMovieVector3 = HumanHand.prepareOffset(
     body,
     hand,
     "palm",
     "flat",
-  ).point;
-  const flat: ReturnType<typeof HumanHand.shape> = HumanHand.shape(
-    hand,
-    "flat",
-  );
+  )().point;
+  const targetFromWrist: ReturnType<typeof prepareHumanArmTargetFromWrist> =
+    prepareHumanArmTargetFromWrist(handOffset);
+  const flat: ReturnType<typeof HumanHandShape> = HumanHandShape(hand, "flat");
   const forearm: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(
-      body.rest.get("leftHand")!,
-      body.rest.get("leftLowerArm")!,
+      body.rest[AutoMovieEngineBoneIndex.leftHand]!,
+      body.rest[AutoMovieEngineBoneIndex.leftLowerArm]!,
     ),
   );
 
@@ -135,15 +180,11 @@ function planHumanSittingVolley(
     reaching: number,
     platform: number,
   ): IAutoMovieMotionHumanPosture => {
-    const bodyPose: IAutoMovieMotionHumanPosture = carryHumanPosture(
-      low,
-      HumanSittingVolleyData.ORIGIN,
-      {
-        ...HumanSittingVolleyData.ORIGIN,
-        position: moved,
-      },
-    );
-    const incline: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
+    const bodyPose: IAutoMovieMotionHumanPosture = carryLow({
+      ...HumanSittingVolleyData.ORIGIN,
+      position: moved,
+    });
+    const incline: ReturnType<typeof inclined> = inclined(
       bodyPose.joints,
       HumanSittingVolleyData.LEAN * (reaching + 0.4 * platform),
     );
@@ -154,7 +195,7 @@ function planHumanSittingVolley(
     };
     return {
       ...tilted,
-      root: seated.root(body, AutoMovieEngineVector3.add(seatPoint, moved), tilted),
+      root: rooted(AutoMovieEngineVector3.add(seatPoint, moved), tilted),
     };
   };
 
@@ -167,10 +208,11 @@ function planHumanSittingVolley(
     1,
     0,
   );
-  const shoulder: IAutoMovieVector3 = poseBones(
-    body,
-    resolveHumanPosture(body, pressing),
-  ).get(`${hand}UpperArm`)!.worldPosition;
+  const shoulder: IAutoMovieVector3 = readBones(resolve(pressing).pose)[
+    hand === "left"
+      ? AutoMovieEngineBoneIndex.leftUpperArm
+      : AutoMovieEngineBoneIndex.rightUpperArm
+  ]!.worldPosition;
   const wristAtOrigin: IAutoMovieVector3 = palmFrame(pressing).place(
     HumanSittingVolleyData.ORIGIN.position,
   ).point;
@@ -179,10 +221,15 @@ function planHumanSittingVolley(
       AutoMovieEngineVector3.add(
         shoulder,
         AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(forward, HumanSittingVolleyData.PRESS_AHEAD * body.measure.hand),
+          AutoMovieEngineVector3.scale(
+            forward,
+            HumanSittingVolleyData.PRESS_AHEAD * body.measure.hand,
+          ),
           AutoMovieEngineVector3.scale(
             left,
-            (hand === "left" ? 1 : -1) * HumanSittingVolleyData.PRESS_OUT * body.measure.hand,
+            (hand === "left" ? 1 : -1) *
+              HumanSittingVolleyData.PRESS_OUT *
+              body.measure.hand,
           ),
         ),
       ),
@@ -194,12 +241,56 @@ function planHumanSittingVolley(
   /*
    * Keep the seat socket on its original floor height while the trunk inclines.
    */
-  const posture = (at: number): IAutoMovieMotionHumanPosture => {
-    const share: number = Math.min(1, Math.max(0, at / seconds));
-    if (share === 0) return low;
+  // The flat hand's finger joints, and each side's fixed rest bone, platform wrist and turn.
+  const flats: IFlat[] = (Object.keys(flat) as AutoMovieHumanoidBone[]).map(
+    (bone: AutoMovieHumanoidBone): IFlat => ({ bone, finish: flat[bone]! }),
+  );
+  const stations: IStation[] = HumanSittingVolleyData.SIDES.map(
+    (side: AutoMovieHumanSide): IStation => {
+      const isLeft: boolean = side === "left";
+      const split: number = isLeft ? 1 : -1;
+      return {
+        write: isLeft
+          ? (limbs, goal): void => {
+              limbs.leftArm = goal;
+            }
+          : (limbs, goal): void => {
+              limbs.rightArm = goal;
+            },
+        rest: isLeft
+          ? AutoMovieEngineBoneIndex.leftHand
+          : AutoMovieEngineBoneIndex.rightHand,
+        // Keep the wrists close and slightly beyond the platform, so the forearms meet before the hands.
+        beyond: AutoMovieEngineVector3.add(
+          target,
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(forward, 0.38 * forearm),
+            AutoMovieEngineVector3.scale(left, split * 0.26 * body.measure.hand),
+          ),
+        ),
+        platformRotation: HumanHand.prepareRotation(side)({
+          fingers: forward,
+          palm: AutoMovieEngineVector3.scale(left, -split),
+        }),
+        active: side === hand,
+        hang: AutoMovieMotionHumanBend.prepareHang(body, side, 0.2),
+        solve: AutoMovieMotionHumanBend.prepareSolve({
+          body,
+          side,
+          fallback: "hang",
+        }),
+      };
+    },
+  );
+  const posture = (t: number): IAutoMovieMotionHumanPosture => {
+    const ratio: number = Math.min(1, Math.max(0, t / duration));
+    if (ratio === 0) return low;
     const { moving, reaching, platform }: humanSittingVolleyPhases.IPhases =
-      humanSittingVolleyPhases(share);
-    const moved: IAutoMovieVector3 = AutoMovieEngineVector3.scale(travel, moving);
+      phasesAt(ratio);
+    const moved: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      travel,
+      moving,
+    );
     const tilted: IAutoMovieMotionHumanPosture = torso(
       moved,
       reaching,
@@ -208,11 +299,10 @@ function planHumanSittingVolley(
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...tilted.joints,
     };
-    for (const bone of Object.keys(flat) as AutoMovieHumanoidBone[]) {
+    for (const { bone, finish } of flats) {
       const start: readonly [number, number, number] = joints[bone] ?? [
         0, 0, 0,
       ];
-      const finish: readonly [number, number, number] = flat[bone]!;
       joints[bone] = [
         start[0] + (finish[0] - start[0]) * reaching,
         start[1] + (finish[1] - start[1]) * reaching,
@@ -226,95 +316,79 @@ function planHumanSittingVolley(
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
       ...supported.limbs,
     };
-    for (const side of HumanSittingVolleyData.SIDES) {
-      const resting: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
+    for (const {
+      write,
+      rest,
+      beyond,
+      platformRotation,
+      active,
+      hang,
+      solve,
+    } of stations) {
+      const resting: IAutoMovieResolvedBone = bones[rest]!;
       const restingPoint: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         resting.worldPosition,
         moved,
       );
-      const bend = AutoMovieMotionHumanBend.hang(body, supported, side, 0.2);
-      if (side === hand && reaching > 0 && share <= HumanSittingVolleyData.RELEASE) {
+      const bend = hang(supported);
+      if (
+        active &&
+        reaching > 0 &&
+        ratio <= HumanSittingVolleyData.RELEASE
+      ) {
         const wrist: ReturnType<ReturnType<typeof palmFrame>["place"]> =
           palmFrame(supported).place(floorPoint);
-        const held: IAutoMovieHumanLimbGoal =
-          AutoMovieMotionHumanArmTarget.fromWrist(wrist, bend, handOffset);
-        const point: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+        const held: IAutoMovieHumanLimbGoal = targetFromWrist(wrist, bend);
+        const point: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
           restingPoint,
           held.point,
-          reaching,
-        );
-        const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-          resting.worldRotation,
-          wrist.rotation,
-          reaching,
-        );
-        limbs[`${side}Arm`] = {
+        )(reaching);
+        const rotation: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.prepareSlerp(
+            resting.worldRotation,
+            wrist.rotation,
+          )(reaching);
+        const placed: IAutoMovieHumanLimbGoal = {
           ...held,
           point,
           rotation,
-          bend: AutoMovieMotionHumanBend.solve({
-            body,
-            posture: supported,
-            side,
-            point,
-            rotation,
-            fallback: "hang",
-          }),
+          bend: solve({ posture: supported, point, rotation }),
           elbow: "placed",
-          planted: share >= HumanSittingVolleyData.PLANT,
+          planted: ratio >= HumanSittingVolleyData.PLANT,
         };
+        write(limbs, placed);
         continue;
       }
 
-      // Keep the wrists close and slightly beyond the platform, so the forearms meet before the hands.
-      const split: number = side === "left" ? 1 : -1;
-      const beyond: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        target,
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(forward, 0.38 * forearm),
-          AutoMovieEngineVector3.scale(left, split * 0.26 * body.measure.hand),
-        ),
-      );
-      const platformRotation: IAutoMovieQuaternion = HumanHand.rotation(side, {
-        fingers: forward,
-        palm: AutoMovieEngineVector3.scale(left, -split),
-      });
       const returningHand: boolean =
-        side === hand && share > HumanSittingVolleyData.RELEASE && share < HumanSittingVolleyData.RECEIVE;
+        active &&
+        ratio > HumanSittingVolleyData.RELEASE &&
+        ratio < HumanSittingVolleyData.RECEIVE;
       const released:
         | ReturnType<ReturnType<typeof palmFrame>["place"]>
         | undefined = returningHand
         ? palmFrame(supported).place(floorPoint)
         : undefined;
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      const point: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
         released?.point ?? restingPoint,
         beyond,
-        platform,
-      );
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-        released?.rotation ?? resting.worldRotation,
-        platformRotation,
-        platform,
-      );
+      )(platform);
+      const rotation: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.prepareSlerp(
+          released?.rotation ?? resting.worldRotation,
+          platformRotation,
+        )(platform);
       // Start release on the planted arm's bend solution, then yield to
       // the receive bend. Crossing the event cannot change the hint
       // while the hand is still at the floor target.
       const elbow: IAutoMovieVector3 =
         released === undefined
           ? bend
-          : AutoMovieEngineVector3.lerp(
-              AutoMovieMotionHumanBend.solve({
-                body,
-                posture: supported,
-                side,
-                point,
-                rotation,
-                fallback: "hang",
-              }),
+          : AutoMovieEngineVector3.prepareLerp(
+              solve({ posture: supported, point, rotation }),
               bend,
-              platform,
-            );
-      limbs[`${side}Arm`] = {
+            )(platform);
+      const goal: IAutoMovieHumanLimbGoal = {
         point,
         rotation,
         bend: elbow,
@@ -323,6 +397,7 @@ function planHumanSittingVolley(
           : { contact: handOffset, elbow: "placed" as const }),
         planted: false,
       };
+      write(limbs, goal);
     }
     return { ...supported, limbs };
   };
@@ -330,30 +405,57 @@ function planHumanSittingVolley(
   // Measure the distinct wrist failures together so a floor placement
   // refusal cannot hide a second problem with the receive target.
   const misses: IPlanHumanSittingVolleyMissesItem[] = [];
-  for (const [phase, when, sides] of [
+  // Every miss was the forearm receive's, none the palm's.
+  let onPlatform: boolean = true;
+  for (const [phase, ratio, sides] of [
     ["palm plant", HumanSittingVolleyData.PLANT, [hand]],
-    ["palm push", (HumanSittingVolleyData.PLANT + HumanSittingVolleyData.RELEASE) / 2, [hand]],
+    [
+      "palm push",
+      (HumanSittingVolleyData.PLANT + HumanSittingVolleyData.RELEASE) / 2,
+      [hand],
+    ],
     ["palm release", HumanSittingVolleyData.RELEASE, [hand]],
-    ["forearm receive", HumanSittingVolleyData.RECEIVE, HumanSittingVolleyData.SIDES],
+    [
+      "forearm receive",
+      HumanSittingVolleyData.RECEIVE,
+      HumanSittingVolleyData.SIDES,
+    ],
   ] as const) {
-    const sample: IAutoMovieMotionHumanPosture = posture(when * seconds);
-    const displayed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(body, resolveHumanPosture(body, sample));
+    const sample: IAutoMovieMotionHumanPosture = posture(ratio * duration);
+    const displayed: IAutoMovieResolvedBones = readBones(
+      resolve(sample).pose,
+    );
     for (const side of sides) {
-      const handBone: IAutoMovieResolvedBone = displayed.get(`${side}Hand`)!;
-      const goal: IAutoMovieHumanLimbGoal = sample.limbs[`${side}Arm`]!;
-      const gap: number = AutoMovieEngineVector3.distance(handBone.worldPosition, goal.point);
-      if (!(gap <= HumanSittingVolleyData.FIT)) misses.push({ phase, side, gap });
+      const handBone: IAutoMovieResolvedBone =
+        displayed[
+          side === "left"
+            ? AutoMovieEngineBoneIndex.leftHand
+            : AutoMovieEngineBoneIndex.rightHand
+        ]!;
+      const goal: IAutoMovieHumanLimbGoal = (
+        side === "left" ? sample.limbs.leftArm : sample.limbs.rightArm
+      )!;
+      const gap: number = AutoMovieEngineVector3.distance(
+        handBone.worldPosition,
+        goal.point,
+      );
+      if (gap > HumanSittingVolleyData.FIT) {
+        misses.push({ phase, side, gap });
+        if (phase !== "forearm receive") onPlatform = false;
+      }
     }
   }
   if (misses.length > 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
-      axis: misses.some((miss): boolean => miss.phase !== "forearm receive")
-        ? "lateral"
-        : "target",
+      axis: onPlatform ? "target" : "lateral",
       value: Math.max(...misses.map((miss): number => miss.gap)),
-      feasible: { kind: "range", minimum: 0, maximum: HumanSittingVolleyData.FIT, unit: "m" },
+      feasible: {
+        kind: "range",
+        minimum: 0,
+        maximum: HumanSittingVolleyData.FIT,
+        unit: "m",
+      },
       reason: `the seated wrists miss their targets (${misses
         .map(
           (miss): string =>
@@ -364,32 +466,56 @@ function planHumanSittingVolley(
     });
 
   return {
-    duration: seconds,
+    end: duration,
     base: entry.base,
     events: [
-      { name: "palmPlant", share: HumanSittingVolleyData.PLANT },
-      { name: "palmRelease", share: HumanSittingVolleyData.RELEASE },
-      { name: "receive", share: HumanSittingVolleyData.RECEIVE },
+      { name: "palmPlant", time: HumanSittingVolleyData.PLANT * duration },
+      { name: "palmRelease", time: HumanSittingVolleyData.RELEASE * duration },
+      { name: "receive", time: HumanSittingVolleyData.RECEIVE * duration },
     ],
-    contact: HumanSittingVolleyData.RECEIVE * seconds,
+    contact: "receive",
     contacts: [
       {
         part: "seat",
         kind: "seat",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: { kind: "ground" },
       },
       {
         part: `${hand}Hand`,
         kind: "plant",
-        from: HumanSittingVolleyData.PLANT,
-        to: HumanSittingVolleyData.RELEASE,
+        start: HumanSittingVolleyData.PLANT,
+        end: HumanSittingVolleyData.RELEASE,
         support: { kind: "ground" },
       },
     ],
     posture,
   };
+}
+
+/*
+ * A finger joint of the flat hand and its angles there.
+ */
+interface IFlat {
+  bone: AutoMovieHumanoidBone;
+  finish: readonly [number, number, number];
+}
+
+/*
+ * One side's fixed rest bone, platform wrist and platform turn.
+ */
+interface IStation {
+  write: (
+    limbs: IAutoMovieMotionHumanPosture["limbs"],
+    goal: IAutoMovieHumanLimbGoal,
+  ) => void;
+  rest: number;
+  beyond: IAutoMovieVector3;
+  platformRotation: IAutoMovieQuaternion;
+  active: boolean;
+  hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang>;
+  solve: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolve>;
 }
 
 /*

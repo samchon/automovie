@@ -16,7 +16,7 @@ export namespace IAutoMovieSealRenderTarget {
    * unique asset paths and SHA spellings are admitted here. Closed policy and
    * boolean field shapes are a caller structural-admission premise.
    */
-  export type IProps = {
+  export interface IProps {
     /** Who draws the frame. */
     renderer: IAutoMovieRenderTargetRenderer;
     /** Configuration that changes what a frame costs. */
@@ -25,5 +25,5 @@ export namespace IAutoMovieSealRenderTarget {
     assets: readonly IAutoMovieRenderTargetAsset[];
     /** Canonical host-decoded upload facts, when measured by the current host. */
     textureDigest?: string;
-  };
+  }
 }

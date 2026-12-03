@@ -25,7 +25,7 @@ import { HumanCrowd } from "./HumanCrowd";
  */
 export function humanQueueMarks(
   members: readonly humanQueueMarks.IMember[],
-  request: Pick<IAutoMovieMotionHumanQueueAdvance, "exit" | "wait">,
+  request: Pick<IAutoMovieMotionHumanQueueAdvance, "exit" | "delay">,
 ): number[] {
   const head: humanQueueMarks.IMember | undefined = members[0];
   if (head === undefined)
@@ -37,14 +37,14 @@ export function humanQueueMarks(
       fix: "give the queue a head",
     });
 
-  const wait: number = request.wait ?? 0;
-  if (!(wait >= 0))
+  const wait: number = request.delay ?? 0;
+  if (wait < 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "wait",
       value: wait,
-      reason: "the follower wait must be finite and nonnegative seconds",
-      fix: "give a finite wait of zero seconds or more",
+      reason: "the follower wait must be nonnegative seconds",
+      fix: "give a wait of zero seconds or more",
     });
 
   const origin: IAutoMovieVector3 = head.place.at;
@@ -52,8 +52,8 @@ export function humanQueueMarks(
   const dz: number = request.exit.z - origin.z;
   const distance: number = Math.hypot(dx, dz);
   if (
-    !(distance > LINE_TOLERANCE) ||
-    !(Math.abs(request.exit.y - origin.y) <= LINE_TOLERANCE)
+    distance <= LINE_TOLERANCE ||
+    Math.abs(request.exit.y - origin.y) > LINE_TOLERANCE
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -75,8 +75,8 @@ export function humanQueueMarks(
       const offsetZ: number = at.z - origin.z;
       if (
         member.detail !== "full" ||
-        !(Math.abs(at.y - origin.y) <= LINE_TOLERANCE) ||
-        !(Math.abs(offsetX * z - offsetZ * x) <= LINE_TOLERANCE)
+        Math.abs(at.y - origin.y) > LINE_TOLERANCE ||
+        Math.abs(offsetX * z - offsetZ * x) > LINE_TOLERANCE
       )
         throw new AutoMovieMotionHumanRefusal({
           kind: "participant",

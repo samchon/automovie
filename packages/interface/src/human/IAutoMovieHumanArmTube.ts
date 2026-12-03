@@ -28,10 +28,10 @@ export namespace IAutoMovieHumanArmTube {
     frame(s: number): [AutoMovieVector3Tuple, AutoMovieVector3Tuple];
 
     /**
-     * Radius and its first two polar-angle derivatives at walk length s in
-     * millimetres and theta in radians: [mm, mm/radian, mm/radian squared].
+     * Prepare the section at walk length s in millimetres. Read its radius
+     * jet by angle in radians, in mm, mm/radian and mm/radian squared.
      */
-    radius(s: number, theta: number): [number, number, number];
+    prepareRadius(s: number): (theta: number) => [number, number, number];
 
     /**
      * Skin point in the axis's source frame, millimetres, at walk length s in
@@ -55,7 +55,7 @@ export namespace IAutoMovieHumanArmTube {
   }
 
   /**
-   * The shape argument of AutoMovieHumanArmTube.build. The tube from its axis,
+   * The shape argument of AutoMovieHumanArmTube.prepare. The tube from its axis,
    * shape, reliefs and girth law.
    *
    * @param axis The walk.
@@ -64,15 +64,11 @@ export namespace IAutoMovieHumanArmTube {
    * @param target Girth the span law asks for at a walk length, mm.
    * @param from First walk length the scale is solved at; held before it.
    * @param to Last walk length the scale is solved at; held past it.
-   * @param hulls Unit sections' hull perimeters by walk length, kept across
-   *   builds of one shape: a hull is linear in the scale, so only the target
-   *   changes between the hand's solve rounds, and the shape's hulls are read
-   *   once.
    */
   export type BuildShape = (s: number) => IShape;
 
   /**
-   * The target argument of AutoMovieHumanArmTube.build. The tube from its axis,
+   * The target stage of AutoMovieHumanArmTube.prepare. The tube from its axis,
    * shape, reliefs and girth law.
    *
    * @param axis The walk.
@@ -81,10 +77,6 @@ export namespace IAutoMovieHumanArmTube {
    * @param target Girth the span law asks for at a walk length, mm.
    * @param from First walk length the scale is solved at; held before it.
    * @param to Last walk length the scale is solved at; held past it.
-   * @param hulls Unit sections' hull perimeters by walk length, kept across
-   *   builds of one shape: a hull is linear in the scale, so only the target
-   *   changes between the hand's solve rounds, and the shape's hulls are read
-   *   once.
    */
   export type BuildTarget = (s: number) => number;
 }

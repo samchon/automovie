@@ -25,13 +25,7 @@ export function createSurfaceGraphicMaterial(
   map: THREE.Texture | null = null,
 ): THREE.MeshBasicMaterial | THREE.MeshLambertMaterial {
   const scale: number = emission.kind === "emissive" ? emission.luminance : 1;
-  const parameters: {
-    color: THREE.Color;
-    map: THREE.Texture | null;
-    opacity: number;
-    transparent: true;
-    depthWrite: false;
-  } = {
+  const parameters: ICreateSurfaceGraphicMaterialParameters = {
     color: new THREE.Color(color.r * scale, color.g * scale, color.b * scale),
     map,
     opacity: color.a ?? 1,
@@ -41,4 +35,12 @@ export function createSurfaceGraphicMaterial(
   return emission.kind === "emissive"
     ? new THREE.MeshBasicMaterial(parameters)
     : new THREE.MeshLambertMaterial(parameters);
+}
+
+interface ICreateSurfaceGraphicMaterialParameters {
+  color: THREE.Color;
+  map: THREE.Texture | null;
+  opacity: number;
+  transparent: true;
+  depthWrite: false;
 }

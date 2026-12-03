@@ -6,27 +6,34 @@ import type {
 
 import { makeProp, primitivePart } from "./fixtures";
 
-const place = (x: number, y: number, z: number): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+function place(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
-const boxModel = (
+function boxModel(
   id: string,
   width: number,
   height: number,
   depth: number,
-): IAutoMovieModel => ({
-  ...makeProp([
-    primitivePart(`${id}-box`, { type: "box", width, height, depth }),
-  ]),
-  id,
-});
+): IAutoMovieModel {
+  return {
+    ...makeProp([
+      primitivePart(`${id}-box`, { type: "box", width, height, depth }),
+    ]),
+    id,
+  };
+}
 
-/** Create fresh geometry and population bounds for contact and overlap classification. */
-export const builtPlacementTestEnvironment =
-  (): IAutoMovieBuiltEnvironment => ({
+/**
+ * Create fresh geometry and population bounds for contact and overlap
+ * classification.
+ */
+export function builtPlacementTestEnvironment(): IAutoMovieBuiltEnvironment {
+  return {
     version: 1,
     id: "placement-house",
     units: "meter",
@@ -184,4 +191,5 @@ export const builtPlacementTestEnvironment =
       },
     ],
     walkable: [],
-  });
+  };
+}

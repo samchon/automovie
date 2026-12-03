@@ -8,7 +8,7 @@ import { describeInvalidValue } from "../../validation/internal/describeInvalidV
 import { AutoMovieEngineCameraFramings } from "../AutoMovieEngineCameraFramings";
 import { AutoMovieEngineCameraMoves } from "../AutoMovieEngineCameraMoves";
 
-/*
+/**
  * Refuse a camera framing or move the framing grammar cannot compile, and say
  * which of the two are usable.
  *
@@ -16,16 +16,18 @@ import { AutoMovieEngineCameraMoves } from "../AutoMovieEngineCameraMoves";
  * intent reach `performShot` in-process without the transport's structural
  * gate. Each unknown value is one `type` violation at `<path>.framing` or
  * `<path>.move` listing the accepted values, the members of
- * AutoMovieEngineCameraFramings and AutoMovieEngineCameraMoves in declaration order.
+ * {@link AutoMovieEngineCameraFramings} and {@link AutoMovieEngineCameraMoves}
+ * in declaration order.
  *
  * A refused value whose string conversion throws is described as `an
  * uninspectable value`; its original reference remains in the finding and the
  * other vocabulary is still checked.
- * Parameter out: Collector the violations are pushed into.
- * Parameter path: Violation path of the action or intent.
- * Parameter framing: The framing as authored.
- * Parameter move: The move as authored.
- * Returns: Whether the framing and the move are each one the grammar accepts.
+ *
+ * @param out Collector the violations are pushed into.
+ * @param path Violation path of the action or intent.
+ * @param framing The framing as authored.
+ * @param move The move as authored.
+ * @returns Whether the framing and the move are each one the grammar accepts.
  */
 export function validatePerformShotFraming(
   out: IAutoMovieViolationAppendSink,
@@ -33,7 +35,7 @@ export function validatePerformShotFraming(
   framing: unknown,
   move: unknown,
 ): IAutoMovieValidatePerformShotFraming.IResult {
-  const framed: boolean = AutoMovieEngineCameraFramings.has(
+  const framed: boolean = AutoMovieEngineCameraFramings.includes(
     framing as IAutoMovieCameraAction["framing"],
   );
   if (!framed)
@@ -43,7 +45,7 @@ export function validatePerformShotFraming(
       `camera framing must be one of ${[...AutoMovieEngineCameraFramings].join(", ")}, but was "${describeInvalidValue(framing)}"`,
       framing,
     );
-  const moved: boolean = AutoMovieEngineCameraMoves.has(
+  const moved: boolean = AutoMovieEngineCameraMoves.includes(
     move as IAutoMovieCameraAction["move"],
   );
   if (!moved)

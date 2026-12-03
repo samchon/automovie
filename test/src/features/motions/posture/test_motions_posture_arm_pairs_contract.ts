@@ -3,20 +3,15 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import {
-  HumanArmGeometry
-} from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
-import {
-  HumanArmTrajectoryModel
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import {
-  HumanArmTrajectoryPairs
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
+import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
+import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
 import { TestValidator } from "@nestia/e2e";
 
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import { HumanArmTrajectoryOverlap } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryOverlap";
 
 /**
  * The collinear signed gap uses the radius and absolute axial distance, then
@@ -34,6 +29,10 @@ const GAP_ROUNDING_MM: number = 32 * 1000 * Number.EPSILON;
  * Crossing reads a different probe in each direction. It subtracts that
  * direction's rest and approach-grasp allowances from the depth, and excuses
  * the holding direction entirely once its grasp allowance is unbounded.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines signed obstruction per directed part pair, related-pair omission and directional grasp allowances.
+ * @evidence contracts/development/testing.md#behavioral-verification Queries both directions of a fixture whose probe and corner depths differ, then tests allowed and unbounded grasp directions.
+ * @evidence contracts/development/testing.md#independent-expectations Independent sphere depths and declared allowance subtraction give different directed results. An unbounded allowance excuses only its own direction.
  */
 export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -61,7 +60,10 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
     {
       bone: "fixture:external",
       part: external,
-      pose: { position: fixture.point(0), rotation: AutoMovieEngineQuaternion.identity() },
+      pose: {
+        position: fixture.point(0),
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
       shape: fixture.sphere(1 / 32),
       centre: fixture.point(0),
       radius: 1 / 32,
@@ -69,7 +71,10 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
     {
       bone: "leftLowerArm",
       part: related,
-      pose: { position: fixture.point(0), rotation: AutoMovieEngineQuaternion.identity() },
+      pose: {
+        position: fixture.point(0),
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
       shape: fixture.sphere(1 / 32),
       centre: fixture.point(0),
       radius: 1 / 32,
@@ -89,8 +94,9 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
       bone: "fixture:external",
     },
   ];
-  const placed: IAutoMovieMotionHumanArmGeometry.IPlaced =
-    HumanArmGeometry.placed(left, first, fixture.zero());
+  const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = preparePlaceHumanArm(
+    left,
+  )(first)(fixture.zero());
   const context: HumanArmTrajectoryModel.IContext = {
     ...fixture.context([left], [[first]], [0], true),
     allowed: () => -1 / 128,
@@ -101,7 +107,7 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
   };
 
   const forward = [
-    ...HumanArmTrajectoryPairs.deepest(context, 0, 0, placed).values(),
+    ...HumanArmTrajectoryPairs.prepareDeepest(context, 0)(0)(placed),
   ];
   TestValidator.equals(
     "one forward pair, with the related part suppressed",
@@ -118,7 +124,7 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
   );
 
   const reverse = [
-    ...HumanArmTrajectoryPairs.embedded(context, 0, 0, placed).values(),
+    ...HumanArmTrajectoryOverlap.prepareEmbedded(context, 0)(0)(placed),
   ];
   TestValidator.equals(
     "one reverse pair, with the deepest external corner",
@@ -157,7 +163,7 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
     1 / 32,
   );
   const partner: IAutoMovieMotionHumanArmGeometry.IPlaced =
-    HumanArmGeometry.placed(right, second, fixture.zero());
+    preparePlaceHumanArm(right)(second)(fixture.zero());
   const crossing: HumanArmTrajectoryModel.IContext = {
     ...fixture.context([left, right], [[first], [second]], [0], true),
     between: (a) => (a === 0 ? -1 / 256 : 0),
@@ -168,7 +174,7 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
     rested: (a, _k, _probe, bone) => a === 0 && bone === "rightHand",
   };
   const directions = [
-    ...HumanArmTrajectoryPairs.crossing(crossing, 0, placed, partner).values(),
+    ...HumanArmTrajectoryOverlap.prepareCrossing(crossing)(0)(placed, partner),
   ];
   TestValidator.equals(
     "both crossing directions identify their opposite collider",
@@ -196,12 +202,10 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
     "the opposite crossing keeps the whole depth",
     nclose(directions[1]!.short, 1000 * (1 / 32 - 3 / 128), GAP_ROUNDING_MM),
   );
-  const held = HumanArmTrajectoryPairs.crossing(
-    { ...crossing, grasped: (a) => (a === 0 ? Infinity : undefined) },
-    0,
-    placed,
-    partner,
-  );
+  const held = HumanArmTrajectoryOverlap.prepareCrossing({
+    ...crossing,
+    grasped: (a) => (a === 0 ? Infinity : undefined),
+  })(0)(placed, partner);
   TestValidator.equals(
     "only the unbounded grasp direction is excused",
     [...held.values()].map((pair) => pair.a),

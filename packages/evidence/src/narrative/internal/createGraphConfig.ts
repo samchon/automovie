@@ -1,6 +1,6 @@
 import type { IEvidenceClaim, IEvidenceConfig } from "@wrtnlabs/evidence";
 
-import type { IProductionConfigProps } from "../IProductionConfigProps";
+import type { IProductionConfigProps } from "./IProductionConfigProps";
 import { collectProductionClaims } from "./collectProductionClaims";
 
 /*

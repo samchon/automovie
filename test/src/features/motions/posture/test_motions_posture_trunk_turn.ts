@@ -5,11 +5,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  HumanTrunkTurn
-} from "../../../../../packages/motions/src/posture/internal/HumanTrunkTurn";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanTrunkPoseTurned } from "../../../../../packages/motions/src/compose/internal/humanTrunkPoseTurned";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -21,10 +19,12 @@ const TRUNK: readonly AutoMovieHumanoidBone[] = ["spine", "chest"];
 const HEAD: readonly AutoMovieHumanoidBone[] = ["neck", "head"];
 
 /** A joint's ranges. */
-type Range = NonNullable<ReturnType<typeof AutoMovieEngineKinematics.getConstraint>>;
+type Range = NonNullable<
+  ReturnType<typeof AutoMovieEngineKinematics.getConstraint>
+>;
 
 /**
- * `HumanTrunkTurn.turned` turns the trunk toward a side by a share of its
+ * `prepareHumanTrunkPoseTurned` turns the trunk toward a side by a share of its
  * range: the spine and the chest each bend to the side (abduction toward its
  * minimum for the left) and twist toward it (twist toward its maximum for the
  * left) by that share of the way from the present angle to the range's end, and
@@ -43,17 +43,22 @@ type Range = NonNullable<ReturnType<typeof AutoMovieEngineKinematics.getConstrai
  * 2. To the right the spine and chest move toward the other ends.
  * 3. A share of −0.4 to the left is a share of 0.4 to the right.
  * 4. A share of zero changes nothing.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines signed trunk-range sharing and bounded compensating neck and head rotations.
+ * @evidence contracts/development/testing.md#behavioral-verification Turns a posed chest and spine both ways at share 0.4, then checks negative share and zero.
+ * @evidence contracts/development/testing.md#independent-expectations Explicit ranges determine the linear 40 percent advances. Half of the summed trunk change is compensated by each head joint within its own range, and zero keeps the input.
  */
 export async function test_motions_posture_trunk_turn(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const range = (
+  function range(
     bone: AutoMovieHumanoidBone,
-  ): ReturnType<typeof AutoMovieEngineKinematics.getConstraint> =>
-    AutoMovieEngineKinematics.getConstraint(
+  ): ReturnType<typeof AutoMovieEngineKinematics.getConstraint> {
+    return AutoMovieEngineKinematics.getConstraint(
       bone,
       body.skeleton.bones.find((b: IAutoMovieBone): boolean => b.bone === bone)
         ?.constraint ?? null,
     );
+  }
   const upright: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: 0.9, z: 0 },
     yaw: 0,
@@ -62,7 +67,7 @@ export async function test_motions_posture_trunk_turn(): Promise<void> {
     joints: { chest: [2, 5, 3], leftUpperArm: [10, 0, 0] },
     limbs: {},
   };
-  const expected = (share: number, toLeft: number): number[][] => {
+  function expected(share: number, toLeft: number): number[][] {
     let roll: number = 0;
     let twist: number = 0;
     const out: number[][] = [];
@@ -71,12 +76,15 @@ export async function test_motions_posture_trunk_turn(): Promise<void> {
         0, 0, 0,
       ];
       const r: Range = range(bone)!;
-      const to = (
+      function to(
         v: number,
         lim: { min: number; max: number },
         sign: number,
-      ): number =>
-        v + Math.abs(share) * ((sign * share > 0 ? lim.max : lim.min) - v);
+      ): number {
+        return (
+          v + Math.abs(share) * ((sign * share > 0 ? lim.max : lim.min) - v)
+        );
+      }
       const next: number[] = [
         was[0],
         to(was[1], r.abduction!, -toLeft),
@@ -88,8 +96,9 @@ export async function test_motions_posture_trunk_turn(): Promise<void> {
     }
     for (const bone of HEAD) {
       const r: Range = range(bone)!;
-      const clamp = (v: number, lim: { min: number; max: number }): number =>
-        Math.min(lim.max, Math.max(lim.min, v));
+      function clamp(v: number, lim: { min: number; max: number }): number {
+        return Math.min(lim.max, Math.max(lim.min, v));
+      }
       out.push([
         0,
         clamp(-roll / 2, r.abduction!),
@@ -97,25 +106,25 @@ export async function test_motions_posture_trunk_turn(): Promise<void> {
       ]);
     }
     return out;
-  };
-  const read = (posture: IAutoMovieMotionHumanPosture): number[][] =>
-    [...TRUNK, ...HEAD].map((bone: AutoMovieHumanoidBone): number[] => [
+  }
+  function read(posture: IAutoMovieMotionHumanPosture): number[][] {
+    return [...TRUNK, ...HEAD].map((bone: AutoMovieHumanoidBone): number[] => [
       ...(posture.joints[bone] ?? [0, 0, 0]),
     ]);
-  const agree = (a: number[][], b: number[][]): boolean =>
-    a.every((row: number[], i: number): boolean =>
+  }
+  function agree(a: number[][], b: number[][]): boolean {
+    return a.every((row: number[], i: number): boolean =>
       row.every((v: number, j: number): boolean =>
         nclose(v, b[i]![j]!, ROUNDING),
       ),
     );
+  }
+
+  const turnLeft = prepareHumanTrunkPoseTurned(body, "left");
+  const turnRight = prepareHumanTrunkPoseTurned(body, "right");
 
   // 1. Left.
-  const left: IAutoMovieMotionHumanPosture = HumanTrunkTurn.turned(
-    body,
-    upright,
-    0.4,
-    "left",
-  );
+  const left: IAutoMovieMotionHumanPosture = turnLeft(upright, 0.4);
   TestValidator.predicate(
     "the trunk a share toward the left, the head righted",
     agree(read(left), expected(0.4, 1)) &&
@@ -126,24 +135,18 @@ export async function test_motions_posture_trunk_turn(): Promise<void> {
   // 2. Right.
   TestValidator.predicate(
     "the trunk toward the right",
-    agree(
-      read(HumanTrunkTurn.turned(body, upright, 0.4, "right")),
-      expected(0.4, -1),
-    ),
+    agree(read(turnRight(upright, 0.4)), expected(0.4, -1)),
   );
 
   // 3. A negative share.
   TestValidator.predicate(
     "a negative share turns the other way",
-    agree(
-      read(HumanTrunkTurn.turned(body, upright, -0.4, "left")),
-      read(HumanTrunkTurn.turned(body, upright, 0.4, "right")),
-    ),
+    agree(read(turnLeft(upright, -0.4)), read(turnRight(upright, 0.4))),
   );
 
   // 4. No share.
   TestValidator.predicate(
     "no share, no turn",
-    agree(read(HumanTrunkTurn.turned(body, upright, 0, "left")), read(upright)),
+    agree(read(turnLeft(upright, 0)), read(upright)),
   );
 }

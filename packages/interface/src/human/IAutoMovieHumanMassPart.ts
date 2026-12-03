@@ -96,7 +96,7 @@ export namespace IAutoMovieHumanMassPart {
   }
 
   /** The sourceFrame object of {@link IInput}. */
-  export type IInputSourceFrame = {
+  export interface IInputSourceFrame {
     /** Original-source wall point in calibration millimetres. */
     origin: AutoMovieVector3Tuple;
     /**
@@ -104,10 +104,10 @@ export namespace IAutoMovieHumanMassPart {
      * MassPart.define normalizes it and refuses a degenerate direction.
      */
     normal: AutoMovieVector3Tuple;
-  };
+  }
 
   /** The originalSource object of {@link IInput}. */
-  export type IInputOriginalSource = {
+  export interface IInputOriginalSource {
     /**
      * Geometric part with its original axis and section laws; its declared
      * source frame and units apply.
@@ -123,7 +123,7 @@ export namespace IAutoMovieHumanMassPart {
      * mass.
      */
     orientation: 1 | -1;
-  };
+  }
 
   /** Original mass and its consumed whole-parent connection, before raw lofting. */
   export interface IDefinition extends IAutoMovieHumanSourceDefinition {

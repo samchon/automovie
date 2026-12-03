@@ -6,4 +6,4 @@
  * regenerates, culls and selects a tier for. Changing it changes the chunk list
  * and therefore the digest of every compiled formation.
  */
-export const AutoMovieEngineFormationChunkSize = 1_024;
+export const AutoMovieEngineFormationChunkSize: number = 1_024;

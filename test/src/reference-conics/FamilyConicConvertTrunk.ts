@@ -1,5 +1,5 @@
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanF1,
@@ -10,7 +10,7 @@ import { FamilyConicSource as R } from "./FamilyConicSource";
 
 /**
  * The trunk's region entry of the conversion tool: the trunk's sections as its fit reads them (`FamilyConicBody.ts trunk
- * --dump-sections=<file>`, every station's loop in its course's chart, the course point at the origin), over a station range, converted at
+ * --dump-sections=<file>`, every station's loop in its path's chart, the path point at the origin), over a station range, converted at
  * the layout tolerance and the ladder. The question it answers is whether the grooves the hull bridges (the sternum's, the groin's, the
  * gluteal fold's, the natal cleft's and the deltopectoral) hold as lines along the stations.
  *
@@ -80,7 +80,7 @@ export namespace FamilyConicConvertTrunk {
     const from: number = Number(process.argv[3] ?? -Infinity), to: number = Number(process.argv[4] ?? Infinity);
     const label: string = process.argv[5] ?? `trunk-${from}-${to}`;
     const dumped = JSON.parse(await fs.readFile(file, "utf8")) as { s: number; loop: C.P[] | null }[];
-    const source: R.ISource = await R.load(path.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
     const axis = AutoMovieHumanConicLoft.axis(AutoMovieHumanF1.BODY.trunk);
     const marked: IMarked[] = dumped
       .filter((row): boolean => row.loop !== null && row.s >= from - 1e-9 && row.s <= to + 1e-9)
@@ -91,7 +91,7 @@ export namespace FamilyConicConvertTrunk {
       });
     const counts: Map<number, number> = new Map();
     for (const m of marked) counts.set(m.runs, (counts.get(m.runs) ?? 0) + 1);
-    const note: string = `the trunk's sections ${from}..${to} mm on its course as its fit reads them, from ${file}; invented closures per section: ${[...counts.entries()].sort((a, b) => a[0] - b[0]).map(([runs, count]) => `${runs}: ${count}`).join(", ")}`;
+    const note: string = `the trunk's sections ${from}..${to} mm on its path as its fit reads them, from ${file}; invented closures per section: ${[...counts.entries()].sort((a, b) => a[0] - b[0]).map(([runs, count]) => `${runs}: ${count}`).join(", ")}`;
     process.stdout.write(note + "\n");
     await T.report(label, marked.map((m: IMarked): T.ISection => m.section), { ladder: T.LADDER, note });
   }

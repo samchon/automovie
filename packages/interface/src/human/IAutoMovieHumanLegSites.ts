@@ -1,21 +1,12 @@
 import type { AutoMovieHumanSexPair } from "./AutoMovieHumanSexPair";
+import type { IAutoMovieHumanAffineFit } from "./IAutoMovieHumanAffineFit";
 
-/**
- * Type contracts exchanged by AutoMovieHumanLegSites; runtime evaluation
- * remains in Human.
- */
+/** Thigh-site regressions that place the leg's sections. */
 export namespace IAutoMovieHumanLegSites {
   /**
    * Thigh clearance on the proximal thigh girth, women and men, mm: R2 0.66 and
    * 0.74, residual SD 7.0 and 6.4 mm.
    */
-  export type ThighDepthOnThigh = AutoMovieHumanSexPair<{
-    /**
-     * Intercept of the table's affine predictor, in the response quantity's
-     * documented unit.
-     */
-    readonly a: number;
-    /** Slope of the table's affine predictor, response units per predictor unit. */
-    readonly b: number;
-  }>;
+  export type ThighDepthOnThigh =
+    AutoMovieHumanSexPair<IAutoMovieHumanAffineFit>;
 }

@@ -1,12 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanManipulate,
-  IAutoMovieMotionHumanManipulateFacing,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTypeText,
@@ -15,11 +19,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { typeText } from "../../everyday/internal/typeText";
+import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
+import { HumanTypingPassage as typeText } from "../../compose/internal/HumanTypingPassage";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { manipulateFacing } from "./manipulateFacing";
-import { manipulateFingering } from "./manipulateFingering";
 import { manipulatePlan } from "./manipulatePlan";
 
 /*
@@ -44,8 +47,8 @@ import { manipulatePlan } from "./manipulatePlan";
  *
  * Each press is two goals. The arm carries the hand so the pressing digit's
  * tip, the digit straight and the others curled clear of the keys
- * (`manipulateShape`), stands over its site at the hover height, drawn back by
- * as much as its swing down to the key shortens its reach (`manipulateReach`),
+ * (`AutoMovieMotionHumanHand.pressShape`), stands over its site at the hover height, drawn back by
+ * as much as its swing down to the key shortens its reach (`AutoMovieMotionHumanHand.pressWrist`),
  * moving between placements on minimum-jerk paths; the digit's own inverse
  * kinematics (`HumanPosture.digits`) then takes the tip down by the key's
  * travel and up again. Times come from `at` when every contact gives it, or
@@ -105,9 +108,8 @@ export namespace manipulate {
   ): IAutoMovieMotionHumanManipulate.IPress[] {
     const params: IAutoMovieMotionHumanManipulate.IParams = context.params;
     const read: IAutoMovieMotionHumanPropReader = context.prop(params.prop);
-    const frame: IAutoMovieRigidTransform = read.frame(context.start);
+    const frame: IAutoMovieRigidTransform = read.frame(context.offset);
     const side: AutoMovieHumanSide = params.hand === "left" ? "left" : "right";
-    const sites: Map<string, ISequenceSitesEntry> = new Map();
 
     // A text on a keyboard: each key's site from typing's layout and its
     // digit from the touch-typing chart.
@@ -118,13 +120,11 @@ export namespace manipulate {
             (
               c: IAutoMovieMotionHumanManipulate.IContact,
             ): IAutoMovieMotionHumanManipulate.IContactAt => {
-              let placed: ISequenceGivenPlaced | undefined = sites.get(c.site);
-              if (placed === undefined) {
-                const affordance: IAutoMovieAffordance = site(
+              const affordance: IAutoMovieAffordance = site(
                   read.prop,
                   c.site,
                 );
-                placed = {
+                const placed: ISequenceGivenPlaced = {
                   point: AutoMovieEngineVector3.add(
                     frame.position,
                     AutoMovieEngineQuaternion.rotateVector(
@@ -141,8 +141,6 @@ export namespace manipulate {
                   ),
                   travel: affordance.travel,
                 };
-                sites.set(c.site, placed);
-              }
               return {
                 ...c,
                 ...((c.digit ?? params.digit) === undefined
@@ -164,7 +162,7 @@ export namespace manipulate {
       });
     const timed: number = given.filter(
       (c: IAutoMovieMotionHumanManipulate.IContactAt): boolean =>
-        c.at !== undefined,
+        c.time !== undefined,
     ).length;
     if (timed !== 0 && timed !== given.length)
       throw new AutoMovieMotionHumanRefusal({
@@ -178,42 +176,60 @@ export namespace manipulate {
     // Times from skill: typing's interval with its variability.
     const span: number = interval(context);
     let clock: number = REACH * span;
-    const times: number[] = given.map(
-      (c: IAutoMovieMotionHumanManipulate.IContactAt, i: number): number => {
-        if (c.at !== undefined) return c.at;
-        const now: number = clock;
-        clock += HumanSkill.jitter(
-          context.skill,
-          context.random(`press${i}`),
-          span,
-        );
-        return now;
-      },
-    );
+    const jitter: ReturnType<typeof HumanSkill.prepareJitter> =
+      HumanSkill.prepareJitter(context.skill);
+    const times: number[] = [];
+    for (const [i, c] of given.entries()) {
+      if (c.time !== undefined) {
+        times.push(c.time);
+        continue;
+      }
+      times.push(clock);
+      clock += jitter(context.random(`press${i}`), span);
+    }
 
     // The fingering, hand by hand.
     const sides: AutoMovieHumanSide[] = given.map(
       (c: IAutoMovieMotionHumanManipulate.IContactAt): AutoMovieHumanSide =>
         c.hand ?? side,
     );
-    // Each hand keeps one rotation for the act, the one the plan gives it,
-    // so the fingering reads every digit's tip where that rotation puts it.
-    const placed: readonly IAutoMovieMotionHumanManipulateFacing.ISite[] =
-      given.map(
+    const digits: readonly IAutoMovieMotionHumanManipulate.Finger[] =
+      AutoMovieMotionHumanHand.fingering(context, {
+        type: "sites",
+        contacts: given.map(
+          (
+            c: IAutoMovieMotionHumanManipulate.IContactAt,
+            i: number,
+          ): IAutoMovieMotionHumanHand.ISiteContact => ({
+            target: {
+              type: "world",
+              transform: {
+                position: c.point,
+                rotation: AutoMovieEngineMath.rotationBetween(
+                  { x: 0, y: 1, z: 0 },
+                  c.normal,
+                ),
+              },
+            },
+            travel: c.depth,
+            side: sides[i]!,
+            ...(c.digit === undefined ? {} : { digit: `${c.digit}Tip` }),
+          }),
+        ),
+      }).map(
         (
-          c: IAutoMovieMotionHumanManipulate.IContactAt,
-          i: number,
-        ): IAutoMovieMotionHumanManipulateFacing.ISite => ({
-          site: c.point,
-          normal: c.normal,
-          side: sides[i]!,
-        }),
+          assigned: IAutoMovieMotionHumanHand.IAssignment,
+        ): IAutoMovieMotionHumanManipulate.Finger =>
+          assigned.digit === "thumbTip"
+            ? "thumb"
+            : assigned.digit === "indexTip"
+              ? "index"
+              : assigned.digit === "middleTip"
+                ? "middle"
+                : assigned.digit === "ringTip"
+                  ? "ring"
+                  : "little",
       );
-    const digits: IAutoMovieMotionHumanManipulate.Finger[] =
-      manipulateFingering(context.body, given, sides, {
-        left: manipulateFacing(context.entry.posture, placed, "left"),
-        right: manipulateFacing(context.entry.posture, placed, "right"),
-      });
     return given.map(
       (
         c: IAutoMovieMotionHumanManipulate.IContactAt,
@@ -239,14 +255,6 @@ type ISequenceGivenPlaced = {
   travel: number | undefined;
 };
 
-/*
- * The record of `ISequenceSitesEntry`'s site.
- */
-type ISequenceSitesEntry = {
-  point: IAutoMovieVector3;
-  normal: IAutoMovieVector3;
-  travel: number | undefined;
-};
 
 /*
  * The share of a press's interval spent reaching the key, as `typeText` times
@@ -258,70 +266,71 @@ const REACH: number = 0.4;
  * The touch-typing chart: each letter's finger on the standard home row (left
  * hand on ASDF, right on JKL;), the space under the right thumb.
  */
-const CHART: Readonly<
-  Record<
-    string,
-    readonly [AutoMovieHumanSide, IAutoMovieMotionHumanManipulate.Finger]
-  >
-> = {
-  ...Object.fromEntries(
-    (
-      [
-        ["qaz", "left", "little"],
-        ["wsx", "left", "ring"],
-        ["edc", "left", "middle"],
-        ["rfvtgb", "left", "index"],
-        ["yhnujm", "right", "index"],
-        ["ik", "right", "middle"],
-        ["ol", "right", "ring"],
-        ["p", "right", "little"],
-      ] as const
-    ).flatMap(
-      ([keys, side, finger]: readonly [
-        string,
-        AutoMovieHumanSide,
-        IAutoMovieMotionHumanManipulate.Finger,
-      ]): [
-        string,
-        readonly [AutoMovieHumanSide, IAutoMovieMotionHumanManipulate.Finger],
-      ][] =>
-        [...keys].map(
-          (
-            k: string,
-          ): [
-            string,
-            readonly [
-              AutoMovieHumanSide,
-              IAutoMovieMotionHumanManipulate.Finger,
-            ],
-          ] => [k, [side, finger]],
-        ),
-    ),
-  ),
-  " ": ["right", "thumb"],
-};
+function chart(
+  letter: string,
+):
+  | readonly [AutoMovieHumanSide, IAutoMovieMotionHumanManipulate.Finger]
+  | undefined {
+  switch (letter) {
+    case "q":
+    case "a":
+    case "z":
+      return ["left", "little"];
+    case "w":
+    case "s":
+    case "x":
+      return ["left", "ring"];
+    case "e":
+    case "d":
+    case "c":
+      return ["left", "middle"];
+    case "r":
+    case "f":
+    case "v":
+    case "t":
+    case "g":
+    case "b":
+      return ["left", "index"];
+    case "y":
+    case "h":
+    case "n":
+    case "u":
+    case "j":
+    case "m":
+      return ["right", "index"];
+    case "i":
+    case "k":
+      return ["right", "middle"];
+    case "o":
+    case "l":
+      return ["right", "ring"];
+    case "p":
+      return ["right", "little"];
+    case " ":
+      return ["right", "thumb"];
+    default:
+      return undefined;
+  }
+}
 
 /*
  * The interval between presses at the performer's skill: typing's, 0.5 s for a
  * novice to 0.15 s for an elite (Salthouse 1986).
  */
-const interval: (
+function interval(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanManipulate.IParams>,
-) => number = (
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanManipulate.IParams>,
-): number => HumanSkill.quantity(context.skill, "speed", 0.5, 0.15);
+): number {
+  return HumanSkill.quantity(context.skill, "speed", 0.5, 0.15);
+}
 
 /*
  * The affordance a contact names, refused with the prop's sites when it has
  * none by that id.
  */
-const site: (
+function site(
   prop: IAutoMovieMotionHumanProp,
   id: string,
-) => IAutoMovieAffordance = (
-  prop: IAutoMovieMotionHumanProp,
-  id: string,
-): IAutoMovieAffordance => {
+): IAutoMovieAffordance {
   const affordances: readonly IAutoMovieAffordance[] = prop.affordances ?? [];
   const found: IAutoMovieAffordance | undefined = affordances.find(
     (a: IAutoMovieAffordance): boolean => a.id === id,
@@ -339,7 +348,7 @@ const site: (
       fix: "press one of the prop's affordances",
     });
   return found;
-};
+}
 /*
  * The record of `ITypedKey`'s site.
  */
@@ -348,21 +357,17 @@ type ITypedKey = { at: IAutoMovieVector3; side: AutoMovieHumanSide };
 /*
  * A text's presses on a keyboard prop: typing's key layout, the chart's digits.
  */
-const typed: (
+function typed(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanManipulate.IParams>,
   text: string,
-) => IAutoMovieMotionHumanManipulate.IContactAt[] = (
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanManipulate.IParams>,
-  text: string,
-): IAutoMovieMotionHumanManipulate.IContactAt[] => {
+): IAutoMovieMotionHumanManipulate.IContactAt[] {
   const board: IAutoMovieMotionHumanTypeText.IBoard = typeText.board(
     context,
     context.params.prop,
   );
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     { x: 0, y: 1, z: 0 },
-    board.yaw,
-  );
+  )(board.yaw);
   return [...text].map(
     (letter: string): IAutoMovieMotionHumanManipulate.IContactAt => {
       const key: ITypedKey = typeText.key(letter);
@@ -374,14 +379,17 @@ const typed: (
       const entry:
         | readonly [AutoMovieHumanSide, IAutoMovieMotionHumanManipulate.Finger]
         | undefined =
-        digit !== undefined ? [key.side, digit] : CHART[letter.toLowerCase()];
+        digit !== undefined ? [key.side, digit] : chart(letter.toLowerCase());
       return {
         site: letter,
         ...(entry === undefined ? {} : { hand: entry[0], digit: entry[1] }),
-        point: AutoMovieEngineVector3.add(board.at, AutoMovieEngineQuaternion.rotateVector(turn, key.at)),
+        point: AutoMovieEngineVector3.add(
+          board.at,
+          AutoMovieEngineQuaternion.rotateVector(turn, key.at),
+        ),
         normal: { x: 0, y: 1, z: 0 },
         depth: typeText.TRAVEL,
       };
     },
   );
-};
+}

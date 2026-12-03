@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
-import type { IAutoMovieMotionHumanTiming } from "./IAutoMovieMotionHumanTiming";
+import type { AutoMovieMotionHumanTimingPause } from "./AutoMovieMotionHumanTimingPause";
 
 /**
  * Put a held wearable on another performer: a ring onto a finger, a necklace at
@@ -22,8 +22,8 @@ export interface IAutoMovieMotionHumanDressPartner {
   side?: AutoMovieHumanSide;
 
   /**
-   * The item's point brought to the region, such as its `wear` socket; the
-   * hand's palm when absent.
+   * The item's socket brought to the region. If omitted, the item meets the
+   * contact at its origin and the arm fits its rotation.
    */
   point?: string;
 
@@ -31,5 +31,5 @@ export interface IAutoMovieMotionHumanDressPartner {
    * How long the hand stays at the region before letting go: a pause of the arm
    * phrase's visit; a beat when absent.
    */
-  hold?: IAutoMovieMotionHumanTiming.Pause;
+  hold?: AutoMovieMotionHumanTimingPause;
 }

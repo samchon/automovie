@@ -2,7 +2,7 @@
  * A tissue scale applied about a scaling centre: the proposal for the native source law's coordinate scale.
  *
  * The native wall scale multiplies each chart coordinate of the source function by the directional ratio, `a(s) f(s)`, which scales the
- * section about the course point. The course is the line the sections are lofted about, not the skeleton: where it stands off the bone, a
+ * section about the path point. The path is the line the sections are lofted about, not the skeleton: where it stands off the bone, a
  * ratio of 1.1 moves the bone's place in the section and grows the body to one side. With a scaling centre `c(s)`, the chart coordinate
  * of the skeletal datum in the section plane, the scaled coordinate is
  *

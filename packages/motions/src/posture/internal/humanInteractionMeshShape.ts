@@ -17,33 +17,48 @@ export function humanInteractionMeshShape(
 ): Float64Array | undefined {
   const n: number = reference.length / 3;
   if (bones.length + contacts.length < n - 1) return undefined;
-  const edges: IOffsetEdge[][] = Array.from(
-    { length: n },
-    (): IOffsetEdge[] => [],
-  );
-  function connect(from: number, to: number, by: readonly number[]): void {
-    edges[from]!.push({ index: to, by });
-    edges[to]!.push({ index: from, by: by.map((v: number): number => -v) });
-  }
-  for (const contact of contacts)
-    connect(contact.b, contact.a, [
-      contact.offset?.x ?? 0,
-      contact.offset?.y ?? 0,
-      contact.offset?.z ?? 0,
-    ]);
-  for (const bone of bones) {
-    const direction: number[] = AXES.map(
+  const directions: number[][] = bones.map((bone): number[] =>
+    AXES.map(
       (axis: number): number =>
         reference[3 * bone.to + axis]! - reference[3 * bone.from + axis]!,
-    );
-    const length: number = Math.hypot(...direction);
-    if (length === 0) return undefined;
-    connect(
-      bone.from,
-      bone.to,
-      direction.map((v: number): number => (v * bone.length) / length),
-    );
-  }
+    ),
+  );
+  const lengths: number[] = directions.map((direction): number =>
+    Math.hypot(...direction),
+  );
+  if (lengths.some((length): boolean => length === 0)) return undefined;
+  const links: ILink[] = [
+    ...contacts.map(
+      (contact): ILink => ({
+        from: contact.b,
+        to: contact.a,
+        by: [
+          contact.offset?.x ?? 0,
+          contact.offset?.y ?? 0,
+          contact.offset?.z ?? 0,
+        ],
+      }),
+    ),
+    ...bones.map(
+      (bone, k): ILink => ({
+        from: bone.from,
+        to: bone.to,
+        by: directions[k]!.map(
+          (v: number): number => (v * bone.length) / lengths[k]!,
+        ),
+      }),
+    ),
+  ];
+  const edges: IOffsetEdge[][] = Array.from(
+    { length: n },
+    (_: unknown, p: number): IOffsetEdge[] =>
+      links.flatMap(({ from, to, by }: ILink): IOffsetEdge[] => [
+        ...(from === p ? [{ index: to, by }] : []),
+        ...(to === p
+          ? [{ index: from, by: by.map((v: number): number => -v) }]
+          : []),
+      ]),
+  );
   const found: Uint8Array = new Uint8Array(n);
   const result: Float64Array = new Float64Array(reference.length);
   const visited: number[] = [0];
@@ -68,6 +83,15 @@ export function humanInteractionMeshShape(
       result[i]! += translate / n;
   }
   return result;
+}
+
+/*
+ * A contact or bone between two mesh points, by its offset from the first.
+ */
+interface ILink {
+  from: number;
+  to: number;
+  by: readonly number[];
 }
 
 /*

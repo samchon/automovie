@@ -16,12 +16,18 @@ export namespace IAutoMoviePrepareContourBoundaries64 {
    * unsupported reason and mutate its incident rings through source refinement;
    * keep those objects shared by every slab that names them.
    */
-  export type IPlans<G extends IAutoMoviePrepareContourBoundaries64Group> = {
+  export type IPlans<G extends IAutoMoviePrepareContourBoundaries64Group> =
+    IIntervalPlan<G>[];
+
+  /** Borrowed incidence work for one adjacent pair of sections. */
+  export interface IIntervalPlan<
+    G extends IAutoMoviePrepareContourBoundaries64Group,
+  > {
     /** Upper section index: the two sides are rings[k-1] and rings[k]. */
     k: number;
     /** Local incidence records in declared group order; no group is synthesized. */
     groups: G[];
-  }[];
+  }
 
   /**
    * Newly allocated qualification map and work observations for one
@@ -30,29 +36,13 @@ export namespace IAutoMoviePrepareContourBoundaries64 {
    * preserves prior passes. This record owns no native resource and requires no
    * release method.
    */
-  export type IResult<G extends IAutoMoviePrepareContourBoundaries64Group> = {
+  export interface IResult<G extends IAutoMoviePrepareContourBoundaries64Group> {
     /**
      * Latest lower-and-upper interaction qualification for each visited group.
      * Initially unsupported groups are skipped. A later slit failure may set
      * group.unsupported while leaving its earlier interaction entry present.
      */
-    interactions: Map<
-      G,
-      {
-        /**
-         * Both section sides qualified on the latest pass; arithmetic failure
-         * sets false.
-         */
-        qualified: boolean;
-        /**
-         * Deduplicated, pass-prefixed contact/separation history across
-         * successful passes. A caught arithmetic failure replaces it with that
-         * failure's message. Nonempty trace alone does not imply failed
-         * qualification.
-         */
-        diagnostics: string[];
-      }
-    >;
+    interactions: Map<G, IInteractionQualification>;
     /**
      * Per-pass observations for section sides containing multiple selected
      * rings, with physical millimetre endpoints and local group/side addresses.
@@ -63,5 +53,21 @@ export namespace IAutoMoviePrepareContourBoundaries64 {
     observations: NonNullable<
       IAutoMovieContourLoft64.IResult["interactionObservations"]
     >;
-  };
+  }
+
+  /** Latest qualification and diagnostic history for one visited group. */
+  export interface IInteractionQualification {
+    /**
+     * True when both section sides qualified on the latest pass. A caught
+     * arithmetic failure sets false.
+     */
+    qualified: boolean;
+
+    /**
+     * Deduplicated, pass-prefixed contact and separation history. A caught
+     * arithmetic failure replaces the trace with its failure message. A
+     * nonempty successful-pass trace can accompany a true qualification.
+     */
+    diagnostics: string[];
+  }
 }

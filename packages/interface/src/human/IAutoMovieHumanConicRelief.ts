@@ -1,40 +1,30 @@
-import type { IAutoMovieLoftRelief } from "../construction/IAutoMovieLoftRelief";
+import type { IAutoMovieHumanConicReliefDirect } from "./IAutoMovieHumanConicReliefDirect";
+import type { IAutoMovieHumanConicReliefLegacyDirect } from "./IAutoMovieHumanConicReliefLegacyDirect";
+import type { IAutoMovieHumanConicReliefLegacyReflected } from "./IAutoMovieHumanConicReliefLegacyReflected";
+import type { IAutoMovieHumanConicReliefReflected } from "./IAutoMovieHumanConicReliefReflected";
 
 /**
  * Named reflected relief nets whose phase window and directions belong to the
- * reflected instance. Runtime construction and admission remain with
- * AutoMovieHumanConicRelief in Human.
+ * reflected instance. Human's `AutoMovieHumanConicRelief` builds and admits
+ * them.
  */
 export namespace IAutoMovieHumanConicRelief {
-  export type Entry = IDirect | IReflected;
+  /** One named relief net: given directly or reflected from its twin. */
+  export type IEntry =
+    | IAutoMovieHumanConicReliefDirect
+    | IAutoMovieHumanConicReliefReflected;
 
-  export interface IDirect {
-    type: "direct";
-    net: IAutoMovieLoftRelief;
-    twin?: never;
-  }
-
-  export interface IReflected extends ITwin {
-    type: "reflected";
-    net?: never;
-    heights?: never;
-  }
-
-  export type LegacyEntry = ILegacyDirect | ILegacyReflected;
-
-  export interface ILegacyDirect extends IAutoMovieLoftRelief {
-    type?: never;
-    twin?: never;
-  }
-
-  export interface ILegacyReflected extends ITwin {
-    type?: never;
-    heights?: never;
-  }
+  /** One relief net saved before the `type` tag, read by its fields. */
+  export type ILegacyEntry =
+    | IAutoMovieHumanConicReliefLegacyDirect
+    | IAutoMovieHumanConicReliefLegacyReflected;
 
   /** An increasing phase range, radians. */
   export interface IPhaseRange {
+    /** Phase where the range begins, radians. */
     start: number;
+
+    /** Phase where the range ends, radians; greater than `start`. */
     end: number;
   }
 

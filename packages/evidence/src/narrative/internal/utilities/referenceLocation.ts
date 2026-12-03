@@ -17,14 +17,16 @@ import { BODY_ROOT } from "./BODY_ROOT";
 export function referenceLocation(
   files: string[],
   symbol: "file" | "h2" = "h2",
-): {
-  root: string;
-  files: string[];
-} {
+): IReferenceLocationResult {
   if (symbol === "file")
     return {
       root: ".",
       files: files.map((file: string): string => `${BODY_ROOT}/${file}`),
     };
   return { root: BODY_ROOT, files };
+}
+
+interface IReferenceLocationResult {
+  root: string;
+  files: string[];
 }

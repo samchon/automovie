@@ -26,14 +26,14 @@ export namespace IAutoMovieBuildWall {
    * cuts arbitrary outlines.
    *
    * All openings are admitted before the lattice is built, so a refusal never
-   * leaves a partial mesh. Refused: a nonpositive or non-finite wall size; an
-   * opening with a blank or repeated id, a non-finite origin, a nonpositive
-   * size, or a rectangle outside the wall; two overlapping openings; openings
-   * meeting only at a corner, which would pinch the wall to a line that needs a
-   * general boolean this kernel does not have; and openings that remove the
-   * whole wall. Opening records are only read.
+   * leaves a partial mesh. Refused: a nonpositive wall size; an opening with a
+   * blank or repeated id, a non-finite origin, a nonpositive size, or a
+   * rectangle outside the wall; two overlapping openings; openings meeting only
+   * at a corner, which would pinch the wall to a line that needs a general
+   * boolean this kernel does not have; and openings that remove the whole wall.
+   * Opening records are only read.
    */
-  export type IProps = {
+  export interface IProps {
     /** Wall width along X, in metres. */
     width: number;
 
@@ -45,5 +45,5 @@ export namespace IAutoMovieBuildWall {
 
     /** Rectangles to cut, from the wall's bottom-left corner. */
     openings: readonly IAutoMovieWallOpening[];
-  };
+  }
 }

@@ -1,13 +1,32 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMotionSampling, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanArmPlanned, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticTeamBase } from "./AquaticTeamBase";
 import { aquaticArtisticSchedule } from "./aquaticArtisticSchedule";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 
 /*
  * An artistic figure with optional team support. Flat and vertical sculls
@@ -40,10 +59,12 @@ export namespace AquaticTeam {
     const lifted: boolean = params.role === "flyer";
     const bases: readonly [string, string] | undefined = schedule.bases;
     const base: boolean = params.role === "base";
-    const measured: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
-      ExerciseKey.from(
-        body,
+    const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
+      AquaticPosture.prepareKey(entry.posture);
+    const exercise = ExerciseKey.prepareFrom(body);
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const measured: IAutoMovieMotionHumanPosture = keyed(
+      exercise(
         { pitch: -90 },
         { shoulder: 6, raise: 19, elbow: 32, hip: 6, knee: 10, ankle: -24 },
       ),
@@ -56,14 +77,13 @@ export namespace AquaticTeam {
           measured.root.y +
           water -
           0.13 -
-          AquaticPosture.markers(body, ["hips"])(measured).get("hips")!
-            .worldPosition.y,
+          AquaticPosture.markers(body, ["hips"])(measured)[
+            AutoMovieEngineBoneIndex.hips
+          ]!.worldPosition.y,
       },
     };
-    const upright: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
-      ExerciseKey.from(
-        body,
+    const upright: IAutoMovieMotionHumanPosture = keyed(
+      exercise(
         {
           pitch: 2,
           spine: [-4, 0, 0],
@@ -83,10 +103,8 @@ export namespace AquaticTeam {
         y: water - body.measure.stature * 0.81,
       },
     );
-    const high: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
-      ExerciseKey.from(
-        body,
+    const high: IAutoMovieMotionHumanPosture = keyed(
+      exercise(
         {
           pitch: lifted ? -9 : 3,
           spine: [-9, 0, 0],
@@ -105,18 +123,20 @@ export namespace AquaticTeam {
       { ...upright.root, y: upright.root.y + (lifted ? 0.76 : 0.18) },
     );
     const vertical: ReturnType<typeof AquaticPosture.blend> =
-      AquaticPosture.blend(laid, upright);
+      AquaticPosture.blend(body, laid, upright);
     const rise: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       upright,
       high,
     );
     const fall: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       high,
       upright,
     );
     const settle: ReturnType<typeof AquaticPosture.blend> =
-      AquaticPosture.blend(upright, laid);
-    const lag: number = 0.35 * (params.phase ?? 0);
+      AquaticPosture.blend(body, upright, laid);
+    const lag: number = schedule.lag;
     const tVertical: number = schedule.vertical;
     const tHigh: number = schedule.high;
     const tReturn: number = schedule.back;
@@ -140,37 +160,46 @@ export namespace AquaticTeam {
           ]);
     const gripStart: number = schedule.gripStart;
     const gripEnd: number = schedule.gripEnd;
+    const reachStart: number = gripStart - BASE_REACH;
+    const reachEnd: number = gripEnd + BASE_REACH;
     const support: ReturnType<typeof AquaticTeamBase.prepare> | undefined = base
       ? AquaticTeamBase.prepare(context, water, tHigh, high)
       : undefined;
-    const contact: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {
-      left: HumanFoot.offset(body, "left", "ball"),
-      right: HumanFoot.offset(body, "right", "ball"),
+    const flat: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(AquaticTeamBase.UP)(high.yaw);
+    const transfers: Readonly<
+      Record<AutoMovieHumanSide, ReturnType<typeof AquaticTeamBase.prepareTransfer>>
+    > = {
+      left: AquaticTeamBase.prepareTransfer(
+        prepareHumanFootOffset(body, "left", "ball")(),
+        flat,
+      ),
+      right: AquaticTeamBase.prepareTransfer(
+        prepareHumanFootOffset(body, "right", "ball")(),
+        flat,
+      ),
     };
-    const flat: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      AquaticTeamBase.UP,
-      high.yaw,
-    );
-    const hands:
-      | readonly [
-          ReadonlySet<AutoMovieHumanoidBone>,
-          ReadonlySet<AutoMovieHumanoidBone>,
-        ]
-      | undefined =
-      partners === undefined
-        ? undefined
-        : [
-            new Set([partners[0].body.surfaces.regions.palmRight.bone]),
-            new Set([partners[1].body.surfaces.regions.palmLeft.bone]),
-          ];
+    // The palm each base offers: the first its right, the second its left.
+    function preparePalm(
+      partner: IAutoMovieMotionHumanPerformerReader,
+      name: "palmLeft" | "palmRight",
+    ): (t: number) => IAutoMovieHumanoidSurfaces.IPlaceResult {
+      const region: IAutoMovieHumanoidSurfaces.IFrame = partner.body.surfaces.regions[name];
+      const read = partner.prepareBones([region.bone]);
+      const index: number = AutoMovieEngineBoneIndex[region.bone];
+      const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(region);
+      return (t: number): IAutoMovieHumanoidSurfaces.IPlaceResult => place(read(t)[index]!);
+    }
+    const palms = partners === undefined
+      ? undefined
+      : [preparePalm(partners[0], "palmRight"), preparePalm(partners[1], "palmLeft")] as const;
     const contacts: IAutoMovieMotionHumanContactWindow[] = schedule.contacts;
 
     const plan: IAutoMovieMotionHumanActionPlan = {
-      duration,
+      end: duration,
       events: schedule.events,
       contacts,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        t = Math.min(duration, Math.max(0, t));
         const result: IAutoMovieMotionHumanPosture =
           t <= tVertical
             ? vertical((t - 0.65 - lag) / 0.7)
@@ -182,7 +211,7 @@ export namespace AquaticTeam {
         const phase: number = (2 * Math.PI * (t - lag)) / 0.66;
         const active: number =
           1 - 0.97 * Math.max(0, 1 - Math.abs(t - tHigh) / 0.47);
-        const joint = (part: AutoMovieHumanoidBone, change: number) => {
+        function joint(part: AutoMovieHumanoidBone, change: number) {
           const [x, y, z]: readonly [number, number, number] = result.joints[
             part
           ] ?? [0, 0, 0];
@@ -191,7 +220,7 @@ export namespace AquaticTeam {
             y + change * active * Math.sin(phase),
             z + (change * active * Math.cos(phase)) / 2,
           ] as const;
-        };
+        }
         const shaped: IAutoMovieMotionHumanPosture = {
           ...result,
           joints: {
@@ -202,46 +231,44 @@ export namespace AquaticTeam {
             rightHand: joint("rightHand", 18),
           },
         };
-        const blendContact: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.max(
-            0,
-            Math.min(
-              1,
-              (t - gripStart + CONTACT_BLEND) / CONTACT_BLEND,
-              (gripEnd + CONTACT_BLEND - t) / CONTACT_BLEND,
+        const blendContact: number =
+          share(
+            Math.max(
+              0,
+              Math.min(
+                1,
+                (t - gripStart + CONTACT_BLEND) / CONTACT_BLEND,
+                (gripEnd + CONTACT_BLEND - t) / CONTACT_BLEND,
+              ),
             ),
-          ),
-        );
-        // A base writes its whole palm offer over its arm's course, which
-        // lays the reach in and out itself.
+          );
+        // The arm trajectory reads a goal at both endpoints. At those instants
+        // the goal carries the scull pose the arm leaves from or returns to.
         if (support !== undefined)
-          return t >= gripStart - BASE_REACH && t <= gripEnd + BASE_REACH
-            ? support(shaped, t, 1)
+          return t >= reachStart && t <= reachEnd
+            ? support(
+                shaped,
+                t,
+                t === reachStart || t === reachEnd ? 0 : 1,
+                share(
+                  Math.min(
+                    1,
+                    (t - reachStart) / BASE_REACH,
+                    (reachEnd - t) / BASE_REACH,
+                  ),
+                ),
+              )
             : shaped;
         if (blendContact === 0) return shaped;
-        if (
-          partners === undefined ||
-          hands === undefined ||
-          legsAt === undefined
-        )
-          return shaped;
-        const legs: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-          legsAt(shaped);
-        const limb = (
+        if (palms === undefined || legsAt === undefined) return shaped;
+        const legs: IAutoMovieResolvedBones = legsAt(shaped);
+        const offered: NonNullable<typeof palms> = palms;
+        const filmTime: number = context.offset + t;
+        function limb(
           side: AutoMovieHumanSide,
           index: PlanLimbIndex,
-        ): IAutoMovieHumanLimbGoal => {
-          const base: IAutoMovieMotionHumanPerformerReader = partners[index];
-          const region: IAutoMovieHumanoidSurfaces.IFrame =
-            base.body.surfaces.regions[
-              side === "left" ? "palmRight" : "palmLeft"
-            ];
-          const bone: IAutoMovieResolvedBone = base
-            .bones(context.start + t, hands[index])
-            .get(region.bone)!;
-          const palm: ReturnType<
-            typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
-          > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(region, bone);
+        ): IAutoMovieHumanLimbGoal {
+          const palm: IAutoMovieHumanoidSurfaces.IPlaceResult = offered[index](filmTime);
           if (
             t >= gripStart &&
             t <= gripEnd &&
@@ -255,36 +282,39 @@ export namespace AquaticTeam {
               fix: "compose the base's facing and support beat before the flyer",
             });
 
-          const foot: IAutoMovieResolvedBone = legs.get(`${side}Foot`)!;
-          const knee: IAutoMovieVector3 = legs.get(
-            `${side}LowerLeg`,
-          )!.worldPosition;
-          return AquaticTeamBase.transfer(
-            foot,
-            knee,
-            contact[side],
-            palm.point,
-            flat,
-            blendContact,
-          );
-        };
+          const foot: IAutoMovieResolvedBone =
+            legs[
+              side === "left"
+                ? AutoMovieEngineBoneIndex.leftFoot
+                : AutoMovieEngineBoneIndex.rightFoot
+            ]!;
+          const knee: IAutoMovieVector3 =
+            legs[
+              side === "left"
+                ? AutoMovieEngineBoneIndex.leftLowerLeg
+                : AutoMovieEngineBoneIndex.rightLowerLeg
+            ]!.worldPosition;
+          return transfers[side](foot, knee, palm.point, blendContact);
+        }
         return {
           ...shaped,
           limbs: { leftLeg: limb("left", 0), rightLeg: limb("right", 1) },
         };
       },
     };
-    // A base's support arm is laid as one admitted course: from its sculling
-    // arm into the offered palm and back out (`courseArmGoal`).
+    // A base's support arm is laid as one admitted trajectory: from its sculling
+    // arm into the offered palm and back out (`trajectoryArmGoal`).
     if (!base) return plan;
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
-      start: gripStart - BASE_REACH,
+      start: reachStart,
       ready: gripStart,
       relax: gripEnd,
-      end: gripEnd + BASE_REACH,
+      end: reachEnd,
     };
     // The arm the figure's own key holds as the reach begins.
     const opening: IAutoMovieMotionHumanPosture = plan.posture(span.start);
+    const restOf: ReturnType<typeof AquaticPosture.prepareRest> =
+      AquaticPosture.prepareRest(body, opening);
     const sides: readonly AutoMovieHumanSide[] =
       params.side === undefined ? ["left", "right"] : [params.side];
     return sides.reduce(
@@ -292,11 +322,11 @@ export namespace AquaticTeam {
         laid: IAutoMovieMotionHumanActionPlan,
         side: AutoMovieHumanSide,
       ): IAutoMovieMotionHumanActionPlan =>
-        courseArmGoal({
+        trajectoryArmGoal({
           context,
           plan: laid,
           side,
-          rest: AquaticPosture.rest(body, opening, side),
+          rest: restOf(side),
           span,
         }),
       plan,

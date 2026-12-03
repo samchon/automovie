@@ -49,8 +49,13 @@ A cast member's record may need these facets:
 
 ## Outline and changes
 
-Keep `outline/index.md` as a finding guide: domain H2s and file H3s in reading order, each file entry anchored by its settings-relative path without `.md` and with `/` replaced by `--`, and each record citing its entry.
+Keep `outline/index.md` as a finding guide:
+
+- domain H2s and file H3s in reading order;
+- each file entry anchored by its settings-relative path;
+  - Drop `.md` and replace `/` with `--` in that anchor.
+- each record citing its entry.
 
 When later work establishes a state other consumers must preserve, add an anchored fact citing the establishing unit in the same repair. Follow [closed passes](../correction/repair.md#closed-passes).
 
-Before splitting or moving records, map old addresses to their new owners and update links and consumers together under [reorganization](../../production/reorganization.md), keeping address migration separate from content changes. Moved records also follow closed passes.
+Before splitting or moving records, map old addresses to their new owners and update links and consumers together under [reorganization](../../production/reorganization.md). Keep address migration separate from content changes. Moved records also follow closed passes.

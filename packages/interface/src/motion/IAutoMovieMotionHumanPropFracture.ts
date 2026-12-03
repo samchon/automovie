@@ -41,7 +41,7 @@ export namespace IAutoMovieMotionHumanPropFracture {
      * Authored energy in joules and fragment momentum in kg m/s in the model's
      * frame.
      */
-    budget: { energy: number; momentum: IAutoMovieVector3 };
+    budget: IRequestBudget;
   }
 
   /** One replacement piece on the film clock. */
@@ -65,6 +65,15 @@ export namespace IAutoMovieMotionHumanPropFracture {
     contact: IAutoMovieInteractionEvent;
 
     /** The visible pieces at a finite film second, or null before the contact. */
-    at(seconds: number): readonly IPlaced<Piece>[] | null;
+    at(t: number): readonly IPlaced<Piece>[] | null;
+  }
+
+  /** The `budget` of `IRequest`. */
+  export interface IRequestBudget {
+    /** Authored fracture energy, in joules. */
+    energy: number;
+
+    /** Authored fragment momentum in the model's frame, in kg m/s. */
+    momentum: IAutoMovieVector3;
   }
 }

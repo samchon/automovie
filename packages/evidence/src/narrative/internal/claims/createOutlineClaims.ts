@@ -2,7 +2,7 @@ import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 import fs from "node:fs";
 import path from "node:path";
 
-import type { IProductionConfigProps } from "../../IProductionConfigProps";
+import type { IProductionConfigProps } from "../IProductionConfigProps";
 import { createSharedReference } from "../references/createSharedReference";
 import { BODY_ROOT } from "../utilities/BODY_ROOT";
 import { createUnitFiles } from "../utilities/createUnitFiles";

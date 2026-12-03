@@ -5,15 +5,12 @@
  * every finer octave is weaker than the one before it.
  * Naming `octaves` or `roughness`, whichever is out of range.
  */
-export function admitNoiseOctaves(
-  octaves: number,
-  roughness: number,
-): void {
-  if (!(octaves >= 1))
+export function admitNoiseOctaves(octaves: number, roughness: number): void {
+  if (octaves < 1)
     throw new Error(
       `Fractal noise octaves must be a positive integer: ${octaves}`,
     );
-  if (!(roughness > 0 && roughness < 1))
+  if (roughness <= 0 || roughness >= 1)
     throw new Error(
       `Fractal noise roughness must lie strictly between 0 and 1: ${roughness}`,
     );

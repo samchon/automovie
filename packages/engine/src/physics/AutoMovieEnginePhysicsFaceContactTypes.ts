@@ -4,21 +4,28 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/** Face-contact input and result contracts kept separate from callable operations. */
+/**
+ * Face-contact input and result contracts kept separate from callable
+ * operations.
+ */
 export namespace AutoMovieEnginePhysicsFaceContactTypes {
   /** A physical collider or an emitted flat-ended circular solid. */
-  export type Shape =
-    | IAutoMoviePhysicalShape
-    | {
-        /** Flat cylinder or a cone with its circular base at positive local Y. */
-        kind: "cylinder" | "cone";
-        /** Solid pose relative to the given parent. */
-        transform: IAutoMovieRigidTransform;
-        /** Positive local axial height, metres. */
-        height: number;
-        /** Positive circular base radius, metres. */
-        radius: number;
-      };
+  export type Shape = IAutoMoviePhysicalShape | ICircularSolid;
+
+  /** An emitted flat-ended circular solid: a cylinder or a cone. */
+  export interface ICircularSolid {
+    /** Flat cylinder or a cone with its circular base at positive local Y. */
+    kind: "cylinder" | "cone";
+
+    /** Solid pose relative to the given parent. */
+    transform: IAutoMovieRigidTransform;
+
+    /** Positive local axial height, metres. */
+    height: number;
+
+    /** Positive circular base radius, metres. */
+    radius: number;
+  }
 
   /** The selected witness and signed gap in the material's face frame. */
   export interface IContact {

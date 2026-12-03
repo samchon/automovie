@@ -30,16 +30,15 @@ import {
   withSleeve,
 } from "../internal/serviceFixtures";
 
-const box: (
+function box(
   min: [number, number, number],
   max: [number, number, number],
-) => IAutoMoviePropBox = (
-  min: [number, number, number],
-  max: [number, number, number],
-): IAutoMoviePropBox => ({
-  min: { x: min[0], y: min[1], z: min[2] },
-  max: { x: max[0], y: max[1], z: max[2] },
-});
+): IAutoMoviePropBox {
+  return {
+    min: { x: min[0], y: min[1], z: min[2] },
+    max: { x: max[0], y: max[1], z: max[2] },
+  };
+}
 
 /**
  * Interference is decided span by span, and that decision is the whole reason a
@@ -74,9 +73,7 @@ const box: (
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls actual overall/span/access bounds, obstruction and clash queries, then validates authored lane and maintenance intrusions with exact source paths and single-defect counts.
  * @evidence contracts/development/testing.md#independent-expectations Literal route extrema plus radii0.025/0.02 and translated equipment corners supply bounds at 1e-12 tolerance; independent interior/face-contact boxes and authored source ids define obstruction/clash expectations.
- * @evidence contracts/development/testing.md#distinguishing-cases Contrasts straight/turning/empty/singleton routes, present/absent access boxes, strict interior versus face contact, one/two/no obstructions, shared-fitting exemption and unrelated runs crossing a maintenance volume.
- * @evidence contracts/development/testing.md#execution-ownership Owns synchronous portable bathhouse/network metadata and invokes conservative AABB-based engine checks; no mesh rendering or physical installation is observed, and diagonal circular interference or distant overlap of shared-node runs is not established by these orthogonal cases.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 7 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A straight run's overall bound is its extremes grown by its own radius, and a).
+ * @evidence contracts/development/common.md#meaningful-documentation Checks bounds from service runs and translated equipment boxes, then exercises interior overlap, touching faces, shared fittings and access clearance. Compares complete, empty and singleton route inputs.
  */
 export function test_service_network_geometry(): void {
   const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
@@ -84,7 +81,8 @@ export function test_service_network_geometry(): void {
   const coldRun: IAutoMovieServiceSegment = network.segments[0]!;
   const coldBranch: IAutoMovieServiceSegment = network.segments[1]!;
 
-  const overall: IAutoMoviePropBox = AutoMovieEngineService.serviceSegmentBounds(coldRun);
+  const overall: IAutoMoviePropBox =
+    AutoMovieEngineService.serviceSegmentBounds(coldRun);
   TestValidator.equals(
     "a run's overall bound is its extremes grown by its radius",
     namedFacts([
@@ -105,12 +103,15 @@ export function test_service_network_geometry(): void {
     "a run with no route has no bound to give",
     throwsError(
       (): IAutoMoviePropBox =>
-        AutoMovieEngineService.serviceSegmentBounds(segment({ id: "ghost", route: [] })),
+        AutoMovieEngineService.serviceSegmentBounds(
+          segment({ id: "ghost", route: [] }),
+        ),
       ['"ghost" has no route'],
     ),
   );
 
-  const spans: IAutoMoviePropBox[] = AutoMovieEngineService.serviceSegmentSpanBounds(coldBranch);
+  const spans: IAutoMoviePropBox[] =
+    AutoMovieEngineService.serviceSegmentSpanBounds(coldBranch);
   TestValidator.equals(
     "each leg of a turning run carries its own volume",
     namedFacts([
@@ -138,8 +139,9 @@ export function test_service_network_geometry(): void {
       [
         "singleVertexHasNoLeg",
         (): boolean =>
-          AutoMovieEngineService.serviceSegmentSpanBounds(segment({ route: [{ x: 1, y: 2, z: 3 }] }))
-            .length === 0,
+          AutoMovieEngineService.serviceSegmentSpanBounds(
+            segment({ route: [{ x: 1, y: 2, z: 3 }] }),
+          ).length === 0,
       ],
     ]),
     {
@@ -152,9 +154,8 @@ export function test_service_network_geometry(): void {
     },
   );
 
-  const ahu: IAutoMoviePropBox | null = AutoMovieEngineService.serviceMaintenanceBounds(
-    network.nodes[5]!,
-  );
+  const ahu: IAutoMoviePropBox | null =
+    AutoMovieEngineService.serviceMaintenanceBounds(network.nodes[5]!);
   TestValidator.equals(
     "an access volume travels with the equipment that needs it",
     namedFacts([
@@ -171,7 +172,9 @@ export function test_service_network_geometry(): void {
       ],
       [
         "absentWhereUnneeded",
-        (): boolean => AutoMovieEngineService.serviceMaintenanceBounds(network.nodes[9]!) === null,
+        (): boolean =>
+          AutoMovieEngineService.serviceMaintenanceBounds(network.nodes[9]!) ===
+          null,
       ],
     ]),
     { present: true, min: true, max: true, absentWhereUnneeded: true },
@@ -265,21 +268,28 @@ export function test_service_network_geometry(): void {
       position: { x: 4, y: 2.5, z: 1 },
     }),
   );
-  const clashed: IAutoMovieValidation = AutoMovieEngineService.validateServiceNetwork({
-    network: crossed,
-    environment,
-  });
+  const clashed: IAutoMovieValidation =
+    AutoMovieEngineService.validateServiceNetwork({
+      network: crossed,
+      environment,
+    });
   TestValidator.equals(
     "sharing a lane clashes, sharing a fitting does not",
     namedFacts([
-      ["clean", (): boolean => AutoMovieEngineService.serviceSegmentClashes(network).length === 0],
+      [
+        "clean",
+        (): boolean =>
+          AutoMovieEngineService.serviceSegmentClashes(network).length === 0,
+      ],
       [
         "onePair",
         (): boolean =>
           AutoMovieEngineService.serviceSegmentClashes(crossed)
             .map(
               (
-                clash: ReturnType<typeof AutoMovieEngineService.serviceSegmentClashes>[number],
+                clash: ReturnType<
+                  typeof AutoMovieEngineService.serviceSegmentClashes
+                >[number],
               ): string => `${clash.left}/${clash.right}`,
             )
             .join() === "cold-run/hot-run",
@@ -322,10 +332,11 @@ export function test_service_network_geometry(): void {
       },
     }),
   );
-  const obstruction: IAutoMovieValidation = AutoMovieEngineService.validateServiceNetwork({
-    network: blocked,
-    environment,
-  });
+  const obstruction: IAutoMovieValidation =
+    AutoMovieEngineService.validateServiceNetwork({
+      network: blocked,
+      environment,
+    });
   TestValidator.equals(
     "a run crossing an access volume it does not feed is refused",
     namedFacts([

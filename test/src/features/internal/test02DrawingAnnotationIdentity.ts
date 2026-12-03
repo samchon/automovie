@@ -10,7 +10,10 @@ import { drawingView } from "./drawingFixtures";
 import { namedFacts, nclose, throwsError } from "./predicates";
 import { test12ValuesClose } from "./test12ValuesClose";
 
-/** Original annotation scenarios 9 and 10 retain their digest and duplicate-id inputs. */
+/**
+ * Original annotation scenarios 9 and 10 retain their digest and duplicate-id
+ * inputs.
+ */
 export function test02DrawingAnnotationIdentity(
   environment: IAutoMovieBuiltEnvironment,
   feature: (
@@ -18,12 +21,10 @@ export function test02DrawingAnnotationIdentity(
   ) => IAutoMovieDrawingFeature,
 ): void {
   // 9. Selected endpoint and text-boundary changes distinguish these digests.
-  const facade: (
+  function facade(
     overrides: Partial<Parameters<typeof drawingView>[0]>,
-  ) => ReturnType<typeof AutoMovieEngineDrawing.deriveAutoMovieDrawing> = (
-    overrides: Partial<Parameters<typeof drawingView>[0]>,
-  ): ReturnType<typeof AutoMovieEngineDrawing.deriveAutoMovieDrawing> =>
-    AutoMovieEngineDrawing.deriveAutoMovieDrawing({
+  ): ReturnType<typeof AutoMovieEngineDrawing.deriveAutoMovieDrawing> {
+    return AutoMovieEngineDrawing.deriveAutoMovieDrawing({
       environment,
       view: drawingView({
         id: "facade",
@@ -34,6 +35,7 @@ export function test02DrawingAnnotationIdentity(
         ...overrides,
       }),
     });
+  }
   const footLength: IAutoMovieDrawing = facade({
     dimensions: [
       {

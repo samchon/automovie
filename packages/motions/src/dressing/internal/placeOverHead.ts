@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -15,30 +19,33 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
+import { prepareHumanArmTargetPoint } from "../../compose/internal/humanArmTargetPoint";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { requireOtherPerformer } from "../../touch/internal/requireOtherPerformer";
 import { HumanWornItem } from "./HumanWornItem";
+import { PlaceOverHeadData } from "./PlaceOverHeadData";
 import { placeOverHeadHandGap } from "./placeOverHeadHandGap";
 import { placeOverHeadLean } from "./placeOverHeadLean";
 import { placeOverHeadPartner } from "./placeOverHeadPartner";
 import { placeOverHeadPath } from "./placeOverHeadPath";
 import { placeOverHeadStance } from "./placeOverHeadStance";
-import { PlaceOverHeadData } from "./PlaceOverHeadData";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
 
 /*
  * Set a neck loop over a partner's head. The loop's path is
@@ -51,7 +58,7 @@ import { PlaceOverHeadData } from "./PlaceOverHeadData";
  * the head. If both grips cannot reach the nape together, the assisting hand
  * releases at `assistRelease` once the loop clears the head. At `strokeEnd` the
  * loop is worn on the partner's upper chest (the sternum region's bone) and the
- * carrying grip ends. Both arms are laid in one course (`courseArmGoal` with
+ * carrying grip ends. Both arms are laid in one trajectory (`trajectoryArmGoal` with
  * `with`). Before any of it, the loop's inner half-breadth is checked against
  * the partner's head radius, and the hands' highest places, above the crown,
  * against the arm's reach from each shoulder, from the dresser's stance: chosen
@@ -63,7 +70,7 @@ import { PlaceOverHeadData } from "./PlaceOverHeadData";
  * with the measure, so the partner bows or kneels. Down past the crown to a
  * seated partner's nape and chest the dresser hinges at the hips by the least
  * angle that keeps both wrists within their arms along the path
- * (`HumanTrunkLean`), as `dressPartner` reaches a kneeling crown.
+ * (`HumanTrunkPose`), as `dressPartner` reaches a kneeling crown.
  */
 export const placeOverHead: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPlaceOverHead> =
   {
@@ -83,7 +90,7 @@ export const placeOverHead: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuman
  * the head. If both grips cannot reach the nape together, the assisting hand
  * releases at `assistRelease` once the loop clears the head. At `strokeEnd` the
  * loop is worn on the partner's upper chest (the sternum region's bone) and the
- * carrying grip ends. Both arms are laid in one course (`courseArmGoal` with
+ * carrying grip ends. Both arms are laid in one trajectory (`trajectoryArmGoal` with
  * `with`). Before any of it, the loop's inner half-breadth is checked against
  * the partner's head radius, and the hands' highest places, above the crown,
  * against the arm's reach from each shoulder, from the dresser's stance: chosen
@@ -95,7 +102,7 @@ export const placeOverHead: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuman
  * with the measure, so the partner bows or kneels. Down past the crown to a
  * seated partner's nape and chest the dresser hinges at the hips by the least
  * angle that keeps both wrists within their arms along the path
- * (`HumanTrunkLean`), as `dressPartner` reaches a kneeling crown.
+ * (`HumanTrunkPose`), as `dressPartner` reaches a kneeling crown.
  */
 function planPlaceOverHead(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlaceOverHead>,
@@ -114,7 +121,7 @@ function planPlaceOverHead(
     side,
     p.prop,
   );
-  const site = (id: string): IAutoMovieAffordance => {
+  function site(id: string): IAutoMovieAffordance {
     const found: IAutoMovieAffordance | undefined = held.affordances.find(
       (a: IAutoMovieAffordance): boolean => a.id === id,
     );
@@ -127,7 +134,7 @@ function planPlaceOverHead(
         fix: "give the loop wear, front, opening, holdLeft and holdRight contacts",
       });
     return found;
-  };
+  }
 
   // The handle the holding hand has: the one nearest its grip socket.
   const socket: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -150,10 +157,8 @@ function planPlaceOverHead(
   const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
     p.partner,
   );
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    partner.bones(context.start);
+  const bones: IAutoMovieResolvedBones = partner.prepareBones()(context.offset);
   const loop: ReturnType<typeof context.prop> = context.prop(p.prop);
-  const start: IAutoMovieRigidTransform = loop.frame(context.start);
   // The loop's inside: its centre half the opening's length in from its
   // back edge, and its half-breadth.
   const opening: IAutoMovieAffordance = site("opening");
@@ -167,45 +172,46 @@ function planPlaceOverHead(
     }),
   );
   const inner: number = (opening.width ?? 0) / 2;
-  const along = (
-    from: IAutoMovieRigidTransform,
-    handGap?: placeOverHeadPath.IProps["handGap"],
-  ): placeOverHeadPath.IPath =>
-    placeOverHeadPath.prepare({
-      start: from,
-      wear,
-      front: site("front").frame.translation,
-      centre,
-      halfBreadth: inner,
-      body: partner.body,
-      bones,
-      ...(handGap === undefined ? {} : { handGap }),
-      // The gripping hand lies its grip's depth below the handle it holds
-      // (the grip socket's distance from the palm), and its fingers clear the
-      // partner's chest by the audit's skin as the loop is worn.
-      clearance:
-        AutoMovieEngineVector3.distance(
-          HumanHand.offset(body, side, "grip").point,
-          HumanHand.offset(body, side, "palm").point,
-        ) + AutoMovieMotionHumanAuditSkin.BUILT,
-    });
+  const front: IAutoMovieVector3 = site("front").frame.translation;
+  // The gripping hand lies its grip depth below the handle. Its fingers
+  // clear the partner's chest by the audit's skin as the loop is worn.
+  const clearance: number =
+    AutoMovieEngineVector3.distance(
+      HumanHand.prepareOffset(body, side, "grip")().point,
+      HumanHand.prepareOffset(body, side, "palm")().point,
+    ) + AutoMovieEngineFilmTolerance.SELF;
+  const placement: placeOverHeadPath.IPlacement = placeOverHeadPath.prepare({
+    wear,
+    front,
+    centre,
+    halfBreadth: inner,
+    body: partner.body,
+    bones,
+    clearance,
+  });
   // The holding hand first presents the loop level before the chest,
   // turned as it will go over the head, where the other hand takes it:
   // its nearest edge `PRESENT` off the chest, `BELOW` the shoulders.
   const lead: IAutoMovieMotionHumanPosture = context.entry.posture;
   const presented: IAutoMovieRigidTransform = (() => {
     const rotation: IAutoMovieRigidTransform["rotation"] =
-      along(start).apex.rotation;
-    const at: IAutoMovieVector3 = HumanFrame.point(
-      { origin: lead.root, yaw: lead.yaw },
-      {
-        x: 0,
-        y: body.measure.shoulderHeight - PlaceOverHeadData.BELOW - lead.root.y,
-        z: body.measure.chestDepth / 2 + PlaceOverHeadData.PRESENT + (opening.height ?? 0) / 2,
-      },
-    );
+      placement.apex.rotation;
+    const at: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: lead.root,
+      yaw: lead.yaw,
+    })({
+      x: 0,
+      y: body.measure.shoulderHeight - PlaceOverHeadData.BELOW - lead.root.y,
+      z:
+        body.measure.chestDepth / 2 +
+        PlaceOverHeadData.PRESENT +
+        (opening.height ?? 0) / 2,
+    });
     return {
-      position: AutoMovieEngineVector3.subtract(at, AutoMovieEngineQuaternion.rotateVector(rotation, centre)),
+      position: AutoMovieEngineVector3.subtract(
+        at,
+        AutoMovieEngineQuaternion.rotateVector(rotation, centre),
+      ),
       rotation,
     };
   })();
@@ -225,23 +231,25 @@ function planPlaceOverHead(
     });
 
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const bend = (arm: AutoMovieHumanSide): IAutoMovieVector3 =>
-    AutoMovieMotionHumanBend.hang(body, entry, arm);
-  const holding = (
-    frame: IAutoMovieRigidTransform,
-  ): IAutoMovieMotionHumanArmTarget.ITarget =>
-    HumanWornItem.holding(body, side, held, frame, bend(side));
-  const grasping = (
-    frame: IAutoMovieRigidTransform,
-  ): IAutoMovieMotionHumanArmTarget.ITarget =>
-    HumanWornItem.grasping(body, other, frame, taken, bend(other));
+  // Like Godot AnimationMixer's track cache, bind fixed targets before sampling.
+  const holding: ReturnType<ReturnType<typeof HumanWornItem.prepareHolding>> =
+    HumanWornItem.prepareHolding(
+      body,
+      side,
+      held,
+    )(AutoMovieMotionHumanBend.prepareHang(body, side)(entry));
+  const grasping: ReturnType<ReturnType<typeof HumanWornItem.prepareGrasping>> =
+    HumanWornItem.prepareGrasping(
+      body,
+      other,
+      taken,
+    )(AutoMovieMotionHumanBend.prepareHang(body, other)(entry));
 
   // The hands' highest places, above the crown, within each arm's reach.
-  const pose: ReturnType<typeof poseBones> = poseBones(
-    body,
+  const pose: IAutoMovieResolvedBones = preparePoseBones(body)(
     context.entry.pose,
   );
-  const path: placeOverHeadPath.IPath = along(
+  const path: placeOverHeadPath.IPath = placement.path(
     presented,
     placeOverHeadHandGap({
       body,
@@ -257,8 +265,10 @@ function planPlaceOverHead(
     }),
   );
   const reach: number = body.measure.upperArm + body.measure.forearm;
-  const shoulders: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>(["leftUpperArm", "rightUpperArm"]);
+  const shoulders: readonly AutoMovieHumanoidBone[] = [
+    "leftUpperArm",
+    "rightUpperArm",
+  ];
 
   const { on, stance }: placeOverHeadStance.IChosen = placeOverHeadStance({
     context,
@@ -279,58 +289,42 @@ function planPlaceOverHead(
     origin: entry.root,
     yaw: entry.yaw,
   };
-  const origins: Record<
-    AutoMovieHumanSide,
-    IAutoMovieMotionHumanArmTarget.IOrigin
-  > = {
-    left: AutoMovieMotionHumanArmTarget.origin(
-      body,
-      pose,
-      frame,
-      "left",
-      "grip",
-    ),
-    right: AutoMovieMotionHumanArmTarget.origin(
-      body,
-      pose,
-      frame,
-      "right",
-      "grip",
-    ),
-  };
-  const prepare: number = motionHumanTiming.transport(
-    AutoMovieEngineVector3.distance(
-      AutoMovieMotionHumanArmTarget.point(entry, origins[other]),
-      grasping(presented).point,
-    ),
+  const leftOrigin: IAutoMovieMotionHumanArmTarget.IOrigin =
+    prepareHumanArmTargetOrigin(body, "left", "grip")(pose, frame);
+  const rightOrigin: IAutoMovieMotionHumanArmTarget.IOrigin =
+    prepareHumanArmTargetOrigin(body, "right", "grip")(pose, frame);
+  const holdOrigin: IAutoMovieMotionHumanArmTarget.IOrigin =
+    side === "left" ? leftOrigin : rightOrigin;
+  const graspOrigin: IAutoMovieMotionHumanArmTarget.IOrigin =
+    side === "left" ? rightOrigin : leftOrigin;
+  const holdStart: IAutoMovieVector3 =
+    prepareHumanArmTargetPoint(holdOrigin)(entry);
+  const graspStart: IAutoMovieVector3 =
+    prepareHumanArmTargetPoint(graspOrigin)(entry);
+  const prepare: number = humanTimingTransport(
+    AutoMovieEngineVector3.distance(graspStart, grasping(presented).point),
   );
-  const phrase: IAutoMovieMotionClock = motionClock.phrase({
+  const phrase: IAutoMovieMotionClock = motionClockPhrase({
     prepare,
-    attack: motionHumanTiming.transport(path.length),
-    hold: motionHumanTiming.seconds("beat"),
-    retract: motionHumanTiming.transport(
+    attack: humanTimingTransport(path.length),
+    hold: humanTimingSeconds("beat"),
+    retract: humanTimingTransport(
       Math.max(
-        AutoMovieEngineVector3.distance(
-          holding(path.worn).point,
-          AutoMovieMotionHumanArmTarget.point(entry, origins[side]),
-        ),
-        AutoMovieEngineVector3.distance(
-          grasping(path.worn).point,
-          AutoMovieMotionHumanArmTarget.point(entry, origins[other]),
-        ),
+        AutoMovieEngineVector3.distance(holding(path.worn).point, holdStart),
+        AutoMovieEngineVector3.distance(grasping(path.worn).point, graspStart),
       ),
     ),
   });
   const release: number | undefined =
     path.assistUntil === undefined
       ? undefined
-      : assistRelease(phrase, path.assistUntil);
+      : prepareAssistRelease(phrase)(path.assistUntil);
   const clock: IAutoMovieMotionClock =
     release === undefined
       ? phrase
-      : motionClock(phrase.duration, [
+      : motionClock(phrase.end, [
           ...phrase.instants,
-          { name: "assistRelease", seconds: release },
+          { name: "assistRelease", time: release },
         ]);
   const { leaned, span }: placeOverHeadLean.ILean = placeOverHeadLean({
     context,
@@ -340,7 +334,8 @@ function planPlaceOverHead(
     stance,
     on,
     clock,
-    origins,
+    leftOrigin,
+    rightOrigin,
     path,
     holding,
     grasping,
@@ -351,11 +346,11 @@ function planPlaceOverHead(
     body,
     leaned,
     partner,
-    context.start,
+    context.offset,
   );
   const assisted: IAutoMovieMotionHumanArmPlanned.ISpan =
     release === undefined ? span : { ...span, relax: release };
-  const coursed: IAutoMovieMotionHumanActionPlan = courseArmGoal({
+  const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
     context,
     plan: cleared,
     side,
@@ -369,50 +364,60 @@ function planPlaceOverHead(
       },
     ],
   });
-  const worn: number = clock.at("strokeEnd") / clock.duration;
-  return {
-    ...coursed,
+  const worn: number = clock.time("strokeEnd") / clock.end;
+  return mapHumanActionPlan(traced, (plan) => ({
+    ...plan,
     contacts: [
-      ...coursed.contacts,
+      ...plan.contacts,
       {
         part: side === "left" ? "leftHand" : "rightHand",
         kind: "grip",
-        from: 0,
-        to: worn,
+        start: 0,
+        end: worn,
         support: { kind: "prop", subject: p.prop },
       },
       {
         part: other === "left" ? "leftHand" : "rightHand",
         kind: "grip",
-        from: clock.at("ready") / clock.duration,
-        to: release === undefined ? worn : release / clock.duration,
+        start: clock.time("ready") / clock.end,
+        end: release === undefined ? worn : release / clock.end,
         support: { kind: "prop", subject: p.prop, carries: false },
       },
     ],
     wears: [
-      ...(coursed.wears ?? []),
+      ...(plan.wears ?? []),
       {
         prop: p.prop,
         bone: partner.body.surfaces.regions.sternum.bone,
-        from: worn,
+        start: worn,
         wearer: p.partner,
       },
     ],
-  };
+  }));
 }
 
 /*
  * Locate the path's release key on the monotone minimum-jerk stroke clock.
  */
-function assistRelease(clock: IAutoMovieMotionClock, share: number): number {
-  let lo: number = clock.at("strokeStart");
-  let hi: number = clock.at("strokeEnd");
-  for (let i: number = 0; i < 40; ++i) {
-    const mid: number = (lo + hi) / 2;
-    if (clock.progress("strokeStart", "strokeEnd", mid) < share) lo = mid;
-    else hi = mid;
-  }
-  return hi;
+function prepareAssistRelease(
+  clock: IAutoMovieMotionClock,
+): (ratio: number) => number {
+  const progress: (t: number) => number = clock.ratio(
+    "strokeStart",
+    "strokeEnd",
+  );
+  const start: number = clock.time("strokeStart");
+  const end: number = clock.time("strokeEnd");
+  return (ratio: number): number => {
+    let lo: number = start;
+    let hi: number = end;
+    for (let i: number = 0; i < 40; ++i) {
+      const mid: number = (lo + hi) / 2;
+      if (progress(mid) < ratio) lo = mid;
+      else hi = mid;
+    }
+    return hi;
+  };
 }
 
 /*

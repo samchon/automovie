@@ -7,10 +7,11 @@ import type {
 import * as THREE from "three";
 
 import { AutoMovieRenderInspectionPalette } from "../../scene/AutoMovieRenderInspectionPalette";
+import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
+import { AutoMovieRenderSubjectViewpoint } from "../../scene/AutoMovieRenderSubjectViewpoint";
 import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRenderInspectionPath";
-import { listInspectionPaths } from "../../scene/inspection/internal/listInspectionPaths";
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/IAutoMovieRenderViewerViewpoint";
-import { viewerNamedViewpoints } from "../../scene/subjectViewpoint/internal/viewerNamedViewpoints";
+import { readInspectionIdentities } from "../../scene/inspection/internal/readInspectionIdentities";
 import type { IAutoMovieRenderDrawScene } from "../IAutoMovieRenderDrawScene";
 
 /*
@@ -22,28 +23,41 @@ import type { IAutoMovieRenderDrawScene } from "../IAutoMovieRenderDrawScene";
  * names, then the inspection's named viewpoints. Drawables are the inspection
  * paths of the drawn objects, one world box per distinct path, the union of the
  * boxes of every object sharing it; an object with an empty box is left out.
+ * A drawable also lists the identity paths of its objects that differ from its
+ * path, where a display name replaced a model or part id, so a capture admits
+ * a pattern that names the object by its id.
  * Mark kinds are the subject's declared `markKinds` and those it supplies at
- * second 0, then `trail`, `trail/now`, `edge` and every `defect/<kind>`, the
- * kinds the inspection draws from its own sampling and measurement. Declaring a
+ * second 0, then the kinds the inspection samples and measures, the grid kinds
+ * among them, which the drawing still refuses without a `grid`. A registered
+ * motion source also makes `trail/route` available for the capture request. Declaring a
  * later kind admits its capture without seeking through the film or inventing a
  * marker at zero; its geometry still comes from `marks` at the drawn second.
+ * The subject's build-up, when it declares one, is copied.
  */
 export function describeDrawScene(
   name: string,
   scene: IAutoMovieRenderDrawScene,
 ): IAutoMovieCaptureSubject {
-  // Boxes per distinct path, in world space.
+  // Boxes per distinct path, in world space, with the identity paths that differ from it.
   scene.scene.updateMatrixWorld(true);
   const boxes: Map<string, THREE.Box3> = new Map();
-  const entries: IAutoMovieRenderInspectionPath[] = listInspectionPaths(
+  const identified: Map<string, Set<string>> = new Map();
+  const entries: IAutoMovieRenderInspectionPath[] = AutoMovieRenderInspectionPath.list(
     scene.scene,
   );
+  const identities: readInspectionIdentities.IIdentities =
+    readInspectionIdentities(scene.scene);
   for (const entry of entries) {
     const box: THREE.Box3 = new THREE.Box3().setFromObject(entry.object);
     if (box.isEmpty()) continue;
     const known: THREE.Box3 | undefined = boxes.get(entry.path);
     if (known === undefined) boxes.set(entry.path, box);
     else known.union(box);
+    const identity: string = identities.objects.get(entry.object)!;
+    if (identity === entry.path) continue;
+    const set: Set<string> = identified.get(entry.path) ?? new Set();
+    set.add(identity);
+    identified.set(entry.path, set);
   }
 
   // Kinds the subject supplies, then those the inspection measures.
@@ -53,10 +67,14 @@ export function describeDrawScene(
   const measured: string[] = [
     "trail",
     "trail/now",
+    ...(scene.inspectMotionTrail === undefined ? [] : ["trail/route"]),
     "edge",
     ...Object.keys(AutoMovieRenderInspectionPalette.defect).map(
       (kind: string): string => `defect/${kind}`,
     ),
+    "grid",
+    "grid/axis",
+    "grid/origin",
   ];
 
   return {
@@ -70,13 +88,16 @@ export function describeDrawScene(
     ...(scene.cut === undefined ? {} : { cut: scene.cut }),
     views: [
       ...Object.keys(scene.views ?? {}),
-      ...viewerNamedViewpoints().map(
+      ...AutoMovieRenderSubjectViewpoint.autoMovieViewerNamedViewpoints().map(
         (viewpoint: IAutoMovieRenderViewerViewpoint): string => viewpoint.id,
       ),
     ],
     drawables: [...boxes].map(
       ([path, box]: [string, THREE.Box3]): IAutoMovieInspectionDrawable => ({
         path,
+        ...(identified.has(path)
+          ? { identities: [...identified.get(path)!] }
+          : {}),
         min: { x: box.min.x, y: box.min.y, z: box.min.z },
         max: { x: box.max.x, y: box.max.y, z: box.max.z },
       }),
@@ -101,5 +122,11 @@ export function describeDrawScene(
             }),
           ),
         }),
+    ...(scene.playedCues === undefined
+      ? {}
+      : { playedCues: structuredClone(scene.playedCues) }),
+    ...(scene.buildup === undefined
+      ? {}
+      : { buildup: structuredClone(scene.buildup) }),
   };
 }

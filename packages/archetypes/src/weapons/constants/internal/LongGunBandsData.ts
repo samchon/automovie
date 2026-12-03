@@ -1,10 +1,6 @@
-import {
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-} from "../../../core";
-
-
+import { AutoMovieArchetypeBand } from "../../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
 
 export namespace LongGunBandsData {
   /*
@@ -35,7 +31,7 @@ export namespace LongGunBandsData {
    * The two pulls read on the gun pages here, which a gun whose pull no record
    * gives borrows.
    */
-  export const PULLS: Readonly<{ shotgun: number; lever: number }> = {
+  export const PULLS: Readonly<IPulls> = {
     shotgun: 13.87 * AutoMovieArchetypeUnits.INCH,
     lever: 13.38 * AutoMovieArchetypeUnits.INCH,
   };
@@ -55,4 +51,10 @@ export namespace LongGunBandsData {
    * Positions along the gun no maker publishes.
    */
   export const UNPUBLISHED: string = "not published by the maker; an estimate";
+
+  /** The `PULLS`. */
+  export interface IPulls {
+    shotgun: number;
+    lever: number;
+  }
 }

@@ -1,4 +1,9 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -7,15 +12,15 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { lieDown } from "../../floor/internal/lieDown";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
+import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
 
 /*
  * The edge rescue's shared scene, the same for both roles: the lip and the
@@ -92,7 +97,7 @@ export namespace edgeRescueScene {
     /*
      * The grip at a second of the haul, world metres.
      */
-    gripAt(seconds: number): IAutoMovieVector3;
+    gripAt(t: number): IAutoMovieVector3;
   }
 
   /*
@@ -120,30 +125,39 @@ export namespace edgeRescueScene {
       );
     if (edge === undefined)
       throw refusal("edge", p.edge, `${p.ledge} has no ledge ${p.edge}`);
-    const world: IAutoMovieRigidTransform = reader.frame(context.start);
+    const world: IAutoMovieRigidTransform = reader.frame(context.offset);
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       world.rotation,
       edge.frame.rotation,
     );
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn, {
-      x: 1,
-      y: 0,
-      z: 0,
-    });
-    const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
+    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      turn,
+      {
+        x: 1,
+        y: 0,
+        z: 0,
+      },
+    );
+    const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      turn,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
     const lip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
         world.position,
-        AutoMovieEngineQuaternion.rotateVector(world.rotation, edge.frame.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          world.rotation,
+          edge.frame.translation,
+        ),
       ),
       AutoMovieEngineVector3.scale(along, p.along ?? 0),
     );
     const hold: number = p.hold ?? HOLD;
-    if (!(hold >= DROP))
+    if (hold < DROP)
       throw refusal(
         "hold",
         hold,
@@ -204,7 +218,7 @@ export namespace edgeRescueScene {
   /*
    * Prepare the fall and haul clock from the placed lip and catch point.
    * Parameter props: Placed geometry, release instant and outcome.
-   * Returns: The timed grip course, which reads no performer or scene.
+   * Returns: The timed grip trajectory, which reads no performer or scene.
    */
   export function timeline(props: ITimeline): IScene {
     const { lip, reach, out, along, hold: release, holds, grip } = props;
@@ -226,17 +240,19 @@ export namespace edgeRescueScene {
     const rise: number = AutoMovieEngineVector3.distance(grip, raised);
     const retreat: number = AutoMovieEngineVector3.distance(raised, over);
     const span: number = rise + retreat;
-    const gripAt: (seconds: number) => IAutoMovieVector3 = (
-      seconds: number,
-    ): IAutoMovieVector3 => {
-      if (seconds <= haul) return grip;
-      const u: number = Math.min(1, (seconds - haul) / HAUL);
+    const climb: (u: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(grip, raised);
+    const back: (u: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(raised, over);
+    function gripAt(t: number): IAutoMovieVector3 {
+      if (t < haul) return grip;
+      const u: number = Math.min(1, (t - haul) / HAUL);
       // Minimum jerk along the two stretches by length: up past the lip, then back.
       const s: number = (10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5) * span;
-      if (s < rise) return AutoMovieEngineVector3.lerp(grip, raised, s / rise);
+      if (s < rise) return climb(s / rise);
       if (retreat === 0) return over;
-      return AutoMovieEngineVector3.lerp(raised, over, (s - rise) / retreat);
-    };
+      return back((s - rise) / retreat);
+    }
     return {
       lip,
       reach,
@@ -263,27 +279,30 @@ export namespace edgeRescueScene {
     const prone: IAutoMovieMotionHumanPosture = {
       root: { x: 0, y: 0, z: 0 },
       yaw: 0,
-      pitch: lieDown.POSES.prone.pitch,
-      roll: lieDown.POSES.prone.roll,
-      joints: lieDown.POSES.prone.joints,
+      pitch: LIE_DOWN_POSES_POSES.prone.pitch,
+      roll: LIE_DOWN_POSES_POSES.prone.roll,
+      joints: LIE_DOWN_POSES_POSES.prone.joints,
       limbs: {},
     };
-    const bones: ReturnType<typeof poseBones> = poseBones(
-      body,
-      resolveHumanPosture.seeded(body, prone).pose,
+    const bones: IAutoMovieResolvedBones = preparePoseBones(body)(
+      prepareResolveHumanPosture(body)(prone).pose,
     );
     return (
-      (bones.get("leftUpperArm")!.worldPosition.y +
-        bones.get("rightUpperArm")!.worldPosition.y) /
+      (bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y +
+        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y) /
         2 -
-      stuntFallPose.lowest(body, prone)
+      stuntFallPose.prepareLowest(body)(prone)
     );
   }
 
   /*
    * The rescue's refusal.
    */
-  function refusal(axis: string, value: unknown, reason: string): AutoMovieMotionHumanRefusal {
+  function refusal(
+    axis: string,
+    value: unknown,
+    reason: string,
+  ): AutoMovieMotionHumanRefusal {
     return new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis,

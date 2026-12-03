@@ -83,11 +83,13 @@ export namespace AutoMovieHumanEyelid {
     eye: IAutoMovieHumanEyeSeat,
   ): IAutoMovieHumanEyelid.ILid {
     const globe: IAutoMovieHumanEyelid.IGlobe = seat(aperture, eye);
-    const n: number = SAMPLES;
     const raw: AutoMovieVector3Tuple[] = Array.from(
-      { length: n },
+      { length: SAMPLES },
       (_: unknown, i: number): AutoMovieVector3Tuple =>
-        AutoMovieHumanLoftAperture.evaluate(aperture, (2 * Math.PI * i) / n),
+        AutoMovieHumanLoftAperture.evaluate(
+          aperture,
+          (2 * Math.PI * i) / SAMPLES,
+        ),
     );
 
     // Projected coordinates relative to the globe centre.
@@ -104,7 +106,7 @@ export namespace AutoMovieHumanEyelid {
     // the other way was not built by that reflection.
     let area: number = 0;
     plane.forEach((a: [number, number], i: number): void => {
-      const b: [number, number] = plane[(i + 1) % n]!;
+      const b: [number, number] = plane[(i + 1) % SAMPLES]!;
       area += a[0] * b[1] - b[0] * a[1];
     });
     if (area <= 0)
@@ -128,35 +130,41 @@ export namespace AutoMovieHumanEyelid {
     // Arc lengths, and which of the two arcs between the canthi is upper.
     const step: number[] = plane.map(
       (a: [number, number], i: number): number => {
-        const b: [number, number] = plane[(i + 1) % n]!;
+        const b: [number, number] = plane[(i + 1) % SAMPLES]!;
         return Math.hypot(b[0] - a[0], b[1] - a[1]);
       },
     );
     function along(from: number, to: number): number {
       let s: number = 0;
-      for (let i: number = from; i !== to; i = (i + 1) % n) s += step[i]!;
+      for (let i: number = from; i !== to; i = (i + 1) % SAMPLES) s += step[i]!;
       return s;
     }
     function arc(from: number, to: number): number[] {
       const out: number[] = [];
-      for (let i: number = from; i !== to; i = (i + 1) % n) out.push(i);
+      for (let i: number = from; i !== to; i = (i + 1) % SAMPLES) out.push(i);
       out.push(to);
       return out;
     }
     const first: number[] = arc(medial, lateral);
     const second: number[] = arc(lateral, medial);
     function height(list: number[]): number {
-      return list.reduce((s: number, i: number): number => s + plane[i]![1], 0) /
-      list.length;
+      return (
+        list.reduce((s: number, i: number): number => s + plane[i]![1], 0) /
+        list.length
+      );
     }
     const upperArc: Set<number> = new Set(
       height(first) > height(second) ? first : second,
     );
+    const smooth = AutoMovieEngineEnvelope.prepareSmooth();
+    const radial: number = AutoMovieHumanEyeGlobe.dimensions.radial;
+    const taper = prepareSmoothstep(0, rule.taper, smooth);
+    const globeBlend = prepareSmoothstep(0.85 * radial, 0.95 * radial, smooth);
 
     const samples: IAutoMovieHumanEyelid.ISample[] = raw.map(
       (p: AutoMovieVector3Tuple, i: number): IAutoMovieHumanEyelid.ISample => {
-        const before: [number, number] = plane[(i + n - 1) % n]!;
-        const after: [number, number] = plane[(i + 1) % n]!;
+        const before: [number, number] = plane[(i + SAMPLES - 1) % SAMPLES]!;
+        const after: [number, number] = plane[(i + 1) % SAMPLES]!;
         const tl: number = after[0] - before[0];
         const tv: number = after[1] - before[1];
         const tlen: number = Math.hypot(tl, tv) || 1;
@@ -176,11 +184,10 @@ export namespace AutoMovieHumanEyelid {
         const rho: number = Math.hypot(plane[i]![0], plane[i]![1]);
         const depth: number = dot(sub(p, globe.centre), globe.forward);
         const globeDepth: number | null = AutoMovieHumanEyeGlobe.anterior(rho);
-        const radial: number = AutoMovieHumanEyeGlobe.dimensions.radial;
         let placed: number = depth;
         if (globeDepth !== null) {
           const surface: number = globeDepth + rule.gap;
-          const w: number = 1 - smoothstep(0.85 * radial, 0.95 * radial, rho);
+          const w: number = 1 - globeBlend(rho);
           const free: number = Math.max(depth, surface);
           placed = w > 0 ? w * surface + (1 - w) * free : free;
         }
@@ -199,9 +206,9 @@ export namespace AutoMovieHumanEyelid {
         const corner: number = Math.min(toMedial, toLateral);
         const thickness: number =
           (upper ? rule.upper : rule.lower) *
-          (rule.merge + (1 - rule.merge) * smoothstep(0, rule.taper, corner));
+          (rule.merge + (1 - rule.merge) * taper(corner));
         return {
-          phase: (2 * Math.PI * i) / n,
+          phase: (2 * Math.PI * i) / SAMPLES,
           contact,
           anterior: add(
             contact,
@@ -317,8 +324,13 @@ export namespace AutoMovieHumanEyelid {
     return length > 0 ? scale(a, 1 / length) : [0, 0, 0];
   }
 
-  /** Hermite smoothstep of `x` between `a` and `b`. */
-  export function smoothstep(a: number, b: number, x: number): number {
-    return AutoMovieEngineEnvelope.smooth((x - a) / (b - a));
+  /** Prepare the Hermite smoothstep between two profile positions. */
+  export function prepareSmoothstep(
+    a: number,
+    b: number,
+    smooth: (ratio: number) => number = AutoMovieEngineEnvelope.prepareSmooth(),
+  ): (x: number) => number {
+    const span: number = b - a;
+    return (x: number): number => smooth((x - a) / span);
   }
 }

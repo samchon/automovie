@@ -10,7 +10,7 @@ export namespace IAutoMovieRequiredMaterialTexturePurposes {
    * same scope. This lists roles and computes neither pixels nor byte
    * estimates.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed physically based materials actually used; scanned synchronously,
      * not retained.
@@ -23,5 +23,5 @@ export namespace IAutoMovieRequiredMaterialTexturePurposes {
     defaultPbr: boolean;
     /** Whether rectangular lights exist in the same scope; required, no default. */
     areaLights: boolean;
-  };
+  }
 }

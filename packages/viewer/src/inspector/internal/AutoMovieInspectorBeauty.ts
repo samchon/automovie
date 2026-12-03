@@ -3,9 +3,8 @@ import {
   AutoMovieRenderFilmResponseStage,
   type IAutoMovieRenderDrawScene,
 } from "@automovie/render";
-import type * as THREE from "three";
 
-import type { IAutoMovieViewerInspectorSceneHost } from "../IAutoMovieViewerInspectorSceneHost";
+import type { IInspectorBeautyDrawProps } from "./IInspectorBeautyDrawProps";
 
 /*
  * The inspector's beauty picture: a subject's optics and indirect shading
@@ -38,38 +37,8 @@ export class AutoMovieInspectorBeauty {
   /*
    * Draw the placed subject's beauty picture at `seconds` onto the canvas.
    */
-  public draw(props: {
-    /*
-     * The inspector's renderer.
-     */
-    renderer: IAutoMovieViewerInspectorSceneHost.IRenderer;
-
-    /*
-     * The created subject, placed at `seconds`.
-     */
-    instance: IAutoMovieRenderDrawScene;
-
-    /*
-     * The camera drawn through.
-     */
-    camera: THREE.Camera;
-
-    /*
-     * The drawn second.
-     */
-    seconds: number;
-
-    /*
-     * Drawn raster width in device pixels.
-     */
-    width: number;
-
-    /*
-     * Drawn raster height in device pixels.
-     */
-    height: number;
-  }): void {
-    const { renderer, instance, camera, seconds, width, height }: typeof props =
+  public draw(props: IInspectorBeautyDrawProps): void {
+    const { renderer, instance, camera, seconds, width, height }: IInspectorBeautyDrawProps =
       props;
     const optics:
       | ReturnType<NonNullable<IAutoMovieRenderDrawScene["optics"]>>

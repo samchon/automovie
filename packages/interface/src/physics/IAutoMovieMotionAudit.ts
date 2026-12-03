@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMeasurePhysicalMotionConstraint } from "./IAutoMovieMeasurePhysicalMotionConstraint";
-import type { IAutoMovieMotionGeometry } from "./IAutoMovieMotionGeometry";
+import type { IAutoMovieMotionAuditGeometryBody } from "./IAutoMovieMotionAuditGeometryBody";
+import type { IAutoMovieMotionAuditProfileBody } from "./IAutoMovieMotionAuditProfileBody";
 import type { IAutoMoviePhysicalFrame } from "./IAutoMoviePhysicalFrame";
-import type { IAutoMoviePhysicalProfile } from "./IAutoMoviePhysicalProfile";
 
 /**
  * Observed body descriptions, independent acceptance policies, callbacks and
@@ -18,37 +18,11 @@ export namespace IAutoMovieMotionAudit {
    * description through motionAuditGeometry; frame body identity comes from the
    * inherited policy id. admitPhysicalMotionAudit validates the selected
    * representation before sampling; neither branch makes the audited poses a
-   * simulation result.
+   * simulation result. An omitted `type` is read from the supplied member.
    */
-  export type IBody = IAutoMovieMotionAudit.IPolicy &
-    (
-      | {
-          /**
-           * Physical profile supplying collision shapes, materials and joint
-           * limits; excluded when geometry is supplied.
-           */
-          profile: IAutoMoviePhysicalProfile;
-
-          /**
-           * Geometry-only collision and joint description; excluded when
-           * profile is supplied.
-           */
-          geometry?: never;
-        }
-      | {
-          /**
-           * Geometry-only collision and joint description; excluded when
-           * profile is supplied.
-           */
-          geometry: IAutoMovieMotionGeometry;
-
-          /**
-           * Physical profile supplying collision shapes, materials and joint
-           * limits; excluded when geometry is supplied.
-           */
-          profile?: never;
-        }
-    );
+  export type IBody =
+    | IAutoMovieMotionAuditProfileBody
+    | IAutoMovieMotionAuditGeometryBody;
 
   /**
    * Independent speed, support, penetration and joint acceptance limits for one
@@ -58,9 +32,9 @@ export namespace IAutoMovieMotionAudit {
    * metres; support windows use inclusive film seconds and world bone-origin
    * points. AutoMovieEngineMotionAudit reads these limits independently of the
    * observed frame; absent speed entries are unbounded and absent constraints
-   * add no extra checks. Admission requires finite nonnegative tolerances and
-   * valid body-local references. Compression allowance is opt-in; inter-body
-   * overlap uses the smaller of the two policies' tolerances.
+   * add no extra checks. Admission requires nonnegative tolerances and valid
+   * body-local references. Compression allowance is opt-in; inter-body overlap
+   * uses the smaller of the two policies' tolerances.
    */
   export interface IPolicy {
     /** Scene id resolving in every sampled frame. */
@@ -70,25 +44,7 @@ export namespace IAutoMovieMotionAudit {
     speeds: Record<string, number>;
 
     /** Per-segment maximum drift while contact is promised, metres. */
-    supports: {
-      /**
-       * Declared carrier bone whose world origin is checked, rather than an
-       * inferred sole or surface point.
-       */
-      bone: string;
-
-      /** Inclusive finite first film second for this fixed-point promise. */
-      start: number;
-
-      /** Inclusive finite last film second, at or after start. */
-      end: number;
-
-      /** Independent fixed world bone-origin location in metres. */
-      point: IAutoMovieVector3;
-
-      /** Finite nonnegative permitted Euclidean origin drift in metres. */
-      tolerance: number;
-    }[];
+    supports: IPolicySupport[];
 
     /** Allowed floor penetration, metres, independently declared. */
     floorTolerance: number;
@@ -118,15 +74,15 @@ export namespace IAutoMovieMotionAudit {
    * bound.
    *
    * Kind selects actual and limit units: m/s for speed, radians for angle or
-   * joint, metres for all other kinds. AutoMovieEngineMotionAudit allocates findings
-   * in sample traversal order and labels the responsible segment, joint,
-   * constraint or inter-body pair. Every violation is retained; the record
-   * contains a measured value and the failed bound rather than a corrected pose
-   * or a continuous-time guarantee.
+   * joint, metres for all other kinds. AutoMovieEngineMotionAudit allocates
+   * findings in sample traversal order and labels the responsible segment,
+   * joint, constraint or inter-body pair. Every violation is retained; the
+   * record contains a measured value and the failed bound rather than a
+   * corrected pose or a continuous-time guarantee.
    */
   export interface IFinding {
     /** Film second. */
-    seconds: number;
+    time: number;
 
     /** Owning scene body. */
     body: string;
@@ -161,11 +117,12 @@ export namespace IAutoMovieMotionAudit {
    *
    * Start and end are finite film seconds with end >= start; rate is positive
    * finite samples/s and floor is finite world Y in metres.
-   * AutoMovieEngineMotionAudit retains the preceding frame for speed differences
-   * during the run. sample and allowed are synchronous callbacks whose
-   * exceptions reject the promise. Admission validates policies and sampled
-   * frame completeness; callers keep returned frames stable through the next
-   * sample. Empty bodies are permitted and do not establish scene coverage.
+   * AutoMovieEngineMotionAudit retains the preceding frame for speed
+   * differences during the run. sample and allowed are synchronous callbacks
+   * whose exceptions reject the promise. Admission validates policies and
+   * sampled frame completeness; callers keep returned frames stable through the
+   * next sample. Empty bodies are permitted and do not establish scene
+   * coverage.
    */
   export interface IInput {
     /** Audited scene bodies. */
@@ -189,7 +146,7 @@ export namespace IAutoMovieMotionAudit {
      * audit retains the preceding frame for finite-difference speed. Exceptions
      * reject the run.
      */
-    sample: (seconds: number) => IAutoMoviePhysicalFrame;
+    sample: (t: number) => IAutoMoviePhysicalFrame;
 
     /**
      * Return true to exempt an inter-body bone pair from overlap checking at
@@ -201,7 +158,28 @@ export namespace IAutoMovieMotionAudit {
       boneA: string,
       b: string,
       boneB: string,
-      seconds: number,
+      t: number,
     ) => boolean;
+  }
+
+  /** One element of `supports` of `IPolicy`. */
+  export interface IPolicySupport {
+    /**
+     * Declared carrier bone whose world origin is checked, rather than an
+     * inferred sole or surface point.
+     */
+    bone: string;
+
+    /** Inclusive finite first film second for this fixed-point promise. */
+    start: number;
+
+    /** Inclusive finite last film second, at or after start. */
+    end: number;
+
+    /** Independent fixed world bone-origin location in metres. */
+    point: IAutoMovieVector3;
+
+    /** Finite nonnegative permitted Euclidean origin drift in metres. */
+    tolerance: number;
   }
 }

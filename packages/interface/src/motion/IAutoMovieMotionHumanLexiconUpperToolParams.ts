@@ -5,13 +5,20 @@ import type { IAutoMovieMotionHumanUseTool } from "./IAutoMovieMotionHumanUseToo
  * name.
  */
 export interface IAutoMovieMotionHumanLexiconUpperToolParams {
-  /** `useTool` working with a `hammer`. */
+  /**
+   * `useTool` working with a `hammer`: `count` strikes at 2 Hz on its work
+   * site, a world point included.
+   */
   toolHammer: Omit<IAutoMovieMotionHumanUseTool.IParams, "tool">;
 
-  /** `useTool` working with a `saw`. */
+  /** `useTool` working with a `saw`: `count` strokes at 2 Hz. */
   toolSaw: Omit<IAutoMovieMotionHumanUseTool.IParams, "tool">;
 
-  /** `useTool` working with a `stir`. */
+  /**
+   * `useTool` working with a `stir`: `count` circles inside a vessel. The work
+   * site must be the vessel's `inside` role; a world point or its `rim` is
+   * refused, although it shares the hammer's law.
+   */
   toolStir: Omit<IAutoMovieMotionHumanUseTool.IParams, "tool">;
 
   /** `useTool` working with a `screwdriver`. */

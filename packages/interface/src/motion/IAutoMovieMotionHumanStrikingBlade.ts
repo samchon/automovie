@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionClock } from "./IAutoMovieMotionClock";
 import type { IAutoMovieMotionHumanStrikingAdvance } from "./IAutoMovieMotionHumanStrikingAdvance";
 import type { IAutoMovieMotionHumanStrikingHeld } from "./IAutoMovieMotionHumanStrikingHeld";
@@ -10,7 +11,7 @@ import type { IAutoMovieMotionHumanStrikingHeld } from "./IAutoMovieMotionHumanS
  * leading foot steps or lunges under it.
  *
  * The action states only tool poses (hand frames built by
- * {@link StrikingHeld.hand}); this owns the time course and the body. The clock
+ * {@link StrikingHeld.hand}); this owns the time trajectory and the body. The clock
  * is a phrase with the standard instants: the tool leaves the entry hold for
  * the ready pose by `ready`, runs its path from `strokeStart`, is at its
  * decisive pose at `stroke`, follows through to `strokeEnd`, stays until
@@ -20,9 +21,39 @@ import type { IAutoMovieMotionHumanStrikingHeld } from "./IAutoMovieMotionHumanS
  * An advance carries the body with the stroke: the leading foot leaves the
  * floor at `strokeStart` and lands at `stroke`, the pelvis travels a share of
  * the foot's travel and sinks until both legs reach their feet, and the foot
- * and the pelvis come back from `relax` to `end` (`StrikingAdvance`).
+ * and the pelvis come back from `relax` to `end`.
  */
 export namespace IAutoMovieMotionHumanStrikingBlade {
+  /**
+   * The paths a stroke admits besides its own: one free quantity of the stroke
+   * per axis (an edgeless thrust's turn about its line, a cut's lean about its
+   * travel, a guard's hilt stood forward), the stroke's `path` its preferred
+   * member at every axis's `from`. The arm planner, not the law, chooses one
+   * value per axis for the whole stroke (`IAutoMovieHumanLimbGoal.family`), on
+   * the stroke's own clock.
+   */
+  export interface IFamily {
+    /** The family's identity across the stroke's instants. */
+    key: string;
+
+    /** The axes, in the order they are chosen. */
+    axes: readonly IAutoMovieHumanLimbGoal.IAxis[];
+
+    /**
+     * The stroke's path for a value on every axis, in the axes' order, timed as
+     * the stroke's own `path` is.
+     *
+     * @param values A value per axis, each one its axis admits.
+     * @returns The path, read as `IStroke.path` is.
+     */
+    path(
+      values: readonly number[],
+    ): (
+      ratio: number,
+      t: number,
+    ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame;
+  }
+
   /** The other hand's hold on a tool held in both hands. */
   export interface ISupport {
     /**
@@ -49,16 +80,16 @@ export namespace IAutoMovieMotionHumanStrikingBlade {
     /**
      * The tool's pose along the stroke.
      *
-     * @param progress 0 at the ready pose, 1 at the decisive pose, more than 1
+     * @param ratio 0 at the ready pose, 1 at the decisive pose, more than 1
      *   through the follow-through.
-     * @param seconds Seconds since the action's start, for a path that follows
+     * @param t Seconds since the action's start, for a path that follows
      *   something moving (an aim kept on a walking target); a path of a stroke
      *   ignores it.
      * @returns The hand's grip frame, world.
      */
     path(
-      progress: number,
-      seconds: number,
+      ratio: number,
+      t: number,
     ): IAutoMovieMotionHumanStrikingHeld.IHandFrame;
 
     /**
@@ -75,10 +106,10 @@ export namespace IAutoMovieMotionHumanStrikingBlade {
      * pose is planned on the path alone, so two strokes that follow each other
      * never wait on each other's plan. None when absent.
      *
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns The displacement, world metres.
      */
-    follow?(seconds: number): IAutoMovieVector3;
+    follow?(t: number): IAutoMovieVector3;
 
     /** Where the other hand holds the tool, or null when one hand holds it. */
     support: IAutoMovieMotionHumanStrikingBlade.ISupport | null;
@@ -91,7 +122,7 @@ export namespace IAutoMovieMotionHumanStrikingBlade {
 
     /**
      * How far the advance carries the leading foot, metres; the advance's full
-     * travel (`StrikingAdvance.travel`) when absent.
+     * travel when absent.
      */
     travel?: number;
 
@@ -123,5 +154,11 @@ export namespace IAutoMovieMotionHumanStrikingBlade {
      * posture's goal) instead of solving its own; false when absent.
      */
     kept?: boolean;
+
+    /**
+     * The paths the stroke admits besides `path`, of which the planner chooses
+     * one for the holding arm; `path` alone when absent.
+     */
+    family?: IAutoMovieMotionHumanStrikingBlade.IFamily;
   }
 }

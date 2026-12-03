@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineCamera } from "@automovie/engine";
 import {
   IAutoMovieCamera,
   IAutoMovieCameraAction,
@@ -22,23 +22,21 @@ const CAMERA: IAutoMovieCamera = {
   depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
 };
 
-const frame: (
-  move: IAutoMovieCameraAction["move"],
-  start?: number,
-  duration?: number | "auto",
-) => IAutoMovieCameraAction = (
+function frame(
   move: IAutoMovieCameraAction["move"],
   start: number = 0,
   duration: number | "auto" = "auto",
-): IAutoMovieCameraAction => ({
-  verb: "frame",
-  actor: "cam",
-  start,
-  duration,
-  framing: "full",
-  move,
-  on: { kind: "point", point: { x: 0, y: 0, z: 0 } },
-});
+): IAutoMovieCameraAction {
+  return {
+    verb: "frame",
+    actor: "cam",
+    start,
+    duration,
+    framing: "full",
+    move,
+    on: { kind: "point", point: { x: 0, y: 0, z: 0 } },
+  };
+}
 
 /**
  * Pins the moving paths and the builder's edge branches. Subject height 2 at
@@ -61,6 +59,10 @@ const frame: (
  * 7. Truck movement ends screen-left at fixed depth, keeps an animated subject's
  *    endpoint shift, and has a defined lateral fallback for a vertical staged
  *    bearing.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios describe orbit and follow grids, degenerate static follow, abutting moves, bearing fallbacks, no-entry result and truck geometry.
+ * @evidence contracts/development/testing.md#behavioral-verification The test compiles the camera paths and checks sampled positions, bearings and counts. It changes subject motion, staged bearing and move adjacency to exercise the actual path branches.
+ * @evidence contracts/development/testing.md#independent-expectations A full view of height two at 90 degrees fixes distance 1.15, so a 45-degree two-second orbit stays on that circle with 49 native keys. The moving follow uses the fixture's X path over 25 one-second keys. Fixed depth and screen-left direction independently identify the truck.
  */
 export function test_engine_film_camera_move_paths(): void {
   const subject: IAutoMovieFramedSubject = {
@@ -68,13 +70,14 @@ export function test_engine_film_camera_move_paths(): void {
     height: 2,
     at: null,
   };
-  const orbit: NonNullable<ReturnType<typeof AutoMovieEngineFilm.compileCameraMove>> =
-    AutoMovieEngineFilm.compileCameraMove({
-      clipId: "clip",
-      camera: CAMERA,
-      entries: [{ action: frame("orbit"), subject }],
-      shotDuration: 2,
-    })!;
+  const orbit: NonNullable<
+    ReturnType<typeof AutoMovieEngineCamera.compileCameraMove>
+  > = AutoMovieEngineCamera.compileCameraMove({
+    clipId: "clip",
+    camera: CAMERA,
+    entries: [{ action: frame("orbit"), subject }],
+    shotDuration: 2,
+  })!;
   TestValidator.equals("orbit keys", orbit.tracks[0]!.times.length, 49);
   const aim: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   for (let k: number = 0; k < 49; ++k) {
@@ -99,15 +102,15 @@ export function test_engine_film_camera_move_paths(): void {
 
   // the swept angle eases in/out: consecutive keys turn slowly at the ends and
   // faster through the mid-arc (a reveal orbit, not a constant-rate turntable).
-  const ang: (k: number) => number = (k: number): number =>
-    Math.atan2(
+  function ang(k: number): number {
+    return Math.atan2(
       orbit.tracks[0]!.values[k * 3]! - aim.x,
       orbit.tracks[0]!.values[k * 3 + 2]! - aim.z,
     );
-  const step: (a: number, b: number) => number = (
-    a: number,
-    b: number,
-  ): number => Math.abs(ang(b) - ang(a));
+  }
+  function step(a: number, b: number): number {
+    return Math.abs(ang(b) - ang(a));
+  }
   TestValidator.predicate(
     "orbit sweeps forty-five degrees",
     nclose(step(0, 48), Math.PI / 4),
@@ -126,13 +129,14 @@ export function test_engine_film_camera_move_paths(): void {
     height: 2,
     at: (t: number): IAutoMovieVector3 => ({ x: t, y: 0, z: 0 }),
   };
-  const follow: NonNullable<ReturnType<typeof AutoMovieEngineFilm.compileCameraMove>> =
-    AutoMovieEngineFilm.compileCameraMove({
-      clipId: "clip",
-      camera: CAMERA,
-      entries: [{ action: frame("follow", 0, 1), subject: marching }],
-      shotDuration: 2,
-    })!;
+  const follow: NonNullable<
+    ReturnType<typeof AutoMovieEngineCamera.compileCameraMove>
+  > = AutoMovieEngineCamera.compileCameraMove({
+    clipId: "clip",
+    camera: CAMERA,
+    entries: [{ action: frame("follow", 0, 1), subject: marching }],
+    shotDuration: 2,
+  })!;
   TestValidator.equals("follow keys", follow.tracks[0]!.times.length, 25);
   for (let k: number = 0; k < 25; ++k)
     TestValidator.predicate(
@@ -149,13 +153,14 @@ export function test_engine_film_camera_move_paths(): void {
     nclose(follow.tracks[0]!.values[72]!, 1),
   );
 
-  const held: NonNullable<ReturnType<typeof AutoMovieEngineFilm.compileCameraMove>> =
-    AutoMovieEngineFilm.compileCameraMove({
-      clipId: "clip",
-      camera: CAMERA,
-      entries: [{ action: frame("follow"), subject }],
-      shotDuration: 2,
-    })!;
+  const held: NonNullable<
+    ReturnType<typeof AutoMovieEngineCamera.compileCameraMove>
+  > = AutoMovieEngineCamera.compileCameraMove({
+    clipId: "clip",
+    camera: CAMERA,
+    entries: [{ action: frame("follow"), subject }],
+    shotDuration: 2,
+  })!;
   TestValidator.equals(
     "static-subject follow holds",
     {
@@ -165,13 +170,14 @@ export function test_engine_film_camera_move_paths(): void {
     { length: 1, atZero: true },
   );
 
-  const truck: NonNullable<ReturnType<typeof AutoMovieEngineFilm.compileCameraMove>> =
-    AutoMovieEngineFilm.compileCameraMove({
-      clipId: "clip",
-      camera: CAMERA,
-      entries: [{ action: frame("truck", 0, 2), subject }],
-      shotDuration: 2,
-    })!;
+  const truck: NonNullable<
+    ReturnType<typeof AutoMovieEngineCamera.compileCameraMove>
+  > = AutoMovieEngineCamera.compileCameraMove({
+    clipId: "clip",
+    camera: CAMERA,
+    entries: [{ action: frame("truck", 0, 2), subject }],
+    shotDuration: 2,
+  })!;
   TestValidator.equals(
     "truck keys every 24 fps frame",
     truck.tracks[0]!.times.length,
@@ -199,30 +205,32 @@ export function test_engine_film_camera_move_paths(): void {
       ncloseTruckTracks3: true,
     },
   );
-  const movingTruck: NonNullable<ReturnType<typeof AutoMovieEngineFilm.compileCameraMove>> =
-    AutoMovieEngineFilm.compileCameraMove({
-      clipId: "clip",
-      camera: CAMERA,
-      entries: [{ action: frame("truck", 0, 1), subject: marching }],
-      shotDuration: 2,
-    })!;
+  const movingTruck: NonNullable<
+    ReturnType<typeof AutoMovieEngineCamera.compileCameraMove>
+  > = AutoMovieEngineCamera.compileCameraMove({
+    clipId: "clip",
+    camera: CAMERA,
+    entries: [{ action: frame("truck", 0, 1), subject: marching }],
+    shotDuration: 2,
+  })!;
   TestValidator.predicate(
     "truck keeps tracking an animated subject",
     nclose(movingTruck.tracks[0]!.values[72]!, -0.15),
   );
-  const verticalTruck: NonNullable<ReturnType<typeof AutoMovieEngineFilm.compileCameraMove>> =
-    AutoMovieEngineFilm.compileCameraMove({
-      clipId: "clip",
-      camera: {
-        ...CAMERA,
-        transform: {
-          ...CAMERA.transform,
-          translation: { x: 0, y: 3, z: 0 },
-        },
+  const verticalTruck: NonNullable<
+    ReturnType<typeof AutoMovieEngineCamera.compileCameraMove>
+  > = AutoMovieEngineCamera.compileCameraMove({
+    clipId: "clip",
+    camera: {
+      ...CAMERA,
+      transform: {
+        ...CAMERA.transform,
+        translation: { x: 0, y: 3, z: 0 },
       },
-      entries: [{ action: frame("truck", 0, 2), subject }],
-      shotDuration: 2,
-    })!;
+    },
+    entries: [{ action: frame("truck", 0, 2), subject }],
+    shotDuration: 2,
+  })!;
   TestValidator.equals(
     "a vertical staged bearing uses the total screen-left fallback",
     namedFacts([
@@ -246,19 +254,20 @@ export function test_engine_film_camera_move_paths(): void {
     },
   );
 
-  const abutted: NonNullable<ReturnType<typeof AutoMovieEngineFilm.compileCameraMove>> =
-    AutoMovieEngineFilm.compileCameraMove({
-      clipId: "clip",
-      camera: CAMERA,
-      entries: [
-        { action: frame("static", 0, "auto"), subject },
-        {
-          action: frame("static", 0, "auto"),
-          subject: { ...subject, height: 1 },
-        },
-      ],
-      shotDuration: 2,
-    })!;
+  const abutted: NonNullable<
+    ReturnType<typeof AutoMovieEngineCamera.compileCameraMove>
+  > = AutoMovieEngineCamera.compileCameraMove({
+    clipId: "clip",
+    camera: CAMERA,
+    entries: [
+      { action: frame("static", 0, "auto"), subject },
+      {
+        action: frame("static", 0, "auto"),
+        subject: { ...subject, height: 1 },
+      },
+    ],
+    shotDuration: 2,
+  })!;
   TestValidator.equals(
     "same-instant keys collapse to the later framing",
     {
@@ -274,16 +283,17 @@ export function test_engine_film_camera_move_paths(): void {
     abutted.tracks[0]!.values[1]! < 0.8,
   );
 
-  const onAim: NonNullable<ReturnType<typeof AutoMovieEngineFilm.compileCameraMove>> =
-    AutoMovieEngineFilm.compileCameraMove({
-      clipId: "clip",
-      camera: {
-        ...CAMERA,
-        transform: { ...CAMERA.transform, translation: { x: 0, y: 1, z: 0 } },
-      },
-      entries: [{ action: frame("static"), subject }],
-      shotDuration: 2,
-    })!;
+  const onAim: NonNullable<
+    ReturnType<typeof AutoMovieEngineCamera.compileCameraMove>
+  > = AutoMovieEngineCamera.compileCameraMove({
+    clipId: "clip",
+    camera: {
+      ...CAMERA,
+      transform: { ...CAMERA.transform, translation: { x: 0, y: 1, z: 0 } },
+    },
+    entries: [{ action: frame("static"), subject }],
+    shotDuration: 2,
+  })!;
   TestValidator.predicate(
     "degenerate bearing falls back to +Z",
     vclose(
@@ -298,7 +308,7 @@ export function test_engine_film_camera_move_paths(): void {
 
   TestValidator.equals(
     "no entries, no clip",
-    AutoMovieEngineFilm.compileCameraMove({
+    AutoMovieEngineCamera.compileCameraMove({
       clipId: "clip",
       camera: CAMERA,
       entries: [],

@@ -8,13 +8,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { projectileAt } from "./projectileAt";
+import { AutoMovieEngineAir } from "../AutoMovieEngineAir";
 import { ProjectileDragFlightImplementation } from "./ProjectileDragFlightImplementation";
+import { resolveProjectileTangent } from "./resolveProjectileTangent";
 
 /*
  * Private implementation of the projectile operation and its related readers.
  */
 export namespace ProjectileContinueImplementation {
+  const WIND_CLOCK: unique symbol = Symbol(
+    "projectile continuation wind clock",
+  );
+
   /*
    * What a projectile does after a contact, by the outcome the caller decided:
    *
@@ -52,272 +57,242 @@ export namespace ProjectileContinueImplementation {
    * Parameter hit: Its contact, with the surface's normal.
    * Parameter outcome: What happens.
    * Returns: The segment that follows, timed from the original flight's launch.
-   * When the hit has no normal, a coefficient is negative or
-   * not finite, restitution or speed loss exceeds one, or an explicit roll
+   * When the hit has no normal, a coefficient is negative,
+   * restitution or speed loss exceeds one, or an explicit roll
    * would need a surface to pull against outward gravity.
    */
-  export function projectileContinue(
+  export function prepareProjectileContinue(
     projectile: IAutoMovieProjectile,
-    hit: IAutoMovieHit,
-    outcome: IAutoMovieProjectileContinue.Outcome,
-  ): IAutoMovieProjectileContinue.Segment {
-    if (hit.normal === undefined)
-      throw new RangeError(
-        "a projectile continues only from a contact with a normal",
-      );
-    const state: IAutoMovieProjectileState = projectileAt(projectile, hit.time);
-    const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(hit.normal);
-    const vn: number = AutoMovieEngineVector3.dot(state.velocity, n);
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(n, vn);
-    const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(state.velocity, normal);
-    const admit: (name: string, value: number, maximum?: number) => void = (
-      name: string,
-      value: number,
-      maximum?: number,
-    ): void => {
-      if (value < 0 || (maximum !== undefined && value > maximum)) {
-        const range: string =
-          maximum === undefined ? "non-negative" : `between 0 and ${maximum}`;
+    outcome: IAutoMovieProjectileContinue.IOutcome,
+  ): (hit: IAutoMovieHit) => IAutoMovieProjectileContinue.ISegment {
+    // A contact without a normal is refused before an invalid projectile.
+    const stateAt: (t: number) => IAutoMovieProjectileState =
+      prepareState(projectile);
+    return (hit) => {
+      if (hit.normal === undefined)
         throw new RangeError(
-          `projectile ${name} must be ${range}, but was ${value}`,
+          "a projectile continues only from a contact with a normal",
         );
-      }
-    };
-    const held: { rotation?: IAutoMovieQuaternion } =
-      state.rotation === undefined ? {} : { rotation: state.rotation };
-    const roll = (
-      velocity: IAutoMovieVector3,
-      resistance: number,
-      normalGravity: number,
-    ): IAutoMovieProjectileContinue.Segment => {
-      admit("rolling resistance", resistance);
-      if (normalGravity > 0)
-        throw new RangeError(
-          "a projectile cannot roll against outward normal gravity",
-        );
-      const deceleration: number = resistance * Math.max(0, -normalGravity);
-      const speed: number = AutoMovieEngineVector3.length(velocity);
-      const lasting: number =
-        deceleration > 0 ? speed / deceleration : speed > 0 ? Infinity : 0;
-      return {
-        kind: "roll",
-        from: hit.time,
-        origin: state.position,
-        velocity,
-        deceleration,
-        until: hit.time + lasting,
-        ...held,
-      };
-    };
-    switch (outcome.kind) {
-      case "stick": {
-        admit("embedding depth", outcome.depth);
-        const speed: number = AutoMovieEngineVector3.length(state.velocity);
+      const state: IAutoMovieProjectileState = stateAt(hit.time);
+      const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(hit.normal);
+      const held: IProjectileContinueHeld =
+        state.rotation === undefined ? {} : { rotation: state.rotation };
+      function roll(
+        velocity: IAutoMovieVector3,
+        resistance: number,
+        normalGravity: number,
+      ): IAutoMovieProjectileContinue.ISegment {
+        admit("rolling resistance", resistance);
+        if (normalGravity > 0)
+          throw new RangeError(
+            "a projectile cannot roll against outward normal gravity",
+          );
+        const deceleration: number = resistance * Math.max(0, -normalGravity);
+        const speed: number = AutoMovieEngineVector3.length(velocity);
+        const lasting: number =
+          deceleration > 0 ? speed / deceleration : speed > 0 ? Infinity : 0;
         return {
-          kind: "rest",
-          from: hit.time,
-          position:
-            speed > 0
-              ? AutoMovieEngineVector3.add(
-                  state.position,
-                  AutoMovieEngineVector3.scale(state.velocity, outcome.depth / speed),
-                )
-              : state.position,
+          kind: "roll",
+          start: hit.time,
+          origin: state.position,
+          velocity,
+          deceleration,
+          end: hit.time + lasting,
           ...held,
         };
       }
-      case "bounce": {
-        admit("restitution", outcome.restitution, 1);
-        admit("friction", outcome.friction);
-        if (outcome.roll !== undefined) {
-          admit("rolling radius", outcome.roll.radius);
-          admit("rolling resistance", outcome.roll.resistance);
+      switch (outcome.kind) {
+        case "stick": {
+          admit("embedding depth", outcome.depth);
+          const speed: number = AutoMovieEngineVector3.length(state.velocity);
+          return {
+            kind: "rest",
+            start: hit.time,
+            position:
+              speed > 0
+                ? AutoMovieEngineVector3.add(
+                    state.position,
+                    AutoMovieEngineVector3.scale(
+                      state.velocity,
+                      outcome.depth / speed,
+                    ),
+                  )
+                : state.position,
+            ...held,
+          };
         }
-        const surface: IAutoMovieVector3 = outcome.surface ?? STILL;
-        const ball: IAutoMovieProjectileContinue.IBall | undefined = outcome.ball;
-        if (ball !== undefined) {
-          if (ball.radius <= 0)
-            throw new RangeError(
-              `projectile ball radius must be positive, but was ${ball.radius}`,
-            );
-          if (ball.gyration <= 0)
-            throw new RangeError(
-              `projectile ball gyration must be positive, but was ${ball.gyration}`,
-            );
-        }
-
-        // Newton's restitution and Coulomb's friction act on the velocity
-        // relative to the struck surface.
-        const relative: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          state.velocity,
-          surface,
-        );
-        const approach: number = AutoMovieEngineVector3.dot(relative, n);
-        const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          relative,
-          AutoMovieEngineVector3.scale(n, approach),
-        );
-        const rebound: number = -outcome.restitution * approach;
-        const spin: IAutoMovieVector3 = ball?.spin ?? STILL;
-
-        // The contact point's sliding: a particle's tangential velocity, a
-        // ball's less its spin's turn of the point a radius below its centre.
-        const slide: IAutoMovieVector3 =
-          ball === undefined
-            ? across
-            : AutoMovieEngineVector3.subtract(
-                across,
-                AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(spin, n), ball.radius),
+        case "bounce": {
+          admit("restitution", outcome.restitution, 1);
+          admit("friction", outcome.friction);
+          if (outcome.roll !== undefined) {
+            admit("rolling radius", outcome.roll.radius);
+            admit("rolling resistance", outcome.roll.resistance);
+          }
+          const surface: IAutoMovieVector3 = outcome.surface ?? STILL;
+          const ball: IAutoMovieProjectileContinue.IBall | undefined =
+            outcome.ball;
+          if (ball !== undefined) {
+            if (ball.radius <= 0)
+              throw new RangeError(
+                `projectile ball radius must be positive, but was ${ball.radius}`,
               );
-        const slip: number = AutoMovieEngineVector3.length(slide);
-        const stop: number =
-          ball === undefined
-            ? slip
-            : (slip * ball.gyration) / (1 + ball.gyration);
-        const impulse: number =
-          slip > 0
-            ? Math.min(
-                outcome.friction * (1 + outcome.restitution) * Math.abs(approach),
-                stop,
-              )
-            : 0;
-        const along: IAutoMovieVector3 =
-          slip > 0 ? AutoMovieEngineVector3.scale(slide, 1 / slip) : STILL;
-        const kept: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          across,
-          AutoMovieEngineVector3.scale(along, impulse),
-        );
-        const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          surface,
-          AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(n, rebound), kept),
-        );
+            if (ball.gyration <= 0)
+              throw new RangeError(
+                `projectile ball gyration must be positive, but was ${ball.gyration}`,
+              );
+          }
 
-        // Only inward gravity can return the rebound to this surface.
-        const normalGravity: number = AutoMovieEngineVector3.dot(projectile.gravity, n);
-        const pull: number = Math.max(0, -normalGravity);
-        if (
-          outcome.roll !== undefined &&
-          (pull > 0 ? (rebound * rebound) / (2 * pull) : Infinity) <
-            outcome.roll.radius
-        )
-          return roll(
-            AutoMovieEngineVector3.subtract(
-              velocity,
-              AutoMovieEngineVector3.scale(n, AutoMovieEngineVector3.dot(velocity, n)),
-            ),
-            outcome.roll.resistance,
-            normalGravity,
+          // Newton's restitution and Coulomb's friction act on the velocity
+          // relative to the struck surface.
+          const relative: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+            state.velocity,
+            surface,
           );
-        return {
-          kind: "flight",
-          from: hit.time,
-          ...(ball === undefined
-            ? {}
-            : {
-                spin: AutoMovieEngineVector3.add(
-                  spin,
-                  AutoMovieEngineVector3.scale(
-                    AutoMovieEngineVector3.cross(n, along),
-                    impulse / (ball.gyration * ball.radius),
-                  ),
+          const approach: number = AutoMovieEngineVector3.dot(relative, n);
+          const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+            relative,
+            AutoMovieEngineVector3.scale(n, approach),
+          );
+          const rebound: number = -outcome.restitution * approach;
+          const tangent: ReturnType<typeof resolveProjectileTangent> =
+            resolveProjectileTangent(
+              across,
+              n,
+              outcome.friction * (1 + outcome.restitution) * Math.abs(approach),
+              ball,
+            );
+          const kept: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+            across,
+            tangent.loss,
+          );
+          const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+            surface,
+            AutoMovieEngineVector3.add(
+              AutoMovieEngineVector3.scale(n, rebound),
+              kept,
+            ),
+          );
+
+          // Only inward gravity can return the rebound to this surface.
+          const normalGravity: number = AutoMovieEngineVector3.dot(
+            projectile.gravity,
+            n,
+          );
+          const pull: number = Math.max(0, -normalGravity);
+          if (
+            outcome.roll !== undefined &&
+            (pull > 0 ? (rebound * rebound) / (2 * pull) : Infinity) <
+              outcome.roll.radius
+          )
+            return roll(
+              AutoMovieEngineVector3.subtract(
+                velocity,
+                AutoMovieEngineVector3.scale(
+                  n,
+                  AutoMovieEngineVector3.dot(velocity, n),
                 ),
-              }),
-          projectile: relaunched(projectile, {
-            origin: state.position,
-            velocity,
-            ...(projectile.attitude === undefined ||
-            projectile.attitude.kind === "velocity"
-              ? {}
-              : {
-                  attitude: {
-                    ...projectile.attitude,
-                    ...(state.rotation === undefined
-                      ? {}
-                      : { rotation: state.rotation }),
-                  },
-                }),
-          }),
-        };
+              ),
+              outcome.roll.resistance,
+              normalGravity,
+            );
+          return {
+            kind: "flight",
+            start: hit.time,
+            ...(tangent.spin === undefined ? {} : { spin: tangent.spin }),
+            projectile: relaunched(projectile, hit.time, {
+              origin: state.position,
+              velocity,
+              ...(projectile.attitude === undefined ||
+              projectile.attitude.kind === "velocity"
+                ? {}
+                : {
+                    attitude: {
+                      ...projectile.attitude,
+                      ...(state.rotation === undefined
+                        ? {}
+                        : { rotation: state.rotation }),
+                    },
+                  }),
+            }),
+          };
+        }
+        case "roll": {
+          const normal = AutoMovieEngineVector3.scale(
+            n,
+            AutoMovieEngineVector3.dot(state.velocity, n),
+          );
+          return roll(
+            AutoMovieEngineVector3.subtract(state.velocity, normal),
+            outcome.resistance,
+            AutoMovieEngineVector3.dot(projectile.gravity, n),
+          );
+        }
+        case "pass": {
+          admit("speed loss", outcome.loss, 1);
+          return {
+            kind: "flight",
+            start: hit.time,
+            projectile: relaunched(projectile, hit.time, {
+              origin: state.position,
+              velocity: AutoMovieEngineVector3.scale(
+                state.velocity,
+                1 - outcome.loss,
+              ),
+              ...(projectile.attitude === undefined ||
+              projectile.attitude.kind === "velocity"
+                ? {}
+                : {
+                    attitude: {
+                      ...projectile.attitude,
+                      ...(state.rotation === undefined
+                        ? {}
+                        : { rotation: state.rotation }),
+                    },
+                  }),
+            }),
+          };
+        }
       }
-      case "roll":
-        return roll(
-          tangent,
-          outcome.resistance,
-          AutoMovieEngineVector3.dot(projectile.gravity, n),
-        );
-      case "pass": {
-        admit("speed loss", outcome.loss, 1);
-        return {
-          kind: "flight",
-          from: hit.time,
-          projectile: relaunched(projectile, {
-            origin: state.position,
-            velocity: AutoMovieEngineVector3.scale(state.velocity, 1 - outcome.loss),
-            ...(projectile.attitude === undefined ||
-            projectile.attitude.kind === "velocity"
-              ? {}
-              : {
-                  attitude: {
-                    ...projectile.attitude,
-                    ...(state.rotation === undefined
-                      ? {}
-                      : { rotation: state.rotation }),
-                  },
-                }),
-          }),
-        };
-      }
+    };
+  }
+
+  type Wind = NonNullable<IAutoMovieProjectile.IDrag["wind"]>;
+
+  interface IWindClock {
+    readonly field: Wind;
+    readonly start: number;
+  }
+
+  type IPlacedWind = Wind & { readonly [WIND_CLOCK]?: IWindClock };
+
+  /*
+   * A projectile's state; an invalid projectile's refusal comes where its state
+   * is first read.
+   */
+  function prepareState(
+    projectile: IAutoMovieProjectile,
+  ): (t: number) => IAutoMovieProjectileState {
+    try {
+      return AutoMovieEngineAir.prepareProjectile(projectile);
+    } catch (refusal) {
+      return () => {
+        throw refusal;
+      };
     }
   }
 
   /*
-   * A segment's centre and velocity at a second since the original launch: a
-   * flight read from its own time zero, a roll's constant deceleration to rest,
-   * a rest's place.
-   * Parameter segment: The segment.
-   * Parameter seconds: Seconds since the original launch, at or after `from`.
-   * Returns: The state.
+   * Refuse a declared number outside its range.
    */
-  export function continuedProjectileAt(
-    segment: IAutoMovieProjectileContinue.Segment,
-    seconds: number,
-  ): IAutoMovieProjectileState {
-    switch (segment.kind) {
-      case "flight":
-        return projectileAt(segment.projectile, seconds - segment.from);
-      case "roll": {
-        const t: number = Math.min(seconds, segment.until) - segment.from;
-        const speed: number = AutoMovieEngineVector3.length(segment.velocity);
-        const along: IAutoMovieVector3 =
-          speed > 0
-            ? AutoMovieEngineVector3.scale(segment.velocity, 1 / speed)
-            : segment.velocity;
-        const moving: number = Math.max(0, speed - segment.deceleration * t);
-        return {
-          position: AutoMovieEngineVector3.add(
-            segment.origin,
-            AutoMovieEngineVector3.scale(
-              along,
-              speed * t - 0.5 * segment.deceleration * t * t,
-            ),
-          ),
-          velocity: AutoMovieEngineVector3.scale(along, moving),
-          ...(segment.rotation === undefined
-            ? {}
-            : { rotation: segment.rotation }),
-        };
-      }
-      case "rest":
-        return {
-          position: segment.position,
-          velocity: { x: 0, y: 0, z: 0 },
-          ...(segment.rotation === undefined
-            ? {}
-            : { rotation: segment.rotation }),
-        };
+  function admit(name: string, value: number, maximum?: number): void {
+    if (value < 0 || (maximum !== undefined && value > maximum)) {
+      const range: string =
+        maximum === undefined ? "non-negative" : `between 0 and ${maximum}`;
+      throw new RangeError(
+        `projectile ${name} must be ${range}, but was ${value}`,
+      );
     }
   }
-
 
   /*
    * A surface at rest and a ball that does not turn.
@@ -331,12 +306,38 @@ export namespace ProjectileContinueImplementation {
    */
   function relaunched(
     projectile: IAutoMovieProjectile,
+    start: number,
     changes: Partial<IAutoMovieProjectile>,
   ): IAutoMovieProjectile {
     const { flight: _earlier, ...rest }: IAutoMovieProjectile = projectile;
-    const next: IAutoMovieProjectile = { ...rest, ...changes };
+    const drag: IAutoMovieProjectile.IDrag | undefined = projectile.drag;
+    const next: IAutoMovieProjectile = {
+      ...rest,
+      ...changes,
+      ...(drag?.wind === undefined
+        ? {}
+        : { drag: { ...drag, wind: placeWind(drag.wind, start) } }),
+    };
     return next.drag === undefined
       ? next
-      : { ...next, flight: ProjectileDragFlightImplementation.projectileDragFlight(next) };
+      : {
+          ...next,
+          flight:
+            ProjectileDragFlightImplementation.prepareProjectileDragFlight(next),
+        };
+  }
+
+  /** Bind a successor leg to the same field, flattening repeated restarts. */
+  function placeWind(wind: IPlacedWind, offset: number): Wind {
+    const clock: IWindClock | undefined = wind[WIND_CLOCK];
+    const field: Wind = clock?.field ?? wind;
+    const start: number = (clock?.start ?? 0) + offset;
+    const read: Wind = (point: IAutoMovieVector3, t: number): IAutoMovieVector3 =>
+      field(point, start + t);
+    return Object.assign(read, { [WIND_CLOCK]: { field, start } });
+  }
+
+  interface IProjectileContinueHeld {
+    rotation?: IAutoMovieQuaternion;
   }
 }

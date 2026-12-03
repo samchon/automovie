@@ -5,7 +5,7 @@ import type { IAutoMovieCompiledEffect } from "../production/IAutoMovieCompiledE
  * projection.
  *
  * Start is inclusive and end exclusive in shot-local seconds; id and zone
- * retain their compiled cue and world-zone identities. Projection checks finite
+ * retain their compiled cue and world-zone identities. Projection checks
  * nonnegative start, end greater than start and representable frame boundaries;
  * id and zone resolution remain compilation responsibilities.
  */

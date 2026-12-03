@@ -14,7 +14,7 @@ export interface IAutoMovieMotionHumanAuditMeasure {
   value: number;
 
   /** The film second of the worst reading; zero when the check read nothing. */
-  seconds: number;
+  time: number;
 
   /** What the worst reading was read on (bones, a foot, an action); `none` when the check read nothing. */
   where: string;

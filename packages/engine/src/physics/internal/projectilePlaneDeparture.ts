@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { projectileAt } from "./projectileAt";
-import { projectileDragDeparture } from "./projectileDragDeparture";
+import { prepareProjectileDragDeparture } from "./projectileDragDeparture";
+import { AutoMovieEngineAir } from "../AutoMovieEngineAir";
 
 /*
- * Establish departure from one already resolved fixed-plane contact, or from a
+ * Prepare departure from one already resolved fixed-plane contact, or from a
  * fixed convex shape's contact through its supporting plane there: the shape
  * lies behind that plane, so its actual gap is never below the plane's, and
  * outward motion that clears the plane clears the shape.
@@ -33,57 +33,77 @@ import { projectileDragDeparture } from "./projectileDragDeparture";
  * uncertain interval preserves initial contact; the differential equation alone
  * never certifies departure.
  */
-export function projectilePlaneDeparture(
+export function prepareProjectilePlaneDeparture(
   id: string,
   normal: IAutoMovieVector3,
   projectile: IAutoMovieProjectile,
   options: IAutoMovieProjectileFirstContact.IOptions,
+): (
   contact: IAutoMovieResolveContactEvents.IInitialContact,
-): IAutoMovieResolveContactEvents.Departure | undefined {
-  if (options.departing !== id || !(contact.to > contact.from))
-    return undefined;
-  if (options.tail !== undefined && projectile.attitude?.kind !== "fixed")
-    return undefined;
-  if (projectile.drag !== undefined && contact.from < 0) return undefined;
-  if (contact.gap === Infinity) return undefined;
-  if (projectile.drag !== undefined)
-    return projectileDragDeparture(normal, projectile, contact);
-
-  const speed: number = AutoMovieEngineVector3.dot(
-    projectileAt(projectile, contact.from).velocity,
+) => IAutoMovieResolveContactEvents.IDeparture | undefined {
+  if (
+    options.departing !== id ||
+    (options.tail !== undefined && projectile.attitude?.kind !== "fixed")
+  )
+    return (): undefined => undefined;
+  if (projectile.drag !== undefined) {
+    const dragged: (
+      contact: IAutoMovieResolveContactEvents.IInitialContact,
+    ) => IAutoMovieResolveContactEvents.IDeparture | undefined =
+      prepareProjectileDragDeparture(normal, projectile);
+    return (
+      contact: IAutoMovieResolveContactEvents.IInitialContact,
+    ): IAutoMovieResolveContactEvents.IDeparture | undefined =>
+      contact.end <= contact.start || contact.start < 0 || contact.gap === Infinity
+        ? undefined
+        : dragged(contact);
+  }
+  const acceleration: number = AutoMovieEngineVector3.dot(
+    projectile.gravity,
     normal,
   );
-  const acceleration: number = AutoMovieEngineVector3.dot(projectile.gravity, normal);
-  if (speed < 0 || (speed === 0 && acceleration <= 0)) return undefined;
-  if (acceleration >= 0) return { kind: "no-entry" };
+  const at = AutoMovieEngineAir.prepareProjectile(projectile);
+  return (
+    contact: IAutoMovieResolveContactEvents.IInitialContact,
+  ): IAutoMovieResolveContactEvents.IDeparture | undefined => {
+    if (contact.end <= contact.start || contact.gap === Infinity)
+      return undefined;
+    const speed: number = AutoMovieEngineVector3.dot(
+      at(contact.start).velocity,
+      normal,
+    );
+    if (speed < 0 || (speed === 0 && acceleration <= 0)) return undefined;
+    if (acceleration >= 0) return { kind: "no-entry" };
 
-  const apex: number = contact.from - speed / acceleration;
-  const end: number = Math.min(contact.to, apex);
-  if (end === Infinity || end <= contact.from) return undefined;
-  const endGap: number = contact.at(end);
-  if (endGap !== Infinity && endGap > 0)
-    return { kind: "clearance", seconds: end };
-  const endSpeed: number = AutoMovieEngineVector3.dot(
-    projectileAt(projectile, end).velocity,
-    normal,
-  );
-
-  if (endSpeed >= 0)
-    return end === contact.to ? { kind: "no-entry" } : undefined;
-
-  let lo: number = contact.from;
-  let hi: number = end;
-  for (;;) {
-    const seconds: number = lo + (hi - lo) / 2;
-    if (!(seconds > lo && seconds < hi)) return undefined;
-    const gap: number = contact.at(seconds);
-    if (gap !== Infinity && gap > 0) return { kind: "clearance", seconds };
-    const velocity: number = AutoMovieEngineVector3.dot(
-      projectileAt(projectile, seconds).velocity,
+    const apex: number = contact.start - speed / acceleration;
+    const end: number = Math.min(contact.end, apex);
+    if (end === Infinity || end <= contact.start) return undefined;
+    const endGap: number = contact.at(end);
+    if (endGap !== Infinity && endGap > 0)
+      return { kind: "clearance", time: end };
+    const endSpeed: number = AutoMovieEngineVector3.dot(
+      at(end).velocity,
       normal,
     );
 
-    if (velocity > 0) lo = seconds;
-    else hi = seconds;
-  }
+    if (endSpeed >= 0)
+      return end === contact.end ? { kind: "no-entry" } : undefined;
+
+    let lo: number = contact.start;
+    let hi: number = end;
+    for (;;) {
+      const t: number = lo + (hi - lo) / 2;
+      if (t <= lo || t >= hi) return undefined;
+      const gap: number = contact.at(t);
+      if (gap !== Infinity && gap > 0)
+        return { kind: "clearance", time: t };
+      const velocity: number = AutoMovieEngineVector3.dot(
+        at(t).velocity,
+        normal,
+      );
+
+      if (velocity > 0) lo = t;
+      else hi = t;
+    }
+  };
 }

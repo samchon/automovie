@@ -1,25 +1,12 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanAuditContact,
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditContact
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditContact";
-import {
-  AutoMovieMotionHumanAuditGround
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import {
-  stand
-} from "../../../../../packages/motions/src/actions/internal/stand";
 import { TestValidator } from "@nestia/e2e";
-
+import { AutoMovieMotionHumanAuditContact } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditContact";
+import { AutoMovieMotionHumanAuditGround } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
@@ -47,20 +34,28 @@ const SLIDE: number = 0.2;
  *    it skates nothing on the tread, read in the tread's frame, and 0.5 m/s
  *    read in the world.
  * 2. The same slide with both feet planted is loose at 0.2 m/s and skates not.
+ *    Both feet slide alike in every step, so the tie names the earliest step,
+ *    0.25 s, and the left foot.
  * 3. Still and planted, raised 0.02 m, nothing skates or slips and the contact
  *    floats its quiet-stance height plus 0.02 m.
  *
  * The body is built whole (`humanFixtureBody`): the sole sockets are placed on
  * the body's displayed foot bones.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names unsupported floor sliding, swimming, absolute and tread-relative travel, planted looseness and lifted contact.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls AuditContact.measure on stored-foot motion readers with an explicit 4 Hz grid, ground or water, and prepared moving-support frames.
+ * @evidence contracts/development/testing.md#independent-expectations The 0.2 m/s floor-relative slide fills every interval when undeclared and becomes looseness when planted; the stated tie order names its first 4 Hz step and the left foot. Subtracting a 0.5 m/s tread motion leaves zero relative travel. A uniform 0.02 m lift adds that amount to quiet contact height.
  */
 export async function test_motions_audit_auto_movie_motion_human_audit_contact_measure(): Promise<void> {
   // Reads the body's foot sole geometry (`HumanFoot.sockets`); the parameter is the whole body record, which has no stored or partial typed form without a cast.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const slide = (t: number): IAutoMovieVector3 => ({
-    x: SLIDE * t,
-    y: 0,
-    z: 0,
-  });
+  function slide(t: number): IAutoMovieVector3 {
+    return {
+      x: SLIDE * t,
+      y: 0,
+      z: 0,
+    };
+  }
   const skated: IAutoMovieMotionHumanAuditContact.IResult =
     AutoMovieMotionHumanAuditContact.measure(
       auditStanceMotion(body, { shift: slide }),
@@ -88,23 +83,23 @@ export async function test_motions_audit_auto_movie_motion_human_audit_contact_m
   // A foot riding an escalator tread past its plant window: the tread carries
   // the body at 0.5 m/s, the right foot planted on it to 0.5 s and the left on
   // the ground throughout.
-  const riding = (framed: boolean): IAutoMovieMotionHumanAuditContact.IResult =>
-    AutoMovieMotionHumanAuditContact.measure(
+  function riding(framed: boolean): IAutoMovieMotionHumanAuditContact.IResult {
+    return AutoMovieMotionHumanAuditContact.measure(
       auditStanceMotion(body, {
         shift: (t: number) => ({ x: 0, y: 0, z: 0.5 * t }),
         contacts: [
           {
             part: "rightFoot",
             kind: "plant",
-            from: 0,
-            to: 0.5,
+            start: 0,
+            end: 0.5,
             support: { kind: "prop", subject: "tread" },
           },
           {
             part: "leftFoot",
             kind: "plant",
-            from: 0,
-            to: 1,
+            start: 0,
+            end: 1,
             support: { kind: "ground" },
           },
         ],
@@ -121,6 +116,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_contact_m
       body,
       4,
     );
+  }
   TestValidator.predicate(
     "riding a tread",
     nclose(riding(true).skate.value, 0, ROUNDING) &&
@@ -140,18 +136,46 @@ export async function test_motions_audit_auto_movie_motion_human_audit_contact_m
     "a planted slide",
     nclose(loose.loose.value, SLIDE, ROUNDING) &&
       loose.loose.where === "stand leftFoot" &&
+      nclose(loose.loose.time, 0.25, ROUNDING) &&
       loose.skate.value === 0 &&
       loose.share === 0,
   );
-  const still: ReturnType<typeof poseBones> = poseBones(
-    body,
-    resolveHumanPosture(body, stand.posture(body, { x: 0, y: 0, z: 0 }, 0)),
+  const still = auditStanceMotion(body).bones("a")(0);
+  const heldNamed = AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", {
+    type: "named",
+    name: "heel",
+  })(still);
+  TestValidator.equals(
+    "the named heel checks the same sole point as the saved heel",
+    heldNamed,
+    AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", "heel")(still),
+  );
+  const ankle: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const heldPoint = AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", {
+    type: "point",
+    point: ankle,
+  })(still);
+  TestValidator.equals(
+    "a local ankle point follows the displayed joint",
+    heldPoint,
+    {
+      key: "contact",
+      point: still[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+    },
+  );
+  TestValidator.equals(
+    "the saved local vector holds the same material point",
+    AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", ankle)(still),
+    heldPoint,
   );
   const quiet: number = Math.max(
     ...(["left", "right"] as const).map(
       (side: "left" | "right"): number =>
-        AutoMovieMotionHumanAuditGround.held(body, still, side, undefined).point
-          .y,
+        AutoMovieMotionHumanAuditGround.prepareHeld(
+          body,
+          side,
+          undefined,
+        )(still).point.y,
     ),
   );
   const raised: IAutoMovieMotionHumanAuditContact.IResult =

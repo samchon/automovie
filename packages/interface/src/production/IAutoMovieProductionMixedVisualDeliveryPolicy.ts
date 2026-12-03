@@ -10,7 +10,13 @@ export interface IAutoMovieProductionMixedVisualDeliveryPolicy {
   observationDigest: string;
 
   /** Authored review references in the exact ordered crossing population. */
-  transitions: Array<{
+  transitions: Array<IAutoMovieProductionMixedVisualDeliveryPolicy.ITransition>;
+}
+
+/** Named shapes of `IAutoMovieProductionMixedVisualDeliveryPolicy`. */
+export namespace IAutoMovieProductionMixedVisualDeliveryPolicy {
+  /** The `transitions` of `IAutoMovieProductionMixedVisualDeliveryPolicy`. */
+  export interface ITransition {
     /** Occurrence immediately before the crossing. */
     fromOccurrence: string;
 
@@ -22,5 +28,5 @@ export interface IAutoMovieProductionMixedVisualDeliveryPolicy {
      * resolves a crossing-review receipt.
      */
     reviewDigest: string;
-  }>;
+  }
 }

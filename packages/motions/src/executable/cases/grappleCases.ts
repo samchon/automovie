@@ -1,7 +1,18 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidSocket, IAutoMovieComposition, IAutoMovieMotionHumanPerformance } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidSocket,
+  IAutoMovieComposition,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { clinch } from "../../grappling/internal/clinch";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
@@ -31,12 +42,17 @@ export function grappleCases(
       const composition: IAutoMovieComposition = {
         type: "parallel",
         parts: [
-          AutoMovieMotionHumanChain.subject("a").act("clinch", { partner: "b", grip }).node,
-          AutoMovieMotionHumanChain.subject("b").act("stand", { hold: 4 }).node,
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "clinch",
+            params: { partner: "b", grip },
+            template: () => { throw new Error("Grapple capture requires a prepared clinch template."); },
+          }).node,
+          AutoMovieMotionHumanChain.subject("b").play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 4 } }).node,
         ],
       };
-      const performance: IAutoMovieMotionHumanPerformance =
-        FamilyCaseKit.perform(
+      const name = `grapple-${grip}${suffix}`;
+      const performance: IAutoMovieMotionHumanPerformance.IView | null =
+        FamilyCaseKit.attempt(out, name, () => FamilyCaseKit.perform(
           "grapple",
           [
             { subject: "a", body: who.body },
@@ -48,14 +64,20 @@ export function grappleCases(
             },
           ],
           composition,
-        );
+        ));
+      if (performance === null) continue;
       const segment = performance.segments("a")[0]!;
       const table = clinch.regions(grip, "right");
-      let worst: IGrappleCasesWorst = { value: 0, where: "none" };
-      for (const c of segment.plan.contacts) {
-        if (c.kind !== "grip") continue;
-        const side: AutoMovieHumanSide =
-          c.part === "leftHand" ? "left" : "right";
+      const bonesA: ReturnType<typeof performance.bones> =
+        performance.bones("a");
+      const bonesB: ReturnType<typeof performance.bones> =
+        performance.bones("b");
+      // Each hand's gripping surface and the partner's place it grips, held
+      // where the grip and the side are first known.
+      function prepareHand(side: AutoMovieHumanSide): {
+        hand: (t: number) => IAutoMovieVector3;
+        want: (t: number) => IAutoMovieVector3;
+      } {
         const name: AutoMovieHumanoidSocket =
           grip === "plum"
             ? side === "left"
@@ -64,27 +86,47 @@ export function grappleCases(
             : side === "left"
               ? "gripLeft"
               : "gripRight";
-        const from: number = segment.start + c.from * segment.plan.duration;
-        const to: number = segment.start + c.to * segment.plan.duration;
-        for (let t: number = from; t <= to + 1e-9; t += 1 / 24) {
-          const frame = who.body.surfaces.sockets[name];
-          const hand = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        const frame = who.body.surfaces.sockets[name];
+        const place: ReturnType<
+          typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+        > =
+          AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
             frame,
-            performance.bones("a", t).get(frame.bone)!,
-          ).point;
-          const want = clinch.place(
+          );
+        const bone: number = AutoMovieEngineBoneIndex[frame.bone];
+        const partner: ReturnType<typeof clinch.preparePlace> =
+          clinch.preparePlace(
             who.body,
-            performance.bones("b", t),
             table[side].region,
             table[side].across,
-          ).point;
-          const gap: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(hand, want));
+          );
+        return {
+          hand: (t: number): IAutoMovieVector3 =>
+            place(bonesA(t)[bone]!).point,
+          want: (t: number): IAutoMovieVector3 => partner(bonesB(t)).point,
+        };
+      }
+      const hands: Record<AutoMovieHumanSide, ReturnType<typeof prepareHand>> =
+        { left: prepareHand("left"), right: prepareHand("right") };
+      let worst: IGrappleCasesWorst = { value: 0, where: "none" };
+      for (const c of segment.motion.contacts) {
+        if (c.kind !== "grip") continue;
+        const side: AutoMovieHumanSide =
+          c.part === "leftHand" ? "left" : "right";
+        const start: number = segment.offset + c.start * segment.motion.end;
+        const end: number = segment.offset + c.end * segment.motion.end;
+        for (let t: number = start; t <= end + 1e-9; t += 1 / 24) {
+          const hand = hands[side].hand(t);
+          const want = hands[side].want(t);
+          const gap: number = AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(hand, want),
+          );
           if (gap > worst.value)
             worst = { value: gap, where: `${side} at ${t.toFixed(2)} s` };
         }
       }
       out.push({
-        name: `grapple-${grip}${suffix}`,
+        name,
         times: FamilyCaseKit.times(performance, 0.25, [
           [FamilyCaseKit.event(performance, "ready"), "grip"],
         ]),

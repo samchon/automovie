@@ -1,12 +1,12 @@
 import {
   AutoMovieEngineGravity,
-  AutoMovieEnginePhysicalSimulation,
   AutoMovieEngineHumanoidJointAxes,
   AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
+  AutoMovieEnginePhysicalSimulation,
+  AutoMovieEnginePhysicsCache,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
@@ -16,23 +16,23 @@ import type {
   IAutoMovieMotionHumanSimulationWindow,
   IAutoMoviePerformanceMode,
   IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalOwnershipEvent,
   IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalSegmentState,
   IAutoMoviePhysicalSimulation,
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePose,
-  IAutoMoviePoseJointCodec,
-  IAutoMovieResolvedBone,
-  IAutoMovieRigidTransform,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { bindHumanSimulationGrips } from "./bindHumanSimulationGrips";
-import { coupleHumanSimulationGrips } from "./coupleHumanSimulationGrips";
+import type { IHumanSimulationMember } from "./IHumanSimulationMember";
 import { placeHumanSimulationColliders } from "./placeHumanSimulationColliders";
 import { placeHumanSimulationImpulses } from "./placeHumanSimulationImpulses";
 import { planHumanSimulationBody } from "./planHumanSimulationBody";
 import { reachHumanSimulation } from "./reachHumanSimulation";
-import { readHumanSimulatedPose } from "./readHumanSimulatedPose";
+import { prepareReadHumanSimulatedPose } from "./readHumanSimulatedPose";
 import { sampleHumanSimulationTargets } from "./sampleHumanSimulationTargets";
 
 /*
@@ -72,15 +72,26 @@ export namespace HumanPerformanceSimulation {
      */
     record: IAutoMovieMotionHumanSimulation;
 
+    /** Prepared segment history over the baked cache. */
+    owned: (
+      subject: string,
+      bone: string,
+    ) => (t: number) => IAutoMoviePhysicalOwnershipEvent["kind"];
+
     /*
-     * The window's last film second, on the grid.
+     * Where the window ends, film seconds, on the grid.
      */
     end: number;
 
     /*
-     * Each simulated performer's body and rig codec.
+     * Whether it runs to the film's end, whose last second it then shows.
      */
-    performers: ReadonlyMap<string, IPerformer>;
+    last: boolean;
+
+    /*
+     * Each simulated performer's pose reader.
+     */
+    performers: readonly IPerformer[];
   }
 
   /*
@@ -88,9 +99,9 @@ export namespace HumanPerformanceSimulation {
    */
   export interface IPerformer {
     /*
-     * The body.
+     * The performer's subject id.
      */
-    body: IAutoMovieMotionHumanBody;
+    subject: string;
 
     /*
      * The profile the window solved: the body's, its hands with their fingers,
@@ -100,9 +111,21 @@ export namespace HumanPerformanceSimulation {
     profile: IAutoMoviePhysicalProfile;
 
     /*
-     * The body's rig codec, with its joint axes and the humanoid rest frames.
+     * The pose of a solved frame laid over a kinematic one.
      */
-    codec: IAutoMoviePoseJointCodec.ICodec;
+    read: ReturnType<typeof prepareReadHumanSimulatedPose>;
+
+    /* Read this member's baked frames. */
+    frame: Frame;
+  }
+
+  /* A simulated performer's segments at a local second of the window. */
+  type Frame = (t: number) => Record<string, IAutoMoviePhysicalSegmentState>;
+
+  /** A simulation subject and its bound displayed bone reader. */
+  interface IBoundPerformer {
+    subject: string;
+    displayed: IAutoMovieMotionHumanPerformance.IDisplayedPerformer;
   }
 
   /*
@@ -117,127 +140,97 @@ export namespace HumanPerformanceSimulation {
    * than one interval, or names a performer the performance does not have.
    */
   export async function bake(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: IAutoMovieMotionHumanPerformance.IView,
     state: IAutoMovieMotionHumanPerformanceState,
     window: IAutoMovieMotionHumanSimulationWindow,
     mode: IAutoMoviePerformanceMode,
   ): Promise<IReading> {
-    const count: number = Math.round((window.to - window.from) * RATE);
+    const count: number = Math.round((window.end - window.start) * RATE);
     const duration: number = count / RATE;
     if (
-      !(window.from >= 0) ||
+      window.start < 0 ||
       count < 1 ||
-      window.from + duration > performance.duration + 1e-9 ||
+      window.start + duration > performance.end + 1e-9 ||
       duration * RATE !== count
     )
       throw refusal(
         "window",
         window,
-        `a window must lie within the film's ${performance.duration} s and last at least one ${RATE} Hz interval`,
+        `a window must lie within the film's ${performance.end} s and last at least one ${RATE} Hz interval`,
       );
-    const people: Map<string, IAutoMovieMotionHumanPerformer> = new Map(
+    const subjects: readonly string[] =
+      window.subjects ??
       performance.performers.map(
-        (
-          performer: IAutoMovieMotionHumanPerformer,
-        ): [string, IAutoMovieMotionHumanPerformer] => [
-          performer.subject,
-          performer,
-        ],
-      ),
-    );
-    const subjects: readonly string[] = window.subjects ?? [...people.keys()];
-    for (const subject of [...subjects, ...(window.released ?? [])])
-      if (!people.has(subject) || !subjects.includes(subject))
-        throw refusal(
-          "window.subjects",
-          subject,
-          `${subject} is not a simulated performer of the performance`,
-        );
-    const bodies: Map<string, IAutoMovieMotionHumanBody> = new Map(
-      subjects.map((subject: string): [string, IAutoMovieMotionHumanBody] => [
+        ({ subject }: IAutoMovieMotionHumanPerformer): string => subject,
+      );
+    function missingSubject(subject: string): AutoMovieMotionHumanRefusal {
+      return refusal(
+        "window.subjects",
         subject,
-        people.get(subject)!.body,
-      ]),
+        `${subject} is not a simulated performer of the performance`,
+      );
+    }
+    const performers: readonly IBoundPerformer[] = subjects.map(
+      (subject: string): IBoundPerformer => {
+        try {
+          return { subject, displayed: performance.preparePerformer(subject) };
+        } catch (error: unknown) {
+          if (
+            error instanceof AutoMovieMotionHumanRefusal &&
+            error.kind === "participant" &&
+            error.axis === "performer" &&
+            error.value === subject
+          )
+            throw missingSubject(subject);
+          throw error;
+        }
+      },
     );
+    for (const subject of window.released ?? [])
+      if (!subjects.includes(subject)) throw missingSubject(subject);
     const clock: bindHumanSimulationGrips.IClock = {
-      from: window.from,
+      start: window.start,
       count,
       rate: RATE,
     };
 
-    // Each step's displayed bones, read once, and the segments' poses in them.
-    const bones: Map<
-      string,
-      Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>[]
-    > = new Map(
-      subjects.map(
-        (
-          subject: string,
-        ): [string, Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>[]] => [
+    // Each performer's displayed bones at each step, read once, with the
+    // profile they are solved with and the targets in it.
+    const members: readonly IHumanSimulationMember[] = performers.map(
+      ({ subject, displayed }: IBoundPerformer): IHumanSimulationMember => {
+        const body: IAutoMovieMotionHumanBody = displayed.body;
+        const bonesAt: (t: number) => IAutoMovieResolvedBones =
+          displayed.prepareBones();
+        const bones: readonly IAutoMovieResolvedBones[] = Array.from(
+          { length: count + 1 },
+          (_: unknown, step: number): IAutoMovieResolvedBones =>
+            bonesAt(window.start + step / RATE),
+        );
+        return {
           subject,
-          Array.from(
-            { length: count + 1 },
-            (
-              _: unknown,
-              step: number,
-            ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-              performance.bones(subject, window.from + step / RATE),
-          ),
-        ],
-      ),
+          body,
+          bones,
+          ...sampleHumanSimulationTargets(body, bones),
+        };
+      },
     );
-    // The profile each performer is solved with and its targets.
-    const sampled: Map<string, sampleHumanSimulationTargets.IResult> = new Map(
-      subjects.map(
-        (subject: string): [string, sampleHumanSimulationTargets.IResult] => [
-          subject,
-          sampleHumanSimulationTargets(
-            bodies.get(subject)!,
-            bones.get(subject)!,
-          ),
-        ],
-      ),
-    );
-    const profiles: Map<string, IAutoMoviePhysicalProfile> = new Map(
-      [...sampled].map(
-        ([subject, read]: [string, sampleHumanSimulationTargets.IResult]): [
-          string,
-          IAutoMoviePhysicalProfile,
-        ] => [subject, read.profile],
-      ),
-    );
-    const targets: Map<string, Record<string, IAutoMovieRigidTransform>[]> =
-      new Map(
-        [...sampled].map(
-          ([subject, read]: [string, sampleHumanSimulationTargets.IResult]): [
-            string,
-            Record<string, IAutoMovieRigidTransform>[],
-          ] => [subject, read.targets],
-        ),
-      );
     const impulses: IAutoMoviePhysicalSimulationInput.IInput["impulses"] =
-      placeHumanSimulationImpulses(
-        state.forces,
-        bodies,
-        profiles,
-        bones,
-        clock,
-      );
+      placeHumanSimulationImpulses(state.forces, members, clock);
 
     // A performer is released from its first impulse when the performance
     // lays it down inside the window (fall), or from the window's
     // start when the window releases it.
-    const releases: Map<string, number> = new Map(
-      subjects.map((subject: string): [string, number] => {
-        if (window.released?.includes(subject) === true) return [subject, 1];
+    const releases: readonly number[] = subjects.map(
+      (subject: string): number => {
+        if (window.released?.includes(subject) === true) return 1;
         if (
           !falls(
             performance.segments(subject),
-            window.from,
-            window.from + duration,
+            window.start,
+            window.start + duration,
           )
         )
-          return [subject, count + 1];
+          return count + 1;
         const first: number = Math.min(
           ...impulses
             .filter(
@@ -251,64 +244,56 @@ export namespace HumanPerformanceSimulation {
               ): number => impulse.step,
             ),
         );
-        return [subject, first === Infinity ? 1 : first];
-      }),
+        return first === Infinity ? 1 : first;
+      },
     );
 
     // Kinematic motion follows a window that ends before the film does, so
     // the solver hands every segment back over the last handoff interval.
-    const end: number =
-      window.from + duration < performance.duration - 1e-9
-        ? count - Math.ceil(planHumanSimulationBody.HANDOFF * RATE)
-        : count;
+    const windowEnd: number = window.start + duration;
+    const last: boolean = windowEnd >= performance.end - 1e-9;
+    const end: number = last
+      ? count + 1
+      : count + 1 - Math.ceil(planHumanSimulationBody.HANDOFF * RATE);
     // Kinematic mode shows the authored motion, whose grips already close,
     // so it asks the solver for no binding fit.
     const grips: bindHumanSimulationGrips.IGrip[] =
       mode.kind === "kinematic"
         ? []
-        : bindHumanSimulationGrips(
-            performance,
-            bodies,
-            profiles,
-            targets,
-            clock,
-          );
-    const groups: Map<number, Map<string, string>> = coupleHumanSimulationGrips(
-      grips,
-      releases,
-      end,
-    );
-    const humans: IAutoMoviePhysicalSimulationInput.IBody[] = subjects.map(
-      (subject: string): IAutoMoviePhysicalSimulationInput.IBody =>
+        : bindHumanSimulationGrips(performance, members, clock);
+    const humans: IAutoMoviePhysicalSimulationInput.IBody[] = members.map(
+      (
+        member: IHumanSimulationMember,
+        place: number,
+      ): IAutoMoviePhysicalSimulationInput.IBody =>
         planHumanSimulationBody({
-          subject,
-          profile: profiles.get(subject)!,
+          members,
+          place,
+          profile: member.profile,
           mode,
-          targets: targets.get(subject)!,
+          targets: member.targets,
           impulses,
           grips,
           releases,
-          groups,
           end,
         }),
     );
 
     const reach: reachHumanSimulation.IBox = reachHumanSimulation(
-      targets,
-      bodies,
+      members,
       impulses,
       RATE,
       FLOOR,
     );
     const stature: number = Math.max(
-      ...[...bodies.values()].map(
-        (body: IAutoMovieMotionHumanBody): number => body.measure.stature,
+      ...members.map(
+        ({ body }: IHumanSimulationMember): number => body.measure.stature,
       ),
     );
     const solids: placeHumanSimulationColliders.IResult =
       placeHumanSimulationColliders(
         state,
-        new Set(subjects),
+        subjects,
         clock,
         reach,
         humans[0]!.profile.materials[0]!,
@@ -338,26 +323,40 @@ export namespace HumanPerformanceSimulation {
     };
     const simulation: IAutoMoviePhysicalSimulation =
       await AutoMovieEnginePhysicalSimulation.compute(input);
+    const cache = simulation.cache;
+    const native = cache instanceof AutoMovieEnginePhysicsCache ? cache : null;
     return {
       record: {
         window: structuredClone(window),
         mode: structuredClone(mode),
         simulation,
       },
-      end: window.from + duration,
-      performers: new Map(
-        subjects.map((subject: string): [string, IPerformer] => [
-          subject,
-          {
-            body: bodies.get(subject)!,
-            profile: profiles.get(subject)!,
-            codec: AutoMovieEngineKinematics.poseJointCodec({
-              skeleton: bodies.get(subject)!.skeleton,
-              jointAxes: AutoMovieEngineHumanoidJointAxes,
-              restFrames: AutoMovieEngineHumanoidRestFrame,
-            }),
-          },
-        ]),
+      owned:
+        native === null
+          ? (subject, bone) => (t) => cache.ownershipAt(subject, bone, t)
+          : native.prepareCompletedOwnership(),
+      end: windowEnd,
+      last,
+      performers: members.map(
+        ({ subject, body, profile }: IHumanSimulationMember): IPerformer => {
+          return {
+            subject,
+            profile,
+            read: prepareReadHumanSimulatedPose(
+              body,
+              AutoMovieEngineKinematics.preparePoseJointCodec({
+                skeleton: body.skeleton,
+                jointAxes: AutoMovieEngineHumanoidJointAxes,
+                restFrames: AutoMovieEngineHumanoidRestFrame,
+              }),
+              profile,
+            ),
+            frame:
+              native === null
+                ? (t: number) => cache.at(t).bodies[subject]!
+                : native.prepareCompletedBodyAt(subject),
+          };
+        },
       ),
     };
   }
@@ -365,67 +364,70 @@ export namespace HumanPerformanceSimulation {
   /*
    * Whether a reading shows a performer at a film second.
    * Parameter reading: The baked window.
-   * Parameter subject: The performer.
-   * Parameter seconds: Film seconds.
-   * Returns: True inside the window for a simulated performer.
+   * Parameter member: The resolved performer, if the window solves them.
+   * Returns: The reader: true inside the window for a simulated performer.
    */
-  export function covers(
+  export function prepareCovers(
+    reading: IReading,
+    member: IPerformer | undefined,
+  ): (t: number) => boolean {
+    if (member === undefined) return (): boolean => false;
+    const { end, last }: IReading = reading;
+    const start: number = reading.record.window.start;
+    return last
+      ? (t: number): boolean => start <= t
+      : (t: number): boolean => start <= t && t < end;
+  }
+
+  /*
+   * A simulated performer in a reading's list; none for any other.
+   */
+  export function performer(
     reading: IReading,
     subject: string,
-    seconds: number,
-  ): boolean {
-    return (
-      reading.performers.has(subject) &&
-      reading.record.window.from <= seconds &&
-      seconds <= reading.end
+  ): IPerformer | undefined {
+    return reading.performers.find(
+      (each: IPerformer): boolean => each.subject === subject,
     );
   }
 
   /*
    * A performer's displayed pose inside a baked window.
    * Parameter reading: The baked window.
-   * Parameter subject: The performer, simulated by the window.
-   * Parameter seconds: Film seconds inside the window.
-   * Parameter kinematic: The pose the performance shows there without the window.
-   * Returns: The pose: the solver's bones where it owns them, the kinematic
-   * pose's elsewhere.
+   * Parameter member: The performer simulated by the window.
+   * Returns: The reader at a film second inside the window, with the pose the
+   * performance shows there without it: the solver's bones where it owns them,
+   * the kinematic pose's elsewhere.
    */
-  export function pose(
+  export function preparePose(
     reading: IReading,
-    subject: string,
-    seconds: number,
-    kinematic: IAutoMoviePose,
-  ): IAutoMoviePose {
-    const performer: IPerformer = reading.performers.get(subject)!;
+    { subject, profile, read, frame }: IPerformer,
+  ): (t: number, kinematic: IAutoMoviePose) => IAutoMoviePose {
     const cache: IAutoMovieMotionHumanSimulation["simulation"]["cache"] =
       reading.record.simulation.cache;
-    const local: number = Math.min(
-      cache.duration,
-      Math.max(0, seconds - reading.record.window.from),
+    const ownership = profile.segments.map(
+      ({ bone }: IAutoMoviePhysicalSegment) => reading.owned(subject, bone),
     );
-    const owned: Set<string> = new Set(
-      performer.profile.segments
-        .map((segment: IAutoMoviePhysicalSegment): string => segment.bone)
-        .filter(
-          (bone: string): boolean =>
-            cache.ownershipAt(subject, bone, local) !== "authored",
-        ),
-    );
-    if (owned.size === 0) return kinematic;
-    return readHumanSimulatedPose(
-      performer.body,
-      performer.codec,
-      performer.profile,
-      kinematic,
-      cache.at(local).bodies[subject]!,
-      owned,
-    );
+    const start: number = reading.record.window.start;
+    return (t: number, kinematic: IAutoMoviePose): IAutoMoviePose => {
+      const time: number = Math.min(cache.end, Math.max(0, t - start));
+      const owned: readonly boolean[] = ownership.map(
+        (read): boolean => read(time) !== "authored",
+      );
+      return owned.every((own: boolean): boolean => !own)
+        ? kinematic
+        : read(kinematic, frame(time), owned);
+    };
   }
 
   /*
    * A refusal of a window's term.
    */
-  function refusal(axis: string, value: unknown, reason: string): AutoMovieMotionHumanRefusal {
+  function refusal(
+    axis: string,
+    value: unknown,
+    reason: string,
+  ): AutoMovieMotionHumanRefusal {
     return new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis,
@@ -442,22 +444,22 @@ export namespace HumanPerformanceSimulation {
    */
   function falls(
     segments: readonly IAutoMovieMotionHumanSegment[],
-    from: number,
-    to: number,
+    start: number,
+    end: number,
   ): boolean {
     return segments.some((segment: IAutoMovieMotionHumanSegment): boolean =>
-      segment.plan.contacts.some(
+      segment.motion.contacts.some(
         (
-          contact: IAutoMovieMotionHumanSegment["plan"]["contacts"][number],
+          contact: IAutoMovieMotionHumanSegment["motion"]["contacts"][number],
         ): boolean => {
           const opens: number =
-            segment.start + contact.from * segment.plan.duration;
+            segment.offset + contact.start * segment.motion.end;
           return (
             contact.kind === "lie" &&
             segment.entryTime <= opens &&
             opens <= segment.end &&
-            from <= opens &&
-            opens <= to
+            start <= opens &&
+            opens < end
           );
         },
       ),

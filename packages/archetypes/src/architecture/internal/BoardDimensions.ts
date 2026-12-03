@@ -1,5 +1,5 @@
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBoard } from "../AutoMovieArchetypeBoard";
-import { AutoMovieArchetypeUnits } from "../../core";
 
 export namespace BoardDimensions {
   /*

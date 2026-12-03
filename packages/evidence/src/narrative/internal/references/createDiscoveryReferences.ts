@@ -4,7 +4,7 @@ import type {
 } from "@wrtnlabs/evidence";
 
 import type { IContractLocation } from "../../../internal/IContractLocation";
-import type { AuthoredLayer } from "../../AuthoredLayer";
+import type { AuthoredLayer } from "../AuthoredLayer";
 import { isCanonLayer } from "../isCanonLayer";
 import { createLanguageDiscoveryReferences } from "./createLanguageDiscoveryReferences";
 import { createSharedReference } from "./createSharedReference";

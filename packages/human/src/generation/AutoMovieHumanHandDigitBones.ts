@@ -22,6 +22,7 @@ import { AutoMovieHumanHandDigitLaw } from "./AutoMovieHumanHandDigitLaw";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
 import { AutoMovieHumanHandWebCrest } from "./AutoMovieHumanHandWebCrest";
 import { sampleHumanDigitKnots } from "./internal/sampleHumanDigitKnots";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 
 /**
  * A digit on its bones: its centre line from its legs, its sections as palmar
@@ -57,24 +58,35 @@ export namespace AutoMovieHumanHandDigitBones {
       0,
     );
     const width: [number, number][] = d.width.map(
-      (
-        k: IAutoMovieHumanHandDigit["width"][number],
-      ): [number, number] => [k.length, k.halfWidth],
+      (k: IAutoMovieHumanHandDigit["width"][number]): [number, number] => [
+        k.length,
+        k.halfWidth,
+      ],
     );
     const depth: [number, number][] = d.depth.map(
-      (
-        k: IAutoMovieHumanHandDigit["depth"][number],
-      ): [number, number] => [k.length, k.halfDepth],
+      (k: IAutoMovieHumanHandDigit["depth"][number]): [number, number] => [
+        k.length,
+        k.halfDepth,
+      ],
     );
-    const formEnd: number = d.cap + norm(sub(d.pole, linePoint(d, d.cap)));
+    const formEnd: number =
+      d.cap +
+      AutoMovieEngineSolidVector.norm(
+        AutoMovieEngineSolidVector.sub(
+          d.pole,
+          AutoMovieHumanHandDigitLaw.linePoint(d, d.cap),
+        ),
+      );
+    const widthAt = AutoMovieHumanMonotoneCubic.prepareInterpolate(width);
+    const depthAt = AutoMovieHumanMonotoneCubic.prepareInterpolate(depth);
     function size(s: number): [number, number] {
       const f: number = Math.min(
         d.cap,
         Math.min(1, Math.max(0, (s - rootAt) / (length - rootAt))) * formEnd,
       );
       return [
-        AutoMovieHumanMonotoneCubic.interpolate(width, f) * hand.across,
-        AutoMovieHumanMonotoneCubic.interpolate(depth, f) * hand.through,
+        widthAt(f) * hand.across,
+        depthAt(f) * hand.through,
       ];
     }
     function radius(s: number): number {
@@ -99,11 +111,15 @@ export namespace AutoMovieHumanHandDigitBones {
 
     // The form's own section, its palmar half's share of the depth by phalanx:
     // the thumb's base, and the root every finger's span law scales to.
-    function formBase(s: number): [number, number, number] {
-      const [w, h] = size(s);
-      const r: number = palmarShare(s, joints, length);
+    function prepareFormBase(): (s: number) => [number, number, number] {
+      const palmarShare: (s: number) => number =
+        AutoMovieHumanDigitPalmarShare.prepareShare(joints, length);
 
-      return [w, (2 * h * r) / (1 + r), (2 * h) / (1 + r)];
+      return (s: number): [number, number, number] => {
+        const [w, h] = size(s);
+        const r: number = palmarShare(s);
+        return [w, (2 * h * r) / (1 + r), (2 * h) / (1 + r)];
+      };
     }
 
     // The form's cap, the end of the distal span: where its radius reaches
@@ -115,7 +131,7 @@ export namespace AutoMovieHumanHandDigitBones {
     });
     const thumb: boolean = rootAt === 0;
     const base: (s: number) => [number, number, number] = thumb
-      ? formBase
+      ? prepareFormBase()
       : AutoMovieHumanDigitProfile.span(size(rootAt), [
           rootAt,
           joints[0]!,
@@ -158,8 +174,11 @@ export namespace AutoMovieHumanHandDigitBones {
     function ring(s: number): AutoMovieVector3Tuple[] {
       const c: AutoMovieVector3Tuple = line.at(s);
       const t: AutoMovieVector3Tuple = line.tangent(Math.min(cap, s));
-      const b: AutoMovieVector3Tuple = across(across_, t);
-      const n: AutoMovieVector3Tuple = cross(b, t);
+      const b: AutoMovieVector3Tuple = AutoMovieHumanHandVector.across(
+        across_,
+        t,
+      );
+      const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(b, t);
       const count: number = d.angles.length;
       const knots: [number, number][] = sectionKnots(
         shape(Math.min(cap, s)),
@@ -202,14 +221,14 @@ export namespace AutoMovieHumanHandDigitBones {
     );
     // The nail plate's window; its dorsal side is the section's -y
     // (`AutoMovieHumanDigitSection`), the ring's -n.
-    const plate: IOnBonesPlate =
-      AutoMovieHumanDigitProfile.nail(profile);
+    const plate: IOnBonesPlate = AutoMovieHumanDigitProfile.nail(profile);
     const plateTangent: AutoMovieVector3Tuple = line.tangent(plate.root);
-    const plateNormal: AutoMovieVector3Tuple = cross(
-      across(across_, plateTangent),
+    const plateNormal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+      AutoMovieHumanHandVector.across(across_, plateTangent),
       plateTangent,
     );
-    const plateLength: number = norm(plateNormal) || 1;
+    const plateLength: number =
+      AutoMovieEngineSolidVector.norm(plateNormal) || 1;
     const dorsal: AutoMovieVector3Tuple = [
       -plateNormal[0] / plateLength,
       -plateNormal[1] / plateLength,
@@ -252,16 +271,14 @@ export namespace AutoMovieHumanHandDigitBones {
     if (count % 4 !== 0 || count < 16)
       return AutoMovieHumanDigitSection.knots(shape, count);
 
-    return sampleHumanDigitKnots(AutoMovieHumanDigitRing.controls(shape, count));
+    return sampleHumanDigitKnots(
+      AutoMovieHumanDigitRing.controls(shape, count),
+    );
   }
 
-  interface IOnBonesPlate { root: number; edge: number; width: number }
+  interface IOnBonesPlate {
+    root: number;
+    edge: number;
+    width: number;
+  }
 }
-
-const { sub, norm, across, cross }: typeof AutoMovieHumanHandVector =
-  AutoMovieHumanHandVector;
-const { linePoint }: typeof AutoMovieHumanHandDigitLaw =
-  AutoMovieHumanHandDigitLaw;
-
-const { at: palmarShare }: typeof AutoMovieHumanDigitPalmarShare =
-  AutoMovieHumanDigitPalmarShare;

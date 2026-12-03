@@ -12,7 +12,10 @@ export namespace IAutoMovieAppendGraphCycles {
    * state is keyed by id, so uniqueness must be checked separately. Collector
    * exceptions propagate and earlier findings remain appended.
    */
-  export type INodes = readonly {
+  export type INodes = readonly INodesItem[];
+
+  /** One element of `INodes`. */
+  export interface INodesItem {
     /** Exact identity used for visited-state and outgoing reference lookup. */
     id: string;
 
@@ -33,5 +36,5 @@ export namespace IAutoMovieAppendGraphCycles {
      * potentially retained by its findings.
      */
     value: unknown;
-  }[];
+  }
 }

@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineDrawing,
   AutoMovieEnginePlanarRegion,
   AutoMovieEngineSpace,
-  AutoMovieEngineDrawing,
 } from "@automovie/engine";
 import type {
   IAutoMovieFootprintRing,
@@ -41,8 +41,8 @@ const crossing: { x: number; y: number }[] = [
  * 2. A self-crossing ring is named by the boundary, thrown by both constructors,
  *    and decomposes into no footprint pieces; a valid square whose cached
  *    double area reads zero also yields none.
- * 3. A non-finite coordinate, an adjacent duplicate point, a hole touching the
- *    outer ring and a hole outside it are each refused by their own phrase.
+ * 3. An adjacent duplicate point, a hole touching the outer ring and a hole
+ *    outside it are each refused by their own phrase.
  * 4. A two-point ring, a collinear ring and a spike are refused, a hole inside
  *    another hole is refused, while a redundant straight point and two disjoint
  *    holes are accepted.
@@ -52,9 +52,7 @@ const crossing: { x: number; y: number }[] = [
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls planar hygiene, procedural/drawing triangulation and footprint decomposition for valid/invalid authored rings, checking area/ring/count output, shared refusal phrases versus query-safe empty pieces, diagnostic precedence and concave triangle orientation/area under either winding.
  * @evidence contracts/development/testing.md#independent-expectations A 4-by-4 outer less a one-by-one hole has area 15; a six-corner L is a 4-by-4 square less a 2-by-2 corner, so four triangles must have positive shoelace areas summing to 12. The cross-product area oracle operates on original input vertices and returned indices rather than reading a product area field; literal topology defects supply their expected refusal classes.
- * @evidence contracts/development/testing.md#distinguishing-cases Valid/invalid rings, shared throw versus empty-piece policies, stale cached zero area, short/nonfinite/duplicate/collinear/spiked/crossing contours, touching/outside/nested/disjoint holes and accepted redundant straight point distinguish admission outcomes. Drawing's short-ring message precedes shared admission, while reversed concave winding must retain positive triangle area.
- * @evidence contracts/development/testing.md#execution-ownership Uses local authored rings and synchronous numerical APIs with existing predicates, without rendering, resources, clocks, global replacement or another host. Count/orientation/summed area do not independently prove nonoverlap/full coverage, and these fixtures do not certify all admitted numeric scales or every planar consumer.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 6 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A 4 m square less a 1 m square hole triangulates to area 15 over two rings,).
+ * @evidence contracts/development/common.md#meaningful-documentation Holes subtract area and either winding yields oriented triangles. Crossings, duplicate or degenerate geometry and invalid hole relationships exercise the shared boundary and the drawing-specific diagnostic.
  */
 export function test_engine_canonical_planar_region(): void {
   const holed: IAutoMovieRegionTriangulation =
@@ -143,11 +141,8 @@ export function test_engine_canonical_planar_region(): void {
   );
 
   TestValidator.equals(
-    "numeric, adjacent-duplicate, and ring-relation boundaries are refused",
+    "adjacent-duplicate and ring-relation boundaries are refused",
     {
-      nonfinite: AutoMovieEnginePlanarRegion.failure({
-        outer: [{ ...square[0]!, x: NaN }, ...square.slice(1)],
-      })?.includes("finite"),
       duplicate: AutoMovieEnginePlanarRegion.failure({
         outer: [square[0]!, square[1]!, square[1]!, square[2]!, square[3]!],
       })?.includes("repeats"),
@@ -175,7 +170,6 @@ export function test_engine_canonical_planar_region(): void {
       })?.includes("must lie inside"),
     },
     {
-      nonfinite: true,
       duplicate: true,
       touchingHole: true,
       outsideHole: true,
@@ -281,10 +275,8 @@ export function test_engine_canonical_planar_region(): void {
     { x: 2, y: 4 },
     { x: 0, y: 4 },
   ];
-  const tiling: (ring: { x: number; y: number }[]) => number[] = (
-    ring: typeof ell,
-  ): number[] =>
-    AutoMovieEngineDrawing.triangulateAutoMoviePolygon(ring).map(
+  function tiling(ring: { x: number; y: number }[]): number[] {
+    return AutoMovieEngineDrawing.triangulateAutoMoviePolygon(ring).map(
       ([a, b, c]: [number, number, number]): number => {
         const p: { x: number; y: number } = ring[a]!;
         const q: { x: number; y: number } = ring[b]!;
@@ -292,6 +284,7 @@ export function test_engine_canonical_planar_region(): void {
         return ((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)) / 2;
       },
     );
+  }
   TestValidator.predicate(
     "either winding of a concave ring has four counter-clockwise triangles totaling its area",
     test12ValuesClose(

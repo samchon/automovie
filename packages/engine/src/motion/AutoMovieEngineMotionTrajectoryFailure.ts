@@ -29,34 +29,7 @@ export class AutoMovieEngineMotionTrajectoryFailure extends Error {
      * Last rejection since the preceding accepted step; absent before any
      * rejection.
      */
-    public readonly rejection?: {
-      /**
-       * The rejected trial's duration before the controller reduced it,
-       * seconds.
-       */
-      step: number;
-      /** RMS or explicit-block estimate before dense physical admission. */
-      rms: number;
-      /** Sampled normalized physical defect, absent when not evaluated. */
-      physical?: number;
-      /** Which admission condition rejected this trial. */
-      kind: "rms" | "numeric-dense" | "physical";
-      /** Actual first-stage angular RHS reading, absent without orientation. */
-      start?: IEndpoint;
-      /** Actual final-stage angular RHS reading, absent without orientation. */
-      end?: IEndpoint;
-      /** The first failed physical probe, copied only on rejection. */
-      probe?: {
-        /** Actual film second passed to the physical callback. */
-        time: number;
-        /** Owned dense orientation at that second. */
-        q: IAutoMovieQuaternion;
-        /** Owned dense body angular velocity, rad/s. */
-        w: IAutoMovieVector3;
-        /** The callback's unchanged normalized defect. */
-        error: number;
-      };
-    },
+    public readonly rejection?: AutoMovieEngineMotionTrajectoryFailure.IConstructRejection,
     /**
      * Optional operation token; only that caller may enrich this numeric
      * failure.
@@ -73,10 +46,43 @@ export class AutoMovieEngineMotionTrajectoryFailure extends Error {
   }
 }
 
-/** An actual angular RHS reading at a rejected trial's endpoint. */
-interface IEndpoint {
-  /** Owned quaternion supplied to the RHS, before any later knot normalization. */
-  q: IAutoMovieQuaternion;
-  /** Owned body angular rate returned for that quaternion, rad/s. */
-  w: IAutoMovieVector3;
+/** Named shapes of `AutoMovieEngineMotionTrajectoryFailure`. */
+export namespace AutoMovieEngineMotionTrajectoryFailure {
+  /** The `probe` of the `rejection` argument of the constructor. */
+  export interface IConstructRejectionProbe {
+    /** Actual film second passed to the physical callback. */
+    time: number;
+    /** Owned dense orientation at that second. */
+    q: IAutoMovieQuaternion;
+    /** Owned dense body angular velocity, rad/s. */
+    w: IAutoMovieVector3;
+    /** The callback's unchanged normalized defect. */
+    error: number;
+  }
+
+  /** The `rejection` argument of the constructor. */
+  export interface IConstructRejection {
+    /** The rejected trial's duration before the controller reduced it, seconds. */
+    step: number;
+    /** RMS or explicit-block estimate before dense physical admission. */
+    rms: number;
+    /** Sampled normalized physical defect, absent when not evaluated. */
+    physical?: number;
+    /** Which admission condition rejected this trial. */
+    kind: "rms" | "numeric-dense" | "physical";
+    /** Actual first-stage angular RHS reading, absent without orientation. */
+    start?: IEndpoint;
+    /** Actual final-stage angular RHS reading, absent without orientation. */
+    end?: IEndpoint;
+    /** The first failed physical probe, copied only on rejection. */
+    probe?: AutoMovieEngineMotionTrajectoryFailure.IConstructRejectionProbe;
+  }
+
+  /** An actual angular RHS reading at a rejected trial's endpoint. */
+  export interface IEndpoint {
+    /** Owned quaternion supplied to the RHS, before any later knot normalization. */
+    q: IAutoMovieQuaternion;
+    /** Owned body angular rate returned for that quaternion, rad/s. */
+    w: IAutoMovieVector3;
+  }
 }

@@ -1,5 +1,5 @@
 import type { IAutoMoviePropRelation } from "../harness/IAutoMoviePropRelation";
-import type { IAutoMoviePropRelationTarget } from "../harness/IAutoMoviePropRelationTarget";
+import type { IAutoMoviePropRelationTargetPropAffordance } from "../harness/IAutoMoviePropRelationTargetPropAffordance";
 import type { IAutoMoviePropSpec } from "../harness/IAutoMoviePropSpec";
 
 /** Registry evidence and diagnostic location for a prop-affordance relation. */
@@ -14,7 +14,7 @@ export namespace IAutoMovieValidatePropAffordanceTarget {
    * reported under `<path>.target.prop` or `<path>.target.affordance` and the
    * rest are not judged, because each depends on the one before.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed citing relation; attached requires socket, suspended requires
      * hook, and the support branch requires stack-top. The caller pairs this
@@ -25,7 +25,7 @@ export namespace IAutoMovieValidatePropAffordanceTarget {
      * Borrowed prop-affordance target to admit. Self-reference is refused
      * before registry or affordance lookup.
      */
-    target: IAutoMoviePropRelationTarget.IPropAffordance;
+    target: IAutoMoviePropRelationTargetPropAffordance;
     /**
      * Diagnostic path to the relation; failures append .target.prop or
      * .target.affordance.
@@ -38,13 +38,15 @@ export namespace IAutoMovieValidatePropAffordanceTarget {
      * Exactly one is required; the validator does not rebuild or filter this
      * caller-supplied match set.
      */
-    matches: readonly {
-      /**
-       * Borrowed matched prop specification whose model affordances are
-       * searched by id; the wrapper preserves the caller's registry-match
-       * representation.
-       */
-      value: IAutoMoviePropSpec;
-    }[];
-  };
+    matches: readonly IPropsMatch[];
+  }
+
+  /** One element of `matches` of `IProps`. */
+  export interface IPropsMatch {
+    /**
+     * Borrowed matched prop specification whose model affordances are searched
+     * by id; the wrapper preserves the caller's registry-match representation.
+     */
+    value: IAutoMoviePropSpec;
+  }
 }

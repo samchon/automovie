@@ -13,7 +13,7 @@ import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanForm
  * steps off when after the word (`order`), and what each rank does on arrival
  * (`arrive`). A drill is a row of those four (`HUMAN_MANOEUVRES`). Each
  * member's part is then appended to its chain as the vocabulary's travel synced
- * to the word (`HumanManoeuvre.append`), so the cuts, refusals and verdicts are
+ * to the word, so the cuts, refusals and verdicts are
  * the march's and the stand's.
  */
 export interface IAutoMovieMotionHumanManoeuvre {
@@ -35,7 +35,7 @@ export interface IAutoMovieMotionHumanManoeuvre {
    * The film second of the word, for the plan's own checks of the ways in time;
    * the sync places the parts.
    */
-  at: number;
+  time: number;
 
   /**
    * The travel: the drill's march or quick time, double time, a walk or a run;
@@ -74,8 +74,7 @@ export namespace IAutoMovieMotionHumanManoeuvre {
     /**
      * About the pivot, slanting to the new place, by the flank (along the
      * target's front to the member's file, then up into its place), direct, a
-     * turn only, or the way the crowd's steering pass gives
-     * (`HumanCrowd.steer`).
+     * turn only, or the way the crowd's steering pass gives.
      */
     path: "arc" | "oblique" | "flank" | "straight" | "inPlace" | "steered";
 

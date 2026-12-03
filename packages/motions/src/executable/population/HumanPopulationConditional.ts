@@ -33,20 +33,35 @@ export namespace HumanPopulationConditional {
   }
 
   /*
+   * A known measure.
+   */
+  export interface IKnown {
+    /*
+     * The measure's index.
+     */
+    index: number;
+
+    /*
+     * Its value.
+     */
+    value: number;
+  }
+
+  /*
    * Conditional mean and standard deviation of one measure given known values
    * of others, `mu_t + S_tk S_kk^-1 (v_k - mu_k)` and its residual variance.
    * Parameter sex: The surveyed sex.
-   * Parameter known: Known values by measure index.
+   * Parameter known: The known measures, in the order they were fixed.
    * Parameter target: Index of the measure sought.
    * Returns: Its moments given the known values.
    */
   export function moments(
     sex: HumanPopulationSurvey.Sex,
-    known: ReadonlyMap<number, number>,
+    known: readonly IKnown[],
     target: number,
   ): IMoments {
     const t: HumanPopulationSurvey.ISurvey = HumanPopulationSurvey.SURVEY[sex];
-    const keys: number[] = [...known.keys()];
+    const keys: number[] = known.map(({ index }: IKnown): number => index);
     const A: number[][] = keys.map((i: number): number[] =>
       keys.map((j: number): number => covariance(sex, i, j)),
     );
@@ -55,7 +70,7 @@ export namespace HumanPopulationConditional {
     );
     const w: number[] = solve(
       A,
-      keys.map((i: number): number => known.get(i)! - t.mean[i]!),
+      known.map(({ index, value }: IKnown): number => value - t.mean[index]!),
     );
     const g: number[] = solve(A, c);
     const mean: number =

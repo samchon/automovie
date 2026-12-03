@@ -1,4 +1,8 @@
-import { AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -11,17 +15,17 @@ import type {
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTouchContacts,
   IAutoMovieMotionHumanTouchStance,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { AutoMovieMotionHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
+import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanArmTrajectoryPace } from "../../posture/internal/HumanArmTrajectoryPace";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { HUMAN_ARM_FRAME_STEP } from "../../posture/internal/HUMAN_ARM_FRAME_STEP";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
  * Shoulder assistance and transport timing for hands holding distinct body
@@ -74,8 +78,8 @@ export namespace touchCrossedSupport {
 
     // The crossing on the entry shoulders, then on the opposite girdle
     // limits: the law's two candidates in its order, the first that reaches
-    // taken (`AutoMovieMotionHumanTouchStance.choose`).
-    const chosen: IAssisted = AutoMovieMotionHumanTouchStance.choose<
+    // taken (`chooseHumanTouchStance`).
+    const chosen: IAssisted = chooseHumanTouchStance<
       boolean,
       IAssisted
     >({
@@ -88,33 +92,33 @@ export namespace touchCrossedSupport {
     const assist: boolean = chosen.assist;
     const first: IAutoMovieMotionHumanActionPlan = chosen.plan;
 
-    const event = (name: string): number =>
-      first.duration *
-      first.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)!
-        .share;
+    function event(name: string): number {
+      return (
+        first.events.find(
+          (e: IAutoMovieMotionEvent): boolean => e.name === name,
+        )!.time
+      );
+    }
     const ready: number = event("ready");
     const relax: number = event("relax");
-    const bones: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+    const bones: readonly AutoMovieHumanoidBone[] = [
       "rightHand",
       "leftHand",
-    ]);
-    const wrists = (seconds: number): Wrists => {
-      const posture: IAutoMovieMotionHumanPosture = first.posture(seconds);
-      const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(
-          context.body,
-          resolveHumanPosture(context.body, posture),
-          undefined,
-          bones,
-        );
+    ];
+    const posed = preparePoseBones(context.body, bones);
+    const resolve = prepareResolveHumanPosture(context.body);
+    function wrists(t: number): Wrists {
+      const posture: IAutoMovieMotionHumanPosture = first.posture(t);
+      const placed: IAutoMovieResolvedBones =
+        posed(resolve(posture).pose);
       return [
-        placed.get("rightHand")!.worldPosition,
-        placed.get("leftHand")!.worldPosition,
+        placed[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+        placed[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
       ];
-    };
-    const longest = (start: number, end: number): number => {
+    }
+    function longest(start: number, end: number): number {
       const steps: number = Math.ceil(
-        (end - start) / HumanArmTrajectoryPace.STEP,
+        (end - start) / HUMAN_ARM_FRAME_STEP,
       );
       const arcs: [number, number] = [0, 0];
       let before: Wrists = wrists(start);
@@ -125,9 +129,9 @@ export namespace touchCrossedSupport {
         before = after;
       }
       return Math.max(...arcs);
-    };
-    const reach: number = motionHumanTiming.transport(
-      Math.max(longest(0, ready), longest(relax, first.duration)),
+    }
+    const reach: number = humanTimingTransport(
+      Math.max(longest(0, ready), longest(relax, first.end)),
     );
     return reach * motionManner(context, p.manner).tempo > ready
       ? build(context, { assist, reach })
@@ -142,29 +146,30 @@ export namespace touchCrossedSupport {
     body: IAutoMovieMotionHumanBody,
     primary: AutoMovieHumanSide,
   ): NonNullable<IAutoMovieMotionHumanTouchStance.IProps["girdles"]> {
-    const bounds = (side: AutoMovieHumanSide): Angles => {
+    function bounds(side: AutoMovieHumanSide): Angles {
       const bone: AutoMovieHumanoidBone = `${side}Shoulder`;
-      const range: IAutoMovieJointConstraint | null = AutoMovieEngineKinematics.getConstraint(
-        bone,
-        readHumanBone(body, bone)?.constraint ?? null,
-      );
+      const range: IAutoMovieJointConstraint | null =
+        AutoMovieEngineKinematics.getConstraint(
+          bone,
+          readHumanBone(body, bone)?.constraint ?? null,
+        );
       const end: GirdlesBoundsEnd = side === primary ? "min" : "max";
       return [range?.flexion?.[end] ?? 0, range?.abduction?.[end] ?? 0, 0];
-    };
+    }
     const left: Angles = bounds("left");
     const right: Angles = bounds("right");
     return (
       posture: IAutoMovieMotionHumanPosture,
-      share: number,
+      ratio: number,
     ): IAutoMovieMotionHumanPosture => {
-      const at = (bone: GirdlesAtBone, end: Angles): Angles => {
+      function at(bone: GirdlesAtBone, end: Angles): Angles {
         const was: Angles = posture.joints[bone] ?? [0, 0, 0];
         return [
-          was[0] + share * (end[0] - was[0]),
-          was[1] + share * (end[1] - was[1]),
+          was[0] + ratio * (end[0] - was[0]),
+          was[1] + ratio * (end[1] - was[1]),
           was[2],
         ];
-      };
+      }
       return {
         ...posture,
         joints: {

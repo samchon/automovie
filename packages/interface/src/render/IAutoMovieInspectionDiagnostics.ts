@@ -25,6 +25,7 @@ export interface IAutoMovieInspectionDiagnostics {
   readonly coverage: readonly IAutoMovieInspectionDiagnostics.ICoverage[];
 }
 
+/** Times, findings, coverage and audit of inspection diagnostics. */
 export namespace IAutoMovieInspectionDiagnostics {
   /**
    * A position on the film clock, optionally tied to its actual delivered frame
@@ -32,7 +33,7 @@ export namespace IAutoMovieInspectionDiagnostics {
    */
   export interface ITime {
     /** Finite seconds from the beginning of the evaluated film. */
-    readonly filmSeconds: number;
+    readonly filmTime: number;
 
     /**
      * Actual zero-based frame index from the delivery schedule, when
@@ -50,7 +51,7 @@ export namespace IAutoMovieInspectionDiagnostics {
     readonly path: string;
 
     /** Finite seconds on the owner's shot-local clock. */
-    readonly seconds: number;
+    readonly time: number;
   }
 
   /** The evidence emitted for one occurrence of a named rule. */
@@ -107,8 +108,8 @@ export namespace IAutoMovieInspectionDiagnostics {
     readonly interval?: IInterval;
 
     /**
-     * Finite checker-owned magnitude used only among findings of the same
-     * identity. Larger values express worse evidence.
+     * Checker-owned magnitude used only among findings of the same identity.
+     * Larger values express worse evidence.
      */
     readonly rank?: number;
 
@@ -122,10 +123,10 @@ export namespace IAutoMovieInspectionDiagnostics {
   /** A bounded witness interval on the film clock. */
   export interface IInterval {
     /** Lower bound in film seconds. */
-    readonly from: number;
+    readonly start: number;
 
     /** Upper bound in film seconds, at or after the lower bound. */
-    readonly to: number;
+    readonly end: number;
   }
 
   /** A measured quantity and its comparison limit when one applies. */
@@ -146,23 +147,33 @@ export namespace IAutoMovieInspectionDiagnostics {
     readonly unit: string;
   }
 
-  /** One checked, intentionally excluded, deferred or unsupported obligation. */
-  export type ICoverage = {
+  /** Producer identity, addressed scope and policy of one coverage obligation. */
+  export interface ICoverageObligation {
     /** Stable name of the checker that owns the obligation. */
     readonly check: string;
 
     /** Checker-owned identity of the inspected item or pair. */
     readonly key: string;
 
+    /**
+     * Canonical paths the producer explicitly addressed for this obligation.
+     * Absent when only a layer, a group or a source-wide check is known.
+     */
+    readonly paths?: readonly string[];
+
+    /** Whether a collision check read a placed pose or motion between poses. */
+    readonly basis?: "static" | "swept";
+
     /** Whether delivery requires resolution of this obligation. */
     readonly required: boolean;
-  } & (
-    | { readonly status: "checked" }
-    | {
-        readonly status: "deferred" | "unsupported" | "excluded";
-        readonly reason: string;
-      }
-  );
+  }
+
+  /** One checked, intentionally excluded, deferred or unsupported obligation. */
+  export type ICoverage = ICoverageObligation &
+    (
+      | IAutoMovieInspectionDiagnostics.ICheckedCoverage
+      | IAutoMovieInspectionDiagnostics.IUnperformedCoverage
+    );
 
   /** Observed finding with its resolved evidence clock. */
   export interface IObservation {
@@ -249,5 +260,27 @@ export namespace IAutoMovieInspectionDiagnostics {
      * schedule is unobserved.
      */
     readonly unresolvedRequiredCoverage: boolean;
+  }
+
+  /** An obligation the inspection checked. */
+  export interface ICheckedCoverage {
+    /** The obligation was checked. */
+    readonly success: true;
+  }
+
+  /** An obligation the inspection did not check, with why. */
+  export interface IUnperformedCoverage {
+    /** The obligation was not checked. */
+    readonly success: false;
+
+    /**
+     * `deferred` means the check was postponed, as one over its work budget is.
+     * `unsupported` means it cannot be performed. `excluded` means it was
+     * intentionally left out.
+     */
+    readonly type: "deferred" | "unsupported" | "excluded";
+
+    /** Why the obligation was not checked. */
+    readonly reason: string;
   }
 }

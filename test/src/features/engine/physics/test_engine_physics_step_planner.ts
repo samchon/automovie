@@ -8,21 +8,21 @@ import { TestValidator } from "@nestia/e2e";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
 /**
- * Physical planner behavior.
+ * Schedules walks for two or four supports. A reservation holds all swings
+ * clear of its interval. Between swings, each foot stays planted and starts its
+ * next swing at its last landing.
  *
- * Scenarios:
- *
- * 1. Exercise actual public inputs and compare physical quantities.
+ * @evidence contracts/development/common.md#meaningful-documentation Checks that two- and four-support schedules honor a reserved interval and keep planted coordinates through the next departure.
+ * @evidence contracts/development/testing.md#behavioral-verification Creates the step planner for a five-second forward path with two or four limbs and one reservation, then queries two times between successive phases.
+ * @evidence contracts/development/testing.md#independent-expectations The clock requires reserved phase at 2.2 s and every swing outside [2, 2.4] s. A planted segment stays fixed and each next departure equals the last landing.
  */
 export function test_engine_physics_step_planner(): void {
   for (const count of [2, 4]) {
     const pattern: IAutoMovieFootfallPattern = supports(count);
-    const desired: (
+    function desired(
       seconds: number,
-    ) => Record<string, IAutoMovieStepPlanner.IPlacement> = (
-      seconds: number,
-    ): Record<string, IAutoMovieStepPlanner.IPlacement> =>
-      Object.fromEntries(
+    ): Record<string, IAutoMovieStepPlanner.IPlacement> {
+      return Object.fromEntries(
         pattern.limbs.map(
           (
             limb: (typeof pattern.limbs)[number],
@@ -40,6 +40,7 @@ export function test_engine_physics_step_planner(): void {
           ],
         ),
       );
+    }
     const planner: IAutoMovieStepPlanner = new Planner({
       pattern,
       start: 0,
@@ -70,7 +71,7 @@ export function test_engine_physics_step_planner(): void {
     TestValidator.predicate(
       `${count} supports honor the reservation`,
       (): boolean =>
-        planner.at("support-0", 2.2).phase === "reserved" &&
+        planner.prepareAt("support-0")(2.2).phase === "reserved" &&
         planner.steps
           .filter(
             (step: (typeof planner.steps)[number]): boolean =>
@@ -82,6 +83,7 @@ export function test_engine_physics_step_planner(): void {
           ),
     );
     for (const limb of pattern.limbs) {
+      const at = planner.prepareAt(limb.bone);
       const steps: IAutoMovieStepPlanner.IStep[] = planner.steps.filter(
         (step: (typeof planner.steps)[number]): boolean =>
           step.bone === limb.bone,
@@ -89,12 +91,10 @@ export function test_engine_physics_step_planner(): void {
       for (const [index, step] of steps.entries()) {
         const end: number = steps[index + 1]?.start ?? 5;
         if (end <= step.end) continue;
-        const planted: IAutoMovieStepPlanner.IState = planner.at(
-          limb.bone,
+        const planted: IAutoMovieStepPlanner.IState = at(
           step.end + (end - step.end) / 3,
         );
-        const again: IAutoMovieStepPlanner.IState = planner.at(
-          limb.bone,
+        const again: IAutoMovieStepPlanner.IState = at(
           step.end + ((end - step.end) * 2) / 3,
         );
         TestValidator.predicate(

@@ -16,30 +16,31 @@ export function tapDanceFlights(
   keys: Record<AutoMovieHumanSide, readonly tapDanceFlights.IKey[]>,
   end: number,
 ): tapDanceFlights.IFlight[] {
-  const spans = (
+  function spans(
     list: readonly tapDanceFlights.IKey[],
-  ): tapDanceFlights.IFlight[] =>
-    list
+  ): tapDanceFlights.IFlight[] {
+    return list
       .filter((k: tapDanceFlights.IKey): boolean => k.bears)
       .map(
         (k: tapDanceFlights.IKey): tapDanceFlights.IFlight => ({
-          from: k.at,
-          to: Math.min(end, k.leave),
+          start: k.time,
+          end: Math.min(end, k.leave),
         }),
       );
+  }
   const borne: tapDanceFlights.IFlight[] = [
     ...spans(keys.left),
     ...spans(keys.right),
   ].sort(
     (a: tapDanceFlights.IFlight, b: tapDanceFlights.IFlight): number =>
-      a.from - b.from,
+      a.start - b.start,
   );
   const flights: tapDanceFlights.IFlight[] = [];
   let covered: number = 0;
   for (const span of borne) {
-    if (span.from > covered + 1e-9)
-      flights.push({ from: covered, to: span.from });
-    covered = Math.max(covered, span.to);
+    if (span.start > covered + 1e-9)
+      flights.push({ start: covered, end: span.start });
+    covered = Math.max(covered, span.end);
   }
   return flights;
 }
@@ -53,7 +54,7 @@ export namespace tapDanceFlights {
    */
   export type IKey = Pick<
     IAutoMovieMotionHumanDanceFootKey,
-    "at" | "leave" | "bears"
+    "time" | "leave" | "bears"
   >;
 
   /*
@@ -63,30 +64,45 @@ export namespace tapDanceFlights {
     /*
      * When the last bearing foot leaves.
      */
-    from: number;
+    start: number;
 
     /*
      * When the next lands.
      */
-    to: number;
+    end: number;
   }
 
   /*
-   * The hips' rise on the ballistic arc of the flight a second is in, `4 (g T²
-   * / 8) u (1 − u)` over a flight of `T` seconds: none outside every flight.
-   * Parameter flights: The flights.
-   * Parameter t: The second.
-   * Returns: Metres.
+   * Prepare the hips' rise on the ballistic arc of the flight a second is in,
+   * `4 (g T² / 8) u (1 − u)` over a flight of `T` seconds: none outside every
+   * flight.
+   * Parameter flights: The flights, in order.
+   * Returns: The rise at a second `t`, metres.
    */
-  export function hop(flights: readonly IFlight[], t: number): number {
-    for (const f of flights)
-      if (t > f.from && t < f.to) {
-        const u: number = (t - f.from) / (f.to - f.from);
-        const span: number = f.to - f.from;
-        return (
-          4 * ((AutoMovieEngineGravity.STANDARD * span * span) / 8) * u * (1 - u)
-        );
-      }
-    return 0;
+  export function prepareHop(
+    flights: readonly IFlight[],
+  ): (t: number) => number {
+    const arcs: { start: number; end: number; span: number; peak: number }[] =
+      flights.map(
+        (
+          f: IFlight,
+        ): { start: number; end: number; span: number; peak: number } => {
+          const span: number = f.end - f.start;
+          return {
+            start: f.start,
+            end: f.end,
+            span,
+            peak: 4 * ((AutoMovieEngineGravity.STANDARD * span * span) / 8),
+          };
+        },
+      );
+    return (t: number): number => {
+      for (const arc of arcs)
+        if (arc.start <= t && t < arc.end) {
+          const u: number = (t - arc.start) / arc.span;
+          return arc.peak * u * (1 - u);
+        }
+      return 0;
+    };
   }
 }

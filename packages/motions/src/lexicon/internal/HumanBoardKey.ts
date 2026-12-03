@@ -1,11 +1,27 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieAffordance, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBoard, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanSeated, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBoard,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanSeated,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import type { HumanMountedFrame } from "./HumanMountedFrame";
-import { hangMountedLeg } from "./hangMountedLeg";
+import { prepareHangMountedLeg } from "./hangMountedLeg";
 
 /*
  * A boarding's seated key in the seat's frame: upright and astride with the
@@ -39,25 +55,24 @@ export function HumanBoardKey(
     ...(declared?.depth === undefined ? {} : { depth: declared.depth }),
   };
   const upright: (typeof sitPlace.BACKS)["upright"] = sitPlace.BACKS.upright;
-  const sat: (at: IAutoMovieVector3) => IAutoMovieMotionHumanPosture = (
-    at: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanPosture => ({
-    ...from,
-    root: seated.root(
-      context.body,
-      seated.point(context.body, { ...seat, at }),
-      {
+  const rootOf: ReturnType<typeof seated.prepareRoot> = seated.prepareRoot(
+    context.body,
+  );
+  function sat(at: IAutoMovieVector3): IAutoMovieMotionHumanPosture {
+    return {
+      ...from,
+      root: rootOf(seated.point(context.body, { ...seat, at }), {
         yaw: 0,
         pitch: upright.pitch,
         roll: 0,
-      },
-    ),
-    yaw: 0,
-    pitch: upright.pitch,
-    roll: 0,
-    joints: { ...upright.joints },
-    limbs: {},
-  });
+      }),
+      yaw: 0,
+      pitch: upright.pitch,
+      roll: 0,
+      joints: { ...upright.joints },
+      limbs: {},
+    };
+  }
   // A passenger boarding behind a partner (a pillion) sits directly behind
   // them, the front of the pelvis against the partner's seat, along the
   // seat's own forward axis: the bodies' own surfaces place it, not the
@@ -68,37 +83,34 @@ export function HumanBoardKey(
     if (partner === undefined) return { x: 0, y: 0, z: 0 };
     const other: IAutoMovieMotionHumanPerformerReader =
       context.performer(partner);
-    const landing: IAutoMovieRigidTransform = carrier(context.start + flight);
+    const landing: IAutoMovieRigidTransform = carrier(context.offset + flight);
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
       other.body.surfaces.regions.seat;
     const back: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(landing.rotation),
       AutoMovieEngineVector3.subtract(
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           frame,
-          other
-            .bones(
-              context.start + flight,
-              new Set<AutoMovieHumanoidBone>([frame.bone]),
-            )
-            .get(frame.bone)!,
+        )(
+          other.prepareBones([frame.bone])(context.offset + flight)[
+            AutoMovieEngineBoneIndex[frame.bone]
+          ]!,
         ).point,
         landing.position,
       ),
     );
-    const front: IAutoMovieVector3 = HumanTrunk.region(
-      context.body,
-      sat({ x: 0, y: 0, z: 0 }),
-      "groin",
-    ).point;
+    const front: IAutoMovieVector3 = prepareHumanTrunkRegion({
+      body: context.body,
+      region: "groin",
+    })(sat({ x: 0, y: 0, z: 0 })).point;
     return { x: 0, y: 0, z: back.z - front.z };
   })();
   const sitting: IAutoMovieMotionHumanPosture = sat(behind);
   const key: IAutoMovieMotionHumanPosture = {
     ...sitting,
     limbs: {
-      leftLeg: hangMountedLeg(context.body, sitting, "left"),
-      rightLeg: hangMountedLeg(context.body, sitting, "right"),
+      leftLeg: prepareHangMountedLeg(context.body, "left")(sitting),
+      rightLeg: prepareHangMountedLeg(context.body, "right")(sitting),
     },
   };
   return { seat, behind, key };

@@ -14,7 +14,7 @@ export namespace IAutoMovieDecodePhysicalPlayback {
    * records. Exceeding any bound rejects the decode promise; these are caller
    * limits, not defaults or declared archive sizes.
    */
-  export type IBudget = {
+  export interface IBudget {
     /**
      * Maximum complete archive size in bytes, including metadata, alignment and
      * digest.
@@ -32,7 +32,7 @@ export namespace IAutoMovieDecodePhysicalPlayback {
      * at least one.
      */
     maximumSegments: number;
-  };
+  }
 
   /**
    * Asynchronous admission result carrying an owned archive and its decoded
@@ -46,7 +46,10 @@ export namespace IAutoMovieDecodePhysicalPlayback {
    * exceeded budgets reject the promise; WebCrypto and fatal UTF-8/JSON
    * decoding errors also propagate.
    */
-  export type IResult = Promise<{
+  export type IResult = Promise<IResultValue>;
+
+  /** The `IResult`. */
+  export interface IResultValue {
     /**
      * Owned copy of the complete admitted archive; mutable Uint8Array storage
      * must be preserved while a playback reader uses it.
@@ -64,5 +67,5 @@ export namespace IAutoMovieDecodePhysicalPlayback {
      * after the header.
      */
     offset: number;
-  }>;
+  }
 }

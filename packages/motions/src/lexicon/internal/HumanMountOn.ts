@@ -11,9 +11,9 @@ import { HumanMountOnPlan } from "./HumanMountOnPlan";
  * `HumanMount.HANG` gives, or stands on the floor where that would pass it. The
  * root follows from the socket and the trunk's pitch, and the legs are solved
  * by inverse kinematics; a swinging leg is keyed in joint space where its
- * course leaves the leg's range (`HumanSwungLeg`), so a course over a saddle
+ * trajectory leaves the leg's range (`HumanSwungLeg`), so a trajectory over a saddle
  * past the hip's range never flips its knee. The hands go from hanging to the
- * thighs over the climb as planned courses (`HumanMountOnCourses`), clear of
+ * thighs over the climb as planned trajectories (`HumanMountOnTrajectories`), clear of
  * the trunk as it rises, swings and turns onto the seat.
  *
  * The socket travels up from 10 % of the climb, passes `HumanMount.HOP` above

@@ -2,14 +2,15 @@ import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuilt
 import type { IAutoMovieStageSetPiece } from "../authoring/IAutoMovieStageSetPiece";
 import type { IAutoMovieFootprint } from "../geometry/IAutoMovieFootprint";
 import type { IAutoMovieHeightSurface } from "../geometry/IAutoMovieHeightSurface";
-import type { IAutoMoviePropRelationTarget } from "../harness/IAutoMoviePropRelationTarget";
+import type { IAutoMoviePropRelationTargetPropAffordance } from "../harness/IAutoMoviePropRelationTargetPropAffordance";
+import type { IAutoMoviePropRelationTargetSurface } from "../harness/IAutoMoviePropRelationTargetSurface";
 import type { IAutoMoviePropSpec } from "../harness/IAutoMoviePropSpec";
 
 /**
  * The world face a prop or a built member rests on, as one record every kind of
  * support answers.
  *
- * Three producers state a face in different terms and are read here in one: a
+ * Four producers state a face in different terms and are read here in one: a
  * region on the ground plan, and a rule saying how high the face stands over
  * that region. `propSupportFace` gives a building support patch its own
  * footprint and height rule, and gives another prop's `stack-top` the extent
@@ -17,7 +18,10 @@ import type { IAutoMoviePropSpec } from "../harness/IAutoMoviePropSpec";
  * `propOccupancyBounds` measures the resting prop through, so a scaled or
  * turned host's top and the geometry that shows it stay one surface.
  * `builtEnvironmentSupportStatus` gives a built body's bearing part its top as
- * a level rectangle. `propSupportGap` reads every one of them the same way.
+ * a level rectangle. `environmentSupportReport` gives each coplanar group of a
+ * staged host part's upward or downward triangles the convex hull of their plan
+ * vertices and their plane. `propSupportGap` reads every one of them the same
+ * way.
  */
 export interface IAutoMoviePropSupportFace {
   /**
@@ -62,11 +66,11 @@ export namespace IAutoMoviePropSupportFace {
    * {@link propAnchorFrame} does and for the same reason: contradicting ids are
    * {@link validatePropPlacements}'s own refusal, by name.
    */
-  export type IProps = {
+  export interface IProps {
     /** The `on-support` relation's target: a patch, or another prop's contact. */
     target:
-      | IAutoMoviePropRelationTarget.ISurface
-      | IAutoMoviePropRelationTarget.IPropAffordance;
+      | IAutoMoviePropRelationTargetSurface
+      | IAutoMoviePropRelationTargetPropAffordance;
 
     /** Every built environment a patch citation may resolve against. */
     environments: readonly IAutoMovieBuiltEnvironment[];
@@ -76,5 +80,5 @@ export namespace IAutoMoviePropSupportFace {
 
     /** The staged set that gives a cited host prop its world transform. */
     set?: readonly IAutoMovieStageSetPiece[];
-  };
+  }
 }

@@ -11,7 +11,7 @@ export namespace IAutoMovieHumanTrunkLaws {
   /** The values still owed by laws, calibration mm. */
   export interface IPending {
     /**
-     * One shared chest/bust-apex height; retained course-placement proxy,
+     * One shared chest/bust-apex height; retained path-placement proxy,
      * calibration mm.
      */
     chest: number;

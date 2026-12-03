@@ -22,17 +22,17 @@ export namespace IAutoMoviePropSupportGap {
    * The deepest probe answers, which is what lets a box resting along one edge
    * of a ramp still be resting on it while a box whose near corner has gone
    * through the ramp is not, and it is the same footprint sampling
-   * {@link supportContactsFor} decides a scene's supports by. Relief between the
+   * {@link prepareSupportContacts} decides a scene's supports by. Relief between the
    * probes is not read: a support that rises and falls between them is answered
    * where they stand. Edge intersections are not added as probes, so a thin
    * overlap can be missed and even a planar support need not expose its deepest
    * overlapping point to this finite probe set.
    */
-  export type IProps = {
+  export interface IProps {
     /** The face the prop claims to rest on. */
     face: IAutoMoviePropSupportFace;
 
     /** The prop's world occupancy, from {@link propOccupancyBounds}. */
     bounds: IAutoMoviePropBox;
-  };
+  }
 }

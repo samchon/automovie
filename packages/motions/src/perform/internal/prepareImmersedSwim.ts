@@ -1,0 +1,175 @@
+import {
+  AutoMovieEngineMotionBallistic,
+  AutoMovieEngineMotionHydrodynamics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanSwimImmersed,
+  IAutoMovieMotionHumanWater,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { SwimStroke } from "../../sport/internal/SwimStroke";
+import { HumanWater } from "./HumanWater";
+
+/** Prepare an immersed swim from prescribed shapes and still-water loads. */
+export function prepareImmersedSwim(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwimImmersed>,
+): IAutoMovieMotionHumanPreparedPart {
+  AutoMovieMotionHumanEntry.base(context, ["immersed"]);
+  AutoMovieMotionHumanEntry.free(context, { side: "left", axis: "leftHand" });
+  AutoMovieMotionHumanEntry.free(context, { side: "right", axis: "rightHand" });
+  const { body, entry, params } = context;
+  const { stroke, water } = params;
+  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
+    "duration",
+    params.duration,
+    0,
+    "s",
+  );
+  const speed: number = AutoMovieMotionHumanRefusal.Bound.least(
+    "speed",
+    params.speed ?? 0,
+    0,
+    "m/s",
+  );
+  const density: number = AutoMovieMotionHumanRefusal.Bound.above(
+    "water.density",
+    water.density ?? AutoMovieEngineMotionHydrodynamics.WATER,
+    0,
+    "kg/m³",
+  );
+  if (stroke !== undefined)
+    AutoMovieMotionHumanRefusal.Bound.within("speed", speed, 0, 0, "m/s");
+
+  const keys: IAutoMovieMotionHumanActionPlan = SwimStroke.plan({
+    body,
+    entry: entry.posture,
+    stroke: stroke ?? "float",
+    water: water.surface,
+    cycles: 1,
+    stationary: true,
+    tempo: 1,
+  });
+  const shape: IAutoMovieMotionHumanPosture = keys.posture(0);
+  const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const bones: IAutoMovieResolvedBones = bonesOf(resolve(shape).pose);
+  const lift: number | null = HumanWater.prepareFloat(body, { ...water, density })(bones);
+  if (lift === null)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "base",
+      axis: "water.density",
+      value: density,
+      reason: `the fully submerged profile cannot displace its ${body.profile.mass} kg at this density`,
+      fix: "use a buoyant profile or a medium that can support it",
+    });
+
+  if (stroke === undefined) {
+    const afloat: IAutoMovieMotionHumanPosture = {
+      ...shape,
+      root: { ...shape.root, y: shape.root.y + lift },
+    };
+    return prepareHumanPlan({
+      end: duration,
+      events: [{ name: "afloat", time: 0 }],
+      contacts: [],
+      hands: ["left", "right"],
+      base: entry.base,
+      posture: speed === 0 ? () => afloat : prepareCoast(afloat, lift),
+    });
+  }
+
+  const direction: IAutoMovieVector3 = humanFrameForward(shape.yaw);
+  const progress: (t: number) => number =
+    AutoMovieMotionHumanPhases.prepareProgress({
+      from: 0,
+      to: duration,
+      shape: "linear",
+    });
+  const keyEnd: number = keys.end;
+  const keyScale: number = duration / keyEnd;
+  const keyAt: IAutoMovieMotionHumanActionPlan.Read = (
+    t: number,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+  ): IAutoMovieMotionHumanPosture =>
+    keys.posture(progress(t) * keyEnd, projection);
+  const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
+    HumanWater.prepareStroke(body, waterAt(lift))({
+      duration,
+      direction,
+      bonesAt: (t: number): IAutoMovieResolvedBones =>
+        t === 0 ? bones : bonesOf(resolve(keyAt(t)).pose),
+    });
+  return prepareHumanPlan({
+    end: duration,
+    events: keys.events.map(
+      (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
+        ...event,
+        time: event.time === keyEnd ? duration : event.time * keyScale,
+      }),
+    ),
+    contacts: [],
+    hands: ["left", "right"],
+    base: entry.base,
+    posture(
+      t: number,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
+    ): IAutoMovieMotionHumanPosture {
+      const key: IAutoMovieMotionHumanPosture = keyAt(t, projection);
+      return {
+        ...key,
+        root: AutoMovieEngineVector3.add(
+          { ...key.root, y: key.root.y + lift },
+          AutoMovieEngineVector3.scale(direction, trajectory.at(t).x[0]!),
+        ),
+      };
+    },
+  });
+
+  /** Keep drag depths in the unlifted shape's frame. */
+  function waterAt(height: number): IAutoMovieMotionHumanWater {
+    return { ...water, surface: water.surface - height, density };
+  }
+
+  /** Prepare drag along the held shape's head-first heading. */
+  function prepareCoast(
+    afloat: IAutoMovieMotionHumanPosture,
+    height: number,
+  ): (t: number) => IAutoMovieMotionHumanPosture {
+    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      humanFrameForward(afloat.yaw),
+      -1,
+    );
+    const drag: IAutoMovieVector3 = HumanWater.prepareSum(body, waterAt(height))(
+      bones,
+      direction,
+    ).drag;
+    const factor: number = -AutoMovieEngineVector3.dot(drag, direction) /
+      body.profile.mass;
+    const coast: (t: number) => AutoMovieEngineMotionBallistic.ICoast =
+      AutoMovieEngineMotionBallistic.prepareDragCoast(speed, factor);
+    return (t: number): IAutoMovieMotionHumanPosture => ({
+      ...afloat,
+      root: AutoMovieEngineVector3.add(
+        afloat.root,
+        AutoMovieEngineVector3.scale(direction, coast(t).distance),
+      ),
+    });
+  }
+}

@@ -1,6 +1,6 @@
-import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMoviePolygonBodyCueBend } from "./IAutoMoviePolygonBodyCueBend";
+import type { IAutoMoviePolygonBodyCueDetach } from "./IAutoMoviePolygonBodyCueDetach";
 
 /**
  * An authored shot cue for the visible polygon body. The cue moves the selected
@@ -8,34 +8,33 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * pose's joint. A detached part leaves from the cue's sampled pose and then
  * follows the authored shot-world displacement.
  */
-export type IAutoMoviePolygonBodyCue = {
-  /** Id of the staged actor whose polygon drawing receives the cue. */
-  readonly subject: string;
+export type IAutoMoviePolygonBodyCue =
+  | IAutoMoviePolygonBodyCueBend
+  | IAutoMoviePolygonBodyCueDetach;
 
-  /**
-   * Root of a branch with a visible polygon part. The body drawing has no eye
-   * or jaw branches.
-   */
-  readonly bone: Exclude<AutoMovieHumanoidBone, "leftEye" | "rightEye" | "jaw">;
+/** The cue variants, selected by `kind`, and the fields they share. */
+export namespace IAutoMoviePolygonBodyCue {
+  /** The subject, branch and timing every cue carries. */
+  export interface IBase {
+    /** Id of the staged actor whose polygon drawing receives the cue. */
+    readonly subject: string;
 
-  /** Cue start in shot-local seconds. */
-  readonly at: number;
+    /**
+     * Root of a branch with a visible polygon part. The body drawing has no eye
+     * or jaw branches.
+     */
+    readonly bone: Exclude<
+      AutoMovieHumanoidBone,
+      "leftEye" | "rightEye" | "jaw"
+    >;
 
-  /** Transition length in seconds. Zero selects the final transform at the cue. */
-  readonly duration: number;
-} & (
-  | {
-      /** Bend the visible branch about the current bone's origin. */
-      readonly kind: "bend";
-      /** Final unit-quaternion turn in the current bone's local frame. */
-      readonly rotation: IAutoMovieQuaternion;
-    }
-  | {
-      /** Release the displayed branch from the pose at the cue. */
-      readonly kind: "detach";
-      /** Final unit-quaternion turn in shot-world axes about the release origin. */
-      readonly rotation: IAutoMovieQuaternion;
-      /** Final displacement of the release origin in shot-world metres. */
-      readonly translation: IAutoMovieVector3;
-    }
-);
+    /** Cue start in shot-local seconds. */
+    readonly at: number;
+
+    /**
+     * Transition length in seconds. Zero selects the final transform at the
+     * cue.
+     */
+    readonly duration: number;
+  }
+}

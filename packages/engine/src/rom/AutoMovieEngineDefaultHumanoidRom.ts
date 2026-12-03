@@ -1,8 +1,10 @@
-import type { AutoMovieHumanoidBone, IAutoMovieJointConstraint } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointConstraint,
+} from "@automovie/interface";
 
 import { AutoMovieEngineAnkleDorsiflexion } from "./AutoMovieEngineAnkleDorsiflexion";
 import { DefaultHumanoidRomData } from "./internal/DefaultHumanoidRomData";
-
 
 /**
  * Default anatomical range-of-motion table for the normalized humanoid, keyed
@@ -32,7 +34,7 @@ import { DefaultHumanoidRomData } from "./internal/DefaultHumanoidRomData";
  *
  * The HIP cone is live (its 120° cap sits below the flexion+abduction corner,
  * so max-flexion + max-abduction trips it); the SHOULDER cone is deliberate
- * headroom (#1058, decision 310): the swing metric never exceeds 180°, and a
+ * headroom: the swing metric never exceeds 180°, and a
  * pure-plane 180° (arm straight overhead) must stay legal, so no cap below 180
  * is possible without rejecting canonical overhead poses. The value documents
  * the sourced anatomical bound rather than gating anything.
@@ -68,22 +70,62 @@ export const AutoMovieEngineDefaultHumanoidRom: Partial<
   Record<AutoMovieHumanoidBone, IAutoMovieJointConstraint>
 > = {
   // ── spine / head ──
-  spine: DefaultHumanoidRomData.constraint(DefaultHumanoidRomData.range(-30, 80), DefaultHumanoidRomData.range(-35, 35), DefaultHumanoidRomData.range(-45, 45)),
-  chest: DefaultHumanoidRomData.constraint(DefaultHumanoidRomData.range(-20, 40), DefaultHumanoidRomData.range(-25, 25), DefaultHumanoidRomData.range(-35, 35)),
-  upperChest: DefaultHumanoidRomData.constraint(DefaultHumanoidRomData.range(-15, 30), DefaultHumanoidRomData.range(-20, 20), DefaultHumanoidRomData.range(-30, 30)),
-  neck: DefaultHumanoidRomData.constraint(DefaultHumanoidRomData.range(-50, 45), DefaultHumanoidRomData.range(-40, 40), DefaultHumanoidRomData.range(-70, 70)),
-  head: DefaultHumanoidRomData.constraint(DefaultHumanoidRomData.range(-50, 45), DefaultHumanoidRomData.range(-40, 40), DefaultHumanoidRomData.range(-70, 70)),
+  spine: DefaultHumanoidRomData.constraint(
+    DefaultHumanoidRomData.range(-30, 80),
+    DefaultHumanoidRomData.range(-35, 35),
+    DefaultHumanoidRomData.range(-45, 45),
+  ),
+  chest: DefaultHumanoidRomData.constraint(
+    DefaultHumanoidRomData.range(-20, 40),
+    DefaultHumanoidRomData.range(-25, 25),
+    DefaultHumanoidRomData.range(-35, 35),
+  ),
+  upperChest: DefaultHumanoidRomData.constraint(
+    DefaultHumanoidRomData.range(-15, 30),
+    DefaultHumanoidRomData.range(-20, 20),
+    DefaultHumanoidRomData.range(-30, 30),
+  ),
+  neck: DefaultHumanoidRomData.constraint(
+    DefaultHumanoidRomData.range(-50, 45),
+    DefaultHumanoidRomData.range(-40, 40),
+    DefaultHumanoidRomData.range(-70, 70),
+  ),
+  head: DefaultHumanoidRomData.constraint(
+    DefaultHumanoidRomData.range(-50, 45),
+    DefaultHumanoidRomData.range(-40, 40),
+    DefaultHumanoidRomData.range(-70, 70),
+  ),
   // The jaw and eyes have no `AutoMovieEngineHumanoidJointAxes` entry, so they read the
   // default basis: flexion about X (jaw opening, gaze down), twist about Y (a
   // sideways jaw shift, a horizontal gaze) and abduction about Z, a roll
   // neither performs.
-  jaw: DefaultHumanoidRomData.constraint(DefaultHumanoidRomData.range(0, 35), null, DefaultHumanoidRomData.range(-10, 10)),
-  leftEye: DefaultHumanoidRomData.constraint(DefaultHumanoidRomData.range(-30, 30), null, DefaultHumanoidRomData.range(-45, 45)),
-  rightEye: DefaultHumanoidRomData.constraint(DefaultHumanoidRomData.range(-30, 30), null, DefaultHumanoidRomData.range(-45, 45)),
+  jaw: DefaultHumanoidRomData.constraint(
+    DefaultHumanoidRomData.range(0, 35),
+    null,
+    DefaultHumanoidRomData.range(-10, 10),
+  ),
+  leftEye: DefaultHumanoidRomData.constraint(
+    DefaultHumanoidRomData.range(-30, 30),
+    null,
+    DefaultHumanoidRomData.range(-45, 45),
+  ),
+  rightEye: DefaultHumanoidRomData.constraint(
+    DefaultHumanoidRomData.range(-30, 30),
+    null,
+    DefaultHumanoidRomData.range(-45, 45),
+  ),
 
   // ── arms ──
-  leftShoulder: DefaultHumanoidRomData.constraint(DefaultHumanoidRomData.range(-15, 30), DefaultHumanoidRomData.range(-30, 30), null),
-  rightShoulder: DefaultHumanoidRomData.constraint(DefaultHumanoidRomData.range(-15, 30), DefaultHumanoidRomData.range(-30, 30), null),
+  leftShoulder: DefaultHumanoidRomData.constraint(
+    DefaultHumanoidRomData.range(-15, 30),
+    DefaultHumanoidRomData.range(-30, 30),
+    null,
+  ),
+  rightShoulder: DefaultHumanoidRomData.constraint(
+    DefaultHumanoidRomData.range(-15, 30),
+    DefaultHumanoidRomData.range(-30, 30),
+    null,
+  ),
   leftUpperArm: DefaultHumanoidRomData.ballConstraint(
     DefaultHumanoidRomData.range(-60, 180),
     DefaultHumanoidRomData.range(-30, 180),
@@ -100,22 +142,56 @@ export const AutoMovieEngineDefaultHumanoidRom: Partial<
     DefaultHumanoidRomData.range(-110, 135),
     DefaultHumanoidRomData.REACH,
   ),
-  leftLowerArm: DefaultHumanoidRomData.constraint(DefaultHumanoidRomData.range(0, 150), null, DefaultHumanoidRomData.range(-90, 90)),
-  rightLowerArm: DefaultHumanoidRomData.constraint(DefaultHumanoidRomData.range(0, 150), null, DefaultHumanoidRomData.range(-90, 90)),
-  leftHand: DefaultHumanoidRomData.constraint(DefaultHumanoidRomData.range(-80, 70), DefaultHumanoidRomData.range(-30, 20), null),
-  rightHand: DefaultHumanoidRomData.constraint(DefaultHumanoidRomData.range(-80, 70), DefaultHumanoidRomData.range(-30, 20), null),
+  leftLowerArm: DefaultHumanoidRomData.constraint(
+    DefaultHumanoidRomData.range(0, 150),
+    null,
+    DefaultHumanoidRomData.range(-90, 90),
+  ),
+  rightLowerArm: DefaultHumanoidRomData.constraint(
+    DefaultHumanoidRomData.range(0, 150),
+    null,
+    DefaultHumanoidRomData.range(-90, 90),
+  ),
+  leftHand: DefaultHumanoidRomData.constraint(
+    DefaultHumanoidRomData.range(-80, 70),
+    DefaultHumanoidRomData.range(-30, 20),
+    null,
+  ),
+  rightHand: DefaultHumanoidRomData.constraint(
+    DefaultHumanoidRomData.range(-80, 70),
+    DefaultHumanoidRomData.range(-30, 20),
+    null,
+  ),
 
   // ── legs ──
   leftUpperLeg: {
-    ...DefaultHumanoidRomData.ballConstraint(DefaultHumanoidRomData.range(-30, 120), DefaultHumanoidRomData.range(-30, 45), DefaultHumanoidRomData.range(-45, 45), 120),
+    ...DefaultHumanoidRomData.ballConstraint(
+      DefaultHumanoidRomData.range(-30, 120),
+      DefaultHumanoidRomData.range(-30, 45),
+      DefaultHumanoidRomData.range(-45, 45),
+      120,
+    ),
     abductionFlexed: DefaultHumanoidRomData.HIP_FLEXED_ABDUCTION,
   },
   rightUpperLeg: {
-    ...DefaultHumanoidRomData.ballConstraint(DefaultHumanoidRomData.range(-30, 120), DefaultHumanoidRomData.range(-30, 45), DefaultHumanoidRomData.range(-45, 45), 120),
+    ...DefaultHumanoidRomData.ballConstraint(
+      DefaultHumanoidRomData.range(-30, 120),
+      DefaultHumanoidRomData.range(-30, 45),
+      DefaultHumanoidRomData.range(-45, 45),
+      120,
+    ),
     abductionFlexed: DefaultHumanoidRomData.HIP_FLEXED_ABDUCTION,
   },
-  leftLowerLeg: DefaultHumanoidRomData.constraint(DefaultHumanoidRomData.range(0, 150), null, null),
-  rightLowerLeg: DefaultHumanoidRomData.constraint(DefaultHumanoidRomData.range(0, 150), null, null),
+  leftLowerLeg: DefaultHumanoidRomData.constraint(
+    DefaultHumanoidRomData.range(0, 150),
+    null,
+    null,
+  ),
+  rightLowerLeg: DefaultHumanoidRomData.constraint(
+    DefaultHumanoidRomData.range(0, 150),
+    null,
+    null,
+  ),
   // A foot's dorsiflexion reaches its loaded limit: a bearing foot is taken
   // that far by the body's weight (`AutoMovieEngineAnkleDorsiflexion`).
   leftFoot: DefaultHumanoidRomData.constraint(
@@ -128,8 +204,16 @@ export const AutoMovieEngineDefaultHumanoidRom: Partial<
     DefaultHumanoidRomData.range(-25, 25),
     null,
   ),
-  leftToes: DefaultHumanoidRomData.constraint(DefaultHumanoidRomData.range(-40, 80), null, null),
-  rightToes: DefaultHumanoidRomData.constraint(DefaultHumanoidRomData.range(-40, 80), null, null),
+  leftToes: DefaultHumanoidRomData.constraint(
+    DefaultHumanoidRomData.range(-40, 80),
+    null,
+    null,
+  ),
+  rightToes: DefaultHumanoidRomData.constraint(
+    DefaultHumanoidRomData.range(-40, 80),
+    null,
+    null,
+  ),
 
   // ── fingers ──
   leftThumbMetacarpal: DefaultHumanoidRomData.THUMB_BASE,

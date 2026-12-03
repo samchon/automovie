@@ -1,4 +1,8 @@
-import { AutoMovieEnginePhysicalGeometry as Geometry, AutoMovieEnginePhysicalSimulation as Simulation, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEnginePhysicalGeometry as Geometry,
+  AutoMovieEnginePhysicalSimulation as Simulation,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalContactBinding as Binding,
   IAutoMoviePhysicalJoint,
@@ -33,25 +37,26 @@ import { PhysicalModelFixtures } from "../../internal/PhysicalModelFixtures";
  * 6. Twenty-four independent joints declare 72 axes but admit 48 or 64 active
  *    coordinates; 65 active coordinates refuse while 25 floor and 276 self-pair
  *    rows stay below their separate budget.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Identifies the independently enforced relationship, geometry row and active-coordinate budgets including motion on sparse axes.
+ * @evidence contracts/development/testing.md#behavioral-verification Submits typed relationships to the real fitter with default and explicit caps, exercises the geometry row boundary and adds point bounds to 64 active collider chains.
+ * @evidence contracts/development/testing.md#independent-expectations Counted fixtures distinguish 16/17 relationships, 256/257 absolute cap, 1024/1025 rows and 64/65 active coordinates. An inactive relationship consumes no coordinate.
  */
 export async function test_engine_physics_physical_binding_budget(): Promise<void> {
   const profile: P = PhysicalModelFixtures.quadrupod();
   const receiver: P = PhysicalFixtures.sphere();
-  const geometry: IAutoMoviePreparePhysicalGeometry.IQueries = await Geometry.prepare();
+  const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
+    await Geometry.prepare();
   /**
    * Independent separation rows exercise the real variable-row consumer without
    * introducing a body-name rule.
    */
-  const bindings: (
-    count: number,
-    kind?: Binding["kind"],
-    own?: P,
-  ) => Binding[] = (
+  function bindings(
     count: number,
     kind: Binding["kind"] = "separate",
     own: P = profile,
-  ): Binding[] =>
-    Array.from(
+  ): Binding[] {
+    return Array.from(
       { length: count },
       (_: unknown, index: number): Binding => ({
         id: `relationship-${index}`,
@@ -71,6 +76,7 @@ export async function test_engine_physics_physical_binding_budget(): Promise<voi
         tolerance: 0.0001,
       }),
     );
+  }
   const input: IAutoMoviePhysicalSimulationInput.IInput =
     PhysicalFixtures.input(
       [
@@ -84,19 +90,21 @@ export async function test_engine_physics_physical_binding_budget(): Promise<voi
   assert.throws((): string => Simulation.identity(input), /budget/);
   source.maximumBindings = 17;
   Simulation.identity(input);
-  const fitted: ReturnType<typeof AutoMovieEnginePhysics.planPhysicalContactTargets> =
-    AutoMovieEnginePhysics.planPhysicalContactTargets({
-      body: source.id,
-      profiles: { assembly: profile, receiver },
-      targets: source.targets[0]!.segments,
-      actual: {
-        assembly: source.targets[0]!.segments,
-        receiver: input.bodies[1]!.targets[0]!.segments,
-      },
-      bindings: source.targets[0]!.bindings,
-      geometry,
-      floor: -10,
-    });
+  const fitted: ReturnType<
+    ReturnType<typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets>
+  > = AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
+    body: source.id,
+    profiles: { assembly: profile, receiver },
+    geometry,
+    floor: -10,
+  })({
+    targets: source.targets[0]!.segments,
+    actual: {
+      assembly: source.targets[0]!.segments,
+      receiver: input.bodies[1]!.targets[0]!.segments,
+    },
+    bindings: source.targets[0]!.bindings,
+  });
   assert.equal(Object.keys(fitted.residuals).length, 17);
   assert.ok(
     Object.values(fitted.residuals).every(

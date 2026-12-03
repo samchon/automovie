@@ -18,7 +18,7 @@ export function evidenceSections(
   let pending:
     | (IEvidenceSection & { level: number; reason: boolean })
     | undefined;
-  let fence: { character: string; length: number } | undefined;
+  let fence: IEvidenceSectionsFence | undefined;
   function flush(): boolean {
     if (pending === undefined) return true;
     if (!pending.reason || fence !== undefined) return false;
@@ -101,4 +101,9 @@ export function evidenceSections(
     if (!indented && ordinaryHeading === null) pending.reason = true;
   }
   return flush() && sections.length !== 0 ? sections : undefined;
+}
+
+interface IEvidenceSectionsFence {
+  character: string;
+  length: number;
 }

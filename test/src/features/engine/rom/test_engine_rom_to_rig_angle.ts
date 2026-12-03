@@ -13,30 +13,31 @@ const ROUNDING: number = 1e-12;
 const FRAME: IAutoMovieAxisFrame = { sign: -1, neutral: 10 };
 
 /**
- * `AutoMovieEngineKinematics.toRigAngle` is the inverse of the clinical map: `(clinical - neutral) /
+ * `AutoMovieEngineKinematics.prepareToRigAngle` is the inverse of the clinical map: `(clinical - neutral) /
  * sign`.
  *
  * Scenarios:
  *
  * 1. Clinical -20 under sign -1, neutral 10 is (-20 - 10) / -1 = 30.
  * 2. No frame leaves the angle, and null stays null.
- * 3. The prepared reader answers the same on a repeated frame.
+ * 3. The same frame also maps the neutral sample.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the inverse reversed-neutral conversion, identity cases and the prepared repeated reads.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares a reader for the reversed frame and another for an absent frame, then compares repeated degree and null samples.
+ * @evidence contracts/development/testing.md#independent-expectations The fixture solves clinical = -rig + 10 at -20 and 10, yielding rig 30 and zero. The unframed 5 and null samples retain their input values.
  */
 export function test_engine_rom_to_rig_angle(): void {
+  const read = AutoMovieEngineKinematics.prepareToRigAngle(FRAME);
+  const identity = AutoMovieEngineKinematics.prepareToRigAngle(undefined);
   TestValidator.predicate(
-    "neutral and sign",
-    nclose(AutoMovieEngineKinematics.toRigAngle(-20, FRAME) ?? NaN, 30, ROUNDING),
+    "reversed axis and neutral",
+    nclose(read(-20)!, 30, ROUNDING) &&
+      nclose(read(10)!, 0, ROUNDING),
   );
   TestValidator.predicate(
     "identity and null",
-    AutoMovieEngineKinematics.toRigAngle(30, undefined) === 30 && AutoMovieEngineKinematics.toRigAngle(null, FRAME) === null,
-  );
-  const read: ReturnType<typeof AutoMovieEngineKinematics.prepareToRigAngle> = AutoMovieEngineKinematics.prepareToRigAngle();
-  TestValidator.predicate(
-    "the prepared reader",
-    nclose(read(-20, FRAME) ?? NaN, 30, ROUNDING) &&
-      nclose(read(10, FRAME) ?? NaN, 0, ROUNDING) &&
-      read(5, undefined) === 5 &&
-      read(null, FRAME) === null,
+    nclose(identity(5)!, 5, ROUNDING) &&
+      read(null) === null &&
+      identity(null) === null,
   );
 }

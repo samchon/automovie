@@ -74,18 +74,27 @@ function close(title: string, actual: number, expected: number): void {
  * 3. An exactly zero error at rest fails the program once, sticks the integral at
  *    zero and holds the pivot on the capture point; a 1 mm error then solves
  *    and gathers `K_i dt e`; a moving plan clears the integral.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains feedback split, rate regularization, support constraints and integral state for moving or quiet plans.
+ * @evidence contracts/development/testing.md#behavioral-verification Runs the controller with aligned forward/lateral motion, previous feedback, limits on a small support and zero and nonzero rest errors.
+ * @evidence contracts/development/testing.md#independent-expectations The one-axis stationary point and a c = 10 m fix the gain-weighted split. A 4 cm support shrunk by 2 mm bounds pressure while the pivot may move farther.
  */
 export function test_engine_physics_physical_icp_controller(): void {
   const zulu = AutoMovieEnginePhysicalIcpController.ZULU;
-  const run = (props: {
+  function run(props: {
     error: IPlane;
     desiredVelocity?: IPlane;
     support?: IPlane[];
     state?: AutoMovieEnginePhysicalIcpController.IState;
     parameters?: Partial<AutoMovieEnginePhysicalIcpController.IParameters>;
     center?: IPlane;
-  }): AutoMovieEnginePhysicalIcpController.IResult =>
-    AutoMovieEnginePhysicalIcpController.update({
+  }): AutoMovieEnginePhysicalIcpController.IResult {
+    return AutoMovieEnginePhysicalIcpController.prepareUpdate({
+      dt: DT,
+      ...(props.parameters === undefined
+        ? {}
+        : { parameters: props.parameters }),
+    })({
       state: props.state ?? AutoMovieEnginePhysicalIcpController.create(),
       support: props.support ?? square(1),
       desired: { x: 0, y: 0 },
@@ -93,18 +102,15 @@ export function test_engine_physics_physical_icp_controller(): void {
       capture: props.error,
       center: props.center ?? { x: 0, y: 0 },
       omega: OMEGA,
-      dt: DT,
-      ...(props.parameters === undefined
-        ? {}
-        : { parameters: props.parameters }),
     });
-  const split = (
+  }
+  function split(
     e: number,
     k: number,
     magnitude: number,
     rate: number = zulu.rateWeight,
     last: number = 0,
-  ): { s: number; c: number; m: number } => {
+  ): { s: number; c: number; m: number } {
     const a: number = zulu.forwardWeight / magnitude;
     const r: number = rate / (DT * DT);
     const w: number = zulu.dynamicsWeight;
@@ -116,7 +122,7 @@ export function test_engine_physics_physical_icp_controller(): void {
       c: (zulu.cmpWeight * s) / (a + zulu.cmpWeight),
       m: (a * s) / (a + zulu.cmpWeight),
     };
-  };
+  }
   const moving: number = Math.hypot(1 + zulu.kpParallel, 1 + zulu.kpOrthogonal);
   const resting: number = Math.sqrt(2) * (1 + zulu.kpOrthogonal);
 

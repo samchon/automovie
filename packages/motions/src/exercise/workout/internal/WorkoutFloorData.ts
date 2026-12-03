@@ -1,15 +1,18 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanWorkoutKind } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanWorkoutKind,
+} from "@automovie/interface";
 
 export namespace WorkoutFloorData {
   /*
    * Only shoulder and toe positions determine the pitch residual.
    */
-  export const PITCHED: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  export const PITCHED: readonly AutoMovieHumanoidBone[] = [
     "leftUpperArm",
     "rightUpperArm",
     "leftToes",
     "rightToes",
-  ]);
+  ];
 
   /*
    * The hands and the toes bear.

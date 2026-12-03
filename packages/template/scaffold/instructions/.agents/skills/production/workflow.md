@@ -14,33 +14,35 @@ Record the output and limits in [project context](project-context.md#commissione
 
 ### Whole motion hint
 
-Prepare the programmed performance and [assemble](assembly.md) every required scene on the full timeline. [Review the delivered hint](../review/delivery-review.md#video). Stills and pilots establish only the coverage they show.
+Build the [programmed performance](#programmed-performance). [Assemble](assembly.md) the full hint and [review it](../review/delivery-review.md#video).
 
 ### Direct 3D film
 
-Accept the programmed performance. Apply the commissioned [3D finish](../video/direct-film.md), [assemble](assembly.md#render) and [review the film](../review/delivery-review.md#video).
+Accept the [programmed performance](#programmed-performance). Follow [rendering](../video/rendering/SKILL.md) and [review the film](../review/delivery-review.md#video).
 
 ### Generated film
 
-Choose the [video model](../video/generated-film.md#model-and-inputs) with the user before preparing model-dependent inputs. Appearance references may start alongside programmed performance. Prepare shot frames from their corresponding hint frames.
+Follow [endpoint and input planning](../video/diffusion/workflow.md#model-and-inputs) before preparing model-dependent inputs. Build the [programmed performance](#programmed-performance) the [diffusion workflow](../video/diffusion/workflow.md) needs. Model-neutral appearance references may start in parallel.
 
-Follow the [generated-film workflow](../video/generated-film.md), [assemble](assembly.md) the finished takes and pass [video review](../review/delivery-review.md#video).
+[Assemble](assembly.md) the finished takes and pass [video review](../review/delivery-review.md#video).
 
 ### Standalone asset
 
-Set the asset and its use at [intake](project-context.md#intake). Use the applicable skill in `AGENTS.md` and complete [asset review](../review/delivery-review.md#assets).
+Set the asset and its use at [intake](project-context.md#intake). For a motion case use [standalone performance](../motion/performance.md#standalone-case). For other assets use the applicable skill in `AGENTS.md`. Complete [asset review](../review/delivery-review.md#assets).
 
 ## Programmed performance
 
-[Prepare the screenplay](../story/workflow/SKILL.md). For a short with narrative passes, use the [programmed draft](../story/workflow/short.md#4-programmed-film-draft) built and repaired during the short route.
+[Prepare and accept the screenplay](../story/workflow/SKILL.md) under its chosen route.
 
-For long films or films whose screenplays skip narrative passes, start [programmed motion](../motion/performance.md) from the finished text. Run the [pre-composition discovery checkpoint](../story/planning/discovery.md#checkpoints) first when the long route runs narrative passes.
+Run the [pre-composition discovery checkpoint](../story/planning/discovery.md#checkpoints) first when the long route runs narrative passes.
+
+Start with the director's [first programming assignment](director.md#first-programming-assignment). Resolve findings under [upstream repairs from production](director.md#upstream-repairs-from-production).
 
 A motion hint or direct 3D film is silent by default. Follow the [soundtrack route](../audio/soundtrack.md) when the commission includes sound.
 
 ## Production checks
 
-[Register required checks before drafting and run them at handoff](checks.md). Obtain independent visual judgment under [delivery review](../review/delivery-review.md#video).
+[Define production checks](checks.md) for commissioned source or media. Apply the adopted screenplay route's checks to a text-only commission.
 
 ## Completion
 

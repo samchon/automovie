@@ -26,18 +26,17 @@ export namespace IAutoMovieSampleFluidSpray {
    * representable indices, in increasing spawn order. LOD and caps are applied
    * in the CPU sample; this does not prove GPU display agreement.
    *
-   * Throws for a mismatched state domain id or non-finite camera distance.
-   * Negative distance uses the nearest LOD, and omitted distance defaults to
-   * zero. Caller-run domain admission remains required; finite authored fields
-   * do not prove finite/safe spawn indices, finite stride or ballistic
-   * arithmetic, or a finite nonzero jitter norm. Those derived values are not
-   * checked here.
+   * Throws for a mismatched state domain id. Negative distance uses the nearest
+   * LOD, and omitted distance defaults to zero. Caller-run domain admission
+   * remains required; finite authored fields do not prove finite/safe spawn
+   * indices, finite stride or ballistic arithmetic, or a finite nonzero jitter
+   * norm. Those derived values are not checked here.
    *
    * Sampling mutates neither input and retains no random stream. The returned
    * particle list and position objects are fresh; an empty emitter list
    * produces no particles.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Admitted grid, emitter definitions and gravity; the sampler borrows these
      * without advancing a fluid solve.
@@ -55,5 +54,5 @@ export namespace IAutoMovieSampleFluidSpray {
      * zero and negative values use the nearest LOD.
      */
     cameraDistance?: number;
-  };
+  }
 }

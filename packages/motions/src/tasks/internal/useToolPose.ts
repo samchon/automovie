@@ -1,15 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanToolWork,
-  IAutoMovieMotionHumanUseTool,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { useTool } from "./useTool";
+import type { IToolWork } from "../../compose/tool/IToolWork";
+import { TOOL_SLOPES } from "../../compose/tool/TOOL_SLOPES";
 
 /*
  * The hand's working pose on the tool for the work's kind: the arm's bend
@@ -17,110 +12,87 @@ import { useTool } from "./useTool";
  * a hammer or a screwdriver, downward for stirring, and along the stroke for a
  * saw.
  *
- * Part of `useTool.plan`, which prepares it once per plan.
+ * Part of `the tool planner`, which prepares it once per plan.
  * Parameter prepared: What the plan prepared for it.
  * Returns: The plan's `pose`.
  */
-export function useToolPose(prepared: useToolPose.IPrepared): useTool.IWork {
-  const {
-    kind,
-    posed,
-    forward,
-    down,
-    body,
-    context,
-    side,
-    up,
-    strain,
-  }: useToolPose.IPrepared = prepared;
-  return ((): useTool.IWork => {
-    switch (kind) {
-      case "hammer":
-      case "screwdriver":
-        return posed(forward);
-      case "stir":
-        return posed(down);
-      case "saw": {
-        const bends: ReturnType<typeof AutoMovieMotionHumanBend.prepare> =
-          AutoMovieMotionHumanBend.prepare({
-            body,
-            posture: context.entry.posture,
-            side,
-          });
-        const poses: useTool.IWork[] = useTool.SLOPES.map(
-          (degrees: number): useTool.IWork => {
-            const slope: number = (degrees * Math.PI) / 180;
-            return posed(
-              AutoMovieEngineVector3.subtract(
-                AutoMovieEngineVector3.scale(forward, Math.cos(slope)),
-                AutoMovieEngineVector3.scale(up, Math.sin(slope)),
-              ),
-            );
-          },
-        );
-        const strains: number[] = poses.map(
-          (candidate: useTool.IWork): number => strain(candidate, bends),
-        );
-        return poses[strains.indexOf(Math.min(...strains))]!;
-      }
+export function useToolPose(
+  prepared: useToolPose.IPrepared,
+): IToolWork {
+  const { kind, posed, forward, down, up, strain }: useToolPose.IPrepared =
+    prepared;
+  switch (kind) {
+    case "hammer":
+    case "screwdriver":
+      return posed(forward);
+    case "stir":
+      return posed(down);
+    case "saw": {
+      const poses: IToolWork[] = TOOL_SLOPES.map(
+        (degrees: number): IToolWork => {
+          const slope: number = (degrees * Math.PI) / 180;
+          return posed(
+            AutoMovieEngineVector3.subtract(
+              AutoMovieEngineVector3.scale(forward, Math.cos(slope)),
+              AutoMovieEngineVector3.scale(up, Math.sin(slope)),
+            ),
+          );
+        },
+      );
+      return poses
+        .map((pose: IToolWork): IStrained => ({ pose, strain: strain(pose) }))
+        .reduce(
+          (least: IStrained, candidate: IStrained): IStrained =>
+            candidate.strain < least.strain ? candidate : least,
+        ).pose;
     }
-  })();
+  }
 }
 
 /*
- * The `pose` of `useTool.plan`, built from what that plan prepared.
+ * A candidate pose and the arm's strain on it.
+ */
+interface IStrained {
+  pose: IToolWork;
+  strain: number;
+}
+
+/*
+ * The `pose` of `the tool planner`, built from what that plan prepared.
  */
 export namespace useToolPose {
   /*
-   * What `useTool.plan` prepared for its `pose`.
+   * What `the tool planner` prepared for its `pose`.
    */
   export interface IPrepared {
     /*
-     * The `kind` `useTool.plan` prepared.
+     * The `kind` `the tool planner` prepared.
      */
     kind: IAutoMovieMotionHumanToolWork.Kind;
 
     /*
-     * The `posed` `useTool.plan` prepared.
+     * The `posed` `the tool planner` prepared.
      */
-    posed: (axis: IAutoMovieVector3) => useTool.IWork;
+    posed: (axis: IAutoMovieVector3) => IToolWork;
 
     /*
-     * The `forward` `useTool.plan` prepared.
+     * The `forward` `the tool planner` prepared.
      */
     forward: IAutoMovieVector3;
 
     /*
-     * The `down` `useTool.plan` prepared.
+     * The `down` `the tool planner` prepared.
      */
     down: IAutoMovieVector3;
 
     /*
-     * The `body` `useTool.plan` prepared.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The `context` `useTool.plan` prepared.
-     */
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanUseTool.IParams>;
-
-    /*
-     * The `side` `useTool.plan` prepared.
-     */
-    side: AutoMovieHumanSide;
-
-    /*
-     * The `up` `useTool.plan` prepared.
+     * The `up` `the tool planner` prepared.
      */
     up: IAutoMovieVector3;
 
     /*
-     * The `strain` `useTool.plan` prepared.
+     * The arm's strain on the unchanged entry trunk at a candidate saw pose.
      */
-    strain: (
-      pose: useTool.IWork,
-      bends: ReturnType<typeof AutoMovieMotionHumanBend.prepare>,
-    ) => number;
+    strain: (pose: IToolWork) => number;
   }
 }

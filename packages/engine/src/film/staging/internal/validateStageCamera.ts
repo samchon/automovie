@@ -6,8 +6,7 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { describeInvalidValue } from "../../../validation/internal/describeInvalidValue";
-import { validateCameraClearanceEnvelope } from "./validateCameraClearanceEnvelope";
-import { validateCameraDepthPrecision } from "./validateCameraDepthPrecision";
+import { AutoMovieEngineStaging } from "../../AutoMovieEngineStaging";
 
 /*
  * Validate one staged camera's lens, depth range, depth precision, aim and
@@ -25,8 +24,8 @@ import { validateCameraDepthPrecision } from "./validateCameraDepthPrecision";
  * against every placement in the scene.
  * Parameter camera: The staged camera.
  * Parameter path: Violation path of the camera.
- * Parameter placedPoints: The positions a node target resolves against, keyed by
- * node id.
+ * Parameter placedPoint: The position a node target resolves against, or
+ * `undefined` for a node nothing places.
  * Parameter out: Collector the violations are appended to.
  * Returns: The unnormalized direction from the camera to its target, metres, or
  * `undefined` when the aim was refused or could not be derived.
@@ -34,10 +33,10 @@ import { validateCameraDepthPrecision } from "./validateCameraDepthPrecision";
 export function validateStageCamera(
   camera: IAutoMovieStageCamera,
   path: string,
-  placedPoints: ReadonlyMap<string, IAutoMovieVector3>,
+  placedPoint: (node: string) => IAutoMovieVector3 | undefined,
   out: IAutoMovieViolationCollector,
 ): IAutoMovieVector3 | undefined {
-  if (!(camera.fovDeg > 0 && camera.fovDeg < 180))
+  if (camera.fovDeg <= 0 || camera.fovDeg >= 180)
     out.push(
       "range",
       `${path}.fovDeg`,
@@ -48,22 +47,23 @@ export function validateStageCamera(
     out.push(
       "range",
       `${path}.near`,
-      "camera near distance must be finite and greater than zero metres",
+      "camera near distance must be greater than zero metres",
       camera.near,
     );
   if (camera.near > 0 && camera.far <= camera.near)
     out.push(
       "range",
       `${path}.far`,
-      "camera far distance must be finite and greater than near",
+      "camera far distance must be greater than near",
       camera.far,
     );
-  validateCameraDepthPrecision(
+  AutoMovieEngineStaging.validateCameraDepthPrecision(
     camera.depthPrecision,
     `${path}.depthPrecision`,
     out,
   );
-  if (camera.lookAt.kind === "node" && !placedPoints.has(camera.lookAt.node))
+  if (camera.lookAt.kind === "node" &&
+    placedPoint(camera.lookAt.node) === undefined)
     out.push(
       "type",
       `${path}.lookAt.node`,
@@ -73,11 +73,14 @@ export function validateStageCamera(
 
   const target: IAutoMovieVector3 | undefined =
     camera.lookAt.kind === "node"
-      ? placedPoints.get(camera.lookAt.node)
+      ? placedPoint(camera.lookAt.node)
       : camera.lookAt.point;
   let direction: IAutoMovieVector3 | undefined;
   if (target !== undefined) {
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(target, camera.position);
+    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      target,
+      camera.position,
+    );
     if (AutoMovieEngineVector3.length(offset) < LOOK_DISTANCE_EPSILON)
       out.push(
         "range",
@@ -88,7 +91,7 @@ export function validateStageCamera(
     else direction = offset;
   }
   if (camera.clearance !== undefined)
-    validateCameraClearanceEnvelope(camera.clearance, `${path}.clearance`, out);
+    AutoMovieEngineStaging.validateCameraClearanceEnvelope(camera.clearance, `${path}.clearance`, out);
   return direction;
 }
 

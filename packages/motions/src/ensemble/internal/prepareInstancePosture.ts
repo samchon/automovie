@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEnginePopulationFormation,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
@@ -16,30 +21,32 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  */
 export function prepareInstancePosture<Body extends object>(
   props: prepareInstancePosture.IInput<Body>,
-): (seconds: number) => IAutoMovieMotionHumanPosture {
-  const { name, template, entered, start, duration, lag, turnLimit, rate } =
-    props;
-  const read: prepareInstancePosture.Reader | undefined =
+): (t: number) => IAutoMovieMotionHumanPosture {
+  const { name, template, entered, start, end, lag, turnLimit, rate } = props;
+  const readable: prepareInstancePosture.Reader | undefined =
     template.posture?.bind(template);
-  if (read === undefined || template.body !== props.body)
+  if (readable === undefined || template.body !== props.body)
     throw new AutoMovieMotionHumanRefusal({
       kind: "participant",
       axis: "of",
       value: name,
       reason:
-        read === undefined
+        readable === undefined
           ? `${name}'s placed posture cannot be read here`
           : `${name} is on another body, whose limbs the instance would carry`,
       fix: "instance a template of the same body from the same pool",
     });
+  // Bound after narrowing: the hoisted `shown` below reads it.
+  const read: prepareInstancePosture.Reader = readable;
 
-  const at = (seconds: number): IAutoMovieMotionHumanPosture =>
-    read(start + seconds - lag);
-  const first: IAutoMovieMotionHumanPosture = at(0);
-  for (let k: number = 1; k <= Math.ceil(duration * rate); ++k) {
-    const yaw: number = at(Math.min(duration, k / rate)).yaw;
+  function shown(t: number): IAutoMovieMotionHumanPosture {
+    return read(start + t - lag);
+  }
+  const first: IAutoMovieMotionHumanPosture = shown(0);
+  for (let k: number = 1; k <= Math.ceil(end * rate); ++k) {
+    const yaw: number = shown(Math.min(end, k / rate)).yaw;
     const turned: number = Math.abs(
-      ((((yaw - first.yaw + 180) % 360) + 360) % 360) - 180,
+      AutoMovieEngineMath.wrapDegrees(yaw - first.yaw),
     );
     if (turned > turnLimit)
       throw new AutoMovieMotionHumanRefusal({
@@ -58,28 +65,38 @@ export function prepareInstancePosture<Body extends object>(
   }
 
   const turn: number = entered.yaw - first.yaw;
-  const offset: IAutoMovieVector3 = rotate(
-    {
+  const offset: IAutoMovieVector3 =
+    AutoMovieEnginePopulationFormation.prepareRotateFormationLocalOffset(
+      -first.yaw,
+    )({
       x: entered.root.x - first.root.x,
       y: 0,
       z: entered.root.z - first.root.z,
-    },
-    -first.yaw,
-  );
-  const spin: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
+    });
+  const turned: ReturnType<
+    typeof AutoMovieEnginePopulationFormation.prepareRotateFormationLocalOffset
+  > = AutoMovieEnginePopulationFormation.prepareRotateFormationLocalOffset(
     turn,
   );
-  return (seconds: number): IAutoMovieMotionHumanPosture => {
-    const source: IAutoMovieMotionHumanPosture = at(
-      Math.min(duration, Math.max(0, seconds)),
+  const spin: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+    { x: 0, y: 1, z: 0 },
+  )(turn);
+  return (t: number): IAutoMovieMotionHumanPosture => {
+    const source: IAutoMovieMotionHumanPosture = shown(
+      Math.min(end, Math.max(0, t)),
     );
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       source.root,
-      rotate(offset, source.yaw),
+      AutoMovieEnginePopulationFormation.prepareRotateFormationLocalOffset(
+        source.yaw,
+      )(offset),
     );
-    const move = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(root, rotate(AutoMovieEngineVector3.subtract(point, source.root), turn));
+    function move(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        root,
+        turned(AutoMovieEngineVector3.subtract(point, source.root)),
+      );
+    }
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
     for (const limb of LIMBS) {
       const goal: IAutoMovieHumanLimbGoal | undefined = source.limbs[limb];
@@ -101,7 +118,12 @@ export function prepareInstancePosture<Body extends object>(
               bend: move(goal.bend),
               ...(goal.rotation === undefined
                 ? {}
-                : { rotation: AutoMovieEngineQuaternion.multiply(spin, goal.rotation) }),
+                : {
+                    rotation: AutoMovieEngineQuaternion.multiply(
+                      spin,
+                      goal.rotation,
+                    ),
+                  }),
             };
     }
     return { ...source, root, yaw: source.yaw + turn, limbs };
@@ -115,7 +137,7 @@ export namespace prepareInstancePosture {
   /*
    * Read the template's posture at a film second.
    */
-  export type Reader = (seconds: number) => IAutoMovieMotionHumanPosture;
+  export type Reader = (t: number) => IAutoMovieMotionHumanPosture;
 
   /*
    * The body identity and posture function of the template member.
@@ -162,9 +184,9 @@ export namespace prepareInstancePosture {
     start: number;
 
     /*
-     * The duration of the instance, seconds.
+     * The end of the instance on its own clock, seconds.
      */
-    duration: number;
+    end: number;
 
     /*
      * How far before the instance's clock to read, seconds.
@@ -192,17 +214,3 @@ const LIMBS: readonly AutoMovieHumanLimb[] = [
   "leftLeg",
   "rightLeg",
 ];
-
-/*
- * A floor-plan vector turned by a heading, degrees.
- */
-function rotate(vector: IAutoMovieVector3, degrees: number): IAutoMovieVector3 {
-  const radians: number = (degrees * Math.PI) / 180;
-  const cosine: number = Math.cos(radians);
-  const sine: number = Math.sin(radians);
-  return {
-    x: vector.x * cosine + vector.z * sine,
-    y: vector.y,
-    z: -vector.x * sine + vector.z * cosine,
-  };
-}

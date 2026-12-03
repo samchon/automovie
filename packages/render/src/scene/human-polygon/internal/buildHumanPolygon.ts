@@ -2,16 +2,19 @@ import type {
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
   IAutoMovieHumanSkeleton,
+  IAutoMoviePhysicalProfile,
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { reportResourceRetirement } from "../../internal/reportResourceRetirement";
 import type { AutoMovieRenderHumanPolygon } from "../../AutoMovieRenderHumanPolygon";
+import { AutoMovieRenderSceneResource } from "../../AutoMovieRenderSceneResource";
 import { applyHumanPolygonPose } from "./applyHumanPolygonPose";
 import { buildHumanPolygonModule } from "./buildHumanPolygonModule";
 import { buildHumanPolygonParts } from "./buildHumanPolygonParts";
 import { createHumanPolygonPalette } from "./createHumanPolygonPalette";
+import { declareHumanPolygonBody } from "./declareHumanPolygonBody";
 import { prepareHumanPolygonPresentation } from "./prepareHumanPolygonPresentation";
+import { resolveHumanPolygonFaceAnchors } from "./resolveHumanPolygonFaceAnchors";
 
 /*
  * Draw a rigid polygon blockout from the generated skeleton, in metres.
@@ -37,35 +40,30 @@ import { prepareHumanPolygonPresentation } from "./prepareHumanPolygonPresentati
  * left. Its bounds describe the emitted polygon, before the posed transform.
  * The caller may attach a face to `head.object` in that same local frame.
  * Parameter output: Generated bones and placements.
- * Parameter options: Optional display colours keyed by emitted bone name and
- * authored cues sampled on the shot-local source clock.
+ * Parameter options: Optional display colours keyed by emitted bone name,
+ * authored cues sampled on the shot-local source clock and the body's contact
+ * profile, whose never-colliding pairs of its own parts the drawing declares.
  * Returns: Owned surface, actual bone/mesh registries, pose/palette ports,
  * generating sections, head attachment and cleanup. Local probe points use
  * registered rest point minus the corresponding rest joint; actor-root
  * placement belongs to the parent.
  */
 export function buildHumanPolygon(
-  output: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">,
-  options: {
-    /*
-     * RGB hex overrides for matching emitted parts; omitted parts retain clay.
-     */
-    partColors?: Readonly<Record<string, number>>;
-    /*
-     * Source pose, actor frame and authored polygon cues for optional
-     * time-based drawing.
-     */
-    presentation?: AutoMovieRenderHumanPolygon.IPresentation;
-  } = {},
+  output: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed" | "compression">,
+  options: IBuildHumanPolygonOptions = {},
 ): AutoMovieRenderHumanPolygon.IDrawing {
   createHumanPolygonPalette.validate(options.partColors);
   const bones: Map<string, IAutoMovieHumanBindBone> = new Map();
   const placements: Map<string, IAutoMovieHumanBonePlacement> = new Map();
   for (const bone of output.bones) {
-    if (bones.has(bone.bone) || !(bone.radius > 0))
+    if (bones.has(bone.bone) || bone.radius <= 0)
       throw new Error(`Invalid polygon skeleton bone: ${bone.bone}`);
     bones.set(bone.bone, bone);
   }
+  // The chest's depth a compression flattens, its girth ring's diameter.
+  const chest: IAutoMovieHumanBindBone | undefined = bones.get("chest");
+  const chestDepth: number | undefined =
+    chest === undefined ? undefined : 2 * chest.radius;
   for (const placement of output.posed)
     placements.set(placement.bone, placement);
 
@@ -81,14 +79,12 @@ export function buildHumanPolygon(
    * the supplied rest bones. Bound retention and release resources: Borrows map
    * entries only for synchronous construction.
    */
-  const boneAt: (name: string) => IAutoMovieHumanBindBone = (
-    name: string,
-  ): IAutoMovieHumanBindBone => {
+  function boneAt(name: string): IAutoMovieHumanBindBone {
     const bone: IAutoMovieHumanBindBone | undefined = bones.get(name);
     if (bone === undefined)
       throw new Error(`Missing polygon skeleton bone: ${name}`);
     return bone;
-  };
+  }
   const object: THREE.Group = new THREE.Group();
   object.name = "human.polygon";
   const surface: THREE.Group = new THREE.Group();
@@ -107,7 +103,7 @@ export function buildHumanPolygon(
 
   // Validate the complete original rig, including custom non-emitted joints,
   // before acquiring drawing materials or mutating a displayed graph.
-  applyHumanPolygonPose(object, bindings, required, output);
+  applyHumanPolygonPose(object, bindings, required, output, chestDepth);
   const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
     color: 0xc7b6a3,
     roughness: 0.85,
@@ -123,7 +119,7 @@ export function buildHumanPolygon(
   let samplePresentation:
     | ReturnType<typeof prepareHumanPolygonPresentation>
     | undefined;
-  let retirementFailure: { error: unknown } | undefined;
+  let retirementFailure: IBuildHumanPolygonRetirementFailure | undefined;
 
   /*
    * Guard the existing palette lifetime before replacing display colours.
@@ -139,12 +135,10 @@ export function buildHumanPolygon(
    * palette owns current/uncertain material pools; this guard adds no native
    * resource.
    */
-  const setPartColors: (colors?: Readonly<Record<string, number>>) => void = (
-    colors?: Readonly<Record<string, number>>,
-  ): void => {
+  function setPartColors(colors?: Readonly<Record<string, number>>): void {
     if (disposed) throw new Error("Polygon drawing is disposed");
     palette.setPartColors(colors);
-  };
+  }
 
   /*
    * Register the original module's actual surface and diagnostic bone frames.
@@ -162,19 +156,13 @@ export function buildHumanPolygon(
    * inventory. Bound retention and release resources: Newly emitted buffers
    * transfer to the drawing inventory and registries until terminal disposal.
    */
-  const add: (
+  function add(
     bone: IAutoMovieHumanBindBone,
     rings: buildHumanPolygonModule.ISection[],
     axis: THREE.Vector3,
     breadth?: THREE.Vector3,
     topPole?: [number, number, number],
-  ) => THREE.Group = (
-    bone: IAutoMovieHumanBindBone,
-    rings: buildHumanPolygonModule.ISection[],
-    axis: THREE.Vector3,
-    breadth?: THREE.Vector3,
-    topPole?: [number, number, number],
-  ): THREE.Group => {
+  ): THREE.Group {
     const placement: IAutoMovieHumanBonePlacement | undefined = placements.get(
       bone.bone,
     );
@@ -201,7 +189,7 @@ export function buildHumanPolygon(
     groups.set(bone.bone, group);
     bindings.set(bone.bone, [group, diagnostic]);
     return group;
-  };
+  }
 
   /*
    * Preserve original one-attempt resource retirement and sticky failures.
@@ -221,15 +209,13 @@ export function buildHumanPolygon(
    * on success; failed retirement preserves the bounded uncertain owners and
    * original cause.
    */
-  const dispose: (primary?: { error: unknown }) => void = (primary?: {
-    error: unknown;
-  }): void => {
+  function dispose(primary?: IBuildHumanPolygonDisposePrimary): void {
     if (retirementFailure !== undefined) throw retirementFailure.error;
     if (disposed) return;
     disposed = true;
     samplePresentation = undefined;
     try {
-      reportResourceRetirement(
+      AutoMovieRenderSceneResource.reportRetirement(
         [
           ...geometries.map(
             (geometry: THREE.BufferGeometry): (() => void) =>
@@ -257,16 +243,22 @@ export function buildHumanPolygon(
       retirementFailure = { error };
       throw error;
     }
-  };
+  }
   let headObject: THREE.Group;
   let headMesh: THREE.Mesh;
   let headBox: THREE.Box3;
+  let headAnchors: AutoMovieRenderHumanPolygon.IDrawingHead["anchors"];
   try {
     ({ headObject, headMesh, headBox } = buildHumanPolygonParts(
       output,
       boneAt,
       add,
     ));
+    headAnchors = resolveHumanPolygonFaceAnchors(
+      bones,
+      headMesh.geometry,
+      headBox,
+    );
     // Non-emitted driving joints remain real scene nodes for attachments and
     // world-space inspection, using the same admitted evaluator placements.
     for (const bone of output.bones) {
@@ -284,7 +276,9 @@ export function buildHumanPolygon(
         new Set(partMeshes.keys()),
       );
     setPartColors(options.partColors);
-    applyHumanPolygonPose(object, bindings, required, output);
+    if (options.profile !== undefined)
+      declareHumanPolygonBody(object, partMeshes, options.profile);
+    applyHumanPolygonPose(object, bindings, required, output, chestDepth);
   } catch (error: unknown) {
     dispose({ error });
     throw error;
@@ -297,13 +291,10 @@ export function buildHumanPolygon(
     bones: groups,
     bindings,
     setPose: (
-      pose: Pick<
-        Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">,
-        "posed"
-      >,
+      pose: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
     ): void => {
       if (disposed) throw new Error("Polygon drawing is disposed");
-      applyHumanPolygonPose(object, bindings, required, pose);
+      applyHumanPolygonPose(object, bindings, required, pose, chestDepth);
     },
     setPartColors,
     head: {
@@ -312,6 +303,7 @@ export function buildHumanPolygon(
       max: [headBox.max.x, headBox.max.y, headBox.max.z],
       frontAt: (y: number, z: number): number | undefined =>
         buildHumanPolygonModule.frontAt(headMesh.geometry, headBox, y, z),
+      ...(headAnchors === undefined ? {} : { anchors: headAnchors }),
     },
     dispose,
   };
@@ -322,4 +314,30 @@ export function buildHumanPolygon(
       drawing.setPose(samplePresentation(seconds));
     };
   return drawing;
+}
+
+interface IBuildHumanPolygonOptions {
+  /*
+   * RGB hex overrides for matching emitted parts; omitted parts retain clay.
+   */
+  partColors?: Readonly<Record<string, number>>;
+  /*
+   * Source pose, actor frame and authored polygon cues for optional
+   * time-based drawing.
+   */
+  presentation?: AutoMovieRenderHumanPolygon.IPresentation;
+  /*
+   * The body's contact profile, whose never-colliding segment pairs the
+   * drawing declares for the placed-scene collision check
+   * (`declareHumanPolygonBody`).
+   */
+  profile?: IAutoMoviePhysicalProfile;
+}
+
+interface IBuildHumanPolygonRetirementFailure {
+  error: unknown;
+}
+
+interface IBuildHumanPolygonDisposePrimary {
+  error: unknown;
 }

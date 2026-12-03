@@ -26,36 +26,32 @@ import { aimedLight } from "../internal/aimedLight";
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the exported meter with an area light and compares its total with closed forms and an independent area quadrature; a missing clip, a wrong winding sign or a two-sided panel changes the value well beyond the tolerance.
  * @evidence contracts/development/testing.md#independent-expectations The square case is the issue's closed form for a centred square; the straddling case integrates the radiometric definition of irradiance from a Lambertian emitter over a 400 × 200 midpoint grid, which shares no code with the polygon formula; 0.5 % bounds that grid's discretisation error.
- * @evidence contracts/development/testing.md#distinguishing-cases A fully visible panel, a back-facing panel and a panel partly below the horizon. Punctual lights belong to test_engine_meter_illuminance.
- * @evidence contracts/development/testing.md#execution-ownership Portable CPU unit test discovered by its export name; no GPU.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the three scenarios with geometry and expected lux.
+ * @evidence contracts/development/common.md#meaningful-documentation A front-facing square panel supplies a hand-computed illuminance witness. The back face reads zero, and a tilted panel exercises integration across the plane.
  */
 export function test_engine_meter_area_panel(): void {
   const point: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const panel: (
+  function panel(
     centre: IAutoMovieVector3,
     direction: IAutoMovieVector3,
     width: number,
     height: number,
-  ) => IAutoMovieLight = (
-    centre: IAutoMovieVector3,
-    direction: IAutoMovieVector3,
-    width: number,
-    height: number,
-  ): IAutoMovieLight =>
-    aimedLight({
+  ): IAutoMovieLight {
+    return aimedLight({
       id: "panel",
       intensity: 1000,
       position: centre,
       direction,
       kind: { type: "area", width, height },
     });
-  const lux: (light: IAutoMovieLight, normal: IAutoMovieVector3) => number = (
-    light: IAutoMovieLight,
-    normal: IAutoMovieVector3,
-  ): number =>
-    AutoMovieEngineExposure.meterAutoMovieIlluminance({ lights: [light], point, normal }).lux;
+  }
+  function lux(light: IAutoMovieLight, normal: IAutoMovieVector3): number {
+    return AutoMovieEngineExposure.meterAutoMovieIlluminance({
+      lights: [light],
+      point,
+      normal,
+    }).lux;
+  }
 
   // 1. Centred square.
   const k: number = 0.5 / Math.sqrt(1 + 0.25);
@@ -101,24 +97,16 @@ export function test_engine_meter_area_panel(): void {
  * emitting direction. Cells on the plane's lower side contribute nothing
  * through `max(0, n·ω)`.
  */
-const quadrature: (
+function quadrature(
   light: IAutoMovieLight,
   point: IAutoMovieVector3,
   normal: IAutoMovieVector3,
   cellsU: number,
   cellsV: number,
-) => number = (
-  light: IAutoMovieLight,
-  point: IAutoMovieVector3,
-  normal: IAutoMovieVector3,
-  cellsU: number,
-  cellsV: number,
-): number => {
+): number {
   if (light.type !== "area") return 0;
   const q: IAutoMovieQuaternion = light.transform.rotation;
-  const rotate: (v: IAutoMovieVector3) => IAutoMovieVector3 = (
-    v: IAutoMovieVector3,
-  ): IAutoMovieVector3 => {
+  function rotate(v: IAutoMovieVector3): IAutoMovieVector3 {
     // v' = v + 2w (q × v) + 2 q × (q × v), for unit q.
     const t: IAutoMovieVector3 = {
       x: 2 * (q.y * v.z - q.z * v.y),
@@ -130,7 +118,7 @@ const quadrature: (
       y: v.y + q.w * t.y + (q.z * t.x - q.x * t.z),
       z: v.z + q.w * t.z + (q.x * t.y - q.y * t.x),
     };
-  };
+  }
   const ax: IAutoMovieVector3 = rotate({ x: 1, y: 0, z: 0 });
   const ay: IAutoMovieVector3 = rotate({ x: 0, y: 1, z: 0 });
   const front: IAutoMovieVector3 = rotate({ x: 0, y: 0, z: -1 });
@@ -159,4 +147,4 @@ const quadrature: (
       sum += (receive * emit * area) / r2;
     }
   return light.intensity * sum;
-};
+}

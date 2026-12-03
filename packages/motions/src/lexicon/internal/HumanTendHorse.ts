@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -14,20 +18,25 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
-import { HumanGrip } from "../../handling/internal/HumanGrip";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
-import { humanRideGripTiming } from "./humanRideGripTiming";
 import { HumanTendHorseData } from "./HumanTendHorseData";
+import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
+import { preparePlaceRideReinPalm } from "./placeRideReinPalm";
+import {
+  humanRideGripTiming,
+  prepareHumanRideGripTiming,
+} from "./humanRideGripTiming";
 
 /*
  * A handler's hand on a horse's actual moving contact while the handler stands:
@@ -63,12 +72,14 @@ function planHumanTendHorse(
     side,
     point,
     task,
-    duration: seconds,
+    duration,
     transition,
   } = context.params;
   const stroke: number = context.params.stroke ?? 0;
   if (
-    !(transition > 0 && 2 * transition < seconds && stroke >= 0) ||
+    transition <= 0 ||
+    2 * transition >= duration ||
+    stroke < 0 ||
     (stroke > 0 && task !== "brush")
   )
     throw new AutoMovieMotionHumanRefusal({
@@ -81,7 +92,8 @@ function planHumanTendHorse(
       fix: "Give a transition shorter than half the total seconds and a nonnegative stroke for a brush only.",
     });
   const support: IAutoMovieMotionHumanPropReader = context.prop(on);
-  if (support.prop.points[point] === undefined)
+  const contact = support.prop.points[point];
+  if (contact === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "point",
@@ -102,30 +114,41 @@ function planHumanTendHorse(
       reason: "care needs a carrier that owns the handler's stance",
       fix: "Put tendHorse over an authored stand, crouch or walk that yields the requested arm and hand.",
     });
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
-    seconds,
+    duration,
   );
-  const { gripsAt, closures }: HumanRideHands.IHands = HumanRideHands(
+  const { gripsAt, closures }: IHumanRideHandsHands = HumanRideHands(
     {
       ...context,
-      params: { on, duration: seconds, hands: { [side]: point } },
+      params: {
+        on,
+        duration,
+        hands: side === "left" ? { left: point } : { right: point },
+      },
     },
     on,
     support,
     base.posture(0),
-    support.frame(context.start),
+    support.frame(context.offset),
     transition,
   );
   const channels = [`${side}Arm`, `${side}Hand`] as const;
   const wrist: AutoMovieHumanoidBone = `${side}Hand`;
-  const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([wrist]);
+  const requested: readonly AutoMovieHumanoidBone[] = [wrist];
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(context.body, requested);
+  const readBones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    context.body,
+    requested,
+  );
   // Every care contact is met by the body's measured palm frame, as a rein is: the palm seats on the contact's skin facing it.
-  const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+  const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
     context.body,
     side,
     "palm",
-  );
+  )();
+  const palmPlacement = preparePlaceRideReinPalm(palm);
   const held: IHeldTool | undefined =
     context.params.tool === undefined
       ? undefined
@@ -137,10 +160,10 @@ function planHumanTendHorse(
   const gripped: IAutoMovieMotionHumanPosture["joints"] | undefined =
     context.params.tool === undefined
       ? undefined
-      : HumanGrip.fingers(context.entry.pose, side);
-  const timing: humanRideGripTiming.ITiming = humanRideGripTiming(
+      : prepareHumanGripFingers(side)(context.entry.pose);
+  const timing: humanRideGripTiming.ITiming = prepareHumanRideGripTiming(
     transition,
-    seconds,
+    duration,
   );
   const onShare: number = timing.on;
   const toolGrip: IAutoMovieMotionHumanContactWindow[] =
@@ -150,32 +173,34 @@ function planHumanTendHorse(
           {
             part: `${side}Hand`,
             kind: "grip",
-            from: 0,
-            to: 1,
+            start: 0,
+            end: 1,
             support: { kind: "prop", subject: context.params.tool.prop },
           },
         ];
   const offShare: number = timing.off;
+  const grasping: boolean = HumanTendHorseData.gripped(task);
+  const hold = HumanMountRider.prepareHold(context.body, side);
   // The law's goal: the hand on the horse's contact where the horse has
   // it at every second, the fingers closing and opening over the
   // transitions.
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration: seconds,
+    end: duration,
     channels,
     enteredChannels: channels,
     hands: [side],
     events: [
-      { name: "careOn", share: onShare },
-      { name: "careOff", share: offShare },
+      { name: "careOn", time: onShare * duration },
+      { name: "careOff", time: offShare * duration },
     ],
     contacts: [
       {
         part: `${side}Hand`,
         // A care touch (brush, poll, stirrup, hoof) rests the hand on the horse without bearing weight; a held part is gripped.
-        kind: HumanTendHorseData.GRIPPED.has(task) ? "grip" : "bear",
-        ...(HumanTendHorseData.GRIPPED.has(task) ? {} : { load: 0 }),
-        from: onShare,
-        to: offShare,
+        kind: grasping ? "grip" : "bear",
+        ...(grasping ? {} : { load: 0 }),
+        start: onShare,
+        end: offShare,
         support: { kind: "prop", subject: on },
       },
 
@@ -189,32 +214,29 @@ function planHumanTendHorse(
             {
               side,
               prop: context.params.tool.prop,
-              from: 1,
+              start: 1,
               ...(context.entry.uses[side] === undefined
                 ? {}
                 : { use: context.entry.uses[side] }),
             },
           ],
         }),
-    posture(
-      at,
-      _channels,
-      resolution,
-      projection,
-    ): IAutoMovieMotionHumanPosture {
-      const time: number = Math.max(0, Math.min(seconds, at));
+    posture(t, _channels, projection): IAutoMovieMotionHumanPosture {
+      const clamped: number = Math.max(0, Math.min(duration, t));
       const stance: IAutoMovieMotionHumanPosture = base.posture(
-        time,
+        clamped,
         undefined,
-        resolution,
         projection,
       );
-      const share: number = timing.closure(time);
-      const film: number = context.start + time;
-      const read: HumanRideHands.IMaterialGrip = gripsAt(
+      const ratio: number = timing.closure(clamped);
+      const film: number = context.offset + clamped;
+      const reads: ReturnType<typeof gripsAt> = gripsAt(
         film,
         support.frame(film),
-      )[side]!;
+      );
+      const read: HumanRideHands.IMaterialGrip = (
+        side === "left" ? reads.left : reads.right
+      )!;
 
       // One stroke out and back along the contact's line over the hold.
       const along: number =
@@ -223,8 +245,8 @@ function planHumanTendHorse(
           : (stroke / 2) *
             (1 -
               Math.cos(
-                (2 * Math.PI * Math.max(0, time - transition)) /
-                  (seconds - 2 * transition),
+                (2 * Math.PI * Math.max(0, clamped - transition)) /
+                  (duration - 2 * transition),
               ));
       // A held tool's face lies `depth` beyond the palm along the palm's normal, so the palm stays that far off the contact.
       const surface: IAutoMovieVector3 =
@@ -233,23 +255,22 @@ function planHumanTendHorse(
           : AutoMovieEngineVector3.addScaled(read.point, read.axis!, along);
       const grip: HumanRideHands.IMaterialGrip = {
         ...read,
-        reinPalm: palm,
+        reinPalm: palmPlacement,
         point:
           held === undefined
             ? surface
-            : AutoMovieEngineVector3.addScaled(surface, read.normal, held.depth),
+            : AutoMovieEngineVector3.addScaled(
+                surface,
+                read.normal,
+                held.depth,
+              ),
       };
-      const hand: ReturnType<typeof HumanMountRider.hold> =
-        HumanMountRider.hold(
-          context.body,
-          side,
-          stance,
-          grip,
-          1,
-          closures[side] ?? {},
-          resolution,
-          projection,
-        );
+      const hand: ReturnType<typeof hold> = hold(
+        stance,
+        grip,
+        1,
+        (side === "left" ? closures.left : closures.right) ?? {},
+      );
       const fingers: IAutoMovieMotionHumanPosture["joints"] = {
         ...gripped,
       };
@@ -261,35 +282,24 @@ function planHumanTendHorse(
           bone as AutoMovieHumanoidBone
         ] ?? [0, 0, 0];
         fingers[bone as AutoMovieHumanoidBone] = [
-          open[0] + (closed[0] - open[0]) * share,
-          open[1] + (closed[1] - open[1]) * share,
-          open[2] + (closed[2] - open[2]) * share,
+          open[0] + (closed[0] - open[0]) * ratio,
+          open[1] + (closed[1] - open[1]) * ratio,
+          open[2] + (closed[2] - open[2]) * ratio,
         ];
       }
       const shown: IAutoMovieMotionHumanPosture = {
         ...stance,
-        limbs: { ...stance.limbs, [`${side}Arm`]: hand.arm },
+        limbs:
+          side === "left"
+            ? { ...stance.limbs, leftArm: hand.arm }
+            : { ...stance.limbs, rightArm: hand.arm },
         joints: { ...stance.joints, ...fingers },
       };
-      if (share === 1) {
-        const reader: ReturnType<typeof prepareHumanPoseResolution> =
-          prepareHumanPoseResolution(resolution);
-        const pose: ReturnType<typeof resolveHumanPosture.seeded> =
-          resolveHumanPosture.seeded(
-            context.body,
-            shown,
-            undefined,
-            undefined,
-            reader,
-            requested,
-            projection,
-          );
-        const actual: IAutoMovieResolvedBone = poseBones(
-          context.body,
-          pose.pose,
-          reader(),
-          requested,
-        ).get(wrist)!;
+      if (ratio === 1) {
+        const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+          resolve(shown);
+        const actual: IAutoMovieResolvedBone =
+          readBones(pose.pose)[AutoMovieEngineBoneIndex[wrist]]!;
         const effector: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           actual.worldPosition,
           AutoMovieEngineQuaternion.rotateVector(
@@ -312,14 +322,21 @@ function planHumanTendHorse(
                   AutoMovieEngineVector3.subtract(
                     AutoMovieEngineVector3.add(
                       actual.worldPosition,
-                      AutoMovieEngineQuaternion.rotateVector(actual.worldRotation, held.face),
+                      AutoMovieEngineQuaternion.rotateVector(
+                        actual.worldRotation,
+                        held.face,
+                      ),
                     ),
-                    AutoMovieEngineVector3.addScaled(surface, read.normal, read.radius ?? 0),
+                    AutoMovieEngineVector3.addScaled(
+                      surface,
+                      read.normal,
+                      read.radius ?? 0,
+                    ),
                   ),
                   read.normal,
                 ),
               );
-        if (!(distance <= HumanTendHorseData.CONTACT))
+        if (distance > HumanTendHorseData.CONTACT)
           throw new AutoMovieMotionHumanRefusal({
             kind: "affordance",
             axis: "careReach",
@@ -339,17 +356,17 @@ function planHumanTendHorse(
   };
 
   // The arm reaches the horse, tends it and comes back on one planned
-  // course from the arm the entry shows, so it never snaps at the
+  // trajectory from the arm the entry shows, so it never snaps at the
   // onset or the release.
-  return courseArmGoal({
+  return trajectoryArmGoal({
     context,
     plan: goals,
     side,
     span: {
       start: 0,
       ready: transition,
-      relax: seconds - transition,
-      end: seconds,
+      relax: duration - transition,
+      end: duration,
     },
   });
 }
@@ -378,16 +395,20 @@ function heldTool(
       reason: `${tool.prop} has no contact ${tool.face}`,
       fix: "Name the held tool's working contact.",
     });
-  const hand: IAutoMovieResolvedBone = poseBones(
-    context.body,
-    context.entry.pose,
-    undefined,
-    new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
-  ).get(`${side}Hand`)!;
-  const frame: IAutoMovieRigidTransform = reader.frame(context.start);
+  const hand: IAutoMovieResolvedBone = preparePoseBones(context.body, [
+    side === "left" ? "leftHand" : "rightHand",
+  ])(context.entry.pose)[
+    side === "left"
+      ? AutoMovieEngineBoneIndex.leftHand
+      : AutoMovieEngineBoneIndex.rightHand
+  ]!;
+  const frame: IAutoMovieRigidTransform = reader.frame(context.offset);
   const world: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, face.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      face.frame.translation,
+    ),
   );
   const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(hand.worldRotation),
@@ -395,7 +416,10 @@ function heldTool(
   );
   return {
     face: local,
-    depth: AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(local, palm.point), palm.normal),
+    depth: AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(local, palm.point),
+      palm.normal,
+    ),
   };
 }
 

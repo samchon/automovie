@@ -32,33 +32,9 @@ import type { TrueTypeByteReader } from "./TrueTypeByteReader";
  * glyph's end points do not increase, a component uses point matching, nests
  * too deep or contains itself.
  */
-export function readTrueTypeGlyphOutline(props: {
-  /*
-   * Bounds-checked reader over the font bytes.
-   */
-  reader: TrueTypeByteReader;
-
-  /*
-   * Byte offset of the `glyf` table.
-   */
-  glyf: number;
-
-  /*
-   * `loca` offsets relative to `glyf`, one more than the glyph count, already
-   * checked to increase within `glyf`.
-   */
-  loca: readonly number[];
-
-  /*
-   * Glyph index to read.
-   */
-  glyph: number;
-
-  /*
-   * Outlines already read, by glyph index.
-   */
-  cache: Map<number, IAutoMovieFontSegment[][]>;
-}): IAutoMovieFontSegment[][] {
+export function readTrueTypeGlyphOutline(
+  props: IReadTrueTypeGlyphOutlineProps,
+): IAutoMovieFontSegment[][] {
   return read(props, props.glyph, []);
 }
 
@@ -113,7 +89,7 @@ const UNSCALED_COMPONENT_OFFSET: number = 0x1000;
  * Read one glyph with the component stack above it.
  */
 function read(
-  props: Parameters<typeof readTrueTypeGlyphOutline>[0],
+  props: IReadTrueTypeGlyphOutlineProps,
   glyph: number,
   stack: readonly number[],
 ): IAutoMovieFontSegment[][] {
@@ -251,7 +227,7 @@ function simple(
   const contours: IAutoMovieFontSegment[][] = [];
   let first: number = 0;
   for (const last of ends) {
-    const ring: { point: AutoMovieVector2Tuple; on: boolean }[] = [];
+    const ring: ISimpleRingItem[] = [];
     for (let index: number = first; index <= last; ++index)
       ring.push({
         point: [xs[index]!, ys[index]!],
@@ -268,13 +244,13 @@ function simple(
  * Turn one contour's on- and off-curve points into closed quadratic segments.
  */
 function quadratics(
-  ring: readonly { point: AutoMovieVector2Tuple; on: boolean }[],
+  ring: readonly IQuadraticsRingItem[],
 ): IAutoMovieFontSegment[] {
   const n: number = ring.length;
-  const first: { point: AutoMovieVector2Tuple; on: boolean } = ring[0]!;
-  const last: { point: AutoMovieVector2Tuple; on: boolean } = ring[n - 1]!;
+  const first: IQuadraticsFirst = ring[0]!;
+  const last: IQuadraticsLast = ring[n - 1]!;
   let start: AutoMovieVector2Tuple;
-  let sequence: readonly { point: AutoMovieVector2Tuple; on: boolean }[];
+  let sequence: readonly IQuadraticsSequenceItem[];
   if (first.on) {
     start = first.point;
     sequence = ring.slice(1);
@@ -333,7 +309,7 @@ function midpoint(
  * Resolve a composite glyph's components into transformed contours.
  */
 function composite(
-  props: Parameters<typeof readTrueTypeGlyphOutline>[0],
+  props: IReadTrueTypeGlyphOutlineProps,
   span: ISpan,
   offset: number,
   stack: readonly number[],
@@ -407,4 +383,57 @@ function composite(
       );
   } while ((flags & MORE_COMPONENTS) !== 0);
   return contours;
+}
+
+interface IReadTrueTypeGlyphOutlineProps {
+  /*
+   * Bounds-checked reader over the font bytes.
+   */
+  reader: TrueTypeByteReader;
+
+  /*
+   * Byte offset of the `glyf` table.
+   */
+  glyf: number;
+
+  /*
+   * `loca` offsets relative to `glyf`, one more than the glyph count, already
+   * checked to increase within `glyf`.
+   */
+  loca: readonly number[];
+
+  /*
+   * Glyph index to read.
+   */
+  glyph: number;
+
+  /*
+   * Outlines already read, by glyph index.
+   */
+  cache: Map<number, IAutoMovieFontSegment[][]>;
+}
+
+interface ISimpleRingItem {
+  point: AutoMovieVector2Tuple;
+  on: boolean;
+}
+
+interface IQuadraticsRingItem {
+  point: AutoMovieVector2Tuple;
+  on: boolean;
+}
+
+interface IQuadraticsFirst {
+  point: AutoMovieVector2Tuple;
+  on: boolean;
+}
+
+interface IQuadraticsLast {
+  point: AutoMovieVector2Tuple;
+  on: boolean;
+}
+
+interface IQuadraticsSequenceItem {
+  point: AutoMovieVector2Tuple;
+  on: boolean;
 }

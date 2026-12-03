@@ -1,7 +1,6 @@
 import {
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -11,7 +10,6 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanMountRider,
@@ -20,21 +18,17 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSurface,
   IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../actions/internal/stand";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanMountRider } from "../../lexicon/internal/HumanMountRider";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanSupportCarry } from "./HumanSupportCarry";
+import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 import { prepareSkateboardPhrase } from "./prepareSkateboardPhrase";
 import { prepareSurfboardPhrase } from "./prepareSurfboardPhrase";
-import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import type { ITrajectoryArmGoalArm } from "../../compose/internal/ITrajectoryArmGoalArm";
 
 /*
  * Carry a two-foot stance on the actual board's film-clock trajectory. Either
@@ -54,7 +48,7 @@ export function HumanSurfaceBoard(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.IBoardRideParams>,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params }: typeof context = context;
-  const duration: number = HumanBound.above(
+  const end: number = AutoMovieMotionHumanRefusal.Bound.above(
     "duration",
     params.duration,
     0,
@@ -98,10 +92,11 @@ export function HumanSurfaceBoard(
           reason: `${params.on} has no point named ${id}`,
           fix: "name a point of the support the hand holds",
         });
-      const placed: IAutoMovieMotionHumanProp.IPlacedPoint = context.aim(
-        { kind: "prop", subject: params.on, point: id },
-        context.start,
-      );
+      const placed: IAutoMovieMotionHumanProp.IPlacedPoint = context.prepareAim({
+        kind: "prop",
+        subject: params.on,
+        point: id,
+      })(context.offset);
       const affordance: IAutoMovieAffordance | undefined =
         support.prop.affordances?.find(
           (item: IAutoMovieAffordance): boolean => item.id === id,
@@ -110,7 +105,7 @@ export function HumanSurfaceBoard(
         affordance === undefined
           ? undefined
           : AutoMovieEngineQuaternion.multiply(
-              support.frame(context.start).rotation,
+              support.frame(context.offset).rotation,
               affordance.frame.rotation,
             );
       return [
@@ -122,24 +117,25 @@ export function HumanSurfaceBoard(
             radius: (affordance?.aperture ?? 0) / 2,
             ...(rotation === undefined
               ? {}
-              : { axis: AutoMovieEngineQuaternion.rotateVector(rotation, HumanSurfaceBoardData.HANDLE) }),
+              : {
+                  axis: AutoMovieEngineQuaternion.rotateVector(
+                    rotation,
+                    HumanSurfaceBoardData.HANDLE,
+                  ),
+                }),
           },
         },
       ];
     },
   );
 
-  const ankles: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
+  const placed: IAutoMovieMotionHumanPosture = entry.posture;
+  const knee: IAutoMovieMotionHumanPosture["limbs"] = prepareStandingLegs(body)(
+    placed.yaw,
+  )(placed.root, {
     left: entry.feet.left.ankle,
     right: entry.feet.right.ankle,
-  };
-  const placed: IAutoMovieMotionHumanPosture = entry.posture;
-  const knee: IAutoMovieMotionHumanPosture["limbs"] = stand.legs(
-    body,
-    placed.root,
-    placed.yaw,
-    ankles,
-  );
+  });
   const posture: IAutoMovieMotionHumanPosture = {
     ...placed,
     limbs: {
@@ -152,65 +148,83 @@ export function HumanSurfaceBoard(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
       part: `${side}Foot`,
       kind: "plant",
-      from: 0,
-      to: 1,
+      start: 0,
+      end: 1,
       support: { kind: "ground" },
     }),
   );
-  const reach: number = Math.min(HumanSurfaceBoardData.REACH, duration);
+  const reach: number = Math.min(HumanSurfaceBoardData.REACH, end);
   for (const { side } of grips)
     contacts.push({
       part: `${side}Hand`,
       kind: "grip",
-      from: reach / duration,
-      to: 1,
+      start: reach / end,
+      end: 1,
       support: { kind: "prop", subject: params.on },
     });
   // The law's goals: each hand on its grip as the ride starts, which the
   // support's carry moves with the feet; the arm is laid on one planned
-  // course from the entry's arm to it (`courseArmGoal`), so it keeps its
+  // trajectory from the entry's arm to it (`trajectoryArmGoal`), so it keeps its
   // branch as it reaches and as the support moves.
   const fromJoints: Readonly<
     Record<string, IAutoMovieMotionHumanPosture["joints"]["hips"]>
   > = posture.joints;
-  const holding = (at: number): IAutoMovieMotionHumanPosture => {
+  // Each hand's hold at full closure, solved once from the posture the hands
+  // before it left: the hand holds the grip the whole ride, only the closing
+  // of its fingers follows the second. A hold at ratio 1 reads the posture's
+  // root, heading and trunk and arm joints (`prepareWrist`, `hang`), the
+  // finger joints only of the bones its `closed` names (none here), and the
+  // free wrist only below ratio 1 (`HumanMountRider.prepareHeld`): no second
+  // enters it, and another hand's fingers are not read.
+  const holds: IHold[] = [];
+  let taken: IAutoMovieMotionHumanPosture = posture;
+  for (const { side, grip } of grips) {
+    const arm: IAutoMovieMotionHumanMountRider.IHoldResult =
+      HumanMountRider.prepareHold(body, side)(taken, grip, 1, {});
+    const key: `${AutoMovieHumanSide}Arm` = `${side}Arm`;
+    const fingers: IFinger[] = [];
+    for (const [bone, closed] of Object.entries(arm.fingers)) {
+      if (closed === undefined) continue;
+      fingers.push({
+        bone,
+        open: fromJoints[bone] ?? [0, 0, 0],
+        closed,
+      });
+    }
+    holds.push({ key, arm: arm.arm, fingers });
+    taken = { ...taken, limbs: { ...taken.limbs, [key]: arm.arm } };
+  }
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  function holding(t: number): IAutoMovieMotionHumanPosture {
     if (grips.length === 0) return posture;
-    const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      at / reach,
-    );
+    const weight: number = share(t / reach);
     let held: IAutoMovieMotionHumanPosture = posture;
-    for (const { side, grip } of grips) {
-      const arm: IAutoMovieMotionHumanMountRider.IHoldResult =
-        HumanMountRider.hold(body, side, held, grip, 1, {});
-      const asked: typeof fromJoints = arm.fingers;
+    for (const hold of holds) {
       const fingers: Record<
         string,
         IAutoMovieMotionHumanPosture["joints"]["hips"]
       > = {};
-      for (const [bone, closed] of Object.entries(asked)) {
-        if (closed === undefined) continue;
-        const open: readonly [number, number, number] = fromJoints[bone] ?? [
-          0, 0, 0,
-        ];
+      for (const { bone, open, closed } of hold.fingers)
         fingers[bone] = [
-          open[0] + (closed[0] - open[0]) * share,
-          open[1] + (closed[1] - open[1]) * share,
-          open[2] + (closed[2] - open[2]) * share,
+          open[0] + (closed[0] - open[0]) * weight,
+          open[1] + (closed[1] - open[1]) * weight,
+          open[2] + (closed[2] - open[2]) * weight,
         ];
-      }
       held = {
         ...held,
         joints: { ...held.joints, ...fingers },
-        limbs: { ...held.limbs, [`${side}Arm`]: arm.arm },
+        limbs: { ...held.limbs, [hold.key]: hold.arm },
       };
     }
     return held;
-  };
+  }
   const carried: IAutoMovieMotionHumanActionPlan = HumanSupportCarry.on(
     context,
     {
-      duration,
-      events: [{ name: "ride", share: 0 }],
+      end: end,
+      events: [{ name: "ride", time: 0 }],
       contacts,
       physicalWindow: null,
       posture: holding,
@@ -222,19 +236,19 @@ export function HumanSurfaceBoard(
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: 0,
     ready: reach,
-    relax: duration,
-    end: duration,
+    relax: end,
+    end,
   };
-  return courseArmGoal({
+  return trajectoryArmGoal({
     context,
     plan: carried,
     side: first.side,
-    rest: AutoMovieMotionHumanArm.angles(entry.pose, first.side),
+    rest: prepareHumanArmAnglesAngles(first.side)(entry.pose),
     span,
     with: others.map(
-      ({ side }: IRideGrip): courseArmGoal.IArm => ({
+      ({ side }: IRideGrip): ITrajectoryArmGoalArm => ({
         side,
-        rest: AutoMovieMotionHumanArm.angles(entry.pose, side),
+        rest: prepareHumanArmAnglesAngles(side)(entry.pose),
       }),
     ),
   });
@@ -273,222 +287,34 @@ export namespace HumanSurfaceBoard {
   /*
    * Phase shares for synchronizing the skateboard's authored transform.
    */
-  export const SKATEBOARD: typeof prepareSkateboardPhrase.SHARES =
-    prepareSkateboardPhrase.SHARES;
+  export const SKATEBOARD: typeof HumanSurfaceBoardData.SKATEBOARD =
+    HumanSurfaceBoardData.SKATEBOARD;
 
   /*
    * Phase shares for synchronizing the surfboard's authored transform.
    */
-  export const SURFBOARD: typeof prepareSurfboardPhrase.SHARES =
-    prepareSurfboardPhrase.SHARES;
-
-  /*
-   * The board frame and rectangular deck envelope admitted for one staged
-   * phrase.
-   */
-  export interface IDeck {
-    /*
-     * Sample the board's own world frame on this action's clock.
-     */
-    at(seconds: number): IAutoMovieRigidTransform;
-    /*
-     * Get a named contact in board-local metres.
-     */
-    site(id: string, kind: IAutoMovieAffordance["kind"]): IAutoMovieVector3;
-    /*
-     * Verify a site lies on the board's material top and inside its extent.
-     */
-    plant(point: IAutoMovieVector3, name: string): void;
-    /*
-     * The deck's centre in board-local metres.
-     */
-    centre: IAutoMovieVector3;
-    /*
-     * The deck's side-to-side extent in metres.
-     */
-    width: number;
-    /*
-     * The deck's nose-to-tail extent in metres.
-     */
-    length: number;
-  }
-
-  /*
-   * What a deck is read from: the action's start and the board's reader.
-   */
-  export interface IDeckContext {
-    /*
-     * The action's start, film seconds.
-     */
-    start: number;
-
-    /*
-     * The board's affordances and its frame at a film second.
-     */
-    prop(subject: string): {
-      prop: Pick<IAutoMovieMotionHumanPropReader["prop"], "affordances">;
-      frame(seconds: number): IAutoMovieRigidTransform;
-    };
-  }
-
-  /*
-   * Admit the board and use the prop's existing local affordances throughout.
-   */
-  export function deck(context: IDeckContext, on: string): IDeck {
-    const prop: ReturnType<IDeckContext["prop"]> = context.prop(on);
-    const contact = (
-      id: string,
-      kind: IAutoMovieAffordance["kind"],
-    ): IAutoMovieAffordance => {
-      const candidate: IAutoMovieAffordance | undefined =
-        prop.prop.affordances?.find(
-          (affordance: IAutoMovieAffordance): boolean =>
-            affordance.id === id && affordance.kind === kind,
-        );
-      if (candidate === undefined)
-        return refuseBoard(
-          id,
-          "the prop needs a finite " + kind + " affordance",
-        );
-      return candidate;
-    };
-    const surface: IAutoMovieAffordance = contact("deck", "surface");
-    const centre: IAutoMovieVector3 = surface.frame.translation;
-    const width: number = surface.width ?? NaN;
-    const length: number = surface.depth ?? NaN;
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      surface.frame.rotation,
-      UP,
-    );
-    if (!(width > 0 && length > 0) || AutoMovieEngineVector3.distance(normal, UP) > 1e-6)
-      return refuseBoard(
-        on,
-        "the scene prop needs a bounded horizontal deck in its own frame",
-      );
-    return {
-      at: (seconds: number): IAutoMovieRigidTransform =>
-        prop.frame(context.start + seconds),
-      site: (
-        id: string,
-        kind: IAutoMovieAffordance["kind"],
-      ): IAutoMovieVector3 => contact(id, kind).frame.translation,
-      plant: (point: IAutoMovieVector3, name: string): void => {
-        if (
-          Math.abs(point.x - centre.x) > width / 2 ||
-          Math.abs(point.z - centre.z) > length / 2 ||
-          Math.abs(point.y - centre.y) > GAP
-        )
-          refuseBoard(name, "the contact lies outside the board's deck");
-      },
-      centre,
-      width,
-      length,
-    };
-  }
-
-  /*
-   * Format one named refusal from the indicated support affordance.
-   */
-  export function refuseBoard(value: string, reason: string): never {
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "on",
-      value,
-      feasible: null,
-      reason,
-      fix: "stage a board with matching support geometry and phase timing",
-    });
-  }
-
-  /*
-   * The established 10 mm support tolerance, in metres.
-   */
-  export const GAP: number = 0.01;
-
-  /*
-   * Orient a point or pose against the board's world frame.
-   */
-  export function world(
-    frame: IAutoMovieRigidTransform,
-    point: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, point),
-    );
-  }
-
-  /*
-   * Express a world point in the current board frame.
-   */
-  export function local(
-    frame: IAutoMovieRigidTransform,
-    point: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(frame.rotation),
-      AutoMovieEngineVector3.subtract(point, frame.position),
-    );
-  }
-
-  /*
-   * A planted or unplanted sole goal whose target lies in world metres.
-   */
-  export function ankle(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    sole: IAutoMovieVector3,
-    rotation: IAutoMovieQuaternion,
-    planted: boolean,
-  ): Omit<IAutoMovieHumanLimbGoal, "bend"> {
-    const contact: IAutoMovieVector3 = HumanFoot.offset(body, side, "sole");
-    return {
-      point: AutoMovieEngineVector3.subtract(sole, AutoMovieEngineQuaternion.rotateVector(rotation, contact)),
-      rotation,
-      contact,
-      planted,
-    };
-  }
-
-  /*
-   * A yaw in degrees measured from positive Z.
-   */
-  export function heading(rotation: IAutoMovieQuaternion): number {
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
-    return Math.atan2(forward.x, forward.z) / AutoMovieEngineQuaternion.DEG2RAD;
-  }
-
-  /*
-   * The existing minimum-jerk ease between two phase shares.
-   */
-  export function ease(at: number, from: number, to: number): number {
-    return AutoMovieEngineMotionSampling.minimumJerk(
-      Math.max(0, Math.min(1, (at - from) / (to - from))),
-    ).s;
-  }
-
-  /*
-   * A declared support interval on the board or on the world floor.
-   */
-  export function plant(
-    part: IAutoMovieMotionHumanContactWindow["part"],
-    from: number,
-    to: number,
-    support: IAutoMovieMotionHumanContactWindow.Support,
-    kind: IAutoMovieMotionHumanContactWindow["kind"] = "plant",
-  ): IAutoMovieMotionHumanContactWindow {
-    return { part, from, to, support, kind };
-  }
+  export const SURFBOARD: typeof HumanSurfaceBoardData.SURFBOARD =
+    HumanSurfaceBoardData.SURFBOARD;
 }
 
 /*
- * Vertical in the deck frame.
+ * One digit of a holding hand: its bone, the angles the posture shows it at and
+ * the angles it closes to.
  */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+interface IFinger {
+  bone: string;
+  open: readonly [number, number, number];
+  closed: readonly [number, number, number];
+}
+
+/*
+ * One riding hand's hold: the limb it fills, its arm goal and its digits.
+ */
+interface IHold {
+  key: `${AutoMovieHumanSide}Arm`;
+  arm: IAutoMovieHumanLimbGoal;
+  fingers: IFinger[];
+}
 
 /*
  * One riding hand and where it holds the support as the ride starts.

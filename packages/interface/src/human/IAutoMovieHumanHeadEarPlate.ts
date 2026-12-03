@@ -49,7 +49,7 @@ export namespace IAutoMovieHumanHeadEarPlate {
    * guides are read from the actual signed native field, never reflected from
    * one positive outline. Fields identify calibration units, named anatomical
    * stations and whole-section availability. Data performs no work; the factory
-   * owns admission and readers. Every course borrows the same admitted source
+   * owns admission and readers. Every path borrows the same admitted source
    * instead of reconstructing the plate. The composition owns its actual part,
    * declaration and prepared original field.
    */
@@ -57,7 +57,7 @@ export namespace IAutoMovieHumanHeadEarPlate {
     /** Original auricle view. */
     part: IAutoMovieViewPart;
     /**
-     * The identical metre declaration used by the raw part, all courses and
+     * The identical metre declaration used by the raw part, all paths and
      * production tree.
      */
     view: IAutoMovieConstructionView;

@@ -9,7 +9,7 @@ export namespace IAutoMovieHumanLegReflection {
    * in-plane samples. Both arrays keep the original phase parameter and
    * millimetre chart units.
    */
-  export type ISidedResult = {
+  export interface ISidedResult {
     /** Reflected section coefficients in the same physical chart units. */
     coefficients: number[];
     /**
@@ -17,5 +17,5 @@ export namespace IAutoMovieHumanLegReflection {
      * derivative units.
      */
     lift: number[];
-  };
+  }
 }

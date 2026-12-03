@@ -1,5 +1,6 @@
 import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieRestFrame } from "./IAutoMovieRestFrame";
+import type { IAutoMovieSwingTwistBasis } from "./IAutoMovieSwingTwistBasis";
 import type { IAutoMovieSwingTwistRegion } from "./IAutoMovieSwingTwistRegion";
 
 /** The joint's frame: its axes and its rest frame. */
@@ -15,4 +16,7 @@ export interface IAutoMovieJointRotationFrame {
    * joint is prepared; absent on a frame that is not prepared.
    */
   readonly region?: IAutoMovieSwingTwistRegion | undefined;
+
+  /** The axes' swing frame, absent on a frame that is not prepared. */
+  readonly swing?: IAutoMovieSwingTwistBasis.IBasis | undefined;
 }

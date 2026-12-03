@@ -32,14 +32,19 @@ export interface IAutoMovieRenderModelCost {
    * Present for recipe geometry: processing completeness and retained
    * realization findings, independently of drawable cost and quality.
    */
-  geometryRealization?: {
+  geometryRealization?: IAutoMovieRenderModelCost.IGeometryRealization;
+}
+
+/** Geometry realization of a model's render cost. */
+export namespace IAutoMovieRenderModelCost {
+  /** Recipe geometry's processing completeness and retained findings. */
+  export interface IGeometryRealization {
     /**
      * Whether every requested recipe region finished realization within its
      * budgets.
      */
     complete: boolean;
-
     /** Retained realization findings; empty when no finding was produced. */
     diagnostics: string[];
-  };
+  }
 }

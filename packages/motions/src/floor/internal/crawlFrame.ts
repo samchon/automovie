@@ -7,17 +7,14 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../actions/internal/stand";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { prepareCrawlPalms } from "./prepareCrawlPalms";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * The pieces the crawls on the hands share: where a wrist stands over its flat
@@ -78,61 +75,23 @@ export namespace crawlFrame {
     standing: IAutoMovieMotionHumanPosture,
     forward: IAutoMovieVector3,
   ): Record<AutoMovieHumanSide, IAutoMovieVector3> {
-    const wrist = (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-      HumanFrame.local(
-        { origin: { x: 0, y: 0, z: 0 }, yaw: standing.yaw },
-        HumanHand.reach(
-          body,
-          side,
-          "palm",
-          {
-            point: { x: 0, y: 0, z: 0 },
-            normal: AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize({ x: 0, y: 1, z: 0 }), -1),
-            forward,
-          },
-          "flat",
-        ).point,
-      );
-    return { left: wrist("left"), right: wrist("right") };
-  }
-
-  /*
-   * A posture with both palms laid flat on floor points: each hand shaped flat
-   * and its arm's goal the one that puts the palm on its point facing up, the
-   * fingers along the heading.
-   * Parameter body: The body.
-   * Parameter posture: The posture whose trunk the arms hang from.
-   * Parameter palm: Each palm's floor point, world metres.
-   * Parameter forward: The heading's unit vector.
-   * Returns: The posture with the two arm goals and the flat hands.
-   */
-  export function laid(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    palm: (side: AutoMovieHumanSide) => IAutoMovieVector3,
-    forward: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanPosture {
-    let out: IAutoMovieMotionHumanPosture = posture;
-    for (const side of ["left", "right"] as const)
-      out = {
-        ...out,
-        joints: { ...out.joints, ...HumanHand.shape(side, "flat") },
-        limbs: {
-          ...out.limbs,
-          [`${side}Arm`]: AutoMovieMotionHumanArm.goal(
-            body,
-            side,
-            AutoMovieMotionHumanTarget.hand(
-              body,
-              out,
-              side,
-              { point: palm(side), normal: { x: 0, y: 1, z: 0 } },
-              { surface: "palm", shape: "flat", forward },
-            ),
+    const local = prepareHumanFrameLocal({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: standing.yaw,
+    });
+    function wrist(side: AutoMovieHumanSide): IAutoMovieVector3 {
+      return local(
+        HumanHand.prepareReach(body, side, "palm", "flat")({
+          point: { x: 0, y: 0, z: 0 },
+          normal: AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.normalize({ x: 0, y: 1, z: 0 }),
+            -1,
           ),
-        },
-      };
-    return out;
+          forward,
+        }).point,
+      );
+    }
+    return { left: wrist("left"), right: wrist("right") };
   }
 
   /*
@@ -148,45 +107,32 @@ export namespace crawlFrame {
   }
 
   /*
-   * Write the crawl's flat fingers without constructing palm goals. This serves
-   * descent phases whose joint-space arm writer replaces both goals
+   * Prepare the crawl's flat fingers without constructing palm goals. This
+   * serves descent phases whose joint-space arm writer replaces both goals
    * immediately, while retaining the laid posture's finger fallback.
-   * Parameter posture: The current kneeling posture with its leg goals.
-   * Returns: A new posture and joint map, with all other fields preserved.
+   * Returns: A reader of a new posture and joint map from the current kneeling
+   * posture with its leg goals, with all other fields preserved.
    */
-  export function flatHands(
+  export function prepareFlatHands(): (
     posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture {
-    return {
+  ) => IAutoMovieMotionHumanPosture {
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPosture => ({
       ...posture,
       joints: { ...posture.joints, ...FLAT.left, ...FLAT.right },
-    };
+    });
   }
 
   /*
-   * A posture with both arms written by their joints, carried in joint space
-   * from held angles toward others by a share, each hand shaped flat with them
-   * (`HumanHand.shape`), and the arms' goals removed.
+   * Prepare a posture with both arms written by their joints, carried in joint
+   * space from held angles toward others by a ratio, each hand shaped flat with
+   * them (`HumanHand.shape`), and the arms' goals removed. Body/angles remain
+   * unchanged while the current trunk, finger fallbacks and ratio vary.
    * Parameter body: The body.
-   * Parameter posture: The posture.
-   * Parameter held: Each arm's angles at share 0.
-   * Parameter toward: Each arm's angles at share 1.
-   * Parameter share: The share, in [0, 1].
-   * Returns: The posture.
-   */
-  export function armed(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    held: Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>,
-    toward: Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>,
-    share: number,
-  ): IAutoMovieMotionHumanPosture {
-    return writeArms(body, posture, held, toward, share);
-  }
-
-  /*
-   * Prepare the descent's fixed arm-angle endpoints. Body/angles remain
-   * unchanged while the current trunk, finger fallbacks and share vary.
+   * Parameter held: Each arm's angles at ratio 0.
+   * Parameter toward: Each arm's angles at ratio 1.
+   * Returns: A reader of the posture from a posture and a ratio in [0, 1].
    */
   export function prepareArmed(
     body: IAutoMovieMotionHumanBody,
@@ -194,190 +140,229 @@ export namespace crawlFrame {
     toward: Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>,
   ): (
     posture: IAutoMovieMotionHumanPosture,
-    share: number,
+    ratio: number,
   ) => IAutoMovieMotionHumanPosture {
-    const arm: (side: AutoMovieHumanSide) => IArmReaders["left"] = (
-      side: AutoMovieHumanSide,
-    ): IArmReaders["left"] => ({
-      upper: blendHumanJoint.between(
-        body,
-        `${side}UpperArm`,
-        held[side].upper,
-        toward[side].upper,
-      ),
-      lower: blendHumanJoint.between(
-        body,
-        `${side}LowerArm`,
-        held[side].lower,
-        toward[side].lower,
-      ),
-      hand: blendHumanJoint.between(
-        body,
-        `${side}Hand`,
-        held[side].hand,
-        toward[side].hand,
-      ),
-    });
-    const readers: IArmReaders = { left: arm("left"), right: arm("right") };
+    // Each arm's three joints with their fixed-endpoint readers, in the order
+    // they are written.
+    function arm(side: AutoMovieHumanSide): IArmJoint[] {
+      return [
+        {
+          bone: `${side}UpperArm`,
+          read: prepareBlendHumanJointBetween(
+            body,
+            `${side}UpperArm`,
+          )(held[side].upper, toward[side].upper),
+        },
+        {
+          bone: `${side}LowerArm`,
+          read: prepareBlendHumanJointBetween(
+            body,
+            `${side}LowerArm`,
+          )(held[side].lower, toward[side].lower),
+        },
+        {
+          bone: `${side}Hand`,
+          read: prepareBlendHumanJointBetween(
+            body,
+            `${side}Hand`,
+          )(held[side].hand, toward[side].hand),
+        },
+      ];
+    }
+    const arms: Record<AutoMovieHumanSide, IArmJoint[]> = {
+      left: arm("left"),
+      right: arm("right"),
+    };
+    // Each hand's digits in the flat shape's order, with the held angles'
+    // finger each takes at ratio 0, and, when every digit has one, the blend
+    // to the flat shape, the same at every moment.
+    function digitsOf(side: AutoMovieHumanSide): IDigits {
+      const list: IDigit[] = (
+        Object.keys(FLAT[side]) as AutoMovieHumanoidBone[]
+      ).map(
+        (bone: AutoMovieHumanoidBone): IDigit => ({
+          bone,
+          fixed: held[side].fingers?.[bone],
+          to: FLAT[side][bone]!,
+        }),
+      );
+      const fixed: IAutoMovieMotionHumanPosture["joints"] = {};
+      for (const digit of list)
+        if (digit.fixed !== undefined) fixed[digit.bone] = digit.fixed;
+      return {
+        list,
+        blend: list.every((digit: IDigit): boolean => digit.fixed !== undefined)
+          ? prepareHumanShapeBlend(fixed, FLAT[side])
+          : undefined,
+      };
+    }
+    const digits: Record<AutoMovieHumanSide, IDigits> = {
+      left: digitsOf("left"),
+      right: digitsOf("right"),
+    };
     return (
       posture: IAutoMovieMotionHumanPosture,
-      share: number,
+      ratio: number,
     ): IAutoMovieMotionHumanPosture =>
-      writeArms(body, posture, held, toward, share, readers);
+      writeArms(posture, ratio, arms, digits);
   }
 
   /*
-   * The body tilted forward by a pitch at a share of the way down, its pelvis
-   * turned about the spine's axis and the spine and the chest turning it back,
-   * the arms hanging as the body's relaxed arms (`stand.relaxed`).
+   * Prepare the body tilted forward by a pitch at a ratio of the way down, its
+   * pelvis turned about the spine's axis and the spine and the chest turning it
+   * back, the arms hanging as the body's relaxed arms (`stand.relaxed`).
    * Parameter body: The body.
    * Parameter yaw: The heading, degrees about +Y.
-   * Parameter share: The share of the way down, 0 standing and 1 on the hands.
-   * Parameter degrees: The whole body's forward pitch on the hands, degrees.
-   * Parameter hike: The pelvis's turn about the spine's axis, degrees; positive
-   * lifts the left hip.
-   * Parameter neck: The neck's flexion on the hands, degrees; negative lifts the
-   * gaze.
-   * Returns: The posture at the origin, with no limb goal.
+   * Returns: A reader of the posture at the origin, with no limb goal, from the
+   * whole-body pitch and neck flexion in degrees, the ratio of the way down,
+   * and the pelvis's hike in degrees, positive lifting the left hip.
    */
-  export function posed(
+  export function preparePosed(
     body: IAutoMovieMotionHumanBody,
     yaw: number,
-    share: number,
+  ): (
     degrees: number,
-    hike: number,
     neck: number,
-  ): IAutoMovieMotionHumanPosture {
-    return {
+    ratio: number,
+    hike: number,
+  ) => IAutoMovieMotionHumanPosture {
+    const relaxed: IAutoMovieMotionHumanPosture["joints"] = body.relaxed;
+    return (degrees, neck, ratio, hike): IAutoMovieMotionHumanPosture => ({
       root: { x: 0, y: 0, z: 0 },
       yaw,
-      pitch: degrees * share,
+      pitch: degrees * ratio,
       roll: 0,
       joints: {
-        ...stand.relaxed(body),
-        neck: [neck * share, 0, 0],
+        ...relaxed,
+        neck: [neck * ratio, 0, 0],
         hips: [0, 0, hike],
         spine: [0, 0, -(1 - CHEST) * hike],
         chest: [0, 0, -CHEST * hike],
       },
       limbs: {},
-    };
+    });
   }
 
   /*
-   * The hips over two knees: each hip joint a thigh from its knee, at its place
-   * along the heading from a level point, so their middle is the pelvis's
-   * height and their difference its turn about the spine's axis.
+   * Prepare the hips over two knees: each hip joint a thigh from its knee, at
+   * its place along the heading from a level point, so their middle is the
+   * pelvis's height and their difference its turn about the spine's axis.
    * Parameter thigh: The thigh's length, metres.
-   * Parameter level: The hips' middle on the floor, world metres.
    * Parameter forward: The heading's unit vector.
-   * Parameter knees: Each knee joint, world metres.
    * Parameter ahead: How far each hip joint lies before the level point, metres
    * along the heading.
    * Parameter separation: The hip joints' distance, metres.
-   * Parameter pitch: The trunk's pitch, degrees.
-   * Returns: The hips' middle, world metres, and the pelvis's turn, degrees,
-   * positive lifting the left hip.
+   * Returns: A reader of the hips' middle, world metres, and the pelvis's turn,
+   * degrees, positive lifting the left hip, from the level point (the hips'
+   * middle on the floor, world metres), each knee joint (world metres) and the
+   * trunk's pitch, degrees.
    */
-  export function over(
+  export function prepareOver(
     thigh: number,
-    level: IAutoMovieVector3,
     forward: IAutoMovieVector3,
-    knees: Record<AutoMovieHumanSide, IAutoMovieVector3>,
     ahead: Record<AutoMovieHumanSide, number>,
     separation: number,
+  ): (
+    level: IAutoMovieVector3,
+    knees: Record<AutoMovieHumanSide, IAutoMovieVector3>,
     pitch: number,
-  ): IOverResult {
-    const height = (side: AutoMovieHumanSide): number => {
-      const along: number =
-        AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(knees[side], level), forward) -
-        ahead[side];
-      return (
-        knees[side].y + Math.sqrt(Math.max(0, thigh * thigh - along * along))
-      );
-    };
-    const left: number = height("left");
-    const right: number = height("right");
-    const reach: number = separation * Math.sin((pitch * Math.PI) / 180);
-    return {
-      point: { ...level, y: (left + right) / 2 },
-      hike:
-        reach === 0
-          ? 0
-          : (Math.asin(Math.max(-1, Math.min(1, (left - right) / reach))) *
-              180) /
-            Math.PI,
+  ) => IOverResult {
+    return (
+      level: IAutoMovieVector3,
+      knees: Record<AutoMovieHumanSide, IAutoMovieVector3>,
+      pitch: number,
+    ): IOverResult => {
+      function height(side: AutoMovieHumanSide): number {
+        const along: number =
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(knees[side], level),
+            forward,
+          ) - ahead[side];
+        return (
+          knees[side].y + Math.sqrt(Math.max(0, thigh * thigh - along * along))
+        );
+      }
+      const left: number = height("left");
+      const right: number = height("right");
+      const reach: number = separation * Math.sin((pitch * Math.PI) / 180);
+      return {
+        point: { ...level, y: (left + right) / 2 },
+        hike:
+          reach === 0
+            ? 0
+            : (Math.asin(Math.max(-1, Math.min(1, (left - right) / reach))) *
+                180) /
+              Math.PI,
+      };
     };
   }
 
   /*
-   * The root that puts a tilted posture's hip joints' middle at a place.
+   * Prepare the root that puts a tilted posture's hip joints' middle at a
+   * place.
    * Parameter body: The body.
-   * Parameter tilted: The posture whose heading and pelvis count.
-   * Parameter hips: The hip joints' middle, world metres.
-   * Returns: The root, world metres.
+   * Returns: A reader of the root, world metres, from the tilted posture whose
+   * heading and pelvis count and the hip joints' middle, world metres.
    */
-  export function rootFor(
+  export function prepareRootFor(
     body: IAutoMovieMotionHumanBody,
+  ): (
     tilted: IAutoMovieMotionHumanPosture,
     hips: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    const joints = hipJoints(
-      body,
-      { x: 0, y: 0, z: 0 },
-      humanPostureHeading(tilted),
-      tilted.joints.hips,
-    );
-    return AutoMovieEngineVector3.subtract(hips, AutoMovieEngineVector3.lerp(joints.left, joints.right, 0.5));
+  ) => IAutoMovieVector3 {
+    const hipJoints = prepareHipJoints(body);
+    return (
+      tilted: IAutoMovieMotionHumanPosture,
+      hips: IAutoMovieVector3,
+    ): IAutoMovieVector3 => {
+      const joints = hipJoints(
+        { x: 0, y: 0, z: 0 },
+        humanPostureHeading(tilted),
+        tilted.joints.hips,
+      );
+      return AutoMovieEngineVector3.subtract(
+        hips,
+        AutoMovieEngineVector3.prepareLerp(joints.left, joints.right)(0.5),
+      );
+    };
   }
+
   /*
    * Fixed clinical pairs use their numerical owner; changing pairs share one
    * synchronous metadata pass.
    */
   function writeArms(
-    body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    held: Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>,
-    toward: Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>,
-    share: number,
-    prepared?: IArmReaders,
+    ratio: number,
+    arms: Record<AutoMovieHumanSide, IArmJoint[]>,
+    digits: Record<AutoMovieHumanSide, IDigits>,
   ): IAutoMovieMotionHumanPosture {
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
     };
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    const blend: ReturnType<typeof blendHumanJoint.prepare> | undefined =
-      prepared !== undefined || share <= 0 || share >= 1
-        ? undefined
-        : blendHumanJoint.prepare(body);
+    // Both arms' goals are removed: the joints carry them.
+    const { leftArm: _leftArm, rightArm: _rightArm, ...limbs } = posture.limbs;
     for (const side of ["left", "right"] as const) {
-      const from: IAutoMovieMotionHumanArmAngles.IAngles = held[side];
-      const to: IAutoMovieMotionHumanArmAngles.IAngles = toward[side];
-      for (const [bone, key] of [
-        [`${side}UpperArm`, "upper"],
-        [`${side}LowerArm`, "lower"],
-        [`${side}Hand`, "hand"],
-      ] as const) {
-        if (prepared !== undefined) {
-          joints[bone] = prepared[side][key](share);
-          continue;
+      for (const joint of arms[side]) joints[joint.bone] = joint.read(ratio);
+      if (digits[side].blend !== undefined)
+        Object.assign(joints, digits[side].blend(ratio));
+      else {
+        // A digit the held angles leave out starts from the posture's own.
+        const shown: IAutoMovieMotionHumanPosture["joints"] = {};
+        const missing: IAutoMovieMotionHumanPosture["joints"] = {};
+        for (const digit of digits[side].list) {
+          const start: readonly [number, number, number] | undefined =
+            digit.fixed ?? posture.joints[digit.bone];
+          const from: readonly [number, number, number] = start ?? [0, 0, 0];
+          const out = start === undefined ? missing : shown;
+          out[digit.bone] = [
+            from[0] + (digit.to[0] - from[0]) * ratio,
+            from[1] + (digit.to[1] - from[1]) * ratio,
+            from[2] + (digit.to[2] - from[2]) * ratio,
+          ];
         }
-        joints[bone] =
-          share <= 0
-            ? from[key]
-            : share >= 1
-              ? to[key]
-              : blend!(bone, from[key], to[key], share);
+        Object.assign(joints, shown, missing);
       }
-      const flat: IAutoMovieMotionHumanPosture["joints"] = FLAT[side];
-      const was: IAutoMovieMotionHumanPosture["joints"] = {};
-      for (const bone of FLAT_BONES[side]) {
-        const held: readonly [number, number, number] | undefined =
-          from.fingers?.[bone] ?? posture.joints[bone];
-        if (held !== undefined) was[bone] = held;
-      }
-      Object.assign(joints, prepareHumanShapeBlend(was, flat)(share));
-      delete limbs[`${side}Arm`];
     }
     return { ...posture, joints, limbs };
   }
@@ -388,34 +373,37 @@ export namespace crawlFrame {
   const FLAT: Readonly<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanPosture["joints"]>
   > = {
-    left: HumanHand.shape("left", "flat"),
-    right: HumanHand.shape("right", "flat"),
+    left: HumanHandShape("left", "flat"),
+    right: HumanHandShape("right", "flat"),
   };
 
   /*
-   * The same deterministic digit order is used when reading held finger
-   * endpoints.
+   * A digit of the flat hand and the finger the held angles give it, if any.
    */
-  const FLAT_BONES: Readonly<
-    Record<AutoMovieHumanSide, readonly AutoMovieHumanoidBone[]>
-  > = {
-    left: Object.keys(FLAT.left) as AutoMovieHumanoidBone[],
-    right: Object.keys(FLAT.right) as AutoMovieHumanoidBone[],
-  };
+  interface IDigit {
+    bone: AutoMovieHumanoidBone;
+    fixed: readonly [number, number, number] | undefined;
+    to: readonly [number, number, number];
+  }
 
   /*
-   * Six arm-joint fixed-endpoint readers owned by one descent plan.
+   * A hand's digits in the deterministic order of the flat shape, and the blend
+   * to it where every digit is fixed.
    */
-  type IArmReaders = Record<
-    AutoMovieHumanSide,
-    Record<ArmReadersEntryEntry, ReturnType<typeof blendHumanJoint.between>>
-  >;
+  interface IDigits {
+    list: IDigit[];
+    blend: ((ratio: number) => IAutoMovieMotionHumanPosture["joints"]) | undefined;
+  }
+
+  /*
+   * An arm joint and its fixed-endpoint reader, one of six owned by one
+   * descent plan.
+   */
+  interface IArmJoint {
+    bone: AutoMovieHumanoidBone;
+    read: ReturnType<ReturnType<typeof prepareBlendHumanJointBetween>>;
+  }
 }
-
-/*
- * The alternatives of `ArmReadersEntryEntry`'s site.
- */
-type ArmReadersEntryEntry = "upper" | "lower" | "hand";
 
 /*
  * The record of `IOverResult`'s site.

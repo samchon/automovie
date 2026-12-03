@@ -1,9 +1,25 @@
-import { AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanStrikingRecord, IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanStrikingRecord,
+  IAutoMoviePose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { StrikingLimb } from "./StrikingLimb";
-import { StrikingVerdictsGap } from "./StrikingVerdictsGap";
+import { prepareStrikingVerdictsGap } from "./prepareStrikingVerdictsGap";
+import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
+import { prepareAuthoredLimbPoint } from "../../perform/internal/composeHumanSegment";
 
 /*
  * Every verdict of one strike.
@@ -58,13 +74,13 @@ export namespace StrikingVerdicts {
   /*
    * The part of a segment its event seconds and peak are read from.
    */
-  export type ITimed = Pick<IAutoMovieMotionHumanSegment, "start" | "end"> & {
+  export type ITimed = Pick<IAutoMovieMotionHumanSegment, "offset" | "end"> & {
     /*
-     * The plan's events, duration and planned contact.
+     * The prepared motion's events, end and decisive event.
      */
-    plan: Pick<
-      IAutoMovieMotionHumanSegment["plan"],
-      "events" | "duration" | "contact"
+    motion: Pick<
+      IAutoMovieMotionHumanSegment["motion"],
+      "events" | "end" | "decisive"
     >;
   };
 
@@ -91,7 +107,7 @@ export namespace StrikingVerdicts {
     /*
      * The performance it was shown in.
      */
-    performance: IAutoMovieMotionHumanPerformance;
+    performance: IAutoMovieMotionHumanPerformance.IView;
 
     /*
      * The striker's subject id.
@@ -142,13 +158,13 @@ export namespace StrikingVerdicts {
    * Returns: The second, or undefined when the plan has no such event.
    */
   export function at(segment: ITimed, event: string): number | undefined {
-    const share: number | undefined = segment.plan.events.find(
-      (e: IAutoMovieMotionHumanSegment["plan"]["events"][number]): boolean =>
+    const time: number | undefined = segment.motion.events.find(
+      (e: IAutoMovieMotionHumanSegment["motion"]["events"][number]): boolean =>
         e.name === event,
-    )?.share;
-    return share === undefined
+    )?.time;
+    return time === undefined
       ? undefined
-      : segment.start + share * segment.plan.duration;
+      : segment.offset + time;
   }
 
   /*
@@ -158,10 +174,14 @@ export namespace StrikingVerdicts {
    * Returns: The second.
    */
   export function peak(segment: ITimed): number {
+    const contact: number | undefined = humanContactSeconds({
+      contact: segment.motion.decisive,
+      events: segment.motion.events,
+    });
     return Math.min(
       segment.end,
-      segment.plan.contact !== undefined
-        ? segment.start + segment.plan.contact
+      contact !== undefined
+        ? segment.offset + contact
         : (at(segment, "shown") ?? at(segment, "chamber") ?? segment.end),
     );
   }
@@ -190,7 +210,13 @@ export namespace StrikingVerdicts {
     const g: IAutoMovieMotionHumanSegment = strike.segment;
     const name: string = `${strike.id} ${g.id} contact`;
     const params: StrikingVerdicts.IDeclared = g.params;
-    if (g.plan.contact !== undefined && g.end < g.start + g.plan.contact - 1e-9)
+    const landing: number | undefined = humanContactSeconds({
+      contact: g.motion.decisive,
+      events: g.motion.events,
+    });
+    const gapAt: ReturnType<typeof prepareStrikingVerdictsGap> =
+      prepareStrikingVerdictsGap(strike);
+    if (landing !== undefined && g.end < g.offset + landing - 1e-9)
       return {
         name,
         passed: strike.stop === undefined,
@@ -207,16 +233,16 @@ export namespace StrikingVerdicts {
           ? params.accuracy
           : undefined;
     if (declared !== undefined) {
-      let closest: StrikingLimb.IGap & IContactClosest = {
-        ...StrikingVerdictsGap(strike, g.entryTime),
-        at: g.entryTime,
+      let closest: StrikingLimb.IGap & IPenetrationDeepest = {
+        ...gapAt(g.entryTime),
+        time: g.entryTime,
       };
       const until: number = peak(g);
       for (let t: number = g.entryTime; t <= until + 1e-9; t += 1 / 96) {
-        const now: StrikingLimb.IGap = StrikingVerdictsGap(strike, t);
-        if (now.distance < closest.distance) closest = { ...now, at: t };
+        const now: StrikingLimb.IGap = gapAt(t);
+        if (now.distance < closest.distance) closest = { ...now, time: t };
       }
-      const measured: string = `closest ${(1000 * closest.distance).toFixed(1)} mm from ${closest.bone ?? "nothing"} (${closest.part}) at ${closest.at.toFixed(3)} s${strike.stop === undefined ? "" : `, stopped at ${strike.stop.toFixed(3)} s`}`;
+      const measured: string = `closest ${(1000 * closest.distance).toFixed(1)} mm from ${closest.bone ?? "nothing"} (${closest.part}) at ${closest.time.toFixed(3)} s${strike.stop === undefined ? "" : `, stopped at ${strike.stop.toFixed(3)} s`}`;
       return declared === "graze"
         ? {
             name,
@@ -237,11 +263,14 @@ export namespace StrikingVerdicts {
         strike.limb,
         g.name === "knee",
       );
-      const root: IAutoMovieVector3 = strike.performance
-        .bones(strike.id, g.entryTime)
-        .get(StrikingLimb.root(strike.limb))!.worldPosition;
+      const root: IAutoMovieVector3 = strike.performance.bones(strike.id)(
+        g.entryTime,
+      )[AutoMovieEngineBoneIndex[StrikingLimb.root(strike.limb)]]!
+        .worldPosition;
       const beyond: number =
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(record.planned, root)) - length;
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(record.planned, root),
+        ) - length;
       return {
         name,
         passed: beyond > 0,
@@ -255,10 +284,10 @@ export namespace StrikingVerdicts {
         detail: `declared to hit but met nothing${
           record === undefined
             ? ""
-            : ` (solve ${record.status}; the limb at its peak lies ${(1000 * StrikingVerdictsGap(strike, peak(g)).distance).toFixed(1)} mm from the other body)`
+            : ` (solve ${record.status}; the limb at its peak lies ${(1000 * gapAt(peak(g)).distance).toFixed(1)} mm from the other body)`
         }`,
       };
-    const touch: StrikingLimb.IGap = StrikingVerdictsGap(strike, strike.stop);
+    const touch: StrikingLimb.IGap = gapAt(strike.stop);
     const met: Class | undefined =
       touch.bone === undefined ? undefined : classify(touch.bone);
     const allowed: boolean =
@@ -284,11 +313,11 @@ export namespace StrikingVerdicts {
     if (record === undefined)
       return { name, passed: false, detail: "the plan records no aim" };
     const second: number = peak(g);
+    const bonesOf: ReturnType<typeof strike.performance.bones> =
+      strike.performance.bones(strike.id);
     const reach: number = Math.min(
-      ...StrikingLimb.capsules(
-        strike.body,
-        strike.performance.bones(strike.id, second),
-        strike.limb,
+      ...StrikingLimb.prepareCapsules(strike.body, strike.limb)(
+        bonesOf(second),
       ).map((c: StrikingLimb.ICapsule): number =>
         StrikingLimb.surface(record.planned, c),
       ),
@@ -298,11 +327,13 @@ export namespace StrikingVerdicts {
       strike.limb,
       g.name === "knee",
     );
-    const root: IAutoMovieVector3 = strike.performance
-      .bones(strike.id, g.entryTime)
-      .get(StrikingLimb.root(strike.limb))!.worldPosition;
+    const root: IAutoMovieVector3 = strike.performance.bones(strike.id)(
+      g.entryTime,
+    )[AutoMovieEngineBoneIndex[StrikingLimb.root(strike.limb)]]!.worldPosition;
     const beyond: number =
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(record.planned, root)) - length;
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(record.planned, root),
+      ) - length;
     const bound: number = beyond <= 0 ? TOUCH : beyond + 0.1 * length;
     return {
       name,
@@ -320,20 +351,22 @@ export namespace StrikingVerdicts {
    */
   export function penetration(strike: IStrike): IMotionCaptureCase.IVerdict {
     const g: IAutoMovieMotionHumanSegment = strike.segment;
+    const gapAt: ReturnType<typeof prepareStrikingVerdictsGap> =
+      prepareStrikingVerdictsGap(strike);
     let deepest: StrikingLimb.IGap & IPenetrationDeepest = {
       distance: Infinity,
       bone: undefined,
       part: "nothing",
-      at: g.entryTime,
+      time: g.entryTime,
     };
     for (let t: number = g.entryTime; t <= g.end + 1e-9; t += 1 / 96) {
-      const now: StrikingLimb.IGap = StrikingVerdictsGap(strike, t);
-      if (now.distance < deepest.distance) deepest = { ...now, at: t };
+      const now: StrikingLimb.IGap = gapAt(t);
+      if (now.distance < deepest.distance) deepest = { ...now, time: t };
     }
     return {
       name: `${strike.id} ${g.id} penetration`,
       passed: deepest.distance >= -SINK,
-      detail: `deepest ${(1000 * Math.min(0, deepest.distance)).toFixed(1)} mm${deepest.distance < 0 ? ` into ${deepest.bone ?? "nothing"} (${deepest.part}) at ${deepest.at.toFixed(3)} s` : ""}; bound -10 mm`,
+      detail: `deepest ${(1000 * Math.min(0, deepest.distance)).toFixed(1)} mm${deepest.distance < 0 ? ` into ${deepest.bone ?? "nothing"} (${deepest.part}) at ${deepest.time.toFixed(3)} s` : ""}; bound -10 mm`,
     };
   }
 
@@ -348,36 +381,52 @@ export namespace StrikingVerdicts {
     const g: IAutoMovieMotionHumanSegment = strike.segment;
     let worst: number = 0;
     let where: string = "no plant or pivot window";
-    const windows: IAutoMovieMotionHumanContactWindow[] = g.plan.contacts;
+    const windows: readonly IAutoMovieMotionHumanPreparedContact[] =
+      g.motion.contacts;
+    const bonesOf: ReturnType<typeof strike.performance.bones> =
+      strike.performance.bones(strike.id);
+    // Each foot's ball place on its bone, prepared once.
+    function prepareBall(
+      part: "leftFoot" | "rightFoot",
+    ): (t: number) => IAutoMovieVector3 {
+      const frame: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["ballLeft"] =
+        strike.body.surfaces.sockets[
+          part === "leftFoot" ? "ballLeft" : "ballRight"
+        ];
+      const place: ReturnType<
+        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+      > =
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+          frame,
+        );
+      const bone: number = AutoMovieEngineBoneIndex[frame.bone];
+      return (t: number): IAutoMovieVector3 => place(bonesOf(t)[bone]!).point;
+    }
+    const balls: Record<"leftFoot" | "rightFoot", (t: number) => IAutoMovieVector3> =
+      { leftFoot: prepareBall("leftFoot"), rightFoot: prepareBall("rightFoot") };
     for (const c of windows) {
       if (
         (c.part !== "leftFoot" && c.part !== "rightFoot") ||
         (c.kind !== "plant" && c.kind !== "pivot")
       )
         continue;
-      const from: number = Math.max(
+      const start: number = Math.max(
         g.entryTime,
-        g.start + c.from * g.plan.duration,
+        g.offset + c.start * g.motion.end,
       );
-      const to: number = Math.min(g.end, g.start + c.to * g.plan.duration);
-      if (!(to > from)) continue;
-      const frame: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["ballLeft"] =
-        strike.body.surfaces.sockets[
-          c.part === "leftFoot" ? "ballLeft" : "ballRight"
-        ];
-      const ball = (t: number): IAutoMovieVector3 =>
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-          frame,
-          strike.performance.bones(strike.id, t).get(frame.bone)!,
-        ).point;
-      const origin: IAutoMovieVector3 = ball(from);
+      const end: number = Math.min(g.end, g.offset + c.end * g.motion.end);
+      if (end <= start) continue;
+      const ball: (t: number) => IAutoMovieVector3 = balls[c.part];
+      const origin: IAutoMovieVector3 = ball(start);
       let onset: number | undefined;
-      for (let t: number = from; t <= to + 1e-9; t += 1 / 48) {
-        const d: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(ball(t), origin));
+      for (let t: number = start; t <= end + 1e-9; t += 1 / 48) {
+        const d: number = AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(ball(t), origin),
+        );
         if (onset === undefined && d > 0.001) onset = t;
         if (d > worst) {
           worst = d;
-          where = `${c.part} ${c.kind} window from ${from.toFixed(3)} s, past 1 mm at ${onset === undefined ? "none" : `${onset.toFixed(3)} s`}, worst at ${t.toFixed(3)} s`;
+          where = `${c.part} ${c.kind} window from ${start.toFixed(3)} s, past 1 mm at ${onset === undefined ? "none" : `${onset.toFixed(3)} s`}, worst at ${t.toFixed(3)} s`;
         }
       }
     }
@@ -395,15 +444,21 @@ export namespace StrikingVerdicts {
    */
   export function rangeOfMotion(strike: IStrike): IMotionCaptureCase.IVerdict {
     const g: IAutoMovieMotionHumanSegment = strike.segment;
+    const read: (t: number) => IAutoMoviePose =
+      strike.performance.pose(strike.id);
+    const clamp: ReturnType<typeof AutoMovieEngineKinematics.prepareClampPose> =
+      AutoMovieEngineKinematics.prepareClampPose(strike.body.skeleton);
     let over: number = 0;
     let where: string = "";
     for (let t: number = g.entryTime; t <= g.end + 1e-9; t += 1 / 48) {
-      const pose: IAutoMoviePose = strike.performance.pose(strike.id, t);
-      const clamped: IAutoMoviePose = AutoMovieEngineKinematics.clampPose(pose, strike.body.skeleton);
+      const pose: IAutoMoviePose = read(t);
+      const clamped: IAutoMoviePose = clamp(pose);
+      const first: (IAutoMoviePose["joints"][number] | undefined)[] = [];
+      for (const joint of clamped.joints)
+        first[AutoMovieEngineBoneIndex[joint.bone]] ??= joint;
       for (const j of pose.joints) {
-        const c: IAutoMoviePose["joints"][number] = clamped.joints.find(
-          (x: IAutoMoviePose["joints"][number]): boolean => x.bone === j.bone,
-        )!;
+        const c: IAutoMoviePose["joints"][number] =
+          first[AutoMovieEngineBoneIndex[j.bone]]!;
         const d: number = Math.max(
           Math.abs((c.flexion ?? 0) - (j.flexion ?? 0)),
           Math.abs((c.abduction ?? 0) - (j.abduction ?? 0)),
@@ -432,22 +487,27 @@ export namespace StrikingVerdicts {
   export function goal(strike: IStrike): IMotionCaptureCase.IVerdict {
     const g: IAutoMovieMotionHumanSegment = strike.segment;
     const side: AutoMovieHumanSide = StrikingLimb.side(strike.limb);
-    const from: number = Math.max(g.entryTime, at(g, "launch") ?? g.entryTime);
-    const to: number = Math.min(g.end, strike.stop ?? peak(g));
+    const start: number = Math.max(
+      g.entryTime,
+      at(g, "launch") ?? g.entryTime,
+    );
+    const end: number = Math.min(g.end, strike.stop ?? peak(g));
+    const bonesOf: ReturnType<typeof strike.performance.bones> =
+      strike.performance.bones(strike.id);
+    const ankle: number = AutoMovieEngineBoneIndex[`${side}Foot`];
+    const goal = prepareAuthoredLimbPoint(g, `${side}Leg`);
     let worst: number = 0;
-    let when: number = from;
+    let when: number = start;
     let samples: number = 0;
-    for (let t: number = from; t <= to + 1e-9; t += 1 / 48) {
-      const asked: IAutoMovieHumanLimbGoal | undefined = g.plan.posture(
-        t - g.start,
-      ).limbs[`${side}Leg`];
+    for (let t: number = start; t <= end + 1e-9; t += 1 / 48) {
+      // The goal the action itself asks, read on its own motion alone.
+      const asked: IAutoMovieVector3 | undefined = goal(t);
       if (asked === undefined) continue;
       samples++;
       const d: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
-          strike.performance.bones(strike.id, t).get(`${side}Foot`)!
-            .worldPosition,
-          asked.point,
+          bonesOf(t)[ankle]!.worldPosition,
+          asked,
         ),
       );
       if (d > worst) {
@@ -461,7 +521,7 @@ export namespace StrikingVerdicts {
       detail:
         samples === 0
           ? "the plan asks no ankle goal between the launch and the peak"
-          : `the ankle lies at most ${(1000 * worst).toFixed(2)} mm from its goal (at ${when.toFixed(3)} s, ${samples} samples from ${from.toFixed(3)} to ${to.toFixed(3)} s); bound 2 mm`,
+          : `the ankle lies at most ${(1000 * worst).toFixed(2)} mm from its goal (at ${when.toFixed(3)} s, ${samples} samples from ${start.toFixed(3)} to ${end.toFixed(3)} s); bound 2 mm`,
     };
   }
 
@@ -490,12 +550,7 @@ export namespace StrikingVerdicts {
 /*
  * The record of `IPenetrationDeepest`'s site.
  */
-type IPenetrationDeepest = { at: number };
-
-/*
- * The record of `IContactClosest`'s site.
- */
-type IContactClosest = { at: number };
+type IPenetrationDeepest = { time: number };
 
 /*
  * The alternatives of `ContactDeclared`'s site.

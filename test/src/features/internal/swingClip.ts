@@ -13,7 +13,7 @@ export function swingClip(
     id,
     name: null,
     duration: 2,
-    loop: false,
+    loop: "none",
     tracks: [
       {
         channel: { kind: "node", node, path: "rotation" },

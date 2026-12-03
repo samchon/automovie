@@ -1,7 +1,5 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import {
-  humanPostureHeading
-} from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
+import { AutoMovieMotionHumanPose } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -11,7 +9,7 @@ import { vclose } from "../../internal/vclose";
 const ROUNDING: number = 1e-9;
 
 /**
- * `humanPostureHeading` composes a posture's heading as yaw about world +Y,
+ * `Pose.heading` composes a posture's heading as yaw about world +Y,
  * then pitch about the turned +X, then roll about the turned +Z, normalized;
  * `angles` inverts it: yaw = atan2(f.x, f.z), pitch = −asin f.y, roll =
  * atan2(l.y, u.y) of the turned forward f, left l and up u.
@@ -22,14 +20,19 @@ const ROUNDING: number = 1e-9;
  * 2. Pitch 30 alone tips forward to (0, −½, √3/2).
  * 3. Headings (30, 20, −15), (−120, −45, 60) and (179, 10, 5) read back their own
  *    angles.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines normalized yaw, pitch and roll composition and their inverse on the current body frame.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds isolated yaw and pitch plus three compound rotations, then uses the heading readback.
+ * @evidence contracts/development/testing.md#independent-expectations A 90° yaw maps forward to +X. Pitch 30° gives (0, −1/2, √3/2), and authored angle triples set the inverse references.
  */
 export function test_motions_posture_heading(): void {
   // 1. A yaw.
-  const yawed: ReturnType<typeof humanPostureHeading> = humanPostureHeading({
-    yaw: 90,
-    pitch: 0,
-    roll: 0,
-  });
+  const yawed: ReturnType<typeof AutoMovieMotionHumanPose.heading> =
+    AutoMovieMotionHumanPose.heading({
+      yaw: 90,
+      pitch: 0,
+      roll: 0,
+    });
   TestValidator.predicate(
     "yaw turns forward about world up",
     vclose(
@@ -49,7 +52,7 @@ export function test_motions_posture_heading(): void {
     "pitch tips forward down",
     vclose(
       AutoMovieEngineQuaternion.rotateVector(
-        humanPostureHeading({ yaw: 0, pitch: 30, roll: 0 }),
+        AutoMovieMotionHumanPose.heading({ yaw: 0, pitch: 30, roll: 0 }),
         {
           x: 0,
           y: 0,
@@ -71,8 +74,10 @@ export function test_motions_posture_heading(): void {
     "the angles read back",
     headings.every(
       ([yaw, pitch, roll]: readonly [number, number, number]): boolean => {
-        const back: ReturnType<typeof humanPostureHeading.angles> =
-          humanPostureHeading.angles(humanPostureHeading({ yaw, pitch, roll }));
+        const back: ReturnType<typeof AutoMovieMotionHumanPose.angles> =
+          AutoMovieMotionHumanPose.angles(
+            AutoMovieMotionHumanPose.heading({ yaw, pitch, roll }),
+          );
         return (
           nclose(back.yaw, yaw, ROUNDING) &&
           nclose(back.pitch, pitch, ROUNDING) &&

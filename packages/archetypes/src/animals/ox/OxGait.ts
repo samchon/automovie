@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeEquineGait } from "../AutoMovieArchetypeEquineGait";
-import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
+import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 import { OX_BODY_MEASURES } from "./constants/OX_BODY_MEASURES";
 import { OxGaitData } from "./internal/OxGaitData";
 
@@ -37,6 +37,7 @@ export namespace OxGait {
    * choice.
    */
   export const TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
+    limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
     order: ["walk"],
     gaits: {
       walk: {

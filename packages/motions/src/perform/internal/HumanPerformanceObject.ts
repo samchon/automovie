@@ -1,14 +1,20 @@
-import { AutoMovieEngineAffordanceArticulation, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionPropDrive,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanObject } from "../AutoMovieMotionHumanObject";
+import { prepareReadPreparedScalar } from "./readPreparedScalar";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
+import { findHumanProp } from "./findHumanProp";
 
 /*
  * The state of the props' articulations over the film: what the acts drive
@@ -28,31 +34,8 @@ import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
  */
 export namespace HumanPerformanceObject {
   /*
-   * One timed writer of an articulation's travel, the performance's record
-   * (`IAutoMovieMotionHumanPerformanceState.IWriter`).
-   */
-  export type IWriter = IAutoMovieMotionHumanPerformanceState.IWriter;
-
-  /*
-   * Every writer of a prop's articulations in film order, with its independent
-   * degree resolved once: each placed action's drives, clipped to its active
-   * span, and the prop's own tracks from their instants: those the performance
-   * prepared once every action and its final clipped end was placed, or, while
-   * the schedule is resolved, those placed now.
-   * Parameter self: The performance.
-   * Parameter prop: The prop.
-   * Returns: The writers, by their start.
-   */
-  export function writers(
-    self: IAutoMovieMotionHumanPerformanceState,
-    prop: IAutoMovieMotionHumanProp,
-  ): readonly IWriter[] {
-    return self.writers.get(prop.subject) ?? collect(self, prop);
-  }
-
-  /*
    * Collect a prop's writers from the placed actions and its tracks
-   * (writers): what the performance prepares.
+   * as they stand during placement.
    * Parameter self: The performance.
    * Parameter prop: The prop.
    * Returns: The writers, by their start.
@@ -60,53 +43,57 @@ export namespace HumanPerformanceObject {
   export function collect(
     self: IAutoMovieMotionHumanPerformanceState,
     prop: IAutoMovieMotionHumanProp,
-  ): IWriter[] {
-    const out: IWriter[] = [];
-    const byId: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
-      (prop.affordances ?? []).map(
-        (a: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [a.id, a],
-      ),
-    );
-    for (const person of self.people.values())
+  ): IAutoMovieMotionHumanPerformanceState.IWriter[] {
+    const out: IAutoMovieMotionHumanPerformanceState.IWriter[] = [];
+    for (const person of self.people)
       for (const segment of [...person.segments, ...person.overlays])
-        for (const drive of segment.plan.drives ?? []) {
+        for (const drive of segment.motion.drives) {
           if (drive.prop !== prop.subject) continue;
-          const duration: number = segment.plan.duration;
-          const from: number = Math.max(
+          const start: number = Math.max(
             segment.entryTime,
-            segment.start + drive.from * duration,
+            segment.offset + drive.travel.times[0]!,
           );
-          const to: number = Math.min(
+          const end: number = Math.min(
             segment.end,
-            segment.start + drive.to * duration,
+            segment.offset + drive.travel.times.at(-1)!,
           );
-          if (!(to >= from)) continue;
-          const own: IAutoMovieMotionPropDrive = drive;
+          if (end < start) continue;
+          const travel: (t: number) => number = prepareReadPreparedScalar(
+            drive.travel,
+          );
           out.push({
-            articulation: own.articulation,
+            articulation: drive.articulation,
             leader:
-              AutoMovieEngineAffordanceArticulation.leader(byId, own.articulation) ??
-              own.articulation,
-            from,
-            to,
-            travel: (seconds: number): number =>
-              own.travel(seconds - segment.start),
+              AutoMovieEngineAffordanceArticulation.leader(
+                prop.affordances ?? [],
+                drive.articulation,
+              ) ?? drive.articulation,
+            start: start,
+            end: end,
+            travel: (t: number): number => travel(t - segment.offset),
             source: { ...segment, subject: person.performer.subject },
           });
         }
     for (const track of prop.tracks ?? []) {
-      const from: number = HumanPerformanceLayers.instant(self, track.start);
+      const start: number = HumanPerformanceLayers.instant(self, track.start);
       out.push({
         articulation: track.articulation,
         leader:
-          AutoMovieEngineAffordanceArticulation.leader(byId, track.articulation) ??
-          track.articulation,
-        from,
-        to: from + (track.duration ?? Infinity),
-        travel: (seconds: number): number => track.travel(seconds - from),
+          AutoMovieEngineAffordanceArticulation.leader(
+            prop.affordances ?? [],
+            track.articulation,
+          ) ?? track.articulation,
+        start: start,
+        end: start + (track.duration ?? Infinity),
+        travel: (t: number): number => track.travel(t - start),
       });
     }
-    out.sort((a: IWriter, b: IWriter): number => a.from - b.from);
+    out.sort(
+      (
+        a: IAutoMovieMotionHumanPerformanceState.IWriter,
+        b: IAutoMovieMotionHumanPerformanceState.IWriter,
+      ): number => a.start - b.start,
+    );
     return out;
   }
 
@@ -116,72 +103,173 @@ export namespace HumanPerformanceObject {
    * its end its last travel holds. Other degrees start at rest.
    * Parameter self: The performance.
    * Parameter prop: The prop.
-   * Parameter seconds: Film seconds.
-   * Returns: Travel by articulation id.
+   * Returns: The reader of travel by articulation id at a film second.
    */
-  export function state(
+  export function prepareState(
     self: IAutoMovieMotionHumanPerformanceState,
     prop: IAutoMovieMotionHumanProp,
-    seconds: number,
-  ): Record<string, number> {
-    return travel(writers(self, prop), seconds);
+  ): (t: number) => Record<string, number> {
+    const travel: IAutoMovieMotionHumanPerformanceState.IPropState["travel"] =
+      prepareActiveTravel(self, prop);
+    return (t: number): Record<string, number> => travel(t) ?? {};
+  }
+
+  /* Bind a prop's articulation reader across placement and settlement. */
+  export function prepareActiveTravel(
+    self: IAutoMovieMotionHumanPerformanceState,
+    prop: IAutoMovieMotionHumanProp,
+  ): IAutoMovieMotionHumanPerformanceState.IPropState["travel"] {
+    const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
+      findHumanProp(self, prop.subject);
+    return state === undefined
+      ? (): undefined => undefined
+      : (t: number): Record<string, number> | undefined => state.travel(t);
   }
 
   /*
    * The travel a prop's writers in film order give at a film second
-   * (state): each independent degree in its latest begun writer's
+   * (prepareState): each independent degree in its latest begun writer's
    * coordinate, read within that writer's window and held at its end.
-   * Parameter ordered: The writers, by their start.
-   * Parameter seconds: Film seconds.
+   * Parameter ordered: The writers of the moment, by their start.
+   * Parameter t: Film seconds.
    * Returns: Travel by articulation id.
    */
-  export function travel(
-    ordered: readonly IWriter[],
-    seconds: number,
-  ): Record<string, number> {
+  export function provisionalTravel(
+    ordered: readonly IAutoMovieMotionHumanPerformanceState.IWriter[],
+    t: number,
+  ): Record<string, number> | undefined {
+    if (ordered.length === 0) return undefined;
     const out: Record<string, number> = {};
-    const latest: Map<string, IWriter> = new Map();
-    for (const w of ordered) {
-      if (w.from > seconds) break;
-      latest.set(w.leader, w);
-    }
-    for (const w of latest.values())
-      out[w.articulation] = w.travel(Math.min(seconds, w.to));
+    const ahead: number = ordered.findIndex(
+      (w: IAutoMovieMotionHumanPerformanceState.IWriter): boolean => w.start > t,
+    );
+    const begun: readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =
+      ahead === -1 ? ordered : ordered.slice(0, ahead);
+    begun.forEach(
+      (
+        first: IAutoMovieMotionHumanPerformanceState.IWriter,
+        i: number,
+      ): void => {
+        function drives(
+          w: IAutoMovieMotionHumanPerformanceState.IWriter,
+        ): boolean {
+          return w.leader === first.leader;
+        }
+        if (begun.findIndex(drives) !== i) return;
+        const w: IAutoMovieMotionHumanPerformanceState.IWriter =
+          [...begun].reverse().find(drives)!;
+        out[w.articulation] = w.travel(Math.min(t, w.end));
+      },
+    );
     return out;
+  }
+
+  /* Prepare the latest begun writer of each degree, in first-writer order. */
+  function prepareTravel(
+    ordered: readonly IWriter[],
+  ): IAutoMovieMotionHumanPerformanceState.IPropState["travel"] {
+    if (ordered.length === 0) return (): undefined => undefined;
+    const histories: IWriter[][] = [];
+    for (const writer of ordered) {
+      const same: IWriter[] | undefined = histories.find(
+        (history: readonly IWriter[]): boolean =>
+          history[0]!.leader === writer.leader,
+      );
+      if (same === undefined) histories.push([writer]);
+      else same.push(writer);
+    }
+    const read: readonly ((t: number) => IWriter | undefined)[] = histories.map(
+      (history: readonly IWriter[]): ((t: number) => IWriter | undefined) => {
+        const after: (t: number) => number =
+          AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+            history.length,
+            (i: number): number => history[i]!.start,
+          );
+        return (t: number): IWriter | undefined => history[after(t) - 1];
+      },
+    );
+    return (t: number): Record<string, number> => {
+      const out: Record<string, number> = {};
+      for (const latest of read) {
+        const writer: IWriter | undefined = latest(t);
+        if (writer === undefined) break;
+        out[writer.articulation] = writer.travel(Math.min(t, writer.end));
+      }
+      return out;
+    };
   }
 
   /*
    * A named point of a prop in the prop's own frame at a film second: where its
    * posed contact is when something has moved the prop's parts, its rest place
    * otherwise.
-   * Parameter self: The performance.
    * Parameter prop: The prop.
    * Parameter id: The point's name.
-   * Parameter seconds: Film seconds.
-   * Returns: The point and its outward normal in the prop's frame, or undefined
-   * when the prop has no such point.
+   * Returns: The rest point and its optional articulated reader, or undefined
+   * when the prop declares no such point.
    */
-  export function point(
-    self: IAutoMovieMotionHumanPerformanceState,
+  export function preparePoint(
     prop: IAutoMovieMotionHumanProp,
     id: string,
-    seconds: number,
-  ): IPointResult | undefined {
-    const rest = prop.points[id];
-    if (rest === undefined || prop.articulate === undefined) return rest;
-    if (writers(self, prop).length === 0) return rest;
-    const posed: IAutoMovieMotionHumanProp.IPosed = pose(self, prop, seconds);
-    const found: IAutoMovieAffordance | undefined = posed.affordances.find(
-      (a: IAutoMovieAffordance): boolean => a.id === id,
-    );
-    if (found === undefined) return rest;
+  ): IPoint | undefined {
+    const rest: IPointResult | undefined = prop.points[id];
+    if (rest === undefined) return undefined;
+    if (prop.articulate === undefined) return { rest, articulated: undefined };
+    const read: ISite["articulated"] = prepareAffordance(prop, id).articulated;
+    const articulated: IPoint["articulated"] =
+      read === undefined
+        ? undefined
+        : (travel): IPointResult => {
+            const found: IAutoMovieAffordance | undefined = read(travel);
+            if (found === undefined) return rest;
+            return {
+              point: found.frame.translation,
+              normal: AutoMovieEngineQuaternion.rotateVector(
+                found.frame.rotation,
+                { x: 0, y: 1, z: 0 },
+              ),
+            };
+          };
+    return { rest, articulated };
+  }
+
+  /* The same named affordance on the rest, externally posed and driven prop. */
+  export function prepareAffordance(
+    prop: IAutoMovieMotionHumanProp,
+    id: string,
+  ): ISite {
+    const index: number = prop.affordances?.findIndex(
+      (site: IAutoMovieAffordance): boolean => site.id === id,
+    ) ?? -1;
+    const rest: IAutoMovieAffordance | undefined = prop.affordances?.[index];
+    const articulate: IAutoMovieMotionHumanProp["articulate"] = prop.articulate;
+    const ordered: boolean =
+      articulate?.site !== undefined && prop.articulateSite === undefined;
+    function posed(
+      affordances: readonly IAutoMovieAffordance[],
+    ): IAutoMovieAffordance | undefined {
+      const indexed: IAutoMovieAffordance | undefined = ordered
+        ? affordances[index]
+        : undefined;
+      return indexed?.id === id
+        ? indexed
+        : affordances.find((site: IAutoMovieAffordance): boolean => site.id === id);
+    }
+    if (articulate === undefined)
+      return { rest, posed, articulated: undefined };
+    const narrow: IAutoMovieMotionHumanProp["articulateSite"] =
+      AutoMovieMotionHumanObject.articulateSite(prop);
     return {
-      point: found.frame.translation,
-      normal: AutoMovieEngineQuaternion.rotateVector(found.frame.rotation, {
-        x: 0,
-        y: 1,
-        z: 0,
-      }),
+      rest,
+      posed,
+      articulated: (travel): IAutoMovieAffordance | undefined => {
+        const projected: IAutoMovieAffordance | undefined = narrow?.call(
+          prop,
+          id,
+          travel,
+        );
+        return projected ?? posed(articulate.call(prop, travel).affordances);
+      },
     };
   }
 
@@ -189,15 +277,40 @@ export namespace HumanPerformanceObject {
    * A prop posed at its state at a film second.
    * Parameter self: The performance.
    * Parameter prop: The prop, which articulates.
-   * Parameter seconds: Film seconds.
-   * Returns: The posed contacts and colliders.
+   * Returns: The reader of the posed contacts and colliders.
    */
-  export function pose(
+  export function preparePose(
     self: IAutoMovieMotionHumanPerformanceState,
     prop: IAutoMovieMotionHumanProp,
-    seconds: number,
-  ): IAutoMovieMotionHumanProp.IPosed {
-    return prop.articulate!(state(self, prop, seconds));
+  ): (t: number) => IAutoMovieMotionHumanProp.IPosed {
+    const state: (t: number) => Record<string, number> = prepareState(
+      self,
+      prop,
+    );
+    return (t: number): IAutoMovieMotionHumanProp.IPosed =>
+      prop.articulate!(state(t));
+  }
+
+  /*
+   * A prop posed at its state at a film second when something moves its
+   * articulation, undefined otherwise. A read takes the writers once, which
+   * matters while the schedule is placed and each taking collects them.
+   * Parameter self: The performance.
+   * Parameter prop: The prop.
+   * Returns: The reader of the posed contacts and colliders, or of undefined for
+   * a prop no writer moves or one without articulation.
+   */
+  export function prepareDriven(
+    self: IAutoMovieMotionHumanPerformanceState,
+    prop: IAutoMovieMotionHumanProp,
+  ): (t: number) => IAutoMovieMotionHumanProp.IPosed | undefined {
+    if (prop.articulate === undefined) return (): undefined => undefined;
+    const travel: IAutoMovieMotionHumanPerformanceState.IPropState["travel"] =
+      prepareActiveTravel(self, prop);
+    return (t: number): IAutoMovieMotionHumanProp.IPosed | undefined => {
+      const state: Record<string, number> | undefined = travel(t);
+      return state === undefined ? undefined : prop.articulate!(state);
+    };
   }
 
   /*
@@ -206,20 +319,30 @@ export namespace HumanPerformanceObject {
    * actions, and a drive whose travel leaves its articulation's range is
    * refused where the prop poses it, with the action and the second.
    * Parameter self: The placed performance.
+   * Returns: An installer for the admitted writers and their time readers.
    * A `cut` refusal for overlapping drives; a
    * `parameter` refusal for a travel out of range.
    */
-  export function admit(self: IAutoMovieMotionHumanPerformanceState): void {
-    for (const prop of self.props.values()) {
-      const all: readonly IWriter[] = writers(self, prop);
-      const driven: IWriter[] = all.filter(
-        (w: IWriter): boolean => w.source !== undefined,
-      );
+  export function prepareSettlement(
+    self: IAutoMovieMotionHumanPerformanceState,
+  ): () => void {
+    const settled: ISettlement[] = [];
+    for (const state of self.props) {
+      const { prop }: IAutoMovieMotionHumanPerformanceState.IPropState = state;
+      const all: readonly IWriter[] = state.writers();
+      const driven: IAutoMovieMotionHumanPerformanceState.IWriter[] =
+        all.filter(
+          (w: IAutoMovieMotionHumanPerformanceState.IWriter): boolean =>
+            w.source !== undefined,
+        );
       for (let i: number = 0; i < driven.length; i++)
         for (let j: number = i + 1; j < driven.length; j++) {
-          const a: IWriter = driven[i]!;
-          const b: IWriter = driven[j]!;
-          if (a.leader !== b.leader || b.from >= a.to) continue;
+          const a: IAutoMovieMotionHumanPerformanceState.IWriter = driven[i]!;
+          const b: IAutoMovieMotionHumanPerformanceState.IWriter = driven[j]!;
+          // The writers run by their start, so no later one meets this one
+          // either.
+          if (b.start >= a.end) break;
+          if (a.leader !== b.leader) continue;
           throw new AutoMovieMotionHumanRefusal({
             kind: "cut",
             performer: b.source!.subject,
@@ -228,31 +351,41 @@ export namespace HumanPerformanceObject {
             value: `${prop.subject}.${a.leader}`,
             feasible: {
               kind: "range",
-              minimum: Math.ceil(a.to * 1000) / 1000,
+              minimum: Math.ceil(a.end * 1000) / 1000,
               maximum: null,
               unit: "s",
             },
-            reason: `${a.source!.subject}'s ${a.source!.name} drives ${prop.subject}'s ${a.articulation} from ${a.from.toFixed(2)} s to ${a.to.toFixed(2)} s, and ${b.source!.subject}'s ${b.source!.name} drives it from ${b.from.toFixed(2)} s, while the first still does`,
+            reason: `${a.source!.subject}'s ${a.source!.name} drives ${prop.subject}'s ${a.articulation} from ${a.start.toFixed(2)} s to ${a.end.toFixed(2)} s, and ${b.source!.subject}'s ${b.source!.name} drives it from ${b.start.toFixed(2)} s, while the first still does`,
             fix: `start ${b.source!.name} after ${a.source!.name} lets go of ${a.articulation}`,
           });
         }
+      const travel: IAutoMovieMotionHumanPerformanceState.IPropState["travel"] =
+        prepareTravel(all);
+      settled.push({ state, all, travel });
       if (prop.articulate === undefined) continue;
       for (const w of driven)
-        for (const at of [w.from, w.to])
+        for (const t of [w.start, w.end])
           try {
-            prop.articulate(state(self, prop, at));
+            // The writers collected above are the state's own.
+            prop.articulate(travel(t)!);
           } catch (error) {
             throw new AutoMovieMotionHumanRefusal({
               kind: "parameter",
               performer: w.source!.subject,
               act: w.source!.name,
               axis: "drives",
-              value: w.travel(at),
-              reason: `${w.source!.name} drives ${prop.subject}'s ${w.articulation} to ${w.travel(at).toFixed(3)} at ${at.toFixed(2)} s, which the prop refuses: ${(error as Error).message}`,
+              value: w.travel(t),
+              reason: `${w.source!.name} drives ${prop.subject}'s ${w.articulation} to ${w.travel(t).toFixed(3)} at ${t.toFixed(2)} s, which the prop refuses: ${(error as Error).message}`,
               fix: `drive ${w.articulation} within its range`,
             });
           }
     }
+    return (): void => {
+      for (const { state, all, travel } of settled) {
+        state.writers = (): readonly IWriter[] => all;
+        state.travel = travel;
+      }
+    };
   }
 }
 
@@ -260,3 +393,26 @@ export namespace HumanPerformanceObject {
  * The record of `IPointResult`'s site.
  */
 type IPointResult = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
+
+/* An independently driven articulation writer on the film clock. */
+type IWriter = IAutoMovieMotionHumanPerformanceState.IWriter;
+
+/* The writer state admitted for one prop. */
+interface ISettlement {
+  state: IAutoMovieMotionHumanPerformanceState.IPropState;
+  all: readonly IWriter[];
+  travel: IAutoMovieMotionHumanPerformanceState.IPropState["travel"];
+}
+
+/* A declared point and its optional articulation reader. */
+interface IPoint {
+  rest: IPointResult;
+  articulated: ((travel: Readonly<Record<string, number>>) => IPointResult) | undefined;
+}
+
+/* A named affordance on a prop's material. */
+interface ISite {
+  rest: IAutoMovieAffordance | undefined;
+  posed: (affordances: readonly IAutoMovieAffordance[]) => IAutoMovieAffordance | undefined;
+  articulated: ((travel: Readonly<Record<string, number>>) => IAutoMovieAffordance | undefined) | undefined;
+}

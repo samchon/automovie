@@ -10,7 +10,7 @@ export namespace IAutoMovieReadGeometryGround {
    * World geometry admission and physical support are separate operations. No
    * world data is retained or cached.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * World ground Y in metres from the first containing surface. Zero when no
      * surface contains the query, distinguished by surface:null and
@@ -29,5 +29,5 @@ export namespace IAutoMovieReadGeometryGround {
      * zero height alone does not imply support.
      */
     walkable: boolean;
-  };
+  }
 }

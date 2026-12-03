@@ -29,6 +29,10 @@ import { ConstructionSplitCompose as C } from "../../internal/construction/Const
  *    (9 - x*) / tan(b / 2). Without `compose` the seam is the chord in the end
  *    plane: depth 0, more than 1 mm inside the cylinder, ruled more than 0.1
  *    off the normal.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names computed forks, bisector planes and cylinder valleys with an authored-phase control.
+ * @evidence contracts/development/testing.md#behavioral-verification Realizes composed and ordinary versions of the three-child split, then measures fork positions, seam directions and depth.
+ * @evidence contracts/development/testing.md#independent-expectations Intersecting the two radius-9 cylinders yields the stated x* and y coordinates. Half the lean sets the bisector normal, and the child's radius sets valley reach.
  */
 export function test_engine_geometry_split_compose_forks(): void {
   const b: number = C.LEAN;
@@ -53,11 +57,11 @@ export function test_engine_geometry_split_compose_forks(): void {
     "band.f.0,band.f.1,band.f.2,f.0,f.1,f.2,trunk",
   );
 
-  const seam = (
+  function seam(
     r: IAutoMovieConstructionRealization.IRealization,
     name: string,
     sign: number,
-  ) => {
+  ) {
     const out = { plane: 0, ruling: 0, skin: 0, depth: 0 };
     for (let k: number = (3 * C.COLUMNS) / 4 + 1; k < C.COLUMNS; ++k) {
       const j: IAutoMovieSolidSurface.IJet = C.loop(r, name, k);
@@ -83,7 +87,7 @@ export function test_engine_geometry_split_compose_forks(): void {
       out.depth = Math.max(out.depth, -(j.p[2] + 30));
     }
     return out;
-  };
+  }
   const sides: [string, number][] = [
     ["band.f.0", 1],
     ["band.f.2", -1],

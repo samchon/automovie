@@ -33,6 +33,10 @@ const ID: string = "body";
  *    carrying half of it fail the momentum balance (an unrecorded force holding
  *    it); a sample half a metre off its bone fails provenance; a landed step
  *    whose leg never left the floor fails.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Distinguishes sustained recovery, one-step recovery and fall verdicts, with separate momentum, provenance and swing audit failures.
+ * @evidence contracts/development/testing.md#behavioral-verification Feeds the judge and audit synthetic timelines with added steps, falling or settled bodies, insufficient reaction and an impossible landing.
+ * @evidence contracts/development/testing.md#independent-expectations At rest the floor impulses must carry full weight and belong to the relevant bone. One landed swing satisfies recovery, two or none fail, and a step under a sustained push fails.
  */
 export function test_engine_physics_physical_disturbance_verdicts(): void {
   const subject: PhysicalDisturbance.ISubject = PhysicalDisturbance.planted(
@@ -46,47 +50,53 @@ export function test_engine_physics_physical_disturbance_verdicts(): void {
     subject.profile,
     subject.targets,
   );
-  const frame = (
+  function frame(
     k: number,
     shift: number,
     drop: number = 0,
     tilt: number = 0,
-  ): IAutoMoviePhysicalFrame => ({
-    seconds: k / RATE,
-    bodies: {
-      [ID]: Object.fromEntries(
-        subject.profile.segments.map((segment) => {
-          const pose = subject.targets[segment.bone]!;
-          return [
-            segment.bone,
-            {
-              position: {
-                x: pose.position.x,
-                y: pose.position.y - drop,
-                z: pose.position.z + shift,
+  ): IAutoMoviePhysicalFrame {
+    return {
+      time: k / RATE,
+      bodies: {
+        [ID]: Object.fromEntries(
+          subject.profile.segments.map((segment) => {
+            const pose = subject.targets[segment.bone]!;
+            return [
+              segment.bone,
+              {
+                position: {
+                  x: pose.position.x,
+                  y: pose.position.y - drop,
+                  z: pose.position.z + shift,
+                },
+                rotation:
+                  segment.bone === root && tilt !== 0
+                    ? AutoMovieEngineQuaternion.multiply(
+                        AutoMovieEngineQuaternion.prepareAxisAngle({
+                          x: 1,
+                          y: 0,
+                          z: 0,
+                        })(tilt),
+                        pose.rotation,
+                      )
+                    : pose.rotation,
+                velocity: { x: 0, y: 0, z: 0 },
+                angularVelocity: { x: 0, y: 0, z: 0 },
               },
-              rotation:
-                segment.bone === root && tilt !== 0
-                  ? AutoMovieEngineQuaternion.multiply(
-                      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, tilt),
-                      pose.rotation,
-                    )
-                  : pose.rotation,
-              velocity: { x: 0, y: 0, z: 0 },
-              angularVelocity: { x: 0, y: 0, z: 0 },
-            },
-          ];
-        }),
-      ),
-    },
-  });
-  const receipts = (
+            ];
+          }),
+        ),
+      },
+    };
+  }
+  function receipts(
     count: number,
     share: number,
     skip?: (bone: string, k: number) => boolean,
     away?: string,
-  ): IAutoMovieContactReceipt[] =>
-    limbs.map((limb): IAutoMovieContactReceipt => {
+  ): IAutoMovieContactReceipt[] {
+    return limbs.map((limb): IAutoMovieContactReceipt => {
       const pose = subject.targets[limb.bone]!;
       const point = {
         x: pose.position.x + (limb.bone === away ? 0.5 : 0),
@@ -96,8 +106,8 @@ export function test_engine_physics_physical_disturbance_verdicts(): void {
       return {
         id: limb.bone,
         source: "solver",
-        seconds: 0,
-        endSeconds: count / RATE,
+        start: 0,
+        end: count / RATE,
         a: { body: "floor", bone: "floor", shape: "floor", material: "floor" },
         b: { body: ID, bone: limb.bone, shape: "0", material: "support" },
         point,
@@ -108,8 +118,8 @@ export function test_engine_physics_physical_disturbance_verdicts(): void {
         samples: Array.from({ length: count }, (_, i: number) => i + 1)
           .filter((k: number): boolean => !(skip?.(limb.bone, k) ?? false))
           .map((k: number) => ({
-            seconds: k / RATE,
-            duration: 1 / RATE,
+            start: k / RATE,
+            end: (k + 1) / RATE,
             // The legs still planted at this step share the load.
             impulse:
               (share * weight) /
@@ -124,43 +134,51 @@ export function test_engine_physics_physical_disturbance_verdicts(): void {
           })),
       };
     });
-  const cache = (
+  }
+  function cache(
     frames: IAutoMoviePhysicalFrame[],
     recovery: IAutoMoviePhysicalRecoveryState,
     contacts: IAutoMovieContactReceipt[] = receipts(frames.length - 1, 1),
-  ): PhysicalDisturbance.ICache => ({
-    frames,
-    recovery: { [ID]: recovery },
-    contacts,
-    supportWrenches: [],
-  });
+  ): PhysicalDisturbance.ICache {
+    return {
+      frames,
+      recovery: { [ID]: recovery },
+      contacts,
+      supportWrenches: [],
+    };
+  }
   const quiet: IAutoMoviePhysicalRecoveryState = {
     last: "supported",
     steps: [],
     offsets: {},
   };
-  const step = (
+  function step(
     bone: string,
     start: number,
     resolved: number,
-  ): IAutoMoviePhysicalRecoveryState["steps"][number] => ({
-    bone,
-    kind: "swing",
-    start,
-    end: resolved,
-    from: { point: [0, 0], yaw: 0, pitch: 0, clearance: 0 },
-    to: { point: [0, 0.1], yaw: 0, pitch: 0, clearance: 0 },
-    resolved: { seconds: resolved, status: "landed" },
-  });
-  const judge = (
+  ): IAutoMoviePhysicalRecoveryState["steps"][number] {
+    return {
+      bone,
+      kind: "swing",
+      start,
+      end: resolved,
+      from: { point: [0, 0], yaw: 0, pitch: 0, clearance: 0 },
+      to: { point: [0, 0.1], yaw: 0, pitch: 0, clearance: 0 },
+      resolved: { time: resolved, status: "landed" },
+    };
+  }
+  function judge(
     name: PhysicalDisturbance.Outcome,
     record: PhysicalDisturbance.ICache,
-  ): PhysicalDisturbance.IVerdict =>
-    PhysicalDisturbance.judge(subject, name, record, ID, false);
-  const passes = (verdict: PhysicalDisturbance.IVerdict): boolean =>
-    verdict.decided && verdict.failures.length === 0;
-  const fails = (verdict: PhysicalDisturbance.IVerdict): boolean =>
-    verdict.decided && verdict.failures.length !== 0;
+  ): PhysicalDisturbance.IVerdict {
+    return PhysicalDisturbance.judge(subject, name, record, ID, false);
+  }
+  function passes(verdict: PhysicalDisturbance.IVerdict): boolean {
+    return verdict.decided && verdict.failures.length === 0;
+  }
+  function fails(verdict: PhysicalDisturbance.IVerdict): boolean {
+    return verdict.decided && verdict.failures.length !== 0;
+  }
 
   // 1. Sustained: back inside without a step, against a needless step.
   const returning: IAutoMoviePhysicalFrame[] = Array.from(
@@ -186,8 +204,9 @@ export function test_engine_physics_physical_disturbance_verdicts(): void {
     { length: 121 },
     (_, k: number) => frame(k, 0),
   );
-  const lifted = (bone: string, k: number): boolean =>
-    bone === limbs[0]!.bone && k > 30 && k < 45;
+  function lifted(bone: string, k: number): boolean {
+    return bone === limbs[0]!.bone && k > 30 && k < 45;
+  }
   TestValidator.predicate(
     "recover one step",
     passes(
@@ -249,8 +268,14 @@ export function test_engine_physics_physical_disturbance_verdicts(): void {
 
   // 4. Audit: the floor carries the weight, against half of it, a sample off
   // its bone and a landing that never lifted.
-  const audit = (record: PhysicalDisturbance.ICache): string[] =>
-    PhysicalDisturbance.audit(subject, record, ID, body.maximumRootForce);
+  function audit(record: PhysicalDisturbance.ICache): string[] {
+    return PhysicalDisturbance.audit(
+      subject,
+      record,
+      ID,
+      body.maximumRootForce,
+    );
+  }
   const landedOnce: IAutoMoviePhysicalRecoveryState = {
     ...quiet,
     steps: [step(limbs[0]!.bone, 0.25, 0.4)],

@@ -7,23 +7,22 @@ import { sampleInstanceVariationSlots as slots } from "../internal/sampleInstanc
 const COUNT: number = 2_000;
 
 /**
- * Visibility admission and omission retain their exact laws over the original two-thousand-member population; probability zero and one are deterministic endpoints.
+ * Visibility admission and omission retain their exact laws over the original
+ * two-thousand-member population; probability zero and one are deterministic
+ * endpoints.
  *
  * Scenarios:
+ *
  * 1. Zero hides all and one shows all; omission shows every enhanced member.
  * 2. Probability .3 stays within the original four percentage point bound.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Regenerates all 2000 slots under zero/one/interior/omitted visibility declarations and observes the actual extended member visibility flag rather than a separate probability implementation.
  * @evidence contracts/development/testing.md#independent-expectations Probability endpoints independently require no/all visible members, and omission requires all visible enhanced members. The literal .3 expectation keeps the original strict .04 share bound for this fixed-seed witness without claiming exhaustive random-law or rendering proof.
- * @evidence contracts/development/testing.md#distinguishing-cases Covers both deterministic endpoints, an interior .3 declaration and omitted probability with an explicitly enhanced prototype table; other tests own legacy output shape, transforms and malformed admission.
- * @evidence contracts/development/testing.md#execution-ownership This named synchronous entry owns only placements, arrays and share callbacks through existing canonical fixtures; it opens no file, renderer, browser or GPU and replaces no foreign method or installed consumer.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 2 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Zero hides all and one shows all; omission shows every enhanced member.).
+ * @evidence contracts/development/common.md#meaningful-documentation Zero, one and omitted probabilities exercise exact visibility defaults. A fixed population at 0.3 checks the declared frequency tolerance.
  */
 export function test_engine_instance_visibility_probability(): void {
   // 6. Visibility.
-  const visibleShare: (visibleProbability?: number) => number = (
-    visibleProbability?: number,
-  ): number => {
+  function visibleShare(visibleProbability?: number): number {
     const shown: ReturnType<typeof slots> = slots(
       crowd({
         variation: {
@@ -40,7 +39,7 @@ export function test_engine_instance_visibility_probability(): void {
         (member: (typeof shown)[number]): boolean => member.visible === true,
       ).length / COUNT
     );
-  };
+  }
   TestValidator.equals(
     "a visibility probability is the share of members shown",
     namedFacts([

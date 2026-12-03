@@ -17,7 +17,7 @@ Values the leg's pieces stand on. Each holds only for its population and protoco
 
 ## Crotch height
 
-ISO 8559-1 5.7.6 defines the inside leg length as the vertical distance from the crotch to the outer ankle point, so the crotch stands at the inseam plus the lateral malleolus height. The former fitted line read 6.7 and 6.2 mm under it on f1 and f2, 4.3 mm over on m1 and 8.9 mm under on m2. The references' lowest midline skin stands 8.9, 6.6, -2.0 and 11.2 mm under it; ANSUR II allows 10 mm for crotch height, so the reference differences are the inputs' (the native courses), not the construction's.
+ISO 8559-1 5.7.6 defines the inside leg length as the vertical distance from the crotch to the outer ankle point, so the crotch stands at the inseam plus the lateral malleolus height. The former fitted line read 6.7 and 6.2 mm under it on f1 and f2, 4.3 mm over on m1 and 8.9 mm under on m2. The references' lowest midline skin stands 8.9, 6.6, -2.0 and 11.2 mm under it; ANSUR II allows 10 mm for crotch height, so the reference differences are the inputs' (the native paths), not the construction's.
 
 ## Mid-patella and tapes
 

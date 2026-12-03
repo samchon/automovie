@@ -1,6 +1,7 @@
-import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
-import type { IAutoMovieMotionHumanTiming } from "./IAutoMovieMotionHumanTiming";
+import type { AutoMovieMotionHumanTimingPause } from "./AutoMovieMotionHumanTimingPause";
+import type { IAutoMovieMotionHumanBindPartnerLink } from "./IAutoMovieMotionHumanBindPartnerLink";
+import type { IAutoMovieMotionHumanBindPartnerSavedRegion } from "./IAutoMovieMotionHumanBindPartnerSavedRegion";
+import type { IAutoMovieMotionHumanBindPartnerSavedTarget } from "./IAutoMovieMotionHumanBindPartnerSavedTarget";
 import type { IAutoMovieMotionHumanDressPartner } from "./IAutoMovieMotionHumanDressPartner";
 
 /**
@@ -19,7 +20,7 @@ export interface IAutoMovieMotionHumanBindPartner extends Omit<
    * How long the hand stays at the region before letting go: a pause of the arm
    * phrase's visit; a beat when absent.
    */
-  hold?: IAutoMovieMotionHumanTiming.Pause;
+  hold?: AutoMovieMotionHumanTimingPause;
 
   /** What the restraint binds the region to. */
   link: IAutoMovieMotionHumanBindPartner.ILink;
@@ -28,19 +29,13 @@ export interface IAutoMovieMotionHumanBindPartner extends Omit<
 /** Companion types of {@link IAutoMovieMotionHumanBindPartner}. */
 export namespace IAutoMovieMotionHumanBindPartner {
   /** The second end of the binding and its slack. */
-  export interface ILink {
-    /**
-     * The partner's other bound region, such as the other wrist; absent when
-     * the restraint binds to a target.
-     */
-    region?: AutoMovieHumanoidRegion;
+  export type ILink =
+    | IAutoMovieMotionHumanBindPartnerLink
+    | IAutoMovieMotionHumanBindPartnerSavedRegion
+    | IAutoMovieMotionHumanBindPartnerSavedTarget;
 
-    /**
-     * The scene point the region is bound to, such as a chair's back rail;
-     * absent when a second region is bound.
-     */
-    target?: IAutoMovieMotionTarget;
-
+  /** The free length both binding variants share. */
+  export interface ISlack {
     /**
      * The most the two ends may separate, metres: a chain's or a rope's free
      * length.

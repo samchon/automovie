@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -9,15 +12,18 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionTarget,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { prepareHumanTouchEffectorGoal } from "../../compose/internal/humanTouchEffectorGoal";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * The other arm brought up for a hand to touch a region on it: its forearm held
@@ -50,9 +56,9 @@ export function touchPresented(
     origin: entry.root,
     yaw: entry.yaw,
   };
-  const hips: IAutoMovieVector3 = body.rest.get("hips")!;
-  const shoulder: IAutoMovieVector3 = body.rest.get(`${other}UpperArm`)!;
-  const at: IAutoMovieVector3 = HumanFrame.point(frame, {
+  const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const shoulder: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${other}UpperArm`]]!;
+  const at: IAutoMovieVector3 = prepareHumanFramePoint(frame)({
     x: 0,
     y: (hips.y + shoulder.y) / 2,
     z: hips.z + body.measure.forearm,
@@ -60,27 +66,28 @@ export function touchPresented(
   // The fingers point toward the touching hand's side: world +X is the
   // body's left at yaw 0.
   const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    HumanFrame.turn(entry.yaw),
+    humanFrameTurn(entry.yaw),
     { x: side === "left" ? 1 : -1, y: 0, z: 0 },
   );
-  const goal: IAutoMovieHumanLimbGoal = AutoMovieMotionHumanTouchEffector.goal(
+  const bend = AutoMovieMotionHumanBend.prepareHang(body, other);
+  const goal: IAutoMovieHumanLimbGoal = prepareHumanTouchEffectorGoal(
     body,
     other,
     { surface: "palm", shape: "flat" },
+  )(
     at,
     { x: 0, y: 1, z: 0 },
     across,
-    AutoMovieMotionHumanBend.arm(body, entry, other, "hang"),
+    bend(entry),
   );
   return {
     side: other,
     goal,
-    bones: poseBones(
-      body,
-      resolveHumanPosture(body, {
+    bones: preparePoseBones(body)(
+      prepareResolveHumanPosture(body)({
         ...entry,
         limbs: { ...entry.limbs, [`${other}Arm`]: goal },
-      }),
+      }).pose,
     ),
   };
 }
@@ -105,20 +112,19 @@ export namespace touchPresented {
     shown: IPresented,
     clock: IAutoMovieMotionClock,
   ): IAutoMovieMotionHumanPrimitive {
-    return AutoMovieMotionHumanArm.carried({
+    return humanArmCarryCarried({
       body,
       side: shown.side,
-      from: 0,
-      to: clock.duration,
-      rest: AutoMovieMotionHumanArm.angles(entry, shown.side),
+      start: 0,
+      end: clock.end,
+      rest: prepareHumanArmAnglesAngles(shown.side)(entry),
       goal: (): IAutoMovieHumanLimbGoal => shown.goal,
-      weight: (seconds: number): number =>
-        clock.envelope(["start", "ready"], ["relax", "end"], seconds),
+      weight: clock.envelope(["start", "ready"], ["relax", "end"]),
       span: {
-        start: clock.at("start"),
-        ready: clock.at("ready"),
-        relax: clock.at("relax"),
-        end: clock.at("end"),
+        start: clock.time("start"),
+        ready: clock.time("ready"),
+        relax: clock.time("relax"),
+        end: clock.time("end"),
       },
     });
   }
@@ -140,7 +146,7 @@ export namespace touchPresented {
     /*
      * The body's bones with that arm at its goal.
      */
-    bones: ReturnType<typeof poseBones>;
+    bones: IAutoMovieResolvedBones;
   }
 }
 

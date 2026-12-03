@@ -1,6 +1,6 @@
 /**
  * A seated cyclist rises against the pedals and returns to the saddle while the
- * same bicycle continues along its authored course.
+ * same bicycle continues along its authored trajectory.
  */
 export interface IAutoMovieMotionHumanBicycleEffort {
   /** Subject id of the moving bicycle. */
@@ -10,10 +10,10 @@ export interface IAutoMovieMotionHumanBicycleEffort {
   seat: string;
 
   /** Left and right pedal point ids on the bicycle. */
-  feet: { left: string; right: string };
+  feet: IAutoMovieMotionHumanBicycleEffort.IFeet;
 
   /** Left and right bar grip point ids on the bicycle. */
-  hands: { left: string; right: string };
+  hands: IAutoMovieMotionHumanBicycleEffort.IHands;
 
   /**
    * Total action length in seconds; it holds `seatOff`, `up`, `lower` and
@@ -36,4 +36,25 @@ export interface IAutoMovieMotionHumanBicycleEffort {
 
   /** Saddle clearance at full standing effort, in metres. */
   lift: number;
+}
+
+/** Named shapes of `IAutoMovieMotionHumanBicycleEffort`. */
+export namespace IAutoMovieMotionHumanBicycleEffort {
+  /** The `feet` of `IAutoMovieMotionHumanBicycleEffort`. */
+  export interface IFeet {
+    /** Point id of the pedal under the left foot. */
+    left: string;
+
+    /** Point id of the pedal under the right foot. */
+    right: string;
+  }
+
+  /** The `hands` of `IAutoMovieMotionHumanBicycleEffort`. */
+  export interface IHands {
+    /** Point id of the bar grip under the left hand. */
+    left: string;
+
+    /** Point id of the bar grip under the right hand. */
+    right: string;
+  }
 }

@@ -5,13 +5,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareDanceFootCourse } from "./prepareDanceFootCourse";
+import { prepareDanceFootTrajectory } from "./prepareDanceFootTrajectory";
 
 /*
- * Prepare the ordered footfalls and rigid foot courses of a step-touch or box
+ * Prepare the ordered footfalls and rigid foot trajectories of a step-touch or box
  * step. Apply an optional waltz turn at each destination beat.
  * Parameter steps: The figure, beat times, entry foot anchors and step sizes.
- * Returns: Each foot's ordered falls and prepared course for posture and
+ * Returns: Each foot's ordered falls and prepared trajectory for posture and
  * contact planning.
  */
 export function prepareDanceSteps({
@@ -59,7 +59,7 @@ export function prepareDanceSteps({
       offset[foot] = {
         x: count === 1 || count === 2 || count === 3 ? out * distance : 0,
         z: count < 3 ? (reverse ? -distance : distance) : 0,
-        seconds: beatAt(k),
+        time: beatAt(k),
       };
     }
     falls.push({ foot, beat: beatAt(k), at: offset[foot] });
@@ -69,16 +69,13 @@ export function prepareDanceSteps({
     right: falls.filter((fall: IFall): boolean => fall.foot === "right"),
   };
   const origin: IOffset = { x: 0, z: 0 };
-  const placements: Record<
-    AutoMovieHumanSide,
-    Map<IOffset, IAutoMovieMotionHumanFoot.IPlacement>
-  > = { left: new Map(), right: new Map() };
-  for (const foot of ["left", "right"] as const)
-    for (const at of [
-      origin,
-      ...paths[foot].map((fall: IFall): IOffset => fall.at),
-    ]) {
-      const placement: IAutoMovieMotionHumanFoot.IPlacement = {
+  // Each foot's placement at the origin and at its falls, in their order.
+  function placed(
+    foot: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanFoot.IPlacement[] {
+    return [origin, ...paths[foot].map((fall: IFall): IOffset => fall.at)].map(
+      (at: IOffset): IAutoMovieMotionHumanFoot.IPlacement => {
+        const placement: IAutoMovieMotionHumanFoot.IPlacement = {
         ankle: AutoMovieEngineVector3.add(
           stance[foot].ankle,
           AutoMovieEngineVector3.add(
@@ -88,31 +85,30 @@ export function prepareDanceSteps({
         ),
         rotation: stance[foot].rotation,
       };
-      placements[foot].set(
-        at,
-        rotate?.(placement, at.seconds ?? 0) ?? placement,
-      );
-    }
-  const courses: Record<
+        return rotate?.(placement, at.time ?? 0) ?? placement;
+      },
+    );
+  }
+  const trajectories: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof prepareDanceFootCourse>
+    ReturnType<typeof prepareDanceFootTrajectory>
   > = {
-    left: prepareDanceFootCourse(
+    left: prepareDanceFootTrajectory(
       paths.left,
-      placements.left,
+      placed("left"),
       origin,
       period,
       clearance,
     ),
-    right: prepareDanceFootCourse(
+    right: prepareDanceFootTrajectory(
       paths.right,
-      placements.right,
+      placed("right"),
       origin,
       period,
       clearance,
     ),
   };
-  return { paths, courses };
+  return { paths, trajectories };
 }
 
 /*
@@ -131,12 +127,12 @@ interface IOffset {
   z: number;
 
   /*
-   * The footfall's second for a rotated box placement.
+   * The footfall's time for a rotated box placement.
    */
-  seconds?: number;
+  time?: number;
 }
 /*
- * A landed foot, its half-beat course endpoint and its time.
+ * A landed foot, its half-beat trajectory endpoint and its time.
  */
 interface IFall {
   /*
@@ -225,7 +221,7 @@ interface ISteps {
    */
   rotate?: (
     placement: IAutoMovieMotionHumanFoot.IPlacement,
-    seconds: number,
+    t: number,
   ) => IAutoMovieMotionHumanFoot.IPlacement;
 }
 
@@ -239,9 +235,9 @@ type IPrepareDanceStepsResult = {
   paths: Readonly<Record<AutoMovieHumanSide, readonly IFall[]>>;
 
   /*
-   * The two prepared course readers.
+   * The two prepared trajectory readers.
    */
-  courses: Readonly<
-    Record<AutoMovieHumanSide, ReturnType<typeof prepareDanceFootCourse>>
+  trajectories: Readonly<
+    Record<AutoMovieHumanSide, ReturnType<typeof prepareDanceFootTrajectory>>
   >;
 };

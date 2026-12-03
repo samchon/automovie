@@ -1,98 +1,130 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../core/index";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 
 /** Constructs the squash court archetype from its recipe. */
 export namespace AutoMovieArchetypeSquashCourt {
-/**
- * A singles squash court at the World Squash Federation's dimensions: the floor
- * 9.75 m long along Z and 6.4 m wide along X, the front wall at +Z standing to
- * its 4.57 m out line, the side walls falling from it to the back wall's 2.13 m
- * out line, and the tin's top 48 cm above the floor across the front wall. The
- * model's origin is the floor's centre.
- *
- * A ball is out above a wall's out line, so the walls stand to their lines:
- * what they return is in play. `front`, `back` and `tin` are the walls' and the
- * tin's centres on their faces, `t` the floor's short-line centre a rally
- * returns to.
- *
- * @param params The model's id.
- * @param seed The seed; the court has no drawn dimension.
- * @returns The court.
- */
-export function create(
-  params: AutoMovieArchetypeSquashCourt.IParams = {},
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeSquashCourt.Affordance, never> {
-  const draw: AutoMovieArchetypeDrawSession<never> =
-    new AutoMovieArchetypeDrawSession("squashCourt", {}, seed, {});
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeSquashCourt.Affordance,
-    never
-  > = new AutoMovieArchetypeBuilder({
-    material: "concrete",
-    id: params.id,
-    name: "squash court",
-    draw,
-  });
-  const { LENGTH, WIDTH, FRONT, BACK, TIN, SHORT } = AutoMovieArchetypeSquashCourt;
-  const wall: number = 0.1;
-  const front: number = LENGTH / 2;
-  builder.box(
-    "frontWall",
-    AutoMovieEngineVector3.create(WIDTH + 2 * wall, FRONT, wall),
-    AutoMovieEngineVector3.create(0, FRONT / 2, front + wall / 2),
-    { color: "#f4f4f0" },
-  );
-  builder.box(
-    "backWall",
-    AutoMovieEngineVector3.create(WIDTH + 2 * wall, BACK, wall),
-    AutoMovieEngineVector3.create(0, BACK / 2, -front - wall / 2),
-    { color: "#f4f4f0" },
-  );
-  for (const side of [-1, 1]) {
-    const inner: number = (side * WIDTH) / 2;
-    const outer: number = side * (WIDTH / 2 + wall);
-    builder.convex(
-      side < 0 ? "leftWall" : "rightWall",
-      [inner, outer].flatMap((x: number): IAutoMovieVector3[] => [
-        AutoMovieEngineVector3.create(x, 0, -front),
-        AutoMovieEngineVector3.create(x, BACK, -front),
-        AutoMovieEngineVector3.create(x, 0, front),
-        AutoMovieEngineVector3.create(x, FRONT, front),
-      ]),
-      undefined,
+  /**
+   * A singles squash court at the World Squash Federation's dimensions: the
+   * floor 9.75 m long along Z and 6.4 m wide along X, the front wall at +Z
+   * standing to its 4.57 m out line, the side walls falling from it to the back
+   * wall's 2.13 m out line, and the tin's top 48 cm above the floor across the
+   * front wall. The model's origin is the floor's centre.
+   *
+   * A ball is out above a wall's out line, so the walls stand to their lines:
+   * what they return is in play. `front`, `back` and `tin` are the walls' and
+   * the tin's centres on their faces, `t` the floor's short-line centre a rally
+   * returns to.
+   *
+   * @param params The model's id.
+   * @param seed The seed; the court has no drawn dimension.
+   * @returns The court.
+   */
+  export function create(
+    params: AutoMovieArchetypeSquashCourt.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<AutoMovieArchetypeSquashCourt.Affordance, never> {
+    const draw: AutoMovieArchetypeDrawSession<never> =
+      new AutoMovieArchetypeDrawSession("squashCourt", {}, seed, {});
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeSquashCourt.Affordance,
+      never
+    > = new AutoMovieArchetypeBuilder({
+      material: "concrete",
+      id: params.id,
+      name: "squash court",
+      draw,
+    });
+    const wall: number = 0.1;
+    const front: number = AutoMovieArchetypeSquashCourt.LENGTH / 2;
+    builder.box(
+      "frontWall",
+      AutoMovieEngineVector3.create(
+        AutoMovieArchetypeSquashCourt.WIDTH + 2 * wall,
+        AutoMovieArchetypeSquashCourt.FRONT,
+        wall,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        AutoMovieArchetypeSquashCourt.FRONT / 2,
+        front + wall / 2,
+      ),
       { color: "#f4f4f0" },
     );
-  }
-  builder.box(
-    "tin",
-    AutoMovieEngineVector3.create(WIDTH, TIN, 0.02),
-    AutoMovieEngineVector3.create(0, TIN / 2, front - 0.01),
-    { color: "#c0392b" },
-  );
-  for (const [id, y, z] of [
-    ["front", FRONT / 2, front],
-    ["back", BACK / 2, -front],
-    ["tin", TIN, front],
-    ["t", 0, front - SHORT],
-  ] as const)
-    builder.affordance({
-      id,
-      kind: "socket",
-      frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, y, z)),
-      extent: null,
-    });
+    builder.box(
+      "backWall",
+      AutoMovieEngineVector3.create(
+        AutoMovieArchetypeSquashCourt.WIDTH + 2 * wall,
+        AutoMovieArchetypeSquashCourt.BACK,
+        wall,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        AutoMovieArchetypeSquashCourt.BACK / 2,
+        -front - wall / 2,
+      ),
+      { color: "#f4f4f0" },
+    );
+    for (const side of [-1, 1]) {
+      const inner: number = (side * AutoMovieArchetypeSquashCourt.WIDTH) / 2;
+      const outer: number =
+        side * (AutoMovieArchetypeSquashCourt.WIDTH / 2 + wall);
+      builder.convex(
+        side < 0 ? "leftWall" : "rightWall",
+        [inner, outer].flatMap((x: number): IAutoMovieVector3[] => [
+          AutoMovieEngineVector3.create(x, 0, -front),
+          AutoMovieEngineVector3.create(
+            x,
+            AutoMovieArchetypeSquashCourt.BACK,
+            -front,
+          ),
+          AutoMovieEngineVector3.create(x, 0, front),
+          AutoMovieEngineVector3.create(
+            x,
+            AutoMovieArchetypeSquashCourt.FRONT,
+            front,
+          ),
+        ]),
+        undefined,
+        { color: "#f4f4f0" },
+      );
+    }
+    builder.box(
+      "tin",
+      AutoMovieEngineVector3.create(
+        AutoMovieArchetypeSquashCourt.WIDTH,
+        AutoMovieArchetypeSquashCourt.TIN,
+        0.02,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        AutoMovieArchetypeSquashCourt.TIN / 2,
+        front - 0.01,
+      ),
+      { color: "#c0392b" },
+    );
+    for (const [id, y, z] of [
+      ["front", AutoMovieArchetypeSquashCourt.FRONT / 2, front],
+      ["back", AutoMovieArchetypeSquashCourt.BACK / 2, -front],
+      ["tin", AutoMovieArchetypeSquashCourt.TIN, front],
+      ["t", 0, front - AutoMovieArchetypeSquashCourt.SHORT],
+    ] as const)
+      builder.affordance({
+        id,
+        kind: "socket",
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(0, y, z),
+        ),
+        extent: null,
+      });
 
-  // A built court's nominal assembly mass; it never moves.
-  return builder.build(20000);
-}
+    // A built court's nominal assembly mass; it never moves.
+    return builder.build(20000);
+  }
 
   /* Companion types and constants of {@link AutoMovieArchetypeSquashCourt.create}. */
   /**
@@ -101,7 +133,7 @@ export function create(
    */
   export type Affordance = "front" | "back" | "tin" | "t";
 
-  /** The parameters. */
+  /** Only the model's scene id; no dimension can be overridden. */
   export interface IParams {
     /** The model's id, unique in a scene; `squashCourt` when absent. */
     id?: string;

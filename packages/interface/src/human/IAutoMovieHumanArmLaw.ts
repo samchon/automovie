@@ -23,15 +23,26 @@ export interface IAutoMovieHumanArmLaw {
   /** Normal of the section plane at a parameter, toward the shoulder. */
   normal(q: number): AutoMovieVector3Tuple;
 
-  /** A point the section plane passes through. */
-  anchor(q: number): AutoMovieVector3Tuple;
-
-  /** Point of the section at a parameter and phase. */
-  point(q: number, t: number): AutoMovieVector3Tuple;
+  /** Prepare a section plane before reading its points by phase. */
+  prepareSection(q: number): IAutoMovieHumanArmLaw.ISection;
 
   /**
    * Hull perimeter of the forearm's tube cut by a plane through a point, mm;
    * the plane's normal faces the shoulder, as the tube's sections do.
    */
   girth(point: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple): number;
+}
+
+export namespace IAutoMovieHumanArmLaw {
+  /** One section plane and the reader of its outline. */
+  export interface ISection {
+    /** A point the section plane passes through. */
+    anchor: AutoMovieVector3Tuple;
+
+    /** Section-plane normal toward the shoulder. */
+    normal: AutoMovieVector3Tuple;
+
+    /** Point of this section at an outline phase. */
+    point: (t: number) => AutoMovieVector3Tuple;
+  }
 }

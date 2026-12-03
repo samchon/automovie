@@ -1,7 +1,4 @@
-import { fluidSurfaceNodeName as fluidSurfaceNodeNameImplementation } from "./internal/fluidSurfaceNodeName";
-import { plantingNodeName as plantingNodeNameImplementation } from "./internal/plantingNodeName";
-import { softBodyNodeName as softBodyNodeNameImplementation } from "./internal/softBodyNodeName";
-import { surfaceGraphicNodeName as surfaceGraphicNodeNameImplementation } from "./internal/surfaceGraphicNodeName";
+
 
 /** Public operations for Auto Movie Engine Render Node. */
 export namespace AutoMovieEngineRenderNode {
@@ -15,12 +12,12 @@ export namespace AutoMovieEngineRenderNode {
 
   /** Name of the viewer object drawing one fluid domain's free surface. */
   export function autoMovieFluidSurfaceNodeName(domain: string): string {
-    return fluidSurfaceNodeNameImplementation(domain);
+    return `water:${domain}`;
   }
 
   /** Name of the viewer group drawing one planting cluster's batches. */
   export function autoMoviePlantingNodeName(cluster: string): string {
-    return plantingNodeNameImplementation(cluster);
+    return `planting:${cluster}`;
   }
 
   /**
@@ -32,7 +29,7 @@ export namespace AutoMovieEngineRenderNode {
    * ground's group name is.
    */
   export function autoMovieSoftBodyNodeName(domain: string): string {
-    return softBodyNodeNameImplementation(domain);
+    return `soft:${domain}`;
   }
 
   /**
@@ -43,7 +40,10 @@ export namespace AutoMovieEngineRenderNode {
    * import the viewer and the mask has to be derivable without a renderer, so the
    * name both sides agree on lives here.
    */
-  export function autoMovieSurfaceGraphicNodeName(node: string, surface: string): string {
-    return surfaceGraphicNodeNameImplementation(node, surface);
+  export function autoMovieSurfaceGraphicNodeName(
+    node: string,
+    surface: string,
+  ): string {
+    return `surface-graphic:${node}/${surface}`;
   }
 }

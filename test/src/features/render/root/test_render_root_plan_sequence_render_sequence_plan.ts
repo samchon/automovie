@@ -12,22 +12,24 @@ import { TestValidator } from "@nestia/e2e";
 
 import { namedFacts, nclose, throwsError } from "../../internal/predicates";
 
-/** All clock inputs and expected samples in the scenario are exact binary fractions. */
+/**
+ * All clock inputs and expected samples in the scenario are exact binary
+ * fractions.
+ */
 const CLOCK_TOLERANCE: number = 0;
 
-const shot: (id: string, duration: number) => IAutoMovieShot = (
-  id: string,
-  duration: number,
-): IAutoMovieShot => ({
-  id,
-  name: null,
-  scene: "scene-duel",
-  camera: "cam-main",
-  cameraMotion: null,
-  performances: [],
-  objectMotions: [],
-  duration,
-});
+function shot(id: string, duration: number): IAutoMovieShot {
+  return {
+    id,
+    name: null,
+    scene: "scene-duel",
+    camera: "cam-main",
+    cameraMotion: null,
+    performances: [],
+    objectMotions: [],
+    duration,
+  };
+}
 
 const SHOTS: IAutoMovieShot[] = [shot("shot:a", 2), shot("shot:b", 3)];
 
@@ -74,6 +76,10 @@ const SPEC: IAutoMovieRenderSpec = {
  * 4. Default frame/output paths sanitize the sequence id and produce pinned ffmpeg
  *    args; custom paths override those defaults.
  * 5. Target mismatch and zero-frame schedules reject before capture.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Plans trimmed shot spans, dissolve samples, frame paths and encoder inputs from one sequence manifest.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the planner on two trimmed shots with a half-second dissolve, default and custom paths, and invalid targets or clocks.
+ * @evidence contracts/development/testing.md#independent-expectations The overlap gives 2.5 seconds and ten frames at four fps. Explicit trims give outgoing and incoming source times and blend progress on each checked frame.
  */
 export function test_render_root_plan_sequence_render_sequence_plan(): void {
   const plan: IAutoMovieSequenceRenderPlan = AutoMovieRenderSequence.plan({
@@ -89,59 +95,97 @@ export function test_render_root_plan_sequence_render_sequence_plan(): void {
   });
   TestValidator.equals("sequence fps", plan.sequenceFps, 24);
   TestValidator.equals("render fps", plan.renderFps, 4);
-  TestValidator.predicate("duration", nclose(plan.durationSeconds, 2.5, CLOCK_TOLERANCE));
+  TestValidator.predicate(
+    "duration",
+    nclose(plan.durationSeconds, 2.5, CLOCK_TOLERANCE),
+  );
   TestValidator.equals("frame count", plan.frameCount, 10);
   TestValidator.predicate(
     "times ride render fps",
     plan.times.length === 10 &&
-      plan.times.every((time: number, i: number): boolean => nclose(time, i / 4, CLOCK_TOLERANCE)),
+      plan.times.every((time: number, i: number): boolean =>
+        nclose(time, i / 4, CLOCK_TOLERANCE),
+      ),
   );
 
   // 2. shot spans + transition span
   TestValidator.equals("shot count", plan.shots.length, 2);
   const firstSpan: IAutoMovieSequenceRenderShotSpan = plan.shots[0]!;
   const secondSpan: IAutoMovieSequenceRenderShotSpan = plan.shots[1]!;
-  TestValidator.equals("shot order", [firstSpan.shot, secondSpan.shot], ["shot:a", "shot:b"]);
-  TestValidator.predicate("first shot span", firstSpan.trim !== null &&
-    nclose(firstSpan.start, 0, CLOCK_TOLERANCE) &&
-    nclose(firstSpan.end, 1, CLOCK_TOLERANCE) &&
-    nclose(firstSpan.played, 1, CLOCK_TOLERANCE) &&
-    nclose(firstSpan.offset, 0.5, CLOCK_TOLERANCE) &&
-    nclose(firstSpan.trim.start, 0.5, CLOCK_TOLERANCE) &&
-    nclose(firstSpan.trim.duration, 1, CLOCK_TOLERANCE));
-  TestValidator.predicate("second shot span", secondSpan.trim !== null &&
-    nclose(secondSpan.start, 0.5, CLOCK_TOLERANCE) &&
-    nclose(secondSpan.end, 2.5, CLOCK_TOLERANCE) &&
-    nclose(secondSpan.played, 2, CLOCK_TOLERANCE) &&
-    nclose(secondSpan.offset, 1, CLOCK_TOLERANCE) &&
-    nclose(secondSpan.trim.start, 1, CLOCK_TOLERANCE) &&
-    nclose(secondSpan.trim.duration, 2, CLOCK_TOLERANCE));
+  TestValidator.equals(
+    "shot order",
+    [firstSpan.shot, secondSpan.shot],
+    ["shot:a", "shot:b"],
+  );
+  TestValidator.predicate(
+    "first shot span",
+    firstSpan.trim !== null &&
+      nclose(firstSpan.start, 0, CLOCK_TOLERANCE) &&
+      nclose(firstSpan.end, 1, CLOCK_TOLERANCE) &&
+      nclose(firstSpan.played, 1, CLOCK_TOLERANCE) &&
+      nclose(firstSpan.offset, 0.5, CLOCK_TOLERANCE) &&
+      nclose(firstSpan.trim.start, 0.5, CLOCK_TOLERANCE) &&
+      nclose(firstSpan.trim.duration, 1, CLOCK_TOLERANCE),
+  );
+  TestValidator.predicate(
+    "second shot span",
+    secondSpan.trim !== null &&
+      nclose(secondSpan.start, 0.5, CLOCK_TOLERANCE) &&
+      nclose(secondSpan.end, 2.5, CLOCK_TOLERANCE) &&
+      nclose(secondSpan.played, 2, CLOCK_TOLERANCE) &&
+      nclose(secondSpan.offset, 1, CLOCK_TOLERANCE) &&
+      nclose(secondSpan.trim.start, 1, CLOCK_TOLERANCE) &&
+      nclose(secondSpan.trim.duration, 2, CLOCK_TOLERANCE),
+  );
 
   TestValidator.equals("transition count", plan.transitionSpans.length, 1);
-  const transition: IAutoMovieSequenceRenderTransitionSpan = plan.transitionSpans[0]!;
-  TestValidator.equals("transition identity", [transition.entry, transition.from, transition.to, transition.kind],
-    [1, "shot:a", "shot:b", "crossDissolve"]);
-  TestValidator.predicate("transition span",
+  const transition: IAutoMovieSequenceRenderTransitionSpan =
+    plan.transitionSpans[0]!;
+  TestValidator.equals(
+    "transition identity",
+    [transition.entry, transition.from, transition.to, transition.kind],
+    [1, "shot:a", "shot:b", "crossDissolve"],
+  );
+  TestValidator.predicate(
+    "transition span",
     nclose(transition.start, 0.5, CLOCK_TOLERANCE) &&
-    nclose(transition.end, 1, CLOCK_TOLERANCE) &&
-    nclose(transition.duration, 0.5, CLOCK_TOLERANCE));
+      nclose(transition.end, 1, CLOCK_TOLERANCE) &&
+      nclose(transition.duration, 0.5, CLOCK_TOLERANCE),
+  );
 
   // 3. frame samples
   const firstFrame: IAutoMovieSequenceRenderFrame = plan.frames[0]!;
-  TestValidator.equals("first frame identity", [firstFrame.index, firstFrame.path, firstFrame.shot, firstFrame.blend],
-    [0, "frames/seq_duel/frame_00000.png", "shot:a", null]);
-  TestValidator.predicate("first frame times",
+  TestValidator.equals(
+    "first frame identity",
+    [firstFrame.index, firstFrame.path, firstFrame.shot, firstFrame.blend],
+    [0, "frames/seq_duel/frame_00000.png", "shot:a", null],
+  );
+  TestValidator.predicate(
+    "first frame times",
     nclose(firstFrame.timeSeconds, 0, CLOCK_TOLERANCE) &&
-    nclose(firstFrame.shotTimeSeconds, 0.5, CLOCK_TOLERANCE));
+      nclose(firstFrame.shotTimeSeconds, 0.5, CLOCK_TOLERANCE),
+  );
 
   const dissolveEntry: IAutoMovieSequenceRenderFrame = plan.frames[2]!;
-  TestValidator.equals("dissolve entry identity", [dissolveEntry.index, dissolveEntry.path, dissolveEntry.shot, dissolveEntry.blend?.shot, dissolveEntry.blend?.kind],
-    [2, "frames/seq_duel/frame_00002.png", "shot:b", "shot:a", "crossDissolve"]);
-  TestValidator.predicate("dissolve entry times and blend", dissolveEntry.blend !== null &&
-    nclose(dissolveEntry.timeSeconds, 0.5, CLOCK_TOLERANCE) &&
-    nclose(dissolveEntry.shotTimeSeconds, 1, CLOCK_TOLERANCE) &&
-    nclose(dissolveEntry.blend.shotTimeSeconds, 1, CLOCK_TOLERANCE) &&
-    nclose(dissolveEntry.blend.alpha, 0, CLOCK_TOLERANCE));
+  TestValidator.equals(
+    "dissolve entry identity",
+    [
+      dissolveEntry.index,
+      dissolveEntry.path,
+      dissolveEntry.shot,
+      dissolveEntry.blend?.shot,
+      dissolveEntry.blend?.kind,
+    ],
+    [2, "frames/seq_duel/frame_00002.png", "shot:b", "shot:a", "crossDissolve"],
+  );
+  TestValidator.predicate(
+    "dissolve entry times and blend",
+    dissolveEntry.blend !== null &&
+      nclose(dissolveEntry.timeSeconds, 0.5, CLOCK_TOLERANCE) &&
+      nclose(dissolveEntry.shotTimeSeconds, 1, CLOCK_TOLERANCE) &&
+      nclose(dissolveEntry.blend.shotTimeSeconds, 1, CLOCK_TOLERANCE) &&
+      nclose(dissolveEntry.blend.alpha, 0, CLOCK_TOLERANCE),
+  );
   const midDissolve: IAutoMovieSequenceRenderFrame = plan.frames[3]!;
   TestValidator.equals(
     "mid dissolve sample",
@@ -153,7 +197,8 @@ export function test_render_root_plan_sequence_render_sequence_plan(): void {
       ],
       [
         "ncloseMidDissolveShotTimeSeconds",
-        (): boolean => nclose(midDissolve.shotTimeSeconds, 1.25, CLOCK_TOLERANCE),
+        (): boolean =>
+          nclose(midDissolve.shotTimeSeconds, 1.25, CLOCK_TOLERANCE),
       ],
       ["midDissolveBlend", (): boolean => midDissolve.blend !== null],
       [
@@ -170,7 +215,8 @@ export function test_render_root_plan_sequence_render_sequence_plan(): void {
       [
         "ncloseMidDissolveBlend2",
         (): boolean =>
-          midDissolve.blend !== null && nclose(midDissolve.blend.alpha, 0.5, CLOCK_TOLERANCE),
+          midDissolve.blend !== null &&
+          nclose(midDissolve.blend.alpha, 0.5, CLOCK_TOLERANCE),
       ],
     ]),
     {

@@ -16,7 +16,7 @@ export namespace IAutoMovieProjectPhysicalTargets {
    * parent tree. These are goal adjustments, not observed native poses or
    * silent proof that the authored performance was preserved.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New world bone-origin motor poses in metres/unit quaternions; roots
      * retain their authored placements.
@@ -34,5 +34,5 @@ export namespace IAutoMovieProjectPhysicalTargets {
      * rotation, radians; zero when unchanged.
      */
     maximumRotation: number;
-  };
+  }
 }

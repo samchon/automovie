@@ -1,5 +1,4 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
-
 import { TestValidator } from "@nestia/e2e";
 
 import { makeRng } from "../internal/makeRng";
@@ -26,15 +25,13 @@ type Sampler = (point: readonly number[]) => number;
  *    exceeds 0.1.
  * 6. At 1,000 points in [-50, 50] values stay in [-1, 1], and steps across every
  *    coordinate plane through zero are continuous.
- * 7. A non-finite coordinate, a coordinate one cell past the bound, octaves 0 or
+ * 7. An infinite coordinate, a coordinate one cell past the bound, octaves 0 or
  *    2.5, and roughness 0 or 1 throw naming the parameter; a coordinate on the
  *    bound is accepted.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public engine noise samplers and observes their values: repetition, seed sensitivity, range, lattice zeros, step continuity, the 256-cell difference and the named refusals catch a table-driven period, a missing normalization, a non-interpolating blend, a signed-index failure and silent acceptance of bad parameters.
  * @evidence contracts/development/testing.md#independent-expectations The range [-1, 1], zeros on the lattice, the octave and roughness domains and the domain bounds 2^25 and 2^16 are the documented contract; 1e-4 per 1e-6 step allows a slope of 100 lattice units, far above any quintic-blended unit-gradient octave sum of four; 0.1 mean difference over 64 off-lattice points separates an aperiodic lattice from a 256-periodic table, which gives zero.
- * @evidence contracts/development/testing.md#distinguishing-cases Covers both dimensions, single and fractal forms, positive and negative coordinates, points on and across the zero planes, a lattice point, the bound and one cell past it, and each refused parameter; terrain and rock consumers own their own shapes.
- * @evidence contracts/development/testing.md#execution-ownership A synchronous unit over in-memory numbers; it starts no host, file or renderer.
- * @evidence contracts/development/common.md#meaningful-documentation Lists its seven scenarios with the input and expected behavior of each.
+ * @evidence contracts/development/common.md#meaningful-documentation Fixed seeds exercise repeat and changed samples. Integer lattice zeros, sampled bounds, local changes, lattice seams, long offsets and invalid coordinates or parameters distinguish the tested noise behavior.
  */
 export function test_engine_gradient_noise(): void {
   const seed: string = AutoMovieEngineRandom.deriveSeed("noise", "a");
@@ -57,32 +54,28 @@ export function test_engine_gradient_noise(): void {
     ],
   };
   const rng: () => number = makeRng(4058);
-  const point: (dimension: number, half: number) => number[] = (
-    dimension: number,
-    half: number,
-  ): number[] =>
-    Array.from({ length: dimension }, (): number => (rng() * 2 - 1) * half);
-  const everySampler: (
-    test: (sample: Sampler, dimension: number) => boolean,
-  ) => boolean = (
-    test: (sample: Sampler, dimension: number) => boolean,
-  ): boolean =>
-    Object.values(samplers).every(([sample, dimension]: [Sampler, number]) =>
-      test(sample, dimension),
+  function point(dimension: number, half: number): number[] {
+    return Array.from(
+      { length: dimension },
+      (): number => (rng() * 2 - 1) * half,
     );
+  }
+  function everySampler(
+    test: (sample: Sampler, dimension: number) => boolean,
+  ): boolean {
+    return Object.values(samplers).every(
+      ([sample, dimension]: [Sampler, number]) => test(sample, dimension),
+    );
+  }
 
   // 4 and 6. A 1e-6 step in a seeded direction from each point, or across
   // the zero plane of every axis, changes the value by under 1e-4.
-  const continuous: (
+  function continuous(
     sample: Sampler,
     dimension: number,
     from: () => number[],
-  ) => boolean = (
-    sample: Sampler,
-    dimension: number,
-    from: () => number[],
-  ): boolean =>
-    Array.from({ length: 1_000 }).every((): boolean => {
+  ): boolean {
+    return Array.from({ length: 1_000 }).every((): boolean => {
       const p: number[] = from();
       const d: number[] = point(dimension, 1);
       const length: number = Math.hypot(...d);
@@ -92,8 +85,10 @@ export function test_engine_gradient_noise(): void {
       );
       return Math.abs(sample(q) - sample(p)) < 1e-4;
     });
-  const inRange: (value: number) => boolean = (value: number): boolean =>
-    value >= -1 && value <= 1;
+  }
+  function inRange(value: number): boolean {
+    return value >= -1 && value <= 1;
+  }
 
   TestValidator.equals(
     "gradient noise is a bounded, smooth, aperiodic function of its seed",
@@ -107,8 +102,11 @@ export function test_engine_gradient_noise(): void {
           }) &&
           AutoMovieEngineRandom.createGradientNoise2(seed)(3.25, -7.5) ===
             noise2(3.25, -7.5) &&
-          AutoMovieEngineRandom.createFractalNoise3(seed, 4, 0.5)(1.5, 2.25, -0.75) ===
-            fractal3(1.5, 2.25, -0.75),
+          AutoMovieEngineRandom.createFractalNoise3(seed, 4, 0.5)(
+            1.5,
+            2.25,
+            -0.75,
+          ) === fractal3(1.5, 2.25, -0.75),
       ],
       [
         "seedChanges",
@@ -203,7 +201,6 @@ export function test_engine_gradient_noise(): void {
           return (
             b2 === 2 ** 25 &&
             b3 === 2 ** 16 &&
-            throwsError(() => noise2(Number.NaN, 0), "x") &&
             throwsError(() => noise2(0, Infinity), "y") &&
             throwsError(() => noise3(0, 0, -Infinity), "z") &&
             Math.abs(noise2(b2, -b2)) <= 1 &&

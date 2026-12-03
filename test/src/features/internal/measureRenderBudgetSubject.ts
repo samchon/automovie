@@ -1,16 +1,23 @@
-import { AutoMovieEngineRenderSemanticMask, AutoMovieEngineRenderMeasure } from "@automovie/engine";
+import {
+  AutoMovieEngineRenderMeasure,
+  AutoMovieEngineRenderSemanticMask,
+} from "@automovie/engine";
 import {
   IAutoMovieRenderInventory,
   type IAutoMovieRenderSubject,
 } from "@automovie/interface";
 
-/** Derive a semantic mask and measure its exact subject without changing the caller's records. */
-export const measureRenderBudgetSubject: (
+/**
+ * Derive a semantic mask and measure its exact subject without changing the
+ * caller's records.
+ */
+export function measureRenderBudgetSubject(
   subject: IAutoMovieRenderSubject,
-) => IAutoMovieRenderInventory = (
-  subject: IAutoMovieRenderSubject,
-): IAutoMovieRenderInventory =>
-  AutoMovieEngineRenderMeasure.measureAutoMovieRenderInventory({
+): IAutoMovieRenderInventory {
+  return AutoMovieEngineRenderMeasure.measureAutoMovieRenderInventory({
     subject,
-    mask: AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask(subject),
+    mask: AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask(
+      subject,
+    ),
   });
+}

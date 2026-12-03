@@ -5,13 +5,13 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
-import { AutoMovieRenderFilmResponseShaders } from "./AutoMovieRenderFilmResponseShaders";
-import { collectFilmOverlays } from "./filmResponse/internal/collectFilmOverlays";
 import { AutoMovieRenderFilmOcclusionShaders } from "./AutoMovieRenderFilmOcclusionShaders";
-import type { IAutoMovieRenderFilmIndirectRenderer } from "./IAutoMovieRenderFilmIndirectRenderer";
-import { applyFilmIndirectPatch } from "./filmShading/internal/applyFilmIndirectPatch";
+import { AutoMovieRenderFilmResponseShaders } from "./AutoMovieRenderFilmResponseShaders";
 import { AutoMovieRenderFilmShading } from "./AutoMovieRenderFilmShading";
+import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
+import type { IAutoMovieRenderFilmIndirectRenderer } from "./IAutoMovieRenderFilmIndirectRenderer";
+import { collectFilmOverlays } from "./filmResponse/internal/collectFilmOverlays";
+import { applyFilmIndirectPatch } from "./filmShading/internal/applyFilmIndirectPatch";
 
 /**
  * The indirect light of a directly rendered film's beauty pass: measures what a
@@ -21,16 +21,17 @@ import { AutoMovieRenderFilmShading } from "./AutoMovieRenderFilmShading";
  * `draw` with a shading that has `probes` or `occlusion`:
  *
  * 1. Patches every lit material in the scene once with `applyFilmIndirectPatch`;
- * 2. With `probes`, bakes them with `AutoMovieRenderFilmShading.bakeProbes` unless the last bake
- *    had the same box, spacing, layer and revision, which by the contract's
- *    meaning of `revision` is exactly what a new bake would give, and stores
- *    the bake as a float texture of nine coefficient texels per probe;
+ * 2. With `probes`, bakes them with `AutoMovieRenderFilmShading.bakeProbes` unless
+ *    the last bake had the same box, spacing, layer and revision, which by the
+ *    contract's meaning of `revision` is exactly what a new bake would give,
+ *    and stores the bake as a float texture of nine coefficient texels per
+ *    probe;
  * 3. With `occlusion`, renders a depth and view-space normal prepass of the scene
  *    through the beauty camera at the beauty raster, background and display
  *    overlays (`toneMapped: false`, which the response stage draws last) off,
  *    every object drawn with one double-sided normal material;
- * 4. Runs the horizon search of `AutoMovieRenderFilmOcclusionShaders` and its 4 × 4
- *    blur into a visibility target;
+ * 4. Runs the horizon search of `AutoMovieRenderFilmOcclusionShaders` and its 4 ×
+ *    4 blur into a visibility target;
  * 5. Turns on the patch's terms that were asked for, calls `beauty`, which draws
  *    the beauty pass (the film response stage), and turns them off again.
  *
@@ -151,14 +152,11 @@ export class AutoMovieRenderFilmIndirectStage {
    * one.
    */
   public constructor() {
-    const material: (
+    function material(
       fragment: string,
       uniforms: Record<string, THREE.IUniform>,
-    ) => THREE.RawShaderMaterial = (
-      fragment: string,
-      uniforms: Record<string, THREE.IUniform>,
-    ): THREE.RawShaderMaterial =>
-      new THREE.RawShaderMaterial({
+    ): THREE.RawShaderMaterial {
+      return new THREE.RawShaderMaterial({
         glslVersion: THREE.GLSL3,
         vertexShader: AutoMovieRenderFilmResponseShaders.vertex,
         fragmentShader: fragment,
@@ -166,6 +164,7 @@ export class AutoMovieRenderFilmIndirectStage {
         depthTest: false,
         depthWrite: false,
       });
+    }
     this.occlusion_ = material(AutoMovieRenderFilmOcclusionShaders.occlusion, {
       tDepth: { value: null },
       tNormal: { value: null },
@@ -196,37 +195,7 @@ export class AutoMovieRenderFilmIndirectStage {
 
   /** Measure the shading of one second, then draw the beauty pass with it. */
   public draw(
-    props: {
-      /** The renderer; its current target receives the beauty pass. */
-      renderer: IAutoMovieRenderFilmIndirectRenderer;
-
-      /** The scene drawn. */
-      scene: THREE.Scene;
-
-      /** The beauty camera. */
-      camera: THREE.Camera;
-
-      /** The film's shading at the second; absent draws plainly. */
-      shading: IAutoMovieFilmShading | undefined;
-
-      /** Whether the film supplies optics at the second. */
-      optics: boolean;
-
-      /** The drawn second, which a refusal names. */
-      seconds: number;
-
-      /** Beauty raster width in pixels. */
-      width: number;
-
-      /** Beauty raster height in pixels. */
-      height: number;
-
-      /**
-       * Accumulation sample index of #4078's sub-frame loop; 0 for a single
-       * sample.
-       */
-      sample: number;
-    },
+    props: AutoMovieRenderFilmIndirectStage.IDrawProps,
     beauty: () => void,
   ): void {
     const { shading }: typeof props = props;
@@ -244,12 +213,7 @@ export class AutoMovieRenderFilmIndirectStage {
           applyFilmIndirectPatch(entry, this.uniforms_);
     });
     const { renderer, scene, camera }: typeof props = props;
-    const prior: {
-      target: THREE.WebGLRenderTarget | null;
-      autoClear: boolean;
-      background: THREE.Scene["background"];
-      override: THREE.Material | null;
-    } = {
+    const prior: IAutoMovieRenderFilmIndirectStagePrior = {
       target: renderer.getRenderTarget(),
       autoClear: renderer.autoClear,
       background: scene.background,
@@ -309,11 +273,12 @@ export class AutoMovieRenderFilmIndirectStage {
       probes.revision,
     ]);
     if (this.probes_?.key !== key) {
-      const volume: IAutoMovieIrradianceVolume = AutoMovieRenderFilmShading.bakeProbes({
-        renderer,
-        scene,
-        probes,
-      });
+      const volume: IAutoMovieIrradianceVolume =
+        AutoMovieRenderFilmShading.bakeProbes({
+          renderer,
+          scene,
+          probes,
+        });
       const data: Float32Array = new Float32Array(9 * volume.probes.length * 4);
       volume.probes.forEach(
         (probe: IAutoMovieIrradianceProbe, row: number): void => {
@@ -358,7 +323,7 @@ export class AutoMovieRenderFilmIndirectStage {
     scene: THREE.Scene,
     camera: THREE.Camera,
     occlusion: IAutoMovieFilmShading.IOcclusion,
-    props: { width: number; height: number; sample: number },
+    props: IOccludeProps,
   ): void {
     const targets: ITargets = this.prepare(props.width, props.height);
     const background: THREE.Scene["background"] = scene.background;
@@ -366,8 +331,7 @@ export class AutoMovieRenderFilmIndirectStage {
 
     // Display overlays state no scene light and are drawn after the response,
     // so they occlude nothing.
-    const overlays: Map<THREE.Object3D, number> =
-      collectFilmOverlays(scene);
+    const overlays: Map<THREE.Object3D, number> = collectFilmOverlays(scene);
     try {
       // 4. Depth and view-space normals at the beauty raster.
       for (const object of overlays.keys()) object.layers.mask = 0;
@@ -431,10 +395,8 @@ export class AutoMovieRenderFilmIndirectStage {
     )
       return this.targets_;
     this.release();
-    const target: (depth: boolean) => THREE.WebGLRenderTarget = (
-      depth: boolean,
-    ): THREE.WebGLRenderTarget =>
-      new THREE.WebGLRenderTarget(width, height, {
+    function target(depth: boolean): THREE.WebGLRenderTarget {
+      return new THREE.WebGLRenderTarget(width, height, {
         type: THREE.HalfFloatType,
         format: THREE.RGBAFormat,
         minFilter: THREE.NearestFilter,
@@ -445,6 +407,7 @@ export class AutoMovieRenderFilmIndirectStage {
           ? { depthTexture: new THREE.DepthTexture(width, height) }
           : {}),
       });
+    }
     this.targets_ = {
       width,
       height,
@@ -465,6 +428,33 @@ export class AutoMovieRenderFilmIndirectStage {
     this.targets_.raw.dispose();
     this.targets_.visibility.dispose();
     this.targets_ = null;
+  }
+}
+
+export namespace AutoMovieRenderFilmIndirectStage {
+  /** Inputs for measuring one second's shading and drawing its beauty pass. */
+  export interface IDrawProps {
+    /** The renderer; its current target receives the beauty pass. */
+    renderer: IAutoMovieRenderFilmIndirectRenderer;
+    /** The scene drawn. */
+    scene: THREE.Scene;
+    /** The beauty camera. */
+    camera: THREE.Camera;
+    /** The film's shading at the second; absent draws plainly. */
+    shading: IAutoMovieFilmShading | undefined;
+    /** Whether the film supplies optics at the second. */
+    optics: boolean;
+    /** The drawn second, which a refusal names. */
+    seconds: number;
+    /** Beauty raster width in pixels. */
+    width: number;
+    /** Beauty raster height in pixels. */
+    height: number;
+    /**
+     * Accumulation sample index of #4078's sub-frame loop; 0 for a single
+     * sample.
+     */
+    sample: number;
   }
 }
 
@@ -505,4 +495,17 @@ interface IBake {
    * texel's alpha.
    */
   texture: THREE.DataTexture;
+}
+
+interface IAutoMovieRenderFilmIndirectStagePrior {
+  target: THREE.WebGLRenderTarget | null;
+  autoClear: boolean;
+  background: THREE.Scene["background"];
+  override: THREE.Material | null;
+}
+
+interface IOccludeProps {
+  width: number;
+  height: number;
+  sample: number;
 }

@@ -1,21 +1,23 @@
-import type { AutoMovieArchetype } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { createWagon } from "./cart/createWagon";
+import { buildCartConstruction } from "./internal/buildCartConstruction";
+import { buildCartWagon } from "./internal/buildCartWagon";
 
 /** Canonical producer and authoring contract for Wagon. */
 export namespace AutoMovieArchetypeWagon {
   /**
    * Four-wheeled wagon.
    *
-   * The rear axle crosses X at the origin. The front axle steers the pole and the
-   * bed supports freight.
+   * The rear axle crosses X at the origin. The front axle steers the pole and
+   * the bed supports freight.
    *
    * @param params The scene identity and the dimensions and catalogue choices
    *   this carrier admits.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
   export function create(
     params: AutoMovieArchetypeWagon.IParams = {},
@@ -24,7 +26,7 @@ export namespace AutoMovieArchetypeWagon {
     AutoMovieArchetypeWagon.Affordance,
     AutoMovieArchetypeWagon.Dimension
   > {
-    return createWagon(params, seed);
+    return buildCartConstruction("wagon", params, seed, buildCartWagon);
   }
 
   /**
@@ -43,13 +45,17 @@ export namespace AutoMovieArchetypeWagon {
     | "width";
 
   /**
-   * The createCart contact set its shared construction types. This producer
-   * builds bed, coupling, drawbarPitch, frontAxle, frontLeftSpin,
-   * frontRightSpin, rearLeftSpin, rearRightSpin.
+   * The carts' shared affordance ids, documented on
+   * `AutoMovieArchetypeCart.Affordance`. This producer builds `bed`,
+   * `coupling`, `drawbarPitch`, `frontAxle`, `frontLeftSpin`, `frontRightSpin`,
+   * `rearLeftSpin` and `rearRightSpin`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 
-  /** The model identity, dimensions. */
+  /**
+   * The model's scene id and overrides of the dimensions picked here, each as
+   * `AutoMovieArchetypeCart.IParams` documents it.
+   */
   export type IParams = Pick<
     AutoMovieArchetypeCart.IParams,
     | "id"

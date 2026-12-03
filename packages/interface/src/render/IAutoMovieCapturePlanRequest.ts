@@ -1,18 +1,18 @@
+import type { AutoMovieCaptureStages } from "./AutoMovieCaptureStages";
 import type { AutoMovieInspectionShade } from "./AutoMovieInspectionShade";
-import type { IAutoMovieInspectionRequest } from "./IAutoMovieInspectionRequest";
 import type { IAutoMovieCaptureBudget } from "./IAutoMovieCaptureBudget";
 import type { IAutoMovieCaptureSampling } from "./IAutoMovieCaptureSampling";
+import type { IAutoMovieInspectionRequest } from "./IAutoMovieInspectionRequest";
 
 /**
- * Everything one capture asks for, as `parseCapturePlanRequest` reads
- * it from named text values and `formatCapturePlanRequest` writes it
- * back: the subject, its times, views, passes and selections, the reader
- * budget, the round, and the inspection of every still.
+ * Everything one capture asks for: the subject, its times, views, passes and
+ * selections, the reader budget, the round, and the inspection of every still.
+ * `parseCapturePlanRequest` reads it from named text values, and
+ * `formatCapturePlanRequest` writes it back.
  *
- * It names no subject's content. Which views, times and mark kinds the subject
- * actually offers is checked by `planCapture` against an
- * `IAutoMovieCaptureSubject`, because only the host learns those from the
- * page.
+ * It names no subject's content. `planCapture` checks the views, times and mark
+ * kinds against an `IAutoMovieCaptureSubject`. Only the host learns what the
+ * subject offers, from the page.
  */
 export interface IAutoMovieCapturePlanRequest {
   /** Name of the subject the host loads, or null for the host's only subject. */
@@ -28,6 +28,12 @@ export interface IAutoMovieCapturePlanRequest {
   events: number[];
 
   /**
+   * One played source event, replacing the ordinary time sampling when
+   * supplied.
+   */
+  cue?: IAutoMovieCapturePlanRequest.ICue;
+
+  /**
    * Frames drawn on each side of an event or cut, a whole number. Zero draws
    * only the frame nearest the instant.
    */
@@ -35,7 +41,7 @@ export interface IAutoMovieCapturePlanRequest {
 
   /**
    * `scdet` score from 0 to 100 at which a frame of a video file starts a new
-   * scene, whose surrounding frames are drawn like an event's; FFmpeg's default
+   * scene. The frames around a cut are drawn like an event's. FFmpeg's default
    * is 10. A drawn subject has no cuts and ignores it.
    */
   threshold: number;
@@ -65,6 +71,12 @@ export interface IAutoMovieCapturePlanRequest {
    */
   margin: number;
 
+  /**
+   * Whether every selection is drawn once per stage of the subject's build-up,
+   * and how; absent draws no stages.
+   */
+  stages?: AutoMovieCaptureStages;
+
   /** The reader the sheets are laid out for. */
   budget: IAutoMovieCaptureBudget;
 
@@ -88,4 +100,16 @@ export interface IAutoMovieCapturePlanRequest {
 
   /** What every still shows: selection, shade, marks, cut and stroke. */
   inspection: IAutoMovieInspectionRequest;
+}
+
+/** Event cues of a capture plan request. */
+export namespace IAutoMovieCapturePlanRequest {
+  /** A source event and, for repeated plays, the sequence entry to capture. */
+  export interface ICue {
+    /** Exact id from the shot's source event. */
+    readonly id: string;
+
+    /** Zero-based sequence entry. Required when the id plays more than once. */
+    readonly entry?: number;
+  }
 }

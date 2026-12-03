@@ -42,13 +42,14 @@ export function humanTetherCatenary(
   }
   const a: number = h / (2 * b);
   const x0: number = h / 2 - a * Math.atanh(v / length);
-  const y: (x: number) => number = (x: number): number =>
-    a * (Math.cosh((x - x0) / a) - Math.cosh(-x0 / a));
+  function y(x: number): number {
+    return a * (Math.cosh((x - x0) / a) - Math.cosh(-x0 / a));
+  }
   const unit: IAutoMovieVector3 = { x: across.x / h, y: 0, z: across.z / h };
   return Array.from(
-    { length: humanTetherCatenary.SAMPLES + 1 },
+    { length: SAMPLES + 1 },
     (_v: unknown, k: number): IAutoMovieVector3 => {
-      const x: number = (h * k) / humanTetherCatenary.SAMPLES;
+      const x: number = (h * k) / SAMPLES;
       return {
         x: from.x + unit.x * x,
         y: from.y + y(x),
@@ -59,11 +60,6 @@ export function humanTetherCatenary(
 }
 
 /*
- * The sampling of humanTetherCatenary.
+ * The pieces a slack line is drawn in.
  */
-export namespace humanTetherCatenary {
-  /*
-   * The pieces a slack line is drawn in.
-   */
-  export const SAMPLES: number = 16;
-}
+const SAMPLES: number = 16;

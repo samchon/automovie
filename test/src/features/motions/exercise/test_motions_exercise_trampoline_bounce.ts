@@ -1,23 +1,45 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
 import {
-  trampolineBounce
-} from "../../../../../packages/motions/src/exercise/internal/trampolineBounce";
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineTransform,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanTrampoline,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
+import { trampolineBounce } from "../../../../../packages/motions/src/exercise/internal/trampolineBounce";
+import { nclose } from "../../internal/nclose";
+
 /**
- * The `trampolineBounce` law's bed (`trampolineBounce.deflection`): the
- * deflection that takes a fall is the root of the energy balance `K1 x² / 2 +
- * K3 x⁴ / 4 = m g (fall + x)`.
+ * A trampoline bed absorbs the fall, and the jumper passes between bed contact
+ * and flight on the published clock.
  *
- * Scenario: a 70 kg jumper falling 1 m and 2 m deflects the bed to a positive
- * depth balancing that energy, the longer fall deeper.
+ * Scenarios:
+ *
+ * 1. A 70 kg jumper falling one or two metres deflects the bed until spring energy
+ *    balances gravity's work. The longer fall deflects it further.
+ * 2. A 0.2 m bounce lifts off after the push, keeps the outgoing phase at each
+ *    exact shared endpoint, rises to the authored height and settles.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes the energy balance, ballistic height and exact contact transitions.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads the public trampoline law's deflection and its posture at the push, flight and landing boundaries on a stored body.
+ * @evidence contracts/development/testing.md#independent-expectations Checks the spring energy equation and uses ballistic flight time and the authored apex to locate the transition samples.
  */
-export function test_motions_exercise_trampoline_bounce(): void {
+export async function test_motions_exercise_trampoline_bounce(): Promise<void> {
   const g: number = AutoMovieEngineGravity.STANDARD;
-  const balance = (fall: number, x: number): number =>
-    (trampolineBounce.K1 * x * x) / 2 +
-    (trampolineBounce.K3 * x ** 4) / 4 -
-    70 * g * (fall + x);
+  function balance(fall: number, x: number): number {
+    return (
+      (trampolineBounce.K1 * x * x) / 2 +
+      (trampolineBounce.K3 * x ** 4) / 4 -
+      70 * g * (fall + x)
+    );
+  }
   const one: number = trampolineBounce.deflection(70, 1);
   const two: number = trampolineBounce.deflection(70, 2);
   TestValidator.predicate(
@@ -26,5 +48,58 @@ export function test_motions_exercise_trampoline_bounce(): void {
       two > one &&
       Math.abs(balance(1, one)) < 1e-6 * 70 * g &&
       Math.abs(balance(2, two)) < 1e-6 * 70 * g,
+  );
+
+  const apex: number = 0.2;
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTrampoline.IParams> =
+    motionActionContext(
+      body,
+      { on: "trampoline", bounces: 1, apex },
+      {
+        props: [
+          {
+            subject: "trampoline",
+            frame: {
+              position: { x: 0, y: 0, z: 0 },
+              rotation: AutoMovieEngineQuaternion.identity(),
+            },
+            points: {},
+            affordances: [
+              {
+                id: "bed",
+                kind: "surface",
+                frame: AutoMovieEngineTransform.identity(),
+                extent: null,
+              },
+            ],
+          },
+        ],
+      },
+    );
+  const plan: IAutoMovieMotionHumanActionPlan = trampolineBounce.plan(context);
+  const speed: number = Math.sqrt(2 * g * apex);
+  const takeoff: number = 0.3 + (Math.PI / 2) * (trampolineBounce.SINK / speed);
+  const touchdown: number = takeoff + (2 * speed) / g;
+  TestValidator.equals(
+    "the preceding span owns each exact flight boundary",
+    [takeoff, takeoff + 1e-5, touchdown, touchdown + 1e-5, plan.end].map(
+      (seconds: number): boolean =>
+        plan.posture(seconds).limbs.leftLeg?.planted === true,
+    ),
+    [true, false, false, true, true],
+  );
+  TestValidator.predicate(
+    "the root rises to the authored apex and returns to the bed",
+    nclose(
+      plan.posture(takeoff + speed / g).root.y - context.entry.posture.root.y,
+      apex,
+      1e-9,
+    ) &&
+      nclose(
+        plan.posture(plan.end).root.y,
+        context.entry.posture.root.y,
+        1e-9,
+      ),
   );
 }

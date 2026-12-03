@@ -12,7 +12,7 @@ import { AutoMovieHumanTrunkSolver } from "./AutoMovieHumanTrunkSolver";
 
 /**
  * The trunk and shoulders composed from their pieces: the solve closes the
- * person's tapes and courses on the trunk's own surface
+ * person's tapes and paths on the trunk's own surface
  * (`AutoMovieHumanTrunkSolver`), and the two chains `trunk` and `upper` are
  * built from what it publishes (`AutoMovieHumanTrunkChains`). This file only
  * composes: the landmarks, guides, sectors, features, shoulder line, cap and
@@ -27,7 +27,7 @@ export namespace AutoMovieHumanTrunkConstruction {
    * Calibration with the trunk's rows replaced, or added when it holds none.
    *
    * @param calibration Calibration holding the neck chain `head`.
-   * @param inputs Tapes, courses and controls in calibration millimetres.
+   * @param inputs Tapes, paths and controls in calibration millimetres.
    * @param floor Height of the crotch in calibration millimetres.
    * @returns The calibration with `trunk` and `upper`, and the diagnostics of any trunk feature that broke its contract and was left out.
    */

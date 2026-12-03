@@ -1,5 +1,5 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createLungeWhip as createLungeWhipImplementation } from "./fittings/createLungeWhip";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { createLungeWhip } from "./fittings/createLungeWhip";
 
 /** Public operations for Auto Movie Archetype Lunge Whip. */
 export namespace AutoMovieArchetypeLungeWhip {
@@ -10,21 +10,24 @@ export namespace AutoMovieArchetypeLungeWhip {
    * The handle runs from the butt at the origin up `HANDLE.length`; the stock
    * carries on to the shaft's length. `grip` is the handle's middle on its
    * surface, its line along the shaft, where the whip hand closes. The lash and
-   * popper hang from a real whip's tip; they are not laid, so the whip shows its
-   * shaft only.
+   * popper hang from a real whip's tip; they are not laid, so the whip shows
+   * its shaft only.
    *
    * @param params The model's id.
    * @returns The whip.
    */
-  export function create(params?: AutoMovieArchetypeLungeWhip.IParams): AutoMovieArchetype<AutoMovieArchetypeLungeWhip.Affordance, never> {
-    return createLungeWhipImplementation(params);
+  export function create(
+    params: AutoMovieArchetypeLungeWhip.IParams = {},
+  ): AutoMovieArchetype<AutoMovieArchetypeLungeWhip.Affordance, never> {
+    return createLungeWhip(params);
   }
 
   /** The contacts: `grip`, the handle a hand closes on. */
   export type Affordance = "grip";
 
-  /** The parameters. */
+  /** Only the model's scene id; no dimension can be overridden. */
   export interface IParams {
     /** The model's id, unique in a scene; `lungeWhip` when absent. */
     id?: string;
-  }}
+  }
+}

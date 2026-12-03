@@ -14,7 +14,7 @@ export namespace AutoMovieHumanNativeSourceAuthority {
   export interface ISampling {
     /** Finite positive world millimetres per material millimetre. */
     maximumSpeed: number;
-    /** Finite ordered source-native course breaks, in material millimetres. */
+    /** Finite ordered source-native path breaks, in material millimetres. */
     materialBreaks: readonly number[];
   }
 
@@ -22,7 +22,7 @@ export namespace AutoMovieHumanNativeSourceAuthority {
   export interface ISpec {
     /** Invocation-owned complete sources, including each actual reflected name. */
     sources: ReadonlyMap<string, IAutoMovieViewPart>;
-    /** Nonidentity course sampling only; absence preserves the requested/cap grid. */
+    /** Nonidentity path sampling only; absence preserves the requested/cap grid. */
     sampling?: ISampling;
   }
   /*
@@ -121,7 +121,7 @@ export namespace AutoMovieHumanNativeSourceAuthority {
   }
 
   /*
-   * Refine only emitted rows; every original cap row and requested course break survives.
+   * Refine only emitted rows; every original cap row and requested path break survives.
    */
   export function rows(metadata: ISampling | undefined, stations: number[],
     domain: readonly [number, number]): number[] {

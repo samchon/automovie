@@ -6,12 +6,9 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
-
-import {
-  validateInitialPropMounts
-} from "../../../../../packages/motions/src/perform/internal/validateInitialPropMounts";
 import { TestValidator } from "@nestia/e2e";
 
+import { validateInitialPropMounts } from "../../../../../packages/motions/src/perform/internal/validateInitialPropMounts";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 import { softPanel } from "../../internal/softPanel";
 
@@ -24,8 +21,8 @@ const AT: IAutoMovieRigidTransform = {
 /**
  * `validateInitialPropMounts` admits props mounted on another prop's socket
  * before any frame is read: each mounted prop rigid with no other placement
- * authority, on a declared prop's declared affordance, at a unit offset, and
- * no chain of mounts returning to itself.
+ * authority, on a declared prop's declared affordance, at a unit offset, and no
+ * chain of mounts returning to itself.
  *
  * Scenarios, for a rack with a `peg` and a `shelf`:
  *
@@ -37,6 +34,10 @@ const AT: IAutoMovieRigidTransform = {
  * 4. A mount on a prop that does not exist, or on an affordance its prop does not
  *    declare, is refused on that field.
  * 5. An offset whose rotation is not a unit quaternion is refused on the offset.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Admitted chains and rejected cycles sit alongside competing placement, unknown targets, and malformed offset cases.
+ * @evidence contracts/development/testing.md#behavioral-verification The mount validator receives typed prop arrays for a two-level valid chain and each malformed variant. The test checks the refusal axis and the declared cycle path when applicable.
+ * @evidence contracts/development/testing.md#independent-expectations The rack supplies peg, the cup supplies rim, and the lid can therefore mount through both. Making a and b reference each other returns to a. A missing carrier or absent named point cannot supply a world frame, and a non-unit quaternion cannot represent the offset.
  */
 export function test_motions_perform_initial_prop_mounts(): void {
   const origin = { at: { x: 0, y: 0, z: 0 }, yaw: 0 };
@@ -50,21 +51,23 @@ export function test_motions_perform_initial_prop_mounts(): void {
     },
     origin,
   );
-  const holder = (
+  function holder(
     subject: string,
     mounted?: IAutoMovieMotionHumanProp.IMounted,
-  ): IAutoMovieMotionHumanProp => ({
-    ...AutoMovieMotionHumanObject.prop(
-      subject,
-      { affordances: [testAffordance("rim", "socket", { x: 0, y: 0.1, z: 0 })] },
-      origin,
-    ),
-    ...(mounted === undefined ? {} : { mounted }),
-  });
-  const map = (
-    ...props: IAutoMovieMotionHumanProp[]
-  ): Map<string, IAutoMovieMotionHumanProp> =>
-    new Map(props.map((prop) => [prop.subject, prop]));
+  ): IAutoMovieMotionHumanProp {
+    return {
+      ...AutoMovieMotionHumanObject.prop(
+        subject,
+        {
+          affordances: [
+            testAffordance("rim", "socket", { x: 0, y: 0.1, z: 0 }),
+          ],
+        },
+        origin,
+      ),
+      ...(mounted === undefined ? {} : { mounted }),
+    };
+  }
   const cup: IAutoMovieMotionHumanProp = holder("cup", {
     prop: "rack",
     point: "peg",
@@ -72,26 +75,22 @@ export function test_motions_perform_initial_prop_mounts(): void {
   });
 
   // 1. Admitted.
-  validateInitialPropMounts(
-    map(
-      rack,
-      cup,
-      holder("lid", { prop: "cup", point: "rim", offset: AT }),
-      holder("spare"),
-    ),
-  );
+  validateInitialPropMounts([
+    rack,
+    cup,
+    holder("lid", { prop: "cup", point: "rim", offset: AT }),
+    holder("spare"),
+  ]);
 
   // 2. A cycle.
   TestValidator.predicate(
     "a returning chain",
     refused(
       () =>
-        validateInitialPropMounts(
-          map(
-            holder("a", { prop: "b", point: "rim", offset: AT }),
-            holder("b", { prop: "a", point: "rim", offset: AT }),
-          ),
-        ),
+        validateInitialPropMounts([
+          holder("a", { prop: "b", point: "rim", offset: AT }),
+          holder("b", { prop: "a", point: "rim", offset: AT }),
+        ]),
       "props.a.mounted",
       (value: unknown): boolean =>
         JSON.stringify(value) === JSON.stringify(["a", "b", "a"]),
@@ -101,17 +100,14 @@ export function test_motions_perform_initial_prop_mounts(): void {
   // 3. Another placement authority.
   for (const [title, change] of [
     ["fixed", { fixed: true }],
-    [
-      "worn",
-      { worn: { subject: "actor", bone: "head", offset: AT } },
-    ],
+    ["worn", { worn: { subject: "actor", bone: "head", offset: AT } }],
     ["soft", { soft: softPanel({ columns: 2, rows: 2 }) }],
     ["moving", { motion: (): IAutoMovieRigidTransform => AT }],
   ] as const)
     TestValidator.predicate(
       `a ${title} mounted prop`,
       refused(
-        () => validateInitialPropMounts(map(rack, { ...cup, ...change })),
+        () => validateInitialPropMounts([rack, { ...cup, ...change }]),
         "props.cup.mounted",
       ),
     );
@@ -121,16 +117,17 @@ export function test_motions_perform_initial_prop_mounts(): void {
     "a missing prop or affordance",
     refused(
       () =>
-        validateInitialPropMounts(
-          map(holder("cup", { prop: "shelf", point: "peg", offset: AT })),
-        ),
+        validateInitialPropMounts([
+          holder("cup", { prop: "shelf", point: "peg", offset: AT }),
+        ]),
       "props.cup.mounted.prop",
     ) &&
       refused(
         () =>
-          validateInitialPropMounts(
-            map(rack, holder("cup", { prop: "rack", point: "hook", offset: AT })),
-          ),
+          validateInitialPropMounts([
+            rack,
+            holder("cup", { prop: "rack", point: "hook", offset: AT }),
+          ]),
         "props.cup.mounted.point",
       ),
   );
@@ -140,16 +137,14 @@ export function test_motions_perform_initial_prop_mounts(): void {
     "an offset that is not a rigid frame",
     refused(
       () =>
-        validateInitialPropMounts(
-          map(
-            rack,
-            holder("cup", {
-              prop: "rack",
-              point: "peg",
-              offset: { ...AT, rotation: { x: 0, y: 0, z: 0, w: 2 } },
-            }),
-          ),
-        ),
+        validateInitialPropMounts([
+          rack,
+          holder("cup", {
+            prop: "rack",
+            point: "peg",
+            offset: { ...AT, rotation: { x: 0, y: 0, z: 0, w: 2 } },
+          }),
+        ]),
       "props.cup.mounted.offset",
     ),
   );
@@ -166,7 +161,9 @@ function refused(
     return false;
   } catch (error) {
     return (
-      error instanceof AutoMovieMotionHumanRefusal && error.axis === axis && value(error.value)
+      error instanceof AutoMovieMotionHumanRefusal &&
+      error.axis === axis &&
+      value(error.value)
     );
   }
 }

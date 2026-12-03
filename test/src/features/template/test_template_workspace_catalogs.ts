@@ -18,12 +18,12 @@ import { repositoryRoot } from "../internal/repositoryRoot";
  *    of all catalogs unchanged.
  * 3. A repeated add preserves the file's bytes. Absent catalogs are filled and
  *    malformed settings fail.
+ * 4. A workspace that keeps its default catalog at the top level gains the
+ *    member's third-party entries there and no second default catalog.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Calls the template API used by add and checks its returned YAML against the generated production manifest and the pre-existing workspace choices.
- * @evidence contracts/development/testing.md#independent-expectations The manifest supplies the required names. The fixture supplies the expected pins and links to real SDK package directories.
- * @evidence contracts/development/testing.md#distinguishing-cases Both SDK packages start missing. The same input with and without a linked SDK must produce different resolutions. Invalid input fails and a complete file survives byte-for-byte.
- * @evidence contracts/development/testing.md#execution-ownership The source and bundled runners invoke the template in-process with workspace YAML in memory and resolve the same repository SDK manifests.
- * @evidence contracts/development/common.md#meaningful-documentation The comment states the migration behavior and the cases that distinguish it.
+ * @evidence contracts/development/common.md#meaningful-documentation Names catalog completion, dependency provenance, retained YAML aliases and policy, repeatability and malformed-input refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public scaffold's workspace renderer with registry, catalog-link and override fixtures. Reads every catalog reference of a generated member, checks existing workspace data and comments, verifies byte preservation on a repeat call and asserts that malformed catalogs throw.
+ * @evidence contracts/development/testing.md#independent-expectations Requires a registry range or the literal local SDK path for each missing package according to the supplied provenance. Compares retained aliases, pins, workspace glob and build policy with their original fixture values, and compares the repeated CRLF file byte for byte.
  */
 export function test_template_workspace_catalogs(): void {
   const directory: string = path.join(repositoryRoot(), "sample-workspace");
@@ -39,8 +39,32 @@ export function test_template_workspace_catalogs(): void {
     ...manifest.dependencies,
     ...manifest.devDependencies,
   };
-  const complete = (source: string): string =>
-    AutoMovieTemplateScaffold.renderWorkspace({ directory, source });
+  function complete(source: string): string {
+    return AutoMovieTemplateScaffold.renderWorkspace({
+      type: "complete",
+      directory,
+      source,
+    });
+  }
+  for (const kind of ["production", "workspace"] as const) {
+    const canonical: string = AutoMovieTemplateScaffold.renderWorkspace({
+      type: "create",
+      kind,
+    });
+    assert.equal(canonical, AutoMovieTemplateScaffold.renderWorkspace(kind));
+    assert.equal(
+      canonical,
+      AutoMovieTemplateScaffold.create({ name: "catalogs", kind })[
+        "pnpm-workspace.yaml"
+      ],
+    );
+    assert.deepEqual(
+      parse(canonical).packages,
+      kind === "workspace"
+        ? ["movies/shorts/*", "movies/series/*", "packages/*"]
+        : undefined,
+    );
+  }
   for (const mode of ["registry", "catalog", "override"] as const) {
     const engine: string =
       mode === "catalog" ? "link:../packages/engine" : "1.2.3";
@@ -60,10 +84,24 @@ export function test_template_workspace_catalogs(): void {
       "",
     ].join("\n");
     const result: string = complete(source);
+    assert.equal(
+      result,
+      AutoMovieTemplateScaffold.renderWorkspace({ directory, source }),
+    );
+    assert.equal(
+      result,
+      AutoMovieTemplateScaffold.renderWorkspace({
+        type: undefined,
+        directory,
+        source,
+      }),
+    );
     const settings = parse(result);
     for (const [name, reference] of Object.entries(dependencies))
       assert.ok(
-        settings.catalogs[reference.slice("catalog:".length)][name],
+        settings.catalogs[reference.slice("catalog:".length) || "default"][
+          name
+        ],
         name,
       );
     for (const name of ["archetypes", "motions"]) {
@@ -109,4 +147,12 @@ export function test_template_workspace_catalogs(): void {
     "catalogs: { automovie: false }",
   ])
     assert.throws(() => complete(source));
+
+  // 4. A top-level default catalog is completed in place.
+  const topLevel = parse(complete("catalog:\n  three: 0.1.0\n"));
+  assert.equal(topLevel.catalog.three, "0.1.0");
+  for (const [name, reference] of Object.entries(dependencies))
+    if (reference === "catalog:") assert.ok(topLevel.catalog[name], name);
+  assert.equal(topLevel.catalogs.default, undefined);
+  assert.ok(topLevel.catalogs.automovie["@automovie/engine"]);
 }

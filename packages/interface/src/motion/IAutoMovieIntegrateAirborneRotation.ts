@@ -15,7 +15,7 @@ export namespace IAutoMovieIntegrateAirborneRotation {
   export interface IProps {
     /**
      * Pure shape history sampled synchronously at integration stages. It must
-     * accept every time in [t0, t1]; errors propagate. The completed flight
+     * accept every time in [start, end]; errors propagate. The completed flight
      * does not retain this callback.
      */
     history: IAutoMovieIntegrateAirborneRotation.IHistory;
@@ -24,10 +24,10 @@ export namespace IAutoMovieIntegrateAirborneRotation {
      * Take-off time in seconds on the history's clock, normally film seconds;
      * finite.
      */
-    t0: number;
+    start: number;
 
-    /** Touchdown on the same clock, finite and strictly after t0. */
-    t1: number;
+    /** Touchdown on the same clock, finite and strictly after `start`. */
+    end: number;
 
     /** The root's world orientation at take-off, unit. */
     q0: IAutoMovieQuaternion;
@@ -100,7 +100,7 @@ export namespace IAutoMovieIntegrateAirborneRotation {
    * records and source skeleton/model data as immutable while it is in use.
    */
   export type IHistory = (
-    seconds: number,
+    t: number,
   ) => IAutoMovieIntegrateAirborneRotation.IInstant;
 
   /** The shape's mass distribution at one instant, root frame. */
@@ -121,10 +121,10 @@ export namespace IAutoMovieIntegrateAirborneRotation {
   /** A flight's orientation, read by time. */
   export interface IFlight {
     /** Take-off, seconds. */
-    t0: number;
+    start: number;
 
     /** Touchdown, seconds. */
-    t1: number;
+    end: number;
 
     /**
      * The numerical integrator's first step tried, seconds; the
@@ -144,14 +144,14 @@ export namespace IAutoMovieIntegrateAirborneRotation {
      * at the ends outside the flight. Reads the retained trajectory without
      * calling the shape history; the caller must not mutate returned state.
      */
-    orientation: (seconds: number) => IAutoMovieQuaternion;
+    orientation: (t: number) => IAutoMovieQuaternion;
 
     /**
      * Body-frame rotation tangents with respect to the requested momentum
      * directions, in their input order; an empty array when none were
      * requested.
      */
-    variations: (seconds: number) => readonly IAutoMovieVector3[];
+    variations: (t: number) => readonly IAutoMovieVector3[];
   }
 
   /**
@@ -174,12 +174,12 @@ export namespace IAutoMovieIntegrateAirborneRotation {
      * First supported shape time, seconds on the history clock. The caller must
      * provide a finite nonzero span; the history factory does not validate it.
      */
-    from: number;
+    start: number;
     /**
-     * Last supported shape time, strictly after from. The derivative stencil
+     * Last supported shape time, strictly after `start`. The derivative stencil
      * stays inside this span; the requested inertia sample itself is not
      * clamped.
      */
-    to: number;
+    end: number;
   };
 }

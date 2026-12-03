@@ -7,46 +7,21 @@ import {
   AutoMovieEngineSolidVector,
   AutoMovieEngineViewAxis,
   AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionView,
-  IAutoMovieHumanGlutealCut,
   IAutoMovieHumanGlutealParent,
   IAutoMovieLoftViewSource,
   IAutoMovieResult,
+  IAutoMovieResultFailure,
   IAutoMovieRootSearch,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanGlutealCut } from "./AutoMovieHumanGlutealCut";
-
 /** Source-native parent chords for a gluteal footprint; no emitted skin is read. */
 export namespace AutoMovieHumanGlutealParent {
-  /**
-   * Read original cut points and their actual physical station/phase once for
-   * the tape and its support provenance.
-   */
-  export function levelCutRecords(
-    part: IAutoMovieViewPart,
-    y: number,
-    count: number,
-  ): IAutoMovieResult<IAutoMovieHumanGlutealCut.IPoint[]> {
-    return AutoMovieHumanGlutealCut.records(part, y, count);
-  }
-
-  /**
-   * Read a named world-height cut of the identical original parent field, in
-   * calibration-mm X/Z.
-   */
-  export function levelCut(
-    part: IAutoMovieViewPart,
-    y: number,
-    count: number,
-  ): IAutoMovieHumanGlutealParent.LevelCutResult {
-    return AutoMovieHumanGlutealCut.create(part, y, count);
-  }
-
   /** Read one actual trunk without inventing an unrelated leg parent. */
   export function trunkOnly(
     part: IAutoMovieViewPart,
@@ -83,7 +58,10 @@ export namespace AutoMovieHumanGlutealParent {
     if (!lowerResult.success) return lowerResult;
     const upper: Field = upperResult.value;
     const lower: Field = lowerResult.value;
-    const readerResult: IAutoMovieResult<ChordReader> = legReader(lower, leg.view);
+    const readerResult: IAutoMovieResult<ChordReader> = legReader(
+      lower,
+      leg.view,
+    );
     if (!readerResult.success) return readerResult;
     const lowerReader: ChordReader = readerResult.value;
     return {
@@ -126,7 +104,9 @@ function prepare(part: IAutoMovieViewPart): IAutoMovieResult<Field> {
   const result: IAutoMovieLoftViewSource.IResult | null =
     AutoMovieEngineLoftViewSource.create(part);
   if (result === null)
-    return fail(`${part.name}: gluteal contact needs the actual prepared direct-fullness source.`);
+    return fail(
+      `${part.name}: gluteal contact needs the actual prepared direct-fullness source.`,
+    );
   if (result.source === null)
     return fail(`${part.name}: ${JSON.stringify(result.diagnostics)}`);
   return { success: true, value: { part, source: result.source } };
@@ -154,7 +134,9 @@ function trunkChord(
       (value: number, axis: number): boolean => value !== [0, 0, 1][axis],
     )
   )
-    return fail(`${field.part.name}: contact needs its actual level +X/+Z frame.`);
+    return fail(
+      `${field.part.name}: contact needs its actual level +X/+Z frame.`,
+    );
   const valuesResult: ReturnType<typeof AutoMovieEngineLoftViewRead.values> =
     AutoMovieEngineLoftViewRead.values(field.source, y);
   if (!valuesResult.success) return valuesResult;
@@ -215,7 +197,7 @@ function trunkChord(
 }
 
 /*
- * Prepare the actual proximal course; an AP query changes station as well as
+ * Prepare the actual proximal path; an AP query changes station as well as
  * phase.
  */
 function legReader(
@@ -240,7 +222,7 @@ function legReader(
   if (!runsResult.success) return runsResult;
   const runs: typeof runsResult.value = runsResult.value;
   if (runs[1] === undefined || centres[2] === undefined)
-    return fail(`${field.part.name}: no actual proximal femur course.`);
+    return fail(`${field.part.name}: no actual proximal femur path.`);
   const domain: [number, number] = [
     field.source.domain[0],
     Math.min(field.source.domain[1], runs[1].end),
@@ -343,8 +325,8 @@ function legReader(
 }
 
 /*
- * Intersect a world point's normal plane with the original proximal course;
- * null when the plane misses the course domain.
+ * Intersect a world point's normal plane with the original proximal path;
+ * null when the plane misses the path domain.
  */
 function radial(
   field: Field,
@@ -362,7 +344,7 @@ function radial(
   const a: number = plane(domain[0]);
   const b: number = plane(domain[1]);
   if (Math.abs(a) === Infinity || Math.abs(b) === Infinity)
-    return fail(`${field.part.name}: overflowed original course projection.`);
+    return fail(`${field.part.name}: overflowed original path projection.`);
   if (a * b > 0) return { success: true, value: null };
   const station: number | null = AutoMovieEngineIllinois.root(
     plane,
@@ -426,8 +408,8 @@ function apBounds(
       ...AutoMovieEngineViewOutline.criticalStations(outline),
     ].filter((s: number): boolean => s >= domain[0] && s <= domain[1]);
     for (const station of stations) {
-      const valueResult: ReturnType<typeof AutoMovieEngineViewOutline.value> =
-        AutoMovieEngineViewOutline.value(outline, station);
+      const valueResult: ReturnType<typeof AutoMovieEngineViewOutlineRead.value> =
+        AutoMovieEngineViewOutlineRead.value(outline, station);
       if (!valueResult.success) return valueResult;
       radius = Math.max(radius, Math.abs(valueResult.value));
     }
@@ -445,7 +427,7 @@ function apBounds(
 /*
  * A failed contact read with its reason.
  */
-function fail(reason: string): IAutoMovieResult.IFailure {
+function fail(reason: string): IAutoMovieResultFailure {
   return { success: false, reason };
 }
 

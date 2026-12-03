@@ -1,41 +1,41 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeCourse,
-  AutoMovieArchetypeFrame,
-  type AutoMovieArchetypeRide,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeEquineExpression } from "./AutoMovieArchetypeEquineExpression";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
 import { AutoMovieArchetypeEquineLiberty } from "./AutoMovieArchetypeEquineLiberty";
 import type { AutoMovieArchetypeEquineLibertyCue } from "./AutoMovieArchetypeEquineLibertyCue";
+import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedRest } from "./AutoMovieArchetypeQuadrupedRest";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
 import { EquineRecumbency } from "./equine/EquineRecumbency";
-import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
+import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 
 /**
  * A mare and her foal: following at her flank, suckling, and the foaling.
  *
- * A following foal's course is the mare's own path read every `STEP` seconds
- * and offset to her flank in her heading's frame, ridden as a timed course on
+ * A following foal's trajectory is the mare's own path read every `STEP` seconds
+ * and offset to her flank in her heading's frame, ridden as a timed trajectory on
  * the foal's own gait table, so its gait follows its speed as hers does.
  * Suckling is a touching muzzle reach of the foal onto the mare's udder, read
  * from her trunk bar: `HANG` below its underside at `UDDER` of the bar from the
  * rear, the coarse body drawing no udder of its own. The foaling lies the mare
- * down on her side with her limbs extended (`EquineRecumbency`); the newborn
- * appears lying behind her at the delivery, rises through the shared sternal
- * rest's rise and, once both stand, walks round to her flank, turns in to face
- * her udder and makes its first suckling attempts. The offsets and the udder's
- * place are authored.
+ * down on her side with her limbs extended; the newborn appears lying behind
+ * her at the delivery, rises through the shared sternal rest's rise and, once
+ * both stand, walks round to her flank, turns in to face her udder and makes
+ * its first suckling attempts. The offsets and the udder's place are authored.
  */
 export namespace AutoMovieArchetypeEquineFoal {
   /** Where a following foal keeps to. */
@@ -83,7 +83,7 @@ export namespace AutoMovieArchetypeEquineFoal {
     side: AutoMovieArchetypeEquineExpressionCue.Side;
 
     /** Seconds the suckling lasts once the muzzle is on the udder. */
-    seconds: number;
+    duration: number;
   }
 
   /**
@@ -106,20 +106,20 @@ export namespace AutoMovieArchetypeEquineFoal {
     D | AutoMovieArchetypeQuadrupedBody.Dimension
   > {
     const sign: number = keep.side === "left" ? 1 : -1;
-    const samples: AutoMovieArchetypeCourse.ISample[] = [];
+    const samples: AutoMovieArchetypeTrajectory.ISample[] = [];
     for (let k: number = 0; k * STEP <= mare.duration + 1e-9; k++) {
-      const seconds: number = Math.min(mare.duration, k * STEP);
-      const at: IAutoMovieTransform = mare.at(seconds).placement;
+      const time: number = Math.min(mare.duration, k * STEP);
+      const at: IAutoMovieTransform = mare.at(time).placement;
       const point: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(at, {
         x: sign * keep.out,
         y: 0,
         z: -keep.back,
       });
-      samples.push({ seconds, x: point.x, z: point.z });
+      samples.push({ time, x: point.x, z: point.z });
     }
     return AutoMovieArchetypeQuadruped.ride(
       foal,
-      AutoMovieArchetypeCourse.timed(foal.archetype, samples),
+      AutoMovieArchetypeTrajectory.timed(foal.archetype, samples),
     );
   }
 
@@ -133,39 +133,28 @@ export namespace AutoMovieArchetypeEquineFoal {
   export function udder<Id extends string, D extends string>(
     mare: AutoMovieArchetypeRide.IPose<Id, D>,
   ): IAutoMovieVector3 {
-    const trunk: IAutoMovieModelPart = mare.archetype.parts.find(
-      (part: IAutoMovieModelPart): boolean => part.id === "trunk",
-    )!;
-    const height: number =
-      trunk.geometry.type === "primitive" &&
-      trunk.geometry.shape.type === "capsule"
-        ? trunk.geometry.shape.height
-        : 0;
-    const radius: number =
-      trunk.geometry.type === "primitive" &&
-      trunk.geometry.shape.type === "capsule"
-        ? trunk.geometry.shape.radius
-        : 0;
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      trunk.transform!.rotation,
-      { x: 0, y: 1, z: 0 },
+    const trunk: QuadrupedBarrel.IBar = QuadrupedBarrel.posed(
+      mare.archetype,
+      "trunk",
     );
-    const rear: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      trunk.transform!.translation,
-      axis,
-      -height / 2,
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(trunk.to, trunk.from),
     );
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      rear,
-      axis,
-      UDDER * height,
-    );
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+      trunk.from,
+      trunk.to,
+    )(UDDER);
     const down: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.addScaled({ x: 0, y: -1, z: 0 }, axis, axis.y),
     );
+    const belly: number = QuadrupedBarrel.surface(
+      trunk.section,
+      QuadrupedBarrel.lateral(trunk),
+      down,
+    ).reach;
     return AutoMovieArchetypeFrame.point(
       mare.placement,
-      AutoMovieEngineVector3.addScaled(centre, down, radius + HANG),
+      AutoMovieEngineVector3.addScaled(centre, down, belly + HANG),
     );
   }
 
@@ -188,11 +177,11 @@ export namespace AutoMovieArchetypeEquineFoal {
       ...window,
       target: {
         kind: "track",
-        at: (seconds: number): IAutoMovieVector3 => udder(mare.at(seconds)),
+        at: (t: number): IAutoMovieVector3 => udder(mare.at(t)),
       },
       around: {
-        at: (seconds: number): AutoMovieArchetypeRide.IPose<Id, D> =>
-          mare.at(seconds),
+        at: (t: number): AutoMovieArchetypeRide.IPose<Id, D> =>
+          mare.at(t),
       },
     };
   }
@@ -248,41 +237,41 @@ export namespace AutoMovieArchetypeEquineFoal {
         AutoMovieArchetypeEquineLiberty.rested(foal, place, timing.foal),
       );
     const down: number = clip.events.bellyOn;
-    const at = (
-      seconds: number,
-    ): AutoMovieArchetypeRide.ISample<Id, Dimension> => {
+    function at(
+      t: number,
+    ): AutoMovieArchetypeRide.ISample<Id, Dimension> {
       const shown: AutoMovieArchetypeQuadrupedRestPlan.ISample<Id, Dimension> =
         clip.sample(
           Math.min(
             clip.duration,
-            down + Math.max(0, seconds - timing.delivery),
+            down + Math.max(0, t - timing.delivery),
           ),
         );
       return {
         archetype: shown.animal,
         // A sternal rest poses its parts in place.
         placement: AutoMovieArchetypeFrame.copy(place),
-        course: ride.plan.at(Math.min(seconds, ride.duration)),
+        trajectory: ride.plan.at(Math.min(t, ride.duration)),
       };
-    };
+    }
     const born: AutoMovieArchetypeRide.IRide<Id, Dimension> = {
       plan: ride.plan,
       duration: timing.delivery + clip.duration - down,
       instants: [
-        { seconds: timing.delivery, label: "foal:delivered" },
+        { time: timing.delivery, label: "foal:delivered" },
         ...Object.entries(clip.events)
-          .filter(([, seconds]: [string, number]): boolean => seconds > down)
+          .filter(([, time]: [string, number]): boolean => time > down)
           .map(
-            ([label, seconds]: [string, number]): Instant => ({
+            ([label, time]: [string, number]): Instant => ({
               label: `rest:${label}`,
-              seconds: timing.delivery + seconds - down,
+              time: timing.delivery + time - down,
             }),
           ),
       ],
       at,
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
+      frame: (id: Id, t: number): IAutoMovieTransform => {
         const sample: AutoMovieArchetypeRide.ISample<Id, Dimension> =
-          at(seconds);
+          at(t);
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
           sample.archetype.affordance(id).frame,
@@ -332,11 +321,12 @@ export namespace AutoMovieArchetypeEquineFoal {
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       mare.placement.rotation,
     );
-    const local = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
+    function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
         inverse,
         AutoMovieEngineVector3.subtract(point, mare.placement.translation),
       );
+    }
     const teat: IAutoMovieVector3 = local(udder(mare));
     const from: IAutoMovieVector3 = local(stood.placement.translation);
     // Its last turn of `NURSE.turn` faces it in at the udder from `NURSE.out` out, clear of the barrel and the hind leg; the S-curve of two quarter turns before it steps it across and a straight brings it up.
@@ -360,7 +350,7 @@ export namespace AutoMovieArchetypeEquineFoal {
     const across: number = before.x - from.x;
     const radius: number = Math.abs(across) / 2;
     const straight: number = before.z - from.z - 2 * radius;
-    if (!(straight >= 0))
+    if (straight < 0)
       throw new RangeError(
         "The foal stands too near the udder to walk round to the flank",
       );
@@ -369,35 +359,41 @@ export namespace AutoMovieArchetypeEquineFoal {
       { x: 0, y: 0, z: 1 },
     );
     const sign: number = across >= 0 ? 1 : -1;
-    const approach: AutoMovieArchetypeRide.IRide<Id, Dimension> = AutoMovieArchetypeQuadruped.ride(
-      foal,
-      {
-        start: {
-          x: stood.placement.translation.x,
-          z: stood.placement.translation.z,
-          heading: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI,
+    const approach: AutoMovieArchetypeRide.IRide<Id, Dimension> =
+      AutoMovieArchetypeQuadruped.ride(
+        foal,
+        {
+          start: {
+            x: stood.placement.translation.x,
+            z: stood.placement.translation.z,
+            heading: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI,
+          },
+          cruise: NURSE.speed,
+          startSpeed: 0,
+          endSpeed: 0,
+          acceleration: 2,
+          deceleration: 2,
+          startFromStanding: true,
+          legs: [
+            { kind: "turn", radius, angle: sign * 90 },
+            { kind: "turn", radius, angle: -sign * 90 },
+            ...(straight > 0
+              ? [{ kind: "straight" as const, length: straight }]
+              : []),
+            {
+              kind: "turn",
+              radius: NURSE.radius,
+              angle: -outward * NURSE.turn,
+            },
+          ],
         },
-        cruise: NURSE.speed,
-        startSpeed: 0,
-        endSpeed: 0,
-        acceleration: 2,
-        deceleration: 2,
-        startFromStanding: true,
-        legs: [
-          { kind: "turn", radius, angle: sign * 90 },
-          { kind: "turn", radius, angle: -sign * 90 },
-          ...(straight > 0
-            ? [{ kind: "straight" as const, length: straight }]
-            : []),
-          { kind: "turn", radius: NURSE.radius, angle: -outward * NURSE.turn },
-        ],
-      },
-      "walk",
-    );
-    const at = (
-      seconds: number,
-    ): AutoMovieArchetypeRide.ISample<Id, Dimension> =>
-      seconds < both ? born.at(seconds) : approach.at(seconds - both);
+        "walk",
+      );
+    function at(
+      t: number,
+    ): AutoMovieArchetypeRide.ISample<Id, Dimension> {
+      return t < both ? born.at(t) : approach.at(t - both);
+    }
     const walked: AutoMovieArchetypeRide.IRide<Id, Dimension> = {
       plan: born.plan,
       duration: both + approach.duration,
@@ -406,21 +402,21 @@ export namespace AutoMovieArchetypeEquineFoal {
         ...approach.instants.map(
           (instant: Instant): Instant => ({
             ...instant,
-            seconds: instant.seconds + both,
+            time: instant.time + both,
           }),
         ),
       ],
       at,
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
+      frame: (id: Id, t: number): IAutoMovieTransform => {
         const sample: AutoMovieArchetypeRide.ISample<Id, Dimension> =
-          at(seconds);
+          at(t);
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
           sample.archetype.affordance(id).frame,
         );
       },
     };
-    // It walks up with its head lowered, then reaches from that carriage up to the udder, its course planned around the mare.
+    // It walks up with its head lowered, then reaches from that carriage up to the udder, its trajectory planned around the mare.
     const arrive: number = walked.duration + NURSE.settle;
     return AutoMovieArchetypeEquineExpression.layer(foal, walked, [
       {
@@ -432,7 +428,7 @@ export namespace AutoMovieArchetypeEquineFoal {
       },
       suckling(lying, {
         from: arrive,
-        to: arrive + 2 * NURSE.ease + nurse.seconds,
+        to: arrive + 2 * NURSE.ease + nurse.duration,
         ease: NURSE.ease,
       }),
     ]);
@@ -440,7 +436,7 @@ export namespace AutoMovieArchetypeEquineFoal {
 }
 
 /*
- * How often the mare's path is read for a following foal's course, seconds:
+ * How often the mare's path is read for a following foal's trajectory, seconds:
  * authored.
  */
 const STEP: number = 0.25;

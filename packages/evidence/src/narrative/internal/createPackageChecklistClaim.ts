@@ -1,12 +1,15 @@
 import type {
   EvidenceMarkdownSymbol,
   IEvidenceClaim,
+  IEvidenceMarkdownReference,
 } from "@wrtnlabs/evidence";
 
 import { PRODUCTION_CONTRACTS } from "../../internal/PRODUCTION_CONTRACTS";
-import type { IPackageChecklistClaimProps } from "../IPackageChecklistClaimProps";
+import type { IPackageChecklistClaimProps } from "./IPackageChecklistClaimProps";
 import { BODY_ROOT } from "./utilities/BODY_ROOT";
 import { createEvidenceFiles } from "./utilities/createEvidenceFiles";
+import type { IWorkContractAddress } from "./IWorkContractAddress";
+import { workContractAddress } from "./workContractAddress";
 
 /*
  * Creates one work-local contract claim.
@@ -25,8 +28,12 @@ export function createPackageChecklistClaim(
   const documents: string[] = Array.isArray(props.document)
     ? props.document
     : [props.document];
-  const canonicalDocuments: string[] = documents.map(
-    (document: string): string => document.replaceAll("\\", "/"),
+  const addresses: IWorkContractAddress[] = documents.map(
+    (document: string): IWorkContractAddress =>
+      workContractAddress(document),
+  );
+  const canonicalDocuments: string[] = addresses.map(
+    (address: IWorkContractAddress): string => address.path,
   );
   if (canonicalDocuments.length === 0)
     throw new Error("A package contract requires at least one work document.");
@@ -34,12 +41,13 @@ export function createPackageChecklistClaim(
     throw new Error(
       "A package contract cannot select the same work document twice.",
     );
-  const foreign: string | undefined = canonicalDocuments.find(
-    (document: string): boolean => !isWorkDocument(document),
+  const foreign: IWorkContractAddress | undefined = addresses.find(
+    (address: IWorkContractAddress): boolean =>
+      address.family === undefined,
   );
   if (foreign !== undefined)
     throw new Error(
-      `${foreign}: package contracts require one exact work/{principles,naturalness,obligations,discovery,targets}/...md address.`,
+      `${foreign.path}: package contracts require one exact work/{principles,naturalness,obligations,discovery,targets}/...md address.`,
     );
   const obligation: string | undefined = canonicalDocuments.find(
     (document: string): boolean => document.startsWith("work/obligations/"),
@@ -79,51 +87,14 @@ export function createPackageChecklistClaim(
     evidenceFiles: createEvidenceFiles(symbols[0], props.files),
     disabled: props.stage === "disabled" || props.inapplicable === true,
     reference: canonicalDocuments.map(
-      (
-        document: string,
-      ): {
-        noEvidenceExclude: true;
-        checklist?: true | undefined;
-        type: "markdown";
-        root: string;
-        files: string[];
-        symbol: "h2";
-      } => ({
-        type: "markdown" as const,
+      (document: string): IEvidenceMarkdownReference => ({
+        type: "markdown",
         root: PRODUCTION_CONTRACTS,
         files: [document],
-        symbol: "h2" as const,
-        ...(props.checklist === false ? {} : { checklist: true as const }),
+        symbol: "h2",
+        ...(props.checklist === false ? {} : { checklist: true }),
         noEvidenceExclude: true,
       }),
     ),
   };
-}
-
-/*
- * Keeps the package API on the tracked work-owned contract subtree.
- *
- * Existing work-owned `naturalness` addresses remain valid. The caller selects
- * the hosts and stage for a work-specific expression question.
- */
-function isWorkDocument(document: string): boolean {
-  const normalized: string = document.replaceAll("\\", "/");
-  const parts: string[] = normalized.split("/");
-  return (
-    parts.length >= 3 &&
-    parts[0] === "work" &&
-    [
-      "principles",
-      "naturalness",
-      "obligations",
-      "discovery",
-      "targets",
-    ].includes(parts[1]) &&
-    parts.every(
-      (part: string): boolean => part !== "" && part !== "." && part !== "..",
-    ) &&
-    !/[[\]*?#]/u.test(normalized) &&
-    normalized.endsWith(".md") &&
-    !normalized.toLowerCase().endsWith("/skill.md")
-  );
 }

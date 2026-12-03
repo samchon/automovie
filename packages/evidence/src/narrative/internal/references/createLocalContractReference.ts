@@ -13,13 +13,9 @@ import { createContractRoot } from "../utilities/createContractRoot";
  * shared contracts elsewhere. The root stops above the family folder, so the
  * family owning the item stays in the citation address a host writes.
  */
-export function createLocalContractReference(props: {
-  location: string;
-  scope: "language" | "work";
-  file: string;
-  checklist: boolean;
-  exclusion: boolean;
-}): IEvidenceMarkdownReference | undefined {
+export function createLocalContractReference(
+  props: ICreateLocalContractReferenceProps,
+): IEvidenceMarkdownReference | undefined {
   const directory: string = createContractDirectory(props, props.scope);
   if (!fs.existsSync(path.join(directory, props.scope, props.file)))
     return undefined;
@@ -31,4 +27,12 @@ export function createLocalContractReference(props: {
     ...(props.checklist ? { checklist: true } : {}),
     ...(props.exclusion ? {} : { noEvidenceExclude: true }),
   };
+}
+
+interface ICreateLocalContractReferenceProps {
+  location: string;
+  scope: "language" | "work";
+  file: string;
+  checklist: boolean;
+  exclusion: boolean;
 }

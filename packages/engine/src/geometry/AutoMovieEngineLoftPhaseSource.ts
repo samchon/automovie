@@ -1,9 +1,11 @@
 import type {
   IAutoMovieLoftPhaseSource,
+  IAutoMovieResult,
   IAutoMovieStationHermite,
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineSeamStation } from "./AutoMovieEngineSeamStation";
 import { AutoMovieEngineStationHermite } from "./AutoMovieEngineStationHermite";
 import { AutoMovieEngineViewConic } from "./AutoMovieEngineViewConic";
@@ -25,53 +27,68 @@ export namespace AutoMovieEngineLoftPhaseSource {
   export function prepare(
     coordinates: readonly number[],
     curves: readonly IAutoMovieViewConic.ICurve[],
-  ): IAutoMovieLoftPhaseSource.ISource | string {
-    const n: number = coordinates.length;
+  ): IAutoMovieResult<IAutoMovieLoftPhaseSource.ISource> {
+    const knots: number[] = [...coordinates];
+    const n: number = knots.length;
     if (
       n < 2 ||
       curves.length !== n ||
-      !coordinates.every(
-        (value: number, i: number): boolean =>
-          // A width past the largest double would overflow its difference.
-          i === 0 ||
-          (value > coordinates[i - 1]! &&
-            value <= Number.MAX_VALUE + coordinates[i - 1]!),
-      )
+      !knots.every((value: number, i: number): boolean => {
+        if (i === 0) return true;
+        const width: number = value - knots[i - 1]!;
+        // The upper bound detects overflow of this code's own subtraction,
+        // not an invalid input.
+        return width > 0 && width < Infinity;
+      })
     )
-      return "native phase source needs matching curves and at least two increasing coordinates of representable width";
+      return {
+        success: false,
+        reason:
+          "native phase source needs matching curves and at least two increasing coordinates of representable width",
+      };
     for (const curve of curves) {
       if (curve.failure !== null || curve.quarters.length !== 4)
-        return `native phase source is not admitted: ${curve.failure ?? "four quarters required"}`;
+        return {
+          success: false,
+          reason: `native phase source is not admitted: ${curve.failure ?? "four quarters required"}`,
+        };
       if (
         !curve.quarters.every(
           (quarter: IAutoMovieViewConic.IQuarter): boolean =>
-            quarter.extents.every((value: number): boolean => value > 0) &&
+            quarter.extents.length === 2 &&
+            quarter.extents[0] > 0 &&
+            quarter.extents[1] > 0 &&
             quarter.shoulder > 0 &&
             quarter.shoulder < 1,
         )
       )
-        return "native phase source has malformed quarter data";
+        return {
+          success: false,
+          reason: "native phase source has malformed quarter data",
+        };
     }
-    const identity: number[][] = coordinates.map(
-      (_: number, i: number): number[] =>
-        Array.from({ length: n }, (_unused: unknown, j: number): number =>
-          i === j ? 1 : 0,
-        ),
+    const identity: number[][] = knots.map((_: number, i: number): number[] =>
+      Array.from({ length: n }, (_unused: unknown, j: number): number =>
+        i === j ? 1 : 0,
+      ),
     );
     const curvatures: number[][] = AutoMovieEngineSeamStation.curvatures(
-      coordinates,
+      knots,
       identity,
     );
     const slopes: number[][] = AutoMovieEngineSeamStation.slopes(
-      coordinates,
+      knots,
       identity,
       curvatures,
     );
+    if (!slopes.every(finiteWeights) || !curvatures.every(finiteWeights))
+      return {
+        success: false,
+        reason: "native phase source has no cardinal station derivatives",
+      };
     return {
-      coordinates: [...coordinates],
-      curves: [...curves],
-      slopes,
-      curvatures,
+      success: true,
+      value: { coordinates: knots, curves: [...curves], slopes, curvatures },
     };
   }
 
@@ -84,9 +101,7 @@ export namespace AutoMovieEngineLoftPhaseSource {
     const t: readonly number[] = source.coordinates;
     const n: number = t.length;
     if (n < 2 || source.curves.length !== n || q < t[0]! || q > t[n - 1]!)
-      throw new Error(
-        "native phase station has no finite in-domain coordinate 2-jet",
-      );
+      throw new Error("native phase station has no in-domain coordinate 2-jet");
     let lo: number = 0;
     let hi: number = n - 1;
     while (hi - lo > 1) {
@@ -94,9 +109,7 @@ export namespace AutoMovieEngineLoftPhaseSource {
       if (t[middle]! <= q) lo = middle;
       else hi = middle;
     }
-    const endpoint: (index: number) => IAutoMovieStationHermite.IEnd = (
-      index: number,
-    ): IAutoMovieStationHermite.IEnd => {
+    function endpoint(index: number): IAutoMovieStationHermite.IEnd {
       const slope: readonly number[] = source.slopes[index]!;
       const curvature: readonly number[] = source.curvatures[index]!;
       if (slope.length !== n || curvature.length !== n)
@@ -108,7 +121,7 @@ export namespace AutoMovieEngineLoftPhaseSource {
         slope,
         curvature,
       };
-    };
+    }
     const a: IAutoMovieStationHermite.IEnd = endpoint(lo);
     const b: IAutoMovieStationHermite.IEnd = endpoint(hi);
     const span: number = t[hi]! - t[lo]!;
@@ -135,6 +148,10 @@ export namespace AutoMovieEngineLoftPhaseSource {
                 value * change[0] * change[0] + raw[1]![k]! * change[1],
             ),
           ];
+    if (!weights.every(finiteWeights))
+      throw new Error(
+        "native phase station has no finite interpolation weights",
+      );
     return { source, weights };
   }
 
@@ -186,6 +203,14 @@ export namespace AutoMovieEngineLoftPhaseSource {
 }
 
 /*
+ * Station weights belong to the chosen coordinate and must be representable.
+ * Detects overflow of this code's own weight arithmetic, not an invalid input.
+ */
+function finiteWeights(row: readonly number[]): boolean {
+  return !row.some(AutoMovieEngineMath.overflowsBinary64);
+}
+
+/*
  * Validate explicit prepared rows without selecting geometry by registration
  * identity.
  */
@@ -213,9 +238,7 @@ function read(
   curve: IAutoMovieViewConic.ICurve,
   phi: number,
 ): readonly [number, number, number] {
-  const radius: readonly [number, number, number] = AutoMovieEngineViewConic.radius(
-    curve,
-    phi,
-  );
+  const radius: readonly [number, number, number] =
+    AutoMovieEngineViewConic.radius(curve, phi);
   return radius;
 }

@@ -1,8 +1,8 @@
 import { AutoMovieEngineRenderTarget } from "@automovie/engine";
 
 /** Seal the fixed renderer and raster settings used by budget scenarios. */
-export const renderBudgetTargetFixture = () =>
-  AutoMovieEngineRenderTarget.sealAutoMovieRenderTarget({
+export function renderBudgetTargetFixture() {
+  return AutoMovieEngineRenderTarget.sealAutoMovieRenderTarget({
     renderer: { api: "webgl2", vendor: "test", device: "swiftshader" },
     settings: {
       width: 1280,
@@ -17,3 +17,4 @@ export const renderBudgetTargetFixture = () =>
       { path: "textures/stone.png", digest: `sha256:${"a".repeat(64)}` },
     ],
   });
+}

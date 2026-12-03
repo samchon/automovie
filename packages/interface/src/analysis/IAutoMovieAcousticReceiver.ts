@@ -3,9 +3,8 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 /**
  * One place the room is listened from.
  *
- * Each receiver yields one `room.soundPressureLevel` sample whose id is the
- * receiver's. A receiver within 1e-12 m of any source is refused, because the
- * inverse square law has no value there, and a study may declare at most
+ * Yields one `room.soundPressureLevel` sample with the receiver's id. A
+ * receiver within 1e-12 m of any source is refused; a study allows at most
  * `AutoMovieEngineAnalysisMaxSamples` receivers.
  */
 export interface IAutoMovieAcousticReceiver {

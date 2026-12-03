@@ -2,12 +2,26 @@ import type { IAutoMovieResolveContactEvents } from "../geometry/IAutoMovieResol
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieProjectile } from "./IAutoMovieProjectile";
+import type { IAutoMovieProjectileFirstContactContinuousPose } from "./IAutoMovieProjectileFirstContactContinuousPose";
+import type { IAutoMovieProjectileFirstContactShapePose } from "./IAutoMovieProjectileFirstContactShapePose";
 
 /**
  * Collider surface/departure callbacks, projectile extent and launch-relative
  * contact-search intervals.
  */
 export namespace IAutoMovieProjectileFirstContact {
+  /**
+   * A tagged pose source or one of its earlier untagged spellings: a fixed
+   * pose, an opaque reader function, or a continuous pose with `at` and
+   * `bound`. An untagged function is always the opaque sampled mode; tag a
+   * certified source explicitly to pair a reader function with its bound.
+   */
+  export type IShapePoseInput =
+    | IAutoMovieProjectileFirstContactShapePose
+    | IAutoMovieRigidTransform
+    | ((t: number) => IAutoMovieRigidTransform)
+    | IAutoMovieProjectileFirstContactContinuousPose;
+
   /**
    * Signed collider-surface reading against the projectile's centre segment.
    *
@@ -30,6 +44,15 @@ export namespace IAutoMovieProjectileFirstContact {
     normal: IAutoMovieVector3;
   }
 
+  /** A fixed plane, solid on the side its normal points away from. */
+  export interface IPlane {
+    /** A point of the plane, world metres. */
+    point: IAutoMovieVector3;
+
+    /** Its outward unit normal. */
+    normal: IAutoMovieVector3;
+  }
+
   /**
    * A named time-dependent nearest-surface query with optional departure
    * certification.
@@ -48,6 +71,12 @@ export namespace IAutoMovieProjectileFirstContact {
     id: string;
 
     /**
+     * The fixed plane a plane collider is, so the first contact can recognize
+     * it without reading it; absent for any other collider.
+     */
+    readonly plane?: IPlane;
+
+    /**
      * Measure signed separation from the world segment at launch-relative
      * seconds. Coincident endpoints represent a point. Return the same
      * separation in metres as nearest, before subtracting projectile radius.
@@ -57,7 +86,7 @@ export namespace IAutoMovieProjectileFirstContact {
     distance?(
       a: IAutoMovieVector3,
       b: IAutoMovieVector3,
-      seconds: number,
+      t: number,
     ): number;
 
     /**
@@ -68,7 +97,7 @@ export namespace IAutoMovieProjectileFirstContact {
      * (conservative advancement); absent, every scan step reads it. A bound a
      * point exceeds lets a contact be missed, so state only a certified one.
      */
-    speed?(from: number, to: number): number | undefined;
+    speed?(start: number, end: number): number | undefined;
 
     /**
      * Optional synchronous certificate for an explicitly resolved initial
@@ -76,11 +105,7 @@ export namespace IAutoMovieProjectileFirstContact {
      * cannot prove departure; shared resolver validation may throw. No callback
      * is retained after the search.
      */
-    departure?(
-      projectile: IAutoMovieProjectile,
-      options: IAutoMovieProjectileFirstContact.IOptions,
-      contact: IAutoMovieResolveContactEvents.IInitialContact,
-    ): IAutoMovieResolveContactEvents.Departure | undefined;
+    departure?: IDepartureReader;
 
     /**
      * Synchronously measure the world centre segment from a to b at
@@ -91,15 +116,31 @@ export namespace IAutoMovieProjectileFirstContact {
     nearest(
       a: IAutoMovieVector3,
       b: IAutoMovieVector3,
-      seconds: number,
+      t: number,
     ): IAutoMovieProjectileFirstContact.INearest;
+  }
+
+  /** A departure certificate callback, with optional preparation for a sweep. */
+  export interface IDepartureReader {
+    (
+      projectile: IAutoMovieProjectile,
+      options: IOptions,
+      contact: IAutoMovieResolveContactEvents.IInitialContact,
+    ): IAutoMovieResolveContactEvents.IDeparture | undefined;
+
+    /** Bind a flight and its extent before the sweep reads initial contact. */
+    prepare?(
+      projectile: IAutoMovieProjectile,
+      options: IOptions,
+    ): (contact: IAutoMovieResolveContactEvents.IInitialContact) =>
+      IAutoMovieResolveContactEvents.IDeparture | undefined;
   }
 
   /**
    * Projectile extent and spatial resolution policy for a finite contact sweep.
    *
-   * Radius is finite nonnegative metres, thickness finite positive metres and
-   * optional tail a body-local offset in metres requiring projectile attitude.
+   * Radius is nonnegative metres, thickness positive metres and optional tail a
+   * body-local offset in metres requiring projectile attitude.
    * projectileFirstContact derives the time step from projectile translation
    * and rotation bounds; departing identifies an already-resolved initial
    * collider for its departure model. Admission rejects invalid
@@ -139,37 +180,12 @@ export namespace IAutoMovieProjectileFirstContact {
    * intervals throw. Step sizing follows the declared projectile extent and
    * thickness, so a null result is limited by that sweep resolution.
    */
-  export type ISpan = {
+  export interface ISpan {
     /** Finite first second relative to this flight's launch. */
-    from: number;
+    start: number;
 
     /** Finite last second relative to launch, strictly greater than from. */
-    to: number;
-  };
-
-  /**
-   * A placed shape's actual pose and optional continuous motion knowledge.
-   *
-   * Both readers use seconds since the supplied projectile's launch. The pose
-   * path gives the unchanged shape's parent translation in world metres and a
-   * unit parent-to-world orientation. The bounded shape builder admits finite
-   * samples and normalizes rotations within the rigid-pose norm tolerance. The
-   * motion declaration describes this same physical path.
-   */
-  export interface IContinuousPose {
-    /**
-     * Read the actual parent pose at this launch-relative second. Both the
-     * ordinary scalar/nearest queries and the clearance witness use this pose.
-     */
-    at(seconds: number): IAutoMovieRigidTransform;
-
-    /**
-     * Give a continuous bound for a prefix starting at from and ending by to.
-     * Only the resolved initial pair can request this bound. Return undefined
-     * when the continuous motion is unknown. A malformed bound raises
-     * RangeError and callback errors propagate.
-     */
-    bound(from: number, to: number): IMotionBound | undefined;
+    end: number;
   }
 
   /**
@@ -186,7 +202,7 @@ export namespace IAutoMovieProjectileFirstContact {
      * Finite last launch-relative second, after the requested start and no
      * later than the requested end.
      */
-    to: number;
+    end: number;
 
     /**
      * Finite reference velocity of the shape's parent origin, world metres per

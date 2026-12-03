@@ -6,12 +6,9 @@ import type { IAutoMovieAnalysisSolver } from "./IAutoMovieAnalysisSolver";
  * One analysis run: what was asked, of which design revision, by which solver,
  * and what came back.
  *
- * {@link inputRevision} makes a result perishable. A run that names revision
- * `r7` is counted stale by a report for `r8`; the producing owner must
- * establish which inputs were actually read. The digest binds covered canonical
- * fields, not solver execution or scientific accuracy: changed encoded fields
- * generally break the seal, while extra unencoded fields and signed-zero
- * changes do not, and hash collisions remain possible.
+ * `inputRevision` makes a result perishable: a run naming `r7` is counted stale
+ * by a report for `r8`. The digest binds the covered canonical fields, not
+ * solver execution or scientific accuracy.
  */
 export interface IAutoMovieAnalysisRun {
   /** Schema version. */

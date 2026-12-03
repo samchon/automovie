@@ -10,7 +10,7 @@ Did discovery find each requirement from the instructions, adopted language and 
 
 Read the instructions, promises, subjects, sources, assets, genre, form and body. Adopt a requirement when it changes what can be made or omitted. Identify the choice, observable failure, audience effect, smallest population that can answer and owner of a repair.
 
-Inspect settings, research, screenplay, source and available acceptance records for unowned elements, unsupported behavior or staging, missing tools and failures no contract covers. Check against installed actions, [shots and cuts](../../../story/layers/shots.md) and relevant studies.
+Inspect available settings, research, screenplay, source and acceptance records for unowned elements, unsupported behavior or staging, missing tools and failures no contract covers. Check against installed actions, [shots and cuts](../../../motion/shots.md) and relevant studies.
 
 ### Assigning an owner
 

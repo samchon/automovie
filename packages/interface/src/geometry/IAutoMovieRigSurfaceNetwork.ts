@@ -64,7 +64,7 @@ export namespace IAutoMovieRigSurfaceNetwork {
    * the bones, the bound sweeps, the curves, the samples, the blends, the pins
    * and the fit, into buffers sized here.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Rest surface network, read without mutation. Compiled sweep rigs retain
      * their source sweeps, so preserve defining data throughout the resulting
@@ -108,5 +108,5 @@ export namespace IAutoMovieRigSurfaceNetwork {
      * target fit.
      */
     construction?: IAutoMovieSurfaceConstruction.ISamples;
-  };
+  }
 }

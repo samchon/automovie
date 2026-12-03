@@ -2,89 +2,11 @@ export * from "./AutoMovieEngineGeometryObservation";
 export * from "./AutoMovieEnginePlanarArea";
 export * from "./AutoMovieEngineMotionBound";
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 export * from "./AutoMovieEngineMeshCrossingQuery";
-
-
-
 
 export * from "./AutoMovieEnginePlanarRegion";
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 export * from "./AutoMovieEngineConvexSupportLoft";
-
-
-
-
-
-
 
 export * from "./AutoMovieEngineGeometry";
 export * from "./AutoMovieEnginePlanarEpsilon";
@@ -163,6 +85,7 @@ export * from "./AutoMovieEngineSolidIntersection";
 export * from "./AutoMovieEngineSolidIntersectionTrace";
 export * from "./AutoMovieEngineSolidIntersectionWalk";
 export * from "./AutoMovieEngineSolidJoin";
+export * from "./AutoMovieEngineSolidJoinClamp";
 export * from "./AutoMovieEngineSolidMerge";
 export * from "./AutoMovieEngineSolidMesh";
 export * from "./AutoMovieEngineSolidMeshAuthorities";
@@ -189,7 +112,7 @@ export * from "./AutoMovieEngineViewChain";
 export * from "./AutoMovieEngineViewConic";
 export * from "./AutoMovieEngineViewCurves";
 export * from "./AutoMovieEngineViewHermite";
-export * from "./AutoMovieEngineViewJointedCourse";
+export * from "./AutoMovieEngineViewJointedPath";
 export * from "./AutoMovieEngineViewLoft";
 export * from "./AutoMovieEngineViewOutline";
 export * from "./AutoMovieEngineViewOutlineRead";
@@ -208,7 +131,6 @@ export * from "./AutoMovieEngineConstructionPortBand";
 export * from "./AutoMovieEngineConstructionPortField";
 export * from "./AutoMovieEnginePeriodicCubic";
 export * from "./AutoMovieEngineConstruction";
-export * from "./AutoMovieEngineBernstein64";
 export * from "./AutoMovieEngineBernsteinAlgebra64";
 export * from "./AutoMovieEngineBernsteinGrid64";
 export * from "./AutoMovieEngineBernsteinRational64";
@@ -227,7 +149,7 @@ export * from "./AutoMovieEnginePchipField64";
 export * from "./AutoMovieEngineCurveAssembly64";
 export * from "./AutoMovieEngineCurveGrid64";
 export * from "./AutoMovieEngineCurve";
-export * from "./AutoMovieEngineMeshCourse";
+export * from "./AutoMovieEngineMeshPath";
 export * from "./AutoMovieEngineMeshExtract";
 export * from "./AutoMovieEngineMonotone";
 export * from "./AutoMovieEngineSpline";

@@ -1,21 +1,6 @@
-import type { AutoMovieHumanSide, AutoMovieHumanLimb, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 export namespace HumanSupportStepData {
-  /*
-   * The two feet.
-   */
-  export const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-
-  /*
-   * Goals carried by either the individual foot's support or by the body.
-   */
-  export const LIMBS: readonly AutoMovieHumanLimb[] = [
-    "leftArm",
-    "rightArm",
-    "leftLeg",
-    "rightLeg",
-  ];
-
   /*
    * Seconds over which a foot's share of the body eases from its plant into its
    * swing (provisional staging).

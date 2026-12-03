@@ -16,7 +16,7 @@ import type {
 import { AutoMovieEngineViewAxis } from "./AutoMovieEngineViewAxis";
 import { AutoMovieEngineViewOutline } from "./AutoMovieEngineViewOutline";
 import { AutoMovieEngineViewParallelAxis } from "./AutoMovieEngineViewParallelAxis";
-import { rollViewAxis } from "./construction/internal/rollViewAxis";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * A construction tree's view part as the view-to-section operator's input
@@ -137,7 +137,7 @@ export namespace AutoMovieEngineConstructionViews {
             vector(axis.up),
           );
         if (!base.success || axis.roll === undefined) return base;
-        return rollViewAxis(
+        return AutoMovieEngineConstruction.rollViewAxis(
           base.value,
           axis.roll.from * SCALE,
           axis.roll.to * SCALE,
@@ -158,7 +158,7 @@ export namespace AutoMovieEngineConstructionViews {
    */
   export function parameter(
     p: IAutoMovieConstructionParameter,
-  ): IAutoMovieSolidIntersection.Parameter {
+  ): IAutoMovieSolidIntersection.IParameter {
     switch (p.type) {
       case "phase":
         return { kind: "phase" };
@@ -233,7 +233,7 @@ export namespace AutoMovieEngineConstructionViews {
   }
 
   /*
-   * A scalar course of lengths in millimetres.
+   * A scalar path of lengths in millimetres.
    */
   function knots(
     outline: IAutoMovieConstructionOutline,
@@ -260,7 +260,7 @@ export namespace AutoMovieEngineConstructionViews {
    */
   function fullness(
     f: IAutoMovieConstructionFullness,
-  ): IAutoMovieViewPart.Fullness {
+  ): IAutoMovieViewPart.IFullness {
     function quarters(
       q: [
         IAutoMovieConstructionOutline,

@@ -1,17 +1,16 @@
-import type { AutoMovieArchetypeEnvironmentFurnishing } from "../AutoMovieArchetypeEnvironmentFurnishing";
 import type {
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
+  IAutoMovieFurnishingRoomSize,
   IAutoMovieModel,
   IAutoMoviePropBox,
-  IAutoMovieFurnishingRoomSize,
 } from "@automovie/interface";
-import {
-  AutoMovieArchetypeBookcase,
-  AutoMovieArchetypeSeat,
-  AutoMovieArchetypeTable,
-} from "../../furniture";
+
 import { deriveArchetypeSeed } from "../../core/internal/deriveArchetypeSeed";
+import { AutoMovieArchetypeBookcase } from "../../furniture/AutoMovieArchetypeBookcase";
+import { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
+import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
+import type { AutoMovieArchetypeEnvironmentFurnishing } from "../AutoMovieArchetypeEnvironmentFurnishing";
 import { furnishRoom } from "./furnishRoom";
 
 /*
@@ -41,14 +40,13 @@ export function createLivingRoomKit(
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentContribution => {
     const seed: number | undefined = context.seed;
-    const draw: (role: string) => number | undefined = (
-      role: string,
-    ): number | undefined =>
-      seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
+    function draw(role: string): number | undefined {
+      return seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
+    }
     const gap: number = params.tableGap ?? defaultGap;
-    if (!(gap >= 0))
+    if (gap < 0)
       throw new Error(
-        `${context.id} tableGap needs a finite nonnegative distance: ${gap}`,
+        `${context.id} tableGap needs a nonnegative distance: ${gap}`,
       );
     const sofa: IAutoMovieModel = AutoMovieArchetypeSeat.create(
       { kind: "sofa" },

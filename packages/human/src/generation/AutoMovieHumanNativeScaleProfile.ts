@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 /**
- * A directional tissue scale along a family's course, as a function of material station with its own 2-jet.
+ * A directional tissue scale along a family's path, as a function of material station with its own 2-jet.
  *
  * A native source applies its scale to the source function, a(s)·f(s) with the product-rule jets, so it needs the scale's value and its
  * first and second station derivatives at every station it reads, not only the scale's values at the family's knots. Sampling a station-
@@ -256,15 +256,15 @@ export namespace AutoMovieHumanNativeScaleProfile {
    * A scaling centre line: where the tissue scale's fixed point stands in each section's chart, as a station function with its 2-jet.
    *
    * A native source scales each chart coordinate about this point, c(s) + a(s)·(f(s) - c(s)), so the line itself stays where it is. The
-   * consumer chooses the line (a skeletal datum, the course itself); this type only carries it.
+   * consumer chooses the line (a skeletal datum, the path itself); this type only carries it.
    *
    * @evidence contracts/development/design.md#principled-representation The same value, first and second derivative record as a scale's jet, here in mm, mm per mm and mm per mm squared along chart u (first) and v (second).
    * @evidence contracts/development/design.md#minimal-and-owned-surface The jet feeds the product rule; the breaks let a source hold a knot where the line's third derivative jumps.
-   * @evidence contracts/development/design.md#prohibited-design-shortcuts No sampled table and no default line: an absent centre is the course, which the consumers express by passing none.
+   * @evidence contracts/development/design.md#prohibited-design-shortcuts No sampled table and no default line: an absent centre is the path, which the consumers express by passing none.
    * @evidence contracts/development/common.md#meaningful-documentation Members state their units and the continuity the breaks promise.
    */
   export interface ICentre {
-    /** The centre's chart coordinates [u, v], mm from the course point, and their first two station derivatives. */
+    /** The centre's chart coordinates [u, v], mm from the path point, and their first two station derivatives. */
     jet: (station: number) => IJet;
 
     /** Increasing material stations, mm, where the line changes piece; its value and first two derivatives are continuous there. */

@@ -24,11 +24,17 @@ export interface IAutoMovieProductionSoundEvidence {
   audio: IAutoMovieProductionSoundEvidenceAudio;
 
   /** Closed measurement source and algorithm identity. */
-  measurement: {
+  measurement: IAutoMovieProductionSoundEvidence.IMeasurement;
+}
+
+/** Named shapes of `IAutoMovieProductionSoundEvidence`. */
+export namespace IAutoMovieProductionSoundEvidence {
+  /** The `measurement` of `IAutoMovieProductionSoundEvidence`. */
+  export interface IMeasurement {
     /** Measurements precede compression and concern the final limited PCM. */
     source: "pre-encode-pcm";
 
     /** Deterministic analysis implementation epoch. */
     algorithm: "automovie-production-sound-analysis-v1";
-  };
+  }
 }

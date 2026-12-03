@@ -1,12 +1,12 @@
 # Short route
 
-Draft the brief, screenplay and any commissioned programmed film before the single narrative Evidence and independent review pass.
+For a short with narrative passes, accept the brief and screenplay before programming the whole film.
 
 A short has no settings, treatments, scripts or outline. Wherever a skill or contract cites settings or brief facts, a short cites its brief, or its screenplay for what the [brief leaves to it](../layers/brief.md#what-it-holds).
 
 ## Steps
 
-These steps apply when [the screenplay choice](routes.md#who-writes-the-screenplay) includes narrative passes. For direct writing or a fixed screenplay, follow that choice and let the commissioned output determine whether to program anything.
+Follow these steps when [the screenplay choice](routes.md#who-writes-the-screenplay) includes narrative passes.
 
 ### 1. Questions
 
@@ -18,20 +18,20 @@ Write the [brief](../layers/brief.md).
 
 ### 3. Screenplay
 
-Write the complete [screenplay](../layers/screenplay.md). Repair brief decisions that the screenplay draft exposes as missing or wrong.
+Write the complete [screenplay](../layers/screenplay.md). Repair brief decisions that the screenplay draft exposes as missing or wrong. If performance is commissioned, apply the director's [feasibility check](../../production/director.md#feasibility-before-short-screenplay-acceptance).
 
-### 4. Programmed film draft
+### 4. Evidence
 
-Skip this step for a screenplay-only commission. For a whole motion hint, direct 3D film or generated film, [program the performance](../../motion/performance.md) from the screenplay.
+Enable the brief and screenplay stages together. The [Evidence answerer](../answers.md) checks both and their studies. The writer repairs gaps and closes both stages under [route completion](routes.md#completion). This route skips independent sentence classification.
 
-Judge each programmed segment under [segment review](../../motion/segment-review.md). Return gaps in the action to the screenplay or brief and faults in its realization to the responsible module or composition.
+### 5. Independent review
 
-### 5. Evidence
+Have one reviewer [read the complete screenplay independently](../../review/independent-reading.md#reading-as-the-recipient), then compare it with the brief. Record findings for both under [narrative rounds](../../review/narrative-rounds.md#records).
 
-The [Evidence answerer](../answers.md) enables the brief and screenplay stages, checks both manuscripts and their studies, and returns gaps to the writer. For a commissioned film, check the applicable development stages too. The film author repairs and replays affected scenes and updates their [development answers](../../evidence/answering.md#film-composition). This route skips independent sentence classification.
+Resolve findings under [narrative rounds](../../review/narrative-rounds.md#findings-and-decisions).
 
-### 6. Review
+The reviewer rereads changed units and affected passages before updating their review records. If a repair changes the work's causal sequence or overall rhythm, reread the complete screenplay.
 
-One independent reviewer reads the screenplay first and locks the audience reading. The reviewer then reads the brief as input for writing and design, compares the screenplay with it and records findings for both under [narrative rounds](../../review/narrative-rounds.md).
+### 6. Acceptance
 
-At the findings handoff, check the [active Evidence report](routes.md#completion) and the review records before disabling the two narrative stages. The writer decides the findings and makes the accepted repairs. Update affected film code and its answers. The director inspects the revision before handoff. Later edits follow [closed passes](../correction/repair.md#closed-passes).
+The director reads the revised screenplay in order and checks repairs in both manuscripts. Record the review coverage and accepted revisions. Later edits follow [closed passes](../correction/repair.md#closed-passes).

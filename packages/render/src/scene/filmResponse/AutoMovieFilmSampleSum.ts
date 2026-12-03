@@ -83,52 +83,11 @@ export class AutoMovieFilmSampleSum {
    * clear policy and every overlay's layer mask are restored before returning
    * or throwing.
    */
-  public add(props: {
-    /*
-     * The renderer.
-     */
-    renderer: IAutoMovieRenderFilmResponseRenderer;
-
-    /*
-     * The scene, placed at this sample's second.
-     */
-    scene: THREE.Scene;
-
-    /*
-     * The camera of this sample.
-     */
-    camera: THREE.Camera;
-
-    /*
-     * The stage's linear half-float target with its depth.
-     */
-    linear: THREE.WebGLRenderTarget;
-
-    /*
-     * This sample's index, from 0.
-     */
-    index: number;
-
-    /*
-     * The number of samples of the second, at least 2.
-     */
-    count: number;
-
-    /*
-     * Work on the sample's linear light before it is added, such as the
-     * medium's march; absent adds the scene's light as drawn.
-     */
-    march?: () => void;
-  }): void {
+  public add(props: AutoMovieFilmSampleSum.IAddProps): void {
     const { renderer, linear }: typeof props = props;
     const sums: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget] =
       this.prepare(linear.width, linear.height);
-    const prior: {
-      target: THREE.WebGLRenderTarget | null;
-      toneMapping: THREE.ToneMapping;
-      exposure: number;
-      autoClear: boolean;
-    } = {
+    const prior: IAutoMovieFilmSampleSumPrior = {
       target: renderer.getRenderTarget(),
       toneMapping: renderer.toneMapping,
       exposure: renderer.toneMappingExposure,
@@ -196,8 +155,8 @@ export class AutoMovieFilmSampleSum {
     )
       return this.sums_;
     this.release();
-    const target: () => THREE.WebGLRenderTarget = (): THREE.WebGLRenderTarget =>
-      new THREE.WebGLRenderTarget(width, height, {
+    function target(): THREE.WebGLRenderTarget {
+      return new THREE.WebGLRenderTarget(width, height, {
         type: THREE.FloatType,
         format: THREE.RGBAFormat,
         minFilter: THREE.NearestFilter,
@@ -207,6 +166,7 @@ export class AutoMovieFilmSampleSum {
         generateMipmaps: false,
         depthBuffer: false,
       });
+    }
     this.sums_ = [target(), target()];
     return this.sums_;
   }
@@ -219,4 +179,53 @@ export class AutoMovieFilmSampleSum {
     for (const target of this.sums_) target.dispose();
     this.sums_ = null;
   }
+}
+
+/** Named shapes of `AutoMovieFilmSampleSum`. */
+export namespace AutoMovieFilmSampleSum {
+  /** The `props` argument of `AutoMovieFilmSampleSum.add`. */
+  export interface IAddProps {
+    /*
+     * The renderer.
+     */
+    renderer: IAutoMovieRenderFilmResponseRenderer;
+
+    /*
+     * The scene, placed at this sample's second.
+     */
+    scene: THREE.Scene;
+
+    /*
+     * The camera of this sample.
+     */
+    camera: THREE.Camera;
+
+    /*
+     * The stage's linear half-float target with its depth.
+     */
+    linear: THREE.WebGLRenderTarget;
+
+    /*
+     * This sample's index, from 0.
+     */
+    index: number;
+
+    /*
+     * The number of samples of the second, at least 2.
+     */
+    count: number;
+
+    /*
+     * Work on the sample's linear light before it is added, such as the
+     * medium's march; absent adds the scene's light as drawn.
+     */
+    march?: () => void;
+  }
+}
+
+interface IAutoMovieFilmSampleSumPrior {
+  target: THREE.WebGLRenderTarget | null;
+  toneMapping: THREE.ToneMapping;
+  exposure: number;
+  autoClear: boolean;
 }

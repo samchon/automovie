@@ -24,7 +24,8 @@ import { test12ValuesClose } from "../internal/test12ValuesClose";
  * half-turn arcs of chord 0.6, so it is a circle of radius 0.3 whose extent is
  * 0.6 either way and whose area is 0.09 pi. The oculus is also the case that
  * distinguishes a measurement from a drawing: its drafted outline is chords,
- * and its separately measured area uses the circle formula on the drawing grid.
+ * and its separately measured area uses the circle formula on the drawing
+ * grid.
  *
  * Scenarios:
  *
@@ -43,15 +44,13 @@ import { test12ValuesClose } from "../internal/test12ValuesClose";
  *    constant pair, or the narrowest and lowest sampled section.
  * 6. An opening's exact area and its drafted chord outline are different
  *    computations, and the drawing says the arcs are chorded.
- * 7. Clockwise and counter-clockwise square faces yield twelve triangles;
- *    selected face points, polygon triangle counts and the concave L's area
- *    are checked without proving manifold closure or full triangle placement.
+ * 7. Clockwise and counter-clockwise square faces yield twelve triangles; selected
+ *    face points, polygon triangle counts and the concave L's area are checked
+ *    without proving manifold closure or full triangle placement.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Schedules the atelier openings and compares full literal type rows, counts, membership bounds, canonical marks and representative locations; observes profile/fill/unmeasured fallbacks, connector rows and gaps, public opening geometry and face triangulation. Original scenarios 5/6/7 run sequentially through test02DrawingOpeningGeometry.
  * @evidence contracts/development/testing.md#independent-expectations Authored front-door dimensions give 0.9 by 2.1 and 1.89 area; the oculus's two half turns give diameter 0.6 and pi times 0.09. Literal mark/order tables, 11 ports with eight retained/three omitted, sampled connector minima, translated face points and L area five anchor selected results without product-generated expected values.
- * @evidence contracts/development/testing.md#distinguishing-cases Profile versus fill, external/triangle-empty/absent geometry, measured versus unmeasured ordering, reversed declaration order and type members on different boundaries distinguish schedule branches. Constant versus sampled connector sections, straight/shallow/half-turn/zero-length/negative-sweep behavior and convex/concave/short polygons distinguish geometry branches; triangle counts and summed areas do not certify coverage or winding.
- * @evidence contracts/development/testing.md#execution-ownership Uses existing local declarations and synchronous schedule/drawing/geometry APIs without a renderer, filesystem publication, clocks, global replacement or another host. Drawing and schedule share sizing logic, so their id agreement is supplemented by literal rows, not treated as independent arithmetic; repeated digests do not independently compare serialized bytes. Connector nominal sizes do not prove traversal performance.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 7 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: The schedule's total is the design's own opening count, and the row counts).
+ * @evidence contracts/development/common.md#meaningful-documentation Compares opening rows, marks and counts for profile, fill and unmeasured inputs. Exercises bounded member lists, connector minima, exact arc area versus chorded drafting, and triangulation of convex and concave openings.
  */
 export function test_drawing_opening_schedule(): void {
   const environment: IAutoMovieBuiltEnvironment = drawingEnvironment();
@@ -338,15 +337,14 @@ export function test_drawing_opening_schedule(): void {
       { id: "vent-b", kind: "vent", boundary: "parapet", fill: null },
     ],
   };
-  const spreadVents: (
+  function spreadVents(
     openings: IAutoMovieBuiltEnvironment["openings"],
-  ) => IAutoMovieDrawingSchedule = (
-    openings: IAutoMovieBuiltEnvironment["openings"],
-  ): IAutoMovieDrawingSchedule =>
-    AutoMovieEngineDrawing.deriveAutoMovieDrawingSchedule({
+  ): IAutoMovieDrawingSchedule {
+    return AutoMovieEngineDrawing.deriveAutoMovieDrawingSchedule({
       environment: { ...spread, openings },
       subject: "opening",
     });
+  }
   TestValidator.equals(
     "a type row stands where its first member by id stands, in any authored order",
     [spread.openings, [...spread.openings].reverse()].map(
@@ -382,98 +380,96 @@ export function test_drawing_opening_schedule(): void {
   test02DrawingOpeningGeometry(environment);
 }
 
-const byText: (left: string, right: string) => number = (
-  left: string,
-  right: string,
-): number => (left < right ? -1 : left > right ? 1 : 0);
+function byText(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
 
 /** The same design with the front door's own void removed. */
-const withoutDoorProfile: (
+function withoutDoorProfile(
   environment: IAutoMovieBuiltEnvironment,
-) => IAutoMovieBuiltEnvironment = (
-  environment: IAutoMovieBuiltEnvironment,
-): IAutoMovieBuiltEnvironment => ({
-  ...environment,
-  openings: environment.openings.map(
-    (opening: IAutoMovieBuiltOpening): IAutoMovieBuiltOpening =>
-      opening.id === "front-door"
-        ? {
-            id: opening.id,
-            kind: opening.kind,
-            boundary: opening.boundary,
-            fill: opening.fill,
-          }
-        : opening,
-  ),
-});
+): IAutoMovieBuiltEnvironment {
+  return {
+    ...environment,
+    openings: environment.openings.map(
+      (opening: IAutoMovieBuiltOpening): IAutoMovieBuiltOpening =>
+        opening.id === "front-door"
+          ? {
+              id: opening.id,
+              kind: opening.kind,
+              boundary: opening.boundary,
+              fill: opening.fill,
+            }
+          : opening,
+    ),
+  };
+}
 
 /** The same design with the leaf's geometry owned by the builder. */
-const externalLeaf: (
+function externalLeaf(
   environment: IAutoMovieBuiltEnvironment,
-) => IAutoMovieBuiltEnvironment = (
-  environment: IAutoMovieBuiltEnvironment,
-): IAutoMovieBuiltEnvironment => ({
-  ...environment,
-  models: environment.models.filter(
-    (model: IAutoMovieModel): boolean => model.id !== "leaf",
-  ),
-  modelReferences: ["leaf"],
-});
+): IAutoMovieBuiltEnvironment {
+  return {
+    ...environment,
+    models: environment.models.filter(
+      (model: IAutoMovieModel): boolean => model.id !== "leaf",
+    ),
+    modelReferences: ["leaf"],
+  };
+}
 
 /** The same design with the leaf carrying vertices and no triangle. */
-const emptyLeaf: (
+function emptyLeaf(
   environment: IAutoMovieBuiltEnvironment,
-) => IAutoMovieBuiltEnvironment = (
-  environment: IAutoMovieBuiltEnvironment,
-): IAutoMovieBuiltEnvironment => ({
-  ...environment,
-  models: environment.models.map(
-    (model: IAutoMovieModel): IAutoMovieModel =>
-      model.id === "leaf"
-        ? {
-            ...model,
-            parts: [
-              {
-                ...model.parts[0]!,
-                geometry: {
-                  type: "mesh" as const,
-                  mesh: {
-                    positions: [0, 0, 0, 1, 0, 0, 0, 0, 1],
-                    normals: null,
-                    uvs: null,
-                    indices: [],
-                    skin: null,
+): IAutoMovieBuiltEnvironment {
+  return {
+    ...environment,
+    models: environment.models.map(
+      (model: IAutoMovieModel): IAutoMovieModel =>
+        model.id === "leaf"
+          ? {
+              ...model,
+              parts: [
+                {
+                  ...model.parts[0]!,
+                  geometry: {
+                    type: "mesh" as const,
+                    mesh: {
+                      positions: [0, 0, 0, 1, 0, 0, 0, 0, 1],
+                      normals: null,
+                      uvs: null,
+                      indices: [],
+                      skin: null,
+                    },
                   },
                 },
-              },
-            ],
-          }
-        : model,
-  ),
-});
+              ],
+            }
+          : model,
+    ),
+  };
+}
 
 /** The same design plus `count` identical openings of one new kind. */
-const manyPorts: (
+function manyPorts(
   environment: IAutoMovieBuiltEnvironment,
   count: number,
-) => IAutoMovieBuiltEnvironment = (
-  environment: IAutoMovieBuiltEnvironment,
-  count: number,
-): IAutoMovieBuiltEnvironment => ({
-  ...environment,
-  openings: [
-    ...environment.openings,
-    ...Array.from(
-      { length: count },
-      (
-        _: unknown,
-        index: number,
-      ): { id: string; kind: string; boundary: string; fill: null } => ({
-        id: `port-${String(index).padStart(2, "0")}`,
-        kind: "port",
-        boundary: "north",
-        fill: null,
-      }),
-    ),
-  ],
-});
+): IAutoMovieBuiltEnvironment {
+  return {
+    ...environment,
+    openings: [
+      ...environment.openings,
+      ...Array.from(
+        { length: count },
+        (
+          _: unknown,
+          index: number,
+        ): { id: string; kind: string; boundary: string; fill: null } => ({
+          id: `port-${String(index).padStart(2, "0")}`,
+          kind: "port",
+          boundary: "north",
+          fill: null,
+        }),
+      ),
+    ],
+  };
+}

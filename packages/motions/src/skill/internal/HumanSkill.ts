@@ -1,5 +1,4 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
-
 import type {
   IAutoMovieMotionHumanSkill,
   IAutoMovieProficiency,
@@ -49,7 +48,7 @@ export namespace HumanSkill {
    * replication), so each stage takes an equal third and the two inner levels
    * sit at its boundaries.
    */
-  export const LEVELS: Readonly<Record<LEVELSEntryItem, number>> = {
+  export const LEVELS: Readonly<Record<IAutoMovieProficiency.Level, number>> = {
     novice: 0,
     amateur: 1 / 3,
     trained: 2 / 3,
@@ -83,8 +82,10 @@ export namespace HumanSkill {
     seed: string,
   ): IAutoMovieMotionHumanSkill {
     const p: number =
-      "level" in proficiency ? LEVELS[proficiency.level] : proficiency.p;
-    if (!(p >= 0 && p <= 1)) throw new Error("A proficiency lies in [0, 1]");
+      proficiency.level !== undefined
+        ? LEVELS[proficiency.level]
+        : proficiency.p;
+    if (p < 0 || p > 1) throw new Error("A proficiency lies in [0, 1]");
     const axes: Record<IAutoMovieProficiency.Axis, number> = {
       timing: p,
       path: p,
@@ -100,7 +101,7 @@ export namespace HumanSkill {
     for (const axis of AXES) {
       const value: number | undefined = proficiency.axes?.[axis];
       if (value === undefined) continue;
-      if (!(value >= 0 && value <= 1))
+      if (value < 0 || value > 1)
         throw new Error(`Proficiency axis ${axis} lies in [0, 1]`);
       axes[axis] = value;
     }
@@ -169,7 +170,13 @@ export namespace HumanSkill {
     channel: string,
   ): IAutoMovieRandom {
     return AutoMovieEngineRandom.createRandom(
-      AutoMovieEngineRandom.deriveSeed(skill.seed, subject, action, "series", channel),
+      AutoMovieEngineRandom.deriveSeed(
+        skill.seed,
+        subject,
+        action,
+        "series",
+        channel,
+      ),
     );
   }
 
@@ -213,16 +220,15 @@ export namespace HumanSkill {
    * (Schmidt et al. 1979), k from 0.012 s (novice) to 0.004 s (elite) on the
    * `path` axis, provisional constants.
    * Parameter skill: The skill.
-   * Parameter distance: Movement distance, metres.
-   * Parameter seconds: Movement time, seconds; positive.
-   * Returns: The standard deviation of the endpoint, metres.
+   * Returns: The standard deviation of the endpoint, metres, of a movement of
+   * a distance in metres over a duration in seconds, positive.
    */
-  export function scatter(
+  export function prepareScatter(
     skill: IAutoMovieMotionHumanSkill,
-    distance: number,
-    seconds: number,
-  ): number {
-    return (quantity(skill, "path", 0.012, 0.004) * distance) / seconds;
+  ): (distance: number, duration: number) => number {
+    const impulse: number = quantity(skill, "path", 0.012, 0.004);
+    return (distance: number, duration: number): number =>
+      (impulse * distance) / duration;
   }
 
   /*
@@ -246,28 +252,24 @@ export namespace HumanSkill {
    * ln T - s^2 / 2`, the draw is `exp(m + s N(0, 1))`, which has the two-level
    * model's mean and variance exactly and needs no floor.
    * Parameter skill: The skill.
-   * Parameter random: The stream.
-   * Parameter seconds: The planned duration.
-   * Returns: The realised duration, positive for a positive plan; a plan of no
-   * time is returned as given.
+   * Returns: The realised duration of a planned duration in seconds, drawn on a
+   * stream: positive for a positive plan; a plan of no time is returned as
+   * given.
    */
-  export function jitter(
+  export function prepareJitter(
     skill: IAutoMovieMotionHumanSkill,
-    random: IAutoMovieRandom,
-    seconds: number,
-  ): number {
+  ): (random: IAutoMovieRandom, duration: number) => number {
     const cv: number = quantity(skill, "timing", 0.07, 0.025);
     const motor: number = quantity(skill, "timing", 0.025, 0.01);
-    if (!(seconds > 0)) return seconds;
-    const sigma: number = Math.sqrt(motor * motor + (cv * seconds) ** 2);
-    const spread: number = Math.log(1 + (sigma * sigma) / (seconds * seconds));
-    return Math.exp(
-      Math.log(seconds) - spread / 2 + Math.sqrt(spread) * normal(random, 0),
-    );
+    return (random: IAutoMovieRandom, duration: number): number => {
+      if (duration <= 0) return duration;
+      const sigma: number = Math.sqrt(motor * motor + (cv * duration) ** 2);
+      const spread: number = Math.log(
+        1 + (sigma * sigma) / (duration * duration),
+      );
+      return Math.exp(
+        Math.log(duration) - spread / 2 + Math.sqrt(spread) * normal(random, 0),
+      );
+    };
   }
 }
-
-/*
- * The alternatives of `LEVELSEntryItem`'s site.
- */
-type LEVELSEntryItem = "novice" | "amateur" | "trained" | "elite";

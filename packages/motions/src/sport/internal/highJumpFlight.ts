@@ -1,15 +1,12 @@
 import type {
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import type { IPreparedGymnasticsFrame } from "./IPreparedGymnasticsFrame";
 import type { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
@@ -46,60 +43,56 @@ export function highJumpFlight(input: IHighJumpFlight): IHighJumpAirborne {
     lift: 0,
     joints: from.joints,
   };
-  const ease: (x: number) => number = (x: number): number => {
-    const u: number = Math.min(1, Math.max(0, x));
+  function ease(ratio: number): number {
+    const u: number = Math.min(1, Math.max(0, ratio));
     return u * u * (3 - 2 * u);
-  };
+  }
   // The somersault eases in over the first half of the rise, as the turn
   // a take-off starts is not at full rate in its first instant, then runs
   // at the constant rate that lays the body level at the apex.
   const ramp: number = 0.5 * rising;
   const spin: number = 90 / (rising - ramp / 2);
-  const somersault: (t: number) => number = (t: number): number =>
-    t < ramp ? (spin * t * t) / (2 * ramp) : spin * (t - ramp / 2);
-  const arching: ReturnType<typeof ExerciseKey.prepareBlend> =
-    ExerciseKey.prepareBlend(start, arch);
-  const piking: ReturnType<typeof ExerciseKey.prepareBlend> =
-    ExerciseKey.prepareBlend(arch, pike);
-  const raw = (t: number): IAutoMovieMotionHumanPosture => {
-    const risingShare: number = ease(t / rising);
+  function somersault(t: number): number {
+    return t < ramp ? (spin * t * t) / (2 * ramp) : spin * (t - ramp / 2);
+  }
+  const arching: ReturnType<typeof prepareExerciseKeyBlend> =
+    prepareExerciseKeyBlend(start, arch);
+  const piking: ReturnType<typeof prepareExerciseKeyBlend> =
+    prepareExerciseKeyBlend(arch, pike);
+  function raw(t: number): IAutoMovieMotionHumanPosture {
+    const ratio: number = ease(t / rising);
     const key: IAutoMovieMotionHumanExerciseKey.IKey =
-      t <= rising ? arching(risingShare) : piking(ease((t - rising) / rising));
+      t < rising ? arching(ratio) : piking(ease((t - rising) / rising));
     return {
       ...from,
       joints: key.joints,
-      yaw: from.yaw + 180 * risingShare,
+      yaw: from.yaw + 180 * ratio,
       pitch: -somersault(t),
     };
-  };
-  const flying: (
+  }
+  const centre: ReturnType<typeof GymnasticsFlight.prepareAt> =
+    GymnasticsFlight.prepareAt(c0, v);
+  function flying(
     t: number,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-  ) => IAutoMovieMotionHumanPosture = (
-    t: number,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-  ): IAutoMovieMotionHumanPosture =>
-    placeMass(raw(t), GymnasticsFlight.at(c0, v, t), resolution, projection);
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+  ): IAutoMovieMotionHumanPosture {
+    return placeMass(raw(t), centre(t), projection);
+  }
 
   // The touchdown: the lowest shape meets the surface on the way down.
   const down: number = ((): number => {
-    const floorResolution: ReturnType<typeof prepareHumanPoseResolution> =
-      prepareHumanPoseResolution();
-    const floorProjection: ReturnType<typeof prepareHumanPostureProjection> =
-      prepareHumanPostureProjection(body);
-    const lowest: (t: number) => number = (t: number): number => {
+    const floorProjection: IAutoMovieMotionHumanPosture.Projection =
+      body.projection;
+    function lowest(t: number): number {
       const frame: IPreparedGymnasticsFrame = prepareFrame(
         raw(t),
-        GymnasticsFlight.at(c0, v, t),
-        floorResolution,
+        centre(t),
         floorProjection,
       );
       return frame.posture.root.y - frame.floor();
-    };
+    }
     const apexLowest: number = lowest(rising);
-    if (!(apexLowest > surface))
+    if (apexLowest <= surface)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "bar",
@@ -183,9 +176,8 @@ interface IHighJumpAirborne {
    * and projection loans.
    */
   flying: (
-    seconds: number,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+    t: number,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanPosture;
 
   /*

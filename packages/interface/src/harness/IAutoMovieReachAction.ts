@@ -11,7 +11,7 @@ import type { IAutoMovieActionTarget } from "./IAutoMovieActionTarget";
  * verb for any performer whose rig cannot bend the named arm (`armChainFault`),
  * because the synthesizer would otherwise produce nothing and the shot would
  * pass having performed no reach. The reference synthesizer
- * (`AutoMovieEngineFilm.makeActorSynthesizer`) uses the analytic two-bone
+ * (`AutoMovieEnginePerformance.makeActorSynthesizer`) uses the analytic two-bone
  * `reachPose` solve. The elbow turns only about its flexion axis and the
  * shoulder spends the chain's swivel staying inside the rig's declared range. A
  * target out of range extends the arm fully toward it, and a target no in-range

@@ -26,7 +26,33 @@ export interface IAutoMovieRenderTextureResidency {
    * Actual retained PMREM scratch extent, or null when none exists. These are
    * decoded render-target dimensions, not an author-provided byte estimate.
    */
-  pmremRetained: {
+  pmremRetained: IAutoMovieRenderTextureResidency.IPmremRaster | null;
+
+  /**
+   * Active film display compositors observed by the host. Each retains two
+   * source display copies and one last-completed display, all RGBA8 without mip
+   * levels. Disposal removes its row rather than keeping a lifetime count.
+   */
+  displayCompositors?: readonly IAutoMovieRenderTextureResidency.IDisplayCompositor[];
+
+  /**
+   * Actual retained renderer data textures, such as formation cycle tables.
+   * Stable owners identify their generating runtime; the source facts come from
+   * its real Texture objects rather than invented asset or byte records.
+   */
+  runtimeTextures?: readonly IAutoMovieRenderTextureResidency.IRuntimeTexture[];
+
+  /**
+   * Retained framebuffer attachment profiles, including required transmission
+   * targets. Removing a material does not dispose a native scene/camera cache.
+   */
+  renderTargets?: readonly IAutoMovieRenderTextureTarget[];
+}
+
+/** Retained render targets and textures of a texture residency report. */
+export namespace IAutoMovieRenderTextureResidency {
+  /** The decoded extent of the retained PMREM scratch render target. */
+  export interface IPmremRaster {
     /**
      * Retained scratch width in pixels; invalid storage extents leave bytes
      * unknown.
@@ -37,14 +63,13 @@ export interface IAutoMovieRenderTextureResidency {
      * source image.
      */
     height: number;
-  } | null;
+  }
 
   /**
-   * Active film display compositors observed by the host. Each retains two
-   * source display copies and one last-completed display, all RGBA8 without mip
-   * levels. Disposal removes its row rather than keeping a lifetime count.
+   * One active film display compositor: two source display copies and one
+   * last-completed display, all RGBA8 without mip levels.
    */
-  displayCompositors?: readonly {
+  export interface IDisplayCompositor {
     /** Stable nonblank compositor identity, unique among these live rows. */
     owner: string;
     /**
@@ -57,14 +82,10 @@ export interface IAutoMovieRenderTextureResidency {
      * integer.
      */
     height: number;
-  }[];
+  }
 
-  /**
-   * Actual retained renderer data textures, such as formation cycle tables.
-   * Stable owners identify their generating runtime; the source facts come from
-   * its real Texture objects rather than invented asset or byte records.
-   */
-  runtimeTextures?: readonly {
+  /** One retained renderer data texture and its generating owner. */
+  export interface IRuntimeTexture {
     /** Stable nonblank runtime-texture owner, unique within this list. */
     owner: string;
     /**
@@ -72,20 +93,12 @@ export interface IAutoMovieRenderTextureResidency {
      * asset id.
      */
     texture: Omit<IAutoMovieRenderTextureSource, "asset">;
-
     /** Implicit lookup role supplied by the actual material/light producer. */
     purpose?: AutoMovieBuiltinTexturePurpose;
-
     /**
      * Current live scopes actually using this lookup; retained-only rows omit
      * them.
      */
     residents?: readonly string[];
-  }[];
-
-  /**
-   * Retained framebuffer attachment profiles, including required transmission
-   * targets. Removing a material does not dispose a native scene/camera cache.
-   */
-  renderTargets?: readonly IAutoMovieRenderTextureTarget[];
+  }
 }

@@ -1,30 +1,25 @@
 import type {
-  IProductionConfigProps
-} from "../../../../packages/evidence/src/narrative/IProductionConfigProps";
-import {
-  createProductionClaims
-} from "../../../../packages/evidence/src/narrative/internal/createProductionClaims";
-import type {
   IEvidenceCheckAnalysis,
   IEvidenceClaim,
 } from "@wrtnlabs/evidence";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
+import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
+import { collectProductionClaims } from "../../../../packages/evidence/src/narrative/internal/collectProductionClaims";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 
 /**
  * Mirrored independent reviews expire when the authored scene changes.
  *
  * Scenarios:
+ *
  * 1. A review citation without its fingerprint pair remains unapproved.
  * 2. A pair naming the checker's captured fingerprint covers the current scene.
  * 3. A body annotation leaves that review current; changing action expires it.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Evaluates the factory's real review claim against body and mirrored review documents, proving that an ordinary evidence citation cannot substitute for independent review and that authored action changes produce graph-stale-review.
  * @evidence contracts/development/testing.md#independent-expectations The documented native fingerprint contract excludes annotations and includes scene content. A captured public graph edge supplies the opaque hash token, while independently changed annotations and action determine the expected unchanged and stale outcomes; no literary verdict is inferred.
- * @evidence contracts/development/testing.md#distinguishing-cases Missing review, current paired review, annotation-only edit and action edit distinguish presence from currentness; separate relationship tests cover inherited evidence edges.
- * @evidence contracts/development/testing.md#execution-ownership The exported test_evidence_production_review_freshness entry owns four authored snapshots and a finally-cleaned temporary directory. It uses the public Markdown checker in-process without spawning a host or mocking adapters.
  * @evidence contracts/development/common.md#meaningful-documentation Lists the 3 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A review citation without its fingerprint pair remains unapproved.).
  */
 export async function test_evidence_production_review_freshness(): Promise<void> {
@@ -53,7 +48,7 @@ export async function test_evidence_production_review_freshness(): Promise<void>
     );
     const props: IProductionConfigProps = ProductionWorkflowFixture.props(root);
     props.construction.scripts = "evidence";
-    const claim: IEvidenceClaim | undefined = createProductionClaims(
+    const claim: IEvidenceClaim | undefined = collectProductionClaims(
       props,
     ).find(
       (candidate: IEvidenceClaim): boolean =>

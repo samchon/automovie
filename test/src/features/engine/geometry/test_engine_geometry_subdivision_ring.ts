@@ -22,19 +22,24 @@ import { TestValidator } from "@nestia/e2e";
  * 3. The smooth ring's limit is (16 C + 4 sum E + sum D) / 36 = (0, 0, 4/9) within
  *    1e-12, and its tangents span the xy plane: their unit cross product is (0,
  *    0, +-1) within 1e-9.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the regular one-ring step, persistent crease, decaying sharpness and eigenbasis limit.
+ * @evidence contracts/development/testing.md#behavioral-verification Steps actual smooth and creased one-rings, then computes the limit point and tangent frame for the regular ring.
+ * @evidence contracts/development/testing.md#independent-expectations The stated Catmull-Clark averages give the diagonal, edge and centre points. The smooth valence-four limit gives centre z = 4/9, and symmetry leaves an XY tangent plane.
  */
 export function test_engine_geometry_subdivision_ring(): void {
-  const ring = (sharpness: number[]): IAutoMovieSubdivisionRing => ({
-    centre: [0, 0, 1],
-    edges: [1, 0, 0, 0, 1, 0, -1, 0, 0, 0, -1, 0],
-    diagonals: [1, 1, 0, -1, 1, 0, -1, -1, 0, 1, -1, 0],
-    sharpness,
-  });
+  function ring(sharpness: number[]): IAutoMovieSubdivisionRing {
+    return {
+      centre: [0, 0, 1],
+      edges: [1, 0, 0, 0, 1, 0, -1, 0, 0, 0, -1, 0],
+      diagonals: [1, 1, 0, -1, 1, 0, -1, -1, 0, 1, -1, 0],
+      sharpness,
+    };
+  }
 
   // 1.
-  const child: IAutoMovieSubdivisionRing = AutoMovieEngineGeometry.stepSubdivisionRing(
-    ring([0, 0, 0, 0]),
-  );
+  const child: IAutoMovieSubdivisionRing =
+    AutoMovieEngineGeometry.stepSubdivisionRing(ring([0, 0, 0, 0]));
   TestValidator.equals(
     "diagonal",
     child.diagonals.slice(0, 3),
@@ -49,14 +54,15 @@ export function test_engine_geometry_subdivision_ring(): void {
   );
 
   // 2.
-  const creased: IAutoMovieSubdivisionRing = AutoMovieEngineGeometry.stepSubdivisionRing(
-    ring([10, 0, 10, 0]),
-  );
+  const creased: IAutoMovieSubdivisionRing =
+    AutoMovieEngineGeometry.stepSubdivisionRing(ring([10, 0, 10, 0]));
   TestValidator.equals("crease edge", creased.edges.slice(0, 3), [0.5, 0, 0.5]);
   TestValidator.equals("crease centre", creased.centre, [0, 0, 0.75]);
 
   // 3.
-  const basis = AutoMovieEngineGeometry.subdivisionRingEigenbasis(ring([0, 0, 0, 0]));
+  const basis = AutoMovieEngineGeometry.subdivisionRingEigenbasis(
+    ring([0, 0, 0, 0]),
+  );
   TestValidator.predicate(
     "limit",
     Math.abs(basis.limit[0]!) <= 1e-12 &&

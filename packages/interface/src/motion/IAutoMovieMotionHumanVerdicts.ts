@@ -1,4 +1,6 @@
 import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPerformance";
+import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerformer";
+import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
 
 /**
  * The verdict report of a performance: every physical bound that holds for any
@@ -13,7 +15,8 @@ import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPe
  *
  * ```ts
  * const report = AutoMovieMotionHumanVerdicts.read(performance);
- * if (!report.clean) throw new Error(AutoMovieMotionHumanVerdicts.describe(report));
+ * if (!report.clean)
+ *   throw new Error(AutoMovieMotionHumanVerdicts.describe(report));
  * ```
  *
  * The bounds, the ones the vocabulary's own sweep holds every action to:
@@ -31,15 +34,15 @@ import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPe
  *   skate, and a declared plant is neither loose nor afloat.
  * - `statics`: while a held body's bearing contacts all declare their load, the
  *   load-weighted contact centre lies under the centre of mass within 2 % of
- *   stature (`AutoMovieMotionHumanAuditStatics`).
- * - `range`: every joint stays within its range of motion, within `AutoMovieEngineRomTolerance`
- *   (0.01 degrees).
+ *   stature.
+ * - `range`: every joint stays within its range of motion, within
+ *   `AutoMovieEngineRomTolerance` (0.01 degrees).
  * - `unloaded`: a foot no plant on the ground holds dorsiflexes no further than
- *   an ankle bearing no weight does (`AutoMovieEngineAnkleDorsiflexion.unloaded`), within
+ *   an ankle bearing no weight does
+ *   (`AutoMovieEngineAnkleDorsiflexion.unloaded`), within
  *   `AutoMovieEngineRomTolerance`.
  * - `turn`: no bone snaps by more than 5 degrees, the turn left once an interval
- *   is halved until a smooth turn is gone
- *   (`AutoMovieMotionHumanAuditSpin.SNAP`).
+ *   is halved until a smooth turn is gone.
  * - `partner`: two people do not pass more than 10 mm into each other.
  *
  * A performer who swims or climbs a ladder is not carried by the floor, so the
@@ -81,7 +84,7 @@ export namespace IAutoMovieMotionHumanVerdicts {
     limit: number;
 
     /** The film second of the reading. */
-    seconds: number;
+    time: number;
 
     /** What the reading is of: a bone, a pair of parts, or the fault's text. */
     where: string;
@@ -112,15 +115,15 @@ export namespace IAutoMovieMotionHumanVerdicts {
 
   /**
    * Read every bound on a performance, or on one span of its film. Input span
-   * of AutoMovieMotionHumanVerdicts. The film seconds the bounds are read over; the whole film
-   * when absent.
+   * of AutoMovieMotionHumanVerdicts. The film seconds the bounds are read over;
+   * the whole film when absent.
    */
-  export type IOfSpan = {
+  export interface IOfSpan {
     /** Beginning of the judged interval, in performance seconds. */
-    from: number;
+    start: number;
     /** End of the judged interval, in performance seconds. */
-    to: number;
-  };
+    end: number;
+  }
 
   /**
    * One performer of a verdict report as a film names it: the subject the
@@ -142,14 +145,60 @@ export namespace IAutoMovieMotionHumanVerdicts {
   }
 
   /**
+   * What the verdicts read of a performance: its length, its performers'
+   * bodies, their displayed poses and bones, the props' frames and flights, the
+   * solved windows and each performer's placed actions.
+   */
+  export interface IPerformance extends Pick<
+    IAutoMovieMotionHumanPerformance.IView,
+    "end" | "pose" | "bones" | "prop" | "site" | "flights" | "simulations"
+  > {
+    /** The performers, by subject, with their bodies. */
+    readonly performers: readonly Pick<
+      IAutoMovieMotionHumanPerformer,
+      "subject" | "body"
+    >[];
+
+    /**
+     * A performer's placed actions, in film order.
+     *
+     * @param subject The performer.
+     * @returns The actions.
+     */
+    segments(subject: string): readonly ISegment[];
+  }
+
+  /**
+   * What the verdicts read of a placed action: its identity, its film span, its
+   * params (for the water it names) and its prepared motion.
+   */
+  export interface ISegment extends Pick<
+    IAutoMovieMotionHumanSegment,
+    "id" | "index" | "name" | "offset" | "entryTime" | "end" | "params" | "motion"
+  > {}
+
+  /**
    * A performance a film offers to be read, with the entity path of each of its
    * performers.
    */
   export interface ISource {
     /** The film's human performance. */
-    performance: IAutoMovieMotionHumanPerformance;
+    performance: IAutoMovieMotionHumanPerformance.IView;
 
     /** The film's canonical entity path of each performer, by subject. */
     paths: Readonly<Record<string, string>>;
+
+    /**
+     * The performance second the film's first frame shows, as when a film
+     * opens on a performance after a lead-in; 0 when absent. Nothing before it
+     * is judged, and verdict times read on the film's clock.
+     */
+    start?: number;
+
+    /**
+     * The last performance second the film shows; the performance's end when
+     * absent. Nothing after it is judged.
+     */
+    end?: number;
   }
 }

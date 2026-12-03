@@ -58,17 +58,14 @@ export namespace IAutoMovieHumanSkeletonLaw {
    * Body-owned joints and their true neck attachment datum; no head mass or eye
    * placement is needed.
    */
-  export type IBodyInputs = Omit<IInputs, "head"> & {
+  export interface IBodyInputs extends Omit<IInputs, "head"> {
     /** Shared world neck-base position in calibration mm. */
     neckBase: AutoMovieVector3Tuple;
 
     /** Shared normal-neck lateral scale in calibration mm. */
     neckRadius: number;
 
-    /**
-     * Same invocation's independent original rest owner; absent only for legacy
-     * direct callers.
-     */
+    /** This invocation's limb rest; omitted, a new one is built from inputs. */
     limbs?: IAutoMovieHumanLimbRest.IOutput;
-  };
+  }
 }

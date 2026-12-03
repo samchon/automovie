@@ -1,3 +1,4 @@
+import { AutoMovieEngineText } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -58,5 +59,5 @@ function key(
  * Original stable name-order comparator; duplicate names retain input order.
  */
 function order(a: IAutoMovieJointPose, b: IAutoMovieJointPose): number {
-  return a.bone < b.bone ? -1 : a.bone > b.bone ? 1 : 0;
+  return AutoMovieEngineText.compareCodeUnits(a.bone, b.bone);
 }

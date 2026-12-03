@@ -31,7 +31,7 @@ export namespace IAutoMovieLowerServiceNetwork {
    * tests exercise the emitted contribution. Sides are unbounded apart from
    * integer admission, so caller-selected resolution controls allocation size.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed service graph validated with validateServiceNetwork and
      * validateWetZones before any run geometry is emitted.
@@ -50,5 +50,5 @@ export namespace IAutoMovieLowerServiceNetwork {
      * imposed.
      */
     sides?: number | undefined;
-  };
+  }
 }

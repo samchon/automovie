@@ -1,7 +1,12 @@
-import { type IAutoMovieRenderScenePassRenderer, AutoMovieRenderScenePass, AutoMovieRenderSceneShadow } from "@automovie/render";
+import {
+  AutoMovieRenderScenePass,
+  AutoMovieRenderSceneShadow,
+  type IAutoMovieRenderScenePassRenderer,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
+import { readShadowLightSource } from "../../../../../packages/render/src/scene/internal/readShadowLightSource";
 import { createScenePassRendererDouble } from "../../internal/createScenePassRendererDouble";
 import { nclose } from "../../internal/predicates";
 
@@ -16,6 +21,10 @@ import { nclose } from "../../internal/predicates";
  * 2. Directional, spot and non-shadow light populations retain supported VSM.
  * 3. Scene-owned and inherited host VSM refuse before changing host state;
  *    structural guides bypass shadows and restore the original policy.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The cases describe point, directional, spot, non-shadow, and structural-guide scenes under distinct shadow policies.
+ * @evidence contracts/development/testing.md#behavioral-verification Checks that enabled casting point VSM refuses before drawing or changing policy, that supported neighbors draw, and that structural guides restore host state.
+ * @evidence contracts/development/testing.md#independent-expectations Compares explicit policy/light combinations and callback counters under refused and admitted paths, with the renderer's starting policy as the restoration reference.
  */
 export function test_render_scene_render_scene_pass_shadow_admission(): void {
   const scene: THREE.Scene<THREE.Object3DEventMap> = new THREE.Scene(),
@@ -26,7 +35,10 @@ export function test_render_scene_render_scene_pass_shadow_admission(): void {
   scene.add(point, new THREE.AmbientLight(), new THREE.Group());
   let refused: unknown;
   try {
-    AutoMovieRenderSceneShadow.assertProfile(scene, { enabled: true, type: "vsm" });
+    AutoMovieRenderSceneShadow.assertProfile(scene, {
+      enabled: true,
+      type: "vsm",
+    });
   } catch (error) {
     refused = error;
   }
@@ -36,24 +48,36 @@ export function test_render_scene_render_scene_pass_shadow_admission(): void {
       refused.message.includes("point-caster") &&
       refused.message.includes("castShadow"),
   );
-  AutoMovieRenderSceneShadow.assertProfile(scene, { enabled: true, type: "pcf" });
-  AutoMovieRenderSceneShadow.assertProfile(scene, { enabled: false, type: "vsm" });
+  AutoMovieRenderSceneShadow.assertProfile(scene, {
+    enabled: true,
+    type: "pcf",
+  });
+  AutoMovieRenderSceneShadow.assertProfile(scene, {
+    enabled: false,
+    type: "vsm",
+  });
   point.castShadow = false;
-  AutoMovieRenderSceneShadow.assertProfile(scene, { enabled: true, type: "vsm" });
+  AutoMovieRenderSceneShadow.assertProfile(scene, {
+    enabled: true,
+    type: "vsm",
+  });
   const directional: THREE.DirectionalLight = new THREE.DirectionalLight(),
     spot: THREE.SpotLight = new THREE.SpotLight();
   directional.castShadow = true;
   spot.castShadow = true;
   scene.add(directional, spot);
-  AutoMovieRenderSceneShadow.assertProfile(scene, { enabled: true, type: "vsm" });
+  AutoMovieRenderSceneShadow.assertProfile(scene, {
+    enabled: true,
+    type: "vsm",
+  });
   TestValidator.equals(
     "native punctual projection preserves supplied identity and casting",
     [
-      AutoMovieRenderSceneShadow.readLightSource("p", point),
-      AutoMovieRenderSceneShadow.readLightSource("d", directional),
-      AutoMovieRenderSceneShadow.readLightSource("s", spot),
-      AutoMovieRenderSceneShadow.readLightSource("a", new THREE.AmbientLight()),
-      AutoMovieRenderSceneShadow.readLightSource("g", new THREE.Group()),
+      readShadowLightSource("p", point),
+      readShadowLightSource("d", directional),
+      readShadowLightSource("s", spot),
+      readShadowLightSource("a", new THREE.AmbientLight()),
+      readShadowLightSource("g", new THREE.Group()),
     ],
     [
       { id: "p", type: "point", castShadow: false },
@@ -66,11 +90,10 @@ export function test_render_scene_render_scene_pass_shadow_admission(): void {
   point.name = "";
   point.castShadow = true;
   let draws: number = 0;
-  const renderer: IAutoMovieRenderScenePassRenderer = createScenePassRendererDouble(
-    (): void => {
+  const renderer: IAutoMovieRenderScenePassRenderer =
+    createScenePassRendererDouble((): void => {
       draws++;
-    },
-  );
+    });
   const environment: {
     image: null;
     background: null;

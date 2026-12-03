@@ -1,7 +1,7 @@
-import { AutoMovieRenderFormationGeometry } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
+import { flattenInstancedModel } from "../../../../../packages/render/src/scene/internal/flattenInstancedModel";
 import { nclose } from "../../internal/nclose";
 import {
   vertexColourMesh,
@@ -20,6 +20,10 @@ import {
  *    rules.
  * 3. Ordered input values, numeric fields and original geometry/mesh identities
  *    remain unchanged; returned geometries/materials are retired.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names mixed material spans, all-colored and bare outputs, preserved inputs and disposal.
+ * @evidence contracts/development/testing.md#behavioral-verification Flattens typed generated-model variants through the formation geometry owner. Reads the native groups, attributes and material flags and verifies source object identity and resources.
+ * @evidence contracts/development/testing.md#independent-expectations The supplied colors define the colored vertex rows, and white is the identity for bare neighbors in the shared color channel. All-bare input needs no color buffer. The declared part sizes determine material groups, while the original model and its resources stay as supplied.
  */
 export function test_render_scene_flatten_instanced_model_vertex_colour_instancing(): void {
   const colored: import("@automovie/interface").IAutoMovieMesh =
@@ -36,8 +40,8 @@ export function test_render_scene_flatten_instanced_model_vertex_colour_instanci
     model.parts[0]!.geometry;
   const secondGeometry: (typeof model.parts)[number]["geometry"] =
     model.parts[1]!.geometry;
-  const mixed: ReturnType<typeof AutoMovieRenderFormationGeometry.flattenInstancedModel> =
-    AutoMovieRenderFormationGeometry.flattenInstancedModel(model);
+  const mixed: ReturnType<typeof flattenInstancedModel> =
+    flattenInstancedModel(model);
   const expectedMixed: number[] = [
     ...colored.colors!,
     ...new Array<number>(9).fill(1),
@@ -73,7 +77,7 @@ export function test_render_scene_flatten_instanced_model_vertex_colour_instanci
       secondGeometry.type === "mesh" &&
       secondGeometry.mesh === bare,
   );
-  const all: ReturnType<typeof AutoMovieRenderFormationGeometry.flattenInstancedModel> = AutoMovieRenderFormationGeometry.flattenInstancedModel(
+  const all: ReturnType<typeof flattenInstancedModel> = flattenInstancedModel(
     vertexColourModel([colored, colored]),
   );
   const expectedAll: number[] = [...colored.colors!, ...colored.colors!];
@@ -85,7 +89,7 @@ export function test_render_scene_flatten_instanced_model_vertex_colour_instanci
         nclose(value, expectedAll[index]!, 0),
       ),
   );
-  const empty: ReturnType<typeof AutoMovieRenderFormationGeometry.flattenInstancedModel> = AutoMovieRenderFormationGeometry.flattenInstancedModel(
+  const empty: ReturnType<typeof flattenInstancedModel> = flattenInstancedModel(
     vertexColourModel([bare, bare]),
   );
   TestValidator.equals(

@@ -28,36 +28,7 @@ import { SKILLS_ROOT } from "../../internal/SKILLS_ROOT";
  * before.
  */
 export function createEngineeringClaims(
-  props: {
-    /*
-     * Shared documentation checklist path from `skills`, answered by every
-     * selected source declaration and test; `null` selects none.
-     */
-    common?: string | null;
-
-    /*
-     * Design checklist path from `skills`, answered by source types.
-     */
-    design?: string;
-
-    /*
-     * Implementation checklist path from `skills`, answered by source
-     * functions.
-     */
-    implementation?: string;
-
-    /*
-     * Testing checklist path from `skills`, answered by tests.
-     */
-    tests?: string;
-
-    /*
-     * Reference root of the skills tree holding the checklists, relative to the
-     * directory of `evidence.config.ts` with `/` separators; `..` segments
-     * reach a workspace's shared tree.
-     */
-    skills?: string;
-  } = {},
+  props: ICreateEngineeringClaimsProps = {},
 ): IEvidenceClaim[] {
   const common: string | null =
     props.common === undefined
@@ -66,13 +37,15 @@ export function createEngineeringClaims(
   const design: string = props.design ?? "contracts/development/design.md";
   const implementation: string =
     props.implementation ?? "contracts/development/implementation.md";
-  const checklist = (...files: string[]): IEvidenceClaim["reference"] => ({
-    type: "markdown",
-    root: props.skills ?? SKILLS_ROOT,
-    files,
-    symbol: "h2",
-    checklist: true,
-  });
+  function checklist(...files: string[]): IEvidenceClaim["reference"] {
+    return {
+      type: "markdown",
+      root: props.skills ?? SKILLS_ROOT,
+      files,
+      symbol: "h2",
+      checklist: true,
+    };
+  }
   const tests: string = props.tests ?? "contracts/development/testing.md";
   return [
     ...(design === implementation
@@ -120,4 +93,35 @@ export function createEngineeringClaims(
           } satisfies IEvidenceClaim,
         ]),
   ];
+}
+
+interface ICreateEngineeringClaimsProps {
+  /*
+   * Shared documentation checklist path from `skills`, answered by every
+   * selected source declaration and test; `null` selects none.
+   */
+  common?: string | null;
+
+  /*
+   * Design checklist path from `skills`, answered by source types.
+   */
+  design?: string;
+
+  /*
+   * Implementation checklist path from `skills`, answered by source
+   * functions.
+   */
+  implementation?: string;
+
+  /*
+   * Testing checklist path from `skills`, answered by tests.
+   */
+  tests?: string;
+
+  /*
+   * Reference root of the skills tree holding the checklists, relative to the
+   * directory of `evidence.config.ts` with `/` separators; `..` segments
+   * reach a workspace's shared tree.
+   */
+  skills?: string;
 }

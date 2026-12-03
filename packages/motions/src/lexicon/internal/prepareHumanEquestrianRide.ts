@@ -1,6 +1,13 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieScheduleCue,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRide,
@@ -10,10 +17,9 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { humanEquestrianRhythm } from "./humanEquestrianRhythm";
+import { humanEquestrianRhythm, prepareHumanEquestrianRhythm } from "./humanEquestrianRhythm";
 
 /*
  * Prepare opt-in riding articulation from the support's film cues. Collected
@@ -65,14 +71,14 @@ export function prepareHumanEquestrianRide(
       "choose stride, jump or lookBack",
     );
 
-  const seconds: number = context.params.duration;
+  const end: number = context.params.duration;
   const strides: readonly IStrideWindow[] = strideWindows(
     context,
     options.stride,
-    seconds,
+    end,
   );
 
-  let jump: Jump | undefined;
+  let jump: humanEquestrianRhythm.Jump | undefined;
   if (options.jump !== undefined) {
     const {
       approach,
@@ -104,7 +110,7 @@ export function prepareHumanEquestrianRide(
       instant(context, landing, "equestrian.jump.landing"),
       instant(context, recovery, "equestrian.jump.recovery"),
     ];
-    if (!(jump[0] < jump[1] && jump[1] < jump[2] && jump[2] < jump[3]))
+    if (jump[0] >= jump[1] || jump[1] >= jump[2] || jump[2] >= jump[3])
       refuse(
         "equestrian.jump",
         options.jump,
@@ -121,9 +127,14 @@ export function prepareHumanEquestrianRide(
       "equestrian.lookBack.cue",
     );
     const length: number = options.lookBack.duration;
-    HumanBound.above("equestrian.lookBack.duration", length, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.above(
+      "equestrian.lookBack.duration",
+      length,
+      0,
+      "s",
+    );
     const half: number = length / 2;
-    if (!(half > 0 && peak - half >= 0 && peak + half <= seconds))
+    if (half <= 0 || peak - half < 0 || peak + half > end)
       refuse(
         "equestrian.lookBack.duration",
         length,
@@ -133,118 +144,110 @@ export function prepareHumanEquestrianRide(
     look = { peak, half, direction: options.lookBack.side === "left" ? 1 : -1 };
   }
 
-  const fade: number = Math.min(0.2, seconds / 2);
+  const fade: number = Math.min(0.2, end / 2);
   const length: number = context.body.measure.thigh;
   const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(origin.rotation),
     AutoMovieEngineVector3.subtract(saddle, origin.position),
   );
-  const ranges: ReadonlyMap<
-    AutoMovieHumanoidBone,
-    ReturnType<typeof AutoMovieEngineKinematics.getConstraint>
-  > = new Map(
-    BONES.map(
-      (bone: (typeof BONES)[number]) =>
-        [
-          bone,
-          AutoMovieEngineKinematics.getConstraint(
-            bone,
-            readHumanBone(context.body, bone)?.constraint ?? null,
-          ),
-        ] as const,
-    ),
-  );
+  // Each of the four joints' range, which no second changes, and where its twist ends when the rider looks back.
+  function prepareJoint(bone: AutoMovieHumanoidBone, weight: number): ITrunkJoint {
+    const limits: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> =
+      AutoMovieEngineKinematics.getConstraint(
+        bone,
+        readHumanBone(context.body, bone)?.constraint ?? null,
+      );
+    return {
+      bone,
+      weight,
+      flexion: prepareBounded(limits?.flexion),
+      abduction: prepareBounded(limits?.abduction),
+      end: look?.direction === 1 ? limits?.twist?.max : limits?.twist?.min,
+    };
+  }
+  const spine: ITrunkJoint = prepareJoint("spine", 0.45);
+  const chest: ITrunkJoint = prepareJoint("chest", 0.45);
+  const neck: ITrunkJoint = prepareJoint("neck", 0.85);
+  const head: ITrunkJoint = prepareJoint("head", 0.9);
+  const strideAt: ReturnType<typeof prepareStrideAt> = prepareStrideAt(strides);
+  const rhythm = prepareHumanEquestrianRhythm({
+    ...(jump === undefined ? {} : { jump }),
+    ...(look === undefined ? {} : { look }),
+  });
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return {
     ...(jump === undefined ? {} : { offSeat: [jump[0], jump[3]] as const }),
     at: (
-      at: number,
+      t: number,
       posture: IAutoMovieMotionHumanPosture,
       carrier: IAutoMovieRigidTransform,
       seatDrift: IAutoMovieVector3,
       up: IAutoMovieVector3,
-    ): void => {
-      const stride: IStrideWindow | undefined = strideAt(strides, at);
-      const gait: number =
-        stride === undefined
-          ? 0
-          : humanEquestrianRhythm.phase(stride.times, at);
+    ): IAutoMovieMotionHumanPosture => {
+      const stride: IStrideWindow | undefined = strideAt(t);
+      const gait: number = stride?.phaseAt(t) ?? 0;
       const active: number =
         gait === 0 || fade === 0
           ? 0
-          : AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, at / fade)) *
-            AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, (seconds - at) / fade));
+          : share(Math.min(1, t / fade)) * share(Math.min(1, (end - t) / fade));
       const {
         pitch,
         roll,
         rise,
         airborne,
         turn,
-      }: humanEquestrianRhythm.IResponse = humanEquestrianRhythm({
-        at,
-        active,
+      }: humanEquestrianRhythm.IResponse = rhythm({
+        t,
         ...(stride === undefined
           ? {}
-          : {
-              stride: {
-                gait: stride.gait,
-                ...(stride.lead === undefined ? {} : { lead: stride.lead }),
-                phase: gait,
-              },
-            }),
-        ...(jump === undefined ? {} : { jump }),
-        ...(look === undefined ? {} : { look }),
+          : { stride: stride.rock(gait, active) }),
       });
-      if (gait === 0 && rise === 0 && turn === 0) return;
+      if (gait === 0 && rise === 0 && turn === 0) return posture;
+      const out: IAutoMovieMotionHumanPosture = { ...posture, joints: { ...posture.joints } };
       if (pitch !== 0 || roll !== 0 || rise !== 0) {
         const original: IAutoMovieQuaternion = humanPostureHeading(posture);
-        posture.pitch = (posture.pitch ?? 0) + pitch + 6 * rise;
-        posture.roll = (posture.roll ?? 0) + roll;
+        out.pitch = (posture.pitch ?? 0) + pitch + 6 * rise;
+        out.roll = (posture.roll ?? 0) + roll;
         const tilt: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-          humanPostureHeading(posture),
+          humanPostureHeading(out),
           AutoMovieEngineQuaternion.inverse(original),
         );
         const seat: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.add(carrier.position, seatDrift),
           AutoMovieEngineQuaternion.rotateVector(carrier.rotation, offset),
         );
-        posture.root = AutoMovieEngineVector3.add(
+        out.root = AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.add(
             seat,
-            AutoMovieEngineQuaternion.rotateVector(tilt, AutoMovieEngineVector3.subtract(posture.root, seat)),
+            AutoMovieEngineQuaternion.rotateVector(
+              tilt,
+              AutoMovieEngineVector3.subtract(posture.root, seat),
+            ),
           ),
           AutoMovieEngineVector3.scale(up, 0.12 * length * rise),
         );
       }
 
       // Share the response across separately limited joints. For the film cue the shoulders and head turn to the same side.
-      posture.joints = { ...posture.joints };
-      const joints: readonly (readonly [
-        AutoMovieHumanoidBone,
-        number,
-        number,
-        number,
-      ])[] = [
-        ["spine", -0.65 * pitch + 11 * rise + 3 * airborne, -0.4 * roll, 0.45],
-        ["chest", -0.23 * pitch + 8 * rise + 2 * airborne, -0.3 * roll, 0.45],
-        ["neck", -0.1 * pitch - 8 * rise, -0.15 * roll, 0.85],
-        ["head", -0.08 * pitch - 5 * rise, -0.15 * roll, 0.9],
-      ];
-      for (const [bone, flex, bend, share] of joints) {
-        const limits: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> | undefined =
-          ranges.get(bone);
+      function write(limits: ITrunkJoint, flex: number, bend: number): void {
+        const { bone, weight }: ITrunkJoint = limits;
         const before: readonly [number, number, number] = posture.joints[
           bone
         ] ?? [0, 0, 0];
-        const end: number | undefined =
-          look?.direction === 1 ? limits?.twist?.max : limits?.twist?.min;
-        posture.joints[bone] = [
-          bounded(before[0], flex, limits?.flexion),
-          bounded(before[1], bend, limits?.abduction),
-          end === undefined
+        out.joints[bone] = [
+          limits.flexion(before[0], flex),
+          limits.abduction(before[1], bend),
+          limits.end === undefined
             ? before[2]
-            : before[2] + share * turn * (end - before[2]),
+            : before[2] + weight * turn * (limits.end - before[2]),
         ];
       }
+      write(spine, -0.65 * pitch + 11 * rise + 3 * airborne, -0.4 * roll);
+      write(chest, -0.23 * pitch + 8 * rise + 2 * airborne, -0.3 * roll);
+      write(neck, -0.1 * pitch - 8 * rise, -0.15 * roll);
+      write(head, -0.08 * pitch - 5 * rise, -0.15 * roll);
+      return out;
     },
   };
 }
@@ -254,15 +257,6 @@ export function prepareHumanEquestrianRide(
  */
 type Context =
   IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams>;
-
-/*
- * A jumping rider's four ordered landmarks on the ride's local clock.
- */
-type Jump = humanEquestrianRhythm.Jump;
-/*
- * Kept in parent-to-child order to describe the same four joints in each pose.
- */
-const BONES = ["spine", "chest", "neck", "head"] as const;
 
 /*
  * The alternatives of `LookDirection`'s site.
@@ -301,29 +295,26 @@ interface IPrepared {
    * demands for the ride to fit.
    */
   at(
-    seconds: number,
+    t: number,
     posture: IAutoMovieMotionHumanPosture,
     carrier: IAutoMovieRigidTransform,
     seatDrift: IAutoMovieVector3,
     up: IAutoMovieVector3,
-  ): void;
+  ): IAutoMovieMotionHumanPosture;
 }
-/*
- * The record of `ITimesCue`'s site.
- */
-type ITimesCue = { seconds: number };
 
 /*
  * Read unique, finite local seconds once from an authored cue track.
  */
 function times(context: Context, id: string): readonly number[] {
-  return [
-    ...new Set(
-      context
-        .cue(id)
-        .map((cue: ITimesCue): number => cue.seconds - context.start),
-    ),
-  ].sort((a: number, b: number): number => a - b);
+  return context
+    .cue(id)
+    .map((cue: IAutoMovieScheduleCue): number => cue.time - context.offset)
+    .sort((a: number, b: number): number => a - b)
+    .filter(
+      (value: number, index: number, list: readonly number[]): boolean =>
+        index === 0 || value !== list[index - 1],
+    );
 }
 
 /*
@@ -331,7 +322,7 @@ function times(context: Context, id: string): readonly number[] {
  */
 function instant(context: Context, id: string, axis: string): number {
   const active: readonly number[] = times(context, id).filter(
-    (at: number): boolean => at >= 0 && at <= context.params.duration,
+    (t: number): boolean => t >= 0 && t <= context.params.duration,
   );
   if (active.length !== 1)
     refuse(
@@ -351,6 +342,8 @@ interface IStrideWindow extends IAutoMovieMotionHumanRide.IEquestrianStride {
    * The track's distinct touchdowns, ride-local seconds in increasing order.
    */
   times: readonly number[];
+  phaseAt(t: number): number;
+  rock(phase: number, weight: number): humanEquestrianRhythm.IStride;
 }
 
 /*
@@ -358,12 +351,12 @@ interface IStrideWindow extends IAutoMovieMotionHumanRide.IEquestrianStride {
  */
 function strideWindows(
   context: Context,
-  input: IAutoMovieMotionHumanRide.EquestrianStrides | undefined,
-  seconds: number,
+  input: IAutoMovieMotionHumanRide.IEquestrianStrides | undefined,
+  end: number,
 ): readonly IStrideWindow[] {
   if (input === undefined) return [];
   const entries: readonly IAutoMovieMotionHumanRide.IEquestrianStride[] =
-    "cue" in input ? [input] : input;
+    input.type === "track" ? [input] : input.tracks;
   if (entries.length === 0)
     refuse(
       "equestrian.stride",
@@ -376,11 +369,9 @@ function strideWindows(
       (entry: IAutoMovieMotionHumanRide.IEquestrianStride): IStrideWindow => {
         const track: readonly number[] = times(context, entry.cue);
         if (
-          !(
-            track.length >= 2 &&
-            track[0]! < seconds &&
-            track[track.length - 1]! > 0
-          )
+          track.length < 2 ||
+          track[0]! >= end ||
+          track[track.length - 1]! <= 0
         )
           refuse(
             "equestrian.stride.cue",
@@ -388,7 +379,12 @@ function strideWindows(
             "no consecutive touchdowns enclose any part of the ride",
             "provide successive touchdowns from the same hoof or diagonal",
           );
-        return { ...entry, times: track };
+        return {
+          ...entry,
+          times: track,
+          phaseAt: humanEquestrianRhythm.preparePhase(track),
+          rock: humanEquestrianRhythm.prepareStride(entry.gait, entry.lead),
+        };
       },
     )
     .sort(
@@ -413,18 +409,15 @@ function strideWindows(
  * Locate the last begun cue track. Its phase reader owns the endpoint and gap
  * semantics.
  */
-function strideAt(
+function prepareStrideAt(
   strides: readonly IStrideWindow[],
-  at: number,
-): IStrideWindow | undefined {
-  let low: number = 0;
-  let high: number = strides.length;
-  while (low < high) {
-    const middle: number = low + Math.floor((high - low) / 2);
-    if (strides[middle]!.times[0]! <= at) low = middle + 1;
-    else high = middle;
-  }
-  return strides[low - 1];
+): (t: number) => IStrideWindow | undefined {
+  const firstAfter: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      strides.length,
+      (i: number): number => strides[i]!.times[0]!,
+    );
+  return (t: number): IStrideWindow | undefined => strides[firstAfter(t) - 1];
 }
 
 /*
@@ -433,17 +426,28 @@ function strideAt(
 type IBoundedLimits = { min: number; max: number };
 
 /*
+ * One trunk joint's ranges, prepared: the flexion and the bend each add an
+ * offset within the body's angle range, and where its twist ends on a look.
+ */
+interface ITrunkJoint {
+  bone: AutoMovieHumanoidBone;
+  weight: number;
+  flexion: (start: number, delta: number) => number;
+  abduction: (start: number, delta: number) => number;
+  end: number | undefined;
+}
+
+/*
  * Add a joint offset within the body's angle range. A missing degree of freedom
  * stays untouched.
  */
-function bounded(
-  start: number,
-  delta: number,
+function prepareBounded(
   limits: IBoundedLimits | null | undefined,
-): number {
-  return limits === null || limits === undefined || delta === 0
-    ? start
-    : Math.max(limits.min, Math.min(limits.max, start + delta));
+): (start: number, delta: number) => number {
+  return (start: number, delta: number): number =>
+    limits === null || limits === undefined || delta === 0
+      ? start
+      : Math.max(limits.min, Math.min(limits.max, start + delta));
 }
 
 /*

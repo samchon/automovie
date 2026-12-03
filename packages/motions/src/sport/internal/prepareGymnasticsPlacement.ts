@@ -1,8 +1,23 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieHumanDigitGoal, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieResolveCenterOfMass, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanDigitGoal,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { HumanPosturePreparation } from "../../posture/internal/HumanPosturePreparation";
+import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
+import { humanPosturePreparationPrepare } from "../../posture/internal/humanPosturePreparationPrepare";
+import { prepareHumanPosturePreparationBones } from "../../posture/internal/humanPosturePreparationBones";
+import { prepareHumanPosturePreparationRigid } from "../../posture/internal/humanPosturePreparationRigid";
 
 /*
  * Prepare placement of one fixed gymnastic articulation by its centre of mass.
@@ -40,8 +55,8 @@ export function prepareGymnasticsPlacement(
       "Fixed gymnastic placement requires joint-only articulation",
     );
 
-  const prepared: HumanPosturePreparation.IPrepared =
-    HumanPosturePreparation.prepare(body, {
+  const prepared: IHumanPosturePreparationPrepared =
+    humanPosturePreparationPrepare(body)({
       root: { x: 0, y: 0, z: 0 },
       yaw: 0,
       pitch: 0,
@@ -49,22 +64,26 @@ export function prepareGymnasticsPlacement(
       joints: copyJoints(posture.joints),
       limbs: {},
     });
-  const requested: Set<AutoMovieHumanoidBone> = new Set();
-  for (const segment of model.segments) requested.add(segment.bone);
+  const requested: readonly AutoMovieHumanoidBone[] =
+    prepareGymnasticsFrame.requested([], model);
   // The neutral canonical centre of mass, metres in the body's root frame.
-  const local: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-    model,
-    HumanPosturePreparation.bones(prepared, requested),
-  );
+  const local: IAutoMovieVector3 =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model)(
+      prepareHumanPosturePreparationBones(body, requested)(prepared),
+    );
+  const rigid: ReturnType<typeof prepareHumanPosturePreparationRigid> =
+    prepareHumanPosturePreparationRigid(prepared);
   return (
     heading: Heading,
     centre: IAutoMovieVector3,
   ): IAutoMovieMotionHumanPosture => {
     const rotation: ReturnType<typeof humanPostureHeading> =
       humanPostureHeading(heading);
-    const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, local);
-    return HumanPosturePreparation.rigid(
-      prepared,
+    const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      local,
+    );
+    return rigid(
       {
         x: centre.x - offset.x,
         y: centre.y - offset.y,
@@ -95,9 +114,10 @@ function copyJoints(
   source: IAutoMovieMotionHumanPosture["joints"],
 ): IAutoMovieMotionHumanPosture["joints"] {
   const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-  for (const bone of Object.keys(source) as AutoMovieHumanoidBone[]) {
-    const value: readonly [number, number, number] | undefined = source[bone];
+  for (const [bone, value] of Object.entries(source) as [
+    AutoMovieHumanoidBone,
+    readonly [number, number, number] | undefined,
+  ][])
     if (value !== undefined) joints[bone] = [value[0], value[1], value[2]];
-  }
   return joints;
 }

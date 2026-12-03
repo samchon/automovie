@@ -1,14 +1,17 @@
-import { AutoMovieEngineNaturalSpline, AutoMovieEngineSweep } from "@automovie/engine";
+import {
+  AutoMovieEngineNaturalSpline,
+  AutoMovieEngineSweep,
+} from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `interpolateSpline({ knots, values, period? })` is the spline under
- * tension (Schweikert 1966, Cline 1974): at tension 0 the natural cubic spline,
- * raised only until the sixteen-part scan of every segment stays within its
- * knots' range widened by a tenth of the largest value step within two
- * segments. Open curves hold their end values outside the knots.
+ * `interpolateSpline({ knots, values, period? })` is the spline under tension
+ * (Schweikert 1966, Cline 1974): at tension 0 the natural cubic spline, raised
+ * only until the sixteen-part scan of every segment stays within its knots'
+ * range widened by a tenth of the largest value step within two segments. Open
+ * curves hold their end values outside the knots.
  *
  * Scenarios:
  *
@@ -24,10 +27,15 @@ import { throwsError } from "../../internal/throwsError";
  * 4. One knot is constant; two open knots are their straight segment.
  * 5. No knot, a missing value, knots not increasing and a knot at the period are
  *    refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the zero-tension natural case, limited overshoot, periodic and endpoint cases, and invalid knots.
+ * @evidence contracts/development/testing.md#behavioral-verification Compares public tension spline reads with natural spline or written values and samples every segment against its allowed span.
+ * @evidence contracts/development/testing.md#independent-expectations The written step overshoots under a natural cubic, so a scan succeeding within 0.1 is a meaningful difference. Linear and constant cases have direct values.
  */
 export function test_engine_geometry_tension_spline(): void {
-  const near = (a: number, b: number, e: number = 1e-12): boolean =>
-    Math.abs(a - b) <= e;
+  function near(a: number, b: number, e: number = 1e-12): boolean {
+    return Math.abs(a - b) <= e;
+  }
 
   // 1.
   const knots: number[] = [0, 1, 3, 4];
@@ -48,26 +56,33 @@ export function test_engine_geometry_tension_spline(): void {
   // 2.
   const xs: number[] = [0, 1, 2, 3, 4];
   const ys: number[] = [0, 0, 1, 1, 1];
-  const sixteenths = (k: number): number[] =>
-    Array.from(
+  function sixteenths(k: number): number[] {
+    return Array.from(
       { length: 15 },
       (_: unknown, j: number): number =>
         xs[k]! + ((j + 1) / 16) * (xs[k + 1]! - xs[k]!),
     );
-  const inside = (f: (x: number) => number): boolean =>
-    [0, 1, 2, 3].every((k: number): boolean =>
+  }
+  function inside(f: (x: number) => number): boolean {
+    return [0, 1, 2, 3].every((k: number): boolean =>
       sixteenths(k).every(
         (x: number): boolean =>
           f(x) >= Math.min(ys[k]!, ys[k + 1]!) - 0.1 - 1e-12 &&
           f(x) <= Math.max(ys[k]!, ys[k + 1]!) + 0.1 + 1e-12,
       ),
     );
+  }
   const cubic = AutoMovieEngineNaturalSpline.create(xs, ys);
   TestValidator.predicate(
     "premise",
-    !inside((x: number): number => AutoMovieEngineNaturalSpline.evaluate(cubic, x)),
+    !inside((x: number): number =>
+      AutoMovieEngineNaturalSpline.evaluate(cubic, x),
+    ),
   );
-  const tense = AutoMovieEngineSweep.interpolateSpline({ knots: xs, values: ys });
+  const tense = AutoMovieEngineSweep.interpolateSpline({
+    knots: xs,
+    values: ys,
+  });
   TestValidator.predicate(
     "knots",
     xs.every((x: number, i: number): boolean => near(tense(x), ys[i]!)),
@@ -103,7 +118,9 @@ export function test_engine_geometry_tension_spline(): void {
   TestValidator.predicate(
     "two knots",
     near(
-      AutoMovieEngineSweep.interpolateSpline({ knots: [0, 2], values: [1, 3] })(0.5),
+      AutoMovieEngineSweep.interpolateSpline({ knots: [0, 2], values: [1, 3] })(
+        0.5,
+      ),
       1.5,
     ),
   );
@@ -117,12 +134,17 @@ export function test_engine_geometry_tension_spline(): void {
     ],
     [
       "values",
-      () => AutoMovieEngineSweep.interpolateSpline({ knots: [0, 1], values: [0] }),
+      () =>
+        AutoMovieEngineSweep.interpolateSpline({ knots: [0, 1], values: [0] }),
       "needs one value per knot",
     ],
     [
       "order",
-      () => AutoMovieEngineSweep.interpolateSpline({ knots: [0, 0], values: [0, 1] }),
+      () =>
+        AutoMovieEngineSweep.interpolateSpline({
+          knots: [0, 0],
+          values: [0, 1],
+        }),
       "knot 1 does not increase",
     ],
     [

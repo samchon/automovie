@@ -1,6 +1,6 @@
 /*
- * Refuse a gradient-noise coordinate that is not finite or whose finest lattice
- * coordinate leaves the noise's domain bound.
+ * Refuse a gradient-noise coordinate whose finest lattice coordinate leaves the
+ * noise's domain bound.
  *
  * Each lattice corner's gradient is read from the counter stream at an index
  * built from the corner's integer coordinates, and the stream holds only 2^53
@@ -11,7 +11,7 @@
  * Parameter value: The coordinate as given, in lattice units of the first octave.
  * Parameter scale: The finest octave's frequency multiple, 1 for one octave.
  * Parameter bound: The largest admitted finest lattice coordinate magnitude, cells.
- * When `value` is not finite or `|value * scale| > bound`.
+ * When `|value * scale| > bound`.
  */
 export function admitNoiseCoordinate(
   name: string,
@@ -20,7 +20,7 @@ export function admitNoiseCoordinate(
   bound: number,
 ): void {
   const cells: number = value * scale;
-  if (!(Math.abs(cells) <= bound))
+  if (Math.abs(cells) > bound)
     throw new Error(
       `Gradient noise ${name} = ${value} reaches ${cells} lattice cells at its finest octave, outside the domain bound of ±${bound} cells`,
     );

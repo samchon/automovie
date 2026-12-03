@@ -35,7 +35,7 @@ export namespace IAutoMovieHumanArmWalk {
     share: number;
 
     /**
-     * Signed edges [+u,+v,-u,-v] from the course axis, calibration mm. Base RMF
+     * Signed edges [+u,+v,-u,-v] from the path axis, calibration mm. Base RMF
      * carries forward +u through WJC; an explicitly supplied hand target adds
      * the WJC-to-MCP3 material roll, making palm +u radial and +v its
      * palmar/dorsal short direction.
@@ -55,15 +55,16 @@ export namespace IAutoMovieHumanArmWalk {
      * Null controls preserve failure; a null hand chart means the caller
      * supplied no named wrist.
      */
-    controls:
-      | (IAutoMovieHumanSiteControls.IControls & {
-          /**
-           * Required physical chart for production hand contacts, without
-           * refitting any global scalar.
-           */
-          hand: IHandChart | null;
-        })
-      | null;
+    controls: IHandControls | null;
+  }
+
+  /** Site controls with the hand chart that production hand contacts use. */
+  export interface IHandControls extends IAutoMovieHumanSiteControls.IControls {
+    /**
+     * Physical chart for hand contacts, fitted without refitting any global
+     * scalar; null when the caller named no wrist.
+     */
+    hand: IHandChart | null;
   }
 
   /**
@@ -104,22 +105,20 @@ export namespace IAutoMovieHumanArmWalk {
     knuckle: AutoMovieVector3Tuple,
     reach: number,
     sites: ISiteLaw[],
-    joints: {
-      /**
-       * Full depth of the elbow, defining its C2 turning window along the arm,
-       * millimetres.
-       */
-      elbow: number;
-      /**
-       * Full depth of the wrist, defining its C2 turning window along the arm,
-       * millimetres.
-       */
-      wrist: number;
-    },
+    joints: IJointDepths,
     gap: number,
     crease?: AutoMovieVector3Tuple,
     radial?: AutoMovieVector3Tuple,
     measuring?: IMeasuring,
     connection?: IShared,
   ];
+
+  /** Elbow and wrist depths, which set each joint's C2 turning window. */
+  export interface IJointDepths {
+    /** Full depth of the elbow along the arm, millimetres. */
+    elbow: number;
+
+    /** Full depth of the wrist along the arm, millimetres. */
+    wrist: number;
+  }
 }

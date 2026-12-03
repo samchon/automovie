@@ -18,6 +18,10 @@ import { createFilmResponseRendererDouble } from "../../internal/createFilmRespo
  *    frame's alpha mode.
  * 4. Every draw renders the scene into the linear target and the response into the
  *    canvas, the same two renders whatever the mode.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names transparent and coverage alpha, reset on opaque output and fixed draw count.
+ * @evidence contracts/development/testing.md#behavioral-verification Runs four frame modes through the native response stage and records the actual pass uniforms and renderer target calls.
+ * @evidence contracts/development/testing.md#independent-expectations Opaque starts and ends with the alpha path off. Transparent and coverage each turn it on for their own frame. Every mode has one linear scene draw and one canvas response, so an extra draw or stale flag fails.
  */
 export function test_render_scene_film_response_stage_film_optics_alpha(): void {
   const scene: THREE.Scene = new THREE.Scene();
@@ -30,10 +34,9 @@ export function test_render_scene_film_response_stage_film_optics_alpha(): void 
       toneMapping: THREE.NoToneMapping,
       exposure: 1,
     });
-  const stage: AutoMovieRenderFilmResponseStage = new AutoMovieRenderFilmResponseStage();
-  const draw: (alpha?: "transparent" | "coverage") => unknown = (
-    alpha?: "transparent" | "coverage",
-  ): unknown => {
+  const stage: AutoMovieRenderFilmResponseStage =
+    new AutoMovieRenderFilmResponseStage();
+  function draw(alpha?: "transparent" | "coverage"): unknown {
     double.renders.length = 0;
     stage.draw({
       renderer: double.renderer,
@@ -46,7 +49,7 @@ export function test_render_scene_film_response_stage_film_optics_alpha(): void 
       ...(alpha === undefined ? {} : { alpha }),
     });
     return stage.final.uniforms.uAlpha!.value;
-  };
+  }
 
   // 1-3. The alpha path follows each draw's mode.
   const modes: unknown[] = [

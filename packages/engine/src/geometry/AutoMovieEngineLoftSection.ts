@@ -1,6 +1,7 @@
 import type {
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionConnect,
+  IAutoMovieLoftSectionConnectSpanMixed,
   IAutoMovieLoftSectionJet,
   IAutoMovieLoftSectionLegacy,
   IAutoMovieLoftSectionPhase,
@@ -87,7 +88,7 @@ export namespace AutoMovieEngineLoftSection {
           AutoMovieEngineLoftSectionBoundary.values(span.span.law, station),
         ),
       );
-    const mixed: IAutoMovieLoftSectionConnect.ISpanMixed = span.span;
+    const mixed: IAutoMovieLoftSectionConnectSpanMixed = span.span;
     const w: Weight = weight(mixed, station);
     if (
       w[0] === 0 &&
@@ -128,7 +129,7 @@ export namespace AutoMovieEngineLoftSection {
           AutoMovieEngineLoftSectionBoundary.read(selected.span.law, station),
         ),
       );
-    const mixed: IAutoMovieLoftSectionConnect.ISpanMixed = selected.span;
+    const mixed: IAutoMovieLoftSectionConnectSpanMixed = selected.span;
     const w: Weight = weight(mixed, station);
     if (
       w[0] === 0 &&
@@ -158,7 +159,7 @@ export namespace AutoMovieEngineLoftSection {
  * source it names, read by the native section reader.
  */
 function nativePhase(
-  span: IAutoMovieLoftSectionConnect.ISpanMixed,
+  span: IAutoMovieLoftSectionConnectSpanMixed,
   station: number,
 ): (phi: number) => IAutoMovieLoftSectionPhase {
   return AutoMovieEngineLoftSectionNative.phase(
@@ -174,7 +175,7 @@ function nativePhase(
  * The native law's station jets, as `nativePhase` reads its values.
  */
 function nativeJet(
-  span: IAutoMovieLoftSectionConnect.ISpanMixed,
+  span: IAutoMovieLoftSectionConnectSpanMixed,
   station: number,
 ): (phi: number) => IAutoMovieLoftSectionJet {
   return AutoMovieEngineLoftSectionNative.jet(
@@ -191,7 +192,7 @@ function nativeJet(
  * quadratic station extension, or the view source it names.
  */
 function otherPhase(
-  span: IAutoMovieLoftSectionConnect.ISpanMixed,
+  span: IAutoMovieLoftSectionConnectSpanMixed,
   station: number,
 ): (phi: number) => IAutoMovieLoftSectionPhase {
   if (span.basis.kind === "view")
@@ -211,7 +212,7 @@ function otherPhase(
  * The opposite law's station jets, as `otherPhase` reads its values.
  */
 function otherJet(
-  span: IAutoMovieLoftSectionConnect.ISpanMixed,
+  span: IAutoMovieLoftSectionConnectSpanMixed,
   station: number,
 ): (phi: number) => IAutoMovieLoftSectionJet {
   if (span.basis.kind === "view")
@@ -375,11 +376,11 @@ function familyJet(field: Family): (phi: number) => IAutoMovieLoftSectionJet {
  * Define the complete legacy field on the receiving span, not beyond its host.
  */
 function extension(
-  span: IAutoMovieLoftSectionConnect.ISpanMixed,
+  span: IAutoMovieLoftSectionConnectSpanMixed,
   station: number,
   order: 0 | 2,
 ): IAutoMovieLoftSectionLegacy.IPrepared {
-  const endpoint: IAutoMovieLoftSectionConnect.ISpanMixed["basis"] = span.basis;
+  const endpoint: IAutoMovieLoftSectionConnectSpanMixed["basis"] = span.basis;
   if (endpoint.kind !== "endpoint" || endpoint.field.kind !== "basis")
     throw new Error("The mixed extension has no actual basis endpoint2.");
   return AutoMovieEngineLoftSectionLegacy.extend(
@@ -396,15 +397,15 @@ function extension(
  * from the span's end inward by the same quintic, flat at all four joints.
  */
 function weight(
-  span: IAutoMovieLoftSectionConnect.ISpanMixed,
+  span: IAutoMovieLoftSectionConnectSpanMixed,
   station: number,
 ): Weight {
   if (span.nativeEnd === "inside") {
     const taper: number | undefined = span.taper;
     if (
       taper === undefined ||
-      !(taper > 0) ||
-      !(2 * taper <= span.to - span.from)
+      taper <= 0 ||
+      2 * taper > span.to - span.from
     )
       throw new Error(
         "An inside mixed law needs a positive taper of at most half its span.",

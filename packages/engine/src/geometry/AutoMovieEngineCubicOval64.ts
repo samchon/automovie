@@ -1,5 +1,7 @@
 import type { IAutoMovieCubicOval64 } from "@automovie/interface";
 
+import { gaussLegendre8 } from "./internal/gaussLegendre8";
+
 /**
  * Four-quarter affine cubic-oval sizing in consistent caller units. The
  * quarter-circle handle ratio is 4/3*tan(pi/8); independent anatomical
@@ -11,34 +13,27 @@ export namespace AutoMovieEngineCubicOval64 {
 
   /**
    * Approximate the perimeter of the affine cubic oval with eight-point
-   * Gauss-Legendre quadrature. Nonfinite or negative diameters reject.
+   * Gauss-Legendre quadrature. Negative diameters reject.
    */
   export function perimeter(diameterU: number, diameterV: number): number {
-    const nodes: readonly number[] = [
-      -0.9602898564975363, -0.7966664774136267, -0.525532409916329,
-      -0.1834346424956498, 0.1834346424956498, 0.525532409916329,
-      0.7966664774136267, 0.9602898564975363,
-    ];
-    const weights: readonly number[] = [
-      0.1012285362903763, 0.2223810344533745, 0.3137066458778873,
-      0.362683783378362, 0.362683783378362, 0.3137066458778873,
-      0.2223810344533745, 0.1012285362903763,
-    ];
     if (![diameterU, diameterV].every((v: number): boolean => v >= 0))
-      throw new Error("Nonnegative finite section diameters required");
+      throw new Error("Nonnegative section diameters required");
     const a: number = diameterU / 2,
       b: number = diameterV / 2,
       k: number = rounding;
     // Mapping [-1,1] to [0,1] contributes 1/2; four symmetric quarters give the factor two.
     return (
       2 *
-      nodes.reduce((sum: number, x: number, i: number): number => {
-        const t: number = (x + 1) / 2,
-          s: number = 1 - t;
-        const dx: number = 6 * s * t * (k * a - a) - 3 * t * t * k * a;
-        const dy: number = 3 * s * s * k * b + 6 * s * t * (b - k * b);
-        return sum + weights[i]! * Math.hypot(dx, dy);
-      }, 0)
+      gaussLegendre8.NODES.reduce(
+        (sum: number, x: number, i: number): number => {
+          const t: number = (x + 1) / 2,
+            s: number = 1 - t;
+          const dx: number = 6 * s * t * (k * a - a) - 3 * t * t * k * a;
+          const dy: number = 3 * s * s * k * b + 6 * s * t * (b - k * b);
+          return sum + gaussLegendre8.WEIGHTS[i]! * Math.hypot(dx, dy);
+        },
+        0,
+      )
     );
   }
 
@@ -50,7 +45,7 @@ export namespace AutoMovieEngineCubicOval64 {
     circumference: number,
     fixedDiameter: number,
   ): number {
-    if (!(fixedDiameter > 0 && circumference > 2 * fixedDiameter))
+    if (fixedDiameter <= 0 || circumference <= 2 * fixedDiameter)
       throw new Error(
         "Incompatible cubic oval circumference and fixed diameter",
       );
@@ -67,9 +62,9 @@ export namespace AutoMovieEngineCubicOval64 {
 
   /**
    * Approximate the four-quarter cubic perimeter by composite Simpson
-   * quadrature with the retained sqrt(2) handle formula. Positive finite
-   * millimetre diameters and an even interval count of at least two are
-   * required; default count is 256 per quarter.
+   * quadrature with the retained sqrt(2) handle formula. Positive millimetre
+   * diameters and an even interval count of at least two are required; default
+   * count is 256 per quarter.
    */
   export function perimeterBySimpson(
     breadth: number,
@@ -116,7 +111,7 @@ export namespace AutoMovieEngineCubicOval64 {
     const depthMm: number = depth * scale;
     if (![breadthMm, depthMm].every((value: number): boolean => value > 0))
       throw new RangeError(
-        "Cubic oval diameters must be representable positive finite lengths",
+        "Cubic oval diameters must be representable positive lengths",
       );
     return { breadthMm, depthMm };
   }

@@ -1,5 +1,7 @@
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
+  IAutoMovieHumanBindBone,
+  IAutoMovieHumanBonePlacement,
   IAutoMovieHumanCanonicalBody,
   IAutoMoviePose,
 } from "@automovie/interface";
@@ -11,7 +13,7 @@ import * as THREE from "three";
  * builder and posed from canonical poses.
  *
  * The builder reads Human's registered frame, so the drawing takes
- * `AutoMovieHumanCanonicalBody.display` (the T-pose bones and placements
+ * `AutoMovieHumanCanonicalBody.prepareDisplay` (the T-pose bones and placements
  * reflected back) and sits under a group carrying
  * `AutoMovieHumanCanonicalBody.REFLECTION`, which shows it in the canonical
  * world; three.js reverses winding for that mirrored matrix, so faces keep
@@ -25,7 +27,7 @@ export class MotionCaptureFigure {
 
   private readonly drawing: AutoMovieRenderHumanPolygon.IDrawing;
 
-  private readonly body: IAutoMovieHumanCanonicalBody.IBody;
+  private readonly display: IAutoMovieHumanCanonicalBody.IDisplay;
 
   /*
    * Build the drawing of a body.
@@ -33,21 +35,32 @@ export class MotionCaptureFigure {
    * Parameter color: Optional colour of every part.
    */
   public constructor(body: IAutoMovieHumanCanonicalBody.IBody, color?: number) {
-    this.body = body;
-    const rest: ReturnType<typeof AutoMovieHumanCanonicalBody.display> =
-      AutoMovieHumanCanonicalBody.display(body);
+    this.display = AutoMovieHumanCanonicalBody.prepareDisplay(body);
+    const bones: IAutoMovieHumanBindBone[] = this.display.bones;
     this.drawing = AutoMovieRenderHumanPolygon.build(
-      rest,
-      color === undefined
-        ? {}
-        : {
-            partColors: Object.fromEntries(
-              rest.bones.map((b: IMotionCaptureFigureB): [string, number] => [
-                b.bone,
-                color,
-              ]),
-            ),
-          },
+      {
+        bones,
+        posed: bones.map(
+          (bone: IAutoMovieHumanBindBone): IAutoMovieHumanBonePlacement => ({
+            bone: bone.bone,
+            position: [...bone.position],
+            rotation: [0, 0, 0, 1],
+          }),
+        ),
+      },
+      {
+        profile: body.profile,
+        ...(color === undefined
+          ? {}
+          : {
+              partColors: Object.fromEntries(
+                bones.map((bone: IAutoMovieHumanBindBone): [string, number] => [
+                  bone.bone,
+                  color,
+                ]),
+              ),
+            }),
+      },
     );
     this.object = new THREE.Group();
     this.object.matrixAutoUpdate = false;
@@ -56,18 +69,23 @@ export class MotionCaptureFigure {
   }
 
   /*
-   * Pose the drawing.
-   * Parameter pose: A canonical pose of the body.
-   * Returns: Every Human joint's canonical placement.
+   * Prepare the displayed bone placements for the capture's fixed samples.
+   * Parameter poses: The canonical poses in sample order.
+   * Returns: The reader that installs a prepared sample on the drawing.
    */
-  public place(
-    pose: IAutoMoviePose,
-  ): IAutoMovieHumanCanonicalBody.IPlacement[] {
-    this.drawing.setPose({
-      posed: AutoMovieHumanCanonicalBody.display(this.body, pose).posed,
-    });
-    this.object.updateMatrixWorld(true);
-    return AutoMovieHumanCanonicalBody.place(this.body, pose);
+  public prepare(poses: readonly IAutoMoviePose[]): (index: number) => void {
+    const samples: Parameters<
+      AutoMovieRenderHumanPolygon.IDrawing["setPose"]
+    >[0][] = poses.map((pose: IAutoMoviePose) => ({
+      posed: this.display.posed(pose),
+      ...(pose.compression === undefined
+        ? {}
+        : { compression: pose.compression }),
+    }));
+    return (index: number): void => {
+      this.drawing.setPose(samples[index]!);
+      this.object.updateMatrixWorld(true);
+    };
   }
 
   /*
@@ -77,8 +95,3 @@ export class MotionCaptureFigure {
     this.drawing.dispose();
   }
 }
-
-/*
- * The record of `IMotionCaptureFigureB`'s site.
- */
-type IMotionCaptureFigureB = { bone: string };

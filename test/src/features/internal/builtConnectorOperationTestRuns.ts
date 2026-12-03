@@ -10,27 +10,31 @@ import { BUILT_CONNECTOR_OPERATION_TEST_NO_ROTATION as NO_ROTATION } from "./BUI
 import { BUILT_CONNECTOR_OPERATION_TEST_STOREY as STOREY } from "./BUILT_CONNECTOR_OPERATION_TEST_STOREY";
 import { createModel } from "./fixtures";
 
-const box = (
+function box(
   id: string,
   min: IAutoMovieVector3,
   max: IAutoMovieVector3,
-): IAutoMovieConvexSpaceCell => ({
-  id,
-  planes: [
-    { normal: { x: 1, y: 0, z: 0 }, offset: max.x },
-    { normal: { x: -1, y: 0, z: 0 }, offset: -min.x },
-    { normal: { x: 0, y: 1, z: 0 }, offset: max.y },
-    { normal: { x: 0, y: -1, z: 0 }, offset: -min.y },
-    { normal: { x: 0, y: 0, z: 1 }, offset: max.z },
-    { normal: { x: 0, y: 0, z: -1 }, offset: -min.z },
-  ],
-});
+): IAutoMovieConvexSpaceCell {
+  return {
+    id,
+    planes: [
+      { normal: { x: 1, y: 0, z: 0 }, offset: max.x },
+      { normal: { x: -1, y: 0, z: 0 }, offset: -min.x },
+      { normal: { x: 0, y: 1, z: 0 }, offset: max.y },
+      { normal: { x: 0, y: -1, z: 0 }, offset: -min.y },
+      { normal: { x: 0, y: 0, z: 1 }, offset: max.z },
+      { normal: { x: 0, y: 0, z: -1 }, offset: -min.z },
+    ],
+  };
+}
 
-const place = (x = 0, y = 0, z = 0): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation: NO_ROTATION,
-  scale: { x: 1, y: 1, z: 1 },
-});
+function place(x = 0, y = 0, z = 0): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: NO_ROTATION,
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
 /**
  * A three-level work whose runs move: a lift, an escalator, and a one-way
@@ -45,8 +49,8 @@ const place = (x = 0, y = 0, z = 0): IAutoMovieTransform => ({
  * carries the drive a stair has no use for. The chute is one-way, so the order
  * of its own stops is what decides where it can take somebody.
  */
-export const builtConnectorOperationTestRuns =
-  (): IAutoMovieBuiltEnvironment => ({
+export function builtConnectorOperationTestRuns(): IAutoMovieBuiltEnvironment {
+  return {
     version: 1,
     id: "runs",
     units: "meter",
@@ -372,4 +376,5 @@ export const builtConnectorOperationTestRuns =
     ],
     surfaces: [],
     walkable: [],
-  });
+  };
+}

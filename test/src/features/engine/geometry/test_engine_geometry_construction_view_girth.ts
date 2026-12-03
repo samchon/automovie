@@ -1,4 +1,3 @@
-
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   IAutoMovieConstructionKnot,
@@ -31,6 +30,10 @@ type P2 = [number, number];
  * 1. No diagnostic; at every station the tape is the girth within its tolerance,
  *    and the section at 64 phases stands on the ellipse within the bound.
  * 2. The tape read against a girth three tolerances larger misses it.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the authored tape length, elliptical station checks, independent sampling error and an oversized comparison.
+ * @evidence contracts/development/testing.md#behavioral-verification Realizes the tape-driven part and measures its sections with a separately sampled convex perimeter and ellipse check.
+ * @evidence contracts/development/testing.md#independent-expectations The AGM ellipse perimeter fixes the required tape. Convex hull chord sampling and the periodic section error give the stated tolerance. A length three tolerances larger cannot agree.
  */
 export function test_engine_geometry_construction_view_girth(): void {
   const [a, b]: [number, number] = [0.03, 0.02];
@@ -69,8 +72,8 @@ export function test_engine_geometry_construction_view_girth(): void {
   );
   const bound: number = ConstructionChecks.polarSpline(a, b, part.order);
   const tolerance: number = 2 * Math.PI * bound + 4e-6 * perimeter;
-  const ring = (s: number, n: number): P2[] =>
-    Array.from(
+  function ring(s: number, n: number): P2[] {
+    return Array.from(
       { length: n },
       (_: unknown, k: number): P2 =>
         ConstructionChecks.chart(
@@ -79,13 +82,15 @@ export function test_engine_geometry_construction_view_girth(): void {
           surface.jet(s, (2 * Math.PI * k) / n).p,
         ),
     );
-  const hull = (points: P2[]): number => {
+  }
+  function hull(points: P2[]): number {
     const sorted: P2[] = [...points].sort(
       (u: P2, v: P2): number => u[0] - v[0] || u[1] - v[1],
     );
-    const turn = (o: P2, p: P2, q: P2): number =>
-      (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
-    const chain = (list: P2[]): P2[] => {
+    function turn(o: P2, p: P2, q: P2): number {
+      return (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
+    }
+    function chain(list: P2[]): P2[] {
       const out: P2[] = [];
       for (const q of list) {
         while (out.length >= 2 && turn(out.at(-2)!, out.at(-1)!, q) <= 0)
@@ -93,7 +98,7 @@ export function test_engine_geometry_construction_view_girth(): void {
         out.push(q);
       }
       return out.slice(0, -1);
-    };
+    }
     const loop: P2[] = [...chain(sorted), ...chain([...sorted].reverse())];
     return loop.reduce(
       (sum: number, p: P2, i: number): number =>
@@ -104,7 +109,7 @@ export function test_engine_geometry_construction_view_girth(): void {
         ),
       0,
     );
-  };
+  }
 
   // 1.
   TestValidator.equals("diagnostics", real.diagnostics, []);

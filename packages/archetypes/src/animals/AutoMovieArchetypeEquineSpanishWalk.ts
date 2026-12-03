@@ -1,13 +1,18 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame, type AutoMovieArchetypeRide } from "../core";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 /**
@@ -35,63 +40,64 @@ export namespace AutoMovieArchetypeEquineSpanishWalk {
   export function layer<Id extends string, D extends string>(
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
   ): AutoMovieArchetypeRide.IRide<Id, D> {
-    const landings = (
-      limb: AutoMovieArchetypeQuadrupedBody.Limb,
-    ): readonly number[] =>
-      ride.instants
+    const limbs: readonly ILimb[] = FORES.map((limb: Fore): ILimb => {
+      const bones: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
+        AutoMovieArchetypeQuadrupedBody.BONES[limb];
+      const times: readonly number[] = ride.instants
         .filter((instant: Instant): boolean => instant.label === `${limb}On`)
-        .map((instant: Instant): number => instant.seconds);
-    const fore: Readonly<Record<Fore, readonly number[]>> = {
-      leftFore: landings("leftFore"),
-      rightFore: landings("rightFore"),
-    };
-    const at = (seconds: number): AutoMovieArchetypeRide.ISample<Id, D> => {
-      const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(seconds);
+        .map((instant: Instant): number => instant.time);
+      return {
+        bones,
+        times,
+        after: AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+          times.length,
+          (index: number): number => times[index]!,
+        ),
+      };
+    });
+    const lift: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+    function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
+      const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(t);
+      const archetype: AutoMovieArchetypeRide.ISample<Id, D>["archetype"] = base.archetype;
+      const model: readonly IAutoMovieModelPart[] = archetype.parts;
       let parts: IAutoMovieModelPart[] | undefined;
-      for (const limb of FORES) {
-        const bones: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
-          AutoMovieArchetypeQuadrupedBody.BONES[limb];
-        const terminal: IAutoMovieModelPart = part(base, bones[3]!);
-        if (!(sole(terminal, base.placement) > OFF)) continue;
-        const next: number | undefined = fore[limb].find(
-          (time: number): boolean => time > seconds,
-        );
-        const previous: number | undefined = [...fore[limb]]
-          .reverse()
-          .find((time: number): boolean => time <= seconds);
+      for (const limb of limbs) {
+        const hoof: string = limb.bones[3]!;
+        const terminal: IAutoMovieModelPart = model.find((part) => part.id === hoof)!;
+        if (sole(terminal, base.placement) <= OFF) continue;
+        const after: number = limb.after(t);
+        const previous: number | undefined = limb.times[after - 1];
+        const next: number | undefined = limb.times[after];
         if (next === undefined || previous === undefined) continue;
-        const from: number = forward(ride.at(previous), bones[3]!);
-        const to: number = forward(ride.at(next), bones[3]!);
-        const now: number = forward(base, bones[3]!);
+        const from: number = landing(ride.at(previous), hoof);
+        const to: number = landing(ride.at(next), hoof);
+        const now: number = AutoMovieArchetypeFrame.point(base.placement, end(terminal)).z;
         const progress: number =
           to === from
             ? 0
             : Math.max(0, Math.min(1, (now - from) / (to - from)));
-        const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 1, y: 0, z: 0 },
-          -RAISE * Math.sin(Math.PI * progress),
+        const places: readonly number[] = limb.bones.map((bone) =>
+          model.findIndex((part) => part.id === bone),
         );
-        const shoulder: IAutoMovieVector3 = start(part(base, bones[0]!));
-        parts ??= base.archetype.parts.map(
-          (each: IAutoMovieModelPart): IAutoMovieModelPart => ({ ...each }),
-        );
+        const share: number = Math.sin(Math.PI * progress);
+        const turn: IAutoMovieQuaternion = lift(-RAISE * share);
+        const shoulder: IAutoMovieVector3 = start(model[places[0]!]!);
+        parts ??= model.slice();
 
         // The carpus straightens on the same share: the cannon and pastern turn about the carpus toward the forearm's line.
-        const forearm: IAutoMovieModelPart = part(base, bones[1]!);
-        const cannon: IAutoMovieModelPart = part(base, bones[2]!);
+        const forearm: IAutoMovieModelPart = model[places[1]!]!;
+        const cannon: IAutoMovieModelPart = model[places[2]!]!;
         const carpus: IAutoMovieVector3 = start(cannon);
-        const straighten: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-          { x: 0, y: 0, z: 0, w: 1 },
-          AutoMovieEngineMath.rotationBetween(
-            AutoMovieEngineVector3.subtract(end(cannon), carpus),
-            AutoMovieEngineVector3.subtract(end(forearm), start(forearm)),
-          ),
-          Math.sin(Math.PI * progress),
-        );
-        for (const bone of bones.slice(2)) {
-          const index: number = parts.findIndex(
-            (each: IAutoMovieModelPart): boolean => each.id === bone,
-          );
+        const straighten: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.prepareSlerp(
+            { x: 0, y: 0, z: 0, w: 1 },
+            AutoMovieEngineMath.rotationBetween(
+              AutoMovieEngineVector3.subtract(end(cannon), carpus),
+              AutoMovieEngineVector3.subtract(end(forearm), start(forearm)),
+            ),
+          )(share);
+        for (const index of places.slice(2)) {
           parts[index] = {
             ...parts[index]!,
             transform: AutoMovieArchetypeFrame.move(
@@ -106,10 +112,7 @@ export namespace AutoMovieArchetypeEquineSpanishWalk {
             ),
           };
         }
-        for (const bone of bones) {
-          const index: number = parts.findIndex(
-            (each: IAutoMovieModelPart): boolean => each.id === bone,
-          );
+        for (const index of places) {
           const frame: IAutoMovieTransform = parts[index]!.transform!;
           parts[index] = {
             ...parts[index]!,
@@ -129,25 +132,22 @@ export namespace AutoMovieArchetypeEquineSpanishWalk {
       if (parts === undefined) return base;
       return {
         ...base,
-        archetype: base.archetype.reposed(
+        archetype: archetype.reposed(
           parts,
-          new Map(
-            base.archetype.affordances.map(
-              (
-                contact: IAutoMovieAffordance,
-              ): [string, IAutoMovieTransform] => [contact.id, contact.frame],
-            ),
+          archetype.affordances.map(
+            (contact: { frame: IAutoMovieTransform }): IAutoMovieTransform =>
+              contact.frame,
           ),
         ),
       };
-    };
+    }
     return {
       plan: ride.plan,
       duration: ride.duration,
       instants: ride.instants,
       at,
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
-        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(seconds);
+      frame: (id: Id, t: number): IAutoMovieTransform => {
+        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(t);
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
           sample.archetype.affordance(id).frame,
@@ -157,29 +157,20 @@ export namespace AutoMovieArchetypeEquineSpanishWalk {
   }
 
   /*
-   * A part of a sample by id.
-   */
-  function part(
-    sample: AutoMovieArchetypeRide.IPose<string, string>,
-    id: string,
-  ): IAutoMovieModelPart {
-    return sample.archetype.parts.find(
-      (each: IAutoMovieModelPart): boolean => each.id === id,
-    )!;
-  }
-
-  /*
    * The world forward coordinate of a sample's terminal bar end, metres: the
    * footprint a swing is measured between, since the body moves a stride
    * between two landings.
    */
-  function forward(
+  function landing(
     sample: AutoMovieArchetypeRide.ISample<string, string>,
-    bone: string,
+    hoof: string,
   ): number {
+    const part: IAutoMovieModelPart = sample.archetype.parts.find(
+      (candidate) => candidate.id === hoof,
+    )!;
     return AutoMovieArchetypeFrame.point(
       sample.placement,
-      end(part(sample, bone)),
+      end(part),
     ).z;
   }
 
@@ -204,7 +195,10 @@ export namespace AutoMovieArchetypeEquineSpanishWalk {
    * A bar's start, model space.
    */
   function start(part: IAutoMovieModelPart): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.subtract(part.transform!.translation, half(part));
+    return AutoMovieEngineVector3.subtract(
+      part.transform!.translation,
+      half(part),
+    );
   }
 
   /*
@@ -269,3 +263,12 @@ type Fore = Extract<AutoMovieArchetypeQuadrupedBody.Limb, `${string}Fore`>;
  * A named instant of a ride.
  */
 type Instant = AutoMovieArchetypeRide.IRide<string, string>["instants"][number];
+
+/*
+ * A forelimb's bones and its named landing times.
+ */
+interface ILimb {
+  bones: readonly AutoMovieArchetypeQuadrupedBody.Bone[];
+  times: readonly number[];
+  after: (t: number) => number;
+}

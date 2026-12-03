@@ -1,30 +1,39 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
-  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
-  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { braceOnThighPoint } from "./braceOnThighPoint";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { prepareHumanArmTargetSurfaceGoal } from "../../compose/internal/prepareHumanArmTargetSurfaceGoal";
+import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHandReach } from "./handReach";
+import { palmSagitta } from "./palmSagitta";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * A palm carried from the angles the arm held onto its own thigh just above the
- * knee (`braceOnThighPoint`), the hand support of a low posture, read on the
- * legs the action has placed.
- * Parameter body: The body.
+ * knee, the hand support of a low posture: the frame owner's `aboveKnee` place
+ * (Kingma, Faber and van Dieen 2016), read live on the posture the action has
+ * placed, the palm laid on it face down along the thigh toward the knee and
+ * stood off by its colliders' reach past it and the thigh's curve under its
+ * sides (`palmSagitta`), so its thumb and little finger clear the thigh too.
+ * Parameter context: The action's context.
  * Parameter side: The hand and thigh.
  * Parameter rest: The arm's angles at weight 0.
  * Parameter duration: The action's duration, seconds; the arm is written over all
@@ -33,47 +42,46 @@ import { braceOnThighPoint } from "./braceOnThighPoint";
  * Parameter span: The reach, hold and return instants, when the caller has them.
  * Parameter group: The other arm on the same body.
  * Parameter apart: Whether the grouped arms remain on their own sides.
+ * Parameter normal: `up` presses the palm straight down (the place's +Y world
+ * up), `surface` lays it on the skin.
+ * Parameter segmentShare: Position from hip to knee for a different contact
+ * on the front of the thigh. Absent uses the usual `aboveKnee` site.
  * Returns: The primitive, on the arm's channel.
  */
 export function braceOnThigh(
-  body: IAutoMovieMotionHumanBody,
+  context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
   rest: IAutoMovieMotionHumanArmAngles.IAngles,
   duration: number,
-  weight: (seconds: number) => number,
+  weight: (t: number) => number,
   span?: IAutoMovieMotionHumanArmPlanned.ISpan,
   group?: IAutoMovieMotionHumanArmPlanned.ITogether,
   apart: boolean = true,
-  supporting?: IAutoMovieVector3,
+  normal: "surface" | "up" = "surface",
+  segmentShare?: number,
 ): IAutoMovieMotionHumanPrimitive {
-  const requested: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([
-      `${side}UpperLeg`,
-      `${side}LowerLeg`,
-      `${side}UpperArm`,
-    ]);
-  const readLeg: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
-    body,
-    requested,
-  );
-  const site: ReturnType<typeof braceOnThighPoint> = braceOnThighPoint(
-    body,
+  const body = context.body;
+  const brace: braceOnThigh.Read = braceOnThigh.preparePalm(
+    context,
     side,
-    supporting,
+    normal,
+    segmentShare,
   );
-  const palm: ReturnType<
-    typeof AutoMovieMotionHumanArmTarget.prepareSurfaceGoal
-  > = AutoMovieMotionHumanArmTarget.prepareSurfaceGoal(
+  const goal: ReturnType<
+    typeof prepareHumanArmTargetSurfaceGoal
+  > = prepareHumanArmTargetSurfaceGoal(
     body,
     side,
     "palm",
     "flat",
   );
-  return AutoMovieMotionHumanArm.carried({
+  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(body, side);
+  return humanArmCarryCarried({
     body,
     side,
-    from: 0,
-    to: duration,
+    start: 0,
+    end: duration,
     rest,
     weight,
     ...(span === undefined ? {} : { span, on: `${side}UpperLeg` }),
@@ -84,31 +92,120 @@ export function braceOnThigh(
         : { together: group }),
     goal: (
       posture: IAutoMovieMotionHumanPosture,
-      _seconds: number,
-      source?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+      t: number,
     ): IAutoMovieHumanLimbGoal => {
-      const resolution: ReturnType<typeof prepareHumanPoseResolution> =
-        prepareHumanPoseResolution(source);
-      const pose: IAutoMoviePose = resolveHumanPosture.seeded(
-        body,
-        posture,
-        undefined,
-        {},
-        resolution,
-        requested,
-        projection,
-      ).pose;
-      const brace: ReturnType<typeof site> = site(readLeg(pose, resolution()));
-      return palm({
-        point: brace.point,
-        rotation: brace.rotation,
+      const laid: braceOnThigh.IBrace = brace(posture, t);
+      return goal({
+        point: laid.point,
+        rotation: laid.rotation,
         bend: AutoMovieEngineVector3.addScaled(
-          AutoMovieMotionHumanBend.hang(body, posture, side),
-          brace.normal,
+          hang(posture),
+          laid.normal,
           body.measure.forearmRadius,
         ),
       });
     },
   });
+}
+
+export namespace braceOnThigh {
+  /*
+   * The palm laid on the thigh at a posture and an action second.
+   */
+  export interface IBrace {
+    /* The palm surface's point, world metres, stood off the skin. */
+    point: IAutoMovieVector3;
+
+    /* The hand's rotation laying the palm face down along the thigh. */
+    rotation: IAutoMovieQuaternion;
+
+    /* The place's +Y: the skin's outward normal, or world up. */
+    normal: IAutoMovieVector3;
+  }
+
+  /*
+   * A reader of the braced palm on a posture at an action second.
+   */
+  export type Read = (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ) => IBrace;
+
+  /*
+   * The braced palm's reader for one hand: the `aboveKnee` place read on the
+   * posture, the palm stood off it by its colliders' reach and the thigh's
+   * curve, turned face down along the thigh toward the knee. The standoff is
+   * prepared once.
+   * Parameter context: The action's context.
+   * Parameter side: The hand and thigh.
+   * Parameter normal: The place's normal: the skin's, or world up.
+   * Parameter segmentShare: The prepared alternative site on the thigh.
+   * Returns: The reader.
+   */
+  export function preparePalm(
+    context: IAutoMovieMotionHumanActionContext,
+    side: AutoMovieHumanSide,
+    normal: "surface" | "up",
+    segmentShare?: number,
+  ): Read {
+    const body = context.body;
+    const hand: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
+      body,
+      side,
+      "palm",
+      "flat",
+    )();
+    const neutral: IAutoMovieMotionHumanPosture = {
+      root: { x: 0, y: 0, z: 0 },
+      yaw: 0,
+      pitch: 0,
+      roll: 0,
+      joints: {},
+      limbs: {},
+    };
+    const standoff: number =
+      Math.max(
+        0,
+        prepareHandReach(
+          body,
+          side,
+          "palm",
+          "flat",
+        )(neutral)(AutoMovieEngineQuaternion.identity(), hand.normal),
+      ) + palmSagitta(body);
+    const target: IAutoMovieMotionFrameTarget =
+      segmentShare === undefined
+        ? { type: "place", name: "aboveKnee", side, normal }
+        : {
+            type: "segment",
+            link: `${side}UpperLeg`,
+            share: segmentShare,
+            face: "front",
+          };
+    const frame: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame(
+      context,
+      target,
+    );
+    const align: ReturnType<typeof prepareAlignHumanHandSurface> =
+      prepareAlignHumanHandSurface(hand);
+    return (posture, t) => {
+      const place: IAutoMovieRigidTransform = frame(() => posture).at(t);
+      const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        place.rotation,
+        { x: 0, y: 1, z: 0 },
+      );
+      return {
+        point: AutoMovieEngineVector3.addScaled(place.position, out, standoff),
+        rotation: align({
+          normal: AutoMovieEngineVector3.scale(out, -1),
+          forward: AutoMovieEngineQuaternion.rotateVector(place.rotation, {
+            x: 0,
+            y: 0,
+            z: 1,
+          }),
+        }),
+        normal: out,
+      };
+    };
+  }
 }

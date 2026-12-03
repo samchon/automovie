@@ -1,157 +1,111 @@
 import { AutoMovieEngineSequence } from "@automovie/engine";
 import type {
-  AutoMovieInterpolation,
   IAutoMovieChannel,
   IAutoMovieClip,
   IAutoMovieSampledChannel,
+  IAutoMovieTrack,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
-import { throwsError } from "../../internal/throwsError";
 
-/** Rounding of one interpolation and one normalization. */
-const ROUNDING: number = 1e-12;
-
-/** A node translation channel. */
 const SLIDE: IAutoMovieChannel = {
   kind: "node",
   node: "door",
   path: "translation",
 };
 
-/** A node rotation channel. */
 const TURN: IAutoMovieChannel = {
   kind: "node",
   node: "door",
   path: "rotation",
 };
 
-/** A one second clip of the given tracks. */
-const clip: (
-  tracks: IAutoMovieClip["tracks"],
-  loop?: boolean,
-) => IAutoMovieClip = (
-  tracks: IAutoMovieClip["tracks"],
-  loop: boolean = false,
-): IAutoMovieClip => ({ id: "clip", name: null, duration: 1, loop, tracks });
-
-/** One translation track from 0 to 10 in x over [0, 1] under an interpolation. */
-const slide: (
-  interpolation: AutoMovieInterpolation,
-  values: number[],
-) => IAutoMovieClip["tracks"][number] = (
-  interpolation: AutoMovieInterpolation,
-  values: number[],
-): IAutoMovieClip["tracks"][number] => ({
-  channel: SLIDE,
-  times: [0, 1],
-  values,
-  interpolation,
-});
-
-/** The sampled value of the first channel at a time. */
-const value: (source: IAutoMovieClip, seconds: number) => number[] = (
-  source: IAutoMovieClip,
-  seconds: number,
-): number[] => {
-  const sampled: Map<string, IAutoMovieSampledChannel> = AutoMovieEngineSequence.sampleClip(
-    source,
-    seconds,
-  );
-  return [...sampled.values()][0]!.value;
-};
+function slide(times: number[], x: number[]): IAutoMovieTrack {
+  return {
+    channel: SLIDE,
+    times,
+    values: x.flatMap((value: number): number[] => [value, 0, 0]),
+    interpolation: "step",
+  };
+}
 
 /**
- * `sampleClip` reads every track of a clip at a time: linear, step, cubic
- * spline and spherical interpolation, with the time clamped or looped.
+ * Prepare a clip sequence that binds each channel to its latest started track.
  *
- * Scenarios, on a one second clip:
+ * Scenarios:
  *
- * 1. A linear x from 0 to 10 is 2.5 at 0.25 s, and clamps to its ends at -1 s and
- *    5 s.
- * 2. A step track holds its first value until its second key: 1 at 0.5 s, and 2 at
- *    exactly 1 s.
- * 3. A cubic spline with zero tangents (in, value, out) from 0 to 10 is the
- *    smoothstep 10 (3 t^2 - 2 t^3), so 5 at 0.5 s and 1.5625 at 0.25 s.
- * 4. A rotation from the identity to a quarter turn about Z reads the eighth turn
- *    (0, 0, sin 22.5, cos 22.5) degrees at 0.5 s.
- * 5. A looping clip reads 1.25 s as 0.25 s and -0.75 s as 0.25 s.
- * 6. Two tracks on one channel, and a clip of a negative duration, are refused.
+ * 1. Both channels are absent at negative seconds and before their first keys.
+ * 2. Translation starts at 0.05 s and stays present when rotation starts at
+ *    0.1 s. The single rotation key stays at identity.
+ * 3. The replacement starts at 0.2 s and changes again at its stored 0.25 s
+ *    knot. The 0.3 s repeat seam selects its first value even though the
+ *    final value is authored at that same second.
+ * 4. Out-of-order reads recover the earlier track and pre-start absence.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names pre-start absence, channel independence, exact knots and the repeat seam.
+ * @evidence contracts/development/testing.md#behavioral-verification Samples a prepared sequence with overlapping translation tracks and one rotation track at signed and out-of-order seconds.
+ * @evidence contracts/development/testing.md#independent-expectations The first translation holds 1 until the later track starts. That clip's 0.3 s seam folds to its opening state, which holds the first authored value 10. At 0.4 s the earlier clip's second knot cannot displace the latest track.
  */
 export function test_engine_resolve_sample_clip(): void {
-  const linear: IAutoMovieClip = clip([slide("linear", [0, 0, 0, 10, 0, 0])]);
-  TestValidator.predicate(
-    "linear and clamped",
-    nclose(value(linear, 0.25)[0]!, 2.5, ROUNDING) &&
-      value(linear, -1)[0] === 0 &&
-      value(linear, 5)[0] === 10,
-  );
-  const step: IAutoMovieClip = clip([
-    {
-      channel: SLIDE,
-      times: [0, 1],
-      values: [1, 0, 0, 2, 0, 0],
-      interpolation: "step",
-    },
+  const original: IAutoMovieClip = {
+    id: "original",
+    name: null,
+    duration: 1,
+    loop: "none",
+    tracks: [
+      slide([0.05, 0.4], [1, 2]),
+      {
+        channel: TURN,
+        interpolation: "linear",
+        times: [0.1],
+        values: [0, 0, 0, 1],
+      },
+    ],
+  };
+  const replacement: IAutoMovieClip = {
+    id: "replacement",
+    name: null,
+    duration: 0.3,
+    loop: "repeat",
+    tracks: [slide([0.2, 0.25, 0.3], [10, 20, 30])],
+  };
+  const sequence: AutoMovieEngineSequence.ISampleClipSequence =
+    AutoMovieEngineSequence.prepareSampleClipSequence([original, replacement]);
+  TestValidator.equals("channel order", sequence.keys, [
+    "node:door:translation",
+    "node:door:rotation",
   ]);
-  TestValidator.predicate(
-    "a step holds until its key",
-    value(step, 0.5)[0] === 1 && value(step, 1)[0] === 2,
-  );
-  const spline: IAutoMovieClip = clip([
-    slide(
-      "cubicspline",
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0],
-    ),
-  ]);
-  TestValidator.predicate(
-    "a cubic spline with flat tangents",
-    nclose(value(spline, 0.5)[0]!, 5, ROUNDING) &&
-      nclose(value(spline, 0.25)[0]!, 1.5625, ROUNDING),
-  );
-  const half: number = Math.SQRT1_2;
-  const turn: IAutoMovieClip = clip([
-    {
-      channel: TURN,
-      times: [0, 1],
-      values: [0, 0, 0, 1, 0, 0, half, half],
-      interpolation: "linear",
-    },
-  ]);
-  const eighth: number[] = value(turn, 0.5);
-  TestValidator.predicate(
-    "a half-way slerp",
-    nclose(eighth[0]!, 0, ROUNDING) &&
-      nclose(eighth[1]!, 0, ROUNDING) &&
-      nclose(eighth[2]!, Math.sin(Math.PI / 8), ROUNDING) &&
-      nclose(eighth[3]!, Math.cos(Math.PI / 8), ROUNDING),
-  );
-  const loop: IAutoMovieClip = clip(
-    [slide("linear", [0, 0, 0, 10, 0, 0])],
-    true,
-  );
-  TestValidator.predicate(
-    "a loop wraps",
-    nclose(value(loop, 1.25)[0]!, 2.5, ROUNDING) &&
-      nclose(value(loop, -0.75)[0]!, 2.5, ROUNDING),
-  );
-  TestValidator.predicate(
-    "a repeated channel and a negative duration",
-    throwsError(
-      (): unknown =>
-        AutoMovieEngineSequence.sampleClip(
-          clip([
-            slide("linear", [0, 0, 0, 10, 0, 0]),
-            slide("linear", [0, 0, 0, 10, 0, 0]),
-          ]),
-          0,
-        ),
-      "duplicate track channel",
-    ) &&
-      throwsError(
-        (): unknown => AutoMovieEngineSequence.sampleClip({ ...linear, duration: -1 }, 0),
-        "non-negative",
-      ),
-  );
+  for (const [second, x, rotation] of [
+    [-0.01, undefined, false],
+    [0.05, 1, false],
+    [0.29999999999999993, 20, true],
+    [0.3, 10, true],
+    [0.4, 10, true],
+    [0.075, 1, false],
+    [0.049, undefined, false],
+    [0.1, 1, true],
+    [0.2, 10, true],
+    [0.24999999999999997, 10, true],
+    [0.25, 20, true],
+  ] as const) {
+    const [translation, turn]: (IAutoMovieSampledChannel | undefined)[] =
+      sequence.sample(second);
+    TestValidator.predicate(
+      `translation and rotation at ${second} s`,
+      (x === undefined
+        ? translation === undefined
+        : translation !== undefined &&
+          translation.value.length === 3 &&
+          translation.value[0] === x &&
+          translation.value[1] === 0 &&
+          translation.value[2] === 0) &&
+        (rotation
+          ? turn !== undefined &&
+            turn.value.length === 4 &&
+            Math.hypot(...turn.value.slice(0, 3)) === 0 &&
+            nclose(turn.value[3]!, 1, 0)
+          : turn === undefined),
+    );
+  }
 }

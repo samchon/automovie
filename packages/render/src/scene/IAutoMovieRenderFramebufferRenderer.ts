@@ -21,7 +21,13 @@ export type IAutoMovieRenderFramebufferRenderer = Pick<
   | "setScissorTest"
   | "getCurrentViewport"
   | "resetState"
-> & {
-  /** The context whose framebuffer and textures the renderer drives. */
-  getContext(): IAutoMovieRenderFramebufferContext;
-};
+> &
+  IAutoMovieRenderFramebufferRenderer.IFramebufferContext;
+
+export namespace IAutoMovieRenderFramebufferRenderer {
+  /** Access to the rendering context the renderer drives. */
+  export interface IFramebufferContext {
+    /** The context whose framebuffer and textures the renderer drives. */
+    getContext(): IAutoMovieRenderFramebufferContext;
+  }
+}

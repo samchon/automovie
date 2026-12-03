@@ -1,30 +1,28 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  type AutoMovieArchetypeRide,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineLibertyCue } from "./AutoMovieArchetypeEquineLibertyCue";
 import { AutoMovieArchetypeEquineStance } from "./AutoMovieArchetypeEquineStance";
 import type { AutoMovieArchetypeEquineStanceCue } from "./AutoMovieArchetypeEquineStanceCue";
+import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedLateralRest } from "./AutoMovieArchetypeQuadrupedLateralRest";
 import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "./AutoMovieArchetypeQuadrupedLateralRestPlan";
 import { AutoMovieArchetypeQuadrupedRest } from "./AutoMovieArchetypeQuadrupedRest";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
 import { QuadrupedCarriage } from "./quadruped/QuadrupedCarriage";
-import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 
 /**
  * A trained horse's liberty work after it halts: the bow, kneel and sit as
  * stance rows, then optionally a lie-down and stay or a lateral "dead" hold and
  * the rise from it.
  *
- * The rows play through the stance (`AutoMovieArchetypeEquineStance` with
- * `EquineLibertyRows`). A recline plays the shared rests from the halt: the
- * sternal rest (`AutoMovieArchetypeQuadrupedRest`), or the lateral rest that
- * rolls onto a side, holds it and rolls back to rise
+ * The rows play through the stance (`AutoMovieArchetypeEquineStance`). A
+ * recline plays the shared rests from the halt: the sternal rest
+ * (`AutoMovieArchetypeQuadrupedRest`), or the lateral rest that rolls onto a
+ * side, holds it and rolls back to rise
  * (`AutoMovieArchetypeQuadrupedLateralRest`), each placed at the halt and
  * carrying the horse's own tack through its carriers; the rest's phases are its
  * named entry, hold and exit, and its events join the ride's instants.
@@ -58,7 +56,7 @@ export namespace AutoMovieArchetypeEquineLiberty {
           row.from + row.entry + row.hold + row.exit,
       ),
     );
-    if (!(recline.from >= last))
+    if (recline.from < last)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: animal.archetype,
@@ -82,9 +80,10 @@ export namespace AutoMovieArchetypeEquineLiberty {
             params,
             recline.lateral,
           );
-    const at = (seconds: number): AutoMovieArchetypeRide.ISample<Id, D> => {
-      if (seconds < recline.from) return stance.at(seconds);
-      const local: number = Math.min(clip.duration, seconds - recline.from);
+    const from: number = recline.from;
+    function at(seconds: number): AutoMovieArchetypeRide.ISample<Id, D> {
+      if (seconds < from) return stance.at(seconds);
+      const local: number = Math.min(clip.duration, seconds - from);
       const shown: Shown<Id, D> = clip.sample(local);
       return {
         archetype: shown.animal,
@@ -93,18 +92,18 @@ export namespace AutoMovieArchetypeEquineLiberty {
           shown.kind === "lateral"
             ? AutoMovieArchetypeFrame.compose(halt.placement, shown.placement)
             : AutoMovieArchetypeFrame.copy(halt.placement),
-        course: ride.plan.at(Math.min(seconds, ride.duration)),
+        trajectory: ride.plan.at(Math.min(seconds, ride.duration)),
       };
-    };
+    }
     const instants: Instant[] = [
       ...stance.instants,
       ...Object.entries(clip.events).map(
         ([label, seconds]: [string, number]): Instant => ({
           label: `rest:${label}`,
-          seconds: recline.from + seconds,
+          time: recline.from + seconds,
         }),
       ),
-    ].sort((p: Instant, q: Instant): number => p.seconds - q.seconds);
+    ].sort((p: Instant, q: Instant): number => p.time - q.time);
     return {
       plan: ride.plan,
       duration: Math.max(stance.duration, recline.from + clip.duration),

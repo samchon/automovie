@@ -5,7 +5,7 @@ import type { IAutoMoviePatternPoint } from "./IAutoMoviePatternPoint";
  * One area of the host face filled by one module program.
  *
  * Every module the generator returns is clipped to {@link region}, so a zone
- * owns exactly the pieces inside it, and a neighbouring zone meets it along a
+ * owns exactly the pieces inside it. A neighbouring zone meets it along a
  * shared border that the neighbour scan measures across. An occurrence of this
  * zone is identified as `<zone id>/<module id>`.
  */
@@ -28,29 +28,17 @@ export interface IAutoMovieSurfacePatternZone {
    * Lattice pitch in metres; the generator runs once per cell, over at most
    * `AutoMovieEngineMaxPatternCells` cells.
    */
-  period: {
-    /** Cell pitch along U, strictly above zero. */
-    u: number;
-
-    /** Cell pitch along V, strictly above zero. */
-    v: number;
-  };
+  period: IAutoMovieSurfacePatternZone.IPeriod;
 
   /**
    * How far in metres a generated module may reach from its cell origin.
    *
-   * The lattice is enumerated wide enough that every cell whose modules could
-   * touch the region is visited, which is only knowable if the author states
-   * the reach. A module with a corner beyond it is refused with a throw rather
-   * than silently dropped at the region's edge.
+   * The lattice is enumerated wide enough to visit every cell whose modules
+   * could touch the region. Only the author's stated reach makes that knowable.
+   * A module with a corner beyond it is refused with a throw rather than
+   * silently dropped at the region's edge.
    */
-  reach: {
-    /** Greatest reach along U, strictly above zero. */
-    u: number;
-
-    /** Greatest reach along V, strictly above zero. */
-    v: number;
-  };
+  reach: IAutoMovieSurfacePatternZone.IReach;
 
   /**
    * {@link IAutoMovieMaterial} id this zone's modules carry, or `null` when its
@@ -60,4 +48,28 @@ export interface IAutoMovieSurfacePatternZone {
 
   /** The author's pure module program for this zone. */
   generate: AutoMovieSurfacePatternGenerator;
+}
+
+/** Lattice pitch and module reach of a surface pattern zone. */
+export namespace IAutoMovieSurfacePatternZone {
+  /** Lattice pitch along the face's U and V axes, in metres. */
+  export interface IPeriod {
+    /** Cell pitch along U, strictly above zero. */
+    u: number;
+
+    /** Cell pitch along V, strictly above zero. */
+    v: number;
+  }
+
+  /**
+   * Greatest distance a generated module's corner may lie from its cell origin
+   * along the face's U and V axes, in metres.
+   */
+  export interface IReach {
+    /** Greatest reach along U, strictly above zero. */
+    u: number;
+
+    /** Greatest reach along V, strictly above zero. */
+    v: number;
+  }
 }

@@ -10,13 +10,14 @@ export namespace IAutoMovieValidateUniqueBy {
    * caller-owned violation array is appended without clearing; rows are not
    * retained, and each finding carries the duplicate string value.
    */
-  export type IEntries = {
+  export type IEntries = IEntriesItem[];
+
+  /** One element of `IEntries`. */
+  export interface IEntriesItem {
     /** Extracted id. */
     id: string;
 
-    /**
-     * Exact finding location for this occurrence when an earlier id matches.
-     */
+    /** Exact finding location for this occurrence when an earlier id matches. */
     path: string;
-  }[];
+  }
 }

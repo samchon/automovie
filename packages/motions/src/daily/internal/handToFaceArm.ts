@@ -7,9 +7,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanTouchDrink } from "../../compose/internal/AutoMovieMotionHumanTouchDrink";
-import { AutoMovieMotionHumanTouchLaid } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanDrinkingPool } from "../../compose/internal/motionHumanDrinkingPool";
+import { prepareHumanTouchDrinkDrinking } from "../../compose/internal/humanTouchDrinkDrinking";
+import { prepareHumanTouchDrinkHeld } from "../../compose/internal/humanTouchDrinkHeld";
+import { prepareHumanTouchLaidBend } from "../../compose/internal/humanTouchLaidBend";
+import { prepareHumanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
+import { prepareHumanTouchArmReference } from "../../compose/internal/humanTouchArmReference";
 
 /*
  * One hand's arm at the face.
@@ -22,21 +26,18 @@ import { AutoMovieMotionHumanTouchLaid } from "../../compose/internal/AutoMovieM
  * the grasp it was taken up by presents it (`own`) has its turn in the hand
  * fixed, so only its lean toward the lips is sought, with the grasp's elbow
  * hint: the same drink takes the same arm however the vessel came to the hand.
- * Parameter props: The hand and its place.
+ * The entries it is solved on, the head at the face and the head turned, are
+ * the plan's own and fixed, so the arm is solved once, here.
+ * Parameter props: The hand, its place and the entries.
  * Returns: The arm.
  */
-export function handToFaceArm(
+export function prepareHandToFaceArm(
   props: IAutoMovieMotionHumanHandToFaceArm.IProps,
 ): IAutoMovieMotionHumanHandToFaceArm.IArm {
   const { body, atFace, turned, side, effector, place, tangent, own } = props;
   const lay: IAutoMovieMotionHumanTouch.ITouch["lay"] = props.upright
     ? "upright"
     : "tangent";
-  const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-    body,
-    atFace,
-    side,
-  );
 
   // The place at the face and, for a held vessel, where it is held while
   // the drinker drinks: each read once, since over a carrier a read
@@ -47,34 +48,30 @@ export function handToFaceArm(
   const after: IAutoMovieMotionHumanTouchDrink.IAfter | undefined = drinks
     ? { posture: turned, place: place(turned, 0) }
     : undefined;
-  const drinking: () => IAutoMovieMotionHumanTouchDrink.IAfter =
-    (): IAutoMovieMotionHumanTouchDrink.IAfter => after!;
-  const vessel: IAutoMovieMotionHumanTouchDrink.IDrink | undefined =
-    props.drink ??
-    (props.upright && own === null
-      ? AutoMovieMotionHumanTouchDrink.drinking(
-          body,
-          atFace,
-          side,
-          effector,
-          at,
-          hang,
-          drinking(),
-        )
-      : undefined);
+  let vessel: IAutoMovieMotionHumanTouchDrink.IDrink | undefined = props.drink;
+  if (vessel === undefined && props.upright && own === null) {
+    const searched: ReturnType<
+      ReturnType<typeof prepareHumanTouchDrinkDrinking>
+    > = prepareHumanTouchDrinkDrinking(body, side, effector)(
+      atFace,
+      at,
+      AutoMovieMotionHumanBend.prepareHang(body, side)(atFace),
+      after,
+      prepareHumanDrinkingPool(body, side)(atFace),
+    );
+    if (searched.refused !== undefined) throw searched.refused;
+    vessel = searched.drink;
+  }
   const tipped: IAutoMovieMotionHumanTouchDrink.IHeld | undefined =
     own === null
       ? undefined
       : props.upright
-        ? AutoMovieMotionHumanTouchDrink.held(
-            body,
+        ? prepareHumanTouchDrinkHeld(body, side, effector)(
             atFace,
-            side,
-            effector,
             at,
             own.bend,
             own.wrist.rotation,
-            drinking(),
+            after,
           )
         : { lean: 0, goal: { ...own.wrist, bend: own.bend } };
   const lean: number | undefined = vessel?.lean ?? tipped?.lean;
@@ -84,56 +81,27 @@ export function handToFaceArm(
   const bend: IAutoMovieVector3 =
     own?.bend ??
     vessel?.bend ??
-    AutoMovieMotionHumanTouchLaid.bend(
+    prepareHumanTouchLaidBend(
       body,
-      atFace,
       side,
       effector,
-      at,
       tangent,
       lay,
-      undefined,
       "natural",
-    );
+    )(atFace, at);
   const goal: IAutoMovieHumanLimbGoal =
     tipped === undefined
-      ? AutoMovieMotionHumanTouchLaid.rest(
-          body,
+      ? prepareHumanTouchLaidRest(body, side, effector, tangent, lay)(
           atFace,
-          side,
-          effector,
           at,
-          tangent,
           bend,
-          lay,
           facing,
-          undefined,
           undefined,
           vessel?.lean,
         )
       : tipped.goal;
   const reference: IAutoMovieMotionHumanHandToFaceArm.IArm["reference"] =
-    tipped === undefined
-      ? AutoMovieMotionHumanTouchLaid.laid(
-          body,
-          atFace,
-          side,
-          effector,
-          at,
-          tangent,
-          bend,
-          lay,
-          facing,
-          undefined,
-          undefined,
-          vessel?.lean,
-        )
-      : AutoMovieMotionHumanTouchLaid.reference(
-          body,
-          atFace,
-          side,
-          tipped.goal,
-        );
+    prepareHumanTouchArmReference(body, side)(atFace, goal);
   return {
     lay,
     bend,

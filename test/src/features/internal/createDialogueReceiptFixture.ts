@@ -106,5 +106,6 @@ export function createDialogueReceiptFixture(props: {
 }
 
 /** Node's SHA-256 of a UTF-8 string in the receipt's `sha256:` form. */
-const sha256: (text: string) => string = (text: string): string =>
-  `sha256:${createHash("sha256").update(text, "utf8").digest("hex")}`;
+function sha256(text: string): string {
+  return `sha256:${createHash("sha256").update(text, "utf8").digest("hex")}`;
+}

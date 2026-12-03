@@ -1,16 +1,21 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import {
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  IAutoMovieHingedArmSwivel,
   IAutoMovieHingedChainGeometry,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieEngineHingedArmSwivel` solves a two-segment chain whose mid joint is a hinge:
- * `branches` gives the hinge angles whose span is the target's distance (the
- * law of cosines, stopped at the range), `pose(chain, theta)` the chain at a
- * hinge angle for any swivel about the root-to-target line, and `read` the
- * swivel back from the root rotation.
+ * `AutoMovieEngineHingedArmSwivel` solves a two-segment chain whose mid joint
+ * is a hinge: `branches` gives the hinge angles whose span is the target's
+ * distance (the law of cosines, stopped at the range), `pose(chain, theta)` the
+ * chain at a hinge angle for any swivel about the root-to-target line, and
+ * `read` the swivel back from the root rotation.
  *
  * Fixture: unit segments hanging along -y from a root at the origin with an
  * identity frame, the hinge about x; the effector is U (m + L e) with m = e =
@@ -29,29 +34,40 @@ import { TestValidator } from "@nestia/e2e";
  *    branch or pose reads. This retains the right-angle target's two branches
  *    after input edits and gives the next independent target its own geometry.
  *    Use a 64-ulp absolute allowance for unit-scale joint and FK arithmetic.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers hinge branches, stopped and degenerate chains, swivel readback and ownership across prepared targets.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls branches, pose, read and prepare on unit segments. It reconstructs the end point from returned rotations and repeats reads after changing source data.
+ * @evidence contracts/development/testing.md#independent-expectations The law of cosines gives two right-angle branches at reach sqrt(2) and a straight chain of length two. Reach five leaves shortfall three. Independent reconstructed positions and known degree reads check the branch poses.
  */
 export function test_engine_kinematics_hinged_arm_swivel(): void {
-  const chain = (
+  function chain(
     target: IAutoMovieVector3,
     range?: IAutoMovieHingedChainGeometry["range"],
-  ): IAutoMovieHingedChainGeometry => ({
-    upper: {
-      worldPosition: { x: 0, y: 0, z: 0 },
-      worldRotation: AutoMovieEngineQuaternion.identity(),
-    },
-    midOffset: { x: 0, y: -1, z: 0 },
-    midRest: AutoMovieEngineQuaternion.identity(),
-    endOffset: { x: 0, y: -1, z: 0 },
-    hinge: { x: 1, y: 0, z: 0 },
-    target,
-    ...(range === undefined ? {} : { range }),
-  });
+  ): IAutoMovieHingedChainGeometry {
+    return {
+      upper: {
+        worldPosition: { x: 0, y: 0, z: 0 },
+        worldRotation: AutoMovieEngineQuaternion.identity(),
+      },
+      midOffset: { x: 0, y: -1, z: 0 },
+      midRest: AutoMovieEngineQuaternion.identity(),
+      endOffset: { x: 0, y: -1, z: 0 },
+      hinge: { x: 1, y: 0, z: 0 },
+      target,
+      ...(range === undefined ? {} : { range }),
+    };
+  }
   const bent: IAutoMovieVector3 = { x: 0, y: -1, z: -1 };
-  const near = (a: number, b: number, e: number = 1e-12): boolean =>
-    Math.abs(a - b) <= e;
+  function near(a: number, b: number, e: number = 1e-12): boolean {
+    return Math.abs(a - b) <= e;
+  }
 
   // 1.
-  const stops = AutoMovieEngineHingedArmSwivel.branches(chain(bent))!;
+  const geometry = chain(bent);
+  const preparedArm = AutoMovieEngineHingedArmSwivel.prepare(geometry)(geometry.upper);
+  const bentTarget = preparedArm.target(bent);
+  const readSwivel = AutoMovieEngineHingedArmSwivel.prepareRead(geometry);
+  const stops = bentTarget.branches()!;
   TestValidator.predicate(
     "branches",
     stops.length === 2 &&
@@ -63,19 +79,17 @@ export function test_engine_kinematics_hinged_arm_swivel(): void {
   // 2.
   TestValidator.equals(
     "extended",
-    AutoMovieEngineHingedArmSwivel.branches(chain({ x: 0, y: -2, z: 0 })),
+    preparedArm.target({ x: 0, y: -2, z: 0 }).branches(),
     [{ theta: 0, shortfall: 0 }],
   );
-  const far = AutoMovieEngineHingedArmSwivel.branches(chain({ x: 0, y: -5, z: 0 }))!;
+  const far = preparedArm.target({ x: 0, y: -5, z: 0 }).branches()!;
   TestValidator.predicate(
     "far",
     far.length === 1 && far[0]!.theta === 0 && near(far[0]!.shortfall, 3),
   );
 
   // 3.
-  const ranged = AutoMovieEngineHingedArmSwivel.branches(
-    chain(bent, { min: 0, max: Math.PI / 4 }),
-  )!;
+  const ranged = preparedArm.target(bent, { min: 0, max: Math.PI / 4 }).branches()!;
   TestValidator.predicate(
     "range",
     ranged
@@ -88,19 +102,27 @@ export function test_engine_kinematics_hinged_arm_swivel(): void {
 
   // 4.
   for (const stop of stops) {
-    const posed = AutoMovieEngineHingedArmSwivel.pose(chain(bent), stop.theta);
+    const posed = bentTarget.pose(stop.theta);
     for (const swivel of [0, 37, 200]) {
       const { upper, lower } = posed(swivel);
       const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
       const end: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         upper,
-        AutoMovieEngineVector3.add(down, AutoMovieEngineQuaternion.rotateVector(lower, down)),
+        AutoMovieEngineVector3.add(
+          down,
+          AutoMovieEngineQuaternion.rotateVector(lower, down),
+        ),
       );
       TestValidator.predicate(
         `lands ${stop.theta} ${swivel}`,
         AutoMovieEngineVector3.distance(end, bent) <= 1e-12,
       );
-      const read: number = AutoMovieEngineHingedArmSwivel.read(chain(bent), upper, stop.theta);
+      const read: number = readSwivel(
+        geometry.upper,
+        bent,
+        upper,
+        stop.theta,
+      );
       TestValidator.predicate(
         `read ${stop.theta} ${swivel}`,
         near(read, swivel > 180 ? swivel - 360 : swivel, 1e-9),
@@ -112,23 +134,22 @@ export function test_engine_kinematics_hinged_arm_swivel(): void {
   TestValidator.equals(
     "none",
     [
-      AutoMovieEngineHingedArmSwivel.branches({
-        ...chain(bent),
-        midOffset: { x: 0, y: 0, z: 0 },
-      }),
-      AutoMovieEngineHingedArmSwivel.branches(chain({ x: 0, y: 0, z: 0 })),
+      AutoMovieEngineHingedArmSwivel.prepare({ ...geometry, midOffset: { x: 0, y: 0, z: 0 } })(geometry.upper).target(bent).branches(),
+      preparedArm.target({ x: 0, y: 0, z: 0 }).branches(),
     ],
     [null, null],
   );
 
   const point: IAutoMovieVector3 = { x: 0, y: -1, z: -1 };
   const source: IAutoMovieHingedChainGeometry = chain(point);
-  const prepared: AutoMovieEngineHingedArmSwivel.IPrepared = AutoMovieEngineHingedArmSwivel.prepare(source);
+  const prepared: IAutoMovieHingedArmSwivel.IPrepared =
+    AutoMovieEngineHingedArmSwivel.prepare(source)(source.upper);
   source.midOffset.y = 0;
   source.upper.worldPosition.x = 8;
   source.upper.worldRotation.x = 1;
   source.upper.worldRotation.w = 0;
-  const target: AutoMovieEngineHingedArmSwivel.IPreparedTarget = prepared.target(point);
+  const target: IAutoMovieHingedArmSwivel.IPreparedTarget =
+    prepared.target(point);
   point.y = 10;
   const branches: ReturnType<typeof target.branches> = target.branches();
   const preparationRoundoff: number = 64 * Number.EPSILON;
@@ -145,7 +166,10 @@ export function test_engine_kinematics_hinged_arm_swivel(): void {
   const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
   const end: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     upper,
-    AutoMovieEngineVector3.add(down, AutoMovieEngineQuaternion.rotateVector(lower, down)),
+    AutoMovieEngineVector3.add(
+      down,
+      AutoMovieEngineQuaternion.rotateVector(lower, down),
+    ),
   );
   TestValidator.predicate(
     "the prepared branch still lands on its own point",

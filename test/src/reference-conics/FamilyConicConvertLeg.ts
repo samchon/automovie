@@ -3,8 +3,8 @@ import { FamilyConicConvert as T } from "./FamilyConicConvert";
 import type { FamilyConicSection as C } from "./FamilyConicSection";
 
 /**
- * The leg's region entry of the conversion tool: the leg family's observed cuts on its own course (`FamilyConicBody.ts leg
- * --dump-sections=<file>`, every station's loop of the skin in its course's chart, the course point at the origin), over a station range,
+ * The leg's region entry of the conversion tool: the leg family's observed cuts on its own path (`FamilyConicBody.ts leg
+ * --dump-sections=<file>`, every station's loop of the skin in its path's chart, the path point at the origin), over a station range,
  * converted at the layout tolerance and the ladder. The questions it answers are whether the shin's front (the tibial crest beside the flat
  * anteromedial face) and the foot's end before the toes part (the dorsal valleys between the metatarsal heads) hold grooves as lines along
  * the stations, how deep and over which stations, and how the groove counts split the stations into families.
@@ -26,7 +26,7 @@ export namespace FamilyConicConvertLeg {
         const area: number = loop.reduce((sum: number, p: C.P, k: number): number => sum + p[0] * loop[(k + 1) % loop.length]![1] - loop[(k + 1) % loop.length]![0] * p[1], 0);
         return { s: row.s, points: area > 0 ? loop : [...loop].reverse() };
       });
-    await T.report(label, sections, { ladder: T.LADDER, note: `the leg family's observed cuts ${from}..${to} mm on its course, from ${file}` });
+    await T.report(label, sections, { ladder: T.LADDER, note: `the leg family's observed cuts ${from}..${to} mm on its path, from ${file}` });
   }
 }
 

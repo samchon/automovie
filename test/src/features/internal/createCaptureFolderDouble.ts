@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 /** An in-memory capture folder that records what a run claims and writes. */
-interface ICaptureFolderDouble extends IAutoMovieCaptureFolder {
+interface ICaptureFolderDouble extends IAutoMovieCaptureFolder.IComparison {
   /** Every name claimed, in order. */
   readonly claimed: string[];
 
@@ -16,7 +16,7 @@ interface ICaptureFolderDouble extends IAutoMovieCaptureFolder {
  * A capture folder of round `now` opened against the complete record `earlier`
  * of round `before`, whose files it serves for earlier reads.
  *
- * `close` is not part of a comparison and refuses.
+ * It offers only the comparison port, so it has no round names or `close`.
  */
 export function createCaptureFolderDouble(props: {
   /** The earlier round's record, or null for a folder opened against none. */
@@ -31,11 +31,7 @@ export function createCaptureFolderDouble(props: {
   const files: Map<string, Uint8Array> = new Map(props.files);
   const claimed: string[] = [];
   return {
-    directory: "memory",
-    round: "now",
-    compare: props.earlier === null ? null : "before",
     earlier: props.earlier,
-    reference: null,
     claimed,
     files,
     claim: async (names: readonly string[]): Promise<void> => {
@@ -43,15 +39,12 @@ export function createCaptureFolderDouble(props: {
     },
     write: async (
       name: string,
-      data: Parameters<IAutoMovieCaptureFolder["write"]>[1],
+      data: Parameters<IAutoMovieCaptureFolder.IComparison["write"]>[1],
     ): Promise<void> => {
       files.set(
         name,
         typeof data === "string" ? new TextEncoder().encode(data) : data,
       );
-    },
-    remove: async (name: string): Promise<void> => {
-      files.delete(name);
     },
     read: async (name: string, earlier?: boolean): Promise<Uint8Array> => {
       const bytes: Uint8Array | undefined = (
@@ -59,9 +52,6 @@ export function createCaptureFolderDouble(props: {
       ).get(name);
       if (bytes === undefined) throw new Error(`no file ${name}`);
       return bytes;
-    },
-    close: async (): Promise<never> => {
-      throw new Error("a comparison does not close the folder");
     },
   };
 }

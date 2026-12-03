@@ -77,7 +77,7 @@ export namespace IAutoMovieMotionHumanCrawl {
   }
 
   /** On what the body crawls. */
-  export type Kind = (readonly ["knees", "bear", "inchworm"])[number];
+  export type Kind = "knees" | "bear" | "inchworm";
 
   /** A limb of the crawl. */
   export type Limb = "leftHand" | "rightHand" | "leftKnee" | "rightKnee";

@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieSubjectBox } from "../production/IAutoMovieSubjectBox";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieHumanoidSurfaceRays } from "./IAutoMovieHumanoidSurfaceRays";
-import type { IAutoMovieHumanoidSurfaceRegions } from "./IAutoMovieHumanoidSurfaceRegions";
+import type { IAutoMovieHumanoidSurfaceRegionsStation } from "./IAutoMovieHumanoidSurfaceRegionsStation";
 import type { IAutoMovieHumanoidSurfaces } from "./IAutoMovieHumanoidSurfaces";
 import type { IAutoMovieResolvedBone } from "./IAutoMovieResolvedBone";
 
@@ -49,9 +49,7 @@ export interface IAutoMovieHumanoidSurfaceReader {
    * rest joints. Missing referenced bones or segments propagate the
    * corresponding reader failure.
    */
-  station(
-    station: IAutoMovieHumanoidSurfaceRegions.IStation,
-  ): IAutoMovieVector3;
+  station(station: IAutoMovieHumanoidSurfaceRegionsStation): IAutoMovieVector3;
 
   /**
    * Return only the farthest collider-exit point in rig-world metres; origin is

@@ -1,17 +1,17 @@
 import {
   IAutoMovieCameraIntent,
+  IAutoMovieVector3,
   type IAutoMovieGrammarCameraObservation,
   type IAutoMovieGrammarSubjectObservation,
   type IAutoMovieNormalizedGrammarShot,
   type IAutoMovieProjectToNdc,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { classifyGrammarShotSize } from "./classifyGrammarShotSize";
+import { AutoMovieEngineFraming } from "../AutoMovieEngineFraming";
 import { AutoMovieEngineGrammarEpsilon } from "../AutoMovieEngineGrammarEpsilon";
-import { projectToNdc } from "./projectToNdc";
+import { AutoMovieEngineProjection } from "../AutoMovieEngineProjection";
 
-/*
+/**
  * The framing a shot's primary subject measures as at one edited boundary, or
  * null when the shot has no primary subject, the subject's base or top is not
  * in front of the camera, or its derived occupancy is non-finite or
@@ -19,11 +19,12 @@ import { projectToNdc } from "./projectToNdc";
  *
  * The subject's frame occupancy is the larger of two fractions: its projected
  * height over the frame height, and its horizontal radius over the half-width
- * the frame spans at the subject's depth. `classifyGrammarShotSize` turns that
- * fraction into the nearest framing.
- * Parameter shot: Normalized shot whose primary subject is measured.
- * Parameter boundary: Which edited boundary's camera and subject point to read.
- * Returns: The measured framing, or null when it cannot be measured.
+ * the frame spans at the subject's depth. `classifyGrammarShotSize` turns
+ * that fraction into the nearest framing.
+ *
+ * @param shot Normalized shot whose primary subject is measured.
+ * @param boundary Which edited boundary's camera and subject point to read.
+ * @returns The measured framing, or null when it cannot be measured.
  */
 export function measureGrammarShotSize(
   shot: IAutoMovieNormalizedGrammarShot,
@@ -36,13 +37,13 @@ export function measureGrammarShotSize(
   const camera: IAutoMovieGrammarCameraObservation = shot.camera[boundary];
   const halfY: number = Math.tan((camera.fovY * Math.PI) / 360);
   const point: IAutoMovieVector3 = subject[boundary];
-  const base: IAutoMovieProjectToNdc.IResult = projectToNdc(
+  const base: IAutoMovieProjectToNdc.IResult = AutoMovieEngineProjection.projectToNdc(
     camera,
     point,
     halfY,
     camera.aspect,
   );
-  const top: IAutoMovieProjectToNdc.IResult = projectToNdc(
+  const top: IAutoMovieProjectToNdc.IResult = AutoMovieEngineProjection.projectToNdc(
     camera,
     { ...point, y: point.y + subject.height },
     halfY,
@@ -56,5 +57,5 @@ export function measureGrammarShotSize(
   const occupancy: number = Math.max(vertical, horizontal);
   return occupancy <= AutoMovieEngineGrammarEpsilon
     ? null
-    : classifyGrammarShotSize(occupancy);
+    : AutoMovieEngineFraming.classifyGrammarShotSize(occupancy);
 }

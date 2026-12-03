@@ -64,13 +64,7 @@ export interface IAutoMovieShotSourceOutput {
   serviceNetworks?: IAutoMovieServiceNetwork[];
 
   /** Event sample times selected inside authoritative event windows. */
-  eventSamples: Array<{
-    /** Exact event-contract id. */
-    id: string;
-
-    /** Shot-local time at which the builder evaluates its predicates. */
-    time: number;
-  }>;
+  eventSamples: Array<IAutoMovieShotSourceOutput.IEventSample>;
 
   /** Scene derived by staging the source-authored program. */
   scene: IAutoMovieScene;
@@ -97,4 +91,16 @@ export interface IAutoMovieShotSourceOutput {
 
   /** Engine-compiled shot choreography. */
   shot: IAutoMovieShot;
+}
+
+/** Named shapes of `IAutoMovieShotSourceOutput`. */
+export namespace IAutoMovieShotSourceOutput {
+  /** The `eventSamples` of `IAutoMovieShotSourceOutput`. */
+  export interface IEventSample {
+    /** Exact event-contract id. */
+    id: string;
+
+    /** Shot-local time at which the builder evaluates its predicates. */
+    time: number;
+  }
 }

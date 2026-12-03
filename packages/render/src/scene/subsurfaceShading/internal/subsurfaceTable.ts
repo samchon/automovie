@@ -9,11 +9,13 @@ import { SUBSURFACE_TEXTURE_SIZE } from "../SUBSURFACE_TEXTURE_SIZE";
 export function subsurfaceTable(): number[][] {
   const table: number[][] = [];
   const steps: number = 720;
-  for (let j: number = 0; j < BLURS; j++) {
-    const s: number = (j / (BLURS - 1)) * Math.PI;
+  for (let j: number = 0; j < SUBSURFACE_TEXTURE_SIZE.blurs; j++) {
+    const s: number = (j / (SUBSURFACE_TEXTURE_SIZE.blurs - 1)) * Math.PI;
     const row: number[] = [];
-    for (let i: number = 0; i < COSINES; i++) {
-      const theta: number = Math.acos((i / (COSINES - 1)) * 2 - 1);
+    for (let i: number = 0; i < SUBSURFACE_TEXTURE_SIZE.cosines; i++) {
+      const theta: number = Math.acos(
+        (i / (SUBSURFACE_TEXTURE_SIZE.cosines - 1)) * 2 - 1,
+      );
       if (s === 0) {
         row.push(Math.max(0, Math.cos(theta)));
         continue;
@@ -37,6 +39,3 @@ export function subsurfaceTable(): number[][] {
   }
   return table;
 }
-
-const { cosines: COSINES, blurs: BLURS }: typeof SUBSURFACE_TEXTURE_SIZE =
-  SUBSURFACE_TEXTURE_SIZE;

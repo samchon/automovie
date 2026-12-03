@@ -1,8 +1,10 @@
-import { AutoMovieEngineMatrix4, AutoMovieEngineResolve } from "@automovie/engine";
+import {
+  AutoMovieEngineMatrix4,
+  AutoMovieEngineResolve,
+} from "@automovie/engine";
 import {
   type IAutoMovieDriver,
   IAutoMovieIKDriver,
-  IAutoMovieSpringDriver,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -11,44 +13,39 @@ import { nclose } from "../internal/nclose";
 import { throwsError } from "../internal/throwsError";
 import { vclose } from "../internal/vclose";
 
-const W: (p: IAutoMovieVector3) => number[] = (
-  p: IAutoMovieVector3,
-): number[] =>
-  AutoMovieEngineMatrix4.compose(p, { x: 0, y: 0, z: 0, w: 1 }, { x: 1, y: 1, z: 1 });
+function W(p: IAutoMovieVector3): number[] {
+  return AutoMovieEngineMatrix4.compose(
+    p,
+    { x: 0, y: 0, z: 0, w: 1 },
+    { x: 1, y: 1, z: 1 },
+  );
+}
 
-const ik: (over: Partial<IAutoMovieIKDriver>) => IAutoMovieIKDriver = (
-  over: Partial<IAutoMovieIKDriver>,
-): IAutoMovieIKDriver => ({
-  type: "ik",
-  chain: ["r", "m", "t"],
-  goal: "g",
-  pole: null,
-  solver: "twoBone",
-  iterations: null,
-  influence: 1,
-  ...over,
-});
+function ik(over: Partial<IAutoMovieIKDriver>): IAutoMovieIKDriver {
+  return {
+    type: "ik",
+    chain: ["r", "m", "t"],
+    goal: "g",
+    pole: null,
+    solver: "twoBone",
+    iterations: null,
+    influence: 1,
+    ...over,
+  };
+}
 
-const dist: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number = (
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+function dist(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+}
 
-const solve: (
+function solve(
   d: IAutoMovieIKDriver,
   root: IAutoMovieVector3,
   mid: IAutoMovieVector3,
   tip: IAutoMovieVector3,
   goal: IAutoMovieVector3,
   pole?: IAutoMovieVector3,
-) => Map<string, number[]> = (
-  d: IAutoMovieIKDriver,
-  root: IAutoMovieVector3,
-  mid: IAutoMovieVector3,
-  tip: IAutoMovieVector3,
-  goal: IAutoMovieVector3,
-  pole?: IAutoMovieVector3,
-): Map<string, number[]> => {
+): Map<string, number[]> {
   const world: Map<string, number[]> = new Map<string, number[]>([
     ["r", W(root)],
     ["m", W(mid)],
@@ -58,15 +55,15 @@ const solve: (
   if (pole !== undefined) world.set("p", W(pole));
   AutoMovieEngineResolve.resolveWorldDrivers([d], world, new Map(), new Map());
   return world;
-};
+}
 
-const at: (world: Map<string, number[]>, id: string) => IAutoMovieVector3 = (
-  world: Map<string, number[]>,
-  id: string,
-): IAutoMovieVector3 => AutoMovieEngineMatrix4.position(world.get(id)!);
+function at(world: Map<string, number[]>, id: string): IAutoMovieVector3 {
+  return AutoMovieEngineMatrix4.position(world.get(id)!);
+}
 
 /**
- * Analytic two-bone IK places a root/mid/tip chain toward its goal, preserving link lengths and using the pole to select its bend plane.
+ * Analytic two-bone IK places a root/mid/tip chain toward its goal, preserving
+ * link lengths and using the pole to select its bend plane.
  *
  * Scenarios:
  *
@@ -81,17 +78,14 @@ const at: (world: Map<string, number[]>, id: string) => IAutoMovieVector3 = (
  * 5. A pole with a null node falls back to the limb's current bend plane.
  * 6. A null-node pole with a roll angle twists the bend plane around the goal.
  * 7. A `ccd` driver is consumed by the world pass (S2: iterative IK now runs
- *    in-engine); only the wrong-length two-bone chain and the stateful `spring`
- *    remain deferred.
+ *    in-engine); only the wrong-length two-bone chain remains deferred.
  * 8. Invalid influence and pole angle values reject before the analytic solve
  *    reads world matrices.
  * 9. Zero-length upper or lower bone segments reject before angle solving.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Applies actual analytic world IK and observes goal residuals, segment lengths, rolled bend position, solver deferral and refusal of invalid influence, pole angles, lengths and missing nodes.
  * @evidence contracts/development/testing.md#independent-expectations Authored unit links and goal positions determine length/reach expectations. For a straight two-unit chain reaching x=1.5, symmetry gives mid x=0.75 and height sqrt(1-0.75 squared), with the authored pole roll selecting positive Z.
- * @evidence contracts/development/testing.md#distinguishing-cases Reachable/root-coincident goals, straight X/Y fallback, absent/null-node/rolled poles and CCD/short-chain/spring neighbors accompany malformed inputs; no arbitrary anatomical ROM or extreme arithmetic guarantee follows.
- * @evidence contracts/development/testing.md#execution-ownership The named test_resolve_ik_driver entry directly runs synchronous CPU matrix/IK semantics on existing scene-node fixtures, without a new Human test asset, viewer or validation driver.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 9 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A reachable goal with a pole: the tip lands on the goal and both bone lengths).
+ * @evidence contracts/development/common.md#meaningful-documentation Reachable and root goals, fallback planes, pole roll and iterative CCD exercise distinct world IK routes. Bad influences, pole angles and zero-length bones are refused.
  */
 export function test_resolve_ik_driver(): void {
   // 1. reachable + pole → tip on goal, lengths preserved
@@ -187,29 +181,20 @@ export function test_resolve_ik_driver(): void {
     vclose(at(w6, "m"), { x: 0.75, y: 0, z: Math.sqrt(1 - 0.75 ** 2) }, 1e-4),
   );
 
-  // 7. ccd consumed in-engine (S2); wrong-length two-bone + spring defer
-  const spring: IAutoMovieSpringDriver = {
-    type: "spring",
-    chain: ["a", "b"],
-    stiffness: 1,
-    drag: 0.5,
-    gravityPower: 1,
-    gravityDir: { x: 0, y: -1, z: 0 },
-    hitRadius: 0.1,
-    center: null,
-  };
-  const deferred: IAutoMovieDriver[] = AutoMovieEngineResolve.resolveWorldDrivers(
-    [ik({ solver: "ccd" }), ik({ chain: ["r", "m"] }), spring],
-    new Map([
-      ["r", W({ x: 0, y: 0, z: 0 })],
-      ["m", W({ x: 1, y: 0, z: 0 })],
-      ["t", W({ x: 2, y: 0, z: 0 })],
-      ["g", W({ x: 1.5, y: 0, z: 0 })],
-    ]),
-    new Map(),
-    new Map(),
-  );
-  TestValidator.equals("only short + spring deferred", deferred.length, 2);
+  // 7. ccd consumed in-engine (S2); the wrong-length two-bone chain defers
+  const deferred: IAutoMovieDriver[] =
+    AutoMovieEngineResolve.resolveWorldDrivers(
+      [ik({ solver: "ccd" }), ik({ chain: ["r", "m"] })],
+      new Map([
+        ["r", W({ x: 0, y: 0, z: 0 })],
+        ["m", W({ x: 1, y: 0, z: 0 })],
+        ["t", W({ x: 2, y: 0, z: 0 })],
+        ["g", W({ x: 1.5, y: 0, z: 0 })],
+      ]),
+      new Map(),
+      new Map(),
+    );
+  TestValidator.equals("only the short chain deferred", deferred.length, 1);
   TestValidator.predicate(
     "ccd is no longer among the deferred",
     deferred.every(

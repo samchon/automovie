@@ -1,9 +1,11 @@
 import type {
   AutoMovieVector2Tuple,
+  IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
 
-import { orientSolidChart } from "./construction/internal/orientSolidChart";
+import { isOnSolidChartSegment } from "./construction/internal/isOnSolidChartSegment";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * Partition existing indexed chart constraints without inventing or welding a
@@ -17,15 +19,94 @@ import { orientSolidChart } from "./construction/internal/orientSolidChart";
  * sheets do not erase winding.
  */
 export namespace AutoMovieEngineSolidMeshConstraints {
+  /**
+   * The identity of an unoriented chart edge, including the cover turn from its
+   * first vertex to its second: the same for an edge and its reverse.
+   *
+   * @param edge The edge.
+   * @returns Its key.
+   */
+  export function key(edge: IAutoMovieSolidMeshConstraints.ISegment): string {
+    return turnKey(edge.a, edge.b, edge.turn);
+  }
+
+  /**
+   * {@link key} from an edge's parts.
+   *
+   * @param a The first vertex.
+   * @param b The second vertex.
+   * @param turn The cover turn from the first vertex to the second.
+   * @returns The edge's key.
+   */
+  export function turnKey(a: number, b: number, turn: number): string {
+    return a < b || (a === b && turn > 0)
+      ? `${a}/${b}/${turn}`
+      : `${b}/${a}/${-turn}`;
+  }
+
+  /**
+   * The identity of an unoriented vertex pair, whatever cover turn joins it.
+   *
+   * @param a One vertex.
+   * @param b The other vertex.
+   * @returns The pair's key.
+   */
+  export function pairKey(a: number, b: number): string {
+    return `${Math.min(a, b)}/${Math.max(a, b)}`;
+  }
+
+  /**
+   * The midpoint of two chart points, formed without the overflow of adding two
+   * extreme coordinates.
+   *
+   * @param a The first point.
+   * @param b The second point.
+   * @returns Their midpoint; a coordinate the two share is kept exactly.
+   */
+  export function midpoint(
+    a: Readonly<AutoMovieVector2Tuple>,
+    b: Readonly<AutoMovieVector2Tuple>,
+  ): AutoMovieVector2Tuple {
+    return [
+      a[0] === b[0] ? a[0] : a[0] / 2 + b[0] / 2,
+      a[1] === b[1] ? a[1] : a[1] / 2 + b[1] / 2,
+    ];
+  }
+
+  /**
+   * The cover turns of a periodic coordinate that can meet an edge at most one
+   * period long: the turn nearest the edge's midpoint and its two neighbours.
+   *
+   * @param value The coordinate compared, on the chart's second axis.
+   * @param first The edge's first coordinate on that axis.
+   * @param last The edge's second coordinate on that axis.
+   * @param period The second axis' period; omitted on an open chart.
+   * @returns The turns; `[0]` on an open chart.
+   */
+  export function images(
+    value: number,
+    first: number,
+    last: number,
+    period: number | undefined,
+  ): number[] {
+    if (period === undefined) return [0];
+    const middle: number = first === last ? first : first / 2 + last / 2;
+    const nearest: number = Math.round((middle - value) / period);
+    return [nearest - 1, nearest, nearest + 1];
+  }
+
   /** Whether an existing constraint contains this represented chart point. */
   export function contains(
     vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
     segments: readonly IAutoMovieSolidMeshConstraints.ISegment[],
     point: Readonly<AutoMovieVector2Tuple>,
     period?: number,
-  ): boolean | string {
-    if (point.length !== 2 || (period !== undefined && !(period > 0)))
-      return "constraint membership needs finite coordinates and a positive period";
+  ): IAutoMovieResult<boolean> {
+    if (point.length !== 2 || (period !== undefined && period <= 0))
+      return {
+        success: false,
+        reason: "constraint membership needs coordinates and a positive period",
+      };
     for (const segment of segments) {
       const a: Readonly<AutoMovieVector2Tuple> | undefined = vertices.get(
         segment.a,
@@ -38,23 +119,26 @@ export namespace AutoMovieEngineSolidMeshConstraints {
         stored === undefined ||
         (period === undefined && segment.turn !== 0)
       )
-        return "constraint membership has an unavailable endpoint or invalid turn";
+        return {
+          success: false,
+          reason:
+            "constraint membership has an unavailable endpoint or invalid turn",
+        };
       const b: Readonly<AutoMovieVector2Tuple> = [
         stored[0],
         stored[1] + segment.turn * (period ?? 0),
       ];
-      const shifts: number[] | null = images(point[1], a[1], b[1], period);
-      if (shifts === null)
-        return "constraint membership image is not representable";
+      const shifts: number[] = images(point[1], a[1], b[1], period);
       for (const lift of shifts) {
         const lifted: Readonly<AutoMovieVector2Tuple> = [
           point[0],
           point[1] + lift * (period ?? 0),
         ];
-        if (on(a, b, lifted)) return true;
+        if (isOnSolidChartSegment(a, b, lifted))
+          return { success: true, value: true };
       }
     }
-    return false;
+    return { success: true, value: false };
   }
 
   /**
@@ -67,13 +151,19 @@ export namespace AutoMovieEngineSolidMeshConstraints {
     vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
     segments: readonly IAutoMovieSolidMeshConstraints.ISegment[],
     period?: number,
-  ): IAutoMovieSolidMeshConstraints.IEdge[] | string {
-    if (period !== undefined && !(period > 0))
-      return "constraint period must be finite and positive";
+  ): IAutoMovieResult<IAutoMovieSolidMeshConstraints.IEdge[]> {
+    if (period !== undefined && period <= 0)
+      return {
+        success: false,
+        reason: "constraint period must be positive",
+      };
     for (const entry of vertices) {
       const [id, point]: [number, Readonly<AutoMovieVector2Tuple>] = entry;
       if (id < 0 || point.length !== 2)
-        return `constraint vertex ${id} needs an original nonnegative ID and finite chart coordinates`;
+        return {
+          success: false,
+          reason: `constraint vertex ${id} needs an original nonnegative ID and chart coordinates`,
+        };
     }
     // The vertices by first coordinate: a vertex lies on a segment only inside
     // the segment's own range of it, which no lift changes, so each segment
@@ -86,7 +176,7 @@ export namespace AutoMovieEngineSolidMeshConstraints {
         y: [number, Readonly<AutoMovieVector2Tuple>],
       ): number => x[1][0] - y[1][0],
     );
-    const from: (value: number) => number = (value: number): number => {
+    function from(value: number): number {
       let low: number = 0;
       let high: number = sorted.length;
       while (low < high) {
@@ -95,7 +185,7 @@ export namespace AutoMovieEngineSolidMeshConstraints {
         else high = middle;
       }
       return low;
-    };
+    }
     const pieces: Map<string, IAutoMovieSolidMeshConstraints.IEdge> = new Map();
     for (let source: number = 0; source < segments.length; source++) {
       const segment: IAutoMovieSolidMeshConstraints.ISegment =
@@ -111,13 +201,19 @@ export namespace AutoMovieEngineSolidMeshConstraints {
         stored === undefined ||
         (period === undefined && segment.turn !== 0)
       )
-        return `constraint ${source} has an unavailable endpoint or invalid turn`;
+        return {
+          success: false,
+          reason: `constraint ${source} has an unavailable endpoint or invalid turn`,
+        };
       const b: Readonly<AutoMovieVector2Tuple> = [
         stored[0],
         stored[1] + segment.turn * (period ?? 0),
       ];
       if (a[0] === b[0] && a[1] === b[1])
-        return `constraint ${source} has no finite nonzero lifted span`;
+        return {
+          success: false,
+          reason: `constraint ${source} has no nonzero lifted span`,
+        };
       if (period !== undefined) {
         const magnitude: number = Math.max(
           Math.abs(a[1]),
@@ -130,7 +226,10 @@ export namespace AutoMovieEngineSolidMeshConstraints {
           Math.abs(b[1] / magnitude - a[1] / magnitude) >
           (period / magnitude) * (1 + 16 * Number.EPSILON)
         )
-          return `constraint ${source} must be supplied as single-period primitives`;
+          return {
+            success: false,
+            reason: `constraint ${source} must be supplied as single-period primitives`,
+          };
       }
       const cuts: Cut[] = [
         { id: segment.a, turn: 0, point: a },
@@ -144,15 +243,14 @@ export namespace AutoMovieEngineSolidMeshConstraints {
       ) {
         const [id, point]: [number, Readonly<AutoMovieVector2Tuple>] =
           sorted[k]!;
-        const shifts: number[] | null = images(point[1], a[1], b[1], period);
-        if (shifts === null)
-          return `constraint ${source} has an unrepresentable cover image`;
+        const shifts: number[] = images(point[1], a[1], b[1], period);
         for (const turn of shifts) {
           const lifted: Readonly<AutoMovieVector2Tuple> = [
             point[0],
             point[1] + turn * (period ?? 0),
           ];
-          if (on(a, b, lifted)) cuts.push({ id, turn, point: lifted });
+          if (isOnSolidChartSegment(a, b, lifted))
+            cuts.push({ id, turn, point: lifted });
         }
       }
       const axis: 0 | 1 =
@@ -176,7 +274,10 @@ export namespace AutoMovieEngineSolidMeshConstraints {
           previous.point[1] === cut.point[1]
         ) {
           if (previous.id !== cut.id || previous.turn !== cut.turn)
-            return `constraint ${source} has coincident authoritative vertices ${previous.id} and ${cut.id}`;
+            return {
+              success: false,
+              reason: `constraint ${source} has coincident authoritative vertices ${previous.id} and ${cut.id}`,
+            };
         } else ordered.push(cut);
       }
       for (let k: number = 1; k < ordered.length; k++) {
@@ -198,55 +299,69 @@ export namespace AutoMovieEngineSolidMeshConstraints {
     }
     const edges: IAutoMovieSolidMeshConstraints.IEdge[] = [...pieces.values()];
 
-    // Two pieces whose ranges of the first coordinate are apart cannot cross.
-    const range: [number, number][] = edges.map(
-      (edge: IAutoMovieSolidMeshConstraints.IEdge): [number, number] => {
-        const p: number = vertices.get(edge.a)![0];
-        const q: number = vertices.get(edge.b)![0];
-        return [Math.min(p, q), Math.max(p, q)];
+    // Jolt 7f019b736a52 (AABox::Overlaps, MIT) rejects disjoint closed bounds
+    // before a narrow-phase test. Here the second range lives in the selected
+    // phase image, so it can only reject a pair after image admission.
+    const phasePeriod: number = period ?? 0;
+    const prepared: IPreparedSubconstraint[] = edges.map(
+      (edge: IAutoMovieSolidMeshConstraints.IEdge): IPreparedSubconstraint => {
+        const a: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.a)!;
+        const target: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.b)!;
+        const b: Readonly<AutoMovieVector2Tuple> = [
+          target[0],
+          target[1] + edge.turn * phasePeriod,
+        ];
+        return {
+          a,
+          b,
+          target,
+          turn: edge.turn,
+          minX: Math.min(a[0], b[0]),
+          maxX: Math.max(a[0], b[0]),
+          minY: Math.min(a[1], b[1]),
+          maxY: Math.max(a[1], b[1]),
+        };
       },
     );
-    for (let i: number = 0; i < edges.length; i++)
-      for (let j: number = i + 1; j < edges.length; j++) {
-        if (range[i]![1] < range[j]![0] || range[j]![1] < range[i]![0])
-          continue;
-        const edge: IAutoMovieSolidMeshConstraints.IEdge = edges[i]!;
-        const other: IAutoMovieSolidMeshConstraints.IEdge = edges[j]!;
-        const a: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.a)!;
-        const endpoint: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.b)!;
-        const b: Readonly<AutoMovieVector2Tuple> = [
-          endpoint[0],
-          endpoint[1] + edge.turn * (period ?? 0),
-        ];
-        const origin: Readonly<AutoMovieVector2Tuple> = vertices.get(other.a)!;
-        const shifts: number[] | null = images(origin[1], a[1], b[1], period);
-        if (shifts === null)
-          return "subconstraint cover image is not representable";
+    for (let i: number = 0; i < prepared.length; i++) {
+      const { a, b, minX, maxX, minY, maxY }: IPreparedSubconstraint =
+        prepared[i]!;
+      for (let j: number = i + 1; j < prepared.length; j++) {
+        const other: IPreparedSubconstraint = prepared[j]!;
+        if (maxX < other.minX || other.maxX < minX) continue;
+        const shifts: number[] = images(other.a[1], a[1], b[1], period);
         for (const turn of shifts) {
-          const target: Readonly<AutoMovieVector2Tuple> = vertices.get(
-            other.b,
-          )!;
-          const c: Readonly<AutoMovieVector2Tuple> = [
-            origin[0],
-            origin[1] + turn * (period ?? 0),
-          ];
-          const d: Readonly<AutoMovieVector2Tuple> = [
-            target[0],
-            target[1] + (turn + other.turn) * (period ?? 0),
-          ];
+          const cy: number = other.a[1] + turn * phasePeriod;
+          const dy: number =
+            other.target[1] + (turn + other.turn) * phasePeriod;
+          if (maxY < Math.min(cy, dy) || Math.max(cy, dy) < minY) continue;
+          const c: Readonly<AutoMovieVector2Tuple> = [other.a[0], cy];
+          const d: Readonly<AutoMovieVector2Tuple> = [other.target[0], dy];
           const crosses: boolean =
-            orientSolidChart(a, b, c) *
-              orientSolidChart(a, b, d) <
-              0 &&
-            orientSolidChart(c, d, a) *
-              orientSolidChart(c, d, b) <
-              0;
+            AutoMovieEngineConstruction.orientSolidChart(a, b, c) * AutoMovieEngineConstruction.orientSolidChart(a, b, d) < 0 &&
+            AutoMovieEngineConstruction.orientSolidChart(c, d, a) * AutoMovieEngineConstruction.orientSolidChart(c, d, b) < 0;
           if (crosses)
-            return `subconstraints ${i} and ${j} cross without a supplied shared vertex`;
+            return {
+              success: false,
+              reason: `subconstraints ${i} and ${j} cross without a supplied shared vertex`,
+            };
         }
       }
-    return edges;
+    }
+    return { success: true, value: edges };
   }
+}
+
+/* Endpoints and closed bounds in a subconstraint's own cover image. */
+interface IPreparedSubconstraint {
+  a: Readonly<AutoMovieVector2Tuple>;
+  b: Readonly<AutoMovieVector2Tuple>;
+  target: Readonly<AutoMovieVector2Tuple>;
+  turn: number;
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
 }
 
 /*
@@ -267,38 +382,4 @@ interface Cut {
    * Representable lifted coordinates for predicates and ordering only.
    */
   point: Readonly<AutoMovieVector2Tuple>;
-}
-
-/*
- * Exact represented-point membership on a closed straight segment; no identity
- * is inferred from it.
- */
-function on(
-  a: Readonly<AutoMovieVector2Tuple>,
-  b: Readonly<AutoMovieVector2Tuple>,
-  point: Readonly<AutoMovieVector2Tuple>,
-): boolean {
-  return (
-    point[0] >= Math.min(a[0], b[0]) &&
-    point[0] <= Math.max(a[0], b[0]) &&
-    point[1] >= Math.min(a[1], b[1]) &&
-    point[1] <= Math.max(a[1], b[1]) &&
-    orientSolidChart(a, b, point) === 0
-  );
-}
-
-/*
- * Three neighbouring images cover a primitive of at most one period; the
- * midpoint calculation avoids overflow.
- */
-function images(
-  value: number,
-  first: number,
-  last: number,
-  period: number | undefined,
-): number[] | null {
-  if (period === undefined) return [0];
-  const middle: number = first === last ? first : first / 2 + last / 2;
-  const turn: number = Math.round((middle - value) / period);
-  return [turn - 1, turn, turn + 1];
 }

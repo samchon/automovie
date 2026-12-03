@@ -1,81 +1,458 @@
-import { type IAutoMovieResolveMutualGoal, type IAutoMovieResolveRelationalGoal, type IAutoMovieFramingGoal, type IAutoMovieResolveFraming, type IAutoMovieVector3 } from "@automovie/interface";
-import { resolveMutualGoal as resolveMutualGoalImplementation } from "./internal/resolveMutualGoal";
-import { resolveRelationalGoal as resolveRelationalGoalImplementation } from "./internal/resolveRelationalGoal";
-import { resolveFraming as resolveFramingImplementation } from "./internal/resolveFraming";
+import type {
+  IAutoMovieFramingGoal,
+  IAutoMovieResolveFraming,
+  IAutoMovieResolveMutualGoal,
+  IAutoMovieResolveRelationalGoal,
+  IAutoMovieVector3,
+  IAutoMovieRigidTransform,
+  IAutoMovieFitPhysicalWholeBodyTarget,
+} from "@automovie/interface";
+
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { prepareFitPhysicalWholeBodyTarget } from "../physics/internal/fitPhysicalWholeBodyTarget";
 
 /** Public operations for Auto Movie Engine Composition Pose. */
 export namespace AutoMovieEngineCompositionPose {
   /**
-   * The point where two people's hands meet when both reach for it: a handshake's
-   * clasp, a handover's exchange, a high five.
+   * Prepare the point where two people's hands meet when both reach for it: a
+   * handshake's clasp, a handover's exchange, a high five.
    *
    * Neither person's goal is the other's hand, which moves; both aim at one
    * shared point both can reach comfortably, the way joint-action studies find
    * people converge on it. Each person has a comfortable reach, the
    * shoulder-to-hand distance of the family's working elbow flexion, and the
-   * point is where both arms are at it at once: in the vertical plane through the
-   * two acting shoulders, the lower of the two points that lie one comfortable
-   * reach from each shoulder, so the hands meet below the line between the
-   * shoulders. For two equal people that is the midpoint between them, where
-   * human-human handovers take place (Hansen et al. 2017, Human-human handover
-   * tasks and how distance and object mass matter, Perceptual and Motor Skills
-   * 124(1), reviewed by Kopnarski et al. 2023, Front. Psychol. 14:1147296),
-   * `sqrt(reach^2 - h^2)` below the shoulders at the horizontal half gap `h`.
-   * Between people of unequal stature the same rule moves the point up and toward
-   * the taller one, who reaches down more steeply and less far forward while the
-   * shorter one reaches forward: the exchange height rises with stature
-   * (Sutiphotinun et al. 2020, reviewed by Kopnarski 2023). The rule for unequal
-   * partners is provisional, as no study of the clasp point of partners of
-   * unequal stature or arm length was located; it replaces a horizontal division
-   * with a mean height that left the taller partner's arm straight at the end of
-   * its reach.
+   * point is where both arms are at it at once: in the vertical plane through
+   * the two acting shoulders, the lower of the two points that lie one
+   * comfortable reach from each shoulder, so the hands meet below the line
+   * between the shoulders. For two equal people that is the midpoint between
+   * them, where human-human handovers take place (Hansen et al. 2017,
+   * Human-human handover tasks and how distance and object mass matter,
+   * Perceptual and Motor Skills 124(1), reviewed by Kopnarski et al. 2023,
+   * Front. Psychol. 14:1147296), `sqrt(reach^2 - h^2)` below the shoulders at
+   * the horizontal half gap `h`. Between people of unequal stature the same
+   * rule moves the point up and toward the taller one, who reaches down more
+   * steeply and less far forward while the shorter one reaches forward: the
+   * exchange height rises with stature (Sutiphotinun et al. 2020, reviewed by
+   * Kopnarski 2023). The rule for unequal partners is provisional, as no study
+   * of the clasp point of partners of unequal stature or arm length was
+   * located; it replaces a horizontal division with a mean height that left the
+   * taller partner's arm straight at the end of its reach.
    *
-   * Shoulders farther apart than the two comfortable reaches leave no such point,
-   * so both arms extend by one common factor of their comfortable reaches and the
-   * hands meet on the line between the shoulders; shoulders nearer than the
-   * difference of the reaches shorten both the same way. An action that has its
-   * own preferred contact height (`height`, as an object is handed over at chest
-   * height) passes it: the point then lies at that height where both arms are the
-   * same fraction of their comfortable reaches (by a bracketed crossing along the
-   * horizontal line between the shoulders, on which one distance grows as the
-   * other shrinks), and the height is moved to the nearest one inside the band
-   * both straight arms reach there.
+   * Shoulders farther apart than the two comfortable reaches leave no such
+   * point, so both arms extend by one common factor of their comfortable
+   * reaches and the hands meet on the line between the shoulders; shoulders
+   * nearer than the difference of the reaches shorten both the same way. An
+   * action that has its own preferred contact height (`height`, as an object is
+   * handed over at chest height) passes it: the point then lies at that height
+   * where both arms are the same fraction of their comfortable reaches (by a
+   * bracketed crossing along the horizontal line between the shoulders, on
+   * which one distance grows as the other shrinks), and the height is moved to
+   * the nearest one inside the band both straight arms reach there.
    *
-   * A meeting is refused, not stretched, when it lies beyond a straight arm: the
-   * error gives both limits and the widest horizontal shoulder gap the pair can
-   * close, so the author moves the people instead of receiving an arm torn off
-   * its shoulder.
+   * A meeting is refused, not stretched, when it lies beyond a straight arm:
+   * the error gives both limits and the widest horizontal shoulder gap the pair
+   * can close, so the author moves the people instead of receiving an arm torn
+   * off its shoulder.
    *
-   * @param input Both sides' acting shoulders and reaches.
-   * @returns The meeting point and each side's shoulder distance to it.
+   * @param input Both sides' reaches and the preferred height.
+   * @returns The reader of both sides' acting shoulders: the meeting point and
+   *   each side's shoulder distance to it.
    * @throws {Error} When a reach is not positive or exceeds its limit, the
    *   shoulders coincide, or the point lies beyond a limit.
    */
-  export function mutualGoal(input: IAutoMovieResolveMutualGoal.IInput): IAutoMovieResolveMutualGoal.IGoal {
-    return resolveMutualGoalImplementation(input);
+  export function prepareMutualGoal(
+    input: IMutualFixed,
+  ): (
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+  ) => IAutoMovieResolveMutualGoal.IGoal {
+    const a: IMutualFixed["a"] = input.a;
+    const b: IMutualFixed["b"] = input.b;
+    for (const side of [a, b])
+      if (side.reach <= 0 || side.limit < side.reach)
+        throw new Error(
+          `A mutual goal needs 0 < reach <= limit, but had reach ${side.reach} and limit ${side.limit}`,
+        );
+    const reaches: number = a.reach + b.reach;
+    const apartness: number = Math.abs(a.reach - b.reach);
+    const most: number = Math.min(a.limit / a.reach, b.limit / b.reach);
+    const equalFraction: IEqualFraction = prepareEqualFraction(
+      a.reach,
+      b.reach,
+    );
+    return (
+      from: IAutoMovieVector3,
+      to: IAutoMovieVector3,
+    ): IAutoMovieResolveMutualGoal.IGoal => {
+    const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
+    const apart: number = AutoMovieEngineVector3.length(span);
+    if (apart <= 1e-9)
+      throw new Error("A mutual goal needs two shoulders at different places");
+    const gap: number = Math.hypot(span.x, span.z);
+    function refuse(closable: number): Error {
+      return new Error(
+        `The hands cannot meet: no point lies within both arms' reach of ${a.limit.toFixed(3)} m and ${b.limit.toFixed(3)} m at a shoulder gap of ${gap.toFixed(3)} m; bring the shoulders within about ${closable.toFixed(3)} m of each other`,
+      );
+    }
+    function done(point: IAutoMovieVector3): IAutoMovieResolveMutualGoal.IGoal {
+      return {
+        point,
+        distance: [
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(point, from),
+          ),
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(point, to),
+          ),
+        ],
+      };
+    }
+
+    if (input.height === undefined) {
+      // The common factor both comfortable reaches are scaled by: 1 while the
+      // two spheres intersect, else the nearest factor at which they touch.
+      const factor: number = Math.min(
+        Math.max(1, apart / reaches),
+        apart / apartness,
+      );
+      if (factor > most) {
+        const widest: number = most * reaches;
+        throw refuse(Math.sqrt(Math.max(0, widest * widest - span.y * span.y)));
+      }
+      const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        span,
+        1 / apart,
+      );
+      const reach: number = factor * a.reach;
+      const along: number =
+        (reach * reach - factor * factor * b.reach * b.reach + apart * apart) /
+        (2 * apart);
+      const off: number = Math.sqrt(Math.max(0, reach * reach - along * along));
+      // Downward across the line between the shoulders; one shoulder straight
+      // above the other leaves no such direction and no offset to place.
+      const down: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        { x: 0, y: -1, z: 0 },
+        AutoMovieEngineVector3.scale(axis, -axis.y),
+      );
+      const length: number = AutoMovieEngineVector3.length(down);
+      return done(
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.add(
+            from,
+            AutoMovieEngineVector3.scale(axis, along),
+          ),
+          length > 1e-9
+            ? AutoMovieEngineVector3.scale(down, off / length)
+            : { x: 0, y: 0, z: 0 },
+        ),
+      );
+    }
+
+    // A preferred height: along the horizontal line between the shoulders, the
+    // place where both arms are the same fraction of their comfortable reaches.
+    const preferred: number = input.height;
+    const below: number = preferred - from.y;
+    const beneath: number = preferred - to.y;
+    function meet(g: number): IResolveMutualGoalMeetResult {
+      function excess(along: number): number {
+        return (
+          Math.hypot(along, below) * b.reach -
+          Math.hypot(g - along, beneath) * a.reach
+        );
+      }
+      const near: number = excess(0);
+      // The excess rises strictly along the line, so where it changes sign its
+      // crossing is the one root in (0, g) of the squared condition
+      // `b.reach^2 (t^2 + ha^2) = a.reach^2 ((g - t)^2 + hb^2)`, an Apollonius
+      // condition quadratic in t, read in closed form instead of by search.
+      const d: number =
+        near >= 0
+          ? 0
+          : excess(g) <= 0
+            ? g
+            : equalFraction(g, below, beneath);
+      // The heights each straight arm reaches at its horizontal distance.
+      const reachA: number = Math.sqrt(Math.max(0, a.limit * a.limit - d * d));
+      const reachB: number = Math.sqrt(
+        Math.max(0, b.limit * b.limit - (g - d) * (g - d)),
+      );
+      const beyond: boolean = d > a.limit || g - d > b.limit;
+      return {
+        share: g > 1e-9 ? d / g : 0,
+        low: beyond ? Infinity : Math.max(from.y - reachA, to.y - reachB),
+        high: beyond ? -Infinity : Math.min(from.y + reachA, to.y + reachB),
+      };
+    }
+    const { share, low, high } = meet(gap);
+    if (low > high) {
+      // The widest closable gap, by bisection: the shared band only narrows as
+      // the gap widens.
+      // The band's width is not finite beyond a straight arm, where the
+      // crossing search halves instead (`bracketedCrossing`).
+      const widest: number = a.limit + b.limit;
+      throw refuse(
+        AutoMovieEngineMath.bracketedCrossing({
+          f: (mid: number): number => {
+            const band: IResolveMutualGoalBand = meet(mid);
+            return band.low - band.high;
+          },
+          past: (short: number): boolean => short > 0,
+          low: 0,
+          high: widest,
+          tolerance: widest * 2 ** -HALVINGS,
+        }).low,
+      );
+    }
+    return done({
+      x: from.x + share * span.x,
+      y: Math.min(high, Math.max(low, preferred)),
+      z: from.z + share * span.z,
+    });
+    };
+  }
+
+  /** What a meeting is fixed to: both sides' reaches and the preferred height. */
+  export interface IMutualFixed
+    extends Omit<IAutoMovieResolveMutualGoal.IInput, "a" | "b"> {
+    /** One side, without its shoulder. */
+    a: Omit<IAutoMovieResolveMutualGoal.ISide, "shoulder">;
+
+    /** The other side, without its shoulder. */
+    b: Omit<IAutoMovieResolveMutualGoal.ISide, "shoulder">;
   }
 
   /**
-   * Realize a relational goal at one instant: read the target subject's region
-   * from its actual pose (at the window's start for `freeze`, at the instant for
-   * `track`), then bend the performer's prior pose toward it by the whole-body
-   * fit ({@link fitPhysicalWholeBodyTarget}) from its held support, inside every
-   * declared ROM, with an optional approach for the effector. Outside the window
-   * the prior is returned unchanged with no residual.
+   * Prepare a relational goal at one time: read the target subject's region
+   * from its actual pose (at the window's start for `freeze`, at the time
+   * for `track`), then bend the performer's prior pose toward it by the
+   * whole-body fit ({@link prepareFitPhysicalWholeBodyTarget}) from its held support,
+   * inside every declared ROM, with an optional approach for the effector.
+   * Outside the window the prior is returned unchanged with no residual.
    *
    * Bodies are engine-level: a physical profile, a pose at any instant (the
    * production's shape prior, such as an authored or keyed pose) and named
    * regions; no figure package is needed.
    *
-   * @param input The performer, the goal, the bodies and the instant.
-   * @returns The performer's fitted pose and residual report.
+   * @param input The performer, the goal and the bodies.
+   * @returns The reader of the time, seconds: the performer's fitted pose and
+   *   residual report.
    */
-  export function relationalGoal(input: IAutoMovieResolveRelationalGoal.IInput): IAutoMovieResolveRelationalGoal.IResult {
-    return resolveRelationalGoalImplementation(input);
+  export function prepareRelationalGoal(
+    input: Omit<IAutoMovieResolveRelationalGoal.IInput, "time">,
+  ): (t: number) => IAutoMovieResolveRelationalGoal.IResult {
+    const performer: IAutoMovieResolveRelationalGoal.IBody | undefined =
+      input.bodies[input.performer];
+    const target: IAutoMovieResolveRelationalGoal.IBody | undefined =
+      input.bodies[input.goal.target.subject];
+    if (!performer || !target)
+      throw new Error(`Unknown relational subject of ${input.performer}`);
+    const { start, end }: { start: number; end: number } = input.goal.window;
+    const region: IAutoMovieResolveRelationalGoal.IRegion | undefined =
+      target.regions[input.goal.target.region];
+    const iterations: number = input.iterations ?? 32;
+    const tolerance: number = input.tolerance ?? 1e-4;
+    const weight: number = input.approachWeight ?? 0.05;
+    return (t: number): IAutoMovieResolveRelationalGoal.IResult => {
+    const prior: Record<string, IAutoMovieRigidTransform> = performer.pose(t);
+    if (!(start <= t && t < end))
+      return {
+        targets: prior,
+        point: null,
+        active: false,
+        residual: 0,
+        position: 0,
+        approach: 0,
+      };
+    if (!region)
+      throw new Error(
+        `Unknown region ${input.goal.target.subject}.${input.goal.target.region}`,
+      );
+    const read: Record<string, IAutoMovieRigidTransform> = target.pose(
+      input.goal.lock === "freeze" ? start : t,
+    );
+    const pose: IAutoMovieRigidTransform = read[region.bone]!;
+    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      pose.position,
+      AutoMovieEngineQuaternion.rotateVector(pose.rotation, region.localPoint),
+    );
+    const support: IAutoMovieResolveRelationalGoal.ISupport =
+      performer.support(t);
+    const held: IAutoMovieRigidTransform = prior[support.bone]!;
+    // The held support is the moment's own (`performer.support(t)`), so the
+    // fit is prepared on it here, and only here.
+    const fit: IAutoMovieFitPhysicalWholeBodyTarget.IResult =
+      prepareFitPhysicalWholeBodyTarget({
+        profile: performer.profile,
+        bones: performer.bones,
+        iterations,
+        tolerance,
+        support: {
+          bone: support.bone,
+          minimum: support.minimum,
+          maximum: support.maximum,
+        },
+      })({
+        targets: prior,
+        support: {
+          point: AutoMovieEngineVector3.add(
+            held.position,
+            AutoMovieEngineQuaternion.rotateVector(held.rotation, support.localPoint),
+          ),
+          normal: support.normal,
+        },
+        goal: {
+          bone: input.goal.surface.bone,
+          localPoint: input.goal.surface.localPoint,
+          point,
+          ...(input.goal.approach && input.goal.surface.localDirection
+            ? {
+                approach: {
+                  localDirection: input.goal.surface.localDirection,
+                  direction: input.goal.approach,
+                  weight,
+                },
+              }
+            : {}),
+        },
+      });
+    return { ...fit, point, active: true };
+    };
   }
-  /** Resolve a camera pose that meets a framing goal. */
-  export function resolveFraming(goal: IAutoMovieFramingGoal, state: Readonly<Record<string, { center: IAutoMovieVector3; radius: number }>>): IAutoMovieResolveFraming.ICamera {
-    return resolveFramingImplementation(goal, state);
+  /**
+   * Prepare a camera pose that meets a framing goal.
+   *
+   * @param goal The framing goal.
+   * @returns The reader of the subjects' bounds at one moment.
+   */
+  export function prepareResolveFraming(
+    goal: IAutoMovieFramingGoal,
+  ): (
+    state: IAutoMovieResolveFraming.State,
+  ) => IAutoMovieResolveFraming.ICamera {
+    if (
+      goal.subjects.length === 0 ||
+      goal.fill <= 0 ||
+      goal.fill > 1 ||
+      goal.fieldOfView <= 0 ||
+      goal.fieldOfView >= Math.PI ||
+      Math.abs(goal.elevation) >= Math.PI / 2
+    )
+      throw new Error("Invalid AutoMovie framing goal");
+    const fitted: number = goal.fill * Math.tan(goal.fieldOfView / 2);
+    const level: number = Math.cos(goal.elevation);
+    const raised: number = Math.sin(goal.elevation);
+    const east: number = Math.sin(goal.bearing);
+    const north: number = Math.cos(goal.bearing);
+    return (
+      state: IAutoMovieResolveFraming.State,
+    ): IAutoMovieResolveFraming.ICamera => {
+    const spheres: IAutoMovieResolveFraming.ISubjectBounds[] = goal.subjects.map(
+      (id: string): IAutoMovieResolveFraming.ISubjectBounds => {
+        const sphere: IAutoMovieResolveFraming.ISubjectBounds | undefined =
+          state[id];
+        if (!sphere) throw new Error(`Unknown framed subject ${id}`);
+        return sphere;
+      },
+    );
+    const n: number = spheres.length;
+    const target: IAutoMovieVector3 = {
+      x:
+        spheres.reduce(
+          (s: number, c: IAutoMovieResolveFraming.ISubjectBounds): number =>
+            s + c.center.x,
+          0,
+        ) / n,
+      y:
+        spheres.reduce(
+          (s: number, c: IAutoMovieResolveFraming.ISubjectBounds): number =>
+            s + c.center.y,
+          0,
+        ) / n,
+      z:
+        spheres.reduce(
+          (s: number, c: IAutoMovieResolveFraming.ISubjectBounds): number =>
+            s + c.center.z,
+          0,
+        ) / n,
+    };
+    const radius: number = Math.max(
+      ...spheres.map(
+        (c: IAutoMovieResolveFraming.ISubjectBounds): number =>
+          Math.hypot(
+            c.center.x - target.x,
+            c.center.y - target.y,
+            c.center.z - target.z,
+          ) + c.radius,
+      ),
+    );
+    const distance: number = radius / fitted;
+    const horizontal: number = distance * level;
+    return {
+      position: {
+        x: target.x + horizontal * east,
+        y: target.y + distance * raised,
+        z: target.z + horizontal * north,
+      },
+      target,
+      fieldOfView: goal.fieldOfView,
+      radius,
+    };
+    };
   }
 
+  /*
+   * The bisections whose final bracket width the widest-gap search closes to: a
+   * bracket of metres to the last digits of a double.
+   */
+  const HALVINGS: number = 50;
+
+  /*
+   * Where along a line of length `g` between two shoulders, at heights `ha` and
+   * `hb` below or above a preferred height, both arms are the same fraction of
+   * their reaches `ra` and `rb`: the root in [0, g] of `(rb^2 - ra^2) t^2 +
+   * 2 ra^2 g t + rb^2 ha^2 - ra^2 (g^2 + hb^2) = 0`, by the cancellation-free
+   * form of the quadratic formula (Press et al., Numerical Recipes, 5.6). The
+   * caller has seen the excess change sign on (0, g), so exactly one root lies
+   * there.
+   */
+  function prepareEqualFraction(ra: number, rb: number): IEqualFraction {
+    const A: number = rb * rb - ra * ra;
+    return (g: number, ha: number, hb: number): number => {
+    const B: number = 2 * ra * ra * g;
+    const C: number = rb * rb * ha * ha - ra * ra * (g * g + hb * hb);
+    if (A === 0) return Math.min(g, Math.max(0, -C / B));
+    const q: number =
+      -(B + Math.sign(B) * Math.sqrt(Math.max(0, B * B - 4 * A * C))) / 2;
+    const roots: number[] = [q / A, q !== 0 ? C / q : q / A];
+    let best: number = roots[0]!;
+    let miss: number = Infinity;
+    for (const root of roots) {
+      const outside: number = Math.max(0, -root, root - g);
+      if (outside < miss) {
+        miss = outside;
+        best = root;
+      }
+    }
+    return Math.min(g, Math.max(0, best));
+    };
+  }
+
+  /*
+   * The place on a line of one length, between shoulders at two heights below or
+   * above the preferred one.
+   */
+  type IEqualFraction = (g: number, ha: number, hb: number) => number;
+
+  interface IResolveMutualGoalMeetResult {
+    share: number;
+    low: number;
+    high: number;
+  }
+
+  interface IResolveMutualGoalBand {
+    low: number;
+    high: number;
+  }
 }

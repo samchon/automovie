@@ -52,6 +52,22 @@ export namespace AutoMovieEngineLoftFrame {
     return { origin: [0, y, 0], u: [1, 0, 0], v: [0, 0, 1] };
   }
 
+  /**
+   * The normal `v x u` of a frame's basis: up for {@link horizontal}.
+   *
+   * @param frame The frame.
+   * @returns The normal, of unit length for an orthonormal basis.
+   */
+  export function normal(
+    frame: IAutoMovieLoftSectionFrame,
+  ): [number, number, number] {
+    return [
+      frame.v[1] * frame.u[2] - frame.v[2] * frame.u[1],
+      frame.v[2] * frame.u[0] - frame.v[0] * frame.u[2],
+      frame.v[0] * frame.u[1] - frame.v[1] * frame.u[0],
+    ];
+  }
+
   /** World point of planar coordinates x/z in mm, preserving the supplied basis. */
   export function place(
     frame: IAutoMovieLoftSectionFrame,
@@ -117,9 +133,12 @@ export namespace AutoMovieEngineLoftFrame {
 
     // Identical orientations without turning need no rotation; this keeps
     // horizontal chains bit-for-bit on their axes.
-    const still = (w: readonly [number, number, number] | undefined): boolean =>
-      w !== undefined &&
-      Math.abs(w[0]) + Math.abs(w[1]) + Math.abs(w[2]) < 1e-12;
+    function still(w: readonly [number, number, number] | undefined): boolean {
+      return (
+        w !== undefined &&
+        Math.abs(w[0]) + Math.abs(w[1]) + Math.abs(w[2]) < 1e-12
+      );
+    }
     if (
       same(a.u, b.u) &&
       same(a.v, b.v) &&

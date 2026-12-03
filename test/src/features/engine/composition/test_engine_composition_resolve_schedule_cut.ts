@@ -1,4 +1,8 @@
-import { AutoMovieEngineComposition, AutoMovieEngineScheduleCut, AutoMovieEngineSchedule } from "@automovie/engine";
+import {
+  AutoMovieEngineComposition,
+  AutoMovieEngineSchedule,
+  AutoMovieEngineScheduleCut,
+} from "@automovie/engine";
 import type {
   IAutoMovieIntent,
   IAutoMovieIntentTiming,
@@ -19,10 +23,10 @@ import { TestValidator } from "@nestia/e2e";
  * 2. Cut at its `chamber` event (share 0.3), the kick ends at 0.6 s and the entry
  *    records the event's name.
  * 3. Metamorphic: moving the cut later moves the next start later by the share
- *    times the duration, and the contact (1.0 s) survives only a cut after it.
+ *    times the duration. The contact (1.0 s) survives a cut at or after it.
  * 4. A cut at an unknown event throws a message listing the action's events; a
- *    share outside [0, 1] throws; exact legacy inputs normalize, while mixed or
- *    incorrectly tagged inputs are rejected.
+ *    share outside [0, 1] throws. The raw saved-cut reader keeps a canonical
+ *    cut and rejects untagged, mixed or unknown ones.
  * 5. An uncut sequence and a cut last part record no interrupter.
  * 6. A cut at another subject's event: a 2 s guard of subject b, placed in
  *    parallel with a's kick anchored "k", cut `{ of: "k", event: "impact" }`
@@ -36,9 +40,18 @@ import { TestValidator } from "@nestia/e2e";
  *    0.5 s before a's kick contact (1.0 s), plays 0.5 to 1.5 s and the stand
  *    after it starts at 1.5 s, not at the guard's uncut 2 s; a part of another
  *    subject synced the same way leaves the cursor at 2 s.
- * 9. A saved proximity cut is tagged for the timing, cut, alignment, outcome
- *    and state laws. Repeated references share the same normalized intent,
- *    preserving synced resume and interruption.
+ * 9. A saved proximity cut, read at the raw boundary, reaches the timing, cut,
+ *    alignment, outcome and state laws as one tagged intent. Repeated
+ *    references share it, preserving synced resume and interruption.
+ * 10. A sit whose contact is its `seatContact` event, cut at that event, keeps the
+ *     contact at the cut's end. Its duration, 2.471393930169902 s, puts the
+ *     event's share times the duration a rounding below the contact's second,
+ *     1.5013939301699017 s, so a contact kept in seconds against a cut's length
+ *     was dropped there (campaign #4329).
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Distinguishes fixed, event, anchored and proximity cuts, exact tagged variant admission, contact retention, and same-subject and cross-subject resume.
+ * @evidence contracts/development/testing.md#behavioral-verification Resolves small typed sequences and parallel compositions with prepared timing and proximity laws. Reads start and end times, cut and interruption fields, refusal details and recorded normalized intent identities.
+ * @evidence contracts/development/testing.md#independent-expectations A 2 s kick maps cut share to twice its value and retains its 1 s contact from share 0.5. The 0.5 s advance starts the guard's replacement at 0.5 s, so its one-second span resumes at 1.5 s for the same subject and 2 s otherwise. A saved quarter-share cut gives two successive 0.25 s step spans.
  */
 export function test_engine_composition_resolve_schedule_cut(): void {
   const laws: IAutoMovieScheduleLaws = {
@@ -46,35 +59,49 @@ export function test_engine_composition_resolve_schedule_cut(): void {
       intent.capability === "kick"
         ? {
             duration: 2,
-            contact: 1,
+            contact: "impact",
             events: [
-              { name: "chamber", share: 0.3 },
-              { name: "impact", share: 0.5 },
+              { name: "chamber", time: 0.6 },
+              { name: "impact", time: 1 },
             ],
           }
-        : intent.capability === "guard"
-          ? { duration: 2 }
-          : { duration: 1 },
+        : intent.capability === "sit"
+          ? {
+              duration: SIT,
+              contact: "seatContact",
+              events: [{ name: "seatContact", time: SEATED }],
+            }
+          : intent.capability === "guard"
+            ? { duration: 2 }
+            : { duration: 1 },
   };
-  const kick = (until?: IAutoMovieIntent["until"]): IAutoMovieIntent => ({
-    subject: "a",
-    capability: "kick",
-    ...(until === undefined ? {} : { until }),
-  });
+  function kick(until?: IAutoMovieIntent["until"]): IAutoMovieIntent {
+    return {
+      subject: "a",
+      capability: "kick",
+      ...(until === undefined ? {} : { until }),
+    };
+  }
   const step: IAutoMovieIntent = { subject: "a", capability: "step" };
-  const run = (...parts: IAutoMovieIntent[]): IAutoMovieSchedule =>
-    AutoMovieEngineSchedule.resolve(AutoMovieEngineComposition.sequence(...parts), laws);
-  const close = (a: number, b: number): boolean => Math.abs(a - b) < 1e-12;
+  function run(...parts: IAutoMovieIntent[]): IAutoMovieSchedule {
+    return AutoMovieEngineSchedule.resolve(
+      AutoMovieEngineComposition.sequence(...parts),
+      laws,
+    );
+  }
+  function close(a: number, b: number): boolean {
+    return Math.abs(a - b) < 1e-12;
+  }
 
   const shared: IAutoMovieSchedule = run(
-    kick({ type: "share", share: 0.4 }),
+    kick({ type: "share", ratio: 0.4 }),
     step,
   );
   const [k, s] = shared.entries;
   TestValidator.predicate(
     "cut at share",
     close(k!.end, 0.8) &&
-      k!.cut?.share === 0.4 &&
+      k!.cut?.ratio === 0.4 &&
       close(s!.start, 0.8) &&
       k!.interruptedBy === s!.index,
   );
@@ -95,7 +122,7 @@ export function test_engine_composition_resolve_schedule_cut(): void {
 
   let previous: number = -Infinity;
   for (const share of [0.1, 0.3, 0.5, 0.7, 0.9]) {
-    const e: IAutoMovieSchedule = run(kick({ type: "share", share }), step);
+    const e: IAutoMovieSchedule = run(kick({ type: "share", ratio: share }), step);
     TestValidator.predicate(
       `next start moves with the cut (${share})`,
       close(e.entries[1]!.start, 2 * share) && e.entries[1]!.start > previous,
@@ -121,12 +148,12 @@ export function test_engine_composition_resolve_schedule_cut(): void {
     })(),
   );
   TestValidator.error("share outside [0, 1]", (): unknown =>
-    run(kick({ type: "share", share: 1.5 }), step),
+    run(kick({ type: "share", ratio: 1.5 }), step),
   );
   const plain: IAutoMovieSchedule = run(kick(), step);
   const last: IAutoMovieSchedule = run(
     step,
-    kick({ type: "share", share: 0.5 }),
+    kick({ type: "share", ratio: 0.5 }),
   );
   TestValidator.predicate(
     "no interrupter without a cut or a follower",
@@ -135,22 +162,25 @@ export function test_engine_composition_resolve_schedule_cut(): void {
       close(last.entries[1]!.end, 2),
   );
 
-  const guard = (until: IAutoMovieIntent["until"]): IAutoMovieIntent => ({
-    subject: "b",
-    capability: "guard",
-    until,
-  });
-  const both = (
+  function guard(until: IAutoMovieIntent["until"]): IAutoMovieIntent {
+    return {
+      subject: "b",
+      capability: "guard",
+      until,
+    };
+  }
+  function both(
     until: IAutoMovieIntent["until"],
     l: IAutoMovieScheduleLaws = laws,
-  ): IAutoMovieSchedule =>
-    AutoMovieEngineSchedule.resolve(
+  ): IAutoMovieSchedule {
+    return AutoMovieEngineSchedule.resolve(
       AutoMovieEngineComposition.parallel(
         { ...kick(), anchor: "k" },
         AutoMovieEngineComposition.sequence(guard(until), step),
       ),
       l,
     );
+  }
   const crossed: IAutoMovieSchedule = both({
     type: "anchor-event",
     of: "k",
@@ -217,40 +247,43 @@ export function test_engine_composition_resolve_schedule_cut(): void {
     }),
   );
 
-  const legacy = (value: unknown): IAutoMovieIntent["until"] =>
-    value as IAutoMovieIntent["until"];
   const canonical: IAutoMovieIntent.IUntil = {
     type: "share",
-    share: 0.2,
+    ratio: 0.2,
   };
   TestValidator.predicate(
-    "canonical variant is preserved",
+    "the saved-cut reader keeps a canonical variant",
     AutoMovieEngineScheduleCut.normalize(canonical) === canonical,
   );
-  TestValidator.predicate(
-    "legacy exact share shape is normalized",
-    close(run(kick(legacy({ share: 0.25 }))).entries[0]!.end, 0.5),
+  TestValidator.error(
+    "the saved-cut reader rejects an untagged share",
+    (): unknown => AutoMovieEngineScheduleCut.normalize({ ratio: 0.25 }),
   );
-  TestValidator.predicate(
-    "legacy exact own-event shape is normalized",
-    run(kick(legacy({ event: "chamber" }))).entries[0]!.cut?.event ===
-      "chamber",
+  TestValidator.error(
+    "the saved-cut reader rejects an untagged anchored event",
+    (): unknown =>
+      AutoMovieEngineScheduleCut.normalize({ of: "k", event: "impact" }),
   );
-  TestValidator.predicate(
-    "legacy exact anchored-event shape is normalized",
-    both(legacy({ of: "k", event: "impact" })).entries.some(
-      (entry: IAutoMovieScheduleEntry): boolean =>
-        entry.intent.capability === "guard" && entry.cut?.event === "k.impact",
-    ),
+  TestValidator.error(
+    "the saved-cut reader rejects wrong tagged fields",
+    (): unknown =>
+      AutoMovieEngineScheduleCut.normalize({
+        type: "share",
+        ratio: 0.25,
+        event: "chamber",
+      }),
   );
-  const taggedUndefinedIndex: IAutoMovieSchedule = both(
-    legacy({
-      type: "anchor-event",
-      of: "k",
-      event: "impact",
-      index: undefined,
-    }),
+  TestValidator.error(
+    "the saved-cut reader rejects an unknown tag",
+    (): unknown =>
+      AutoMovieEngineScheduleCut.normalize({ type: "mystery", ratio: 0.25 }),
   );
+  const taggedUndefinedIndex: IAutoMovieSchedule = both({
+    type: "anchor-event",
+    of: "k",
+    event: "impact",
+    index: undefined,
+  });
   TestValidator.predicate(
     "explicit undefined anchored-event index uses the default occurrence",
     taggedUndefinedIndex.entries.some(
@@ -261,21 +294,23 @@ export function test_engine_composition_resolve_schedule_cut(): void {
     ),
   );
   const savedCut: string =
-    '{"proximity":{"effector":"palmLeft","target":{"kind":"none"},"distance":0.1}}';
+    '{"type":"proximity","proximity":{"effector":"palmLeft","target":{"kind":"none"},"distance":0.1}}';
   const savedStep: IAutoMovieIntent = {
     ...step,
-    until: legacy(JSON.parse(savedCut) as unknown),
+    until: AutoMovieEngineScheduleCut.normalize(
+      JSON.parse(savedCut) as unknown,
+    ),
   };
   const anchor: IAutoMovieIntent = { ...kick(), anchor: "saved-kick" };
   const stand: IAutoMovieIntent = {
     subject: "a",
     capability: "stand",
-    until: { type: "share", share: 1 },
+    until: { type: "share", ratio: 1 },
   };
   const seen: IAutoMovieIntent[] = [];
-  const record = (intent: IAutoMovieIntent): void => {
+  function record(intent: IAutoMovieIntent): void {
     if (intent.capability === "step") seen.push(intent);
-  };
+  }
   const restored: IAutoMovieSchedule = AutoMovieEngineSchedule.resolve(
     AutoMovieEngineComposition.sequence(
       anchor,
@@ -309,10 +344,10 @@ export function test_engine_composition_resolve_schedule_cut(): void {
   TestValidator.predicate(
     "saved cut has one tagged intent across laws and entries",
     seen.length === 9 &&
-      seen.every((intent) => intent === alignedStep!.intent) &&
-      alignedStep!.intent === nextStep!.intent &&
-      alignedStep!.intent.until?.type === "proximity" &&
-      JSON.stringify(savedStep.until) === savedCut &&
+      seen.every((intent) => intent === savedStep) &&
+      alignedStep!.intent === savedStep &&
+      nextStep!.intent === savedStep &&
+      savedStep.until?.type === "proximity" &&
       placedAnchor!.intent === anchor &&
       placedStand!.intent === stand,
   );
@@ -325,48 +360,24 @@ export function test_engine_composition_resolve_schedule_cut(): void {
       close(placedStand!.start, 1) &&
       nextStep!.interruptedBy === placedStand!.index,
   );
-  const undefinedTargetOptions: IAutoMovieSchedule = both(
-    legacy({
-      type: "proximity",
-      proximity: {
-        effector: "palmLeft",
-        target: { kind: "none", line: undefined, range: undefined },
-        distance: 0.1,
-      },
-    }),
-    { ...laws, until: (): number => 0.25 },
-  );
-  TestValidator.predicate(
-    "explicit undefined none-target options are accepted",
-    close(
-      undefinedTargetOptions.entries.find(
-        (entry) => entry.intent.capability === "guard",
-      )!.end,
-      0.5,
-    ),
-  );
-  TestValidator.error("legacy mixed share and event is rejected", (): unknown =>
-    run(kick(legacy({ share: 0.25, event: "chamber" }))),
-  );
-  TestValidator.error("wrong tagged variant fields are rejected", (): unknown =>
-    run(kick(legacy({ type: "share", share: 0.25, event: "chamber" }))),
-  );
-  TestValidator.error("unknown tagged variant is rejected", (): unknown =>
-    run(kick(legacy({ type: "mystery", share: 0.25 }))),
-  );
 
-  const synced = (subject: string): IAutoMovieSchedule =>
-    AutoMovieEngineSchedule.resolve(
+  function synced(subject: string): IAutoMovieSchedule {
+    return AutoMovieEngineSchedule.resolve(
       AutoMovieEngineComposition.parallel(
         { ...kick(), anchor: "k" },
         AutoMovieEngineComposition.sequence(
           { subject: "b", capability: "guard" },
-          AutoMovieEngineComposition.at("k", { subject, capability: "step" }, -0.5),
+          AutoMovieEngineComposition.at(
+            "k",
+            { subject, capability: "step" },
+            -0.5,
+          ),
           { subject: "b", capability: "stand" },
         ),
       ),
       laws,
     );
+  }
   const own: IAutoMovieSchedule = synced("b");
   const ownSteps: readonly IAutoMovieScheduleEntry[] = own.entries.filter(
     (e) => e.subject === "b" && e.intent.capability !== "guard",
@@ -382,4 +393,24 @@ export function test_engine_composition_resolve_schedule_cut(): void {
     "another subject's synced part keeps the cursor",
     close(other.entries.find((e) => e.intent.capability === "stand")!.start, 2),
   );
+
+  // 10. A cut at the contact's own event keeps the contact.
+  const seated: IAutoMovieScheduleEntry = run({
+    subject: "a",
+    capability: "sit",
+    until: { type: "event", event: "seatContact" },
+  }).entries[0]!;
+  TestValidator.predicate(
+    "a cut at the contact's event keeps the contact at the cut",
+    seated.contact === SEATED && seated.end === SEATED,
+  );
 }
+
+/**
+ * A sit's duration, seconds: its contact share times it falls a rounding below
+ * the contact's second.
+ */
+const SIT: number = 2.471393930169902;
+
+/** The sit's contact second, as its clock reads it. */
+const SEATED: number = 1.5013939301699017;

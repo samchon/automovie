@@ -20,37 +20,38 @@ const IDENTITY: IAutoMovieTransform = {
   scale: { x: 1, y: 1, z: 1 },
 };
 
-const node: (id: string) => IAutoMovieNode = (id: string): IAutoMovieNode => ({
-  id,
-  name: null,
-  parent: null,
-  kind: "group",
-  transform: IDENTITY,
-  mesh: null,
-  camera: null,
-  light: null,
-  skin: null,
-});
+function node(id: string): IAutoMovieNode {
+  return {
+    id,
+    name: null,
+    parent: null,
+    kind: "group",
+    transform: IDENTITY,
+    mesh: null,
+    camera: null,
+    light: null,
+    skin: null,
+  };
+}
 
-const nodeChannel: (
+function nodeChannel(
   id: string,
   path: "translation" | "rotation" | "scale" | "weights",
-) => IAutoMovieChannel = (
-  id: string,
-  path: "translation" | "rotation" | "scale" | "weights",
-): IAutoMovieChannel => ({ kind: "node", node: id, path });
+): IAutoMovieChannel {
+  return { kind: "node", node: id, path };
+}
 
-const track: (
+function track(
   channel: IAutoMovieChannel,
   times: number[],
   values: number[],
-) => IAutoMovieTrack = (
-  channel: IAutoMovieChannel,
-  times: number[],
-  values: number[],
-): IAutoMovieTrack => ({ channel, times, values, interpolation: "linear" });
+): IAutoMovieTrack {
+  return { channel, times, values, interpolation: "linear" };
+}
 
-const tx: (m: number[]) => number = (m: number[]): number => m[12]!;
+function tx(m: number[]): number {
+  return m[12]!;
+}
 
 /**
  * Resolve a frame through sampling, constraints and composition, including
@@ -79,9 +80,7 @@ const tx: (m: number[]) => number = (m: number[]): number => m[12]!;
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs resolveFrame and observes clamped world translation, scale/rest fallback, morph output and original overshoot diagnostics; missing sampled nodes and non-scalar driven outputs must reject.
  * @evidence contracts/development/testing.md#independent-expectations Authored endpoint x=100 exceeds max50, so projection yields world x=50 while reporting actual100; the scale and singleton-weight endpoints are literal input values, independent of resolver output.
- * @evidence contracts/development/testing.md#distinguishing-cases Null/animated clips, sampled/unsampled limits, present/absent TRS and morph channels, a missing node and scalar-pointer/non-scalar-node outputs cover this frame-folding boundary; driver dependency and spring histories are tested separately.
- * @evidence contracts/development/testing.md#execution-ownership The named test_resolve_frame entry directly executes portable synchronous sample/constrain/compose semantics and observes output maps, without a renderer, native asset or foreign replacement.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 5 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A null clip keeps the translation+rotation node's world x at rest, and no).
+ * @evidence contracts/development/common.md#meaningful-documentation Rest and sampled transform frames distinguish the clip path. Limits clamp sampled overshoot, skip a dormant channel and leave the weights map keyed to the authored morph target.
  */
 export function test_resolve_frame(): void {
   const nodes: IAutoMovieNode[] = [
@@ -95,7 +94,7 @@ export function test_resolve_frame(): void {
     id: "c",
     name: null,
     duration: 1,
-    loop: false,
+    loop: "none",
     tracks: [
       track(nodeChannel("trs", "translation"), [0, 1], [0, 0, 0, 100, 0, 0]),
       track(nodeChannel("trs", "rotation"), [0, 1], [0, 0, 0, 1, 0, 0, 0, 1]),

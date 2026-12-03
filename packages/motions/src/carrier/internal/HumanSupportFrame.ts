@@ -1,49 +1,34 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanContactWindowPersonSupport,
+  IAutoMovieMotionHumanContactWindowPropSupport,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanSupportFrame,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { poseBones } from "../../posture/internal/poseBones";
-
-/*
- * The support the action is entered on: the first bearing contact on a prop or
- * a person, else the ground.
- * Parameter context: The action's context.
- * Returns: The support.
- */
-export function HumanSupportFrame(
-  context: HumanSupportFrame.IOfContext,
-): IAutoMovieMotionHumanContactWindow.Support {
-  // An overlay rides what its carrier stands on, even where its entry
-  // still stood on the ground before the carrier began.
-  if (context.carrier?.support !== undefined) return context.carrier.support;
-  const bearing: IAutoMovieMotionHumanEntryState.ISupport | undefined =
-    context.entry.supports.find(
-      (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
-        s.kind !== "grip" && s.support.kind !== "ground",
-    );
-  return bearing?.support ?? { kind: "ground" };
-}
+import { personContactSupport } from "../../law/internal/personContactSupport";
+import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * The one reader of the frame a body's base rests on: the ground, a prop it
@@ -63,6 +48,26 @@ export function HumanSupportFrame(
  * over the same step.
  */
 export namespace HumanSupportFrame {
+  /*
+   * The support the action is entered on: the first bearing contact on a prop or
+   * a person, else the ground.
+   * Parameter context: The action's context.
+   * Returns: The support.
+   */
+  export function entered(
+    context: IOfContext,
+  ): IAutoMovieMotionHumanContactWindow.ISupport {
+    // An overlay rides what its carrier stands on, even where its entry
+    // still stood on the ground before the carrier began.
+    if (context.carrier?.support !== undefined) return context.carrier.support;
+    const bearing: IAutoMovieMotionHumanEntryState.ISupport | undefined =
+      context.entry.supports.find(
+        (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+          s.kind !== "grip" && s.support.kind !== "ground",
+      );
+    return bearing?.support ?? { kind: "ground" };
+  }
+
   /*
    * What `HumanSupportFrame` reads of an action's context: its entry's supports
    * and its carrier's support.
@@ -89,14 +94,14 @@ export namespace HumanSupportFrame {
      */
     prop(
       subject: string,
-    ): Pick<IAutoMovieMotionHumanPropReader, "frame" | "site">;
+    ): Pick<IAutoMovieMotionHumanPropReader, "frame" | "prepareSite">;
 
     /*
      * A performer's body and posed bones.
      */
     performer(
       subject: string,
-    ): Pick<IAutoMovieMotionHumanPerformerReader, "body" | "bones">;
+    ): Pick<IAutoMovieMotionHumanPerformerReader, "body" | "prepareBones">;
   }
 
   /*
@@ -107,7 +112,7 @@ export namespace HumanSupportFrame {
     /*
      * Film second of the action's time zero.
      */
-    start: number;
+    offset: number;
   }
 
   /*
@@ -120,7 +125,7 @@ export namespace HumanSupportFrame {
   export function contact(
     context: Pick<IAutoMovieMotionHumanActionContext, "entry">,
     part: IAutoMovieMotionHumanContactWindow["part"],
-  ): IAutoMovieMotionHumanContactWindow.Support {
+  ): IAutoMovieMotionHumanContactWindow.ISupport {
     return (
       context.entry.supports.find(
         (support: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
@@ -146,20 +151,20 @@ export namespace HumanSupportFrame {
     // Read as a floor, the rail made a bar stool a seat of chair height, and
     // getting up from it stood the body on the rail (measured: the hips
     // 0.34 m above the quiet stance's after getting off).
-    const rests: IAutoMovieMotionHumanBase.ISeat["footrests"] =
+    const rests: IAutoMovieMotionHumanSeated.ISeat["footrests"] =
       entry.base.kind === "seated" ? entry.base.seat?.footrests : undefined;
-    const planted: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
-      (side: AutoMovieHumanSide): boolean =>
-        entry.feet[side].planted && rests?.[side] === undefined,
-    );
+    const planted: AutoMovieHumanSide[] = [];
+    if (entry.feet.left.planted && rests?.left === undefined)
+      planted.push("left");
+    if (entry.feet.right.planted && rests?.right === undefined)
+      planted.push("right");
     if (planted.length === 0) return 0;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
+    const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
       entry.pose,
     );
     return Math.min(
       ...planted.flatMap((side: AutoMovieHumanSide): number[] =>
-        HumanFoot.sockets(body, bones, side).map(
+        prepareHumanFootSockets(body, side)(bones).map(
           (socket: IAutoMovieMotionHumanFoot.ISocket): number => socket.point.y,
         ),
       ),
@@ -181,11 +186,12 @@ export namespace HumanSupportFrame {
     prop: string,
     speed: number,
   ): void {
-    const current: IAutoMovieMotionHumanContactWindow.Support =
-      HumanSupportFrame(context);
+    const current: IAutoMovieMotionHumanContactWindow.ISupport =
+      HumanSupportFrame.entered(context);
     if (current.kind === "prop" && current.subject === prop) return;
     const moving: number = AutoMovieEngineVector3.length(
-      at(context, context.start, { kind: "prop", subject: prop }).velocity,
+      prepareAt(context, { kind: "prop", subject: prop })(context.offset)
+        .velocity,
     );
     if (moving > speed)
       throw new AutoMovieMotionHumanRefusal({
@@ -201,78 +207,144 @@ export namespace HumanSupportFrame {
   /*
    * The support's frame, velocity and acceleration at a film second.
    * Parameter context: The action's context.
-   * Parameter seconds: Film seconds.
    * Parameter named: A support named outright, such as the prop a walk is to step
    * onto; the one the action is entered on when absent.
-   * Returns: The frame.
+   * Returns: A reader of the frame at a film second.
    */
-  export function at(
+  export function prepareAt(
     context: IAtContext,
-    seconds: number,
-    named?: IAutoMovieMotionHumanContactWindow.Support,
-  ): IAutoMovieMotionHumanSupportFrame.IFrame {
-    const support: IAutoMovieMotionHumanContactWindow.Support =
-      named ?? HumanSupportFrame(context);
-    if (support.kind === "ground")
-      return {
+    named?: IAutoMovieMotionHumanContactWindow.ISupport,
+  ): (t: number) => IAutoMovieMotionHumanSupportFrame.IFrame {
+    const support: IAutoMovieMotionHumanContactWindow.ISupport =
+      named ?? HumanSupportFrame.entered(context);
+    if (support.kind === "ground") {
+      const frame: IAutoMovieRigidTransform = prepareHumanGroundFrame(support);
+      return (): IAutoMovieMotionHumanSupportFrame.IFrame => ({
         support,
-        position: { x: 0, y: support.height ?? 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        position: { ...frame.position },
+        rotation: { ...frame.rotation },
         velocity: { x: 0, y: 0, z: 0 },
         acceleration: { x: 0, y: 0, z: 0 },
-      };
-    const frame = (t: number): IAutoMovieRigidTransform => {
-      if (support.kind === "prop") {
-        const reader: ReturnType<IAtContext["prop"]> = context.prop(
-          support.subject,
-        );
-        return support.point === undefined
-          ? reader.frame(t)
-          : (reader.site?.(support.point, t) ?? reader.frame(t));
-      }
-      const other: ReturnType<HumanSupportFrame.IAtContext["performer"]> =
-        context.performer(support.subject);
-      const bone: AutoMovieHumanoidBone =
-        "bone" in support
-          ? support.bone
-          : other.body.surfaces.regions[support.region].bone;
-      const posed: IAutoMovieResolvedBone = other.bones(t).get(bone)!;
-      return HumanPropFrame.bone(posed);
-    };
-    const h: number = AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
-    const now: IAutoMovieRigidTransform = frame(seconds);
+      });
+    }
+    const h: number =
+      AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
+    const twice: number = 2 * h;
+    const frameAt: (t: number) => IAutoMovieRigidTransform = prepareMovingFrame(
+      context,
+      support,
+    );
+    const person: boolean = support.kind === "person";
+    // The difference quotients, one over the step, over twice it and over its
+    // square.
+    const rate: number = 1 / h;
+    const centred: number = 1 / twice;
+    const squared: number = 1 / (h * h);
+    return (t: number): IAutoMovieMotionHumanSupportFrame.IFrame => {
+      const frame: IAutoMovieRigidTransform = frameAt(t);
 
-    // A person is read only up to the second evaluated: backward differences.
-    const [before, after]: [IAutoMovieVector3, IAutoMovieVector3] =
-      support.kind === "person"
-        ? [frame(seconds - 2 * h).position, frame(seconds - h).position]
-        : [frame(seconds - h).position, frame(seconds + h).position];
-    const velocity: IAutoMovieVector3 =
-      support.kind === "person"
-        ? AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(now.position, after), 1 / h)
-        : AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(after, before), 1 / (2 * h));
-    const acceleration: IAutoMovieVector3 =
-      support.kind === "person"
+      // A person is read only up to the second evaluated: backward differences.
+      const [before, after]: [IAutoMovieVector3, IAutoMovieVector3] = person
+        ? [frameAt(t - twice).position, frameAt(t - h).position]
+        : [frameAt(t - h).position, frameAt(t + h).position];
+      const velocity: IAutoMovieVector3 = person
+        ? AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.subtract(frame.position, after),
+            rate,
+          )
+        : AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.subtract(after, before),
+            centred,
+          );
+      const acceleration: IAutoMovieVector3 = person
         ? AutoMovieEngineVector3.scale(
             AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.subtract(now.position, AutoMovieEngineVector3.scale(after, 2)),
+              AutoMovieEngineVector3.subtract(
+                frame.position,
+                AutoMovieEngineVector3.scale(after, 2),
+              ),
               before,
             ),
-            1 / (h * h),
+            squared,
           )
         : AutoMovieEngineVector3.scale(
             AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.subtract(after, AutoMovieEngineVector3.scale(now.position, 2)),
+              AutoMovieEngineVector3.subtract(
+                after,
+                AutoMovieEngineVector3.scale(frame.position, 2),
+              ),
               before,
             ),
-            1 / (h * h),
+            squared,
           );
-    return {
-      support,
-      position: now.position,
-      rotation: AutoMovieEngineQuaternion.normalize(now.rotation),
-      velocity,
-      acceleration,
+      return {
+        support,
+        position: frame.position,
+        rotation: AutoMovieEngineQuaternion.normalize(frame.rotation),
+        velocity,
+        acceleration,
+      };
     };
   }
+
+  /*
+   * Resolve the bearing frame at a film second without sampling derivatives.
+   * Parameter context: The action's context.
+   * Returns: A reader of the frame at a film second.
+   */
+  export function preparePlacement(
+    context: IAtContext,
+  ): (t: number) => IAutoMovieRigidTransform {
+    const support: IAutoMovieMotionHumanContactWindow.ISupport =
+      entered(context);
+    if (support.kind === "ground") {
+      const frame: IAutoMovieRigidTransform = prepareHumanGroundFrame(support);
+      return (): IAutoMovieRigidTransform => ({
+        position: { ...frame.position },
+        rotation: { ...frame.rotation },
+      });
+    }
+    const frameAt: (t: number) => IAutoMovieRigidTransform = prepareMovingFrame(
+      context,
+      support,
+    );
+    return (t: number): IAutoMovieRigidTransform => {
+      const frame: IAutoMovieRigidTransform = frameAt(t);
+      return {
+        position: frame.position,
+        rotation: AutoMovieEngineQuaternion.normalize(frame.rotation),
+      };
+    };
+  }
+}
+
+/* Place a prop or person support at its film second. */
+function prepareMovingFrame(
+  context: HumanSupportFrame.IAtContext,
+  support:
+    | IAutoMovieMotionHumanContactWindowPropSupport
+    | IAutoMovieMotionHumanContactWindowPersonSupport,
+): (t: number) => IAutoMovieRigidTransform {
+  if (support.kind === "prop") {
+    const reader: ReturnType<HumanSupportFrame.IAtContext["prop"]> =
+      context.prop(support.subject);
+    const point: string | undefined = support.point;
+    const siteAt: ((t: number) => IAutoMovieRigidTransform) | undefined =
+      point === undefined ? undefined : reader.prepareSite?.(point);
+    return (t: number): IAutoMovieRigidTransform => siteAt?.(t) ?? reader.frame(t);
+  }
+  const other: ReturnType<HumanSupportFrame.IAtContext["performer"]> =
+    context.performer(support.subject);
+  const destination: ReturnType<typeof personContactSupport> =
+    personContactSupport(support);
+  const bone: AutoMovieHumanoidBone =
+    destination.type === "bone"
+      ? destination.bone
+      : other.body.surfaces.regions[destination.region].bone;
+  const index: number = AutoMovieEngineBoneIndex[bone];
+  const bones: (t: number) => IAutoMovieResolvedBones = other.prepareBones();
+  return (t: number): IAutoMovieRigidTransform => {
+    const posed: IAutoMovieResolvedBone = bones(t)[index]!;
+    return AutoMovieEngineRigidTransform.bone(posed);
+  };
 }

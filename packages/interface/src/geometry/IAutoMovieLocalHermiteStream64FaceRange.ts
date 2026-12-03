@@ -4,19 +4,19 @@
  * chunk, and a range may contain no accepted triangles when all its candidates
  * collapse.
  */
-export type IAutoMovieLocalHermiteStream64FaceRange = {
+export interface IAutoMovieLocalHermiteStream64FaceRange {
   /**
    * Generated root-cell ID, runName.interval.j.cell.k, shared by its adaptive
    * descendants; bounds identify the particular retained leaf.
    */
   patch: string;
   /**
-   * Lower normalized cross-course cell coordinate; dimensionless and within
+   * Lower normalized cross-path cell coordinate; dimensionless and within
    * [0,1].
    */
   u0: number;
   /**
-   * Upper normalized cross-course coordinate of the retained cell, greater than
+   * Upper normalized cross-path coordinate of the retained cell, greater than
    * u0.
    */
   u1: number;
@@ -45,4 +45,4 @@ export type IAutoMovieLocalHermiteStream64FaceRange = {
    * recorded independently of the retained triangle count.
    */
   omittedZeroAreaTriangles: number;
-};
+}

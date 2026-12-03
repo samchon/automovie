@@ -1,218 +1,129 @@
 /**
- * Couple a complete axis-aligned unit-square leaf partition with C0 bicubics.
- * axis 0 edges increase in u; axis 1 edges increase in v. Patch sides are
- * bottom, right, top, left and all side parameters increase. Equal UV scalar
- * endpoint identities share one control; this is parameter identity, not a
- * physical coordinate weld. Each maximal containing interval owns one cubic.
- * Nested fine intervals use de Casteljau restriction expressions in that cubic.
- * Disjoint intervals, including those meeting only at endpoints, keep their own
- * cubic handles. Every patch retains four independent interior controls. Atomic
- * intervals verify one exterior incident and two opposed interior uses. Missing
- * exterior coverage, nonnested overlaps, inconsistent corner equations, cycles,
- * nonfinite arithmetic and control-budget exhaustion throw atomically. boundary
- * contains only master exterior controls, with their nominal affine UV
- * coefficient locations; physical fitted coefficients belong to the caller.
- * Binary64 restriction is algebraically exact before rounding. Canonical point
- * expressions own shared cut endpoints rather than separate restriction paths.
- * This helper supplies coefficient coupling, not source coverage, G1 or a
- * conforming generated mesh: the old four-ID-only engine cannot join unequal
- * intervals without canonical interval sample ownership.
+ * Coefficient registry for an axis-aligned chart leaf layout and its shared
+ * edges.
  */
 
 export namespace IAutoMovieRecoveryChartLeafControls {
   /**
-   * Input observations and explicit numerical policy for
-   * RecoveryChartLeafControls. Unique named rectangles covering the unit UV
-   * square with disjoint interiors.
+   * Supply identified rectangular leaf bounds and the control budget for one
+   * coefficient registry.
    */
 
-  export type Input = {
-    /**
-     * Unique named rectangles covering the unit UV square with disjoint
-     * interiors.
-     */
-    leaves: readonly {
-      /**
-       * Stable identity within the owning chart, boundary or occurrence
-       * registry; equal coordinates do not create identity.
-       */
-      id: string;
+  export interface IInput {
+    /** Identified rectangular leaves in the complete chart partition. */
+    leaves: readonly IInputLeave[];
 
-      /**
-       * Global normalized chart rectangle [u0,v0,u1,v1] with strictly
-       * increasing extents.
-       */
-      bounds: readonly [number, number, number, number];
-    }[];
-
-    /**
-     * Positive safe cap on every allocated corner, edge and interior control
-     * ID.
-     */
+    /** Maximum generated coefficient slots for this leaf registry. */
     maxControls: number;
-  };
+  }
 
   /**
-   * Returned coefficient or observation state from RecoveryChartLeafControls.
-   * Master outer coefficients only; never dependent fine-edge controls.
+   * Shared control IDs, bicubic leaf patch nets and affine edge restrictions
+   * for the given layout.
    */
 
-  export type Result = {
-    /** Number of original IDs for the relation resolver and fitter. */
+  export interface IResult {
+    /** Total registered control slots before fitting physical values. */
     controls: number;
 
-    /** Sixteen original control IDs per patch, v rows with u varying fastest. */
-    patches: {
-      /**
-       * Stable identity within the owning chart, boundary or occurrence
-       * registry; equal coordinates do not create identity.
-       */
-      id: string;
-      /**
-       * Indices into the shared control registry; bicubic nets use sixteen IDs
-       * with u varying fastest.
-       */
-      controlIds: number[];
-    }[];
+    /** Per-leaf bicubic patch nets in the shared registry. */
+    patches: IResultPatch[];
+
+    /** Affine dependent definitions for non-master edge slots. */
+    relations: IResultRelation[];
+
+    /** Canonical edge segments that own master control rows. */
+    edges: IResultEdge[];
+
+    /** Bindings mapping each attached patch side to its master edge restriction. */
+    bindings: IResultBinding[];
+
+    /** Exterior master-control slots with their normalized chart locations. */
+    boundary: IResultBoundaryItem[];
+  }
+
+  /** One element of `leaves` of `Input`. */
+  export interface IInputLeave {
+    /** Stable leaf identifier used to address its patch net. */
+    id: string;
+
+    /** Normalized [uMin, uMax, vMin, vMax] leaf bounds. */
+    bounds: readonly [number, number, number, number];
+  }
+
+  /** One element of `patches` of `Result`. */
+  export interface IResultPatch {
+    /** Leaf identifier carried as the patch address. */
+    id: string;
+    /** Sixteen shared control indices in U-fastest order. */
+    controlIds: number[];
+  }
+
+  /** One element of `terms` of one element of `relations` of `Result`. */
+  export interface IResultRelationTerm {
+    /** Original id of one contributing control. */
+    id: number;
+    /** Coefficient multiplying that control in the edge restriction. */
+    weight: number;
+  }
+
+  /** One element of `edges` of `Result`. */
+  export interface IResultEdge {
+    /** Stable identifier of the master edge segment. */
+    id: string;
 
     /**
-     * Dependent original controls as unchanged sparse master-control
-     * expressions.
+     * Varying chart axis of this master segment. Zero denotes U and one denotes
+     * V.
      */
-    relations: {
-      /**
-       * Zero-based ordinal in this record's owning cell, component or control
-       * registry; it is not a source coordinate.
-       */
-      id: number;
-      /**
-       * Sparse affine contributions in original control IDs; duplicate IDs and
-       * signed weights retain the owning operation's declared combination
-       * rule.
-       */
-      terms: {
-        /**
-         * Zero-based ordinal in this record's owning cell, component or control
-         * registry; it is not a source coordinate.
-         */
-        id: number;
-        /**
-         * Dimensionless signed affine coefficient; neither positivity nor
-         * convexity is inferred.
-         */
-        weight: number;
-      }[];
-    }[];
+    axis: 0 | 1;
 
-    /** Master cubic intervals only, with increasing global varying coordinate. */
-    edges: {
-      /**
-       * Stable identity within the owning chart, boundary or occurrence
-       * registry; equal coordinates do not create identity.
-       */
-      id: string;
+    /** Normalized coordinate on the fixed axis of the edge. */
+    line: number;
 
-      /** Normalized chart axis: 0 selects u and 1 selects v. */
-      axis: 0 | 1;
+    /** Lower global parameter along the master edge axis. */
+    start: number;
 
-      /**
-       * Fixed global normalized coordinate of the master edge on its nonvarying
-       * axis.
-       */
-      line: number;
+    /** Upper global parameter along the master edge axis. */
+    end: number;
 
-      /**
-       * Increasing normalized interval start on the declared shared edge or
-       * boundary curve.
-       */
-      start: number;
+    /** Four master control ids in increasing edge parameter order. */
+    controlIds: [number, number, number, number];
+  }
 
-      /**
-       * Increasing normalized interval end on the declared shared edge or
-       * boundary curve.
-       */
-      end: number;
+  /** One element of `bindings` of `Result`. */
+  export interface IResultBinding {
+    /** Leaf patch ID addressed by this binding. */
+    patch: string;
 
-      /**
-       * Indices into the shared control registry; bicubic nets use sixteen IDs
-       * with u varying fastest.
-       */
-      controlIds: [number, number, number, number];
-    }[];
+    /** Indexed patch side in the declared bottom, right, top, left order. */
+    side: 0 | 1 | 2 | 3;
 
-    /** Increasing side intervals normalized to their declared master edge. */
-    bindings: {
-      /**
-       * Patch identity or zero-based patch ordinal, according to this record,
-       * addressing the supplied coefficient-patch registry.
-       */
-      patch: string;
+    /** Master edge ID supplying the boundary curve. */
+    edge: string;
 
-      /**
-       * Chart boundary-side ordinal in the owning rectangle's fixed side
-       * convention.
-       */
-      side: 0 | 1 | 2 | 3;
+    /** Lower patch side coordinate in the master edge's normalized parameter. */
+    start: number;
 
-      /**
-       * Declared undirected edge identity; halfedge occurrences retain their
-       * own direction and source-face ownership.
-       */
-      edge: string;
+    /** Upper patch side coordinate in the master edge's normalized parameter. */
+    end: number;
+  }
 
-      /**
-       * Increasing normalized interval start on the declared shared edge or
-       * boundary curve.
-       */
-      start: number;
+  /** One element of `boundary` of `Result`. */
+  export interface IResultBoundaryItem {
+    /** Shared registry id of this exterior master control. */
+    control: number;
+    /** Nominal U parameter of this exterior control. */
+    u: number;
+    /** Nominal V parameter of this exterior control. */
+    v: number;
+  }
 
-      /**
-       * Increasing normalized interval end on the declared shared edge or
-       * boundary curve.
-       */
-      end: number;
-    }[];
-
-    /** Master outer coefficients only; never dependent fine-edge controls. */
-    boundary: {
-      /** Original control-registry index addressed by this boundary constraint. */
-      control: number;
-      /**
-       * Normalized u coordinate in the declared local patch or unit source
-       * chart.
-       */
-      u: number;
-      /**
-       * Normalized v coordinate in the declared local patch or unit source
-       * chart.
-       */
-      v: number;
-    }[];
-  };
-
-  /**
-   * Couple a complete axis-aligned unit-square leaf partition with C0 bicubics.
-   * axis 0 edges increase in u; axis 1 edges increase in v. Patch sides are
-   * bottom, right, top, left and all side parameters increase. Equal UV scalar
-   * endpoint identities share one control; this is parameter identity, not a
-   * physical coordinate weld. Each maximal containing interval owns one cubic.
-   * Nested fine intervals use de Casteljau restriction expressions in that
-   * cubic. Disjoint intervals, including those meeting only at endpoints, keep
-   * their own cubic handles. Every patch retains four independent interior
-   * controls. Atomic intervals verify one exterior incident and two opposed
-   * interior uses. Missing exterior coverage, nonnested overlaps, inconsistent
-   * corner equations, cycles, nonfinite arithmetic and control-budget
-   * exhaustion throw atomically. boundary contains only master exterior
-   * controls, with their nominal affine UV coefficient locations; physical
-   * fitted coefficients belong to the caller. Binary64 restriction is
-   * algebraically exact before rounding. Canonical point expressions own shared
-   * cut endpoints rather than separate restriction paths. This helper supplies
-   * coefficient coupling, not source coverage, G1 or a conforming generated
-   * mesh: the old four-ID-only engine cannot join unequal intervals without
-   * canonical interval sample ownership.
-   */
-
-  export type Operation = (
-    input: IAutoMovieRecoveryChartLeafControls.Input,
-  ) => IAutoMovieRecoveryChartLeafControls.Result;
+  /** One element of `relations` of `Result`. */
+  export interface IResultRelation {
+    /** Original dependent control slot defined by this relation. */
+    id: number;
+    /** Signed terms expressing this slot from original registry controls. */
+    terms: IResultRelationTerm[];
+  }
 }

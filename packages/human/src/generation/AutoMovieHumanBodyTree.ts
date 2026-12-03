@@ -1,4 +1,3 @@
-
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   IAutoMovieConstructionDiagnostic,
@@ -50,11 +49,10 @@ export namespace AutoMovieHumanBodyTree {
     fold: IAutoMovieHumanBodyTree.IFold,
     limits: IAutoMovieHumanBodyTree.ILimits,
   ): IAutoMovieConstructionJoin {
-    const M: number = AutoMovieHumanConstructionView.METRES;
     const width: IAutoMovieConstructionJoin["partWidth"] = {
       type: "fold",
-      radius: fold.radius * M,
-      cap: fold.cap * M,
+      radius: fold.radius * AutoMovieHumanConstructionView.METRES,
+      cap: fold.cap * AutoMovieHumanConstructionView.METRES,
     };
     return {
       type: "join",
@@ -77,11 +75,15 @@ export namespace AutoMovieHumanBodyTree {
               partFace: fold.partFace,
               hostFace: fold.sourceSeed.owner,
               part: {
-                station: fold.sourceSeed.part.station * M,
+                station:
+                  fold.sourceSeed.part.station *
+                  AutoMovieHumanConstructionView.METRES,
                 phase: fold.sourceSeed.part.phase,
               },
               host: {
-                station: fold.sourceSeed.host.station * M,
+                station:
+                  fold.sourceSeed.host.station *
+                  AutoMovieHumanConstructionView.METRES,
                 phase: fold.sourceSeed.host.phase,
               },
             },
@@ -91,7 +93,7 @@ export namespace AutoMovieHumanBodyTree {
       continuity: "G2",
       count: limits.count,
       rows: Math.max(1, Math.ceil((2 * fold.cap) / limits.gap)),
-      tolerance: limits.tolerance * M,
+      tolerance: limits.tolerance * AutoMovieHumanConstructionView.METRES,
       grazing: limits.grazing,
     };
   }
@@ -130,7 +132,11 @@ export namespace AutoMovieHumanBodyTree {
         const seed: IAutoMovieResult<IAutoMovieHumanMassSource.ISeed> =
           AutoMovieHumanMassSource.seed(source.part, source.massConnection);
         if (seed.success)
-          return { ...fold, hostFace: seed.value.owner, sourceSeed: seed.value };
+          return {
+            ...fold,
+            hostFace: seed.value.owner,
+            sourceSeed: seed.value,
+          };
         detail = seed.reason;
       }
     } catch (error: unknown) {

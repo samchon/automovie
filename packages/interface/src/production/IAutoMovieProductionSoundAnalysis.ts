@@ -20,8 +20,8 @@ export interface IAutoMovieProductionSoundAnalysis {
 
   /**
    * ITU-R BS.1770-5 K-weighted, gated integrated loudness in LUFS, measured by
-   * engine's `createLoudnessMeter`; null when no block passes the −70
-   * LUFS absolute gate.
+   * engine's `createLoudnessMeter`; null when no block passes the −70 LUFS
+   * absolute gate.
    */
   integratedLoudness: number | null;
 
@@ -44,7 +44,13 @@ export interface IAutoMovieProductionSoundAnalysis {
    * Combined-mix energy measurements within one frame of each expected emission
    * or arrival; unrelated sound can contribute.
    */
-  eventAlignment: Array<{
+  eventAlignment: Array<IAutoMovieProductionSoundAnalysis.IEventAlignmentItem>;
+}
+
+/** Named shapes of `IAutoMovieProductionSoundAnalysis`. */
+export namespace IAutoMovieProductionSoundAnalysis {
+  /** The `eventAlignment` of `IAutoMovieProductionSoundAnalysis`. */
+  export interface IEventAlignmentItem {
     /** Stable sound occurrence id. */
     id: string;
 
@@ -62,5 +68,5 @@ export interface IAutoMovieProductionSoundAnalysis {
      * selected peak is within one frame; not an isolated-event proof.
      */
     passed: boolean;
-  }>;
+  }
 }

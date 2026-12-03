@@ -1,36 +1,42 @@
+import type {
+  IAutoMovieLookAt,
+  IAutoMovieViolationAppendRangeSink,
+} from "@automovie/interface";
 import {
-  AutoMovieHumanoidBone,
-  IAutoMovieAngleRange,
   IAutoMovieBone,
   IAutoMovieJointConstraint,
-  IAutoMovieLookAt,
   IAutoMovieSkeleton,
-  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { getConstraint } from "../../rom/internal/getConstraint";
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import type { AutoMovieLookAtRange } from "./AutoMovieLookAtRange";
+import { EYES } from "./EYES";
+import { negativeReach } from "./negativeReach";
+import { positiveReach } from "./positiveReach";
+import { RANGES } from "./RANGES";
 
-/*
+/**
  * Admit a model's gaze declaration against its skeleton.
  *
  * An `"expression"` gaze needs nothing. A `"bone"` gaze needs a skeleton that
  * declares `leftEye` and `rightEye`, and each range finite and at least `0`.
  * Each range must also fit both eyes' range of motion in its direction, read
  * from the bone's constraint or the default humanoid table: down is positive
- * flexion and up negative; toward the model's left is positive twist, which is
- * outward for the left eye and inward for the right. An axis the constraint
- * declares immobile (`null`) holds only `0`, and an eye with no constraint at
- * all bounds nothing. Every other `type` is refused.
- * Parameter lookAt: The model's gaze declaration.
- * Parameter skeleton: The model's rig, or `null` for an unrigged model.
- * Parameter path: Diagnostic path of `lookAt`.
- * Parameter collector: Receives the violations.
+ * flexion and up negative; toward the model's left is positive twist, which
+ * is outward for the left eye and inward for the right. An axis the
+ * constraint declares immobile (`null`) holds only `0`, and an eye with no
+ * constraint at all bounds nothing. Every other `type` is refused.
+ *
+ * @param lookAt The model's gaze declaration.
+ * @param skeleton The model's rig, or `null` for an unrigged model.
+ * @param path Diagnostic path of `lookAt`.
+ * @param collector Receives the violations.
  */
 export function validateLookAt(
   lookAt: IAutoMovieLookAt,
   skeleton: IAutoMovieSkeleton | null,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendRangeSink,
 ): void {
   if (lookAt.type === "expression") return;
 
@@ -50,10 +56,8 @@ export function validateLookAt(
       );
       continue;
     }
-    const constraint: IAutoMovieJointConstraint | null = getConstraint(
-      eye,
-      bone.constraint,
-    );
+    const constraint: IAutoMovieJointConstraint | null =
+      AutoMovieEngineKinematics.getConstraint(eye, bone.constraint);
     if (constraint === null) continue;
     const left: boolean = eye === "leftEye";
     const limits: Record<AutoMovieLookAtRange, number> = {
@@ -76,32 +80,3 @@ export function validateLookAt(
         );
   }
 }
-
-type AutoMovieLookAtRange =
-  | "horizontalInner"
-  | "horizontalOuter"
-  | "verticalDown"
-  | "verticalUp";
-
-const RANGES: readonly AutoMovieLookAtRange[] = [
-  "horizontalInner",
-  "horizontalOuter",
-  "verticalDown",
-  "verticalUp",
-];
-
-const EYES: readonly AutoMovieHumanoidBone[] = ["leftEye", "rightEye"];
-
-/*
- * How far an axis may turn in its positive direction; `0` when immobile.
- */
-const positiveReach: (range: IAutoMovieAngleRange | null) => number = (
-  range: IAutoMovieAngleRange | null,
-): number => Math.max(0, range?.max ?? 0);
-
-/*
- * How far an axis may turn in its negative direction; `0` when immobile.
- */
-const negativeReach: (range: IAutoMovieAngleRange | null) => number = (
-  range: IAutoMovieAngleRange | null,
-): number => Math.max(0, -(range?.min ?? 0));

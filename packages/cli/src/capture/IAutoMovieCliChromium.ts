@@ -1,4 +1,5 @@
 import type { IAutoMovieRenderDrawPage } from "@automovie/render";
+
 import type { IAutoMovieCliChromiumLaunchOptions } from "./IAutoMovieCliChromiumLaunchOptions";
 
 /**
@@ -23,22 +24,40 @@ export namespace IAutoMovieCliChromium {
 
     /** Open a fresh page. */
     newPage(): Promise<
-      IAutoMovieRenderDrawPage & {
-        /**
-         * Optional browser diagnostics; portable draw-only drivers need not
-         * emit browser events.
-         */
-        on?: {
-          (event: "pageerror", listener: (error: Error) => void): unknown;
-          (
-            event: "console",
-            listener: (message: { type(): string; text(): string }) => void,
-          ): unknown;
-        };
-      }
+      IAutoMovieRenderDrawPage & IAutoMovieCliChromium.IPageDiagnostics
     >;
 
     /** End the browser and every page it holds. */
     close(): Promise<void>;
+  }
+
+  /** A page's optional browser event subscription. */
+  export interface IPageDiagnostics {
+    /**
+     * Optional browser diagnostics; portable draw-only drivers need not emit
+     * browser events.
+     */
+    on?: IAutoMovieCliChromium.IPageEvents;
+  }
+
+  /**
+   * Subscribe a listener to the page's uncaught errors (`pageerror`) or to its
+   * console messages (`console`).
+   */
+  export interface IPageEvents {
+    (event: "pageerror", listener: (error: Error) => void): unknown;
+    (
+      event: "console",
+      listener: (message: IAutoMovieCliChromium.IConsoleMessage) => void,
+    ): unknown;
+  }
+
+  /** One message the page wrote to its console. */
+  export interface IConsoleMessage {
+    /** The message's console level, such as `log` or `error`. */
+    type(): string;
+
+    /** The message's text. */
+    text(): string;
   }
 }

@@ -30,9 +30,10 @@ export interface IAutoMovieFilmOptics {
 
   /**
    * The tone curve applied after exposure, white balance and glare: `"none"`
-   * clips linear values above one at the output encoding, and `"acesFilmic"` is
-   * the renderer's fit of the ACES reference rendering and output transforms,
-   * the curve the compiled-scene pass names the same way.
+   * clips linear values above one at the output encoding, and `"acesFilmic"`,
+   * `"agx"` and `"neutral"` are three.js's ACES filmic fit, AgX and Khronos PBR
+   * Neutral at unit exposure, the curves the compiled-scene pass names the same
+   * way (see `AutoMovieToneMapping`).
    */
   toneMapping: IAutoMovieSceneEnvironment["toneMapping"];
 

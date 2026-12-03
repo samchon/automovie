@@ -1,8 +1,10 @@
 import type { IAutoMovieProductionCheck } from "@automovie/interface";
+import { statSync } from "node:fs";
+import * as path from "node:path";
 
+import { AutoMovieCliProduction } from "../AutoMovieCliProduction";
 import { loadProductionCheckModule } from "./loadProductionCheckModule";
 import { readCheckOptions } from "./readCheckOptions";
-import { runProductionCheck } from "./runProductionCheck";
 
 /*
  * Load the production's authored check definitions with its installed Node
@@ -12,39 +14,25 @@ import { runProductionCheck } from "./runProductionCheck";
  * Parameter props: Raw command tokens, production root and capture environment.
  * Returns: The requested stage's exit status, or zero for an ordinary read.
  */
-export async function check(props: {
-  /*
-   * Tokens after the `check` command.
-   */
-  readonly args: readonly string[];
-
-  /*
-   * The production's working directory.
-   */
-  readonly root: string;
-
-  /*
-   * Environment passed to any expressly refreshed capture.
-   */
-  readonly env: Readonly<Record<string, string | undefined>>;
-
-  /*
-   * Output sink, default standard output.
-   */
-  readonly write?: (text: string) => void;
-}): Promise<number> {
-  const options: ReturnType<typeof readCheckOptions> =
-    readCheckOptions(props.args);
+export async function check(props: ICheckProps): Promise<number> {
+  const options: ReturnType<typeof readCheckOptions> = readCheckOptions(
+    props.args,
+  );
+  // A new production defines checks only when it has authored criteria.
   const module: Awaited<ReturnType<typeof loadProductionCheckModule>> =
-    await loadProductionCheckModule(props.root, options.module);
-  const report: IAutoMovieProductionCheck.IReport =
-    await runProductionCheck({
-      root: props.root,
-      env: props.env,
-      targets: module.targets,
-      options,
-      measurementSources: module.sources,
-    });
+    options.explicitModule ||
+    statSync(path.resolve(props.root, options.module), {
+      throwIfNoEntry: false,
+    }) !== undefined
+      ? await loadProductionCheckModule(props.root, options.module)
+      : { targets: [], sources: (): ReadonlyMap<string, string> => new Map() };
+  const report: IAutoMovieProductionCheck.IReport = await AutoMovieCliProduction.runCheck({
+    root: props.root,
+    env: props.env,
+    targets: module.targets,
+    options,
+    measurementSources: module.sources,
+  });
   const write: (text: string) => void =
     props.write ??
     ((text: string): void => {
@@ -71,4 +59,26 @@ export async function check(props: {
     write(`${lines.join("\n")}\n`);
   }
   return report.blocked ? 1 : 0;
+}
+
+interface ICheckProps {
+  /*
+   * Tokens after the `check` command.
+   */
+  readonly args: readonly string[];
+
+  /*
+   * The production's working directory.
+   */
+  readonly root: string;
+
+  /*
+   * Environment passed to any expressly refreshed capture.
+   */
+  readonly env: Readonly<Record<string, string | undefined>>;
+
+  /*
+   * Output sink, default standard output.
+   */
+  readonly write?: (text: string) => void;
 }

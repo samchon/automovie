@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProp } from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieConstraintViolation,
@@ -11,10 +11,7 @@ import { TestValidator } from "@nestia/e2e";
 import { createImportedPropSpec } from "../../internal/createImportedPropSpec";
 import { createModel } from "../../internal/fixtures";
 import { namedFacts } from "../../internal/predicates";
-import {
-  inSpace,
-  propEnvironment,
-} from "../../internal/propPlacementFixtures";
+import { inSpace, propEnvironment } from "../../internal/propPlacementFixtures";
 
 const CHAIR: number = 0;
 const LAMP: number = 1;
@@ -29,108 +26,115 @@ const STOOL: number = 2;
  * exactly on the floor patch, and its seat face stands at `y = 0.9` over the
  * plan square `[0.8, 1.2]` on both axes.
  */
-const chair: () => IAutoMoviePropSpec = (): IAutoMoviePropSpec => ({
-  ...createImportedPropSpec(),
-  placement: {
-    relations: [
-      inSpace("room"),
-      {
-        kind: "on-support",
-        target: { kind: "surface", environment: "house", surface: "floor" },
-      },
-    ],
-    footprint: null,
-    clearance: [
-      {
-        id: "pull-out",
-        min: { x: -0.25, y: -0.45, z: 0.25 },
-        max: { x: 0.25, y: 0.45, z: 0.85 },
-      },
-    ],
-  },
-});
+function chair(): IAutoMoviePropSpec {
+  return {
+    ...createImportedPropSpec(),
+    placement: {
+      relations: [
+        inSpace("room"),
+        {
+          kind: "on-support",
+          target: { kind: "surface", environment: "house", surface: "floor" },
+        },
+      ],
+      footprint: null,
+      clearance: [
+        {
+          id: "pull-out",
+          min: { x: -0.25, y: -0.45, z: 0.25 },
+          max: { x: 0.25, y: 0.45, z: 0.85 },
+        },
+      ],
+    },
+  };
+}
 
 /** A generated lamp resting on the imported chair's own seat face. */
-const lamp: () => IAutoMoviePropSpec = (): IAutoMoviePropSpec => ({
-  node: "lamp",
-  model: { ...createModel(null), id: "lamp" },
-  articulation: null,
-  placement: {
-    relations: [
-      inSpace("room"),
-      {
-        kind: "on-support",
-        target: { kind: "prop-affordance", prop: "chair", affordance: "seat" },
-      },
-    ],
-    footprint: null,
-    clearance: [],
-  },
-});
+function lamp(): IAutoMoviePropSpec {
+  return {
+    node: "lamp",
+    model: { ...createModel(null), id: "lamp" },
+    articulation: null,
+    placement: {
+      relations: [
+        inSpace("room"),
+        {
+          kind: "on-support",
+          target: {
+            kind: "prop-affordance",
+            prop: "chair",
+            affordance: "seat",
+          },
+        },
+      ],
+      footprint: null,
+      clearance: [],
+    },
+  };
+}
 
 /** A generated stool standing clear of both, the movable third body. */
-const stool: () => IAutoMoviePropSpec = (): IAutoMoviePropSpec => ({
-  node: "stool",
-  model: { ...createModel(null), id: "stool" },
-  articulation: null,
-  placement: {
-    relations: [
-      inSpace("room"),
-      {
-        kind: "on-support",
-        target: { kind: "surface", environment: "house", surface: "floor" },
-      },
-    ],
-    footprint: null,
-    clearance: [],
-  },
-});
+function stool(): IAutoMoviePropSpec {
+  return {
+    node: "stool",
+    model: { ...createModel(null), id: "stool" },
+    articulation: null,
+    placement: {
+      relations: [
+        inSpace("room"),
+        {
+          kind: "on-support",
+          target: { kind: "surface", environment: "house", surface: "floor" },
+        },
+      ],
+      footprint: null,
+      clearance: [],
+    },
+  };
+}
 
 /**
  * Construct the original fresh imported/generated placement registry in slot
  * order.
  */
-const registry: () => IAutoMoviePropSpec[] = (): IAutoMoviePropSpec[] => [
-  chair(),
-  lamp(),
-  stool(),
-];
+function registry(): IAutoMoviePropSpec[] {
+  return [chair(), lamp(), stool()];
+}
 
 /** Construct the original placements aligned with the three registry slots. */
-const set: () => IAutoMovieStageSetPiece[] = (): IAutoMovieStageSetPiece[] => [
-  { node: "chair", model: "chair", position: { x: 1, y: 0.45, z: 1 } },
-  {
-    node: "lamp",
-    model: "lamp",
-    // Half of the 0.5-scaled 0.6 m box above the seat face at y = 0.9: the lamp
-    // bears on the imported chair rather than hovering near it.
-    position: { x: 1, y: 1.05, z: 1 },
-    scale: 0.5,
-  },
-  { node: "stool", model: "stool", position: { x: -2, y: 0.3, z: -2 } },
-];
+function set(): IAutoMovieStageSetPiece[] {
+  return [
+    { node: "chair", model: "chair", position: { x: 1, y: 0.45, z: 1 } },
+    {
+      node: "lamp",
+      model: "lamp",
+      // Half of the 0.5-scaled 0.6 m box above the seat face at y = 0.9: the lamp
+      // bears on the imported chair rather than hovering near it.
+      position: { x: 1, y: 1.05, z: 1 },
+      scale: 0.5,
+    },
+    { node: "stool", model: "stool", position: { x: -2, y: 0.3, z: -2 } },
+  ];
+}
 
 /**
  * Run the actual placement validator on caller inputs or the original fresh
  * defaults.
  */
-const validate: (
-  props?: IAutoMoviePropSpec[],
-  pieces?: IAutoMovieStageSetPiece[],
-  environments?: IAutoMovieBuiltEnvironment[],
-) => IAutoMovieValidation = (
+function validate(
   props: IAutoMoviePropSpec[] = registry(),
   pieces: IAutoMovieStageSetPiece[] = set(),
   environments: IAutoMovieBuiltEnvironment[] = [propEnvironment()],
-): IAutoMovieValidation =>
-  AutoMovieEngineFilm.validatePropPlacements({
+): IAutoMovieValidation {
+  return AutoMovieEngineProp.validatePropPlacements({
     props,
     set: pieces,
     builtEnvironments: environments,
   });
+}
 
 /** A mutated room must fail at `path` with `message`, on a fresh arrangement. */
-const violated: (
+function violated(
   mutate: (
     props: IAutoMoviePropSpec[],
     pieces: IAutoMovieStageSetPiece[],
@@ -138,15 +142,7 @@ const violated: (
   ) => void,
   path: string,
   message: string,
-) => boolean = (
-  mutate: (
-    props: IAutoMoviePropSpec[],
-    pieces: IAutoMovieStageSetPiece[],
-    environments: IAutoMovieBuiltEnvironment[],
-  ) => void,
-  path: string,
-  message: string,
-): boolean => {
+): boolean {
   const props: IAutoMoviePropSpec[] = registry();
   const pieces: IAutoMovieStageSetPiece[] = set();
   const environments: IAutoMovieBuiltEnvironment[] = [propEnvironment()];
@@ -159,7 +155,7 @@ const violated: (
         item.path === path && item.expected.includes(message),
     )
   );
-};
+}
 
 /**
  * A prop drawing a registered external appearance is judged by every placement
@@ -186,6 +182,10 @@ const violated: (
  * 5. A chair whose sealed closure is broken does not forge, and is therefore not
  *    also measured: the forge violation is reported at the prop's own path and
  *    the geometric refusal it would otherwise have earned is not.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify successful chair support, its own placement and keep-out failures, its role as support host and the effect of failed forging on downstream geometry.
+ * @evidence contracts/development/testing.md#behavioral-verification The test validates a prepared imported chair, lamp and stool and changes one pose or sealed closure at a time. It compares the measured proxy paths and confirms that a failed forge supplies no geometry to measure.
+ * @evidence contracts/development/testing.md#independent-expectations The chair's authored deterministic proxy, seat face and keep-out region set independent floor and support bounds. Moving a prop above, below or off a face changes its direction of fault. Closing over the wrong bytes denies the chair's model before a physical result exists.
  */
 export function test_engine_film_prop_placement_imported(): void {
   TestValidator.equals(

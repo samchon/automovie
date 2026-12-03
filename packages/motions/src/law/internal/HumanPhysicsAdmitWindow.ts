@@ -7,15 +7,21 @@ import type { HumanPhysics } from "./HumanPhysics";
  */
 export function HumanPhysicsAdmitWindow(
   active: HumanPhysics.IShift,
-  from: number,
-  to: number,
-): HumanPhysics.Window {
-  const span: number = to - from;
+  start: number,
+  end: number,
+): IAutoMovieMotionHumanBalance.Window {
+  const span: number = end - start;
   const ramp: IAutoMovieMotionHumanBalance.IRamp = active.ramp;
   const longest: number = Math.max(ramp.in, ramp.out);
   if (span < 0 || (span === 0 && longest > 0)) return null;
   if (ramp.in + ramp.out <= span)
-    return { by: active.by, from, to, weight: active.weight, ramp };
+    return {
+      by: active.by,
+      start: start,
+      end: end,
+      weight: active.weight,
+      ramp,
+    };
 
   // Normalize before adding so large finite durations retain their ratio.
   const incoming: number = ramp.in / longest;
@@ -23,8 +29,8 @@ export function HumanPhysicsAdmitWindow(
   const unit: number = span / (incoming + outgoing);
   return {
     by: active.by,
-    from,
-    to,
+    start: start,
+    end: end,
     weight: active.weight,
     ramp: { in: incoming * unit, out: outgoing * unit },
   };

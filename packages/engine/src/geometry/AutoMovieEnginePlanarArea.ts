@@ -3,6 +3,8 @@ import type {
   IAutoMoviePlanarPoint,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+
 /** Measure the oriented area of a closed ring in its own XY plane. */
 export namespace AutoMovieEnginePlanarArea {
   /**
@@ -11,7 +13,7 @@ export namespace AutoMovieEnginePlanarArea {
    * Counter-clockwise rings are positive. Self-crossings contribute their net
    * wound area. Fewer than three corners give zero. Inputs are finite points in
    * a single frame. The calculation reads them without modifying them.
-   * Arithmetic uses binary64 and may overflow for extreme spans or areas.
+   * Arithmetic uses binary64; an area that overflows it measures Infinity.
    *
    * @param points Ring corners in metres, in winding order.
    * @returns The signed enclosed area in square metres.
@@ -59,7 +61,7 @@ function sumDoubledArea<
 
   const origin: Point = points[0]!;
   const centered: number = sumCrossProducts(points, x, y, origin[x], origin[y]);
-  if (Number.isFinite(centered)) return centered;
+  if (centered !== Infinity) return centered;
 
   // A span across opposite extremes can overflow a translated coordinate
   // even when the original edge products are finite.
@@ -67,7 +69,9 @@ function sumDoubledArea<
 }
 
 /*
- * Sum a closed ring's cross products in the given translated XY frame.
+ * Sum a closed ring's cross products in the given translated XY frame, or
+ * return Infinity once a translated coordinate, product or partial sum
+ * overflows binary64.
  */
 function sumCrossProducts<
   X extends string | number,
@@ -82,16 +86,33 @@ function sumCrossProducts<
 ): number {
   const firstX: number = points[0]![x] - originX;
   const firstY: number = points[0]![y] - originY;
+  if (
+    AutoMovieEngineMath.overflowsBinary64(firstX) ||
+    AutoMovieEngineMath.overflowsBinary64(firstY)
+  )
+    return Infinity;
   let fromX: number = firstX;
   let fromY: number = firstY;
   let total: number = 0;
-  for (let index: number = 1; index < points.length; ++index) {
-    const point: Point = points[index]!;
-    const toX: number = point[x] - originX;
-    const toY: number = point[y] - originY;
-    total += fromX * toY - toX * fromY;
+  for (let index: number = 1; index <= points.length; ++index) {
+    const point: Point | undefined = points[index];
+    const toX: number = point === undefined ? firstX : point[x] - originX;
+    const toY: number = point === undefined ? firstY : point[y] - originY;
+    const forward: number = fromX * toY;
+    const backward: number = toX * fromY;
+    total += forward - backward;
+    // Detects overflow of this code's own translation, products and sum, not
+    // an invalid input, before opposite infinities can meet.
+    if (
+      AutoMovieEngineMath.overflowsBinary64(toX) ||
+      AutoMovieEngineMath.overflowsBinary64(toY) ||
+      AutoMovieEngineMath.overflowsBinary64(forward) ||
+      AutoMovieEngineMath.overflowsBinary64(backward) ||
+      AutoMovieEngineMath.overflowsBinary64(total)
+    )
+      return Infinity;
     fromX = toX;
     fromY = toY;
   }
-  return total + (fromX * firstY - firstX * fromY);
+  return total;
 }

@@ -1,18 +1,16 @@
 import { AutoMovieEngineViolationCollector } from "@automovie/engine";
-import {
-  violation
-} from "../../../../../packages/engine/src/validation/internal/violation";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieValidation,
-  IAutoMovieViolationCollector,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { violation } from "../../../../../packages/engine/src/validation/internal/violation";
+
 /**
- * `AutoMovieEngineViolationCollector` is the sink every validator pushes into: `range` records
- * a violation only outside its bound, `warn` records advisory feedback, and
- * `toValidation` fails only when an error is present.
+ * `AutoMovieEngineViolationCollector` is the sink every validator pushes into:
+ * `range` records a violation only outside its bound, `warn` records advisory
+ * feedback, and `toValidation` fails only when an error is present.
  *
  * Scenarios:
  *
@@ -24,13 +22,19 @@ import { TestValidator } from "@nestia/e2e";
  * 4. A default `push` is an "error" and fails on its own.
  * 5. `violation` defaults to "error", stamps "warning" when asked and keeps the
  *    overshoot 3; an empty collector is a clean success.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers empty, warning-only, error-only and mixed validation results plus builder defaults.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls range, warn, push and toValidation on fresh collectors and invokes violation directly with omitted and explicit severity.
+ * @evidence contracts/development/testing.md#independent-expectations One half lies in [0, 1], while two does not. Warning-only results remain successful and an error determines failure. Literal severity and overshoot arguments establish the built row fields.
  */
 export function test_engine_validation_collector(): void {
-  const empty: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const empty: AutoMovieEngineViolationCollector =
+    new AutoMovieEngineViolationCollector();
   empty.range("$input.a", 0.5, 0, 1);
   TestValidator.equals("in range", empty.items.length, 0);
   TestValidator.equals("empty succeeds", empty.toValidation().success, true);
-  const failing: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const failing: AutoMovieEngineViolationCollector =
+    new AutoMovieEngineViolationCollector();
   failing.range("$input.b", 2, 0, 1);
   TestValidator.equals("out of range", failing.items.length, 1);
   TestValidator.equals(
@@ -39,7 +43,8 @@ export function test_engine_validation_collector(): void {
     false,
   );
 
-  const warnOnly: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const warnOnly: AutoMovieEngineViolationCollector =
+    new AutoMovieEngineViolationCollector();
   warnOnly.warn("physics", "$input.a", "would topple", 1);
   TestValidator.equals("warn severity", warnOnly.items[0]!.severity, "warning");
   const advisory: IAutoMovieValidation = warnOnly.toValidation();
@@ -50,7 +55,8 @@ export function test_engine_validation_collector(): void {
     1,
   );
 
-  const mixed: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const mixed: AutoMovieEngineViolationCollector =
+    new AutoMovieEngineViolationCollector();
   mixed.warn("physics", "$input.b", "would topple", 1);
   mixed.push("type", "$input.c", "must be an id", null);
   const failed: IAutoMovieValidation = mixed.toValidation();
@@ -61,7 +67,8 @@ export function test_engine_validation_collector(): void {
     2,
   );
 
-  const err: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const err: AutoMovieEngineViolationCollector =
+    new AutoMovieEngineViolationCollector();
   err.push("type", "$input.d", "must be an id", null);
   TestValidator.equals("push severity", err.items[0]!.severity, "error");
   TestValidator.equals("error-only fails", err.toValidation().success, false);
@@ -81,5 +88,9 @@ export function test_engine_validation_collector(): void {
   );
   TestValidator.equals("builder warning", warned.severity, "warning");
   TestValidator.equals("builder overshoot", warned.overshoot, 3);
-  TestValidator.equals("empty collector", new AutoMovieEngineViolationCollector().toValidation().success, true);
+  TestValidator.equals(
+    "empty collector",
+    new AutoMovieEngineViolationCollector().toValidation().success,
+    true,
+  );
 }

@@ -39,10 +39,11 @@ import { test12ValuesClose } from "../internal/test12ValuesClose";
  *
  * Scenarios:
  *
- * 1. Vertex, edge, axis and centroid resolve to selected world positions;
- *    the face probe checks count and absent direction, not its centroid.
- * 2. Moving the wall re-resolves selected targets to their new places and changes the
- *    note position while preserving its measured length; the digest changes.
+ * 1. Vertex, edge, axis and centroid resolve to selected world positions; the face
+ *    probe checks count and absent direction, not its centroid.
+ * 2. Moving the wall re-resolves selected targets to their new places and changes
+ *    the note position while preserving its measured length; the digest
+ *    changes.
  * 3. A target authored against a different feature count is stale even though its
  *    index is still in range, and the reason names both counts.
  * 4. An index out of range, a fractional index, a bad axis index, a non-zero
@@ -54,11 +55,11 @@ import { test12ValuesClose } from "../internal/test12ValuesClose";
  * 6. A dimension measures the page distance or the true 3D distance, and says
  *    which; a stale end makes the whole dimension stale with the failing end's
  *    reason, from either side.
- * 7. Reordering model parts preserves four selected corner positions and
- *    welded feature counts; collapsed-axis refusal is covered in 3..5.
+ * 7. Reordering model parts preserves four selected corner positions and welded
+ *    feature counts; collapsed-axis refusal is covered in 3..5.
  * 8. A sheet carrying a resolved note declares that it sized the note's anchor and
- *    not the lettering; a sheet whose every note is stale owes no text-extent gap,
- *    because it set no text at all.
+ *    not the lettering; a sheet whose every note is stale owes no text-extent
+ *    gap, because it set no text at all.
  * 9. The digest tells apart two drawings that differ only in where a dimension
  *    stands, or only in where an id ends and its note's text begins.
  * 10. A view declaring one dimension id or one note id twice is refused by name,
@@ -66,35 +67,31 @@ import { test12ValuesClose } from "../internal/test12ValuesClose";
  *
  * @evidence contracts/development/testing.md#behavioral-verification Resolves the existing wall's feature families, derives dimensions/notes before and after translation, observes stale counts/indices/references, propagates stale ends, compares selected reordered-part corners and welded sliver counts, and checks note-extent gaps, selected digest distinctions and duplicate-id admission. Original scenarios 3..5, 7 and 9/10 run through their named internal helpers in the same sequence.
  * @evidence contracts/development/testing.md#independent-expectations The 6-by-3-by-0.2 authored box gives eight corners, eighteen tessellated edges, twelve triangles, selected endpoints and centre (3,1.5,0.1); translation adds 0.5 on x while a six-metre span stays six. The sloped plan distance is hypot(6,0.2); literal stale reasons, counts and null records supply independent guards. Reordered-part parity compares two product results and is limited to four selected corners.
- * @evidence contracts/development/testing.md#distinguishing-cases Correct versus mismatched feature counts, fractional/negative/out-of-range indices, model-free axes versus model-free vertices, external/empty/missing parts and collapsed scale distinguish resolution branches. Page versus world requests, left/right missing ends, resolved versus stale notes, part order, welded degenerate edges, equal lengths at different page heights and separator-bearing text distinguish artifact behavior; no count-preserving topology replacement is tested.
- * @evidence contracts/development/testing.md#execution-ownership Uses existing local model declarations and synchronous public feature/drawing APIs without a renderer, filesystem output, clocks, global replacement or an alternate driver. Selected face count/null direction is not a face-position oracle; selected corner parity does not establish all-feature stability. Distinct observed digests do not prove collision impossibility or coverage of every payload field; both stale-end cases use the same missing-element cause. The diagonal checks page distance without a paired world-distance assertion for that diagonal.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 10 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Vertex, edge, axis and centroid resolve to selected world positions;).
+ * @evidence contracts/development/common.md#meaningful-documentation Resolves features on a box wall, follows a translated target, and checks stale counts, indices, models and parts. Exercises page and world dimensions, stale ends, resolved notes, duplicate IDs and selected digest changes.
  */
 export function test_drawing_annotation_resolution(): void {
   const environment: IAutoMovieBuiltEnvironment = drawingEnvironment();
-  const feature: (
+  function feature(
     overrides: Partial<IAutoMovieDrawingFeature>,
-  ) => IAutoMovieDrawingFeature = (
-    overrides: Partial<IAutoMovieDrawingFeature>,
-  ): IAutoMovieDrawingFeature => ({
-    element: "north-wall",
-    part: null,
-    kind: "vertex",
-    index: 0,
-    count: null,
-    ...overrides,
-  });
-  const resolve: (
-    overrides: Partial<IAutoMovieDrawingFeature>,
-    where?: IAutoMovieBuiltEnvironment,
-  ) => IAutoMovieDrawingFeatureResolution = (
+  ): IAutoMovieDrawingFeature {
+    return {
+      element: "north-wall",
+      part: null,
+      kind: "vertex",
+      index: 0,
+      count: null,
+      ...overrides,
+    };
+  }
+  function resolve(
     overrides: Partial<IAutoMovieDrawingFeature>,
     where: IAutoMovieBuiltEnvironment = environment,
-  ): IAutoMovieDrawingFeatureResolution =>
-    AutoMovieEngineDrawing.resolveAutoMovieDrawingFeature(
+  ): IAutoMovieDrawingFeatureResolution {
+    return AutoMovieEngineDrawing.resolveAutoMovieDrawingFeature(
       where,
       feature(overrides),
     );
+  }
 
   // 1. Every family resolves where the fixture puts it.
   TestValidator.equals(
@@ -221,14 +218,11 @@ export function test_drawing_annotation_resolution(): void {
     }),
   );
 
-  const dimensioned: (
+  function dimensioned(
     where: IAutoMovieBuiltEnvironment,
     measure: "page" | "world",
-  ) => IAutoMovieDrawing = (
-    where: IAutoMovieBuiltEnvironment,
-    measure: "page" | "world",
-  ): IAutoMovieDrawing =>
-    AutoMovieEngineDrawing.deriveAutoMovieDrawing({
+  ): IAutoMovieDrawing {
+    return AutoMovieEngineDrawing.deriveAutoMovieDrawing({
       environment: where,
       view: drawingView({
         id: "dimensioned",
@@ -249,6 +243,7 @@ export function test_drawing_annotation_resolution(): void {
         ],
       }),
     });
+  }
   const before: IAutoMovieDrawing = dimensioned(environment, "world");
   const after: IAutoMovieDrawing = dimensioned(moved, "world");
   TestValidator.predicate(
@@ -414,16 +409,16 @@ export function test_drawing_annotation_resolution(): void {
 }
 
 /** The same design with the wall moved half a metre along the plan. */
-const movedWall: (
+function movedWall(
   environment: IAutoMovieBuiltEnvironment,
-) => IAutoMovieBuiltEnvironment = (
-  environment: IAutoMovieBuiltEnvironment,
-): IAutoMovieBuiltEnvironment => ({
-  ...environment,
-  elements: environment.elements.map(
-    (element: IAutoMovieBuiltElement): IAutoMovieBuiltElement =>
-      element.id === "north-wall"
-        ? { ...element, transform: drawingPlace(3.5, 1.5, 0.1) }
-        : element,
-  ),
-});
+): IAutoMovieBuiltEnvironment {
+  return {
+    ...environment,
+    elements: environment.elements.map(
+      (element: IAutoMovieBuiltElement): IAutoMovieBuiltElement =>
+        element.id === "north-wall"
+          ? { ...element, transform: drawingPlace(3.5, 1.5, 0.1) }
+          : element,
+    ),
+  };
+}

@@ -1,11 +1,14 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStageProp,
   IAutoMovieMotionHumanStrikingAdvance,
   IAutoMovieMotionHumanStrikingBlade,
@@ -13,26 +16,40 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
 import { humanStagePropBeat } from "./humanStagePropBeat";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A held digital prop display law. `stroke` is the authored screen beat,
  * available to another performance chain as a synchronization anchor. The
  * existing body and arm planners own support and grip fitting.
  */
-export const HumanStageProp: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanStageProp> =
-  {
-    name: "stageProp",
+export function HumanStageProp(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStageProp>,
+): IAutoMovieMotionHumanPrepared {
+  const { wields: _wields, ...motion }: IHumanPlan = planHumanAction(plan(context), context);
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [{ name: "beat", length: motion.end, fixed: true, event: false }],
+  });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
     interrupts: StrikingHeld.follows("stroke"),
-    plan,
-  };
+    phases,
+    base: prepareHumanPlan(motion),
+    parts: [],
+  });
+}
 
 /*
  * Plan the beat in the entry performer's frame and keep the registered grip.
@@ -46,41 +63,43 @@ function plan(
   const beat: humanStagePropBeat.IBeat = humanStagePropBeat(params.beat);
   const hand: AutoMovieHumanSide = params.hand ?? "right";
   const other: AutoMovieHumanSide = hand === "left" ? "right" : "left";
-  const seconds: number = params.duration ?? beat.seconds;
-  if (!(seconds > 0))
+  const duration: number = params.duration ?? beat.duration;
+  if (duration <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "duration",
-      value: seconds,
-      reason: "the stage beat needs a positive finite duration",
+      value: duration,
+      reason: "the stage beat needs a positive duration",
       fix: "give it a positive duration in seconds",
     });
   const at: IAutoMovieVector3 | undefined = params.at;
-  const clock: ReturnType<typeof motionClock.phrase> =
-    motionClock.phrase({
-      prepare: 0.19 * seconds,
-      attack: 0.57 * seconds,
-      hold: 0.06 * seconds,
-      retract: 0.18 * seconds,
-    });
+  const clock: ReturnType<typeof motionClockPhrase> = motionClockPhrase({
+    prepare: 0.19 * duration,
+    attack: 0.57 * duration,
+    hold: 0.06 * duration,
+    retract: 0.18 * duration,
+  });
   const mark: string = params.mark ?? beat.mark;
   const held: IAutoMovieMotionHumanHeld.IHeld = heldAtStroke(
     context,
     hand,
     mark,
-    clock.at("stroke"),
+    clock.time("stroke"),
   );
-  const read: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld.read(
+  const read: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeldFrame.read(
     held,
     { tip: mark },
   );
   const marker: IAutoMovieAffordance = held.affordances.find(
     (site: IAutoMovieAffordance): boolean => site.id === mark,
   )!;
-  const gripToMark: ReturnType<typeof motionHumanHeld.point> =
-    motionHumanHeld.point(held, mark);
+  const gripToMark: IAutoMovieMotionHumanHeld.IPointResult =
+    prepareHumanHeldPoint(held)(mark);
   const roll: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.multiply(held.frame.rotation, marker.frame.rotation),
+    AutoMovieEngineQuaternion.multiply(
+      held.frame.rotation,
+      marker.frame.rotation,
+    ),
     AutoMovieEngineVector3.create(1, 0, 0),
   );
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool = {
@@ -95,8 +114,11 @@ function plan(
   const yaw: number = context.entry.posture.yaw;
   const sign: number = hand === "left" ? 1 : -1;
   const origin: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0, 0);
-  const world = ([x, y, z]: humanStagePropBeat.Vector): IAutoMovieVector3 =>
-    HumanFrame.point({ origin, yaw }, AutoMovieEngineVector3.create(sign * x, y, z));
+  const framed: ReturnType<typeof prepareHumanFramePoint> =
+    prepareHumanFramePoint({ origin, yaw });
+  function world([x, y, z]: humanStagePropBeat.Vector): IAutoMovieVector3 {
+    return framed(AutoMovieEngineVector3.create(sign * x, y, z));
+  }
   const line: IAutoMovieVector3 = world([0, 0, 1]);
   const advance: IAutoMovieMotionHumanStrikingAdvance.Advance =
     at === undefined ? beat.advance : "none";
@@ -108,6 +130,8 @@ function plan(
   );
   const arm: number =
     context.body.measure.upperArm + context.body.measure.forearm;
+  const supported: IAutoMovieVector3 | undefined =
+    support === null ? undefined : supportPoint(tool, support);
   const staged: IAutoMovieMotionHumanActionPlan = StrikingBlade.plan(context, {
     tool,
     clock,
@@ -118,35 +142,43 @@ function plan(
     stop: 1,
     back: 0,
     turn: sign * beat.turn,
-    path: (progress: number): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
-      const share: number = Math.min(1, Math.max(0, progress));
-      const pose: humanStagePropBeat.IPose = beat.sample(share);
+    path: (ratio: number): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
+      const u: number = Math.min(1, Math.max(0, ratio));
+      const pose: humanStagePropBeat.IPose = beat.sample(u);
       const grip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         shoulder,
         AutoMovieEngineVector3.scale(world(pose.grip), arm),
       );
       const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-        StrikingHeld.hand(tool, 0, origin, world(pose.axis), world(pose.roll));
+        StrikingHeld.prepareHand(
+          tool,
+          0,
+          world(pose.axis),
+          world(pose.roll),
+        )(origin);
       // A two-handed prop turns about the middle of its hands: the authored
       // grip is that middle, so the support site never sweeps a full grip
       // spacing around the leading hand, out of the other arm's reach.
       const centred: IAutoMovieVector3 =
-        support === null
+        supported === undefined
           ? grip
           : AutoMovieEngineVector3.subtract(
               grip,
               AutoMovieEngineVector3.scale(
                 AutoMovieEngineQuaternion.rotateVector(
                   frame.rotation,
-                  supportPoint(tool, support),
+                  supported,
                 ),
                 0.5,
               ),
             );
       if (at === undefined) return { point: centred, rotation: frame.rotation };
-      const markGrip: IAutoMovieVector3 = AutoMovieEngineVector3.add(at, frame.point);
+      const markGrip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        at,
+        frame.point,
+      );
       return {
-        point: AutoMovieEngineVector3.lerp(centred, markGrip, share * share),
+        point: AutoMovieEngineVector3.prepareLerp(centred, markGrip)(u * u),
         rotation: frame.rotation,
       };
     },
@@ -172,7 +204,10 @@ function supportPoint(
       AutoMovieEngineVector3.scale(tool.axis, support.offset.x),
       AutoMovieEngineVector3.scale(tool.edge, support.offset.y),
     ),
-    AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(tool.axis, tool.edge), support.offset.z),
+    AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.cross(tool.axis, tool.edge),
+      support.offset.z,
+    ),
   );
 }
 
@@ -203,7 +238,7 @@ function heldAtStroke(
   const posed:
     | ReturnType<NonNullable<typeof reader.prop.articulate>>
     | undefined = reader.prop.articulate?.(
-    reader.state?.(context.start + stroke) ?? {},
+    reader.state?.(context.offset + stroke) ?? {},
   );
   return posed === undefined
     ? held
@@ -238,15 +273,15 @@ function supportGrip(
       reason: "both hands hold the prop but no support site is declared",
       fix: "name the support hand's grip on the stage prop",
     });
-  const point: IAutoMovieVector3 = motionHumanHeld.point(
-    held,
-    site,
-  ).point;
+  const point: IAutoMovieVector3 = prepareHumanHeldPoint(held)(site).point;
   return {
     offset: {
       x: AutoMovieEngineVector3.dot(point, tool.axis),
       y: AutoMovieEngineVector3.dot(point, tool.edge),
-      z: AutoMovieEngineVector3.dot(point, AutoMovieEngineVector3.cross(tool.axis, tool.edge)),
+      z: AutoMovieEngineVector3.dot(
+        point,
+        AutoMovieEngineVector3.cross(tool.axis, tool.edge),
+      ),
     },
     handle: "axis",
   };

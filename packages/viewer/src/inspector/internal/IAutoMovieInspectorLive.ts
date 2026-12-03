@@ -1,14 +1,15 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 import type {
   IAutoMovieRenderDrawScene,
+  AutoMovieRenderInspectionCamera,
   IAutoMovieRenderInspectionHandle,
 } from "@automovie/render";
 import type * as THREE from "three";
 
-import type { AutoMovieInspectorBeauty } from "./AutoMovieInspectorBeauty";
 import type { AutoMovieViewerInspectorPlayhead } from "../AutoMovieViewerInspectorPlayhead";
-import type { AutoMovieInspectorTransition } from "./AutoMovieInspectorTransition";
 import type { IAutoMovieViewerInspectorSceneHost } from "../IAutoMovieViewerInspectorSceneHost";
+import type { AutoMovieInspectorBeauty } from "./AutoMovieInspectorBeauty";
+import type { AutoMovieInspectorTransition } from "./AutoMovieInspectorTransition";
 
 /*
  * What an inspector mount holds once its subject is ready: the subject and the
@@ -40,6 +41,12 @@ export interface IAutoMovieInspectorLive {
    */
   transition: AutoMovieInspectorTransition;
 
+  /* The camera for the shown picture and its inspection. */
+  resolveView: typeof AutoMovieRenderInspectionCamera.resolveView;
+
+  /* The camera for the transition layer held before the shown picture. */
+  resolveHeldView: typeof AutoMovieRenderInspectionCamera.resolveView;
+
   /*
    * The inspection applied to the subject's scene.
    */
@@ -49,6 +56,9 @@ export interface IAutoMovieInspectorLive {
    * The request that inspection was applied from.
    */
   applied: IAutoMovieCapturePlanRequest;
+
+  /* The placed mark reader for the inspection in force. */
+  readMarks: IAutoMovieRenderDrawScene["marks"];
 
   /*
    * The pending animation frame, if one is scheduled.
@@ -79,6 +89,9 @@ export interface IAutoMovieInspectorLive {
    * Whether a seek is pending, during which no other draw starts.
    */
   seeking: boolean;
+
+  /* Whether a change involving trails still needs a settled inspection. */
+  trailRequestPending: boolean;
 
   /*
    * The drawing error last reported, or null.

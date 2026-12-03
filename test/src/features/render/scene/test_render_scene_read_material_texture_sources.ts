@@ -21,6 +21,10 @@ import type * as ThreeTypes from "three";
  *    independent Source stays separate despite equal upload keys.
  * 3. Removed use retains context facts; explicit host-supplied release rows prune
  *    the wrapper rather than claiming an automatic native disposal observer.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The cases describe shared and independent sources, changed upload keys, repeated wrapper observation and explicit release.
+ * @evidence contracts/development/testing.md#behavioral-verification Checks that matching wrappers share accounting, altered upload state or independent source splits it, and explicit release prunes only the owner reported by the host.
+ * @evidence contracts/development/testing.md#independent-expectations Compares against the independently sized 64-byte source and explicit expected owner and allocation lists as keys change and release rows arrive.
  */
 export async function test_render_scene_read_material_texture_sources(): Promise<void> {
   const THREE: typeof ThreeTypes = await import("three");
@@ -36,16 +40,14 @@ export async function test_render_scene_read_material_texture_sources(): Promise
     4,
   );
   const geometry: ThreeTypes.BoxGeometry = new THREE.BoxGeometry();
-  const makeMaterial: (
+  function makeMaterial(
     texture: InstanceType<typeof ThreeTypes.Texture>,
-  ) => ThreeTypes.MeshStandardMaterial = (
-    texture: InstanceType<typeof THREE.Texture>,
-  ): ThreeTypes.MeshStandardMaterial => {
+  ): ThreeTypes.MeshStandardMaterial {
     const material: ThreeTypes.MeshStandardMaterial =
       new THREE.MeshStandardMaterial({ normalMap: texture });
     material.userData.autoMovieOverlayFlatNormal = texture;
     return material;
-  };
+  }
   const a: ThreeTypes.MeshStandardMaterial = makeMaterial(original);
   const b: ThreeTypes.MeshStandardMaterial = makeMaterial(clone);
   const c: ThreeTypes.MeshStandardMaterial = makeMaterial(independent);
@@ -67,33 +69,29 @@ export async function test_render_scene_read_material_texture_sources(): Promise
     ThreeTypes.Object3DEventMap
   > = new THREE.Mesh(geometry, c);
   scene.add(meshA, meshB);
-  const read: (
-    retained?: ReturnType<typeof AutoMovieRenderMaterial.readMaterialTextureSources>,
-  ) => {
-    owner: string;
-    texture: Omit<IAutoMovieRenderTextureSource, "asset">;
-    purpose?: AutoMovieBuiltinTexturePurpose;
-    residents?: readonly string[];
-  }[] = (
-    retained: ReturnType<typeof AutoMovieRenderMaterial.readMaterialTextureSources> = [],
+  function read(
+    retained: ReturnType<
+      typeof AutoMovieRenderMaterial.readMaterialTextureSources
+    > = [],
   ): {
     owner: string;
     texture: Omit<IAutoMovieRenderTextureSource, "asset">;
     purpose?: AutoMovieBuiltinTexturePurpose;
     residents?: readonly string[];
-  }[] =>
-    AutoMovieRenderMaterial.readMaterialTextureSources({
+  }[] {
+    return AutoMovieRenderMaterial.readMaterialTextureSources({
       scope: "shot",
       scene,
       renderer: { extensions: { has: (): boolean => false } },
       retained,
     });
-  const cost: (
+  }
+  function cost(
     rows: ReturnType<typeof AutoMovieRenderMaterial.readMaterialTextureSources>,
-  ) => ReturnType<typeof AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure>[number][] = (
-    rows: ReturnType<typeof AutoMovieRenderMaterial.readMaterialTextureSources>,
-  ): ReturnType<typeof AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure>[number][] =>
-    AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure({
+  ): ReturnType<
+    typeof AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure
+  >[number][] {
+    return AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure({
       materials: [],
       sources: [],
       environment: null,
@@ -105,16 +103,18 @@ export async function test_render_scene_read_material_texture_sources(): Promise
         runtimeTextures: rows,
       },
     });
-  const bytes: (
+  }
+  function bytes(
     rows: ReturnType<typeof AutoMovieRenderMaterial.readMaterialTextureSources>,
-  ) => (number | null)[] = (
-    rows: ReturnType<typeof AutoMovieRenderMaterial.readMaterialTextureSources>,
-  ): (number | null)[] =>
-    cost(rows).map(
+  ): (number | null)[] {
+    return cost(rows).map(
       (
-        row: ReturnType<typeof AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure>[number],
+        row: ReturnType<
+          typeof AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure
+        >[number],
       ): number | null => row.bytes,
     );
+  }
   TestValidator.predicate(
     "real clone shares Source but has its own wrapper",
     original.source === clone.source && original !== clone,

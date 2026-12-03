@@ -1,9 +1,7 @@
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SmokingPropDrawData } from "./SmokingPropDrawData";
 
 /*
@@ -63,16 +61,23 @@ export namespace SmokingPropDraw {
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type IParams = {
+    [K in Kind]: IKindParams<K>;
+  }[Kind];
+
+  /** One kind's parameters, offering only the models that kind reads. */
+  export interface IKindParams<K extends Kind> extends Partial<
+    Record<Dimension, number>
+  > {
     /*
      * Which thing.
      */
-    kind: Kind;
+    kind: K;
 
     /*
      * A lighter's model; drawn from the seed when absent.
      */
-    model?: Model;
+    model?: IKindModels[K];
 
     /*
      * The model's id, unique in a scene; `smoking` when absent.
@@ -88,7 +93,16 @@ export namespace SmokingPropDraw {
   /*
    * The lighters read: BIC's Maxi J26 and Mini J25.
    */
-  export type Model = "J26" | "J25";
+  /**
+   * The read model names each kind selects from in `MODELS`, `never` for a kind
+   * without read models.
+   */
+  export interface IKindModels {
+    cigarette: never;
+    lighter: "J26" | "J25";
+  }
+
+  export type Model = IKindModels[Kind];
 
   /*
    * Each kind's models whole, the default first: a lighter's height (length),
@@ -97,9 +111,9 @@ export namespace SmokingPropDraw {
    * (https://bicgraphic.com/gb/bic-j26-lighter-3460002320.html,
    * https://www.bicgraphic.com/fi/bic-j25-lighter-3460002360.html).
    */
-  export const MODELS: Readonly<
-    Partial<Record<Kind, Readonly<Record<Model, Figures>>>>
-  > = {
+  export const MODELS: Readonly<{
+    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
+  }> = {
     lighter: {
       J26: { length: 0.082, diameter: 0.015, width: 0.025, mass: 0.024667 },
       J25: { length: 0.062, diameter: 0.011, width: 0.022, mass: 0.013 },
@@ -113,9 +127,24 @@ export namespace SmokingPropDraw {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = {
     cigarette: {
-      length: AutoMovieArchetypeBand.metres(0.07, 0.1, SmokingPropDrawData.CIGARETTE, true),
-      diameter: AutoMovieArchetypeBand.metres(0.0079, 0.0079, SmokingPropDrawData.CIGARETTE, true),
-      filter: AutoMovieArchetypeBand.metres(0.02, 0.027, SmokingPropDrawData.CIGARETTE, true),
+      length: AutoMovieArchetypeBand.metres(
+        0.07,
+        0.1,
+        SmokingPropDrawData.CIGARETTE,
+        true,
+      ),
+      diameter: AutoMovieArchetypeBand.metres(
+        0.0079,
+        0.0079,
+        SmokingPropDrawData.CIGARETTE,
+        true,
+      ),
+      filter: AutoMovieArchetypeBand.metres(
+        0.02,
+        0.027,
+        SmokingPropDrawData.CIGARETTE,
+        true,
+      ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         0.0008,
@@ -170,10 +199,11 @@ export namespace SmokingPropDraw {
       BANDS,
     );
     // A lighter is one of BIC's two models whole.
-    const model: {
-      name: Model | undefined;
-      figures: Figures;
-    } = draw.model<Model>("model", params.model, MODELS[kind]);
+    const model: IPrepareModel = draw.model<Model>(
+      "model",
+      params.model,
+      MODELS[kind],
+    );
     const d: Partial<Record<Dimension, number>> = {
       ...drawn,
       ...model.figures,
@@ -181,10 +211,16 @@ export namespace SmokingPropDraw {
     const builder: AutoMovieArchetypeBuilder<Id, Dimension> =
       new AutoMovieArchetypeBuilder({
         material: "composite",
+        acoustic: "soft",
         id: params.id,
         name: model.name === undefined ? kind : ` ${model.name}`,
         draw,
       });
     return { builder, d };
+  }
+
+  interface IPrepareModel {
+    name: Model | undefined;
+    figures: Figures;
   }
 }

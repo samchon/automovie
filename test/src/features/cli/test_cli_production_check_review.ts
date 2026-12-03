@@ -1,4 +1,7 @@
-import type { IAutoMovieProductionCheck } from "@automovie/interface";
+import type {
+  IAutoMovieProductionCheck,
+  IAutoMovieProductionCheckReview,
+} from "@automovie/interface";
 import { AutoMovieCliProduction } from "automovie";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -19,19 +22,19 @@ import * as path from "node:path";
  *    inherit that verdict.
  * 3. A single-frame still decision certifies its frame. A saved multi-frame still
  *    decision supplies no proof even for one frame inside the interval.
+ * 4. The original acceptance retains its evidence when a separate repair decision
+ *    is written for the same scoped movie.
  *
- * @evidence contracts/development/common.md#meaningful-documentation States the media, interval, file identity and approval requirements demonstrated.
- * @evidence contracts/development/testing.md#behavioral-verification Consumes actual current bytes and an admitted observation through the named review verification path.
- * @evidence contracts/development/testing.md#independent-expectations A known two-frames-per-second clock establishes the declared frame times and Node independently computes the candidate hash.
- * @evidence contracts/development/testing.md#distinguishing-cases Contrasts scoped approval with locator, wrong media, wrong occurrence, fractional interval loss, still scope wider than one frame and changed bytes.
- * @evidence contracts/development/testing.md#execution-ownership This portable CLI unit writes and removes isolated files and launches no browser or decoder.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the reviewed medium, interval, occurrence, file identity and separate acceptance and repair receipts.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls AutoMovieCliProduction.runCheck with a typed review criterion, then checks its verdict, diagnostic and observation path against each written receipt. The fixture tests a stored decision and current file bytes without playback.
+ * @evidence contracts/development/testing.md#independent-expectations A two-frame-per-second clock places frame 1 at half a second, and Node hashes the literal candidate bytes independently. Changing only the mode, occurrence, interval, bound path or bytes distinguishes a valid acceptance from an inapplicable or stale verdict. Separate files retain their accepted and needs-repair decisions.
  */
 export async function test_cli_production_check_review(): Promise<void> {
   const root: string = await fs.mkdtemp(
     path.join(os.tmpdir(), "automovie-verify-review-"),
   );
   try {
-    const check: IAutoMovieProductionCheck.IReview = {
+    const check: IAutoMovieProductionCheckReview = {
       id: "hold",
       title: "Watch the second hold",
       scope: "second occurrence, frames 0–1",
@@ -65,12 +68,12 @@ export async function test_cli_production_check_review(): Promise<void> {
       requested: { from: 0, to: 1 },
       observed,
       unavailable: null,
-      cut: { state: "resolved", entry: 1, shot: "hold" },
+      cut: { success: true, entry: 1, shot: "hold" },
       previous: null,
     };
-    const evaluate = async (
-      selected: IAutoMovieProductionCheck.IReview,
-    ): Promise<IAutoMovieProductionCheck.IResult> => {
+    async function evaluate(
+      selected: IAutoMovieProductionCheckReview,
+    ): Promise<IAutoMovieProductionCheck.IResult> {
       const report: IAutoMovieProductionCheck.IReport =
         await AutoMovieCliProduction.runCheck({
           root,
@@ -79,14 +82,14 @@ export async function test_cli_production_check_review(): Promise<void> {
           options: { subjects: ["walk"], only: [], require: null, run: false },
         });
       return report.items[0]!;
-    };
-    const verify = async (
+    }
+    async function verify(
       value: unknown,
-      selected: IAutoMovieProductionCheck.IReview = check,
-    ): Promise<IAutoMovieProductionCheck.IResult["state"]> => {
+      selected: IAutoMovieProductionCheckReview = check,
+    ): Promise<IAutoMovieProductionCheck.IResult["state"]> {
       await fs.writeFile(receipt, JSON.stringify(value));
       return (await evaluate(selected)).state;
-    };
+    }
     assert.equal(
       await verify({
         ...accepted,
@@ -107,7 +110,7 @@ export async function test_cli_production_check_review(): Promise<void> {
       },
     };
     assert.equal(await verify(still), "awaiting-review");
-    const stillCheck: IAutoMovieProductionCheck.IReview = {
+    const stillCheck: IAutoMovieProductionCheckReview = {
       ...check,
       title: "Inspect the still of the hold",
       scope: "second occurrence, frame 1",
@@ -132,7 +135,7 @@ export async function test_cli_production_check_review(): Promise<void> {
     assert.equal(
       await verify({
         ...accepted,
-        cut: { state: "resolved", entry: 0, shot: "hold" },
+        cut: { success: true, entry: 0, shot: "hold" },
       }),
       "awaiting-review",
     );
@@ -147,7 +150,7 @@ export async function test_cli_production_check_review(): Promise<void> {
       await verify(accepted, { ...check, file: "other.mp4" }),
       "awaiting-review",
     );
-    const repair: IAutoMovieProductionCheck.IReview = {
+    const repair: IAutoMovieProductionCheckReview = {
       ...check,
       observation: "repair.json",
     };

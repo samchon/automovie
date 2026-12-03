@@ -36,7 +36,7 @@ export namespace IAutoMovieDraftDrawingLines {
    * the frame before supplying these inputs; the lower-level drafter does not
    * repeat those checks.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Environment already accepted by validateBuiltEnvironment, borrowed
      * without editing its authored records.
@@ -77,7 +77,7 @@ export namespace IAutoMovieDraftDrawingLines {
      * candidate boundary spaces without retaining it.
      */
     drawn: (kind: string, space: string | null) => boolean;
-  };
+  }
 
   /**
    * Caller-owned drafted strokes and the number of selected elements whose
@@ -89,7 +89,7 @@ export namespace IAutoMovieDraftDrawingLines {
    * strokes from different owners remain distinct. Depth bands classify strokes
    * without solving occlusion.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Fresh mutable strokes sorted by cut/projected/overhead/hidden role
      * precedence, layer, owner and endpoints; empty can mean filtering, absent
@@ -103,5 +103,5 @@ export namespace IAutoMovieDraftDrawingLines {
      * elements do not increment it.
      */
     unresolvedModels: number;
-  };
+  }
 }

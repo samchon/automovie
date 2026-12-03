@@ -1,5 +1,9 @@
-import { AutoMovieEngineRandom, AutoMovieEnginePlanarRegion, AutoMovieEnginePlanarGeometry, AutoMovieEngineSpace } from "@automovie/engine";
-
+import {
+  AutoMovieEnginePlanarGeometry,
+  AutoMovieEnginePlanarRegion,
+  AutoMovieEngineRandom,
+  AutoMovieEngineSpace,
+} from "@automovie/engine";
 import type {
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
@@ -14,6 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { deriveArchetypeSeed } from "../../core/internal/deriveArchetypeSeed";
 import { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
 
@@ -47,7 +52,10 @@ import { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
  * Naming the wood for a malformed outline, spacing, count,
  * scale or species weight, a grid beyond `MAX_CELLS`, no accepted site, more
  * than 100,000 accepted sites without a count, or a count above the accepted
- * sites, giving how many fit.
+ * sites, giving how many fit. The count, grid and planting budgets are
+ * `parameter` refusals of the terrain occurrence at `woods.<name>.count` or
+ * `woods.<name>.spacing` whose feasible maximum is the budget or the accepted
+ * site count.
  */
 export function terrainWoods(
   context: IAutoMovieEnvironmentModule.IContext,
@@ -60,6 +68,8 @@ export function terrainWoods(
 ): Required<
   Pick<IAutoMovieEnvironmentContribution, "instanceSets" | "models">
 > {
+  const heightAt: (x: number, z: number) => number =
+    AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: ground });
   const instanceSets: IAutoMovieInstanceSetDesign[] = [];
   const models: IAutoMovieModel[] = [];
   const origin: IAutoMovieVector3 = context.frame.translation;
@@ -68,16 +78,21 @@ export function terrainWoods(
     const id: string = `${context.id}/woods/${name}`;
     const scale: number = woods.scale ?? 1;
     const spacing: number = woods.spacing;
-    if (!(spacing > 0))
-      throw new Error(`Terrain woods "${id}" need a positive finite spacing.`);
-    if (!(scale > 0))
-      throw new Error(`Terrain woods "${id}" need a positive finite scale.`);
+    if (spacing <= 0)
+      throw new Error(`Terrain woods "${id}" need a positive spacing.`);
+    if (scale <= 0)
+      throw new Error(`Terrain woods "${id}" need a positive scale.`);
     if (
       woods.count !== undefined &&
-      !(woods.count >= 1 && woods.count <= MAX_TREES)
+      (woods.count < 1 || woods.count > MAX_TREES)
     )
-      throw new Error(
+      throw budgetRefusal(
+        context.id,
+        `woods.${name}.count`,
+        woods.count,
+        { kind: "range", minimum: 1, maximum: MAX_TREES, unit: "" },
         `Terrain woods "${id}" need a count from one to 100,000: ${woods.count}.`,
+        `set a count from 1 to ${MAX_TREES}`,
       );
     const outline: IAutoMoviePlanarPoint[] = woods.outline.map(
       ({ x, z }: IAutoMovieTerrainRecipe.IXzPoint): IAutoMoviePlanarPoint => ({
@@ -95,7 +110,7 @@ export function terrainWoods(
     if (
       outline.some(
         (p: IAutoMoviePlanarPoint): boolean =>
-          !(p.x > 0 && p.y > 0 && p.x < width && p.y < depth),
+          p.x <= 0 || p.y <= 0 || p.x >= width || p.y >= depth,
       )
     )
       throw new Error(
@@ -108,14 +123,17 @@ export function terrainWoods(
       "woods",
       name,
     );
-    const weights: [AutoMovieArchetypeTree.Kind, number][] = AutoMovieArchetypeTree.KINDS.flatMap(
-      (kind: AutoMovieArchetypeTree.Kind): [AutoMovieArchetypeTree.Kind, number][] => {
-        const weight: number | undefined = (woods.species ?? { whiteOak: 1 })[
-          kind
-        ];
-        return weight === undefined ? [] : [[kind, weight]];
-      },
-    );
+    const weights: [AutoMovieArchetypeTree.Kind, number][] =
+      AutoMovieArchetypeTree.KINDS.flatMap(
+        (
+          kind: AutoMovieArchetypeTree.Kind,
+        ): [AutoMovieArchetypeTree.Kind, number][] => {
+          const weight: number | undefined = (woods.species ?? { whiteOak: 1 })[
+            kind
+          ];
+          return weight === undefined ? [] : [[kind, weight]];
+        },
+      );
     if (
       weights.length === 0 ||
       Object.keys(woods.species ?? {}).some(
@@ -125,24 +143,30 @@ export function terrainWoods(
           ),
       ) ||
       weights.some(
-        ([, weight]: [AutoMovieArchetypeTree.Kind, number]): boolean => !(weight > 0),
+        ([, weight]: [AutoMovieArchetypeTree.Kind, number]): boolean =>
+          weight <= 0,
       )
     )
       throw new Error(
-        `Terrain woods "${id}" need positive finite weights for whiteOak or douglasFir.`,
+        `Terrain woods "${id}" need positive weights for whiteOak or douglasFir.`,
       );
     const total: number = weights.reduce(
-      (sum: number, [, weight]: [AutoMovieArchetypeTree.Kind, number]): number =>
-        sum + weight,
+      (
+        sum: number,
+        [, weight]: [AutoMovieArchetypeTree.Kind, number],
+      ): number => sum + weight,
       0,
     );
-    const prototypes: ReturnType<typeof AutoMovieArchetypeTree.create>[] = weights.map(
-      ([kind]: [AutoMovieArchetypeTree.Kind, number]): ReturnType<typeof AutoMovieArchetypeTree.create> =>
-        AutoMovieArchetypeTree.create(
-          { id: `${id}/${kind}`, kind },
-          deriveArchetypeSeed(context.seed ?? 0, "woods", name, kind),
-        ),
-    );
+    const prototypes: ReturnType<typeof AutoMovieArchetypeTree.create>[] =
+      weights.map(
+        ([kind]: [AutoMovieArchetypeTree.Kind, number]): ReturnType<
+          typeof AutoMovieArchetypeTree.create
+        > =>
+          AutoMovieArchetypeTree.create(
+            { id: `${id}/${kind}`, kind },
+            deriveArchetypeSeed(context.seed ?? 0, "woods", name, kind),
+          ),
+      );
     const trunk: number = Math.max(
       ...prototypes.map(
         (tree: ReturnType<typeof AutoMovieArchetypeTree.create>): number =>
@@ -166,9 +190,14 @@ export function terrainWoods(
     const cell: number = 1.5 * spacing;
     const columns: number = Math.ceil((maxX - minX) / cell);
     const rows: number = Math.ceil((maxZ - minZ) / cell);
-    if (!(columns * rows <= MAX_CELLS))
-      throw new Error(
-        `Terrain woods "${id}" need ${columns * rows} grid cells, more than ${MAX_CELLS}; widen the spacing or shrink the outline.`,
+    if (columns * rows > MAX_CELLS)
+      throw budgetRefusal(
+        context.id,
+        `woods.${name}.spacing`,
+        columns * rows,
+        { kind: "range", minimum: null, maximum: MAX_CELLS, unit: "cells" },
+        `Terrain woods "${id}" need ${columns * rows} grid cells, more than ${MAX_CELLS}.`,
+        "widen the spacing or shrink the outline",
       );
     const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(seed);
     const sites: ISite[] = [];
@@ -198,7 +227,8 @@ export function terrainWoods(
         // Spend the species draw across the weights in table order; the last
         // species takes what remains.
         let remaining: number = (pick / 4294967296) * total;
-        let species: AutoMovieArchetypeTree.Kind = weights[weights.length - 1]![0];
+        let species: AutoMovieArchetypeTree.Kind =
+          weights[weights.length - 1]![0];
         for (const [kind, weight] of weights.slice(0, -1)) {
           if (remaining < weight) {
             species = kind;
@@ -213,7 +243,7 @@ export function terrainWoods(
             id: `cell-${column}-${row}`,
             translation: {
               x,
-              y: AutoMovieEngineSpace.surfaceHeightAt({ height: ground }, wx, wz),
+              y: heightAt(wx, wz),
               z,
             },
             rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -229,12 +259,22 @@ export function terrainWoods(
       throw new Error(`Terrain woods "${id}" have no site to plant.`);
     const count: number = woods.count ?? sites.length;
     if (count > sites.length)
-      throw new Error(
+      throw budgetRefusal(
+        context.id,
+        `woods.${name}.count`,
+        count,
+        { kind: "range", minimum: 1, maximum: sites.length, unit: "" },
         `Terrain woods "${id}" cannot plant ${count} trees (${sites.length} sites fit).`,
+        `lower the count to ${sites.length} or less, or narrow the spacing`,
       );
     if (count > MAX_TREES)
-      throw new Error(
-        `Terrain woods "${id}" accept ${sites.length} sites, more than ${MAX_TREES}; set a count or widen the spacing.`,
+      throw budgetRefusal(
+        context.id,
+        `woods.${name}.count`,
+        count,
+        { kind: "range", minimum: 1, maximum: MAX_TREES, unit: "" },
+        `Terrain woods "${id}" accept ${sites.length} sites, more than ${MAX_TREES}.`,
+        `set a count of at most ${MAX_TREES} or widen the spacing`,
       );
     for (const tree of prototypes) models.push({ ...tree });
     instanceSets.push({
@@ -262,7 +302,9 @@ export function terrainWoods(
       },
       anchor: { x: origin.x, y: 0, z: origin.z },
       facingDeg: 0,
-      seed: AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed(seed, "slots")).uint32(0),
+      seed: AutoMovieEngineRandom.createRandom(
+        AutoMovieEngineRandom.deriveSeed(seed, "slots"),
+      ).uint32(0),
       variation: {
         scale: { min: scale, max: scale },
         palette: ["#ffffff"],
@@ -304,3 +346,25 @@ const MAX_TREES: number = 100_000;
  * million-sample budget bounds the bake.
  */
 const MAX_CELLS: number = 1_000_000;
+
+/*
+ * A wood's parameter refusal at a recipe field, with the range that fits.
+ */
+function budgetRefusal(
+  archetype: string,
+  axis: string,
+  value: number,
+  feasible: AutoMovieArchetypeRefusal.IRange,
+  reason: string,
+  fix: string,
+): AutoMovieArchetypeRefusal {
+  return new AutoMovieArchetypeRefusal({
+    kind: "parameter",
+    archetype,
+    axis,
+    value,
+    feasible,
+    reason,
+    fix,
+  });
+}

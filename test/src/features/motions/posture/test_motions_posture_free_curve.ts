@@ -1,24 +1,20 @@
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  prepareHumanFreeCurve
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanFreeCurve";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanFreeCurve } from "../../../../../packages/motions/src/posture/internal/prepareHumanFreeCurve";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import type { IPrepareHumanFreeCurveReader } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanFreeCurveReader";
 
 /** How near a continued knee lies to a cold fit's, metres: a millimetre. */
 const KNEE: number = 1e-3;
@@ -49,9 +45,14 @@ const SHARES: readonly number[] = Array.from(
  *    length times the ROM tolerance in radians.
  * 3. Each knee lies within a millimetre of a cold fit's: the bend goal leaves one
  *    swivel.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes continued free-leg fitting across a phase and seek-order independence.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares a synthetic two-leg tuck and compares 25 phase reads in ascending and reversed order with individual cold fits.
+ * @evidence contracts/development/testing.md#independent-expectations Analytic sine goal positions set each ankle, and leg length times angular ROM tolerance sets acceptance. Knee positions stay within 1 mm of cold fits.
  */
 export async function test_motions_posture_free_curve(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const resolve = prepareResolveHumanPosture(body);
   const neutral: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: 0, z: 0 },
     yaw: 0,
@@ -60,19 +61,20 @@ export async function test_motions_posture_free_curve(): Promise<void> {
     joints: {},
     limbs: {},
   };
-  const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, neutral),
+  const rest: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    resolve(neutral).pose,
   );
   const length: number =
-    rest.get("leftUpperLeg")!.worldPosition.y -
-    rest.get("leftFoot")!.worldPosition.y;
-  const at = (share: number): IAutoMovieMotionHumanPosture => {
+    rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition.y -
+    rest[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.y;
+  function at(share: number): IAutoMovieMotionHumanPosture {
     const tuck: number = Math.sin(Math.PI * share);
-    const leg = (
-      side: "left" | "right",
-    ): { point: IAutoMovieVector3; bend: IAutoMovieVector3 } => {
-      const h: IAutoMovieVector3 = rest.get(`${side}UpperLeg`)!.worldPosition;
+    function leg(side: "left" | "right"): {
+      point: IAutoMovieVector3;
+      bend: IAutoMovieVector3;
+    } {
+      const h: IAutoMovieVector3 =
+        rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
       return {
         point: {
           x: h.x,
@@ -81,18 +83,20 @@ export async function test_motions_posture_free_curve(): Promise<void> {
         },
         bend: { x: h.x, y: h.y - 0.45 * length, z: h.z + 0.6 },
       };
-    };
+    }
     return {
       ...neutral,
       limbs: { leftLeg: leg("left"), rightLeg: leg("right") },
     };
-  };
-  const curve: prepareHumanFreeCurve.IReader = prepareHumanFreeCurve(
+  }
+  const curve: IPrepareHumanFreeCurveReader = prepareHumanFreeCurve(
     body,
     at,
     0.6,
   );
-  const read = (share: number): IAutoMoviePose => curve(share).pose;
+  function read(share: number): IAutoMoviePose {
+    return curve(share).pose;
+  }
 
   // 1. Pure.
   const forward: IAutoMoviePose[] = SHARES.map(read);
@@ -104,24 +108,27 @@ export async function test_motions_posture_free_curve(): Promise<void> {
 
   // 2 and 3. On the goals, as a cold fit.
   const radius: number = (length * AutoMovieEngineRomTolerance * Math.PI) / 180;
-  const distance = (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>
-    Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+    return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  }
   TestValidator.predicate(
     "the ankles on their goals and the knees as a cold fit",
     SHARES.every((share: number, i: number): boolean => {
-      const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(body, forward[i]!);
-      const cold: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(body, resolveHumanPosture(body, at(share)));
+      const shown: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+        forward[i]!,
+      );
+      const cold: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+        resolve(at(share)).pose,
+      );
       return SIDES.every(
         (side: "left" | "right"): boolean =>
           distance(
-            shown.get(`${side}Foot`)!.worldPosition,
+            shown[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition,
             at(share).limbs[`${side}Leg`]!.point,
           ) <= radius &&
           distance(
-            shown.get(`${side}LowerLeg`)!.worldPosition,
-            cold.get(`${side}LowerLeg`)!.worldPosition,
+            shown[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
+            cold[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
           ) <= KNEE,
       );
     }),

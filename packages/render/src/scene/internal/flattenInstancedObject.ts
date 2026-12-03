@@ -10,16 +10,13 @@ import { instancedModelParts } from "./instancedModelParts";
  * objects remain borrowed from the supplied model and retain the host's
  * lifetime; flattening neither clones nor disposes those materials.
  */
-export const flattenInstancedObject: (
-  built: IAutoMovieRenderModelObject,
-  owner?: string,
-) => IAutoMovieInstancedModelRepresentation<null> = (
+export function flattenInstancedObject(
   built: IAutoMovieRenderModelObject,
   owner: string = "Loaded instanced runtime model",
-): IAutoMovieInstancedModelRepresentation<null> => {
+): IAutoMovieInstancedModelRepresentation<null> {
   built.object.updateMatrixWorld(true);
   return {
     ...flattenRigidParts(instancedModelParts(built.object), owner),
     cycle: null,
   };
-};
+}

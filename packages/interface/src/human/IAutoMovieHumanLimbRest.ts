@@ -11,25 +11,22 @@ import type { IAutoMovieHumanHandBones } from "./IAutoMovieHumanHandBones";
 import type { IAutoMovieHumanLegBones } from "./IAutoMovieHumanLegBones";
 
 /**
- * Independent sided limb-rest requests and numerical shoulder/lower-body
- * attachment inputs before skin. Runtime construction and admission remain with
- * AutoMovieHumanLimbRest in Human.
+ * Sided limb-rest requests and the shoulder and lower-body attachment inputs,
+ * before skin.
  */
 export namespace IAutoMovieHumanLimbRest {
   /** Leg rest and the foot's own local centres, before skin. */
-  export interface ILeg extends Leg {
+  export interface ILeg extends ILegPlacement {
     /** Original foot centres before the same stance translation. */
     foot: IAutoMovieHumanFootBones.IBones;
   }
 
   /** Original leg placement and stance translation; no skin is read. */
-  export type Leg = Pick<
-    IAutoMovieHumanLegBones.IBones,
-    "hip" | "knee" | "ankle"
-  > & {
-    /** Translation of the foot's own XZ origin under the actual ankle. */
+  export interface ILegPlacement
+    extends Pick<IAutoMovieHumanLegBones.IBones, "hip" | "knee" | "ankle"> {
+    /** Translation of the foot's own XZ origin under the ankle. */
     shift: [number, number];
-  };
+  }
 
   /**
    * Explicit independent requests; construction and metadata prepare no

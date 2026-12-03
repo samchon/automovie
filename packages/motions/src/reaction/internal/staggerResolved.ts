@@ -6,84 +6,56 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBalance } from "../../everyday/internal/HumanBalance";
-import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
-import { HumanLimbIncumbent } from "../../posture/internal/HumanLimbIncumbent";
-import { deriveHumanPosture } from "../../posture/internal/deriveHumanPosture";
-import { resolveHumanPostureSource } from "../../posture/internal/resolveHumanPostureSource";
+import { prepareHumanBalanceCentre } from "../../compose/internal/humanBalanceCentre";
+import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { prepareFitHumanPosture } from "../../posture/internal/fitHumanPosture";
+import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 
 /*
- * The poses a stagger's plan reads at its samples, resolved on one assembly a
- * sample: the arms' carriage reads the sample's posture, and each balance pass
- * reads that posture again with the arms let out, or with the root shifted. The
- * carriage's posture is assembled and fitted once; a balance pass's posture is
- * derived from that assembly (`deriveHumanPosture`) and fitted afresh.
+ * Prepare the poses a stagger's plan reads at its samples: the arms' carriage
+ * reads the sample's posture, and each balance pass reads that posture again
+ * with the arms let out, or with the root shifted, resolved plainly.
  * Parameter body: The body.
- * Returns: The sample readers: `carriage` first for a sample, then `centre` any
- * number of times.
+ * Returns: The sample readers.
  */
-export function staggerResolved(
+export function prepareStaggerResolved(
   body: IAutoMovieMotionHumanBody,
 ): staggerResolved.IReader {
-  const knots: deriveHumanPosture.ISolved[] = [];
+  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+    prepareAssembleHumanPosture(body);
+  const fit: ReturnType<typeof prepareFitHumanPosture> =
+    prepareFitHumanPosture(body);
+  const clear: ReturnType<typeof prepareHumanArmSwing> =
+    prepareHumanArmSwing(body, ["left", "right"]);
+  const centre: ReturnType<typeof prepareHumanBalanceCentre> =
+    prepareHumanBalanceCentre(body);
   return {
     carriage: (
-      index: number,
       posture: IAutoMovieMotionHumanPosture,
-    ): Record<AutoMovieHumanSide, number> => {
-      const assembled: resolveHumanPostureSource.IAssembled =
-        resolveHumanPostureSource.assemble(body, posture);
+      before: IStaggerResolvedSeeds | undefined,
+    ): IStaggerResolvedCarriage => {
+      const assembled: IAutoMovieMotionHumanPosture.IAssembled =
+        assemble(posture);
 
-      // The sample before's seeds start this sample's swept fits from a held
-      // seed (`HumanLimbIncumbent`), which cannot change their answers.
-      const before:
-        | IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"]
-        | undefined = knots[index - 1]?.seeded.seeds;
+      // The sample before's seeds start this sample's swept fits.
       const seeded: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        before === undefined
-          ? resolveHumanPostureSource.fit(body, assembled)
-          : HumanLimbIncumbent.within(
-              { body, seeds: before },
-              (): IAutoMovieMotionHumanResolveHumanPosture.ISeeded =>
-                resolveHumanPostureSource.fit(body, assembled),
-            );
-      knots[index] = { assembled, seeded };
-      const cleared: IAutoMovieMotionHumanPosture = HumanArmSwing(
-        body,
-        posture,
-        ["left", "right"],
-        undefined,
-        undefined,
-        seeded.pose,
-      );
+        fit(assembled, undefined, { incumbents: before });
+      const cleared: IAutoMovieMotionHumanPosture = clear(posture, seeded.pose);
 
       // The let-out the swing adds over what the posture writes
       // (`HumanArmSwing.carriage` for one instant).
-      const added: (side: AutoMovieHumanSide) => number = (
-        side: AutoMovieHumanSide,
-      ): number =>
-        Math.max(
+      function added(arm: "leftUpperArm" | "rightUpperArm"): number {
+        return Math.max(
           0,
-          (cleared.joints[`${side}UpperArm`]?.[1] ?? 0) -
-            (posture.joints[`${side}UpperArm`]?.[1] ?? 0),
+          (cleared.joints[arm]?.[1] ?? 0) - (posture.joints[arm]?.[1] ?? 0),
         );
-      return { left: added("left"), right: added("right") };
+      }
+      return {
+        need: { left: added("leftUpperArm"), right: added("rightUpperArm") },
+        seeds: seeded.seeds,
+      };
     },
-    centre: (
-      index: number,
-      posture: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieVector3 => {
-      const knot: deriveHumanPosture.ISolved | undefined = knots[index];
-      if (knot === undefined) return HumanBalance.centre(body, posture);
-      const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["pose"] =
-        resolveHumanPostureSource.fit(
-          body,
-          deriveHumanPosture(body, knot.assembled, posture),
-          undefined,
-          {},
-        ).pose;
-      return HumanBalance.centre(body, posture, undefined, undefined, pose);
-    },
+    centre,
   };
 }
 
@@ -97,22 +69,32 @@ export namespace staggerResolved {
   export interface IReader {
     /*
      * Each arm's added abduction that keeps it clear in the sample's posture,
-     * degrees (`HumanArmSwing.carriage` at one instant); resolves the posture
-     * and keeps its assembly and fit for the sample.
+     * degrees (`HumanArmSwing.carriage` at one instant), with the seeds of its
+     * fits for the next sample to start from.
      */
     carriage(
-      index: number,
       posture: IAutoMovieMotionHumanPosture,
-    ): Record<AutoMovieHumanSide, number>;
+      before: IStaggerResolvedSeeds | undefined,
+    ): IStaggerResolvedCarriage;
 
     /*
      * The whole-body centre of mass of a posture of the sample, world metres
-     * (`HumanBalance.centre`), resolved on the sample's kept assembly; resolved
-     * plainly when the sample has none.
+     * (`humanBalanceCentre`).
      */
-    centre(
-      index: number,
-      posture: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieVector3;
+    centre(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3;
   }
 }
+
+/*
+ * The seeds of a sample's swept fits.
+ */
+type IStaggerResolvedSeeds =
+  IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];
+
+/*
+ * A sample's let-out of each arm and the seeds of its fits.
+ */
+type IStaggerResolvedCarriage = {
+  need: Record<AutoMovieHumanSide, number>;
+  seeds: IStaggerResolvedSeeds;
+};

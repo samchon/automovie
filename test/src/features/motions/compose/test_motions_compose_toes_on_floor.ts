@@ -4,22 +4,20 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanToesOnFloor
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanToesOnFloor";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { TestValidator } from "@nestia/e2e";
 
+import { HUMAN_TOES_ON_FLOOR_TOUCH } from "../../../../../packages/motions/src/compose/internal/HUMAN_TOES_ON_FLOOR_TOUCH";
+import { prepareHumanToesOnFloorBend } from "../../../../../packages/motions/src/compose/internal/humanToesOnFloorBend";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootPivotPlacement } from "../../../../../packages/motions/src/posture/internal/humanFootPivot";
 
 /** Rounding of an arcsine and a smoothstep, degrees. */
 const ROUNDING: number = 1e-9;
 
 /**
- * `AutoMovieMotionHumanToesOnFloor.bend` bends a risen foot's toes back onto
+ * `humanToesOnFloorBend` bends a risen foot's toes back onto
  * the support: by the heel's lift in full once the ball is down, fading on a
  * smoothstep over `TOUCH` above the support, and at least as far as keeps the
  * toes' tip from passing under the support, the arcsine of the tip's drop below
@@ -35,23 +33,28 @@ const ROUNDING: number = 1e-9;
  * 3. With the ball half `TOUCH` up, the bend is the larger of 20 × smoothstep(½)
  *    and the tip's bound.
  * 4. High above the floor a flat foot's toes stay straight.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names flat and risen feet, full heel counter-rotation, contact fade and the support-clearance lower bound.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls HumanToesOnFloor.bend with foot placements pivoted about the ball on the stored sole geometry and checks all four returned angles.
+ * @evidence contracts/development/testing.md#independent-expectations With ball down the 20-degree heel rise needs 20 degrees of toe bend. At half the contact height the smoothstep supplies half that value, competing with the tip bound derived from the inverse sine of the two vertical offsets.
  */
 export async function test_motions_compose_toes_on_floor(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const at = (
+  const pivot = prepareHumanFootPivotPlacement(body, "left", { type: "socket", socket: "ball" });
+  const toeBend = prepareHumanToesOnFloorBend(body, "left");
+  function at(
     height: number,
     pitch: number,
-  ): IAutoMovieMotionHumanFoot.IPlacement =>
-    HumanFoot.pivot(
-      body,
-      "left",
-      "ball",
+  ): IAutoMovieMotionHumanFoot.IPlacement {
+    return pivot(
       { x: 0.1, y: height, z: 0.2 },
       0,
       pitch,
     );
-  const bend = (foot: IAutoMovieMotionHumanFoot.IPlacement): number =>
-    AutoMovieMotionHumanToesOnFloor.bend(body, "left", foot, 0);
+  }
+  function bend(foot: IAutoMovieMotionHumanFoot.IPlacement): number {
+    return toeBend(foot, 0);
+  }
 
   // 1. Flat.
   TestValidator.predicate(
@@ -66,13 +69,22 @@ export async function test_motions_compose_toes_on_floor(): Promise<void> {
   );
 
   // 3. Half the touch above.
-  const half: number = AutoMovieMotionHumanToesOnFloor.TOUCH / 2;
+  const half: number = HUMAN_TOES_ON_FLOOR_TOUCH / 2;
   const foot: IAutoMovieMotionHumanFoot.IPlacement = at(half, -20);
-  const ball: IAutoMovieVector3 = HumanFoot.point(body, "left", "ball", foot);
-  const toe: IAutoMovieVector3 = HumanFoot.point(body, "left", "toe", foot);
+  const ball: IAutoMovieVector3 = prepareHumanFootPoint(
+    body,
+    "left",
+    "ball",
+  )()(foot);
+  const toe: IAutoMovieVector3 = prepareHumanFootPoint(
+    body,
+    "left",
+    "toe",
+  )()(foot);
   const length: number = AutoMovieEngineVector3.distance(ball, toe);
-  const down = (drop: number): number =>
-    (Math.asin(drop / length) * 180) / Math.PI;
+  function down(drop: number): number {
+    return (Math.asin(drop / length) * 180) / Math.PI;
+  }
   TestValidator.predicate(
     "the faded lift or the tip's bound",
     nclose(

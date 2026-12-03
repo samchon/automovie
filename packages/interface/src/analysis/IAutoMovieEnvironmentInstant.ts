@@ -1,12 +1,10 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
 /**
- * One moment of sun and sky, exactly as the production declares it.
+ * One moment of sun and sky, as the production declares it.
  *
- * The production derives the sun direction from the site and the story's time
- * with `solveSunPosition` and `sunDirection`, so the instant
- * and the staged sun light share one solar position. Illuminance stays declared
- * by the production from its own source; no sky model computes it.
+ * The sun direction comes from `solveSunPosition` and `sunDirection`;
+ * illuminance is declared, not computed.
  */
 export interface IAutoMovieEnvironmentInstant {
   /** Non-blank stable instant identity, unique within the context. */
@@ -18,17 +16,12 @@ export interface IAutoMovieEnvironmentInstant {
   /** Ordering key in seconds from the production's own epoch; finite. */
   time: number;
 
-  /**
-   * World direction from the site toward the sun; finite and non-zero.
-   * `sunDirection` computes it from a solved sun position.
-   */
+  /** World direction from the site toward the sun; finite and non-zero. */
   sun: IAutoMovieVector3;
 
   /**
-   * Illuminance on a surface facing the sun directly, in lux; at or above zero.
-   * A sun at or below the horizon must declare zero, because a source under the
-   * ground plane delivers no beam. The horizon is judged against the context
-   * ground's up direction.
+   * Direct illuminance on a sun-facing surface, in lux; at or above zero. A sun
+   * at or below the horizon must declare zero.
    */
   directNormalIlluminance: number;
 
@@ -39,14 +32,14 @@ export interface IAutoMovieEnvironmentInstant {
   diffuseHorizontalIlluminance: number;
 
   /**
-   * Outdoor dry-bulb air temperature in degrees Celsius, or null. The envelope
-   * study returns `not-run` for an instant that leaves it null.
+   * Outdoor dry-bulb temperature in degrees Celsius, or `null`; `null` makes
+   * the envelope study `not-run`.
    */
   outdoorAirTemperature: number | null;
 
   /**
-   * Outdoor relative humidity as a `[0, 1]` fraction, or null. No solver reads
-   * it yet; the envelope study takes indoor humidity from its own request.
+   * Outdoor relative humidity as a `[0, 1]` fraction, or `null`. No solver
+   * reads it yet.
    */
   outdoorRelativeHumidity: number | null;
 }

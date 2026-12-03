@@ -1,4 +1,7 @@
-import { AutoMovieEngineArchitecture, AutoMovieEngineSurfaceMaterial } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineSurfaceMaterial,
+} from "@automovie/engine";
 import type {
   IAutoMoviePatternPlacement,
   IAutoMoviePatternPoint,
@@ -23,11 +26,10 @@ import { test12ValuesClose } from "../internal/test12ValuesClose";
  *
  * The viewer hands `offset`, `scale`, and `rotationDeg` to Three's texture
  * matrix, giving `diag(scale) · R(-rotation) · uv + offset` at zero centre.
- * Writing it out
- * here is what keeps these cases an independent check of the arithmetic rather
- * than a restatement of it.
+ * Writing it out here is what keeps these cases an independent check of the
+ * arithmetic rather than a restatement of it.
  */
-const sample: (
+function sample(
   transform: {
     offset: { x: number; y: number };
     scale: { x: number; y: number };
@@ -35,15 +37,7 @@ const sample: (
   },
   u: number,
   v: number,
-) => { x: number; y: number } = (
-  transform: {
-    offset: { x: number; y: number };
-    scale: { x: number; y: number };
-    rotationDeg: number;
-  },
-  u: number,
-  v: number,
-): { x: number; y: number } => {
+): { x: number; y: number } {
   const angle: number = (-transform.rotationDeg * Math.PI) / 180;
   const cosine: number = Math.cos(angle);
   const sine: number = Math.sin(angle);
@@ -51,7 +45,7 @@ const sample: (
     x: transform.scale.x * (cosine * u - sine * v) + transform.offset.x,
     y: transform.scale.y * (sine * u + cosine * v) + transform.offset.y,
   };
-};
+}
 
 /**
  * Laid pieces sample their material through the UV transform the PBR record
@@ -94,14 +88,13 @@ const sample: (
  *
  * @evidence contracts/development/testing.md#behavioral-verification Generates square/slab/rotated-piece patterns and calls patternTextureTransforms for module/face sheets, inspecting identities, offsets/scales/turns, independently sampled UV endpoints/centres, retained cut-piece mappings, mirrored grain policy, shear partition, input refusals and replay.
  * @evidence contracts/development/testing.md#independent-expectations The zero-centre texture matrix diag(scale) times R(-rotation) supplies a separate sampling oracle, confirmed against the viewer binding and Three Matrix3.setUvTransform. Literal quarter-by-half face spans, 0.6-by-one slabs, mirrored endpoint swaps, centred 45-degree square sampling and fixed skewed-piece ids/dimensions anchor the expected records.
- * @evidence contracts/development/testing.md#distinguishing-cases Module versus face anchoring, straight versus 90/45-degree grain, flipped/unflipped twins, whole/boundary-cut mappings and non-square versus square off-grain pieces distinguish coordinate, mirror and shear policies. Zero/NaN tile values and infinite face origin must retain the stated refusal cause; replay uses the existing structural numeric comparator.
- * @evidence contracts/development/testing.md#execution-ownership Uses local generated declarations and synchronous numerical UV records/oracles without texture loading, rendering, resources, clocks, global replacement or an added host. Independent UV arithmetic and selected cases do not certify rendered book matching, cut-mesh UV authoring or every near-shear numerical boundary.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 11 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A sheet pinned to the module gives every piece the same image: the identity).
+ * @evidence contracts/development/common.md#meaningful-documentation Module-pinned and face-pinned images disagree in placement as authored. Grain, mirror, cuts, rotated rectangles, invalid input and replay exercise separate texture decisions.
  */
 export function test_architecture_surface_pattern_texture(): void {
-  const field: IAutoMovieSurfacePatternResult = AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern(
-    { pattern: pattern() },
-  );
+  const field: IAutoMovieSurfacePatternResult =
+    AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
+      pattern: pattern(),
+    });
   const perModule: IAutoMoviePatternTexturing =
     AutoMovieEngineArchitecture.patternTextureTransforms({
       result: field,
@@ -140,13 +133,12 @@ export function test_architecture_surface_pattern_texture(): void {
     { count: true, sheared: true, ids: true, identity: true },
   );
 
-  const perFace: IAutoMoviePatternTexturing = AutoMovieEngineArchitecture.patternTextureTransforms(
-    {
+  const perFace: IAutoMoviePatternTexturing =
+    AutoMovieEngineArchitecture.patternTextureTransforms({
       result: field,
       tile: { u: 2, v: 1 },
       sheet: { kind: "face", origin: { u: 0, v: 0 } },
-    },
-  );
+    });
   TestValidator.equals(
     "a sheet pinned to the face cuts each piece out of one image",
     namedFacts([
@@ -451,14 +443,8 @@ export function test_architecture_surface_pattern_texture(): void {
     },
   );
 
-  const skewed: (size: {
-    u: number;
-    v: number;
-  }) => IAutoMoviePatternTexturing = (size: {
-    u: number;
-    v: number;
-  }): IAutoMoviePatternTexturing =>
-    AutoMovieEngineArchitecture.patternTextureTransforms({
+  function skewed(size: { u: number; v: number }): IAutoMoviePatternTexturing {
+    return AutoMovieEngineArchitecture.patternTextureTransforms({
       result: AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
         pattern: pattern({
           id: "skewed",
@@ -501,6 +487,7 @@ export function test_architecture_surface_pattern_texture(): void {
       tile: { u: 0.6, v: 0.15 },
       sheet: { kind: "module" },
     });
+  }
   const plank: IAutoMoviePatternTexturing = skewed({ u: 0.6, v: 0.15 });
   const square: IAutoMoviePatternTexturing = skewed({ u: 0.3, v: 0.3 });
   TestValidator.equals(
@@ -544,11 +531,11 @@ export function test_architecture_surface_pattern_texture(): void {
                 tile: { u: 0, v: 0.5 },
                 sheet: { kind: "module" },
               }),
-            "pattern texture tile u must be a finite number > 0",
+            "pattern texture tile u must be > 0",
           ),
       ],
     ]),
-    { tileU: true, },
+    { tileU: true },
   );
 
   TestValidator.predicate(

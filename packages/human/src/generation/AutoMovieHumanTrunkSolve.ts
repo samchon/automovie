@@ -1,12 +1,15 @@
-import { AutoMovieEngineEnvelope, AutoMovieEngineStationHermite } from "@automovie/engine";
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineStationHermite,
+} from "@automovie/engine";
 import type { IAutoMovieHumanTrunkSolve } from "@automovie/interface";
 
 /**
  * The small numerical rules the trunk's solves share: the bisection of a
- * monotone course and the smoothstep of a fade.
+ * monotone path and the smoothstep of a fade.
  */
 export namespace AutoMovieHumanTrunkSolve {
-  /** Bisections of a course's landmark: a landmark within a thousandth of its interval, well under the ISO 20685-1 error of any course. Conventional. */
+  /** Bisections of a path's landmark: a landmark within a thousandth of its interval, well under the ISO 20685-1 error of any path. Conventional. */
   export const STEPS: number = 18;
 
   /**
@@ -18,7 +21,7 @@ export namespace AutoMovieHumanTrunkSolve {
    *
    * @param lo Lower end of the interval.
    * @param hi Upper end of the interval.
-   * @param f Function whose root is wanted, in the unit of its argument's course.
+   * @param f Function whose root is wanted, in the unit of its argument's path.
    * @param sign 1 when the function rises over the interval, -1 when it falls.
    * @returns The argument at which the function crosses zero, or an end of the interval when it does not.
    */
@@ -44,27 +47,19 @@ export namespace AutoMovieHumanTrunkSolve {
   }
 
   /**
-   * Smoothstep clamped to [0, 1]: flat to the first derivative at both ends.
-   *
-   * @param x Position over the fade, 0 at its start and 1 at its end.
-   * @returns The fade's weight.
-   */
-  export function smooth(x: number): number {
-    return AutoMovieEngineEnvelope.smooth(x);
-  }
-
-  /**
    * Smootherstep window: 1 up to `from`, falling to 0 at `to`, flat to the
    * second derivative at both ends, so a displacement cut by it leaves no
    * line where it ends.
    *
-   * @param z Position, mm.
    * @param from Where the window starts to fall.
    * @param to Where it has ended.
-   * @returns The window's weight.
+   * @returns The window's weight at a position in millimetres.
    */
-  export function window(z: number, from: number, to: number): number {
-    return 1 - AutoMovieEngineEnvelope.smoother((z - from) / (to - from));
+  export function prepareWindow(from: number, to: number): (z: number) => number {
+    const span: number = to - from;
+    const smoother: (ratio: number) => number =
+      AutoMovieEngineEnvelope.prepareSmoother();
+    return (z: number): number => 1 - smoother((z - from) / span);
   }
 
   /**
@@ -119,7 +114,12 @@ export namespace AutoMovieHumanTrunkSolve {
       b.value,
     ];
     function read(order: 0 | 1 | 2): number {
-      const w: number[] = AutoMovieEngineStationHermite.weights(u, H, order, true);
+      const w: number[] = AutoMovieEngineStationHermite.weights(
+        u,
+        H,
+        order,
+        true,
+      );
 
       return w.reduce(
         (s: number, weight: number, k: number): number => s + weight * ends[k]!,

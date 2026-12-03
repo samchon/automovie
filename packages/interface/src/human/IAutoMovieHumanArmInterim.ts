@@ -13,12 +13,12 @@ export namespace IAutoMovieHumanArmInterim {
    * @param wrist The wrist centre.
    * @param placement Actual GH projection and rigid humerus from the same
    *   production skeleton, calibration mm.
-   * @param crease Include the independent public palm-crease course.
+   * @param crease Include the independent public palm-crease path.
    * @param radialCenter The palm breadth-centre offset from MCP3 along radial
    *   u, mm; zero for a caller without the source hand record.
    * @returns The site laws.
    */
-  export type ISitesPlacement = {
+  export interface ISitesPlacement {
     /**
      * Glenohumeral centre's lateral projection from the body's median plane,
      * calibration millimetres.
@@ -26,5 +26,5 @@ export namespace IAutoMovieHumanArmInterim {
     projection: number;
     /** Rigid shoulder-to-elbow centre distance, calibration millimetres. */
     humerus: number;
-  };
+  }
 }

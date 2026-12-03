@@ -7,10 +7,15 @@ import type {
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
-import { walk } from "../../gait/internal/walk";
-import { walkFoot } from "../../actions/internal/walkFoot";
-import { walkSteps } from "../../gait/internal/walkSteps";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { planHumanGait } from "../../compose/locomotion/planHumanGait";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { walkCuts } from "../../compose/locomotion/walkCuts";
+import { WALK_STEPS_WIDTH } from "../../compose/locomotion/walkSteps";
+import { WALK_FOOT_CLEARANCE } from "../../compose/locomotion/walkFoot";
+import { WALK_STRIDE_RANGE } from "../../compose/locomotion/WALK_STRIDE_RANGE";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import { WALK_LEAN } from "../../compose/locomotion/WALK_LEAN";
 
 /*
  * The walk of a frail older person, graded by `severity` from the ordinary walk
@@ -51,7 +56,7 @@ export namespace HumanFrailWalk {
    * The step at the shuffle's end, as a share of the ordinary step: the walk's
    * shortest admitted (`walk.STRIDE_RANGE`).
    */
-  export const STEP: number = walk.STRIDE_RANGE.minimum;
+  export const STEP: number = WALK_STRIDE_RANGE.minimum;
 
   /*
    * The swing's lift at the shuffle's end, as a share of the ordinary lift
@@ -95,29 +100,34 @@ export namespace HumanFrailWalk {
    */
   export const SEVERITY: number = 0.5;
 
-  /*
-   * The frail walk's law.
+  /**
+   * Walks to a floor point with shorter steps and longer double support.
+   *
+   * `severity` is a share in [0, 1], default 0.5. At 0 the gait is the
+   * ordinary walk. At 1 it is a slow shuffle with wider steps, less toe
+   * clearance and less arm swing. The gait keeps its destination in world
+   * metres. Skill and seed vary its step times. The law refuses a severity
+   * outside [0, 1].
    */
   export const frailWalk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFrailWalk> =
     {
       name: "frailWalk",
-      interrupts: walk.interrupts,
+      interrupts: walkCuts,
       plan: (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFrailWalk>,
       ): IAutoMovieMotionHumanActionPlan => {
-        const s: number = HumanBound.within(
+        const s: number = AutoMovieMotionHumanRefusal.Bound.within(
           "severity",
           context.params.severity ?? SEVERITY,
           0,
           1,
           "1",
         );
-        const toward: (ordinary: number, frail: number) => number = (
-          ordinary: number,
-          frail: number,
-        ): number => ordinary + (frail - ordinary) * s;
-        const base: IAutoMovieMotionHumanWalkGait = walk.walking(
-          toward(walk.FROUDE.normal, FROUDE),
+        function toward(ordinary: number, frail: number): number {
+          return ordinary + (frail - ordinary) * s;
+        }
+        const base: IAutoMovieMotionHumanWalkGait = walkWalking(
+          toward(WALK_FROUDE.normal, FROUDE),
         );
         const step: number = toward(1, STEP);
         const gait: IAutoMovieMotionHumanWalkGait = {
@@ -129,10 +139,10 @@ export namespace HumanFrailWalk {
             shoulder: base.arms.shoulder * toward(1, ARMS),
             swing: base.arms.swing * toward(1, ARMS),
           },
-          lean: toward(walk.LEAN, LEAN),
-          width: toward(walkSteps.WIDTH, WIDTH),
+          lean: toward(WALK_LEAN, LEAN),
+          width: toward(WALK_STEPS_WIDTH, WIDTH),
           swing: toward(base.swing, SWING),
-          toeClearance: toward(walkFoot.CLEARANCE, CLEARANCE),
+          toeClearance: toward(WALK_FOOT_CLEARANCE, CLEARANCE),
           turn: step,
         };
         const params: IAutoMovieMotionHumanWalkParams = {
@@ -147,7 +157,7 @@ export namespace HumanFrailWalk {
             ? {}
             : { manner: context.params.manner }),
         };
-        return walk.locomote({ ...context, params }, gait);
+        return planHumanGait({ ...context, params }, { gait });
       },
     };
 }

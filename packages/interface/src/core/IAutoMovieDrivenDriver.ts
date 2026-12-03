@@ -6,10 +6,9 @@ import type { IAutoMovieDrivenCurve } from "./IAutoMovieDrivenCurve";
  * source to drive separate scalar outputs.
  *
  * A non-null curve selects piecewise-linear interpolation with held ends,
- * superseding inRange, outRange and clamp. Otherwise both finite directed
- * endpoint ranges are required; clamp defaults to false, and equal input
- * endpoints select the first output endpoint. Descending ranges retain their
- * direction.
+ * superseding inRange, outRange and clamp. Otherwise both directed endpoint
+ * ranges are required; clamp defaults to false, and equal input endpoints
+ * select the first output endpoint. Descending ranges retain their direction.
  *
  * Channel-space execution precedes limits and follows copy/driven dependency
  * order. Output is a scalar pointer or node weights carrying one value; TRS and
@@ -30,14 +29,14 @@ export interface IAutoMovieDrivenDriver {
   source: IAutoMovieChannel;
 
   /**
-   * Finite source endpoints, required for linear remapping and ignored with a
-   * non-null curve.
+   * Source endpoints, required for linear remapping and ignored with a non-null
+   * curve.
    */
   inRange?: IAutoMovieDrivenDriver.IInputRange;
 
   /**
-   * Finite output endpoints, required for linear remapping and ignored with a
-   * non-null curve.
+   * Output endpoints, required for linear remapping and ignored with a non-null
+   * curve.
    */
   outRange?: IAutoMovieDrivenDriver.IOutputRange;
 
@@ -55,6 +54,7 @@ export interface IAutoMovieDrivenDriver {
   curve?: IAutoMovieDrivenCurve | null;
 }
 
+/** Source and output ranges of a driver's linear remapping. */
 export namespace IAutoMovieDrivenDriver {
   /** Directed source endpoints used by linear remapping. */
   export interface IInputRange {

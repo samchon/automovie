@@ -13,7 +13,7 @@ export namespace IAutoMovieAppendServiceNetworkNodes {
    * Node and port admission context with mutable indexes for later connectivity
    * diagnostics.
    */
-  export type IProps = {
+  export interface IProps {
     /** Borrowed graph whose nodes and ports are visited in declaration order. */
     network: IAutoMovieServiceNetwork;
 
@@ -82,5 +82,5 @@ export namespace IAutoMovieAppendServiceNetworkNodes {
       label: string,
       out: IAutoMovieViolationAppendSink,
     ) => void;
-  };
+  }
 }

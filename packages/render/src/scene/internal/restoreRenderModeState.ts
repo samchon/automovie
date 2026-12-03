@@ -5,23 +5,23 @@
  */
 export function restoreRenderModeState(
   operations: readonly (() => void)[],
-  primary: { error: unknown },
+  primary: IRestoreRenderModeStatePrimary,
 ): never;
 export function restoreRenderModeState(
   operations: readonly (() => void)[],
 ): void;
 export function restoreRenderModeState(
   operations: readonly (() => void)[],
-  primary?: { error: unknown },
+  primary?: IRestoreRenderModeStatePrimaryShape,
 ): void {
   const failures: unknown[] = primary === undefined ? [] : [primary.error];
-  const append: (error: unknown) => void = (error: unknown): void => {
+  function append(error: unknown): void {
     const active: Set<unknown> = new Set();
-    const pending: { error: unknown; leave: boolean }[] = [
+    const pending: IRestoreRenderModeStatePendingItem[] = [
       { error, leave: false },
     ];
     while (pending.length !== 0) {
-      const current: { error: unknown; leave: boolean } = pending.pop()!;
+      const current: IRestoreRenderModeStateCurrent = pending.pop()!;
       if (current.leave) {
         active.delete(current.error);
         continue;
@@ -41,7 +41,7 @@ export function restoreRenderModeState(
       for (let index: number = values.length - 1; index >= 0; --index)
         pending.push({ error: values[index], leave: false });
     }
-  };
+  }
   for (const operation of operations) {
     try {
       operation();
@@ -55,4 +55,22 @@ export function restoreRenderModeState(
       failures,
       "Render-mode setup or restoration failed.",
     );
+}
+
+interface IRestoreRenderModeStatePrimary {
+  error: unknown;
+}
+
+interface IRestoreRenderModeStatePendingItem {
+  error: unknown;
+  leave: boolean;
+}
+
+interface IRestoreRenderModeStateCurrent {
+  error: unknown;
+  leave: boolean;
+}
+
+interface IRestoreRenderModeStatePrimaryShape {
+  error: unknown;
 }

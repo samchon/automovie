@@ -4,16 +4,17 @@ import type {
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitCompose,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstructionSkinCut as SkinCut } from "../AutoMovieEngineConstructionSkinCut";
-import { AutoMovieEngineConstructionSplitCompose as Compose } from "../AutoMovieEngineConstructionSplitCompose";
+import { AutoMovieEngineConstructionSkinCut } from "../AutoMovieEngineConstructionSkinCut";
+import { AutoMovieEngineConstructionSplitCompose } from "../AutoMovieEngineConstructionSplitCompose";
 import { AutoMovieEngineLoftAdmissionError } from "../AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineSolidCycle } from "../AutoMovieEngineSolidCycle";
-import { AutoMovieEngineSolidVector as Vector } from "../AutoMovieEngineSolidVector";
+import { AutoMovieEngineSolidVector } from "../AutoMovieEngineSolidVector";
 
 /** A split's plane cut and its maps to both faces' original charts. */
 export namespace AutoMovieConstructionSplitHost {
@@ -35,6 +36,9 @@ export namespace AutoMovieConstructionSplitHost {
   /**
    * Prepare the cut on the original chart. Only its regular declared layers
    * bracket the root. The caller publishes and tessellates the native face.
+   *
+   * @returns The boundary, or a failure naming the missing frame, plane normal
+   *   or cut.
    */
   export function create(
     declared: IAutoMovieConstructionSplit.IHostCut,
@@ -43,14 +47,15 @@ export namespace AutoMovieConstructionSplitHost {
     basis: IAutoMovieConstructionSplitCompose.IBasis | null,
     out: 1 | -1,
     count: number,
-  ): IBoundary | string {
+  ): IAutoMovieResult<IBoundary> {
     if (declared.frame === "host" && basis === null)
-      return "the host end section has no frame";
-    const plane: IAutoMovieConstructionSkinCut.IPlane | null = Compose.plane(
+      return { success: false, reason: "the host end section has no frame" };
+    const plane: IAutoMovieConstructionSkinCut.IPlane | null = AutoMovieEngineConstructionSplitCompose.plane(
       declared.plane,
       declared.frame === "tree" ? null : basis,
     );
-    if (plane === null) return "the host cut has no plane normal";
+    if (plane === null)
+      return { success: false, reason: "the host cut has no plane normal" };
     const host: IAutoMovieSolidSurface = face.surface;
     const stations: number[] = chain.layers
       .map((layer: IAutoMovieLoftChain.ILayer): number => layer.y)
@@ -62,14 +67,16 @@ export namespace AutoMovieConstructionSplitHost {
           s !== chain.opposite?.source?.station,
       );
     const into: 1 | -1 = out === 1 ? -1 : 1;
-    const cut: IAutoMovieConstructionSkinCut.ICut | string = SkinCut.create({
-      surface: host,
-      stations,
-      into,
-      planes: [plane],
-      samples: count,
-    });
-    if (typeof cut === "string") return cut;
+    const prepared: IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut> =
+      AutoMovieEngineConstructionSkinCut.create({
+        surface: host,
+        stations,
+        into,
+        planes: [plane],
+        samples: count,
+      });
+    if (!prepared.success) return prepared;
+    const cut: IAutoMovieConstructionSkinCut.ICut = prepared.value;
     const lo: number = stations[0]!;
     const hi: number = stations.at(-1)!;
     const cycles: IAutoMovieSolidCycle.ICycle[] = face.cycles.map(
@@ -77,13 +84,15 @@ export namespace AutoMovieConstructionSplitHost {
     );
     const source: IAutoMovieSolidBody.IFace["sourceAtlas"] = face.sourceAtlas;
 
-    /** Admit every accessed root against the bracket and previously kept face. */
-    const at = (phase: number): [number, number, number] => {
+    /*
+     * Admit every accessed root against the bracket and previously kept face.
+     */
+    function at(phase: number): [number, number, number] {
       const result: [number, number, number] = cut.at(phase);
       const s: number = result[0];
       if (
-        !(s > lo && s < hi) ||
-        !result.every(Number.isFinite) ||
+        s <= lo ||
+        s >= hi ||
         (source !== undefined && !source.atlas.kept(source.face, s, phase)) ||
         !cycles.every((cycle: IAutoMovieSolidCycle.ICycle): boolean =>
           AutoMovieEngineSolidCycle.held(cycle, s, phase, host.period),
@@ -93,45 +102,48 @@ export namespace AutoMovieConstructionSplitHost {
           `the host cut at station ${s} mm, phase ${phase} rad leaves the retained regular host`,
         );
       return result;
-    };
+    }
     for (let i: number = 0; i < count; ++i) at((2 * Math.PI * i) / count);
 
     return {
-      normal: Vector.scale(plane.normal, -1),
-      out,
-      at: (phase: number): number => at(phase)[0],
-      surface: {
-        name: host.name,
-        orientation: host.orientation,
-        /**
-         * Apply the chain rule to the single chart change `(s, v) -> (s +
-         * rho(v), v)`.
-         */
-        jet: (s: number, phase: number): IAutoMovieSolidSurface.IJet => {
-          const [rho, d, dd]: [number, number, number] = at(phase);
-          const u: number = s + rho;
-          if (!(u >= lo && u <= hi))
-            throw new AutoMovieEngineLoftAdmissionError(
-              `the host cut chart at station ${u} mm leaves [${lo}, ${hi}] mm`,
-            );
-          const j: IAutoMovieSolidSurface.IJet = host.jet(u, phase);
-          return {
-            ...j,
-            v: Vector.combine([
-              [1, j.v],
-              [d, j.u],
-            ]),
-            uv: Vector.combine([
-              [1, j.uv],
-              [d, j.uu],
-            ]),
-            vv: Vector.combine([
-              [1, j.vv],
-              [2 * d, j.uv],
-              [d * d, j.uu],
-              [dd, j.u],
-            ]),
-          };
+      success: true,
+      value: {
+        normal: AutoMovieEngineSolidVector.scale(plane.normal, -1),
+        out,
+        at: (phase: number): number => at(phase)[0],
+        surface: {
+          name: host.name,
+          orientation: host.orientation,
+          /**
+           * Apply the chain rule to the single chart change `(s, v) -> (s +
+           * rho(v), v)`.
+           */
+          jet: (s: number, phase: number): IAutoMovieSolidSurface.IJet => {
+            const [rho, d, dd]: [number, number, number] = at(phase);
+            const u: number = s + rho;
+            if (u < lo || u > hi)
+              throw new AutoMovieEngineLoftAdmissionError(
+                `the host cut chart at station ${u} mm leaves [${lo}, ${hi}] mm`,
+              );
+            const j: IAutoMovieSolidSurface.IJet = host.jet(u, phase);
+            return {
+              ...j,
+              v: AutoMovieEngineSolidVector.combine([
+                [1, j.v],
+                [d, j.u],
+              ]),
+              uv: AutoMovieEngineSolidVector.combine([
+                [1, j.uv],
+                [d, j.uu],
+              ]),
+              vv: AutoMovieEngineSolidVector.combine([
+                [1, j.vv],
+                [2 * d, j.uv],
+                [d * d, j.uu],
+                [dd, j.u],
+              ]),
+            };
+          },
         },
       },
     };
@@ -149,8 +161,10 @@ export namespace AutoMovieConstructionSplitHost {
     const first: number = phases[0]!;
     const count: number = phases.length;
 
-    /** Locate the arc segment containing the phase, including the closing edge. */
-    const foot = (u: number, v: number): IAutoMovieSolidCycle.IFoot => {
+    /*
+     * Locate the arc segment containing the phase, including the closing edge.
+     */
+    function foot(u: number, v: number): IAutoMovieSolidCycle.IFoot {
       const phase: number = v - turn * Math.floor((v - first) / turn);
       let lo: number = 0;
       let hi: number = count;
@@ -166,7 +180,7 @@ export namespace AutoMovieConstructionSplitHost {
         share: Math.max(0, Math.min(1, (phase - a) / (b - a))),
         distance: Math.abs(u - cut.at(v)),
       };
-    };
+    }
     return {
       ...cycle,
       along: cut.at,

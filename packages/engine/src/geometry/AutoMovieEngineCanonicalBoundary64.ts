@@ -1,14 +1,18 @@
 import type {
+  IAutoMovieBinary64Dyadic,
   IAutoMovieCanonicalBoundary64,
   IAutoMovieCanonicalBoundaryPhase64,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
+
 /**
- * Exact normalized boundary phases and atomic interval incidence in binary64.
- * Phase keys preserve the exact dyadic affine combination before display
- * rounding. Authority IDs belong to partition and its caller; phase/local carry
- * no such ID. No position, normal, source topology or generated geometry enters
- * this helper.
+ * Address exact normalized boundary phases and partition declared interval
+ * uses.
+ *
+ * Phase keys preserve the dyadic affine combination before binary64 rounding.
+ * The caller supplies exact authority IDs when partitioning uses.
  */
 export namespace AutoMovieEngineCanonicalBoundary64 {
   /**
@@ -77,7 +81,7 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
       denominator.n * direction,
       numerator.e - denominator.e,
     );
-    if (!(value > 0 && value < 1))
+    if (value <= 0 || value >= 1)
       throw new Error(
         "Interior canonical phase inverse collapses to an endpoint",
       );
@@ -109,9 +113,8 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
    * ordered positive binary64 bits until an exact hit or adjacent representable
    * locals remain. An unattainable phase returns an interior bracketing local,
    * with its original canonical identity retained by the caller. No continuous
-   * inverse is certified. A reversed map, inconsistent anchor, out-of-range
-   * target or unrepresentable interior inverse throws rather than moving an
-   * authored local coordinate.
+   * inverse is certified. A reversal within the map, inconsistent anchor,
+   * out-of-range target or unrepresentable interior inverse throws.
    */
   export function inverse(
     forward: (local: number) => IAutoMovieCanonicalBoundaryPhase64,
@@ -123,35 +126,36 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
       anchors[0]!.local !== 0 ||
       anchors[anchors.length - 1]!.local !== 1
     )
-      throw new Error("A finite inverse requires complete local anchors");
+      throw new Error("An inverse requires complete local anchors");
     const direction: number = compare(
       anchors[anchors.length - 1]!.phase,
       anchors[0]!.phase,
     );
-    if (direction === 0)
-      throw new Error("Finite inverse endpoints must differ");
+    if (direction === 0) throw new Error("Inverse endpoints must differ");
     let bracket: number = -1,
       authoredHit: number | undefined;
     for (let i: number = 0; i < anchors.length; ++i) {
       const anchor: (typeof anchors)[number] = anchors[i]!;
       unit(anchor.local);
       if (compare(forward(anchor.local), anchor.phase) !== 0)
-        throw new Error("Finite inverse anchor disagrees with its forward map");
+        throw new Error("Inverse anchor disagrees with its forward map");
       if (
         i > 0 &&
         (anchor.local <= anchors[i - 1]!.local ||
           compare(anchor.phase, anchors[i - 1]!.phase) * direction <= 0)
       )
-        throw new Error("Finite inverse anchors must be strictly directed");
+        throw new Error("Inverse anchors must be strictly directed");
       const relation: number = compare(target, anchor.phase) * direction;
       if (relation === 0) authoredHit = anchor.local;
       if (relation > 0) bracket = i;
     }
     if (authoredHit !== undefined) return authoredHit;
     if (bracket < 0 || bracket + 1 >= anchors.length)
-      throw new Error("Finite inverse target is outside its anchors");
+      throw new Error("Inverse target is outside its anchors");
     const first: (typeof anchors)[number] = anchors[bracket]!,
       last: (typeof anchors)[number] = anchors[bracket + 1]!;
+    // Nonnegative binary64 bit patterns order their values, so this bisects
+    // whole bit ranges; it is not the one-step `adjacentFloat64` neighbour.
     const view: DataView = new DataView(new ArrayBuffer(8));
     view.setFloat64(0, first.local === 0 ? 0 : first.local, false);
     let low: bigint = view.getBigUint64(0, false);
@@ -168,9 +172,7 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
         compare(mapped, loPhase) * direction < 0 ||
         compare(mapped, hiPhase) * direction > 0
       )
-        throw new Error(
-          "Finite forward map reverses inside its inverse bracket",
-        );
+        throw new Error("Forward map reverses inside its inverse bracket");
       const relation: number = compare(mapped, target) * direction;
       if (relation === 0) return local;
       if (relation < 0) {
@@ -187,9 +189,7 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
     const hi: number = view.getFloat64(0, false);
     if (lo > first.local && lo < last.local) return lo;
     if (hi > first.local && hi < last.local) return hi;
-    throw new Error(
-      "Finite inverse has no representable interior local coordinate",
-    );
+    throw new Error("Inverse has no representable interior local coordinate");
   }
 
   /**
@@ -200,26 +200,24 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
    * Output walks multiply that sign by sign(end-start), so all use the
    * increasing canonical atom direction. Empty coverage and
    * conflicting/overfull incidence remain explicit diagnostics; they neither
-   * throw nor certify source topology. Three global uses can describe
-   * coarse1+fine2 with exactly two uses per atom. Duplicate IDs and invalid
-   * intervals throw.
+   * throw nor certify source topology. Three global uses can describe a coarse
+   * interval and two finer intervals with two uses per atom. Authority and use
+   * IDs must be nonempty strings, and use IDs must be unique across all
+   * authorities. Invalid intervals or walks other than -1 and 1 throw.
    */
   export function partition(
     uses: IAutoMovieCanonicalBoundary64.IPartitionUses,
   ): IAutoMovieCanonicalBoundary64.IPartitionResult {
     const ids: Set<string> = new Set(),
-      groups: Map<
-        string,
-        Map<number, { add: { id: string; walk: 1 | -1 }[]; remove: string[] }>
-      > = new Map();
+      groups: Map<string, Map<number, IPartitionGroupsEntry>> = new Map();
     for (const use of uses) {
       admit(use.start, use.end);
+      if (use.id.length === 0 || use.authority.length === 0)
+        throw new Error("Boundary uses require nonempty IDs and authorities");
       if (ids.has(use.id)) throw new Error("Boundary uses require unique IDs");
       ids.add(use.id);
-      const events: Map<
-        number,
-        { add: { id: string; walk: 1 | -1 }[]; remove: string[] }
-      > = groups.get(use.authority) ?? new Map();
+      const events: Map<number, IPartitionEventsEntry> =
+        groups.get(use.authority) ?? new Map();
       groups.set(use.authority, events);
       const lo: number = Math.min(use.start, use.end),
         hi: number = Math.max(use.start, use.end);
@@ -227,13 +225,15 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
         if (!events.has(value)) events.set(value, { add: [], remove: [] });
       events.get(lo)!.add.push({
         id: use.id,
-        walk: (use.walk * (use.end > use.start ? 1 : -1)) as 1 | -1,
+        walk: use.end > use.start ? use.walk : use.walk === 1 ? -1 : 1,
       });
       events.get(hi)!.remove.push(use.id);
     }
     const atoms: IAutoMovieCanonicalBoundary64.IPartitionResult["atoms"] = [],
       diagnostics: string[] = [];
-    for (const authority of [...groups.keys()].sort(lexical)) {
+    for (const authority of [...groups.keys()].sort(
+      AutoMovieEngineText.compareCodeUnits,
+    )) {
       const events: NonNullable<ReturnType<typeof groups.get>> =
           groups.get(authority)!,
         endpoints: number[] = [...events.keys()].sort(
@@ -247,7 +247,9 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
             events.get(start)!;
         for (const id of event.remove) active.delete(id);
         for (const use of event.add) active.set(use.id, use.walk);
-        const members: string[] = [...active.keys()].sort(lexical),
+        const members: string[] = [...active.keys()].sort(
+            AutoMovieEngineText.compareCodeUnits,
+          ),
           walks: (1 | -1)[] = members.map(
             (id: string): 1 | -1 => active.get(id)!,
           );
@@ -277,12 +279,12 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
   type Dyadic = { n: bigint; e: number };
 
   /*
-   * Admit exactly the finite normalized scalar domain with constant scalar
+   * Admit exactly the normalized scalar domain with constant scalar
    * comparisons. Invalid values throw; no clamp or epsilon broadens admission.
    */
   function unit(value: number): void {
     if (value < 0 || value > 1)
-      throw new Error("Boundary phases must be finite in [0,1]");
+      throw new Error("Boundary phases must lie in [0,1]");
   }
 
   /*
@@ -312,21 +314,15 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
   }
 
   /*
-   * Decode the admitted nonnegative IEEE binary64 exponent and significand
-   * exactly, identifying both signed zeros mathematically. The fixed eight-byte
-   * DataView and bounded significand normalization are invocation-local; no
-   * decimal conversion, rounded arithmetic or shared state derives the dyadic.
+   * Decode an admitted value in [0, 1] exactly through the shared binary64
+   * decoder, identifying both signed zeros mathematically, then normalize it
+   * to this namespace's odd-numerator identity. No decimal conversion or
+   * rounded arithmetic derives the dyadic.
    */
   function decode(value: number): Dyadic {
-    const view: DataView = new DataView(new ArrayBuffer(8));
-    view.setFloat64(0, value, false);
-    const bits: bigint = view.getBigUint64(0, false),
-      exponent: number = Number((bits >> 52n) & 2047n),
-      fraction: bigint = bits & ((1n << 52n) - 1n);
-    return normalize(
-      exponent === 0 ? fraction : fraction + (1n << 52n),
-      exponent === 0 ? -1074 : exponent - 1075,
-    );
+    const exact: IAutoMovieBinary64Dyadic =
+      AutoMovieEngineMath.decomposeFiniteBinary64(value);
+    return normalize(exact.significand, exact.exponent);
   }
 
   /*
@@ -399,12 +395,23 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
     return Number(quotient) * 2 ** grid;
   }
 
-  /*
-   * Order exact JavaScript strings without locale collation, visiting at most
-   * the first unequal position. Authority/use ordering therefore depends on
-   * neither input order nor object identity and retains no state.
-   */
-  function lexical(a: string, b: string): number {
-    return a < b ? -1 : a > b ? 1 : 0;
+  interface IPartitionGroupsEntryAddItem {
+    id: string;
+    walk: 1 | -1;
+  }
+
+  interface IPartitionEventsEntryAddItem {
+    id: string;
+    walk: 1 | -1;
+  }
+
+  interface IPartitionGroupsEntry {
+    add: IPartitionGroupsEntryAddItem[];
+    remove: string[];
+  }
+
+  interface IPartitionEventsEntry {
+    add: IPartitionEventsEntryAddItem[];
+    remove: string[];
   }
 }

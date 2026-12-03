@@ -36,13 +36,12 @@ export namespace IAutoMovieBuiltEnvironmentSupportSweep {
    * proxy classifications rather than mesh-contact certificates. `groundY`
    * defaults to zero, and the point basis accompanies degenerate bounds.
    *
-   * Throws a `RangeError` when the tolerance is negative or non-finite, or
-   * `groundY` is not finite. Population-bound errors also propagate, including
-   * the unsupported `along-route` layout. `measured` counts resolved bodies,
-   * `compared` the candidate parts examined, and `unresolved` lists the bodies
-   * that occupy no place.
+   * Throws a `RangeError` when the tolerance is negative. Population-bound
+   * errors also propagate, including the unsupported `along-route` layout.
+   * `measured` counts resolved bodies, `compared` the candidate parts examined,
+   * and `unresolved` lists the bodies that occupy no place.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed building whose element/population proxies are scanned for ground
      * or lower-body support.
@@ -54,5 +53,5 @@ export namespace IAutoMovieBuiltEnvironmentSupportSweep {
 
     /** Contact slack in metres. Defaults to `AutoMovieEngineSupportTolerance`. */
     tolerance?: number;
-  };
+  }
 }

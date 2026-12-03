@@ -5,4 +5,4 @@
  * the design, and making it a parameter would let two derivations of one
  * revision differ in a way nobody could see and every digest would notice.
  */
-export const AutoMovieEngineDrawingSvgMargin = 10;
+export const AutoMovieEngineDrawingSvgMargin: number = 10;

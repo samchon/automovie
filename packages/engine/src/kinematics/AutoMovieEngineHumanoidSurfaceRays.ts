@@ -7,8 +7,10 @@ import type {
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieSkeleton,
   IAutoMovieVector3,
@@ -16,12 +18,11 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
-import { physicalShapeBoundsImplementation } from "../physics/internal/physicalShapeBoundsImplementation";
-import { physicalShapeHull } from "../physics/internal/physicalShapeHull";
-import type { AutoMovieEngineHumanoidSurfaceRegions } from "./AutoMovieEngineHumanoidSurfaceRegions";
+import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
+import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import { AutoMovieHumanoidNeutralBounds } from "./internal/AutoMovieHumanoidNeutralBounds";
-import { resolvePose } from "./internal/resolvePose";
+import { indexResolvedBones } from "./internal/indexResolvedBones";
+import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
 
 /**
  * The rest-pose readers a humanoid's surfaces are resolved with
@@ -31,86 +32,82 @@ import { resolvePose } from "./internal/resolvePose";
  */
 export namespace AutoMovieEngineHumanoidSurfaceRays {
   /**
-   * Rest-pose readers for one unchanged body's surface resolution: bones,
+   * Prepare rest-pose readers for one unchanged body's surface resolution: bones,
    * segments, bounds, bone-local frames, stations and actual ray exits. Release
    * this bundle after the resolution, and create another after any rig/profile
    * edit. Returned bounds own their vectors independently.
    */
-  export function tools(
+  export function prepareTools(
     skeleton: IAutoMovieSkeleton,
     profile: IAutoMoviePhysicalProfile,
-    neutral?: AutoMovieHumanoidNeutralBounds.IPrepared,
+    neutral?: readonly AutoMovieEngineKinematics.IHumanoidNeutralBounds[],
   ): ITools {
-    const segments: Map<string, IAutoMoviePhysicalSegment> = new Map();
-    for (const part of profile.segments)
-      if (!segments.has(part.bone)) segments.set(part.bone, part);
-    const extents: Map<
-      IAutoMoviePhysicalSegment,
-      ReturnType<typeof physicalShapeBoundsImplementation.physicalShapeBounds>
-    > = new Map();
-    const exits: Map<IAutoMoviePhysicalSegment, IShapeReading[]> = new Map();
-    for (const s of segments.values()) {
-      extents.set(s, AutoMovieHumanoidNeutralBounds.read(profile, s, neutral));
-      exits.set(
-        s,
-        s.shapes.map(
+    // Each segment's bounds, by its place in the profile.
+    const measured: readonly AutoMovieEngineKinematics.IHumanoidNeutralBounds[] =
+      neutral ?? AutoMovieHumanoidNeutralBounds.prepare(profile);
+    // Each bone's first segment, at the bone's index.
+    const segments: (ISegmentReading | undefined)[] = [];
+    for (const [place, part] of profile.segments.entries()) {
+      const index: number =
+        AutoMovieEngineBoneIndex[part.bone as AutoMovieHumanoidBone];
+      if (segments[index] !== undefined) continue;
+      segments[index] = {
+        segment: part,
+        bounds: measured[place]!,
+        shapes: part.shapes.map(
           (shape: IAutoMoviePhysicalShape): IShapeReading => ({
             shape,
-            exit: prepareExit(s.neutral, shape),
-            normal: AutoMovieEnginePhysics.physicalShapeNormalPrepare(
-              s.neutral,
-              shape,
-            ),
+            exit: prepareExit(part.neutral, shape),
+            normal: AutoMovieEnginePhysics.preparePhysicalShapeNormal(shape)(part.neutral),
           }),
         ),
-      );
+      };
     }
-    const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map();
-    for (const resolved of resolvePose(
-      { skeleton: skeleton.id, root: null, joints: [] },
-      skeleton,
-    ))
-      rest.set(resolved.bone, resolved);
-    const at = (bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone => {
-      const r: IAutoMovieResolvedBone | undefined = rest.get(bone);
+    const rest: IAutoMovieResolvedBones = indexResolvedBones(
+      AutoMovieEngineKinematics.prepareResolvePose(skeleton)({
+        skeleton: skeleton.id,
+        root: null,
+        joints: [],
+      }),
+    );
+    function at(bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone {
+      const r: IAutoMovieResolvedBone | undefined =
+        rest[AutoMovieEngineBoneIndex[bone]];
       if (r === undefined)
         throw new Error(`Surfaces need the rig bone ${bone}`);
       return r;
-    };
-    const segment: (
-      bone: AutoMovieHumanoidBone,
-    ) => IAutoMoviePhysicalSegment = (
-      bone: AutoMovieHumanoidBone,
-    ): IAutoMoviePhysicalSegment => {
-      const s: IAutoMoviePhysicalSegment | undefined = segments.get(bone);
+    }
+    function segment(bone: AutoMovieHumanoidBone): ISegmentReading {
+      const s: ISegmentReading | undefined =
+        segments[AutoMovieEngineBoneIndex[bone]];
       if (s === undefined)
         throw new Error(`Surfaces need the profile segment ${bone}`);
       return s;
-    };
-    const bounds = (
-      bone: AutoMovieHumanoidBone,
-    ): { min: IAutoMovieVector3; max: IAutoMovieVector3 } => {
-      const s: IAutoMoviePhysicalSegment = segment(bone);
-      const known: ReturnType<
-        typeof physicalShapeBoundsImplementation.physicalShapeBounds
-      > = extents.get(s)!;
+    }
+    function bounds(bone: AutoMovieHumanoidBone): IBounds {
+      const known: IAutoMoviePhysicalShapeBounds.IResult = segment(bone).bounds;
       return { min: { ...known.min }, max: { ...known.max } };
-    };
-    const local = (
+    }
+    function local(
       bone: AutoMovieHumanoidBone,
       world: IAutoMovieVector3,
       direction: IAutoMovieVector3,
       forward?: IAutoMovieVector3,
-    ): IAutoMovieHumanoidSurfaces.IFrame => {
+    ): IAutoMovieHumanoidSurfaces.IFrame {
       const r: IAutoMovieResolvedBone = at(bone);
-      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(r.worldRotation);
+      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        r.worldRotation,
+      );
       return {
         bone,
         point: AutoMovieEngineQuaternion.rotateVector(
           inverse,
           AutoMovieEngineVector3.subtract(world, r.worldPosition),
         ),
-        normal: AutoMovieEngineQuaternion.rotateVector(inverse, AutoMovieEngineVector3.normalize(direction)),
+        normal: AutoMovieEngineQuaternion.rotateVector(
+          inverse,
+          AutoMovieEngineVector3.normalize(direction),
+        ),
         ...(forward === undefined
           ? {}
           : {
@@ -120,143 +117,152 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
               ),
             }),
       };
-    };
+    }
     // The body's stature, the top of its colliders at rest above the floor
     // at zero, as `measureAutoMovieHumanoidBody` reads it; read by the first
     // station placed by a level.
     let stature: number = -Infinity;
-    for (const part of profile.segments)
-      stature = Math.max(
-        stature,
-        AutoMovieHumanoidNeutralBounds.read(profile, part, neutral).max.y,
-      );
-    const station = (
-      s:
-        | IAutoMovieHumanoidSurfaceRegions.IStation
-        | AutoMovieEngineHumanoidSurfaceRegions.ILevel,
-    ): IAutoMovieVector3 => {
-      if ("level" in s) {
+    for (const known of measured) stature = Math.max(stature, known.max.y);
+    function station(
+      s: IAutoMovieHumanoidSurfaceRegions.IOrigin,
+    ): IAutoMovieVector3 {
+      if (s.type === "level") {
         const from: IAutoMovieVector3 = at(s.bone).worldPosition;
         const to: IAutoMovieVector3 = at(s.toward).worldPosition;
         const share: number = (s.level * stature - from.y) / (to.y - from.y);
-        if (!(share >= 0 && share <= 1))
+        if (share < 0 || share > 1)
           throw new Error(
             `Surfaces place a level of ${s.level} of the stature on the segment from ${s.bone} to ${s.toward}, which spans ${from.y} to ${to.y} m`,
           );
-        return AutoMovieEngineVector3.lerp(from, to, share);
+        return AutoMovieEngineVector3.prepareLerp(from, to)(share);
       }
       if (s.toward === "centre") {
-        const b: ReturnType<typeof bounds> = bounds(s.bone);
-        const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(b.min, b.max);
+        const b: IBounds = bounds(s.bone);
+        const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          b.min,
+          b.max,
+        );
         middle.x *= 0.5;
         middle.y *= 0.5;
         middle.z *= 0.5;
         return middle;
       }
-      return AutoMovieEngineVector3.lerp(
+      return AutoMovieEngineVector3.prepareLerp(
         at(s.bone).worldPosition,
         at(s.toward).worldPosition,
-        s.share,
-      );
-    };
-    /*
-     * The demand is private; every entry still tests all original colliders and
-     * the same miss gate.
+      )(s.share);
+    }
+    /**
+     * Every entry tests all original colliders and the same miss gate.
      */
     function trace(
       bone: AutoMovieHumanoidBone,
       origin: IAutoMovieVector3,
       direction: IAutoMovieVector3,
-      readNormal: false,
-    ): IAutoMovieVector3;
-    function trace(
-      bone: AutoMovieHumanoidBone,
-      origin: IAutoMovieVector3,
-      direction: IAutoMovieVector3,
-      readNormal: true,
-    ): IAutoMovieHumanoidSurfaceRays.ISurfacePoint;
-    function trace(
-      bone: AutoMovieHumanoidBone,
-      origin: IAutoMovieVector3,
-      direction: IAutoMovieVector3,
-      readNormal: boolean,
-    ): IAutoMovieVector3 | IAutoMovieHumanoidSurfaceRays.ISurfacePoint {
+    ): ITrace {
       const d: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(direction);
-      const s: IAutoMoviePhysicalSegment = segment(bone);
-      const readings: IShapeReading[] = exits.get(s)!;
       let far: number = -Infinity;
       let left: IShapeReading | undefined;
-      for (let i: number = 0; i < s.shapes.length; i++) {
-        const t: number = readings[i]!.exit(origin, d);
-        if (t > far) {
-          far = t;
-          left = readings[i]!;
+      for (const reading of segment(bone).shapes) {
+        const along: number = reading.exit(origin, d);
+        if (along > far) {
+          far = along;
+          left = reading;
         }
       }
-      if (!(far > -Infinity) || left === undefined)
+      if (far <= -Infinity || left === undefined)
         throw new Error(`A surface ray from ${bone} misses its colliders`);
       const point: IAutoMovieVector3 = AutoMovieEngineVector3.scale(d, far);
       point.x = origin.x + point.x;
       point.y = origin.y + point.y;
       point.z = origin.z + point.z;
-      if (!readNormal) return point;
-      return { point, normal: left.normal(point, d) };
+      return { point, direction: d, left };
     }
-    const surface = (
+    function surface(
       bone: AutoMovieHumanoidBone,
       origin: IAutoMovieVector3,
       direction: IAutoMovieVector3,
-    ): IAutoMovieHumanoidSurfaceRays.ISurfacePoint =>
-      trace(bone, origin, direction, true);
-    const exit = (
+    ): IAutoMovieHumanoidSurfaceRays.ISurfacePoint {
+      const hit: ITrace = trace(bone, origin, direction);
+      return {
+        point: hit.point,
+        normal: hit.left.normal(hit.point, hit.direction),
+      };
+    }
+    function exit(
       bone: AutoMovieHumanoidBone,
       origin: IAutoMovieVector3,
       direction: IAutoMovieVector3,
-    ): IAutoMovieVector3 => trace(bone, origin, direction, false);
+    ): IAutoMovieVector3 {
+      return trace(bone, origin, direction).point;
+    }
     return { at, bounds, local, station, exit, surface };
   }
 
-  /*
-   * Actual ray queries share only one fixed rest-shape frame.
+  /**
+   * The distance along a ray from inside a rest collider to its surface.
+   *
+   * @param origin The ray's origin, world metres.
+   * @param direction The ray's unit direction, world.
+   * @returns The exit distance, metres.
    */
-  type Exit = (
+  export type IExit = (
     origin: IAutoMovieVector3,
     direction: IAutoMovieVector3,
   ) => number;
 
-  /*
+  /**
+   * The collider's outward surface normal at a surface point.
+   *
+   * @param point The surface point, world metres.
+   * @param fallback The normal to return where the surface has none.
+   * @returns The unit normal, world.
+   */
+  export type INormal = (
+    point: IAutoMovieVector3,
+    fallback: IAutoMovieVector3,
+  ) => IAutoMovieVector3;
+
+  /**
    * A rest collider shares fixed exit/normal metadata, never a ray or surface
    * answer.
    */
-  interface IShapeReading {
-    /*
+  export interface IShapeReading {
+    /**
      * Original admitted collider, borrowed only with its unchanged segment.
      */
     shape: IAutoMoviePhysicalShape;
 
-    /*
+    /**
      * Actual origin/direction intersection through the collider.
      */
-    exit: Exit;
+    exit: IExit;
 
-    /*
+    /**
      * The collider's surface normal reader.
      */
-    normal: ReturnType<
-      typeof AutoMovieEnginePhysics.physicalShapeNormalPrepare
-    >;
+    normal: INormal;
+  }
+
+  /** A bone's first profile segment with its rest readings. */
+  export interface ISegmentReading {
+    /** The segment, borrowed from the unchanged profile. */
+    segment: IAutoMoviePhysicalSegment;
+
+    /** Its neutral world-axis bounds. */
+    bounds: IAutoMoviePhysicalShapeBounds.IResult;
+
+    /** Its colliders' readers, in shape order. */
+    shapes: IShapeReading[];
   }
 
   /** The six actual rest observations consumed by anatomical surface owners. */
-  interface ITools {
+  export interface ITools {
     /** Current reader-owned resolved rest bone; missing bones throw. */
     at: (bone: AutoMovieHumanoidBone) => IAutoMovieResolvedBone;
 
     /** Fresh vectors for the segment's exact neutral world-axis bounds. */
-    bounds: (bone: AutoMovieHumanoidBone) => {
-      min: IAutoMovieVector3;
-      max: IAutoMovieVector3;
-    };
+    bounds: (bone: AutoMovieHumanoidBone) => IBounds;
 
     /**
      * Express the actual world point/directions relative to the current rest
@@ -274,9 +280,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
      * level of the body's stature on a segment.
      */
     station: (
-      station:
-        | IAutoMovieHumanoidSurfaceRegions.IStation
-        | AutoMovieEngineHumanoidSurfaceRegions.ILevel,
+      station: IAutoMovieHumanoidSurfaceRegions.IOrigin,
     ) => IAutoMovieVector3;
 
     /** Actual farthest collider exit point for the current ray. */
@@ -294,14 +298,14 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
     ) => IAutoMovieHumanoidSurfaceRays.ISurfacePoint;
   }
 
-  /*
+  /**
    * Prepare the fixed shape frame; every actual ray retains the original exact
    * intersection.
    */
   function prepareExit(
     frame: IAutoMovieRigidTransform,
     shape: IAutoMoviePhysicalShape,
-  ): Exit {
+  ): IExit {
     const parentPosition: IAutoMovieVector3 = frame.position;
     const centre: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       frame.rotation,
@@ -311,46 +315,68 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
     centre.y = parentPosition.y + centre.y;
     centre.z = parentPosition.z + centre.z;
     if (shape.kind === "sphere")
-      return (origin: IAutoMovieVector3, d: IAutoMovieVector3): number =>
-        sphereExit(origin, d, centre, shape.radius);
+      return prepareSphereExit(centre, shape.radius);
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       frame.rotation,
       shape.transform.rotation,
     );
     if (shape.kind === "capsule") {
-      const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-        x: 0,
-        y: 1,
-        z: 0,
-      });
-      const halfAxis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, shape.halfLength);
-      const a: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(centre, halfAxis);
+      const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        rotation,
+        {
+          x: 0,
+          y: 1,
+          z: 0,
+        },
+      );
+      const halfAxis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        axis,
+        shape.halfLength,
+      );
+      const a: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        centre,
+        halfAxis,
+      );
       const b: IAutoMovieVector3 = AutoMovieEngineVector3.add(centre, halfAxis);
+      const exitA: IExit = prepareSphereExit(a, shape.radius);
+      const exitB: IExit = prepareSphereExit(b, shape.radius);
       return (origin: IAutoMovieVector3, d: IAutoMovieVector3): number => {
-        let far: number = Math.max(
-          sphereExit(origin, d, a, shape.radius),
-          sphereExit(origin, d, b, shape.radius),
-        );
+        let far: number = Math.max(exitA(origin, d), exitB(origin, d));
 
         // The cylinder: the ray's component across the axis meets the radius.
-        const oc: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(origin, a);
+        const oc: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          origin,
+          a,
+        );
         const dp: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           d,
-          AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(d, axis)),
+          AutoMovieEngineVector3.scale(
+            axis,
+            AutoMovieEngineVector3.dot(d, axis),
+          ),
         );
         const op: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           oc,
-          AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(oc, axis)),
+          AutoMovieEngineVector3.scale(
+            axis,
+            AutoMovieEngineVector3.dot(oc, axis),
+          ),
         );
         const qa: number = AutoMovieEngineVector3.dot(dp, dp);
         if (qa > 1e-12) {
           const qb: number = AutoMovieEngineVector3.dot(op, dp);
           const disc: number =
-            qb * qb - qa * (AutoMovieEngineVector3.dot(op, op) - shape.radius * shape.radius);
+            qb * qb -
+            qa *
+              (AutoMovieEngineVector3.dot(op, op) -
+                shape.radius * shape.radius);
           if (disc >= 0) {
             const t: number = (-qb + Math.sqrt(disc)) / qa;
             const along: number = AutoMovieEngineVector3.dot(
-              AutoMovieEngineVector3.add(oc, AutoMovieEngineVector3.scale(d, t)),
+              AutoMovieEngineVector3.add(
+                oc,
+                AutoMovieEngineVector3.scale(d, t),
+              ),
               axis,
             );
             if (along >= 0 && along <= 2 * shape.halfLength)
@@ -360,16 +386,23 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
         return far;
       };
     }
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(rotation);
+    const inverse: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.inverse(rotation);
     const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] | undefined =
-      shape.kind === "hull" ? physicalShapeHull(shape).faces : undefined;
+      shape.kind === "hull" ? AutoMovieEnginePhysics.physicalShapeHull(shape).faces : undefined;
     return (origin: IAutoMovieVector3, d: IAutoMovieVector3): number => {
-      const o: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(inverse, {
-        x: origin.x - centre.x,
-        y: origin.y - centre.y,
-        z: origin.z - centre.z,
-      });
-      const dir: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(inverse, d);
+      const o: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        {
+          x: origin.x - centre.x,
+          y: origin.y - centre.y,
+          z: origin.z - centre.z,
+        },
+      );
+      const dir: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        d,
+      );
       let near: number = -Infinity;
       let far: number = Infinity;
       if (shape.kind === "hull") {
@@ -377,7 +410,8 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
         // it runs against and leaves through the ones it runs with.
         for (const face of faces!) {
           const speed: number = AutoMovieEngineVector3.dot(face.normal, dir);
-          const height: number = AutoMovieEngineVector3.dot(face.normal, o) - face.offset;
+          const height: number =
+            AutoMovieEngineVector3.dot(face.normal, o) - face.offset;
           if (Math.abs(speed) < 1e-12) {
             if (height > BOUNDARY) return -Infinity;
             continue;
@@ -406,26 +440,54 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
     };
   }
 
-  /*
-   * Preserve the ray-sphere discriminant and boundary branch without a per-ray
-   * closure.
+  /**
+   * Prepare a sphere's exit, preserving the ray-sphere discriminant and boundary
+   * branch.
    */
-  function sphereExit(
-    origin: IAutoMovieVector3,
-    direction: IAutoMovieVector3,
+  function prepareSphereExit(
     centre: IAutoMovieVector3,
     radius: number,
-  ): number {
-    const oc: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(origin, centre);
-    const b: number = AutoMovieEngineVector3.dot(oc, direction);
-    const disc: number = b * b - (AutoMovieEngineVector3.dot(oc, oc) - radius * radius);
-    return disc < -BOUNDARY * radius
-      ? -Infinity
-      : -b + Math.sqrt(Math.max(0, disc));
+  ): IExit {
+    return (
+      origin: IAutoMovieVector3,
+      direction: IAutoMovieVector3,
+    ): number => {
+      const oc: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        origin,
+        centre,
+      );
+      const b: number = AutoMovieEngineVector3.dot(oc, direction);
+      const disc: number =
+        b * b - (AutoMovieEngineVector3.dot(oc, oc) - radius * radius);
+      return disc < -BOUNDARY * radius
+        ? -Infinity
+        : -b + Math.sqrt(Math.max(0, disc));
+    };
+  }
+
+  /** Where a ray leaves a segment's colliders, and the collider it leaves. */
+  interface ITrace {
+    /** The surface point, world metres. */
+    point: IAutoMovieVector3;
+
+    /** The ray's unit direction, world. */
+    direction: IAutoMovieVector3;
+
+    /** The collider left there. */
+    left: IShapeReading;
+  }
+
+  /** A segment's neutral world-axis bounds, metres. */
+  export interface IBounds {
+    /** The least corner. */
+    min: IAutoMovieVector3;
+
+    /** The greatest corner. */
+    max: IAutoMovieVector3;
   }
 }
 
-/*
+/**
  * Metres a station may sit outside a collider and still count as on it: the
  * colliders are closed sets, so a station on a face or a cap must not miss by
  * rounding.

@@ -5,6 +5,8 @@ import type {
 import { AutoMovieRenderDraw } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
+import { nclose } from "../../internal/predicates";
+
 /**
  * `AutoMovieRenderDraw.planPicture` decides which shots a drawn picture shows.
  *
@@ -15,13 +17,21 @@ import { TestValidator } from "@nestia/e2e";
  *    shot's.
  * 3. Inside a 0.5 s dissolve there are two layers, and without a way to place the
  *    outgoing shot the plan is refused; with one it is planned.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Selects the live entry and transition layers for a given film second or reports missing outgoing-shot placement.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls picture planning for no sequence, one live shot and a dissolve with or without shot-local placement.
+ * @evidence contracts/development/testing.md#independent-expectations The fixture's sequence spans determine the lone entry or two visible layers. The dissolve can only admit the outgoing layer when its placement owner is available.
  */
 export function test_render_draw_plan_draw_picture(): void {
-  TestValidator.equals("no sequence", AutoMovieRenderDraw.planPicture("hero", {}, 1), {
-    layers: null,
-    shown: null,
-    placed: null,
-  });
+  TestValidator.equals(
+    "no sequence",
+    AutoMovieRenderDraw.planPicture("hero", {}, 1),
+    {
+      layers: null,
+      shown: null,
+      placed: null,
+    },
+  );
 
   const sequence: IAutoMovieSequence = {
     id: "seq",
@@ -43,7 +53,11 @@ export function test_render_draw_plan_draw_picture(): void {
     ],
     runtime: 2,
   };
-  const alone = AutoMovieRenderDraw.planPicture("hero", { sequence, cut }, 0.25);
+  const alone = AutoMovieRenderDraw.planPicture(
+    "hero",
+    { sequence, cut },
+    0.25,
+  );
   TestValidator.equals(
     "lone shot",
     [alone.layers, alone.shown, alone.placed?.shot],
@@ -59,4 +73,49 @@ export function test_render_draw_plan_draw_picture(): void {
   );
   TestValidator.equals("two layers", blended.layers?.length, 2);
   TestValidator.predicate("a shown layer", blended.shown !== null);
+
+  const mixed: AutoMovieRenderDraw.ILayerComposition | null =
+    AutoMovieRenderDraw.composeLayers(blended.layers, blended.shown);
+  TestValidator.equals(
+    "a tied dissolve holds the outgoing slot before the shown live slot",
+    [mixed?.beforeShown.map(({ slot }) => slot), mixed?.shown?.slot],
+    [[0], 1],
+  );
+  TestValidator.predicate(
+    "the compositor keeps both weights and outgoing first",
+    mixed !== null &&
+      mixed.layers.length === 2 &&
+      mixed.layers[0]!.layer.shot === "shot:a" &&
+      mixed.layers[1]!.layer.shot === "shot:b" &&
+      nclose(mixed.layers[0]!.weight, 0.5, 1e-12) &&
+      nclose(mixed.layers[1]!.weight, 0.5, 1e-12),
+  );
+  const fade: IAutoMovieSequence = {
+    ...sequence,
+    shots: [
+      sequence.shots[0]!,
+      { ...sequence.shots[1]!, transition: { kind: "fade", duration: 0.5 } },
+    ],
+  };
+  const midpoint: AutoMovieRenderDraw.IPlanPicture =
+    AutoMovieRenderDraw.planPicture(
+      "hero",
+      { sequence: fade, cut, seekShot: async (): Promise<void> => {} },
+      0.75,
+    );
+  const clear: AutoMovieRenderDraw.ILayerComposition | null =
+    AutoMovieRenderDraw.composeLayers(midpoint.layers, midpoint.shown);
+  TestValidator.predicate(
+    "fade midpoint keeps a placement and clears instead of holding a layer",
+    midpoint.placed !== null &&
+      clear !== null &&
+      clear.layers.length === 0 &&
+      clear.beforeShown.length === 0 &&
+      clear.shown === null,
+  );
+  TestValidator.equals(
+    "ordinary placement bypasses transition composition",
+    AutoMovieRenderDraw.composeLayers(alone.layers, alone.shown),
+    null,
+  );
 }

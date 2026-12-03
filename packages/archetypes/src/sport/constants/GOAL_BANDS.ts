@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeBand, type IAutoMovieArchetypeBand } from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeGoal } from "../AutoMovieArchetypeGoal";
 import { GoalBandsData } from "./internal/GoalBandsData";
 
@@ -8,7 +9,9 @@ import { GoalBandsData } from "./internal/GoalBandsData";
 export const GOAL_BANDS: Readonly<
   Record<
     AutoMovieArchetypeGoal.Kind,
-    Readonly<Partial<Record<AutoMovieArchetypeGoal.Dimension, IAutoMovieArchetypeBand>>>
+    Readonly<
+      Partial<Record<AutoMovieArchetypeGoal.Dimension, IAutoMovieArchetypeBand>>
+    >
   >
 > = {
   footballGoal: {
@@ -81,9 +84,21 @@ export const GOAL_BANDS: Readonly<
     ),
   },
   basketballHoop: {
-    width: AutoMovieArchetypeBand.metres(1.8, 1.8, `${GoalBandsData.FIBA}: the backboard`),
-    board: AutoMovieArchetypeBand.metres(1.05, 1.05, `${GoalBandsData.FIBA}: the backboard`),
-    thickness: AutoMovieArchetypeBand.metres(0.0118, 0.0135, GoalBandsData.FIBA),
+    width: AutoMovieArchetypeBand.metres(
+      1.8,
+      1.8,
+      `${GoalBandsData.FIBA}: the backboard`,
+    ),
+    board: AutoMovieArchetypeBand.metres(
+      1.05,
+      1.05,
+      `${GoalBandsData.FIBA}: the backboard`,
+    ),
+    thickness: AutoMovieArchetypeBand.metres(
+      0.0118,
+      0.0135,
+      GoalBandsData.FIBA,
+    ),
     height: AutoMovieArchetypeBand.metres(
       3.05,
       3.05,
@@ -114,7 +129,11 @@ export const GOAL_BANDS: Readonly<
       10,
       `${GoalBandsData.FIVB}: the net's length; the side bands 9 m apart, as 9.50 m less two 25 cm or 10 m less two 50 cm`,
     ),
-    board: AutoMovieArchetypeBand.metres(1, 1, `${GoalBandsData.FIVB}: the net's width`),
+    board: AutoMovieArchetypeBand.metres(
+      1,
+      1,
+      `${GoalBandsData.FIVB}: the net's width`,
+    ),
     offset: AutoMovieArchetypeBand.metres(
       0.5,
       1,
@@ -140,7 +159,11 @@ export const GOAL_BANDS: Readonly<
       0.914,
       `${GoalBandsData.ITF}: at the centre`,
     ),
-    post: AutoMovieArchetypeBand.metres(1.07, 1.07, `${GoalBandsData.ITF}: at the posts`),
+    post: AutoMovieArchetypeBand.metres(
+      1.07,
+      1.07,
+      `${GoalBandsData.ITF}: at the posts`,
+    ),
     offset: AutoMovieArchetypeBand.metres(0.914, 0.914, GoalBandsData.ITF),
     bar: AutoMovieArchetypeBand.metres(
       0.15,

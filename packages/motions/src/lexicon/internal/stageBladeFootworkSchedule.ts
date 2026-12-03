@@ -12,8 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { motionClock } from "../../compose/internal/motionClock";
-import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A blade set's footwork schedule between two floor marks: the style's profile
@@ -39,7 +39,7 @@ export function stageBladeFootworkSchedule(
 ): stageBladeFootworkSchedule.ISchedule {
   const profile: stageBladeFootworkSchedule.IProfile = PROFILES[params.style];
   const stature: number = measure.stature;
-  const distance: number = HumanBound.within(
+  const distance: number = AutoMovieMotionHumanRefusal.Bound.within(
     "distance",
     params.distance ?? profile.travel * stature,
     0,
@@ -47,10 +47,10 @@ export function stageBladeFootworkSchedule(
     "m",
     "minimum",
   );
-  const duration: number = HumanBound.above(
+  const end: number = AutoMovieMotionHumanRefusal.Bound.above(
     "duration",
     params.duration ??
-      profile.seconds * Math.sqrt(measure.hipHeight / REFERENCE_HIP),
+      profile.duration * Math.sqrt(measure.hipHeight / REFERENCE_HIP),
     0,
     "s",
   );
@@ -58,44 +58,44 @@ export function stageBladeFootworkSchedule(
     origin: { x: 0, y: 0, z: 0 },
     yaw,
   };
-  const forward: IAutoMovieVector3 = HumanFrame.point(
-    heading,
-    DIRECTIONS.forward,
-  );
-  const lead: Side =
+  const place: ReturnType<typeof prepareHumanFramePoint> =
+    prepareHumanFramePoint(heading);
+  const forward: IAutoMovieVector3 = place(DIRECTIONS.forward);
+  const lead: AutoMovieHumanSide =
     params.lead ??
-    (AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(feet.left.ankle, feet.right.ankle), forward) >
-    0
+    (AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(feet.left.ankle, feet.right.ankle),
+      forward,
+    ) > 0
       ? "left"
       : "right");
-  const first: Side =
+  const first: AutoMovieHumanSide =
     params.direction === "forward"
       ? lead
       : params.direction === "back"
         ? opposite(lead)
         : params.direction;
   const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    HumanFrame.point(heading, DIRECTIONS[params.direction]),
+    place(DIRECTIONS[params.direction]),
     distance,
   );
   const [firstWindow, followingWindow] = profile.windows;
   const instants: IAutoMovieMotionClockInstant[] = [
-    { name: "firstLift", seconds: duration * firstWindow[0] },
-    { name: "firstSettle", seconds: duration * firstWindow[1] },
-    { name: "followLift", seconds: duration * followingWindow[0] },
-    { name: "followSettle", seconds: duration * followingWindow[1] },
+    { name: "firstLift", time: end * firstWindow[0] },
+    { name: "firstSettle", time: end * firstWindow[1] },
+    { name: "followLift", time: end * followingWindow[0] },
+    { name: "followSettle", time: end * followingWindow[1] },
   ];
   if (params.propCue !== undefined)
     instants.push({
       name: "propCue",
-      seconds: duration * HumanBound.within("propCue", params.propCue, 0, 1),
+      time: end * AutoMovieMotionHumanRefusal.Bound.within("propCue", params.propCue, 0, 1),
     });
   return {
     profile,
-    duration,
     first,
     travel,
-    clock: motionClock(duration, instants),
+    clock: motionClock(end, instants),
     contacts: [
       ...plants(first, firstWindow),
       ...plants(opposite(first), followingWindow),
@@ -134,7 +134,7 @@ export namespace stageBladeFootworkSchedule {
     /*
      * A stage duration in seconds at the reference hip height.
      */
-    seconds: number;
+    duration: number;
   }
 
   /*
@@ -147,14 +147,9 @@ export namespace stageBladeFootworkSchedule {
     profile: IProfile;
 
     /*
-     * The footwork's seconds.
-     */
-    duration: number;
-
-    /*
      * The first foot to travel.
      */
-    first: Side;
+    first: AutoMovieHumanSide;
 
     /*
      * The mark shift, world metres.
@@ -212,7 +207,7 @@ const PROFILES: Readonly<
     travel: 0.14,
     lift: 0.014,
     follow: 3,
-    seconds: 0.55,
+    duration: 0.55,
   },
   foil: {
     windows: [
@@ -222,7 +217,7 @@ const PROFILES: Readonly<
     travel: 0.14,
     lift: 0.014,
     follow: 3,
-    seconds: 0.55,
+    duration: 0.55,
   },
   epee: {
     windows: [
@@ -232,7 +227,7 @@ const PROFILES: Readonly<
     travel: 0.12,
     lift: 0.012,
     follow: 2,
-    seconds: 0.65,
+    duration: 0.65,
   },
   sabre: {
     windows: [
@@ -242,7 +237,7 @@ const PROFILES: Readonly<
     travel: 0.15,
     lift: 0.016,
     follow: 4,
-    seconds: 0.45,
+    duration: 0.45,
   },
   kendo: {
     windows: [
@@ -252,7 +247,7 @@ const PROFILES: Readonly<
     travel: 0.12,
     lift: 0,
     follow: 1,
-    seconds: 0.62,
+    duration: 0.62,
   },
   armoured: {
     windows: [
@@ -262,7 +257,7 @@ const PROFILES: Readonly<
     travel: 0.11,
     lift: 0.025,
     follow: 4,
-    seconds: 0.85,
+    duration: 0.85,
   },
 };
 
@@ -280,22 +275,24 @@ const MAX_TRAVEL: number = 0.23;
  * Both fixed intervals of a foot's ground contact outside its travel window.
  */
 function plants(
-  side: Side,
+  side: AutoMovieHumanSide,
   window: Window,
 ): IAutoMovieMotionHumanContactWindow[] {
+  const part: "leftFoot" | "rightFoot" =
+    side === "left" ? "leftFoot" : "rightFoot";
   return [
     {
-      part: `${side}Foot`,
+      part,
       kind: "plant",
-      from: 0,
-      to: window[0],
+      start: 0,
+      end: window[0],
       support: { kind: "ground" },
     },
     {
-      part: `${side}Foot`,
+      part,
       kind: "plant",
-      from: window[1],
-      to: 1,
+      start: window[1],
+      end: 1,
       support: { kind: "ground" },
     },
   ];
@@ -304,16 +301,11 @@ function plants(
 /*
  * The other side of the supplied side.
  */
-function opposite(side: Side): Side {
+function opposite(side: AutoMovieHumanSide): AutoMovieHumanSide {
   return side === "left" ? "right" : "left";
 }
 
 /*
- * A stage foot selected in the leading or following path.
- */
-type Side = AutoMovieHumanSide;
-
-/*
  * A normalized starting and settling window for one moving foot.
  */
-type Window = readonly [start: number, settle: number];
+type Window = readonly [start: number, end: number];

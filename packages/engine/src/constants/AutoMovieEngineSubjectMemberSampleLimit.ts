@@ -1,2 +1,2 @@
 /** Maximum stable subject ids included in one membership summary. */
-export const AutoMovieEngineSubjectMemberSampleLimit = 64;
+export const AutoMovieEngineSubjectMemberSampleLimit: number = 64;

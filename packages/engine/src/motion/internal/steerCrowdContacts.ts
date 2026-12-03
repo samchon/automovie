@@ -13,103 +13,133 @@ import { steerAutoMovieCrowdGeometry } from "./steerAutoMovieCrowdGeometry";
  * and an obstacle, is a contact when the two overlap at two successive knots,
  * reported at the first of them with its depth there.
  *
- * Moved unchanged out of `steerCrowd` to keep that file under the
- * repository's 500-line limit.
- * Parameter agents: The agents in the order given.
- * Parameter obstacles: The obstacles.
- * Parameter slot: Each given agent's index in the stacked state's canonical order.
+ * Parameter seated: The agents in the order given, each with its index in the
+ * stacked state's canonical order.
+ * Parameter obstacleDistances: The obstacle distance readers by knot time.
  * Parameter trajectory: The integrated crowd.
- * Parameter from: The interval's first second.
- * Parameter to: The interval's last second.
  * Returns: Each agent's arrival (null when it never arrives) and the contacts
  * in knot order.
  */
 export function steerCrowdContacts(
-  agents: readonly IAutoMovieCrowdAgent[],
-  obstacles: readonly IAutoMovieCrowdAgent.IObstacle[],
-  slot: readonly number[],
-  trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory,
-  from: number,
-  to: number,
+  seated: readonly steerCrowdContacts.ISeated[],
+  obstacleDistances: readonly steerCrowdContacts.DistanceAt[],
+  trajectory: Pick<IAutoMovieIntegrateMotionTrajectory.ITrajectory, "times" | "at">,
 ): steerCrowdContacts.IResult {
-  const n: number = agents.length;
-  const arrival: IAutoMovieCrowdAgent.ICourse["arrival"][] = new Array<
-    IAutoMovieCrowdAgent.ICourse["arrival"]
-  >(n).fill(null);
-  const contacts: IAutoMovieCrowdAgent.IContact[] = [];
-  const open: Map<string, steerCrowdContacts.IOpen> = new Map();
+  const n: number = seated.length;
 
-  // Each agent's destination is its own constant, and each obstacle's
-  // footprint at a knot is one placement every agent reads.
-  const destinations: IAutoMovieVector3[] = agents.map(
-    steerAutoMovieCrowdGeometry.finalGoal,
+  // The crowd and each obstacle's distance reader at every knot.
+  const knots: readonly IKnot[] = trajectory.times.map(
+    (time: number): IKnot => ({
+      time,
+      x: trajectory.at(time).x,
+      distances: obstacleDistances.map(
+        (read: steerCrowdContacts.DistanceAt): steerCrowdContacts.Distance =>
+          read(time),
+      ),
+    }),
   );
-  for (let s: number = 0; s < trajectory.knots; ++s) {
-    const seconds: number = Math.min(to, from + s * trajectory.h);
-    const x: number[] = trajectory.at(seconds).x;
-    const footprints: IAutoMovieVector3[][] = obstacles.map(
-      (o: IAutoMovieCrowdAgent.IObstacle): IAutoMovieVector3[] =>
-        steerAutoMovieCrowdGeometry.footprintAt(o, seconds),
-    );
-    const seen: Set<string> = new Set();
-    const touch = (
-      key: string,
-      depth: number,
-      agent: number,
-      other: IAutoMovieCrowdAgent.IContact["other"],
-    ): void => {
-      seen.add(key);
-      const was: steerCrowdContacts.IOpen = open.get(key) ?? {
-        seconds,
-        depth,
-        ticks: 0,
-      };
-      was.ticks += 1;
-      open.set(key, was);
-      if (was.ticks === 2)
-        contacts.push({
-          agent,
-          other,
-          seconds: was.seconds,
-          depth: was.depth,
-        });
-    };
+
+  // Each agent's destination is its own constant.
+  const arrival: IAutoMovieCrowdAgent.ITrajectory["arrival"][] = seated.map(
+    ({
+      agent,
+      slot,
+    }: steerCrowdContacts.ISeated): IAutoMovieCrowdAgent.ITrajectory["arrival"] => {
+      const destination: IAutoMovieVector3 =
+        steerAutoMovieCrowdGeometry.finalGoal(agent);
+      const a: number = 4 * slot;
+      for (const { time, x } of knots)
+        if (
+          Math.hypot(destination.x - x[a]!, destination.z - x[a + 1]!) <=
+          agent.radius
+        )
+          return time;
+      return null;
+    },
+  );
+
+  // An overlap read at two successive knots is a contact, reported once at the
+  // first of them.
+  const contacts: IAutoMovieCrowdAgent.IContact[] = [];
+  const touch = (
+    s: number,
+    depthAt: (knot: IKnot) => number,
+    agent: number,
+    other: IAutoMovieCrowdAgent.IContact["other"],
+  ): void => {
+    if (!(depthAt(knots[s]!) > OVERLAP)) return;
+    const depth: number = depthAt(knots[s - 1]!);
+    if (!(depth > OVERLAP)) return;
+    if (s >= 2 && depthAt(knots[s - 2]!) > OVERLAP) return;
+    contacts.push({ agent, other, time: knots[s - 1]!.time, depth });
+  };
+  for (let s: number = 1; s < knots.length; ++s)
     for (let i: number = 0; i < n; ++i) {
-      const a: number = slot[i]!;
-      const ax: number = x[4 * a]!;
-      const az: number = x[4 * a + 1]!;
-      const destination: IAutoMovieVector3 = destinations[i]!;
-      if (
-        arrival[i] === null &&
-        Math.hypot(destination.x - ax, destination.z - az) <= agents[i]!.radius
-      )
-        arrival[i] = seconds;
+      const a: number = 4 * seated[i]!.slot;
       for (let j: number = i + 1; j < n; ++j) {
-        const b: number = slot[j]!;
-        const depth: number =
-          agents[i]!.radius +
-          agents[j]!.radius -
-          Math.hypot(x[4 * b]! - ax, x[4 * b + 1]! - az);
-        if (depth > 1e-9)
-          touch(`a${i}:${j}`, depth, i, { kind: "agent", index: j });
+        const b: number = 4 * seated[j]!.slot;
+        touch(
+          s,
+          ({ x }: IKnot): number =>
+            seated[i]!.agent.radius +
+            seated[j]!.agent.radius -
+            Math.hypot(x[b]! - x[a]!, x[b + 1]! - x[a + 1]!),
+          i,
+          { kind: "agent", index: j },
+        );
       }
-      footprints.forEach((footprint: IAutoMovieVector3[], k: number): void => {
-        const depth: number =
-          agents[i]!.radius -
-          steerAutoMovieCrowdGeometry.signedDistance(ax, az, footprint);
-        if (depth > 1e-9)
-          touch(`o${i}:${k}`, depth, i, { kind: "obstacle", index: k });
-      });
+      for (let k: number = 0; k < obstacleDistances.length; ++k)
+        touch(
+          s,
+          ({ x, distances }: IKnot): number =>
+            seated[i]!.agent.radius - distances[k]!(x[a]!, x[a + 1]!),
+          i,
+          { kind: "obstacle", index: k },
+        );
     }
-    for (const key of [...open.keys()]) if (!seen.has(key)) open.delete(key);
-  }
   return { arrival, contacts };
+}
+
+/*
+ * The depth, metres, past which two outlines overlap.
+ */
+const OVERLAP: number = 1e-9;
+
+/*
+ * The crowd at one knot.
+ */
+interface IKnot {
+  /*
+   * Its second.
+   */
+  time: number;
+
+  /*
+   * The stacked state.
+   */
+  x: readonly number[];
+
+  /*
+   * Each obstacle's signed distance from a point.
+   */
+  distances: readonly steerCrowdContacts.Distance[];
 }
 
 /*
  * Companion types of steerCrowdContacts.
  */
 export namespace steerCrowdContacts {
+  export type Distance = (px: number, pz: number) => number;
+  export type DistanceAt = (t: number) => Distance;
+
+  /*
+   * An agent with its index in the stacked state's canonical order.
+   */
+  export interface ISeated {
+    agent: steerAutoMovieCrowdGeometry.IAgent;
+    slot: number;
+  }
+
   /*
    * The pass's readings.
    */
@@ -117,31 +147,11 @@ export namespace steerCrowdContacts {
     /*
      * Each given agent's first arrival, seconds; null when it never arrives.
      */
-    arrival: IAutoMovieCrowdAgent.ICourse["arrival"][];
+    arrival: IAutoMovieCrowdAgent.ITrajectory["arrival"][];
 
     /*
      * The contacts, in the order they are confirmed.
      */
     contacts: IAutoMovieCrowdAgent.IContact[];
-  }
-
-  /*
-   * An overlap still open at the latest knot.
-   */
-  export interface IOpen {
-    /*
-     * The first knot it was read at, seconds.
-     */
-    seconds: number;
-
-    /*
-     * Its depth there, metres.
-     */
-    depth: number;
-
-    /*
-     * The successive knots it has been read at.
-     */
-    ticks: number;
   }
 }

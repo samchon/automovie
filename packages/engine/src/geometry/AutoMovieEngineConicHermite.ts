@@ -188,15 +188,13 @@ export namespace AutoMovieEngineConicHermite {
   ): Located | null {
     if (angle < 0 || angle > patch.angle) return null;
 
-    const ops: IAutoMovieConicFieldJet.IAlgebra<number> =
-      AutoMovieEngineConicFieldJet.NUMBER;
     const weightLogs: number[] = patch.weights.map(Math.log);
 
     if (angle === 0 || angle === patch.angle) {
       const position: "first" | "last" = angle === 0 ? "first" : "last";
       const reading: IAutoMovieConicHermiteField.IProjective<number> =
         AutoMovieEngineConicHermiteField.projective(
-          ops,
+          AutoMovieEngineConicFieldJet.NUMBER,
           patch,
           weightLogs,
           null,
@@ -211,9 +209,9 @@ export namespace AutoMovieEngineConicHermite {
     let lo: number = -span;
     let hi: number = span;
     const below: IAutoMovieConicHermiteField.IProjective<number> =
-      AutoMovieEngineConicHermiteField.projective(ops, patch, weightLogs, lo);
+      AutoMovieEngineConicHermiteField.projective(AutoMovieEngineConicFieldJet.NUMBER, patch, weightLogs, lo);
     const above: IAutoMovieConicHermiteField.IProjective<number> =
-      AutoMovieEngineConicHermiteField.projective(ops, patch, weightLogs, hi);
+      AutoMovieEngineConicHermiteField.projective(AutoMovieEngineConicFieldJet.NUMBER, patch, weightLogs, hi);
     if (
       Math.atan2(below.point[1], below.point[0]) > angle ||
       angle > Math.atan2(above.point[1], above.point[0])
@@ -224,7 +222,7 @@ export namespace AutoMovieEngineConicHermite {
       if (middle === lo || middle === hi) break;
       const reading: IAutoMovieConicHermiteField.IProjective<number> =
         AutoMovieEngineConicHermiteField.projective(
-          ops,
+          AutoMovieEngineConicFieldJet.NUMBER,
           patch,
           weightLogs,
           middle,
@@ -235,7 +233,7 @@ export namespace AutoMovieEngineConicHermite {
     const clock: number = (lo + hi) / 2;
     const reading: IAutoMovieConicHermiteField.IProjective<number> =
       AutoMovieEngineConicHermiteField.projective(
-        ops,
+        AutoMovieEngineConicFieldJet.NUMBER,
         patch,
         weightLogs,
         clock,

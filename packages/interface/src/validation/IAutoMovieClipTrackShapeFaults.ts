@@ -4,8 +4,7 @@ import type { IAutoMovieTrack } from "../core/IAutoMovieTrack";
 export namespace IAutoMovieClipTrackShapeFaults {
   /**
    * Borrowed fields inspected by clipTrackShapeFaults. Indexed walks report
-   * nonfinite values, invalid times, nonincreasing clocks and malformed
-   * strides.
+   * invalid times, nonincreasing clocks and malformed strides.
    *
    * The helper returns a fresh ordered fault array without modifying tracks;
    * empty-array faults retain the original array. sampleClip throws its first

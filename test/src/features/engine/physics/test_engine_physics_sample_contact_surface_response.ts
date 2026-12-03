@@ -19,6 +19,10 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  *    supplied.
  * 3. A geometric receipt that asserts a solved impulse or completed solver samples
  *    is refused by both consumers.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation States when effect recipes and surface marks trust a measured impulse or an explicit estimate and when each rejects a geometric receipt.
+ * @evidence contracts/development/testing.md#behavioral-verification Passes the same solver, geometric and forged receipts to the impact compiler and direct surface sampler with and without estimates.
+ * @evidence contracts/development/testing.md#independent-expectations Rates 10 particles and 0.1 weight per unit give 20/0.2 from measured impulse 2 and 30/0.3 from estimate 3. The conflicting estimate 7 and forged claims expose the authority boundary.
  */
 export function test_engine_physics_sample_contact_surface_response(): void {
   const solver: IAutoMovieContactReceipt = receipt("hit", "solver", 2);
@@ -49,8 +53,8 @@ export function test_engine_physics_sample_contact_surface_response(): void {
       ...geometric,
       samples: [
         {
-          seconds: 1,
-          duration: 1 / 120,
+          start: 1,
+          end: 1 + 1 / 120,
           impulse: 2,
           point: geometric.point,
           normal: geometric.normal,
@@ -93,18 +97,19 @@ export function test_engine_physics_sample_contact_surface_response(): void {
     geometricImpulses: Record<string, number>,
   ): number | "refused" {
     try {
-      const streams: ReturnType<typeof AutoMovieEnginePhysics.compileImpactEffects> =
-        AutoMovieEnginePhysics.compileImpactEffects({
-          contacts: [contact],
-          geometricImpulses,
-          recipe: recipe(),
-          endSeconds: 3,
-          fixedStepSeconds: 1 / 120,
-          particlesPerImpulse: 10,
-          speedPerImpulse: 1,
-          upwardFraction: 0,
-          maximumEffects: 1,
-        });
+      const streams: ReturnType<
+        typeof AutoMovieEnginePhysics.compileImpactEffects
+      > = AutoMovieEnginePhysics.compileImpactEffects({
+        contacts: [contact],
+        geometricImpulses,
+        recipe: recipe(),
+        end: 3,
+        fixedStepDuration: 1 / 120,
+        particlesPerImpulse: 10,
+        speedPerImpulse: 1,
+        upwardFraction: 0,
+        maximumEffects: 1,
+      });
       return streams.length === 1
         ? streams[0]!.recipe.emission.burst
         : streams.length;
@@ -119,15 +124,16 @@ export function test_engine_physics_sample_contact_surface_response(): void {
     geometricImpulses: Record<string, number>,
   ): number | "refused" {
     try {
-      return AutoMovieEnginePhysics.sampleContactSurfaceResponse({
+      return AutoMovieEnginePhysics.prepareSampleContactSurfaceResponse({
         contacts: [contact],
-        seconds: 2,
-        point: contact.point,
-        center: (event: IAutoMovieContactReceipt) => event.point,
         radius: 0.5,
         weightPerImpulse: 0.1,
-        decaySeconds: Infinity,
         geometricImpulses,
+        decayDuration: Infinity,
+      })({
+        time: 2,
+        point: contact.point,
+        center: (event: IAutoMovieContactReceipt) => event.point,
       });
     } catch {
       return "refused";
@@ -143,8 +149,8 @@ export function test_engine_physics_sample_contact_surface_response(): void {
     return {
       id,
       source,
-      seconds: 1,
-      endSeconds: 1,
+      start: 1,
+      end: 1,
       a: { body: "a", bone: "root", shape: "surface", material: "solid" },
       b: { body: "b", bone: "root", shape: "surface", material: "solid" },
       point: { x: 0, y: 1, z: 0 },

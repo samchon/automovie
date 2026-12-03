@@ -1,4 +1,7 @@
-import { AutoMovieEngineGravity, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   AutoMovieMotionHumanActionKey,
   IAutoMovieMotionHumanActionContext,
@@ -87,11 +90,11 @@ export namespace wireArrest {
           kind: "parameter",
           axis,
           value,
-          reason: `an arrested fall's ${axis} is a positive finite value`,
+          reason: `an arrested fall's ${axis} is a positive value`,
           fix: `give a positive ${axis}`,
         });
     const room: number = top - params.drop - params.stop;
-    if (!(room > 0))
+    if (room <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "stop",
@@ -147,48 +150,50 @@ export namespace wireArrest {
     const caught: number = fall + brake;
     const held: number = caught + HOLD;
     const duration: number = held + lower;
-    const height: (t: number) => number = (t: number): number => {
-      if (t <= fall) return top - 0.5 * g * t * t;
-      if (t <= caught) {
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    function height(t: number): number {
+      if (t < fall) return top - 0.5 * g * t * t;
+      if (t < caught) {
         const u: number = t - fall;
         return top - params.drop - (speed * u - 0.5 * needed * u * u);
       }
-      if (t <= held) return params.stop;
-      return params.stop * (1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - held) / lower));
-    };
+      if (t < held) return params.stop;
+      return (
+        params.stop *
+        (1 - share((t - held) / lower))
+      );
+    }
     return {
-      duration,
+      end: duration,
       events: [
-        { name: "fall", share: 0 },
-        { name: "caught", share: fall / duration },
-        { name: "stopped", share: caught / duration },
-        { name: "lowered", share: held / duration },
-        { name: "land", share: 1 },
+        { name: "fall", time: 0 },
+        { name: "caught", time: fall },
+        { name: "stopped", time: caught },
+        { name: "lowered", time: held },
+        { name: "land", time: duration },
       ],
       contacts: [
         {
           part: "leftFoot",
           kind: "plant",
-          from: 1,
-          to: 1,
+          start: 1,
+          end: 1,
           support: { kind: "ground" },
         },
         {
           part: "rightFoot",
           kind: "plant",
-          from: 1,
-          to: 1,
+          start: 1,
+          end: 1,
           support: { kind: "ground" },
         },
       ],
       physicalWindow: null,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
-        return {
-          ...entry,
-          root: { ...entry.root, y: height(t) },
-        };
-      },
+      posture: (t: number): IAutoMovieMotionHumanPosture => ({
+        ...entry,
+        root: { ...entry.root, y: height(Math.min(duration, Math.max(0, t))) },
+      }),
     };
   }
 }

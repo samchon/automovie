@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
+import { findHumanPerson } from "./findHumanPerson";
 
 /*
  * Locate an intent by performer, action and next occurrence of its id: the
@@ -19,7 +20,7 @@ export function HumanPerformanceReadWhere(
 ): IAutoMovieMotionHumanRefusal.IWhere {
   const id: string = intent.anchor ?? intent.capability;
   const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
-    self.people.get(intent.subject);
+    findHumanPerson(self, intent.subject);
   let instance: number = 1;
   if (person !== undefined) {
     for (const segment of person.segments) if (segment.id === id) ++instance;

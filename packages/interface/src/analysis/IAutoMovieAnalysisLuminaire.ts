@@ -1,17 +1,12 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
 /**
- * One artificial source, as a point radiating equally in every direction.
+ * One artificial source, a point radiating equally in every direction.
  *
- * Intensity is declared in candela by the production. Shipping a luminaire
- * catalogue would be shipping content; what the engine owes is the inverse
- * square law and the occlusion test, both of which are the same for every
- * fitting anyone ever specifies.
- *
- * `analyzeDaylight` adds `I * max(0, dot(n, d)) / r^2` at each
- * workplane point when no solid stands between the fitting and the point. A
- * fitting within 1e-12 m of a sample point contributes nothing there and raises
- * one `luminaire-on-workplane` warning per fitting.
+ * `analyzeDaylight` adds `I * max(0, dot(n, d)) / r^2` at each workplane point
+ * unless a solid stands between the fitting and the point. A fitting within
+ * 1e-12 m of a sample point contributes nothing there and raises one
+ * `luminaire-on-workplane` warning per fitting.
  */
 export interface IAutoMovieAnalysisLuminaire {
   /** Stable luminaire identity, unique among the request's luminaires. */

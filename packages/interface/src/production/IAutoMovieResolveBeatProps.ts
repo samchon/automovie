@@ -28,7 +28,7 @@ export interface IAutoMovieResolveBeatProps {
   motions: IAutoMovieMotion[];
 
   /**
-   * Persistent mount couplings from staging (`IAutoMovieStagedSet.ISuccess`
+   * Persistent mount couplings from staging (`IAutoMovieStagedSetSuccess`
    * `mounts`), carried to each rider's snapshot so the next beat re-couples
    * without re-declaring. Omit when nothing is mounted.
    */
@@ -39,11 +39,17 @@ export interface IAutoMovieResolveBeatProps {
    * so the next beat keeps planted feet where this beat left them. One entry
    * per node; omit when no pass ran.
    */
-  plants?: ReadonlyArray<{
+  plants?: ReadonlyArray<IAutoMovieResolveBeatProps.IPlant>;
+}
+
+/** Named shapes of `IAutoMovieResolveBeatProps`. */
+export namespace IAutoMovieResolveBeatProps {
+  /** The `plants` of `IAutoMovieResolveBeatProps`. */
+  export interface IPlant {
     /** Scene node the plants belong to. */
     node: string;
 
     /** The pass's pinned stance runs for that node. */
     plants: readonly IAutoMovieBeatEndFootPlant[];
-  }>;
+  }
 }

@@ -1,182 +1,172 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
 /** Constructs the pour vessel archetype from its recipe. */
 export namespace AutoMovieArchetypePourVessel {
-/**
- * Build a rigid, empty ceramic serving cup or pouring pitcher. Both stand at
- * the base centre with +Y up and a loop handle on the -Z side. The upward
- * `mouth` socket lies at the centre of the open rim. The cup's `lip` is on the
- * +Z inner rim, and the pitcher's is on its +Z projecting spout.
- *
- * The pitcher uses a tapered open body with a spout opposite its handle, a
- * layout documented on Chesapeake Pottery's tankard pitcher at The Met
- * (https://www.metmuseum.org/art/collection/search/768777). The original stage
- * profile uses the dimensions bracketed by CUP and JUG and modelled wall, floor
- * and loop thicknesses. The motion author supplies liquid separately.
- *
- * @param params Vessel kind, scene id and any fixed dimensions.
- * @param seed Draws remaining dimensions. Omit it to use the band midpoints.
- * @returns The model and its three rigid contact sites.
- * @throws {AutoMovieArchetypeRefusal} For an unknown kind or out-of-band fixed
- *   dimension.
- */
-export function create(
-  params: AutoMovieArchetypePourVessel.IParams,
-  seed?: number,
-): AutoMovieArchetype<Affordance, Dimension> {
-  const kind: AutoMovieArchetypePourVessel.Kind = ArchetypeDraw.choice(
-    "pourVessel",
-    "kind",
-    params.kind,
-    AutoMovieArchetypePourVessel.KINDS,
-  );
-  const draw: AutoMovieArchetypeDrawSession<Dimension> =
-    new AutoMovieArchetypeDrawSession("pourVessel", UNITS, seed, params);
-  const { height, diameter, mass }: Record<Dimension, number> = draw.dimensions(
-    BANDS[kind],
-  );
-  const pitcher: boolean = kind === "pitcher";
-  const builder: AutoMovieArchetypeBuilder<Affordance, Dimension> =
-    new AutoMovieArchetypeBuilder({
-      material: "ceramic",
-      id: params.id,
-      name: pitcher ? "pouring pitcher" : "serving cup",
-      draw,
-    });
+  /**
+   * Build a rigid, empty ceramic serving cup or pouring pitcher. Both stand at
+   * the base centre with +Y up and a loop handle on the -Z side. The upward
+   * `mouth` socket lies at the centre of the open rim. The cup's `lip` is on the
+   * +Z inner rim, and the pitcher's is on its +Z projecting spout.
+   *
+   * The pitcher uses a tapered open body with a spout opposite its handle, a
+   * layout documented on Chesapeake Pottery's tankard pitcher at The Met
+   * (https://www.metmuseum.org/art/collection/search/768777). The original stage
+   * profile uses the dimensions bracketed by CUP and JUG and modelled wall, floor
+   * and loop thicknesses. The motion author supplies liquid separately.
+   *
+   * @param params Vessel kind, scene id and any fixed dimensions.
+   * @param seed Draws remaining dimensions. Omit it to use the band midpoints.
+   * @returns The model and its three rigid contact sites.
+   * @throws {AutoMovieArchetypeRefusal} For an out-of-band fixed dimension.
+   */
+  export function create(
+    params: AutoMovieArchetypePourVessel.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<Affordance, Dimension> {
+    const kind: AutoMovieArchetypePourVessel.Kind = params.kind;
+    const draw: AutoMovieArchetypeDrawSession<Dimension> =
+      new AutoMovieArchetypeDrawSession("pourVessel", UNITS, seed, params);
+    const { height, diameter, mass }: Record<Dimension, number> =
+      draw.dimensions(BANDS[kind]);
+    const pitcher: boolean = kind === "pitcher";
+    const builder: AutoMovieArchetypeBuilder<Affordance, Dimension> =
+      new AutoMovieArchetypeBuilder({
+        material: "ceramic",
+        id: params.id,
+        name: pitcher ? "pouring pitcher" : "serving cup",
+        draw,
+      });
 
-  // The same lower outline makes the floor perimeter and the join with the wall.
-  const radius: number = diameter / 2;
-  const baseRadius: number = radius * 0.9;
-  const wall: number = pitcher ? 0.006 : 0.0045;
-  const floorHeight: number = pitcher ? 0.009 : 0.005;
-  const base: ISection = section(baseRadius, wall, floorHeight, 0);
-  const rim: ISection = section(
-    radius,
-    wall,
-    height,
-    pitcher ? radius * 0.32 : 0,
-  );
-  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0, 0);
-  const color: string = pitcher ? "#7ca396" : "#ece2c9";
-  builder.convex(
-    "floor",
-    [
-      ...base.outer,
-      ...base.outer.map(
-        (point: IAutoMovieVector3): IAutoMovieVector3 => ({
-          ...point,
-          y: 0,
-        }),
-      ),
-    ],
-    origin,
-    { color },
-  );
-  for (let i: number = 0; i < SIDES; ++i) {
-    const next: number = (i + 1) % SIDES;
+    // The same lower outline makes the floor perimeter and the join with the wall.
+    const radius: number = diameter / 2;
+    const baseRadius: number = radius * 0.9;
+    const wall: number = pitcher ? 0.006 : 0.0045;
+    const floorHeight: number = pitcher ? 0.009 : 0.005;
+    const base: ISection = section(baseRadius, wall, floorHeight, 0);
+    const rim: ISection = section(
+      radius,
+      wall,
+      height,
+      pitcher ? radius * 0.32 : 0,
+    );
+    const origin: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0, 0);
+    const color: string = pitcher ? "#7ca396" : "#ece2c9";
     builder.convex(
-      `wall-${i}`,
+      "floor",
       [
-        base.outer[i]!,
-        base.outer[next]!,
-        base.inner[i]!,
-        base.inner[next]!,
-        rim.outer[i]!,
-        rim.outer[next]!,
-        rim.inner[i]!,
-        rim.inner[next]!,
+        ...base.outer,
+        ...base.outer.map(
+          (point: IAutoMovieVector3): IAutoMovieVector3 => ({
+            ...point,
+            y: 0,
+          }),
+        ),
       ],
       origin,
       { color },
     );
-  }
+    for (let i: number = 0; i < SIDES; ++i) {
+      const next: number = (i + 1) % SIDES;
+      builder.convex(
+        `wall-${i}`,
+        [
+          base.outer[i]!,
+          base.outer[next]!,
+          base.inner[i]!,
+          base.inner[next]!,
+          rim.outer[i]!,
+          rim.outer[next]!,
+          rim.inner[i]!,
+          rim.inner[next]!,
+        ],
+        origin,
+        { color },
+      );
+    }
 
-  // Mount each stub part way into its wall and keep the inner clearance open.
-  const bar: number = pitcher ? 0.006 : 0.004;
-  const loop: number = pitcher ? 0.066 : 0.034;
-  const opening: number = pitcher ? 0.03 : 0.026;
-  const center: number = height / 2;
-  const low: number = center - loop / 2 - bar;
-  const high: number = center + loop / 2 + bar;
-  const reach: number = radius + opening + bar;
-  for (const mount of [
-    { id: "low", height: low },
-    { id: "high", height: high },
-  ]) {
-    const rear: number =
-      baseRadius +
-      ((radius - baseRadius) * (mount.height - floorHeight)) /
-        (height - floorHeight);
+    // Mount each stub part way into its wall and keep the inner clearance open.
+    const bar: number = pitcher ? 0.006 : 0.004;
+    const loop: number = pitcher ? 0.066 : 0.034;
+    const opening: number = pitcher ? 0.03 : 0.026;
+    const center: number = height / 2;
+    const low: number = center - loop / 2 - bar;
+    const high: number = center + loop / 2 + bar;
+    const reach: number = radius + opening + bar;
+    for (const mount of [
+      { id: "low", height: low },
+      { id: "high", height: high },
+    ]) {
+      const rear: number =
+        baseRadius +
+        ((radius - baseRadius) * (mount.height - floorHeight)) /
+          (height - floorHeight);
+      builder.rod(
+        `handle-${mount.id}`,
+        bar,
+        AutoMovieEngineVector3.create(0, mount.height, -rear + wall / 2),
+        AutoMovieEngineVector3.create(0, mount.height, -reach),
+        { color },
+      );
+    }
     builder.rod(
-      `handle-${mount.id}`,
+      "handle",
       bar,
-      AutoMovieEngineVector3.create(0, mount.height, -rear + wall / 2),
-      AutoMovieEngineVector3.create(0, mount.height, -reach),
-      { color },
+      AutoMovieEngineVector3.create(0, low, -reach),
+      AutoMovieEngineVector3.create(0, high, -reach),
+      { color, round: true },
     );
+    builder.affordance({
+      id: "handle",
+      kind: "handle",
+      symmetry: "none",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, center, -reach),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
+      ),
+      extent: null,
+      grip: "hook",
+      aperture: 2 * bar,
+      length: loop,
+    });
+    builder.affordance({
+      id: "mouth",
+      kind: "socket",
+      direction: "along",
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, height, 0),
+      ),
+      extent: null,
+    });
+    builder.affordance({
+      id: "lip",
+      kind: "ledge",
+      direction: "along",
+      frame: AutoMovieArchetypeFrame.upright(
+        (pitcher ? rim.outer : rim.inner)[0]!,
+      ),
+      extent: null,
+    });
+    return builder.build(mass);
   }
-  builder.rod(
-    "handle",
-    bar,
-    AutoMovieEngineVector3.create(0, low, -reach),
-    AutoMovieEngineVector3.create(0, high, -reach),
-    { color, round: true },
-  );
-  builder.affordance({
-    id: "handle",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, center, -reach),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
-    ),
-    extent: null,
-    grip: "hook",
-    aperture: 2 * bar,
-    length: loop,
-  });
-  builder.affordance({
-    id: "mouth",
-    kind: "socket",
-    direction: "along",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, height, 0)),
-    extent: null,
-  });
-  builder.affordance({
-    id: "lip",
-    kind: "ledge",
-    direction: "along",
-    frame: AutoMovieArchetypeFrame.upright(
-      (pitcher ? rim.outer : rim.inner)[0]!,
-    ),
-    extent: null,
-  });
-  return builder.build(mass);
-}
 
   /* Authoring types for the two rigid serving vessels. */
   /**
    * The serving vessel variants admitted by the factory and listed in the
    * catalogue.
    */
-  export const KINDS = ["cup", "pitcher"] as const;
+  export const KINDS: readonly Kind[] = ["cup", "pitcher"];
 
   /** The receiving cup or the pouring pitcher. */
-  export type Kind = (typeof KINDS)[number];
+  export type Kind = "cup" | "pitcher";
 
   /** Select a serving vessel and optionally fix its size and empty mass. */
   export interface IParams {
@@ -259,7 +249,9 @@ function section(
     const extension: number =
       i === 0 ? spout : i === 1 || i === SIDES - 1 ? spout * 0.45 : 0;
     const reach: number = radius + extension;
-    inner.push(AutoMovieEngineVector3.create(x * (reach - wall), y, z * (reach - wall)));
+    inner.push(
+      AutoMovieEngineVector3.create(x * (reach - wall), y, z * (reach - wall)),
+    );
     outer.push(AutoMovieEngineVector3.create(x * reach, y, z * reach));
   }
   return { inner, outer };

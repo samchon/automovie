@@ -8,7 +8,7 @@ export interface IAutoMovieMotionPhraseDurations {
   prepare: number;
 
   /** From `ready` to `strokeStart`: the part waits there; 0 when absent. */
-  wait?: number;
+  delay?: number;
 
   /** From `strokeStart` to `stroke`: the stroke up to its decisive instant. */
   attack: number;

@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineFraming } from "@automovie/engine";
 import type {
   IAutoMovieClip,
   IAutoMovieCompiledFormation,
@@ -20,13 +20,17 @@ import { TestValidator } from "@nestia/e2e";
  *    forward and reverse seeks, keeping the opening height and radius.
  * 3. The framer reads the unmeasured subjects' fallback rigs during opening fit
  *    and never requests either rig from its changing-time function.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the initial union fit, later center sampling, paired transform authority and the fallback rig read count.
+ * @evidence contracts/development/testing.md#behavioral-verification The test calls the group framer on prepared subjects and samples its opening and live positions in both orders. A counted reader observes whether fallback rigs are fetched during live reads.
+ * @evidence contracts/development/testing.md#independent-expectations Two subjects six metres apart have half-span three and authored stand-in height 1.7. Translation alone cannot supply the baked frame before its paired rotation starts. The opening dimensions stay fixed while the current union center follows the later authored positions.
  */
 export function test_engine_film_subject_framer_group(): void {
   const moving: IAutoMovieClip = {
     id: "cross",
     name: null,
     duration: 1,
-    loop: false,
+    loop: "none",
     tracks: [
       {
         channel: { kind: "node", node: "mover", path: "translation" },
@@ -43,7 +47,7 @@ export function test_engine_film_subject_framer_group(): void {
     ],
   };
   const queried: string[] = [];
-  const context: Parameters<typeof AutoMovieEngineFilm.createPerformShotSubjectFramer>[0] = {
+  const context: Parameters<typeof AutoMovieEngineFraming.createPerformShotSubjectFramer>[0] = {
     staged: { scene: { nodes: [] } },
     nodePositions: new Map<string, IAutoMovieVector3>([
       ["mover", { x: 0, y: 0, z: 0 }],
@@ -57,8 +61,8 @@ export function test_engine_film_subject_framer_group(): void {
       return null;
     },
   };
-  const framer: ReturnType<typeof AutoMovieEngineFilm.createPerformShotSubjectFramer> =
-    AutoMovieEngineFilm.createPerformShotSubjectFramer(context, {
+  const framer: ReturnType<typeof AutoMovieEngineFraming.createPerformShotSubjectFramer> =
+    AutoMovieEngineFraming.createPerformShotSubjectFramer(context, {
       models: undefined,
       formationMotions: [],
       motions: {},

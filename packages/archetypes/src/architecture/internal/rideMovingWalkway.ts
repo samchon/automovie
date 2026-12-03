@@ -3,12 +3,12 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-} from "../../core";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeMovingWalkway } from "../AutoMovieArchetypeMovingWalkway";
+
 /*
  * A moving walkway's band running at a constant speed, read on the ride's
  * clock: at second 0 the band model (`AutoMovieArchetypeMovingWalkway.belt`) lies on the
@@ -30,7 +30,7 @@ export function rideMovingWalkway(
   ride: AutoMovieArchetypeMovingWalkway.IRideParams,
   railOffset: number,
 ): AutoMovieArchetypeMovingWalkway.IRideResult {
-  if (!(ride.speed > 0 && ride.speed <= MAXIMUM))
+  if (ride.speed <= 0 || ride.speed > MAXIMUM)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: "movingWalkway",
@@ -42,27 +42,26 @@ export function rideMovingWalkway(
     });
   const velocity: number =
     (ride.direction === "backward" ? -1 : 1) * ride.speed;
-  const rail: number =
-    walkway.dimensions.width! / 2 + railOffset;
+  const rail: number = walkway.dimensions.width! / 2 + railOffset;
   return {
     velocity,
-    belt: (seconds: number): IAutoMovieTransform =>
+    belt: (t: number): IAutoMovieTransform =>
       AutoMovieArchetypeFrame.compose(placement, {
         scale: ONE,
-        translation: { x: 0, y: 0, z: velocity * seconds },
+        translation: { x: 0, y: 0, z: velocity * t },
         rotation: LEVEL,
       }),
     handrail: (
       side: AutoMovieHumanSide,
       at: number,
-      seconds: number,
+      t: number,
     ): IAutoMovieTransform =>
       AutoMovieArchetypeFrame.compose(placement, {
         scale: ONE,
         translation: {
           x: (side === "left" ? 1 : -1) * rail,
           y: walkway.dimensions.handrail!,
-          z: at + velocity * seconds,
+          z: at + velocity * t,
         },
         rotation: LEVEL,
       }),

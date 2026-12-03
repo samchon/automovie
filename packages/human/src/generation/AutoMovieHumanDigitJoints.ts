@@ -1,10 +1,8 @@
 import { AutoMovieEngineHandAnthropometry } from "@automovie/engine";
 import type {
-  AutoMovieHumanSex as AutoMovieHumanSexType,
+  AutoMovieHumanSex,
   IAutoMovieHandAnthropometry,
 } from "@automovie/interface";
-
-import { AutoMovieHumanSex } from "../typings/AutoMovieHumanSex";
 
 /**
  * Each digit's breadth and girth at its two joints nearest the tip: the
@@ -35,12 +33,12 @@ export namespace AutoMovieHumanDigitJoints {
    * @returns The joint's breadth and girth, mm.
    */
   export function at(
-    sex: AutoMovieHumanSexType,
+    sex: AutoMovieHumanSex,
     handLength: number,
     digit: 1 | 2 | 3 | 4 | 5,
     joint: 1 | 2,
   ): IAutoMovieHandAnthropometry.IJoint {
-    const k: 0 | 1 = sex === AutoMovieHumanSex.Female ? 0 : 1;
+    const k: 0 | 1 = sex === "female" ? 0 : 1;
     const scale: number =
       handLength / AutoMovieEngineHandAnthropometry.HAND_LENGTH[k];
     const read: IAutoMovieHandAnthropometry.IJoint =

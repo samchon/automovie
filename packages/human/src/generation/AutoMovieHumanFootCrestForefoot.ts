@@ -33,15 +33,14 @@ export namespace AutoMovieHumanFootCrestForefoot {
    * lengths: the monotone cubic through the region's knots, which the web line
    * reads to move each cleft back by its margin radius.
    *
-   * @param a Place along the foot from the rearmost point, foot lengths.
+   * @returns The height by distance from the rearmost point, in foot lengths.
    */
-  export function depth(a: number): number {
-    return AutoMovieHumanMonotoneCubic.interpolate(
+  export function prepareDepth(): (a: number) => number {
+    return AutoMovieHumanMonotoneCubic.prepareInterpolate(
       KNOTS.map((q: readonly [number, number, number]): [number, number] => [
         q[0],
         q[2],
       ]),
-      a,
     );
   }
 
@@ -50,15 +49,14 @@ export namespace AutoMovieHumanFootCrestForefoot {
    * from the forefoot's medial extreme: the monotone cubic through the
    * region's knots.
    *
-   * @param a Place along the foot from the rearmost point, foot lengths.
+   * @returns The across place by distance from the rearmost point, in foot lengths.
    */
-  export function across(a: number): number {
-    return AutoMovieHumanMonotoneCubic.interpolate(
+  export function prepareAcross(): (a: number) => number {
+    return AutoMovieHumanMonotoneCubic.prepareInterpolate(
       KNOTS.map((q: readonly [number, number, number]): [number, number] => [
         q[0],
         q[1],
       ]),
-      a,
     );
   }
 }

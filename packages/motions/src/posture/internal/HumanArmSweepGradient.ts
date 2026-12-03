@@ -14,23 +14,24 @@ import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
  * generally unit length. Unique or unresolved face readings keep the native
  * distance query's normal.
  * Parameter shape: The waypoint obstacle with its placed physical solid.
- * Parameter nearest: The native segment witness and signed distance.
- * Parameter span: The relative endpoint displacement in world metres.
- * Parameter u: The nearest point's position along the segment.
- * Returns: The world covector used for endpoint gradients.
+ * Returns: The reader of the world covector used for endpoint gradients, at the
+ * native segment witness and signed distance, the relative endpoint
+ * displacement in world metres and the nearest point's position along the
+ * segment.
  */
-export function HumanArmSweepGradient(
+export function prepareHumanArmSweepGradient(
   shape: Placement,
+): (
   nearest: IAutoMoviePhysicalShapeNearest.IResult,
   span: IAutoMovieVector3,
   u: number,
-): IAutoMovieVector3 {
+) => IAutoMovieVector3 {
   const solid = shape.shape;
-  if (solid.kind !== "hull" || nearest.distance >= 0 || u <= 0 || u >= 1)
-    return nearest.normal;
-  const slopeError: number = ROUNDING * AutoMovieEngineVector3.length(span);
-  if (Math.abs(AutoMovieEngineVector3.dot(nearest.normal, span)) <= slopeError)
-    return nearest.normal;
+  if (solid.kind !== "hull")
+    return (
+      nearest: IAutoMoviePhysicalShapeNearest.IResult,
+    ): IAutoMovieVector3 => nearest.normal;
+  const { faces } = AutoMovieEnginePhysics.physicalShapeHull(solid);
   const centre = AutoMovieEngineVector3.add(
     shape.pose.position,
     AutoMovieEngineQuaternion.rotateVector(shape.pose.rotation, solid.transform.position),
@@ -40,59 +41,75 @@ export function HumanArmSweepGradient(
     solid.transform.rotation,
   );
   const inverse = AutoMovieEngineQuaternion.inverse(rotation);
-  const point = AutoMovieEngineQuaternion.rotateVector(
-    inverse,
-    AutoMovieEngineVector3.subtract(nearest.at, centre),
-  );
-  const direction = AutoMovieEngineQuaternion.rotateVector(inverse, span);
-  const error: number =
-    ROUNDING *
-    (AutoMovieEngineVector3.length(nearest.at) +
-      AutoMovieEngineVector3.length(centre) +
-      AutoMovieEngineVector3.length(point) +
-      Math.abs(nearest.distance));
-  let negative: IAutoMovieVector3 | undefined;
-  let positive: IAutoMovieVector3 | undefined;
-  let low: number = 0;
-  let high: number = 0;
-  for (const face of AutoMovieEnginePhysics.physicalShapeHull(solid).faces) {
-    const distance: number = AutoMovieEngineVector3.dot(face.normal, point) - face.offset;
-    if (Math.abs(distance - nearest.distance) > error) continue;
-    const slope: number = AutoMovieEngineVector3.dot(face.normal, direction);
-    if (slope < -slopeError && negative === undefined) {
-      negative = face.normal;
-      low = slope;
-    } else if (slope > slopeError && positive === undefined) {
-      positive = face.normal;
-      high = slope;
-    } else return nearest.normal;
-  }
-  if (negative === undefined || positive === undefined) return nearest.normal;
-  return AutoMovieEngineQuaternion.rotateVector(
-    rotation,
-    AutoMovieEngineVector3.lerp(negative, positive, -low / (high - low)),
-  );
+  const off: number = AutoMovieEngineVector3.length(centre);
+  return (
+    nearest: IAutoMoviePhysicalShapeNearest.IResult,
+    span: IAutoMovieVector3,
+    u: number,
+  ): IAutoMovieVector3 => {
+    if (nearest.distance >= 0 || u <= 0 || u >= 1) return nearest.normal;
+    const slopeError: number = ROUNDING * AutoMovieEngineVector3.length(span);
+    if (
+      Math.abs(AutoMovieEngineVector3.dot(nearest.normal, span)) <= slopeError
+    )
+      return nearest.normal;
+    const point = AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      AutoMovieEngineVector3.subtract(nearest.at, centre),
+    );
+    const direction = AutoMovieEngineQuaternion.rotateVector(inverse, span);
+    const error: number =
+      ROUNDING *
+      (AutoMovieEngineVector3.length(nearest.at) +
+        off +
+        AutoMovieEngineVector3.length(point) +
+        Math.abs(nearest.distance));
+    let negative: IAutoMovieVector3 | undefined;
+    let positive: IAutoMovieVector3 | undefined;
+    let low: number = 0;
+    let high: number = 0;
+    for (const face of faces) {
+      const distance: number =
+        AutoMovieEngineVector3.dot(face.normal, point) - face.offset;
+      if (Math.abs(distance - nearest.distance) > error) continue;
+      const slope: number = AutoMovieEngineVector3.dot(face.normal, direction);
+      if (slope < -slopeError && negative === undefined) {
+        negative = face.normal;
+        low = slope;
+      } else if (slope > slopeError && positive === undefined) {
+        positive = face.normal;
+        high = slope;
+      } else return nearest.normal;
+    }
+    if (negative === undefined || positive === undefined)
+      return nearest.normal;
+    return AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      AutoMovieEngineVector3.prepareLerp(negative, positive)(-low / (high - low)),
+    );
+  };
 }
 
 /*
- * The swept distance's gradient in the coordinates of its two endpoints.
+ * Distribute the closest chord point's gradient by its two affine weights
+ * (Schulman et al. 2014, §4.2 equations 17–20), then carry each covector
+ * from the obstacle's encounter frame back to the endpoint's frame.
+ * Parameter shape: The placed obstacle in its encounter frame.
+ * Returns: The reader of the covectors in the start and end frames, in that
+ * order, at the probe chord and nearest signed-distance witness.
+ * ://doi.org/10.1177/0278364914528132
+ * @see https://doi.org/10.1177/0278364914528132
  */
-export namespace HumanArmSweepGradient {
-  /*
-   * Distribute the closest chord point's gradient by its two affine weights
-   * (Schulman et al. 2014, §4.2 equations 17–20), then carry each covector
-   * from the obstacle's encounter frame back to the endpoint's frame.
-   * Parameter shape: The placed obstacle in its encounter frame.
-   * Parameter sweep: The probe chord and nearest signed-distance witness.
-   * Returns: The covectors in the start and end frames, in that order.
-   * ://doi.org/10.1177/0278364914528132
-   * @see https://doi.org/10.1177/0278364914528132
-   */
-  export function ends(
-    shape: Placement,
-    sweep: Witness,
-  ): [IAutoMovieVector3, IAutoMovieVector3] {
-    const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(sweep.to, sweep.start);
+export function prepareHumanArmSweepEnds(
+  shape: Placement,
+): (sweep: Witness) => [IAutoMovieVector3, IAutoMovieVector3] {
+  const gradient: ReturnType<typeof prepareHumanArmSweepGradient> =
+    prepareHumanArmSweepGradient(shape);
+  return (sweep: Witness): [IAutoMovieVector3, IAutoMovieVector3] => {
+    const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      sweep.to,
+      sweep.start,
+    );
     const squared: number = AutoMovieEngineVector3.dot(span, span);
     const u: number =
       squared > 0
@@ -105,12 +122,7 @@ export namespace HumanArmSweepGradient {
             ),
           )
         : 0;
-    const g: IAutoMovieVector3 = HumanArmSweepGradient(
-      shape,
-      sweep.near,
-      span,
-      u,
-    );
+    const g: IAutoMovieVector3 = gradient(sweep.near, span, u);
     return [
       AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(sweep.first),
@@ -121,7 +133,7 @@ export namespace HumanArmSweepGradient {
         AutoMovieEngineVector3.scale(g, u),
       ),
     ];
-  }
+  };
 }
 
 /*

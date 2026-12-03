@@ -2,9 +2,7 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanPartnerClear
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanPartnerClear";
+import { prepareHumanPartnerClearOnto } from "../../../../../packages/motions/src/compose/internal/humanPartnerClearOnto";
 import { TestValidator } from "@nestia/e2e";
 
 /** A placed segment, by its bone only (the merge reads nothing else). */
@@ -38,7 +36,7 @@ const POSTURE: IAutoMovieMotionHumanPosture = {
 };
 
 /**
- * `AutoMovieMotionHumanPartnerClear.onto` lays a partner's posed segments on an
+ * `humanPartnerClearOnto` lays a partner's posed segments on an
  * arm goal: after the goal's own `clear` segments, and `rests` after its own, a
  * goal with neither rests nor new ones left without `rests`; a posture without
  * that limb's goal is returned as it is.
@@ -48,11 +46,15 @@ const POSTURE: IAutoMovieMotionHumanPosture = {
  * 1. The partner's head and chest appended to the goal's hips, no rests added.
  * 2. With the partner's chest to rest on, `rests` holds it.
  * 3. A posture with no right arm goal is returned unchanged.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names appending posed clearance segments and rest information and returning the original pose for an absent limb goal.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls HumanPartnerClear.onto with explicit partner segments and a typed posture, then reads resulting segment order, optional rests and identity.
+ * @evidence contracts/development/testing.md#independent-expectations The original hips entry must precede the new head and chest. The separate rest contains chest only, and the fixture's left-arm list retains its single original entry.
  */
 export function test_motions_compose_partner_clear(): void {
   // 1. Clear.
   const cleared: IAutoMovieMotionHumanPosture =
-    AutoMovieMotionHumanPartnerClear.onto(POSTURE, "leftArm", [
+    prepareHumanPartnerClearOnto("leftArm")(POSTURE, [
       segment("head"),
       segment("chest"),
     ]);
@@ -69,10 +71,7 @@ export function test_motions_compose_partner_clear(): void {
 
   // 2. Rests.
   const rested: IAutoMovieMotionHumanPosture =
-    AutoMovieMotionHumanPartnerClear.onto(
-      POSTURE,
-      "leftArm",
-      [],
+    prepareHumanPartnerClearOnto("leftArm")(POSTURE, [],
       [segment("chest")],
     );
   TestValidator.predicate(
@@ -84,7 +83,7 @@ export function test_motions_compose_partner_clear(): void {
   // 3. No goal.
   TestValidator.predicate(
     "no goal, unchanged",
-    AutoMovieMotionHumanPartnerClear.onto(POSTURE, "rightArm", [
+    prepareHumanPartnerClearOnto("rightArm")(POSTURE, [
       segment("head"),
     ]) === POSTURE,
   );

@@ -15,16 +15,17 @@ export function InspectorViewPanel(
   const text: string = props.request.views[0]!;
   const view: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(text);
   const [typed, setTyped] = useState<string | null>(null);
-  const send: (next: IAutoMovieInspectionView) => void = (
+  function send(
     next: IAutoMovieInspectionView,
-  ): void =>
-    props.dispatch({ type: "view", view: AutoMovieRenderInspectionRequest.formatView(next) });
+  ): void {
+    return props.dispatch({ type: "view", view: AutoMovieRenderInspectionRequest.formatView(next) });
+  }
   const form: string = view.type === "named" ? view.name : view.type;
   const focus: string =
     view.type === "named" && view.focus?.type === "pattern"
       ? view.focus.pattern
       : "";
-  const commit: () => void = (): void => {
+  function commit(): void {
     if (typed === null) return;
     setTyped(null);
     if (view.type === "fixed") props.dispatch({ type: "view", view: typed });
@@ -33,7 +34,7 @@ export function InspectorViewPanel(
         ...view,
         focus: typed === "" ? null : { type: "pattern", pattern: typed },
       });
-  };
+  }
   return (
     <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
       <legend

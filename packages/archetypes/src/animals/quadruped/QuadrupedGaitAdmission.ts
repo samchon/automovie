@@ -1,4 +1,6 @@
-import { AutoMovieArchetypeRefusal } from "../../core";
+import type { IAutoMovieGaitTable } from "@automovie/interface";
+
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 
 /*
@@ -17,12 +19,12 @@ export namespace QuadrupedGaitAdmission {
    * outside zero to one.
    */
   export function elevation(
-    elevation: AutoMovieArchetypeQuadrupedGait.IElevation | undefined,
+    elevation: IAutoMovieGaitTable.IPair | undefined,
     axis: string,
   ): Pick<AutoMovieArchetypeQuadrupedGait.IGait, "elevation"> {
     if (elevation === undefined) return {};
     for (const end of ["fore", "hind"] as const)
-      if (elevation === null || !(elevation[end] >= 0 && elevation[end] <= 1))
+      if (elevation === null || elevation[end] < 0 || elevation[end] > 1)
         refuse(
           `${axis}.elevation.${end}`,
           elevation,
@@ -65,11 +67,7 @@ export namespace QuadrupedGaitAdmission {
           (known: AutoMovieArchetypeQuadrupedGait.Gait): boolean =>
             known === kind,
         );
-      if (
-        gait === undefined ||
-        parent === undefined ||
-        !order.includes(parent)
-      )
+      if (gait === undefined || parent === undefined || !order.includes(parent))
         refuse(
           `table.collected.${kind}`,
           parent,

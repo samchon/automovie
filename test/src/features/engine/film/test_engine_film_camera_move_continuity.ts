@@ -1,11 +1,10 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineBeat, AutoMovieEngineCamera } from "@automovie/engine";
 import {
   IAutoMovieCamera,
   IAutoMovieCameraAction,
   IAutoMovieClip,
   type IAutoMovieFramedSubject,
   IAutoMovieProductionFrameRate,
-  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -46,25 +45,22 @@ const AIM: IAutoMovieVector3 = { x: 0, y: 1.44, z: 0 };
 const RATE: IAutoMovieProductionFrameRate = { numerator: 30, denominator: 1 };
 
 /** A `frame` action of the camera on the origin with the given move and timing. */
-const frame: (
-  move: IAutoMovieCameraAction["move"],
-  start: number,
-  duration?: number | "auto",
-  framing?: IAutoMovieCameraAction["framing"],
-) => IAutoMovieCameraAction = (
+function frame(
   move: IAutoMovieCameraAction["move"],
   start: number,
   duration: number | "auto" = "auto",
   framing: IAutoMovieCameraAction["framing"] = "medium",
-): IAutoMovieCameraAction => ({
-  verb: "frame",
-  actor: "cam",
-  start,
-  duration,
-  framing,
-  move,
-  on: { kind: "point", point: { x: 0, y: 0, z: 0 } },
-});
+): IAutoMovieCameraAction {
+  return {
+    verb: "frame",
+    actor: "cam",
+    start,
+    duration,
+    framing,
+    move,
+    on: { kind: "point", point: { x: 0, y: 0, z: 0 } },
+  };
+}
 
 /**
  * Framed distance and aim height of {@link SUBJECT} per framing under the
@@ -81,13 +77,18 @@ const FRAMED: Record<
   close: { distance: 0.28, aimY: 1.7 },
 };
 
+interface IPreparedCameraClip {
+  tracks: IAutoMovieClip["tracks"];
+  at: (t: number) => IAutoMovieVector3;
+}
+
 /** Distance from the camera to one framing's aim at one instant. */
 function reachOf(
-  clip: IAutoMovieClip,
+  clip: IPreparedCameraClip,
   t: number,
   framing: IAutoMovieCameraAction["framing"],
 ): number {
-  const p: IAutoMovieVector3 = at(clip, t);
+  const p: IAutoMovieVector3 = clip.at(t);
   return Math.hypot(p.x, p.y - FRAMED[framing].aimY, p.z);
 }
 
@@ -96,26 +97,15 @@ function easeInOut(p: number): number {
   return p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p);
 }
 
-/** Camera translation the clip plays at one shot-local instant. */
-function at(clip: IAutoMovieClip, t: number): IAutoMovieVector3 {
-  const transform: IAutoMovieTransform | null = AutoMovieEngineFilm.bakedTransformFromClipsAt(
-    [clip],
-    "cam",
-    t,
-  );
-  if (transform === null) throw new Error("the camera clip writes no pose");
-  return transform.translation;
-}
-
 /** Distance from the camera to the aim at one instant. */
-function reach(clip: IAutoMovieClip, t: number): number {
-  const p: IAutoMovieVector3 = at(clip, t);
+function reach(clip: IPreparedCameraClip, t: number): number {
+  const p: IAutoMovieVector3 = clip.at(t);
   return Math.hypot(p.x - AIM.x, p.y - AIM.y, p.z - AIM.z);
 }
 
 /** Swing of the camera about world up from the +Z bearing, in radians. */
-function swing(clip: IAutoMovieClip, t: number): number {
-  const p: IAutoMovieVector3 = at(clip, t);
+function swing(clip: IPreparedCameraClip, t: number): number {
+  const p: IAutoMovieVector3 = clip.at(t);
   return Math.atan2(p.x - AIM.x, p.z - AIM.z);
 }
 
@@ -126,8 +116,8 @@ function compile(
     subject?: IAutoMovieFramedSubject;
   }>,
   frameRate: IAutoMovieProductionFrameRate | null = RATE,
-): IAutoMovieClip {
-  return AutoMovieEngineFilm.compileCameraMove({
+): IPreparedCameraClip {
+  const clip = AutoMovieEngineCamera.compileCameraMove({
     clipId: "clip",
     camera: CAMERA,
     entries: entries.map(
@@ -139,6 +129,15 @@ function compile(
     shotDuration: 4,
     ...(frameRate === null ? {} : { frameRate }),
   })!;
+  const read = AutoMovieEngineBeat.prepareBakedTransformFromClipsAt([clip], "cam");
+  return {
+    tracks: clip.tracks,
+    at: (t: number): IAutoMovieVector3 => {
+      const transform = read(t);
+      if (transform === null) throw new Error("the camera clip writes no pose");
+      return transform.translation;
+    },
+  };
 }
 
 /**
@@ -173,6 +172,10 @@ function compile(
  * 10. A chain of `"auto"` entries, static wide, push-in medium, orbit close and
  *     static full, reaches every entry's own framing: wide during the first,
  *     0.8 times medium, close and full at the ends of the others.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name delivered frame grids, analytic path speeds, follow positions, moves and holds at shared endpoints, and a deliberate transition gap.
+ * @evidence contracts/development/testing.md#behavioral-verification The test compiles paths and samples their real transforms on the delivery grid. It compares adjacent movement, endpoint positions and immediate before/after framing across explicit and automatic chains.
+ * @evidence contracts/development/testing.md#independent-expectations The expected easing is evaluated independently at actual frame times, and the follow fixture moves as x = t squared. The push-in endpoint is 0.8 of framed distance and the orbit ends after 45 degrees. Those endpoints distinguish stable gaps, continuous handoffs and an authored static step.
  */
 export function test_engine_film_camera_move_continuity(): void {
   const frames: number[] = Array.from(
@@ -181,7 +184,7 @@ export function test_engine_film_camera_move_continuity(): void {
   );
 
   // 1. Every adjacent-frame step equals the eased path's step.
-  const travel: Array<[string, IAutoMovieClip, (p: number) => number]> = [
+  const travel: Array<[string, IPreparedCameraClip, (p: number) => number]> = [
     [
       "push-in",
       compile([{ action: frame("push-in", 0, 2) }]),
@@ -204,7 +207,7 @@ export function test_engine_film_camera_move_continuity(): void {
         ? (t: number): number => reach(clip, t)
         : name === "orbit"
           ? (t: number): number => swing(clip, t)
-          : (t: number): number => -at(clip, t).x;
+          : (t: number): number => -clip.at(t).x;
     const mismatched: number[] = [];
     for (let k: number = 1; k < frames.length; ++k) {
       const played: number = Math.abs(
@@ -221,7 +224,7 @@ export function test_engine_film_camera_move_continuity(): void {
   }
 
   // 2. The fallback rate is 24 fps.
-  const fallback: IAutoMovieClip = compile(
+  const fallback: IPreparedCameraClip = compile(
     [{ action: frame("push-in", 0, 2) }],
     null,
   );
@@ -238,7 +241,7 @@ export function test_engine_film_camera_move_continuity(): void {
   );
 
   // 3. Follow tracks an accelerating subject at every frame.
-  const followed: IAutoMovieClip = compile([
+  const followed: IPreparedCameraClip = compile([
     {
       action: frame("follow", 0, 2),
       subject: {
@@ -249,12 +252,12 @@ export function test_engine_film_camera_move_continuity(): void {
   ]);
   TestValidator.equals(
     "follow sits on the subject at every frame",
-    frames.filter((t: number): boolean => !nclose(at(followed, t).x, t * t)),
+    frames.filter((t: number): boolean => !nclose(followed.at(t).x, t * t)),
     [],
   );
 
   // 4. Push-in, then hold.
-  const pushHold: IAutoMovieClip = compile([
+  const pushHold: IPreparedCameraClip = compile([
     { action: frame("push-in", 0) },
     { action: frame("static", 2) },
   ]);
@@ -278,7 +281,7 @@ export function test_engine_film_camera_move_continuity(): void {
   );
 
   // 5. Orbit, then hold.
-  const orbitHold: IAutoMovieClip = compile([
+  const orbitHold: IPreparedCameraClip = compile([
     { action: frame("orbit", 0) },
     { action: frame("static", 2) },
   ]);
@@ -296,7 +299,7 @@ export function test_engine_film_camera_move_continuity(): void {
   );
 
   // 6. Hold, then push in from where the camera stands.
-  const holdPush: IAutoMovieClip = compile([
+  const holdPush: IPreparedCameraClip = compile([
     { action: frame("static", 0) },
     { action: frame("push-in", 2) },
   ]);
@@ -316,7 +319,7 @@ export function test_engine_film_camera_move_continuity(): void {
   );
 
   // 7. An authored gap still re-frames outward.
-  const gap: IAutoMovieClip = compile([
+  const gap: IPreparedCameraClip = compile([
     { action: frame("push-in", 0, 1.5) },
     { action: frame("static", 2) },
   ]);
@@ -328,24 +331,21 @@ export function test_engine_film_camera_move_continuity(): void {
   );
 
   // 8. A wide hold, then a push-in framed close.
-  const widePush: IAutoMovieClip = compile([
+  const widePush: IPreparedCameraClip = compile([
     { action: frame("static", 0, "auto", "wide") },
     { action: frame("push-in", 2, "auto", "close") },
   ]);
-  const wideStand: IAutoMovieVector3 = at(widePush, 1);
+  const wideStand: IAutoMovieVector3 = widePush.at(1);
   TestValidator.predicate(
     "the close push-in starts where the wide hold stands",
     nclose(reachOf(widePush, 1, "wide"), FRAMED.wide.distance) &&
-      [2 - 1 / 30, 2].every((t: number): boolean =>
-        nclose(
-          Math.hypot(
-            at(widePush, t).x - wideStand.x,
-            at(widePush, t).y - wideStand.y,
-            at(widePush, t).z - wideStand.z,
-          ),
+      [2 - 1 / 30, 2].every((t: number): boolean => {
+        const at = widePush.at(t);
+        return nclose(
+          Math.hypot(at.x - wideStand.x, at.y - wideStand.y, at.z - wideStand.z),
           0,
-        ),
-      ),
+        );
+      }),
   );
   TestValidator.equals(
     "the close push-in never backs away from the close aim",
@@ -363,7 +363,7 @@ export function test_engine_film_camera_move_continuity(): void {
   );
 
   // 9. A wide hold, then a close hold, steps at the boundary.
-  const wideClose: IAutoMovieClip = compile([
+  const wideClose: IPreparedCameraClip = compile([
     { action: frame("static", 0, "auto", "wide") },
     { action: frame("static", 2, "auto", "close") },
   ]);
@@ -381,7 +381,7 @@ export function test_engine_film_camera_move_continuity(): void {
   );
 
   // 10. A chain of auto entries reaches every framing.
-  const chain: IAutoMovieClip = compile([
+  const chain: IPreparedCameraClip = compile([
     { action: frame("static", 0, "auto", "wide") },
     { action: frame("push-in", 1, "auto", "medium") },
     { action: frame("orbit", 2, "auto", "close") },

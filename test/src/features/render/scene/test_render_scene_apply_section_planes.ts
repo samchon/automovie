@@ -1,9 +1,10 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineCameraClearance } from "@automovie/engine";
 import type { IAutoMovieSectionPlane } from "@automovie/interface";
-import { AutoMovieRenderThreeKind, AutoMovieRenderSceneLayout } from "@automovie/render";
+import { AutoMovieRenderThreeKind } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
+import { applySectionPlanes } from "../../../../../packages/render/src/scene/internal/applySectionPlanes";
 import { nclose } from "../../internal/predicates";
 
 /** A horizontal cut at y = 3 removing everything above it. */
@@ -18,15 +19,11 @@ const WEST_WALL: IAutoMovieSectionPlane = {
   normal: { x: -1, y: 0, z: 0 },
 };
 
-const scene: () => {
+function scene(): {
   root: THREE.Scene;
   single: THREE.MeshStandardMaterial;
   multi: THREE.MeshStandardMaterial[];
-} = (): {
-  root: THREE.Scene;
-  single: THREE.MeshStandardMaterial;
-  multi: THREE.MeshStandardMaterial[];
-} => {
+} {
   const root: THREE.Scene<THREE.Object3DEventMap> = new THREE.Scene();
   const single: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
   const multi: THREE.MeshStandardMaterial[] = [
@@ -38,11 +35,9 @@ const scene: () => {
   // A material-less child must be skipped during clipping assignment.
   root.add(new THREE.Group());
   return { root, single, multi };
-};
+}
 
-const materialsOf: (root: THREE.Object3D) => THREE.Material[] = (
-  root: THREE.Object3D,
-): THREE.Material[] => {
+function materialsOf(root: THREE.Object3D): THREE.Material[] {
   const found: THREE.Material[] = [];
   root.traverse((object: THREE.Object3D<THREE.Object3DEventMap>): void => {
     if (
@@ -54,7 +49,7 @@ const materialsOf: (root: THREE.Object3D) => THREE.Material[] = (
     for (const material of [object.material].flat()) found.push(material);
   });
   return found;
-};
+}
 
 /**
  * Section planes install native clipping state whose signed half-space agrees
@@ -84,6 +79,10 @@ const materialsOf: (root: THREE.Object3D) => THREE.Material[] = (
  *    count.
  * 6. An empty declaration clears material planes to null and disables local
  *    clipping; pixel equality with an earlier frame is not asserted.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names native clipping planes, boundary membership, count-sensitive material version and clearing.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the section-plane owner on typed Three.js scalar and array materials and an in-memory clipping switch. Reads plane identity and distances, Engine membership, renderer flags and the native material version before and after updates.
+ * @evidence contracts/development/testing.md#independent-expectations The removed half-space is y above 3, so retained-side distance is 3 minus y. Below, on and above points have a positive, zero and negative distance respectively. Rescaling the declared normal leaves this plane unchanged. Changing the plane count advances version, and clearing restores null material planes.
  */
 export function test_render_scene_apply_section_planes(): void {
   // 1. one plane reaches every material, and only the ones that exist
@@ -95,7 +94,7 @@ export function test_render_scene_apply_section_planes(): void {
   const renderer: { localClippingEnabled: boolean } = {
     localClippingEnabled: false,
   };
-  const built: THREE.Plane[] = AutoMovieRenderSceneLayout.applySectionPlanes({
+  const built: THREE.Plane[] = applySectionPlanes({
     renderer,
     root: first.root,
     planes: [CEILING],
@@ -139,7 +138,11 @@ export function test_render_scene_apply_section_planes(): void {
     TestValidator.equals(
       `renderer and engine agree ${label} the cut`,
       plane.distanceToPoint(new THREE.Vector3(0, y, 0)) >= 0,
-      AutoMovieEngineFilm.autoMovieSectionPlanesKeepPoint([CEILING], { x: 0, y, z: 0 }),
+      AutoMovieEngineCameraClearance.autoMovieSectionPlanesKeepPoint([CEILING], {
+        x: 0,
+        y,
+        z: 0,
+      }),
     );
 
   // 3. a non-unit declared normal still lands unit, at the same place
@@ -156,7 +159,7 @@ export function test_render_scene_apply_section_planes(): void {
         material.version === 1,
     ),
   );
-  AutoMovieRenderSceneLayout.applySectionPlanes({
+  applySectionPlanes({
     renderer,
     root: first.root,
     planes: [{ ...CEILING, point: { x: 0, y: 1, z: 0 } }],
@@ -170,7 +173,7 @@ export function test_render_scene_apply_section_planes(): void {
   );
 
   // 5. Two planes preserve order and advance material version.
-  const pair: THREE.Plane[] = AutoMovieRenderSceneLayout.applySectionPlanes({
+  const pair: THREE.Plane[] = applySectionPlanes({
     renderer,
     root: first.root,
     planes: [CEILING, WEST_WALL],
@@ -189,7 +192,7 @@ export function test_render_scene_apply_section_planes(): void {
   );
 
   // 6. releasing the section restores the uncut scene
-  const released: THREE.Plane[] = AutoMovieRenderSceneLayout.applySectionPlanes({
+  const released: THREE.Plane[] = applySectionPlanes({
     renderer,
     root: first.root,
     planes: [],

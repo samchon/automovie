@@ -1,81 +1,107 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
-import { rideSeesaw } from "./internal/rideSeesaw";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeSeesawData } from "./internal/AutoMovieArchetypeSeesawData";
+import { rideSeesaw } from "./internal/rideSeesaw";
 
 /** Constructs the seesaw archetype from its recipe. */
 export namespace AutoMovieArchetypeSeesaw {
-/**
- * A playground seesaw: a pivot post with a beam along `z` balanced on it, a
- * seat at each end and a handle inboard of each seat.
- *
- * The pivot axis runs along `x` at `y = pivot`, `z = 0`, above the ground at `y
- * = 0`. This model draws the fixed post. The beam with its seats and handles is
- * a separate rigid model, `createSeesaw.beam`, whose origin is the pivot, so a
- * rotation of its frame about the pivot axis rocks it
- * (`AutoMovieArchetypeSeesaw.ride`).
- *
- * @param params Fixed dimensions.
- * @param seed The seed for any unfixed dimension.
- * @returns The seesaw's post.
- * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band.
- */
-export function create(
-  params: AutoMovieArchetypeSeesaw.IParams = {},
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeSeesaw.Affordance, AutoMovieArchetypeSeesaw.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSeesaw.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "seesaw",
-      AutoMovieArchetypeSeesaw.UNITS,
-      seed,
-      params,
-    );
-  const { pivot, length, mass }: Record<AutoMovieArchetypeSeesaw.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeSeesaw.BANDS);
-  const builder: AutoMovieArchetypeBuilder<
+  /**
+   * A playground seesaw: a pivot post with a beam along `z` balanced on it, a
+   * seat at each end and a handle inboard of each seat.
+   *
+   * The pivot axis runs along `x` at `y = pivot`, `z = 0`, above the ground at
+   * `y = 0`. This model draws the fixed post. The beam with its seats and
+   * handles is a separate rigid model, `AutoMovieArchetypeSeesaw.beam`, whose
+   * origin is the pivot, so a rotation of its frame about the pivot axis rocks
+   * it (`AutoMovieArchetypeSeesaw.ride`).
+   *
+   * @param params Fixed dimensions.
+   * @param seed The seed for any unfixed dimension.
+   * @returns The seesaw's post.
+   * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band.
+   */
+  export function create(
+    params: AutoMovieArchetypeSeesaw.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeSeesaw.Affordance,
     AutoMovieArchetypeSeesaw.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    id: params.id,
-    name: "seesaw",
-    material: "steel",
-    draw,
-  });
-  builder.box(
-    "post",
-    AutoMovieEngineVector3.create(0.2, pivot, 0.2),
-    AutoMovieEngineVector3.create(0, pivot / 2, 0),
-    { color: "#c1121f" },
-  );
-  builder.affordance({
-    id: "ground",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, 0, 0)),
-    extent: null,
-    width: 1,
-    depth: length,
-  });
-  return builder.build(mass);
-}
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSeesaw.Dimension> =
+      new AutoMovieArchetypeDrawSession(
+        "seesaw",
+        AutoMovieArchetypeSeesaw.UNITS,
+        seed,
+        params,
+      );
+    const {
+      pivot,
+      length,
+      mass,
+    }: Record<AutoMovieArchetypeSeesaw.Dimension, number> = draw.dimensions(
+      AutoMovieArchetypeSeesaw.BANDS,
+    );
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeSeesaw.Affordance,
+      AutoMovieArchetypeSeesaw.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      id: params.id,
+      name: "seesaw",
+      material: "steel",
+      draw,
+    });
+    builder.box(
+      "post",
+      AutoMovieEngineVector3.create(0.2, pivot, 0.2),
+      AutoMovieEngineVector3.create(0, pivot / 2, 0),
+      { color: "#c1121f" },
+    );
+    builder.affordance({
+      id: "ground",
+      kind: "surface",
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, 0),
+      ),
+      extent: null,
+      width: 1,
+      depth: length,
+    });
+    return builder.build(mass);
+  }
 
   /* The seesaw's dimensions and its rocking beam. */
-  /** The ground around the seesaw. */
+  /**
+   * The post's affordance id `ground`: the ground under the beam, an unrotated
+   * surface frame at the origin with `+Y` up, 1 m along `X` and the beam's
+   * `length` along `Z`, where riders stand, push off and land.
+   */
   export type Affordance = "ground";
 
   /** Pivot height and beam length in metres, and post mass in kilograms. */
   export type Dimension = "pivot" | "length" | "mass";
 
-  /** Each end's seat and handle on the beam. */
+  /**
+   * The beam's affordance ids, in the beam's own frame, whose origin is the
+   * pivot. Each rider sits facing the pivot:
+   *
+   * - `frontSeat`, `rearSeat`: the seats near the `+Z` and `-Z` ends, 8 cm above
+   *   the beam's axis, each 0.3 m wide and 0.3 m deep. Each frame sits at the
+   *   seat's inboard front edge, 0.3 m from its end, with `+Y` up and `+Z`
+   *   pointing back toward the end.
+   * - `frontLeftHandle`, `frontRightHandle`, `rearLeftHandle`, `rearRightHandle`:
+   *   the two hands' places on each end's handle bar, 0.3 m inboard of the seat
+   *   and 0.45 m above it, 0.12 m to either side of the beam, named for the
+   *   rider's left and right. Each is a 0.1 m handle a hand grips in a power
+   *   grip round its 30 mm, with `+X` across the beam and `+Y` pointing toward
+   *   that end; any turn about it is the same grasp.
+   */
   export type BeamAffordance =
     | "frontSeat"
     | "rearSeat"
@@ -104,9 +130,25 @@ export function create(
 
   /** The dimensions' bands. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    pivot: AutoMovieArchetypeBand.metres(0.45, 0.65, AutoMovieArchetypeSeesawData.ESTIMATE, true),
-    length: AutoMovieArchetypeBand.metres(2.8, 3.8, AutoMovieArchetypeSeesawData.ESTIMATE, true),
-    mass: AutoMovieArchetypeBand.of("kg", 20, 60, AutoMovieArchetypeSeesawData.ESTIMATE, true),
+    pivot: AutoMovieArchetypeBand.metres(
+      0.45,
+      0.65,
+      AutoMovieArchetypeSeesawData.ESTIMATE,
+      true,
+    ),
+    length: AutoMovieArchetypeBand.metres(
+      2.8,
+      3.8,
+      AutoMovieArchetypeSeesawData.ESTIMATE,
+      true,
+    ),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      20,
+      60,
+      AutoMovieArchetypeSeesawData.ESTIMATE,
+      true,
+    ),
   };
 
   /**
@@ -193,15 +235,16 @@ export function create(
 
   /* The seesaw's ride and its parameters and readers. */
   /**
-   * A seesaw rocked by its riders' push-offs on the ride's clock: the beam model
-   * (`createSeesaw.beam`) turns about the pivot axis, positive lowering the front
-   * end at `+z`.
+   * A seesaw rocked by its riders' push-offs on the ride's clock: the beam
+   * model (`AutoMovieArchetypeSeesaw.beam`) turns about the pivot axis,
+   * positive lowering the front end at `+z`.
    *
-   * The beam is held level while the riders sit, then let go at settle: its front
-   * end drops to the ground, the rest angle whose sine is the pivot height over
-   * half the beam. Each push-off is a rider's legs driving the low end up: the
-   * beam turns from that limit to the other one over `swing` seconds on a
-   * minimum-jerk profile, so it leaves and reaches each end at rest.
+   * The beam is held level while the riders sit, then let go at settle: its
+   * front end drops to the ground, the rest angle whose sine is the pivot
+   * height over half the beam. Each push-off is a rider's legs driving the low
+   * end up: the beam turns from that limit to the other one over `swing`
+   * seconds on a minimum-jerk profile, so it leaves and reaches each end at
+   * rest.
    *
    * @param seesaw The installed seesaw post.
    * @param placement Its world placement.
@@ -248,18 +291,18 @@ export function create(
      * The beam's angle at a ride second, degrees, positive with the front end
      * down.
      *
-     * @param seconds Ride seconds.
+     * @param t Ride second.
      * @returns The angle.
      */
-    angle(seconds: number): number;
+    angle(t: number): number;
 
     /**
      * The beam model's world frame at a ride second.
      *
-     * @param seconds Ride seconds.
+     * @param t Ride second.
      * @returns The frame.
      */
-    beam(seconds: number): IAutoMovieTransform;
+    beam(t: number): IAutoMovieTransform;
   }
 }
 
@@ -284,7 +327,10 @@ const RISE: number = 0.45;
 /*
  * The handle id at one end of the beam for one of its rider's hands.
  */
-function handleId(end: BeamEnd, hand: HandSide): AutoMovieArchetypeSeesaw.BeamAffordance {
+function handleId(
+  end: BeamEnd,
+  hand: HandSide,
+): AutoMovieArchetypeSeesaw.BeamAffordance {
   if (end > 0) return hand === "Left" ? "frontLeftHandle" : "frontRightHandle";
   return hand === "Left" ? "rearLeftHandle" : "rearRightHandle";
 }

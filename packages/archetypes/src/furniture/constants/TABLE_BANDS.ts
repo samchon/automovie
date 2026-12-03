@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeBand, AutoMovieArchetypeUnits } from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeTable } from "../AutoMovieArchetypeTable";
 import { TableBandsData } from "./internal/TableBandsData";
 

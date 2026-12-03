@@ -1,3 +1,8 @@
+import type { IAutoMovieMarkArrows } from "./IAutoMovieMarkArrows";
+import type { IAutoMovieMarkPoints } from "./IAutoMovieMarkPoints";
+import type { IAutoMovieMarkPolyline } from "./IAutoMovieMarkPolyline";
+import type { IAutoMovieMarkSegments } from "./IAutoMovieMarkSegments";
+
 /**
  * One located finding or construction line, as plain data an inspection draws
  * over a picture: a curve a form was built from, a defect a measurement found,
@@ -39,7 +44,7 @@ export interface IAutoMovieMark {
   color: number;
 
   /** The geometry, in metres. */
-  shape: IAutoMovieMark.Shape;
+  shape: IAutoMovieMark.IShape;
 
   /**
    * Whether the finding is an anomaly. A flagged mark is drawn in the
@@ -58,60 +63,9 @@ export interface IAutoMovieMark {
 /** Data and callback contracts shared by the Mark operations. */
 export namespace IAutoMovieMark {
   /** The closed set of geometries a mark can take. */
-  export type Shape =
-    | IAutoMovieMark.IPoints
-    | IAutoMovieMark.IPolyline
-    | IAutoMovieMark.ISegments
-    | IAutoMovieMark.IArrows;
-
-  /** Places, each drawn as a dot of a fixed size on screen. */
-  export interface IPoints {
-    /** Discriminant. */
-    type: "points";
-
-    /** Flat xyz in metres, one triple per place. */
-    points: number[];
-  }
-
-  /** A line through places in order. */
-  export interface IPolyline {
-    /** Discriminant. */
-    type: "polyline";
-
-    /**
-     * Flat xyz in metres, at least two triples, without a repeated closing
-     * point.
-     */
-    points: number[];
-
-    /** Whether the last place joins the first. */
-    closed: boolean;
-  }
-
-  /**
-   * Unconnected pieces of line, such as the edges of a mesh or the bones of a
-   * skeleton.
-   */
-  export interface ISegments {
-    /** Flat xyz in metres, two triples per piece: its start, then its end. */
-    points: number[];
-
-    /** Discriminant. */
-    type: "segments";
-  }
-
-  /**
-   * Quantities with a direction at places, such as a contact force, each drawn
-   * as a shaft from its origin with a head at the origin plus its vector.
-   */
-  export interface IArrows {
-    /** Discriminant. */
-    type: "arrows";
-
-    /** Flat xyz in metres, one triple per arrow: where it starts. */
-    origins: number[];
-
-    /** Flat xyz in metres, one triple per arrow: from its origin to its tip. */
-    vectors: number[];
-  }
+  export type IShape =
+    | IAutoMovieMarkPoints
+    | IAutoMovieMarkPolyline
+    | IAutoMovieMarkSegments
+    | IAutoMovieMarkArrows;
 }

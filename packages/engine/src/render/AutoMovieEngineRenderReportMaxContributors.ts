@@ -7,4 +7,4 @@
  * would be a second copy of the inventory wearing a verdict, and the one
  * artifact that has to be read at a glance would become the one nobody reads.
  */
-export const AutoMovieEngineRenderReportMaxContributors = 8;
+export const AutoMovieEngineRenderReportMaxContributors: number = 8;

@@ -1,4 +1,4 @@
-import { AutoMovieEngineText, AutoMovieEngineSweep } from "@automovie/engine";
+import { AutoMovieEngineSweep, AutoMovieEngineText } from "@automovie/engine";
 import type {
   AutoMovieSurfaceTier,
   IAutoMovieSubdivisionParameter,
@@ -13,15 +13,14 @@ import { throwsError } from "../../internal/throwsError";
 type Corner = { s: number; t: number };
 
 /**
- * `layoutSurfaceTransition` changes a sweep's column count with quads
- * only, and the sampled cage (`sampleSurfaceNetwork`) and tier map
- * (`mapSurfaceTier`) keep it a closed manifold that holds its
- * cylinder.
+ * `layoutSurfaceTransition` changes a sweep's column count with quads only, and
+ * the sampled cage (`sampleSurfaceNetwork`) and tier map (`mapSurfaceTier`)
+ * keep it a closed manifold that holds its cylinder.
  *
  * Fixture: the straight tube going from 8 to 16 columns and from 16 to 12
- * (`sweepTransitionTube`); bounds by tier, radial deviation over the radius
- * and normal angle from the radial direction in degrees: lowest 0.07 and 20,
- * low and medium 0.012 and 5, high 0.003 and 2.5.
+ * (`sweepTransitionTube`); bounds by tier, radial deviation over the radius and
+ * normal angle from the radial direction in degrees: lowest 0.07 and 20, low
+ * and medium 0.012 and 5, high 0.003 and 2.5.
  *
  * Scenarios:
  *
@@ -34,12 +33,18 @@ type Corner = { s: number; t: number };
  *    1e-12.
  * 4. Subdivided twice, the tube stays within each tier's bounds.
  * 5. An odd difference, more than a doubling and zero rows are refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names quads and extraordinary vertices, reflected layouts, tier round trips, cylinder tolerances and invalid transitions.
+ * @evidence contracts/development/testing.md#behavioral-verification Lays out count changes, samples and subdivides the actual tube, transports face coordinates and checks cage incidence and geometry at each tier.
+ * @evidence contracts/development/testing.md#independent-expectations The two authored bands imply their specific valence and end-ring counts. A fixed cylinder supplies independent radial and normal error bounds.
  */
 export function test_engine_geometry_sweep_transition(): void {
-  const cage: IAutoMovieSurfaceCage = AutoMovieEngineSweep.sampleSurfaceNetwork({
-    network: sweepTransitionTube(),
-    tier: "medium",
-  });
+  const cage: IAutoMovieSurfaceCage = AutoMovieEngineSweep.sampleSurfaceNetwork(
+    {
+      network: sweepTransitionTube(),
+      tier: "medium",
+    },
+  );
 
   // 1.
   const valence: number[] = new Array<number>(cage.targets.length / 3).fill(0);
@@ -75,19 +80,24 @@ export function test_engine_geometry_sweep_transition(): void {
   );
 
   // 2.
-  const key = (q: Corner[]): string =>
-    q
+  function key(q: Corner[]): string {
+    return q
       .map(
         (c: Corner): string =>
           `${Math.round(c.s * 1e9)},${Math.round(c.t * 1e9)}`,
       )
       .sort(AutoMovieEngineText.compareCodeUnits)
       .join(";");
+  }
   for (const [start, end] of [
     [8, 16],
     [16, 12],
   ]) {
-    const quads: Corner[][] = AutoMovieEngineSweep.layoutSurfaceTransition(start!, end!, 1);
+    const quads: Corner[][] = AutoMovieEngineSweep.layoutSurfaceTransition(
+      start!,
+      end!,
+      1,
+    );
     const set: Set<string> = new Set(quads.map(key));
     TestValidator.predicate(
       `${start} to ${end} mirrored`,
@@ -114,11 +124,13 @@ export function test_engine_geometry_sweep_transition(): void {
         u: 0.1 + 0.8 * ((k * 0.618) % 1),
         v: 0.1 + 0.8 * ((k * 0.382) % 1),
       };
-      const back: IAutoMovieSubdivisionParameter = AutoMovieEngineSweep.mapSurfaceTier({
-        from: low,
-        to: cage,
-        at: AutoMovieEngineSweep.mapSurfaceTier({ from: cage, to: low, at }).at,
-      }).at;
+      const back: IAutoMovieSubdivisionParameter =
+        AutoMovieEngineSweep.mapSurfaceTier({
+          from: low,
+          to: cage,
+          at: AutoMovieEngineSweep.mapSurfaceTier({ from: cage, to: low, at })
+            .at,
+        }).at;
       return (
         back.face === face &&
         Math.abs(back.u - at.u) <= 1e-12 &&
@@ -150,7 +162,8 @@ export function test_engine_geometry_sweep_transition(): void {
     TestValidator.predicate(
       label,
       throwsError(
-        (): unknown => AutoMovieEngineSweep.layoutSurfaceTransition(start, end, rows),
+        (): unknown =>
+          AutoMovieEngineSweep.layoutSurfaceTransition(start, end, rows),
         message,
       ),
     );

@@ -6,10 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { bendLower } from "./bendLower";
+import { prepareBendLowerLower } from "../../compose/internal/bendLowerLower";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
  * How deep a solved key folds the trunk into the thighs, metres beyond the rest
@@ -19,39 +18,52 @@ import { bendLower } from "./bendLower";
  * lowers into a squat instead, the knees and hips lowering the trunk rather
  * than the lumbar spine folding it on (Kingma et al. 2010, J Biomech 43:1440).
  * Parameter body: The body.
- * Parameter upright: The standing posture lowered.
- * Parameter lateral: The frontal inclination the key takes, degrees.
- * Parameter solved: The solved lowering.
- * Returns: Metres, 0 when the trunk clears the thighs.
+ * Returns: For the standing posture lowered, the frontal inclination the key
+ * takes, degrees, and the solved lowering, metres, 0 when the trunk clears the
+ * thighs.
  */
-export function bendLowerFold(
+export function prepareBendLowerFold(
   body: IAutoMovieMotionHumanBody,
+): (
   upright: IAutoMovieMotionHumanPosture,
   lateral: number,
   solved: IAutoMovieMotionHumanBendLower.ISolved,
-): number {
-  if (!(solved.pitch > 0)) return 0;
-  const key: IAutoMovieMotionHumanPosture = bendLower.lower(
-    body,
-    upright,
-    solved.strategy,
-    solved.pitch,
-    1,
-    solved.lean * Math.sin((solved.pitch * Math.PI) / 180),
-    undefined,
-    lateral,
-  );
-  let deepest: number = 0;
-  for (const pair of AutoMovieMotionHumanAuditTangle.pose(
-    body,
-    poseBones(body, resolveHumanPosture(body, key)),
-  ))
-    if (
-      (TRUNK.has(pair.a) && HumanBoneGroups.THIGHS.has(pair.b)) ||
-      (TRUNK.has(pair.b) && HumanBoneGroups.THIGHS.has(pair.a))
-    )
-      deepest = Math.max(deepest, pair.depth);
-  return deepest;
+) => number {
+  const lowers: Record<
+    IAutoMovieMotionHumanBendLower.ISolved["strategy"],
+    ReturnType<typeof prepareBendLowerLower>
+  > = {
+    stoop: prepareBendLowerLower(body, "stoop"),
+    semiSquat: prepareBendLowerLower(body, "semiSquat"),
+    squat: prepareBendLowerLower(body, "squat"),
+  };
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const tangle: ReturnType<typeof AutoMovieMotionHumanAuditTangle.preparePose> =
+    AutoMovieMotionHumanAuditTangle.preparePose(body);
+  return (
+    upright: IAutoMovieMotionHumanPosture,
+    lateral: number,
+    solved: IAutoMovieMotionHumanBendLower.ISolved,
+  ): number => {
+    if (solved.pitch <= 0) return 0;
+    const key: IAutoMovieMotionHumanPosture = lowers[solved.strategy](
+      upright,
+      solved.pitch,
+      1,
+      solved.lean * Math.sin((solved.pitch * Math.PI) / 180),
+      lateral,
+    );
+    let deepest: number = 0;
+    for (const pair of tangle(posed(resolve(key).pose)))
+      if (
+        (TRUNK[pair.a] === true && THIGH[pair.b] === true) ||
+        (TRUNK[pair.b] === true && THIGH[pair.a] === true)
+      )
+        deepest = Math.max(deepest, pair.depth);
+    return deepest;
+  };
 }
 
 /*
@@ -59,5 +71,16 @@ export function bendLowerFold(
  * pelvis, which shares the hip joints with the thighs and so overlaps them by
  * its build.
  */
-const TRUNK: ReadonlySet<AutoMovieHumanoidBone> =
-  new Set<AutoMovieHumanoidBone>(["spine", "chest", "upperChest"]);
+const TRUNK: Readonly<Partial<Record<AutoMovieHumanoidBone, true>>> = {
+  spine: true,
+  chest: true,
+  upperChest: true,
+};
+
+/*
+ * Both thighs, the bones whose roots are the hip joints.
+ */
+const THIGH: Readonly<Partial<Record<AutoMovieHumanoidBone, true>>> = {
+  leftUpperLeg: true,
+  rightUpperLeg: true,
+};

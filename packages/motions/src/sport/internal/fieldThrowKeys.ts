@@ -1,10 +1,8 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanFieldThrow,
-  IAutoMovieMotionHumanJoints,
 } from "@automovie/interface";
 
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
@@ -21,17 +19,20 @@ export function fieldThrowKeys(
   event: IAutoMovieMotionHumanFieldThrow.Event,
   side: AutoMovieHumanSide,
 ): fieldThrowKeys.IKeys {
-  const arm = (
+  function arm(
     throwing: IAutoMovieMotionHumanExerciseKey.ILimb,
     free: IAutoMovieMotionHumanExerciseKey.ILimb,
   ): [
     IAutoMovieMotionHumanExerciseKey.ILimb,
     IAutoMovieMotionHumanExerciseKey.ILimb,
-  ] => (side === "left" ? [throwing, free] : [free, throwing]);
+  ] {
+    return side === "left" ? [throwing, free] : [free, throwing];
+  }
+  const from: ReturnType<typeof ExerciseKey.prepareFrom> =
+    ExerciseKey.prepareFrom(body);
   const wind: IAutoMovieMotionHumanExerciseKey.IKey =
     event === "shot"
-      ? ExerciseKey.from(
-          body,
+      ? from(
           { pitch: 20 },
           { knee: 35, hip: 40, ankle: 15 },
           ...arm(
@@ -40,8 +41,7 @@ export function fieldThrowKeys(
           ),
         )
       : event === "javelin"
-        ? ExerciseKey.from(
-            body,
+        ? from(
             { pitch: -5 },
             { knee: 15, hip: 15, ankle: 5 },
             ...arm(
@@ -49,8 +49,7 @@ export function fieldThrowKeys(
               { shoulder: 90, raise: 10, elbow: 20 },
             ),
           )
-        : ExerciseKey.from(
-            body,
+        : from(
             { pitch: 10 },
             { knee: 25, hip: 25, ankle: 10 },
             ...arm(
@@ -62,8 +61,7 @@ export function fieldThrowKeys(
                 : { shoulder: 0, raise: 90, elbow: 10 },
             ),
           );
-  const release: IAutoMovieMotionHumanExerciseKey.IKey = ExerciseKey.from(
-    body,
+  const release: IAutoMovieMotionHumanExerciseKey.IKey = from(
     { pitch: 10 },
     { knee: 10, hip: 10, ankle: 0 },
     ...arm(
@@ -101,41 +99,5 @@ export namespace fieldThrowKeys {
      * Relaxed standing.
      */
     stand: IAutoMovieMotionHumanExerciseKey.IKey;
-  }
-
-  /*
-   * Blend two keys.
-   * Parameter a: The key at progress 0.
-   * Parameter b: The key at progress 1.
-   * Parameter u: The progress, in [0, 1].
-   * Returns: The blended key: each angle and the tilt and lift linearly, a
-   * joint one key leaves out taken as zero.
-   */
-  export function blend(
-    a: IAutoMovieMotionHumanExerciseKey.IKey,
-    b: IAutoMovieMotionHumanExerciseKey.IKey,
-    u: number,
-  ): IAutoMovieMotionHumanExerciseKey.IKey {
-    const joints: IAutoMovieMotionHumanJoints.Angles = {};
-    const bones: Set<AutoMovieHumanoidBone> = new Set([
-      ...(Object.keys(a.joints) as AutoMovieHumanoidBone[]),
-      ...(Object.keys(b.joints) as AutoMovieHumanoidBone[]),
-    ]);
-    for (const bone of bones) {
-      const x: readonly [number, number, number] = a.joints[bone] ?? [0, 0, 0];
-      const y: readonly [number, number, number] = b.joints[bone] ?? [0, 0, 0];
-      joints[bone] = [
-        x[0] + (y[0] - x[0]) * u,
-        x[1] + (y[1] - x[1]) * u,
-        x[2] + (y[2] - x[2]) * u,
-      ];
-    }
-    return {
-      pitch: a.pitch + (b.pitch - a.pitch) * u,
-      roll: a.roll + (b.roll - a.roll) * u,
-      yaw: a.yaw + (b.yaw - a.yaw) * u,
-      lift: a.lift + (b.lift - a.lift) * u,
-      joints,
-    };
   }
 }

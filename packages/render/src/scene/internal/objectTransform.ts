@@ -7,31 +7,31 @@ import type * as THREE from "three";
  * quaternion is XYZW. Every component is copied, so later writes cannot turn
  * the next frame's input into the runtime's own previous output.
  */
-export const objectTransform: (
-  object: THREE.Object3D,
-) => IAutoMovieTransform = (object: THREE.Object3D): IAutoMovieTransform => ({
-  translation: point(object.position),
-  rotation: quaternion(object.quaternion),
-  scale: point(object.scale),
-});
+export function objectTransform(object: THREE.Object3D): IAutoMovieTransform {
+  return {
+    translation: point(object.position),
+    rotation: quaternion(object.quaternion),
+    scale: point(object.scale),
+  };
+}
 
-const point: (
+function point(
   value: IAutoMovieTransform["translation"],
-) => IAutoMovieTransform["translation"] = (
-  value: IAutoMovieTransform["translation"],
-): IAutoMovieTransform["translation"] => ({
-  x: value.x,
-  y: value.y,
-  z: value.z,
-});
+): IAutoMovieTransform["translation"] {
+  return {
+    x: value.x,
+    y: value.y,
+    z: value.z,
+  };
+}
 
-const quaternion: (
+function quaternion(
   value: IAutoMovieTransform["rotation"],
-) => IAutoMovieTransform["rotation"] = (
-  value: IAutoMovieTransform["rotation"],
-): IAutoMovieTransform["rotation"] => ({
-  x: value.x,
-  y: value.y,
-  z: value.z,
-  w: value.w,
-});
+): IAutoMovieTransform["rotation"] {
+  return {
+    x: value.x,
+    y: value.y,
+    z: value.z,
+    w: value.w,
+  };
+}

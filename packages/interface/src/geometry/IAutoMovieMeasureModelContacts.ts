@@ -2,8 +2,8 @@
 export namespace IAutoMovieMeasureModelContacts {
   /**
    * What decides a contact report: the distance below which two parts that do
-   * not cross count as touching. `measureModelContacts` refuses a
-   * missing, negative or non-finite distance.
+   * not cross count as touching. `measureModelContacts` refuses a missing or
+   * negative distance.
    */
   export interface IOptions {
     /**

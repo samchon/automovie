@@ -1,5 +1,4 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
-
 import type {
   IAutoMovieMotionHumanAttribute,
   IAutoMovieMotionHumanAttributeEffects,
@@ -48,7 +47,13 @@ export namespace HumanAttribute {
     name: string,
   ): IAutoMovieRandom {
     return AutoMovieEngineRandom.createRandom(
-      AutoMovieEngineRandom.deriveSeed(seed, "ensemble", ensemble, String(index), name),
+      AutoMovieEngineRandom.deriveSeed(
+        seed,
+        "ensemble",
+        ensemble,
+        String(index),
+        name,
+      ),
     );
   }
 
@@ -72,11 +77,11 @@ export namespace HumanAttribute {
     distribution: IAutoMovieMotionHumanAttribute.IDistribution,
   ): number {
     const { mean, spread } = distribution;
-    if (!(mean >= 0 && mean <= 1))
+    if (mean < 0 || mean > 1)
       throw new Error(
         `The ${name} distribution's mean ${mean} lies outside [0, 1]`,
       );
-    if (!(spread >= 0))
+    if (spread < 0)
       throw new Error(
         `The ${name} distribution's spread ${spread} is negative`,
       );
@@ -90,19 +95,19 @@ export namespace HumanAttribute {
   }
 
   /*
-   * An effect's value at an attribute's value (`HUMAN_ATTRIBUTE_EFFECTS`):
-   * linear between its ends; the neutral value when the attribute is absent.
+   * Prepare an effect's value at an attribute's value
+   * (`HUMAN_ATTRIBUTE_EFFECTS`): linear between its ends; the neutral value
+   * when the attribute is absent.
    * Parameter effect: The effect.
-   * Parameter value: The attribute, in [0, 1]; absent reads `neutral`.
-   * Parameter neutral: The value an absent attribute reads as.
-   * Returns: The effect's value.
+   * Returns: The effect's value at an attribute in [0, 1]; an absent one reads
+   * as `neutral`.
    */
-  export function effect(
+  export function prepareEffect(
     effect: IAutoMovieMotionHumanAttributeEffects.IEffect,
-    value: number | undefined,
-    neutral: number,
-  ): number {
-    const x: number = value ?? neutral;
-    return effect.low + (effect.high - effect.low) * x;
+  ): (value: number | undefined, neutral: number) => number {
+    const low: number = effect.low;
+    const change: number = effect.high - effect.low;
+    return (value: number | undefined, neutral: number): number =>
+      low + change * (value ?? neutral);
   }
 }

@@ -1,20 +1,23 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 
 /*
@@ -22,36 +25,6 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
  * parts.
  */
 export namespace AquaticProp {
-  /*
-   * The model placements and grip geometry at one film instant.
-   */
-  export interface IContacts {
-    /*
-     * The moving prop's rigid frame.
-     */
-    frame: IAutoMovieRigidTransform;
-    /*
-     * A required named affordance and its world placement.
-     */
-    require(id: string, kind: IAutoMovieAffordance["kind"]): IContact;
-  }
-
-  /*
-   * Where a hand may slide along a long round handle: toward the shoulder,
-   * within the handle's length.
-   */
-  export interface IReach {
-    /*
-     * The holding arm's shoulder, world metres.
-     */
-    shoulder: IAutoMovieVector3;
-
-    /*
-     * The handle's graspable length, metres.
-     */
-    length: number;
-  }
-
   /*
    * One named affordance and its frame in world space.
    */
@@ -67,32 +40,83 @@ export namespace AquaticProp {
   }
 
   /*
-   * Compose contact frames with the prop's current world frame. A planner that
-   * drives its own articulation supplies those same writer values explicitly,
-   * so its endpoints also resolve while the plan is being placed.
+   * A named affordance a station requires.
    */
-  export function at(
+  export interface IWanted {
+    /*
+     * The affordance's id.
+     */
+    id: string;
+
+    /*
+     * The kind it must have.
+     */
+    kind: IAutoMovieAffordance["kind"];
+  }
+
+  /*
+   * Prepare the required named affordances of a carrier, read on the carrier's
+   * clock. Each world placement composes the contact frame with the prop's
+   * current world frame. The frame, the state and the articulation are read
+   * once for the moment and shared by every contact. A planner that drives its
+   * own articulation supplies those same writer values explicitly at a read, so
+   * its endpoints also resolve while the plan is being placed.
+   * Parameter carrier: The moving prop.
+   * Parameter wanted: The contacts, in the order the reader returns them.
+   * Returns: The contacts at a moment, in the order of `wanted`.
+   */
+  export function prepareContacts(
     carrier: IAutoMovieMotionHumanPropReader,
-    seconds: number,
-    driven?: Readonly<Record<string, number>>,
-  ): IContacts {
-    const frame: IAutoMovieRigidTransform = carrier.frame(seconds);
-    const state: Readonly<Record<string, number>> =
-      carrier.state?.(seconds) ?? {};
-    const articulated: boolean =
-      Object.keys(state).length > 0 || driven !== undefined;
-    const affordances: readonly IAutoMovieAffordance[] =
-      (articulated
-        ? carrier.prop.articulate?.({ ...state, ...driven }).affordances
-        : undefined) ??
-      carrier.prop.affordances ??
-      [];
-    return {
-      frame,
-      require(id: string, kind: IAutoMovieAffordance["kind"]): IContact {
-        const affordance: IAutoMovieAffordance | undefined = affordances.find(
-          (candidate: IAutoMovieAffordance): boolean => candidate.id === id,
-        );
+    wanted: readonly IWanted[],
+  ): (t: number, driven?: Readonly<Record<string, number>>) => IContact[] {
+    const site = AutoMovieMotionHumanObject.articulateSite(carrier.prop);
+    const resting: readonly IAutoMovieAffordance[] =
+      carrier.prop.affordances ?? [];
+    const slots: number[] = wanted.map(({ id }: IWanted): number =>
+      resting.findIndex(
+        (candidate: IAutoMovieAffordance): boolean => candidate.id === id,
+      ),
+    );
+    const moves: (
+      | ReturnType<NonNullable<typeof carrier.prop.point>>
+      | undefined
+    )[] = wanted.map(
+      ({
+        id,
+      }: IWanted):
+        | ReturnType<NonNullable<typeof carrier.prop.point>>
+        | undefined => carrier.prop.point?.(id),
+    );
+    return (
+      t: number,
+      driven?: Readonly<Record<string, number>>,
+    ): IContact[] => {
+      const frame: IAutoMovieRigidTransform = carrier.frame(t);
+      const state: Readonly<Record<string, number>> = carrier.state?.(t) ?? {};
+      const articulated: boolean =
+        Object.keys(state).length > 0 || driven !== undefined;
+      const posed: Readonly<Record<string, number>> | undefined = articulated
+        ? { ...state, ...driven }
+        : undefined;
+      // A projected contact needs only its own moving frame.
+      const projected: (IAutoMovieAffordance | undefined)[] = wanted.map(
+        ({ id, kind }: IWanted): IAutoMovieAffordance | undefined => {
+          const found: IAutoMovieAffordance | undefined =
+            posed === undefined
+              ? undefined
+              : site?.call(carrier.prop, id, posed);
+          return found?.id === id && found.kind === kind ? found : undefined;
+        },
+      );
+      // Read the full posed contacts once for an opaque provider or to
+      // explain a refusal.
+      const all: readonly IAutoMovieAffordance[] =
+        (posed !== undefined && projected.includes(undefined)
+          ? carrier.prop.articulate?.(posed).affordances
+          : undefined) ?? resting;
+      return wanted.map(({ id, kind }: IWanted, i: number): IContact => {
+        const affordance: IAutoMovieAffordance | undefined =
+          projected[i] ?? all[slots[i]!];
         if (affordance?.kind !== kind)
           throw new AutoMovieMotionHumanRefusal({
             kind: "affordance",
@@ -100,16 +124,12 @@ export namespace AquaticProp {
             value: `${carrier.prop.subject}.${id}`,
             feasible: {
               kind: "alternatives",
-              values: affordances
-                .filter((a) => a.kind === kind)
-                .map((a) => a.id),
+              values: all.filter((a) => a.kind === kind).map((a) => a.id),
             },
             reason: `this crew station requires a ${kind} contact at ${id}`,
             fix: "register a craft or prop with the named station contact",
           });
-        const placed = articulated
-          ? undefined
-          : carrier.prop.point?.(id, seconds);
+        const placed = articulated ? undefined : moves[i]?.(t, state);
         return {
           affordance,
           world: {
@@ -124,77 +144,67 @@ export namespace AquaticProp {
               ),
             rotation:
               placed?.rotation ??
-              AutoMovieEngineQuaternion.multiply(frame.rotation, affordance.frame.rotation),
+              AutoMovieEngineQuaternion.multiply(
+                frame.rotation,
+                affordance.frame.rotation,
+              ),
           },
+        };
+      });
+    };
+  }
+
+  /*
+   * Pair the prepared round-handle grip with the crew posture's bend hint.
+   */
+  export function prepareGrip(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+  ): IGrip {
+    const grip = AutoMovieMotionHumanGrip.prepareCylinder(body, side);
+    const bend: IAutoMovieVector3 = {
+      x: side === "left" ? 0.24 : -0.24,
+      y: -0.22,
+      z: -0.14,
+    };
+    function wrist(
+      handle: IContact["world"],
+      slide?: IAutoMovieMotionHumanGrip.ICylinderSlide,
+    ): IAutoMovieMotionHumanGrip.ICylinderTarget {
+      return grip(handle.translation, handle.rotation, slide);
+    }
+    return {
+      wrist,
+      hold(posture, handle, slide) {
+        const goal: IAutoMovieMotionHumanGrip.ICylinderTarget = wrist(
+          handle,
+          slide,
+        );
+        return {
+          ...goal,
+          bend: AutoMovieEngineVector3.add(
+            goal.point,
+            AutoMovieEngineQuaternion.rotateVector(
+              humanPostureHeading(posture),
+              bend,
+            ),
+          ),
         };
       },
     };
   }
 
-  /*
-   * Fit the hand's grip center to a rotating handle on a moving hull. The hand
-   * may give at its rotation limit while its anatomical grip stays on the axis
-   * of the handle.
-   */
-  export function hold(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    side: AutoMovieHumanSide,
-    handle: IContact["world"],
-    reach?: IReach,
-  ): IAutoMovieHumanLimbGoal {
-    // A hand may take a long round handle anywhere along it: it slides to
-    // the point of the handle nearest the shoulder.
-    if (reach !== undefined) {
-      const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(handle.rotation, {
-        x: 1,
-        y: 0,
-        z: 0,
-      });
-      const along: number = Math.max(
-        -reach.length / 2,
-        Math.min(
-          reach.length / 2,
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(reach.shoulder, handle.translation),
-            axis,
-          ),
-        ),
-      );
-      handle = {
-        ...handle,
-        translation: AutoMovieEngineVector3.add(
-          handle.translation,
-          AutoMovieEngineVector3.scale(axis, along),
-        ),
-      };
-    }
-    const grip: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
-      body,
-      side,
-      "grip",
-    );
-    const rotation: IAutoMovieQuaternion = HumanHand.align(grip, {
-      normal: AutoMovieEngineQuaternion.rotateVector(handle.rotation, { x: 0, y: -1, z: 0 }),
-      forward: AutoMovieEngineQuaternion.rotateVector(handle.rotation, { x: 1, y: 0, z: 0 }),
-    });
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      handle.translation,
-      AutoMovieEngineQuaternion.rotateVector(rotation, grip.point),
-    );
-    return {
-      point,
-      rotation,
-      contact: grip.point,
-      bend: AutoMovieEngineVector3.add(
-        point,
-        AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), {
-          x: side === "left" ? 0.24 : -0.24,
-          y: -0.22,
-          z: -0.14,
-        }),
-      ),
-    };
+  export interface IGrip {
+    wrist(
+      handle: IContact["world"],
+      slide?: IAutoMovieMotionHumanGrip.ICylinderSlide,
+    ): IAutoMovieMotionHumanGrip.ICylinderTarget;
+
+    hold(
+      posture: IAutoMovieMotionHumanPosture,
+      handle: IContact["world"],
+      slide?: IAutoMovieMotionHumanGrip.ICylinderSlide,
+    ): IAutoMovieHumanLimbGoal;
   }
 }
 

@@ -3,11 +3,9 @@ import type {
   IAutoMovieMotionObstacleAperture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanObstacle
-} from "../../../../../packages/motions/src/perform/internal/HumanObstacle";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanObstacle } from "../../../../../packages/motions/src/perform/internal/HumanObstacle";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -24,7 +22,9 @@ const DOOR: IAutoMovieMotionObstacleAperture = {
 };
 
 /** A point on the floor. */
-const at = (x: number, z: number): IAutoMovieVector3 => ({ x, y: 0, z });
+function at(x: number, z: number): IAutoMovieVector3 {
+  return { x, y: 0, z };
+}
 
 /**
  * `HumanObstacle` stands a wall on the floor as a convex footprint with its
@@ -43,6 +43,10 @@ const at = (x: number, z: number): IAutoMovieVector3 => ({ x, y: 0, z });
  *    leaves too little headroom.
  * 4. A beam from 2 m up blocks a 2.2 m body on headroom and not a 1.8 m one.
  * 5. A path beside the wall is free, and a wall with one end is refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Wall thickness, doorway width and headroom, an overhead beam, a clear route and a degenerate wall all have separate checks.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds walls and an overhead obstacle from typed fixture points, then calls the direct clearance owner. It reads the footprint, intersection point, named obstruction cause and available width.
+ * @evidence contracts/development/testing.md#independent-expectations A 0.2 m wall centered at Z 1 has near face Z 0.9. The doorway center clears a 0.5 m body, but at its side the available width is zero. A 2 m aperture or beam fails a 2.2 m body and clears a 1.8 m body in the tested centered route.
  */
 export function test_motions_perform_obstacle(): void {
   const plain: IAutoMovieMotionHumanObstacle = HumanObstacle.wall(
@@ -62,8 +66,9 @@ export function test_motions_perform_obstacle(): void {
       plain.bottom === 0 &&
       plain.top === 2.5,
   );
+  const plainWall = HumanObstacle.prepareBlocking([plain], NEED);
   const block: IAutoMovieMotionHumanObstacle.IBlock | null =
-    HumanObstacle.blocking([plain], at(0, 0), at(0, 3), NEED);
+    plainWall(at(0, 0), at(0, 3));
   TestValidator.predicate(
     "a solid wall",
     block !== null &&
@@ -80,16 +85,15 @@ export function test_motions_perform_obstacle(): void {
     2.5,
     [DOOR],
   );
+  const doorway = HumanObstacle.prepareBlocking([doored], NEED);
+  const tall: IAutoMovieMotionHumanObstacle.INeed = { ...NEED, height: 2.2 };
   const edge: IAutoMovieMotionHumanObstacle.IBlock | null =
-    HumanObstacle.blocking([doored], at(0, 0), at(0, 3), NEED);
+    doorway(at(0, 0), at(0, 3));
   const low: IAutoMovieMotionHumanObstacle.IBlock | null =
-    HumanObstacle.blocking([doored], at(0.5, 0), at(0.5, 3), {
-      ...NEED,
-      height: 2.2,
-    });
+    HumanObstacle.prepareBlocking([doored], tall)(at(0.5, 0), at(0.5, 3));
   TestValidator.predicate(
     "the doorway",
-    HumanObstacle.blocking([doored], at(0.5, 0), at(0.5, 3), NEED) === null &&
+    doorway(at(0.5, 0), at(0.5, 3)) === null &&
       edge !== null &&
       edge.cause === "narrow" &&
       edge.aperture === "door" &&
@@ -102,16 +106,14 @@ export function test_motions_perform_obstacle(): void {
   const beam: IAutoMovieMotionHumanObstacle = { ...plain, bottom: 2 };
   TestValidator.predicate(
     "a beam",
-    HumanObstacle.blocking([beam], at(0, 0), at(0, 3), {
-      ...NEED,
-      height: 2.2,
-    })?.cause === "headroom" &&
-      HumanObstacle.blocking([beam], at(0, 0), at(0, 3), NEED) === null,
+    HumanObstacle.prepareBlocking([beam], tall)(at(0, 0), at(0, 3))?.cause ===
+      "headroom" &&
+      HumanObstacle.prepareBlocking([beam], NEED)(at(0, 0), at(0, 3)) === null,
   );
 
   TestValidator.predicate(
     "beside the wall",
-    HumanObstacle.blocking([plain], at(3, 0), at(3, 3), NEED) === null,
+    plainWall(at(3, 0), at(3, 3)) === null,
   );
   TestValidator.error("one end", () =>
     HumanObstacle.wall("wall", at(0, 1), at(0, 1), 0.2, 2.5),

@@ -10,7 +10,7 @@ import type { IAutoMovieHumanHeadSectionConstraints } from "@automovie/interface
  * neither a mesh, a reference residual nor a translated finished part enters.
  *
  * @evidence contracts/common.md#principled-implementation Closes a supplied point on the actual four-support section, keeping the other independent supports and the point's world frame.
- * @evidence contracts/common.md#clear-and-simple-design Two scalar solves own lateral extent and anterior fullness; the head source owns their height courses.
+ * @evidence contracts/common.md#clear-and-simple-design Two scalar solves own lateral extent and anterior fullness; the head source owns their height paths.
  * @evidence contracts/common.md#prohibited-implementation-shortcuts No alternate Human conic, source fitting, queried-value clamp or anatomical offset is introduced.
  * @evidence contracts/common.md#meaningful-documentation Separates original section constraints from complete skin, extrema and reference acceptance.
  * @evidence contracts/performance.md#efficient-algorithms An analytic conic candidate is checked on the actual native value; unresolved candidates use bounded bracketing and Illinois with the retained sixty-step binary refinement, without generating a head.

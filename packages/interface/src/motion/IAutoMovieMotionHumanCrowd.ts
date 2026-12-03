@@ -1,14 +1,14 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionHumanEnsemble } from "./IAutoMovieMotionHumanEnsemble";
+import type { IAutoMovieMotionHumanFormationTrajectory } from "./IAutoMovieMotionHumanFormationTrajectory";
 import type { IAutoMovieMotionHumanObstacle } from "./IAutoMovieMotionHumanObstacle";
 import type { IAutoMovieMotionHumanResponse } from "./IAutoMovieMotionHumanResponse";
-import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanFormation";
 
 /**
  * A crowd that keeps no formation, steered: each member (or each walking group,
  * as one agent) heads for its goals at its own drawn speed and avoids the
  * others and the obstacles, by one plan-time pass of the engine's
- * `steerCrowd`. The pass gives each member a course; the member's own
+ * `steerCrowd`. The pass gives each member a trajectory; the member's own
  * walk or run then keeps station on it (`walkStation`), so its feet are still
  * whole steps.
  *
@@ -18,10 +18,10 @@ import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanForm
  * Froude number, or the run's), scaled by a normal draw with the coefficient of
  * variation of pedestrians' desired speeds, 0.26 over 1.34 m/s (Helbing and
  * Molnar 1995), by fatigue, and in flight by morale
- * (`HUMAN_ATTRIBUTE_EFFECTS`). Its start is the cue plus its latency
- * (`HumanResponse`), and in flight its herding share is morale's. Every draw is
- * keyed by the member; adding a member changes the others' courses (they avoid
- * it) but never their draws.
+ * (`HUMAN_ATTRIBUTE_EFFECTS`). Its start is the cue plus its latency, and in
+ * flight its herding share is morale's. Every draw is keyed by the member;
+ * adding a member changes the others' trajectories (they avoid it) but never their
+ * draws.
  */
 export namespace IAutoMovieMotionHumanCrowd {
   /**
@@ -43,7 +43,7 @@ export namespace IAutoMovieMotionHumanCrowd {
      * reference hip, or `run` at the run pace, about 3.4 m/s (`walk.FROUDE`,
      * `run.GAITS`; the speed model is {@link IAutoMovieMotionHumanGait}). Each
      * member's speed is that scaled by its own leg length, a normal draw of 19
-     * % (`HumanCrowd.SPREAD`), fatigue and, in flight, morale. `walk` fits a
+     * %, fatigue and, in flight, morale. `walk` fits a
      * plaza or a queue, `run` a stampede or an evacuation.
      */
     gait: "walk" | "run";
@@ -52,7 +52,7 @@ export namespace IAutoMovieMotionHumanCrowd {
     start: number;
 
     /** The film second the pass ends. */
-    until: number;
+    end: number;
 
     /** Each member's delay after the cue; none when absent. */
     latency?: IAutoMovieMotionHumanResponse.Latency;
@@ -71,22 +71,26 @@ export namespace IAutoMovieMotionHumanCrowd {
     obstacles?: readonly IAutoMovieMotionHumanObstacle[];
 
     /**
-     * Groups that walk together, each steered as one agent of its members'
-     * combined breadth; none when absent.
+     * Disjoint groups of at least two members. Each uses its first member's
+     * goals and steers a disc enclosing every member's shoulder breadth at its
+     * authored offset. None when absent.
      */
     groups?: readonly IAutoMovieMotionHumanEnsemble.IGroup[];
   }
 
   /** Steer the crowd. A steered crowd. */
   export interface IResult {
-    /**
-     * Each member's course frame, by member index; a grouped member's is its
-     * group's.
-     */
-    frames: readonly IAutoMovieMotionHumanFormation.ICourse[];
+    /** Each member's trajectory, by member index. */
+    trajectories: readonly ITrajectory[];
+  }
 
-    /** Each member's arrival second, or null when it does not arrive by `until`. */
-    arrivals: readonly (number | null)[];
+  /** One member's steered way and its arrival. */
+  export interface ITrajectory {
+    /** The member's trajectory frame, starting at its own authored floor mark. */
+    frame: IAutoMovieMotionHumanFormationTrajectory;
+
+    /** The steering agent's arrival second, shared by its group, or null. */
+    arrival: number | null;
   }
 
   /**

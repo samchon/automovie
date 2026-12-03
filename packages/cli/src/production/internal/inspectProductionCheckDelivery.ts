@@ -3,6 +3,7 @@ import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieDrawnVideoResult,
   IAutoMovieProductionCheck,
+  IAutoMovieProductionCheckDelivery,
 } from "@automovie/interface";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
@@ -17,7 +18,7 @@ import * as path from "node:path";
  * Returns: The file-binding verdict and its owning report.
  */
 export async function inspectProductionCheckDelivery(
-  check: IAutoMovieProductionCheck.IDelivery,
+  check: IAutoMovieProductionCheckDelivery,
   root: string,
   hashFile: (file: string) => Promise<string>,
 ): Promise<AutoMovieDeliveryOutcome> {
@@ -114,7 +115,7 @@ export async function inspectProductionCheckDelivery(
     frames.some(
       (frame: AutoMovieReportedFrame, index: number): boolean =>
         frame?.index !== index ||
-        !Number.isFinite(frame.seconds) ||
+        typeof frame.seconds !== "number" ||
         frame.seconds < 0,
     )
   )
@@ -161,29 +162,38 @@ interface IRenderReport {
   readonly subject: string;
   readonly status: "published" | "blocked" | "failed";
   readonly video: string | null;
-  readonly source: { readonly file: string; readonly sha256: string } | null;
+  readonly source: IRenderReportSource | null;
   readonly frames?: readonly AutoMovieReportedFrame[];
-  readonly delivery?: { readonly expected?: AutoMovieAuditedClock } | null;
-  readonly failure?: { readonly message?: string };
+  readonly delivery?: IRenderReportDelivery | null;
+  readonly failure?: IRenderReportFailure;
 }
 
-async function inspectControlRecord(props: {
-  recordPath: string;
-  evidence: string;
-  subject: string;
-  hash: string;
-  expected: AutoMovieAuditedClock | undefined;
-  frames: readonly AutoMovieReportedFrame[];
-  required: readonly string[];
-}): Promise<AutoMovieDeliveryOutcome> {
+interface IRenderReportDelivery {
+  readonly expected?: AutoMovieAuditedClock;
+}
+
+interface IRenderReportSource {
+  readonly file: string;
+  readonly sha256: string;
+}
+
+interface IRenderReportFailure {
+  readonly message?: string;
+}
+
+async function inspectControlRecord(
+  props: IInspectControlRecordProps,
+): Promise<AutoMovieDeliveryOutcome> {
   const { recordPath, evidence, subject, hash, expected, frames } = props;
   const required: string[] = [...new Set(props.required)];
   const passes: string = required.join(", ");
-  const unobserved = (message: string): AutoMovieDeliveryOutcome => ({
-    state: "unobserved",
-    message,
-    evidence,
-  });
+  function unobserved(message: string): AutoMovieDeliveryOutcome {
+    return {
+      state: "unobserved",
+      message,
+      evidence,
+    };
+  }
   let controls: IAutoMovieControlRecord | null;
   try {
     controls = JSON.parse(
@@ -298,4 +308,14 @@ function validDigest(value: unknown): value is string {
     value.length === 64 &&
     /^[a-f0-9]+$/u.test(value)
   );
+}
+
+interface IInspectControlRecordProps {
+  recordPath: string;
+  evidence: string;
+  subject: string;
+  hash: string;
+  expected: AutoMovieAuditedClock | undefined;
+  frames: readonly AutoMovieReportedFrame[];
+  required: readonly string[];
 }

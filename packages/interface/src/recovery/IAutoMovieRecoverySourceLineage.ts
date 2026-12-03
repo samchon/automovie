@@ -1,84 +1,90 @@
 /**
- * Source incidence witnessed while one section contour is fitted. This
- * acquisition-only record stays outside the source-free coefficient bundle.
- * Face IDs address the original observation input's triangle array; they
- * include every face incident to a contour vertex or crossed edge, so they may
- * include adjacent faces and do not identify an anatomical region or an exact
- * generating patch.
+ * Source face provenance and publication state for one original raw contour at
+ * a physical station.
  */
 export interface IAutoMovieRecoverySourceLineage {
-  /** Signed station coordinate in millimetres along the input's section axis. */
+  /** Signed registered plane coordinate of the observation, in millimetres. */
   readonly coordinateMm: number;
 
   /**
-   * Zero-based raw contour ordinal at this station, before fitting or
-   * rejection.
+   * Original ordinal in the raw cut population, before fitting succeeds or
+   * fails.
    */
   readonly contourIndex: number;
 
   /**
-   * Copied original input.triangles ordinals in deterministic incidence
-   * traversal order.
+   * Broad original source face IDs supporting the cut points by edge or vertex
+   * incidence.
    */
   readonly sourceTriangleIds: readonly number[];
 
-  /**
-   * Present only when exact cutter provenance was requested: original faces
-   * that emitted the visited cut segments or isolated contact. This differs
-   * from the broader incident-face witness above.
-   */
+  /** Optional original triangles that actually emitted contour segments. */
   readonly exactSourceTriangleIds?: readonly number[];
 
   /**
-   * Closed and open indices address loft.sections[].loops and reports[].open at
-   * this station; failed and degenerate contours publish no fitted curve.
+   * Outcome selecting a saved closed loop, saved open fit, degenerate
+   * observation or failed fit.
    */
   readonly publication:
-    | {
-        /**
-         * Closed representation discriminator selecting the corresponding
-         * observation or result arm.
-         */
-        kind: "closed";
-        /** Closed-loop ordinal within the saved section's admitted loop array. */
-        loopIndex: number;
-        /**
-         * Stable saved coefficient identity, retained without inferring
-         * anatomical or material correspondence.
-         */
-        curveName: string;
-      }
-    | {
-        /**
-         * Closed representation discriminator selecting the corresponding
-         * observation or result arm.
-         */
-        kind: "open";
-        /** Ordinal in the saved section's open-fit report array. */
-        reportIndex: number;
-        /**
-         * Stable saved coefficient identity, retained without inferring
-         * anatomical or material correspondence.
-         */
-        curveName: string;
-      }
-    | {
-        /**
-         * Closed representation discriminator selecting the corresponding
-         * observation or result arm.
-         */
-        kind: "degenerate";
-      }
-    | {
-        /**
-         * Closed representation discriminator selecting the corresponding
-         * observation or result arm.
-         */
-        kind: "failed";
-        /**
-         * Reason this particular result is unavailable or qualified only within
-         * a stated numerical scope.
-         */
-        diagnostic: string;
-      };
+    | IAutoMovieRecoverySourceLineage.IPublicationClosed
+    | IAutoMovieRecoverySourceLineage.IPublicationOpen
+    | IAutoMovieRecoverySourceLineage.IPublicationDegenerate
+    | IAutoMovieRecoverySourceLineage.IPublicationFailed;
+}
+
+/** Named shapes of `IAutoMovieRecoverySourceLineage`. */
+export namespace IAutoMovieRecoverySourceLineage {
+  /**
+   * The `type: "closed"` success variant of `publication` of
+   * `IAutoMovieRecoverySourceLineage`.
+   */
+  export interface IPublicationClosed {
+    /** Fitter published a closed loop in the associated section. */
+    success: true;
+    /** Discriminant: a closed loop was published. */
+    type: "closed";
+    /** Index of the published closed loop in the section's loop array. */
+    loopIndex: number;
+    /** Stored name of the published closed cubic curve. */
+    curveName: string;
+  }
+
+  /**
+   * The `type: "open"` success variant of `publication` of
+   * `IAutoMovieRecoverySourceLineage`.
+   */
+  export interface IPublicationOpen {
+    /** Fitter published an open fit in the station report. */
+    success: true;
+    /** Discriminant: an open fit was published. */
+    type: "open";
+    /** Index of this fit in the report's open array. */
+    reportIndex: number;
+    /** Stored name of the published open cubic curve. */
+    curveName: string;
+  }
+
+  /**
+   * The `type: "degenerate"` failure variant of `publication` of
+   * `IAutoMovieRecoverySourceLineage`.
+   */
+  export interface IPublicationDegenerate {
+    /** The raw observation had insufficient points for its corresponding curve. */
+    success: false;
+    /** Discriminant: the observation had too few points to fit. */
+    type: "degenerate";
+  }
+
+  /**
+   * The `type: "failed"` failure variant of `publication` of
+   * `IAutoMovieRecoverySourceLineage`.
+   */
+  export interface IPublicationFailed {
+    /** The raw contour's fit was attempted and failed. */
+    success: false;
+    /** Discriminant: the attempted fit failed. */
+    type: "failed";
+    /** Observed cause of the contour fit failure. */
+    diagnostic: string;
+  }
 }

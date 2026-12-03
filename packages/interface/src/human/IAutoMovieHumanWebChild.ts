@@ -1,5 +1,5 @@
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
-import type { IAutoMovieHumanWebColumn } from "./IAutoMovieHumanWebColumn";
+import type { IAutoMovieHumanWebColumnPlain } from "./IAutoMovieHumanWebColumnPlain";
 
 /**
  * A web's column down one child: from the crest to the child's section along
@@ -58,5 +58,5 @@ export namespace IAutoMovieHumanWebChild {
   }
 
   /** A column away from the pinches. */
-  export type Plain = IAutoMovieHumanWebColumn.IPlain;
+  export type Plain = IAutoMovieHumanWebColumnPlain;
 }

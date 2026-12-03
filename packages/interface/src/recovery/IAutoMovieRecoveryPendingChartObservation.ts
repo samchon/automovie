@@ -7,12 +7,12 @@ import type { IAutoMovieRecoveryChartBatch } from "..";
  * metadata remain private; outcomes is the same mutable array held by the
  * observation ledger.
  */
-export type IAutoMovieRecoveryPendingChartObservation = {
+export interface IAutoMovieRecoveryPendingChartObservation {
   /**
    * Prepared or fitted chart record whose source correspondence and coefficient
    * authority remain separately qualified.
    */
-  chart: Parameters<IAutoMovieRecoveryChartBatch.Operation>[0]["charts"][number];
+  chart: IAutoMovieRecoveryChartBatch.IInput["charts"][number];
 
   /**
    * Ordinal of the adjacent saved-plane interval in the complete observation
@@ -64,4 +64,4 @@ export type IAutoMovieRecoveryPendingChartObservation = {
    * never interpreted as generated geometry.
    */
   outcomes: object[];
-};
+}

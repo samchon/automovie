@@ -2,8 +2,8 @@ import type { IAutoMovieMotionHumanEffort } from "./IAutoMovieMotionHumanEffort"
 
 /**
  * The authored manner shared by human motion primitives: effort, intensity,
- * pace, consistency and variation. motionManner resolves these
- * controls into motion-specific modifiers.
+ * pace, consistency and variation. motionManner resolves these controls into
+ * motion-specific modifiers.
  *
  * A manner changes how an action is performed and never which contacts it
  * makes: a goal on a solid place keeps its place. A member reaches an action
@@ -42,17 +42,19 @@ export interface IAutoMovieMotionManner {
   /**
    * Skill in [0, 1], which narrows the offsets `variation` draws: at
    * `variation` 1 the duration and the size differ by up to 14 % and 20 % for 0
-   * and 5 % and 8 % for 1, in proportion between
-   * (`motionManner.BOUNDS`; the duration's are measured, the size's
-   * provisional). It changes nothing at `variation` 0. Omit it to keep the
-   * performer's timing skill for duration and path skill for spatial extent.
+   * and 5 % and 8 % for 1, in proportion between (`motionManner.BOUNDS`; the
+   * duration's are measured, the size's provisional). It changes nothing at
+   * `variation` 0. Omit it to keep the performer's timing skill for duration
+   * and path skill for spatial extent.
    */
   consistency?: number;
 
   /**
    * The share of the offset bound a seeded draw takes, in [0, 1], so one
-   * performance differs from the next in duration and size; 0 when absent:
-   * every performance is the same.
+   * performance differs from the next in duration and size; 0 when absent: no
+   * manner offset is drawn. A law's own seeded streams, such as a walk's stride
+   * timing variability, still differ between take seeds; the same seed always
+   * replays the same performance.
    */
   variation?: number;
 }

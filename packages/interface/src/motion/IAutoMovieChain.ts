@@ -25,7 +25,7 @@ export interface IAutoMovieChain {
    * preserved. With no parts, a sequence wrapper or copy is still returned.
    * Existing child nodes are shared, and constructor/derive errors propagate.
    */
-  next(...parts: IAutoMovieComposition.Part[]): this;
+  next(...parts: IAutoMovieComposition.IPart[]): this;
 
   /**
    * Returns a new same-class chain whose parts begin at the same film instant.
@@ -33,5 +33,5 @@ export interface IAutoMovieChain {
    * arguments still return a parallel wrapper or copy sharing the existing
    * child nodes. Constructor/derive errors propagate.
    */
-  with(...parts: IAutoMovieComposition.Part[]): this;
+  with(...parts: IAutoMovieComposition.IPart[]): this;
 }

@@ -1,17 +1,16 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanSignature,
-  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanSignature } from "@automovie/motions";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { TestValidator } from "@nestia/e2e";
 
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
@@ -21,6 +20,7 @@ import { nclose } from "../../internal/nclose";
 import { resolvedBones } from "../../internal/resolvedBones";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
+import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/humanFootSockets";
 
 /** Rounding of a few trigonometric readings, degrees, metres, seconds. */
 const ROUNDING: number = 1e-9;
@@ -37,8 +37,8 @@ const HEIGHT: readonly [number, number] = [0.53, 0.59];
  * `AutoMovieMotionHumanSignature` reads the kinematic signature of a performer
  * off displayed bones, each reading a contract of its own:
  *
- * 1. The reader keeps its motion, subject, body and heading, and `bones` reads the
- *    motion's bones of the subject.
+ * 1. The reader exposes the subject, body and heading, and `bones` reads the hips
+ *    from the stored stance.
  * 2. `joint` reads a bone's position and refuses a missing one.
  * 3. `forward` lays a heading on the floor, `(sin yaw, 0, cos yaw)`.
  * 4. `trunk` reads the hip-to-shoulder line's inclination along the heading
@@ -64,22 +64,28 @@ const HEIGHT: readonly [number, number] = [0.53, 0.59];
  *
  * The body is built whole (`humanFixtureBody`) only for the readings that read
  * it (10); the others take typed minimal readers.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names measured joint, inclination, flexion, pitch, speed, region, support and gait outcomes together with the sampled grid and reader.
+ * @evidence contracts/development/testing.md#behavioral-verification Queries HumanSignature on analytic posed-bone motions and on stored-body stance and alternating foot lifts, checking geometric reads, range bounds and refusals.
+ * @evidence contracts/development/testing.md#independent-expectations Explicit axes and rotations determine distances and angles. The parabola has derivative t, so the peak over one second is bounded by one sample spacing. Half-second strike spacing gives 120 steps per minute, with prescribed strikes and duty from the fixture's lifted feet.
  */
 export async function test_motions_audit_human_signature(): Promise<void> {
-  const reader = (
+  function reader(
     points: readonly (readonly [AutoMovieHumanoidBone, IAutoMovieVector3])[],
     yaw: number = 0,
-  ): AutoMovieMotionHumanSignature.IHeading => ({
-    motion: { duration: 1, bones: () => resolvedBones(points) },
-    subject: "a",
-    yaw,
-  });
+  ): IAutoMovieMotionHumanSignature.IHeading {
+    return {
+      motion: { end: 1, bones: () => () => resolvedBones(points) },
+      subject: "a",
+      yaw,
+    };
+  }
 
   // 2. Joints.
-  const rising: AutoMovieMotionHumanSignature.IBones = {
+  const rising: IAutoMovieMotionHumanSignature.IBones = {
     motion: {
-      duration: 1,
-      bones: (_subject: string, t: number) =>
+      end: 1,
+      bones: () => (t: number) =>
         resolvedBones([["head", { x: 0, y: 1.5 + 0.1 * t, z: 0 }]]),
     },
     subject: "a",
@@ -87,12 +93,12 @@ export async function test_motions_audit_human_signature(): Promise<void> {
   TestValidator.predicate(
     "the joint",
     vclose(
-      AutoMovieMotionHumanSignature.joint(rising, 0.5, "head"),
+      AutoMovieMotionHumanSignature.prepareJoint(rising, "head")(0.5),
       { x: 0, y: 1.55, z: 0 },
       ROUNDING,
     ) &&
       throwsError(() =>
-        AutoMovieMotionHumanSignature.joint(rising, 0.5, "leftHand"),
+        AutoMovieMotionHumanSignature.prepareJoint(rising, "leftHand")(0.5),
       ),
   );
 
@@ -117,8 +123,8 @@ export async function test_motions_audit_human_signature(): Promise<void> {
   );
 
   // 4. Trunk.
-  const lean = (ahead: number, yaw: number): number =>
-    AutoMovieMotionHumanSignature.trunk(
+  function lean(ahead: number, yaw: number): number {
+    return AutoMovieMotionHumanSignature.prepareTrunk(
       reader(
         [
           ["leftUpperLeg", { x: 0, y: 1, z: 0.1 }],
@@ -128,8 +134,8 @@ export async function test_motions_audit_human_signature(): Promise<void> {
         ],
         yaw,
       ),
-      0,
-    );
+    )(0);
+  }
   const ahead: number = 0.5 * Math.tan(Math.PI / 6);
   TestValidator.predicate(
     "the inclinations",
@@ -200,73 +206,72 @@ export async function test_motions_audit_human_signature(): Promise<void> {
         ROUNDING,
       ) &&
       nclose(
-        AutoMovieMotionHumanSignature.knee(limbs, 0, "left"),
+        AutoMovieMotionHumanSignature.prepareKnee(limbs, "left")(0),
         45,
         ROUNDING,
       ) &&
       nclose(
-        AutoMovieMotionHumanSignature.knee(limbs, 0, "right"),
+        AutoMovieMotionHumanSignature.prepareKnee(limbs, "right")(0),
         0,
         ROUNDING,
       ) &&
       nclose(
-        AutoMovieMotionHumanSignature.hip(limbs, 0, "right"),
+        AutoMovieMotionHumanSignature.prepareHip(limbs, "right")(0),
         90,
         ROUNDING,
       ) &&
       nclose(
-        AutoMovieMotionHumanSignature.elbow(limbs, 0, "right"),
+        AutoMovieMotionHumanSignature.prepareElbow(limbs, "right")(0),
         120,
         ROUNDING,
       ),
   );
 
   // 6. Head.
-  const pitch = (axis: "x" | "y", degrees: number): number =>
-    AutoMovieMotionHumanSignature.head(
-      {
-        motion: {
-          duration: 1,
-          bones: () =>
-            resolvedBones(
-              [["head", { x: 0, y: 1.6, z: 0 }]],
-              AutoMovieEngineQuaternion.fromAxisAngle(
-                { x: axis === "x" ? 1 : 0, y: axis === "y" ? 1 : 0, z: 0 },
-                degrees,
-              ),
-            ),
-        },
-        subject: "a",
+  function pitch(axis: "x" | "y", degrees: number): number {
+    return AutoMovieMotionHumanSignature.prepareHead({
+      motion: {
+        end: 1,
+        bones: () => () =>
+          resolvedBones(
+            [["head", { x: 0, y: 1.6, z: 0 }]],
+            AutoMovieEngineQuaternion.prepareAxisAngle({
+              x: axis === "x" ? 1 : 0,
+              y: axis === "y" ? 1 : 0,
+              z: 0,
+            })(degrees),
+          ),
       },
-      0,
-    );
+      subject: "a",
+    })(0);
+  }
   TestValidator.predicate(
     "the pitches",
     nclose(pitch("x", 20), 20, ROUNDING) &&
       nclose(pitch("x", -15), -15, ROUNDING) &&
       nclose(pitch("y", 90), 0, ROUNDING) &&
-      throwsError(() => AutoMovieMotionHumanSignature.head(reader([]), 0)),
+      throwsError(() =>
+        AutoMovieMotionHumanSignature.prepareHead(reader([]))(0),
+      ),
   );
 
   // 7. Speed.
-  const peak = (
+  function peak(
     path: (t: number) => IAutoMovieVector3,
     from: number,
     to: number,
-  ): number =>
-    AutoMovieMotionHumanSignature.speed(
+  ): number {
+    return AutoMovieMotionHumanSignature.prepareSpeed(
       {
         motion: {
-          duration: 2,
-          bones: (_subject: string, t: number) =>
-            resolvedBones([["leftHand", path(t)]]),
+          end: 2,
+          bones: () => (t: number) => resolvedBones([["leftHand", path(t)]]),
         },
         subject: "a",
       },
       "leftHand",
-      from,
-      to,
-    );
+    )(from, to);
+  }
   const accelerating: number = peak(
     (t: number) => ({ x: 0, y: 0.5 * t * t, z: 0 }),
     0.5,
@@ -304,12 +309,12 @@ export async function test_motions_audit_human_signature(): Promise<void> {
     await humanFixture("m-average")
   ).surfaces;
   const regionBone = surfaces.regions.sternum.bone;
-  const placed = (position: IAutoMovieVector3, turned: boolean) =>
-    AutoMovieMotionHumanSignature.region(
+  function placed(position: IAutoMovieVector3, turned: boolean) {
+    return AutoMovieMotionHumanSignature.prepareRegion(
       {
         motion: {
-          duration: 1,
-          bones: () =>
+          end: 1,
+          bones: () => () =>
             resolvedBones(
               [[regionBone, position]],
               turned ? { x: 0, y: 1, z: 0, w: 0 } : { x: 0, y: 0, z: 0, w: 1 },
@@ -319,8 +324,8 @@ export async function test_motions_audit_human_signature(): Promise<void> {
         body: { surfaces },
       },
       "sternum",
-      0,
-    );
+    )(0);
+  }
   const here: IAutoMovieVector3 = placed({ x: 0, y: 1.4, z: 0 }, false);
   TestValidator.predicate(
     "the region",
@@ -335,27 +340,30 @@ export async function test_motions_audit_human_signature(): Promise<void> {
         ROUNDING,
       ) &&
       throwsError(() =>
-        AutoMovieMotionHumanSignature.region(
+        AutoMovieMotionHumanSignature.prepareRegion(
           {
-            motion: { duration: 1, bones: () => resolvedBones([]) },
+            motion: { end: 1, bones: () => () => resolvedBones([]) },
             subject: "a",
             body: { surfaces },
           },
           "sternum",
-          0,
-        ),
+        )(0),
       ),
   );
 
   // 1 and 10. On the quiet stance.
   // Reads the whole-body centre of mass, the sole sockets and every collider.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const shifted = (x: (t: number) => number, y: number = 0) =>
-    auditStanceMotion(body, { shift: (t: number) => ({ x: x(t), y, z: 0 }) });
-  const signature = (
+  function shifted(x: (t: number) => number, y: number = 0) {
+    return auditStanceMotion(body, {
+      shift: (t: number) => ({ x: x(t), y, z: 0 }),
+    });
+  }
+  function signature(
     motion: IAutoMovieMotionHumanSignature.IMotion,
-  ): IAutoMovieMotionHumanSignature.IReader =>
-    AutoMovieMotionHumanSignature.read(motion, "a", body, 0);
+  ): IAutoMovieMotionHumanSignature.IReader {
+    return AutoMovieMotionHumanSignature.read(motion, "a", body, 0);
+  }
   const still: IAutoMovieMotionHumanSignature.IReader = signature(
     shifted(() => 0),
   );
@@ -364,45 +372,49 @@ export async function test_motions_audit_human_signature(): Promise<void> {
     still.subject === "a" &&
       still.body === body &&
       still.yaw === 0 &&
-      AutoMovieMotionHumanSignature.bones(still, 0).has("hips"),
+      AutoMovieMotionHumanSignature.prepareBones(still)(0)[
+        AutoMovieEngineBoneIndex.hips
+      ] !== undefined,
   );
-  const mass: IAutoMovieVector3 = AutoMovieMotionHumanSignature.centre(
-    still,
-    0,
-  );
+  const mass: IAutoMovieVector3 =
+    AutoMovieMotionHumanSignature.prepareCentre(still)(0);
   TestValidator.predicate(
     "the centre",
     mass.y >= HEIGHT[0] * body.measure.stature &&
       mass.y <= HEIGHT[1] * body.measure.stature &&
       Math.abs(mass.x) <= 0.01 &&
       nclose(
-        AutoMovieMotionHumanSignature.centre(signature(shifted(() => 1)), 0).x -
-          mass.x,
+        AutoMovieMotionHumanSignature.prepareCentre(
+          signature(shifted(() => 1)),
+        )(0).x - mass.x,
         1,
         ROUNDING,
       ),
   );
-  const sockets: IAutoMovieMotionHumanFoot.ISocket[] = HumanFoot.sockets(
+  const sockets: IAutoMovieMotionHumanFoot.ISocket[] = prepareHumanFootSockets(
     body,
-    AutoMovieMotionHumanSignature.bones(still, 0),
     "left",
-  );
-  const sole: IAutoMovieVector3 = AutoMovieMotionHumanSignature.sole(
+  )(AutoMovieMotionHumanSignature.prepareBones(still)(0));
+  const sole: IAutoMovieVector3 = AutoMovieMotionHumanSignature.prepareSole(
     still,
-    0,
     "left",
-  );
+  )(0);
   TestValidator.predicate(
     "the sole",
     sockets.every(
       (s: IAutoMovieMotionHumanFoot.ISocket): boolean => s.point.y >= sole.y,
     ),
   );
-  const bears = (
+  function bears(
     motion: IAutoMovieMotionHumanSignature.IMotion,
     floor: number,
-  ) =>
-    AutoMovieMotionHumanSignature.bears(signature(motion), 0.5, "left", floor);
+  ) {
+    return AutoMovieMotionHumanSignature.prepareBears(
+      signature(motion),
+      "left",
+      floor,
+    )(0.5);
+  }
   TestValidator.equals(
     "the bearing",
     [
@@ -425,56 +437,48 @@ export async function test_motions_audit_human_signature(): Promise<void> {
     ],
     [true, false, true, false],
   );
-  const pair = (x: number): IAutoMovieMotionHumanSignature.IMotion => {
+  function pair(x: number): IAutoMovieMotionHumanSignature.IMotion {
     const moved = shifted(() => x);
     return {
-      duration: 1,
-      bones: (subject: string, t: number) =>
-        subject === "a" ? still.motion.bones("a", t) : moved.bones("a", t),
+      end: 1,
+      bones: (subject: string) =>
+        subject === "a" ? still.motion.bones("a") : moved.bones("a"),
     };
-  };
-  const apart = (x: number): number =>
-    AutoMovieMotionHumanSignature.apart(
+  }
+  function apart(x: number): number {
+    return AutoMovieMotionHumanSignature.prepareApart(
       AutoMovieMotionHumanSignature.read(pair(x), "a", body, 0),
       AutoMovieMotionHumanSignature.read(pair(x), "b", body, 0),
-      0,
-    );
+    )(0);
+  }
   const far: number = apart(2);
   TestValidator.predicate("apart", far > 0 && far < 2 && apart(0) < 0);
   const stance = auditStanceMotion(body, { duration: 2 });
-  const lifted = (side: "left" | "right", t: number): boolean =>
-    side === "left"
+  function lifted(side: "left" | "right", t: number): boolean {
+    return side === "left"
       ? (t >= 0.25 && t < 0.75) || (t >= 1.25 && t < 1.75)
       : (t >= 0.75 && t < 1.25) || t >= 1.75;
+  }
   const walking: IAutoMovieMotionHumanSignature.IReader = signature({
-    duration: 2,
-    bones: (subject: string, t: number) =>
-      new Map(
-        [...stance.bones(subject, t)].map(
-          ([name, bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): [
-            AutoMovieHumanoidBone,
-            IAutoMovieResolvedBone,
-          ] => {
-            const side: "left" | "right" | null = name.startsWith("left")
-              ? "left"
-              : name.startsWith("right")
-                ? "right"
-                : null;
-            return [
-              name,
-              side !== null && /(Foot|Toes)$/.test(name) && lifted(side, t)
-                ? {
-                    ...bone,
-                    worldPosition: {
-                      ...bone.worldPosition,
-                      y: bone.worldPosition.y + 0.1,
-                    },
-                  }
-                : bone,
-            ];
-          },
-        ),
-      ),
+    end: 2,
+    bones: (subject) => {
+      const frame = stance.bones(subject);
+      return (t) =>
+        frame(t).map((bone) => {
+          if (bone === undefined || !/(Foot|Toes)$/.test(bone.bone))
+            return bone;
+          const side = bone.bone.startsWith("left") ? "left" : "right";
+          return lifted(side, t)
+            ? {
+                ...bone,
+                worldPosition: {
+                  ...bone.worldPosition,
+                  y: bone.worldPosition.y + 0.1,
+                },
+              }
+            : bone;
+        });
+    },
   });
   const gait: IAutoMovieMotionHumanSignature.IGait =
     AutoMovieMotionHumanSignature.gait(walking, 0, 2);
@@ -482,9 +486,9 @@ export async function test_motions_audit_human_signature(): Promise<void> {
     "the gait",
     JSON.stringify(gait.strikes) ===
       JSON.stringify([
-        { seconds: 0.75, side: "left" },
-        { seconds: 1.25, side: "right" },
-        { seconds: 1.75, side: "left" },
+        { time: 0.75, side: "left" },
+        { time: 1.25, side: "right" },
+        { time: 1.75, side: "left" },
       ]) &&
       nclose(gait.cadence, 120, ROUNDING) &&
       nclose(gait.duty, 271 / 482, 1e-12),

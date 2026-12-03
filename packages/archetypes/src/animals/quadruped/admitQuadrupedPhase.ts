@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeRefusal } from "../../core";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
 /*
  * Admit one phase-cell advance before the ride enumerates stride boundaries.
@@ -10,7 +10,7 @@ import { AutoMovieArchetypeRefusal } from "../../core";
  *
  * For S cells, retained phase rows are at most S+1 and current/lookahead stride
  * records at most S+2. Four limbs publish at most 4(S+1) landings and at most S
- * gait/lead changes: 5S+4 animal events, plus the course's own C input events.
+ * gait/lead changes: 5S+4 animal events, plus the trajectory's own C input events.
  * Neither the analysis nor the fluid solver's unrelated budgets apply here.
  * Parameter archetype: The producer named by a structured refusal.
  * Parameter phase: Previously admitted cumulative cycles, initially zero.
@@ -34,18 +34,16 @@ export function admitQuadrupedPhase(
   const to: number = Math.floor(next);
   const crossed: number = to - from;
   if (
-    !(
-      cells > 0 &&
-      phase >= 0 &&
-      seconds > 0 &&
-      stride > 0 &&
-      advance > 0 &&
-      advance <= 1 &&
-      next > phase &&
-      next <= cells &&
-      crossed >= 0 &&
-      crossed <= 1
-    )
+    cells <= 0 ||
+    phase < 0 ||
+    seconds <= 0 ||
+    stride <= 0 ||
+    advance <= 0 ||
+    advance > 1 ||
+    next <= phase ||
+    next > cells ||
+    crossed < 0 ||
+    crossed > 1
   )
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
@@ -58,8 +56,8 @@ export function admitQuadrupedPhase(
         maximum: null,
         unit: "s",
       },
-      reason: `the ${cells}-cell phase plan permits one stride decision per cell; advance ${advance} and next phase ${next} must be finite, representable and within that capacity`,
-      fix: "Shorten the course or supply a declared stride no shorter than its phase-cell width.",
+      reason: `the ${cells}-cell phase plan permits one stride decision per cell; advance ${advance} and next phase ${next} must be representable and within that capacity`,
+      fix: "Shorten the trajectory or supply a declared stride no shorter than its phase-cell width.",
     });
   return next;
 }

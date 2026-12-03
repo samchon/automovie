@@ -21,6 +21,13 @@ import type {
  */
 export namespace FootSlip {
   /*
+   * Where each socket first was the contact in one plant window.
+   */
+  export type Anchors = Partial<
+    Record<IAutoMovieMotionHumanFoot.ISocket["socket"], IAutoMovieVector3>
+  >;
+
+  /*
    * The contact of a foot: its lowest sole socket.
    * Parameter sole: The foot's sockets, in tie order.
    * Returns: The lowest.
@@ -35,20 +42,17 @@ export namespace FootSlip {
 
   /*
    * The slip of a contact within a plant window.
-   * Parameter anchors: Where each socket first was the contact, per window; the
-   * caller keeps one map per measurement and this fills it.
-   * Parameter window: A key naming the foot and its plant window.
+   * Parameter anchors: Where each socket first was the contact in this plant
+   * window, which this fills.
    * Parameter at: The contact now.
    * Returns: Its horizontal distance from its anchor, metres.
    */
   export function drift(
-    anchors: Map<string, IAutoMovieVector3>,
-    window: string,
+    anchors: Anchors,
     at: IAutoMovieMotionHumanFoot.ISocket,
   ): number {
-    const key: string = `${window} ${at.socket}`;
-    const anchor: IAutoMovieVector3 = anchors.get(key) ?? at.point;
-    anchors.set(key, anchor);
+    const anchor: IAutoMovieVector3 = anchors[at.socket] ?? at.point;
+    anchors[at.socket] = anchor;
     return Math.hypot(at.point.x - anchor.x, at.point.z - anchor.z);
   }
 }

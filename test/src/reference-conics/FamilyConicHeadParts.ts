@@ -1,7 +1,7 @@
 import { AutoMovieHumanF1FaceCentres as C, AutoMovieHumanF1FacePriors as P } from "@automovie/human";
 
 /**
- * The head's parts as the fit will take them, as far as they go before the fit tool exports its part record: each part's course, the
+ * The head's parts as the fit will take them, as far as they go before the fit tool exports its part record: each part's path, the
  * direction its chart starts from, its layout's kind and its clip, all built from landmarks by `AutoMovieHumanF1FaceCentres`
  * (`packages/human/docs/techniques/face-one-shot.md`, The design).
  *
@@ -61,11 +61,11 @@ export namespace FamilyConicHeadParts {
     /** The family's name. */
     name: string;
 
-    /** The course's two centres, mm: its sections are square to the line through them. */
+    /** The path's two centres, mm: its sections are square to the line through them. */
     centres: [V, V];
 
     /**
-     * The stations the family's face runs over along its course, mm from its first centre. The eye, the lips and the nose run from one
+     * The stations the family's face runs over along its path, mm from its first centre. The eye, the lips and the nose run from one
      * centre to the other; the wall starts at the ring and ends where the skin does, at the crown, which is read on the skin when it is
      * fitted and is null here.
      */
@@ -74,7 +74,7 @@ export namespace FamilyConicHeadParts {
     /** The direction the chart's phase 0 starts from. */
     up: V;
 
-    /** The section layout's kind: `bilateral` for a part the median plane halves, `inflected` for one with grooves along its course. */
+    /** The section layout's kind: `bilateral` for a part the median plane halves, `inflected` for one with grooves along its path. */
     layout: "bilateral" | "inflected";
 
     /**
@@ -101,7 +101,7 @@ export namespace FamilyConicHeadParts {
     outline: V[];
   }
 
-  /** How far the wall's course runs past the head's origin, mm: past the crown, where the skin ends and the family closes in a tip. */
+  /** How far the wall's path runs past the head's origin, mm: past the crown, where the skin ends and the family closes in a tip. */
   export const PAST_ORIGIN_MM: number = 160;
 
   /** How far outside the auricle's outline the wall leaves the skin out, mm: the sulcus where the auricle leaves the head. */
@@ -154,7 +154,7 @@ export namespace FamilyConicHeadParts {
    * @param m The landmarks.
    * @param axes The head frame's X (forward), Y and Z (toward +Z).
    * @param origin The head's origin, the bitragion midpoint.
-   * @param neck The neck's base centre, where the course to the head's origin starts.
+   * @param neck The neck's base centre, where the path to the head's origin starts.
    * @param ear The +Z auricle the wall leaves out; absent, the wall keeps the auricle's skin.
    */
   export function build(m: ILandmarks, axes: [V, V, V], origin: V, neck: V, ear?: IAuricle): IPart[] {
@@ -169,9 +169,9 @@ export namespace FamilyConicHeadParts {
     const rise: V = sub(origin, ring.point);
     const crown: V = along(origin, rise, PAST_ORIGIN_MM / Math.hypot(...rise));
 
-    // The nose's course: parallel to subnasale to nasion, through the median point as deep as the alar bases stand, and starting at
+    // The nose's path: parallel to subnasale to nasion, through the median point as deep as the alar bases stand, and starting at
     // subnasale's level, so a station is the nasal surface's own distance along the line and the domain, subnasale's level to nasion's,
-    // is the skin the surface keeps. Started level with the alar bases (7 mm higher on f1), the course missed the base below them and
+    // is the skin the surface keeps. Started level with the alar bases (7 mm higher on f1), the path missed the base below them and
     // ran past nasion's level, where its last 15 sections kept under three points.
     const bridge: V = sub(m.nasion, m.subnasale);
     const axis: V = along([0, 0, 0], bridge, 1 / Math.hypot(...bridge));
@@ -195,7 +195,7 @@ export namespace FamilyConicHeadParts {
         name: "head",
         keeps: (p: V): boolean => dot(sub(p, ring.point), ring.normal) >= 0 && tent(p) > 0 && orbit([p[0], p[1], Math.abs(p[2])]) > 0 && wedge(p) > 0 && pinna([p[0], p[1], Math.abs(p[2])]) > 0,
 
-        // The course runs on through the head's origin past the crown, so the wall's last section is the vault's and it closes in a tip.
+        // The path runs on through the head's origin past the crown, so the wall's last section is the vault's and it closes in a tip.
         centres: [ring.point, crown],
         up: axes[0],
         layout: "bilateral",
@@ -214,16 +214,16 @@ export namespace FamilyConicHeadParts {
 
         // Beside the nose's root the medial upper lids stand as far forward as the nose's plane (f1: x 107.5 to 108.2 at 1,596 to
         // 1,598 mm), across the medial canthal hollow behind it, so the skin both surfaces hold there is the eye's: kept by the nose,
-        // its sections near nasion took a lid on each side and every ray from the course met the skin twice.
+        // its sections near nasion took a lid on each side and every ray from the path met the skin twice.
         outside: (p: V): number => Math.max(tent(p), -orbit([p[0], p[1], Math.abs(p[2])])),
       },
       {
         name: "eye",
         keeps: (p: V): boolean => orbit(p) <= 0,
-        // The course runs over its clip's own extent: the orbit's cylinder reaches half the orbit's breadth either side of the globe's
-        // centre along the canthal line, which is this course, so the course's ends are the cylinder's. Run on 8 mm past each canthus, the
+        // The path runs over its clip's own extent: the orbit's cylinder reaches half the orbit's breadth either side of the globe's
+        // centre along the canthal line, which is this path, so the path's ends are the cylinder's. Run on 8 mm past each canthus, the
         // eye's first and last 7 mm held no skin of its own (under three points a section) and its fields there were drawn from nothing;
-        // a grown family was refused at the last station, its first arc not advancing round the course.
+        // a grown family was refused at the last station, its first arc not advancing round the path.
         centres: [along(m.globe, line, -P.ORBIT_BREADTH_MM / 2), along(m.globe, line, P.ORBIT_BREADTH_MM / 2)],
         up: frame.axes[0],
         layout: "inflected",

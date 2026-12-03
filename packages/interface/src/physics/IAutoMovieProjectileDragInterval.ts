@@ -3,11 +3,11 @@ import type { IAutoMovieProjectileState } from "./IAutoMovieProjectileState";
 /** The actual fixed Hermite interval containing a projectile query. */
 export interface IAutoMovieProjectileDragInterval {
   /** First actual knot second. */
-  from: number;
+  start: number;
   /** Next actual knot second. */
-  to: number;
+  end: number;
   /** Position and velocity at the first knot. */
-  start: IAutoMovieProjectileState;
+  startState: IAutoMovieProjectileState;
   /** Position and velocity at the next knot. */
-  end: IAutoMovieProjectileState;
+  endState: IAutoMovieProjectileState;
 }

@@ -32,10 +32,10 @@ export namespace IAutoMovieSolveSoftBodyCompliantSweep {
    * the working and preparation arrays. Each undirected edge updates only its
    * lower-index endpoint's multiplier slot. Negative rest slots, zero effective
    * denominators and collapsed current edges are skipped. This helper validates
-   * no buffers or numerical inputs and retains none; simulateSoftBodyCore
+   * no buffers or numerical inputs and retains none; prepareSimulateSoftBodyCore
    * supplies domain-admitted preparation and chooses the number of sweeps.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Positive integer lattice width; particles are indexed by row * columns +
      * column.
@@ -84,5 +84,5 @@ export namespace IAutoMovieSolveSoftBodyCompliantSweep {
      * by dt squared, with no local overflow/underflow check.
      */
     dt: number;
-  };
+  }
 }

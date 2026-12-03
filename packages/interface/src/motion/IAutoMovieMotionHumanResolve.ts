@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanResolveBendPreset } from "./IAutoMovieMotionHumanResolveBendPreset";
 import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget";
 import type { IAutoMovieMotionHumanTargetGrid } from "./IAutoMovieMotionHumanTargetGrid";
 
@@ -18,6 +19,15 @@ import type { IAutoMovieMotionHumanTargetGrid } from "./IAutoMovieMotionHumanTar
  * `y` up, `z` forward.
  */
 export namespace IAutoMovieMotionHumanResolve {
+  /**
+   * An elbow preset as authored: tagged, a bare preset name read as `preset`,
+   * or flat shares read as `shares`.
+   */
+  export type BendPresetInput =
+    | IAutoMovieMotionHumanResolveBendPreset
+    | IAutoMovieMotionHumanBend.Arm
+    | IAutoMovieMotionHumanBend.IShares;
+
   /** A place on a body. */
   export interface IPlace {
     /** The share record. */
@@ -80,7 +90,10 @@ export namespace IAutoMovieMotionHumanResolve {
    * row per place with one column per body. Input bodies of
    * AutoMovieMotionHumanResolve.swivel. The bodies, in column order.
    */
-  export type ISwivelBodies = readonly {
+  export type ISwivelBodies = readonly ISwivelBodiesItem[];
+
+  /** One element of `ISwivelBodies`. */
+  export interface ISwivelBodiesItem {
     /** Display label for this body's column in the textual swivel comparison. */
     name: string;
     /**
@@ -88,5 +101,5 @@ export namespace IAutoMovieMotionHumanResolve {
      * comparison column.
      */
     body: IAutoMovieMotionHumanBody;
-  }[];
+  }
 }

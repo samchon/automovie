@@ -11,20 +11,23 @@ import type {
   IAutoMovieHumanSkeletonMath,
 } from "@automovie/interface";
 
-import { AutoMovieHumanNeutral as Neutral } from "./AutoMovieHumanNeutral";
+import { AutoMovieHumanNeutral } from "./AutoMovieHumanNeutral";
 import { AutoMovieHumanPelvicShare } from "./AutoMovieHumanPelvicShare";
 import { AutoMovieHumanPoseChannels } from "./AutoMovieHumanPoseChannels";
-import { AutoMovieHumanRigControls as Controls } from "./AutoMovieHumanRigControls";
-import { AutoMovieHumanSkeletonMath as M } from "./AutoMovieHumanSkeletonMath";
+import { AutoMovieHumanRigControls } from "./AutoMovieHumanRigControls";
+import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
 
-/** One body's clinical FK law, shared by complete snapshots and fixed-bone projections. */
+/**
+ * One body's clinical FK law, shared by complete snapshots and fixed-bone
+ * projections.
+ */
 export namespace AutoMovieHumanPreparedKinematics {
   /**
-   * Compile neutral anatomy once. Projections only omit unused output and branch
-   * work: the channel/clamp law and quaternion operation order are identical.
-   * Private local/world records are bounded by this body's joint count. Every
-   * escaping placement and clamp owns its arrays; neither accepted solver state
-   * nor earlier public snapshots can be overwritten by subsequent trials.
+   * Prepare forward kinematics for fixed neutral joints and their body scale.
+   * Supply the fixed neutral frame data, calibration-to-metre scale and
+   * dimensionless body scale. The returned evaluator can project selected bones
+   * and their ancestors. Pose evaluations return placements and clamp records
+   * with owned arrays.
    */
   export function prepare(
     joints: IAutoMovieHumanJointCentres.IJoint[],
@@ -53,7 +56,7 @@ export namespace AutoMovieHumanPreparedKinematics {
           joint: IAutoMovieHumanJointCentres.IJoint,
         ): [string, AutoMovieVector3Tuple] => [
           joint.bone,
-          M.unit(M.sub(joint.toward, joint.position)),
+          AutoMovieHumanSkeletonMath.unit(AutoMovieHumanSkeletonMath.sub(joint.toward, joint.position)),
         ],
       ),
     );
@@ -64,8 +67,8 @@ export namespace AutoMovieHumanPreparedKinematics {
         offset:
           joint.parent === null
             ? [0, 0, 0]
-            : M.sub(joint.position, byBone.get(joint.parent)!.position),
-        axes: M.boneAxes(joint.bone, directions.get(joint.bone)!, byBone),
+            : AutoMovieHumanSkeletonMath.sub(joint.position, byBone.get(joint.parent)!.position),
+        axes: AutoMovieHumanSkeletonMath.boneAxes(joint.bone, directions.get(joint.bone)!, byBone),
         lowerArm: joint.bone.endsWith("LowerArm"),
         hand: joint.bone.endsWith("Hand"),
         scapula: joint.bone.endsWith("Scapula"),
@@ -129,8 +132,10 @@ export namespace AutoMovieHumanPreparedKinematics {
           let min: number = row[4];
           let max: number = row[5];
           if (clamp && path.endsWith("knee.rotation")) {
-            const interval: { minimum: number; maximum: number } =
-              Controls.bounds(Controls.channel(path), input);
+            const interval: IPrepareInterval = AutoMovieHumanRigControls.bounds(
+              AutoMovieHumanRigControls.channel(path),
+              input,
+            );
             min = interval.minimum;
             max = interval.maximum;
           }
@@ -145,7 +150,7 @@ export namespace AutoMovieHumanPreparedKinematics {
               : path === "head.jaw.opening"
                 ? (applied /
                     Math.hypot(
-                      ...M.sub(
+                      ...AutoMovieHumanSkeletonMath.sub(
                         byBone.get(bone)!.tip!,
                         byBone.get(bone)!.position,
                       ),
@@ -172,13 +177,13 @@ export namespace AutoMovieHumanPreparedKinematics {
           const a: IAutoMovieHumanSkeletonMath.IAxes =
             bones[indices.get(arm)!]!.axes;
           const direction: AutoMovieVector3Tuple = directions.get(arm)!;
-          const raised: AutoMovieVector3Tuple = M.rotate(
-            M.multiply(
-              M.multiply(
-                M.fromAxisAngle(a.twist, r.twist ?? 0),
-                M.fromAxisAngle(a.abduction, r.abduction ?? 0),
+          const raised: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.rotate(
+            AutoMovieHumanSkeletonMath.multiply(
+              AutoMovieHumanSkeletonMath.multiply(
+                AutoMovieHumanSkeletonMath.fromAxisAngle(a.twist, r.twist ?? 0),
+                AutoMovieHumanSkeletonMath.fromAxisAngle(a.abduction, r.abduction ?? 0),
               ),
-              M.fromAxisAngle(a.flexion, r.flexion ?? 0),
+              AutoMovieHumanSkeletonMath.fromAxisAngle(a.flexion, r.flexion ?? 0),
             ),
             direction,
           );
@@ -233,37 +238,37 @@ export namespace AutoMovieHumanPreparedKinematics {
           )
             local = cached.rotation;
           else {
-            const qf: AutoMovieQuaternionTuple = M.fromAxisAngle(
+            const qf: AutoMovieQuaternionTuple = AutoMovieHumanSkeletonMath.fromAxisAngle(
               a.flexion,
               flexion,
             );
-            const qa: AutoMovieQuaternionTuple = M.fromAxisAngle(
+            const qa: AutoMovieQuaternionTuple = AutoMovieHumanSkeletonMath.fromAxisAngle(
               a.abduction,
               abduction,
             );
-            const qt: AutoMovieQuaternionTuple = M.fromAxisAngle(
+            const qt: AutoMovieQuaternionTuple = AutoMovieHumanSkeletonMath.fromAxisAngle(
               a.twist,
-              twist * (compiled.lowerArm ? 1 - Neutral.WRIST_TWIST : 1),
+              twist * (compiled.lowerArm ? 1 - AutoMovieHumanNeutral.WRIST_TWIST : 1),
             );
             const own: AutoMovieQuaternionTuple = compiled.lowerArm
-              ? M.multiply(M.multiply(qa, qf), qt)
-              : M.multiply(M.multiply(qt, qa), qf);
+              ? AutoMovieHumanSkeletonMath.multiply(AutoMovieHumanSkeletonMath.multiply(qa, qf), qt)
+              : AutoMovieHumanSkeletonMath.multiply(AutoMovieHumanSkeletonMath.multiply(qt, qa), qf);
             local = compiled.hand
-              ? M.multiply(
-                  M.fromAxisAngle(
+              ? AutoMovieHumanSkeletonMath.multiply(
+                  AutoMovieHumanSkeletonMath.fromAxisAngle(
                     bones[compiled.parent!]!.axes.twist,
-                    handTwist * Neutral.WRIST_TWIST,
+                    handTwist * AutoMovieHumanNeutral.WRIST_TWIST,
                   ),
                   own,
                 )
               : own;
             let returned: AutoMovieQuaternionTuple | undefined;
             if (lift !== undefined) {
-              const raised: AutoMovieQuaternionTuple = M.multiply(
-                M.multiply(qt, M.fromAxisAngle(a.abduction, abduction + lift)),
+              const raised: AutoMovieQuaternionTuple = AutoMovieHumanSkeletonMath.multiply(
+                AutoMovieHumanSkeletonMath.multiply(qt, AutoMovieHumanSkeletonMath.fromAxisAngle(a.abduction, abduction + lift)),
                 qf,
               );
-              returned = M.multiply(
+              returned = AutoMovieHumanSkeletonMath.multiply(
                 [-raised[0], -raised[1], -raised[2], raised[3]],
                 local,
               );
@@ -274,13 +279,13 @@ export namespace AutoMovieHumanPreparedKinematics {
               (compiled.scapula ||
                 bones[compiled.parent!]!.parent === undefined)
             )
-              local = M.multiply(back, local);
+              local = AutoMovieHumanSkeletonMath.multiply(back, local);
             if (tilt > 0) {
-              const turned: AutoMovieQuaternionTuple = M.multiply(
-                M.fromAxisAngle(a.flexion, -tilt),
+              const turned: AutoMovieQuaternionTuple = AutoMovieHumanSkeletonMath.multiply(
+                AutoMovieHumanSkeletonMath.fromAxisAngle(a.flexion, -tilt),
                 local,
               );
-              returned = M.multiply(
+              returned = AutoMovieHumanSkeletonMath.multiply(
                 [-turned[0], -turned[1], -turned[2], turned[3]],
                 local,
               );
@@ -319,22 +324,22 @@ export namespace AutoMovieHumanPreparedKinematics {
               parent === undefined
                 ? {
                     bone: j.bone,
-                    position: M.times(j.position, scale),
+                    position: AutoMovieHumanSkeletonMath.times(j.position, scale),
                     rotation: local,
                   }
                 : {
                     bone: j.bone,
-                    position: M.add(
+                    position: AutoMovieHumanSkeletonMath.add(
                       parent.position,
-                      M.times(M.rotate(parent.rotation, shifted), scale),
+                      AutoMovieHumanSkeletonMath.times(AutoMovieHumanSkeletonMath.rotate(parent.rotation, shifted), scale),
                     ),
-                    rotation: M.multiply(parent.rotation, local),
+                    rotation: AutoMovieHumanSkeletonMath.multiply(parent.rotation, local),
                   };
             previous = {
               local,
               parent,
               placement,
-              bound: M.multiply(placement.rotation, neutral.turns.get(j.bone)!),
+              bound: AutoMovieHumanSkeletonMath.multiply(placement.rotation, neutral.turns.get(j.bone)!),
             };
             worlds[index] = previous;
           }
@@ -348,6 +353,11 @@ export namespace AutoMovieHumanPreparedKinematics {
         return { posed, clamped };
       },
     };
+  }
+
+  interface IPrepareInterval {
+    minimum: number;
+    maximum: number;
   }
 }
 

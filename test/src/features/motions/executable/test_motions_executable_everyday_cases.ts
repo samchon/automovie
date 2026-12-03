@@ -1,34 +1,25 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp, IAutoMovieVector3 } from "@automovie/interface";
 import {
-  everydayCaseKit
-} from "../../../../../packages/motions/src/executable/cases/internal/everydayCaseKit";
-import {
-  everydayGestureSwings
-} from "../../../../../packages/motions/src/executable/cases/internal/everydayGestureSwings";
-import {
-  everydayPostureCaseObstacle
-} from "../../../../../packages/motions/src/executable/cases/internal/everydayPostureCaseObstacle";
-import {
-  everydayTypeCaseBoard
-} from "../../../../../packages/motions/src/executable/cases/internal/everydayTypeCaseBoard";
-import {
-  everydayVerdicts
-} from "../../../../../packages/motions/src/executable/cases/internal/everydayVerdicts";
-import {
-  typeText
-} from "../../../../../packages/motions/src/everyday/internal/typeText";
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { everydayCaseKit } from "../../../../../packages/motions/src/executable/cases/internal/everydayCaseKit";
+import { everydayGestureSwings } from "../../../../../packages/motions/src/executable/cases/internal/everydayGestureSwings";
+import { everydayPostureCaseObstacle } from "../../../../../packages/motions/src/executable/cases/internal/everydayPostureCaseObstacle";
+import { everydayTypeCaseBoard } from "../../../../../packages/motions/src/executable/cases/internal/everydayTypeCaseBoard";
+import { everydayVerdicts } from "../../../../../packages/motions/src/executable/cases/internal/everydayVerdicts";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
 /** An affordance's world point on a placed prop. */
-const world = (
-  prop: IAutoMovieMotionHumanProp,
-  id: string,
-): IAutoMovieVector3 =>
-  AutoMovieEngineVector3.add(
+function world(prop: IAutoMovieMotionHumanProp, id: string): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.add(
     prop.frame.position,
     AutoMovieEngineQuaternion.rotateVector(
       prop.frame.rotation,
@@ -36,6 +27,7 @@ const world = (
         .frame.translation,
     ),
   );
+}
 
 /**
  * The everyday capture families' own staging and verdicts.
@@ -52,6 +44,10 @@ const world = (
  * 4. A keyboard placed at (0, 0.75, 0.4) turns its +Z, the typist's side, to -Z
  *    and its key field is `typeText.WIDTH` wide.
  * 5. A 2 degree overshoot fails a 1 degree limit, shown in degrees.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines captured everyday staging and metrics for joint angle, wave clock, peak count, kerb and keyboard geometry.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls family helpers on independent vectors and timed motions, builds actual stage props and checks an accepted-limit comparison.
+ * @evidence contracts/development/testing.md#independent-expectations The vectors give 45°, a quarter of 3–4 s gives 3.25 s, and the kerb's center lies 0.15 m past its leading edge. A 2° measurement fails a 1° band.
  */
 export function test_motions_executable_everyday_cases(): void {
   TestValidator.predicate(
@@ -64,11 +60,11 @@ export function test_motions_executable_everyday_cases(): void {
       everydayCaseKit.event(
         {
           segments: () => [
-            { name: "walk", start: 1, plan: { duration: 2, events: [] } },
+            { name: "walk", offset: 1, motion: { end: 2, events: [] } },
             {
               name: "wave",
-              start: 3,
-              plan: { duration: 1, events: [{ name: "peak", share: 0.25 }] },
+              offset: 3,
+              motion: { end: 1, events: [{ name: "peak", time: 0.25 }] },
             },
           ],
         },
@@ -92,18 +88,28 @@ export function test_motions_executable_everyday_cases(): void {
     y: 0.75,
     z: 0.4,
   });
+  // The outer letters span 10.5 key pitches of 19.05 mm.
+  const letterFieldWidth: number = 0.200025;
   TestValidator.predicate(
     "the kerb and the keyboard",
     vclose(world(kerb, "edge"), { x: 0, y: 0.2, z: 0.5 }, 1e-12) &&
       vclose(world(kerb, "top"), { x: 0, y: 0.2, z: 0.65 }, 1e-12) &&
       vclose(
-        AutoMovieEngineQuaternion.rotateVector(board.frame.rotation, { x: 0, y: 0, z: 1 }),
+        AutoMovieEngineQuaternion.rotateVector(board.frame.rotation, {
+          x: 0,
+          y: 0,
+          z: 1,
+        }),
         { x: 0, y: 0, z: -1 },
         1e-12,
       ) &&
-      board.affordances!.find(
-        (a: IAutoMovieAffordance): boolean => a.id === "keys",
-      )!.width === typeText.WIDTH,
+      nclose(
+        board.affordances!.find(
+          (a: IAutoMovieAffordance): boolean => a.id === "keys",
+        )!.width!,
+        letterFieldWidth,
+        1e-12,
+      ),
   );
   TestValidator.equals(
     "over the limit",

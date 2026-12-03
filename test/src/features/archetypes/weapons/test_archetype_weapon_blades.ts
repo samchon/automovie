@@ -1,4 +1,10 @@
-import { AutoMovieArchetypeUnits, AutoMovieArchetypePolearm, AutoMovieArchetypeShield, AutoMovieArchetypePell, AutoMovieArchetypeSword } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypePell,
+  AutoMovieArchetypePolearm,
+  AutoMovieArchetypeShield,
+  AutoMovieArchetypeSword,
+  AutoMovieArchetypeUnits,
+} from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
 import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
@@ -48,31 +54,33 @@ const ALBION: string = "Albion Swords: Crecy, Regent, Knight, Poitiers";
  * 5. A pell's `target` sites run from the ground to its top: `v` of 0 and 1 are a
  *    post's height apart along `Y`.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Produces each weapon and measures collider extents, the body's mass, the computed centre of mass, the moment about the grip, frames and sites; a band off its source, a mass split that misses the balance, a blade curved the wrong way or a reverse grip facing the grip's way is caught.
- * @evidence contracts/development/testing.md#independent-expectations Lengths, masses and balance points are Albion's published figures for the Crecy, Regent, Knight and Poitiers, the Ka-Bar's 11 7/8 in and 0.7 lb, the 1796 sabre's 32.5 to 33 in blade, the Wallace Collection's A315 and A316, the 75 to 90 cm of Viking round shields, the quarterstaff's 6 to 9 ft and the Viking spear's 2 to 3 m shaft, the weighed catalogued spearheads' 362 and 540 mm (Museum Wales' medieval iron head and Met 1989.220), each written here from its source. The balance rule (centre of mass at the stated point) is the definition of a point of balance; the inertia bound is the parallel-axis theorem.
- * @evidence contracts/development/testing.md#distinguishing-cases Both maker-measured swords for the full mass properties, one curved and one straight blade, a weapon with and one without the reverse grip. Provisional estimate bands (widths, hilt lengths of the uncited kinds) are not asserted as cited.
- * @evidence contracts/development/testing.md#execution-ownership A unit test over in-memory models, discovered by its exported name; it starts no host.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the five scenarios and what each pins.
+ * @evidence contracts/development/common.md#meaningful-documentation Identifies historical scene prop variants, geometric bands, body balance, transverse inertia and directional grip sites.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds each scenic prop variant and measures its collider extents, centre of mass and named grip and face frames. Different shape and grip controls exercise direction and balance.
+ * @evidence contracts/development/testing.md#independent-expectations Uses the fixture's stated museum and maker dimensions, masses and balance points. Each model's centre must agree with its stated balance point and the parallel-axis theorem bounds the moments.
  */
 export function test_archetype_weapon_blades(): void {
-  const row = (
+  function row(
     name: string,
     minimum: number,
     maximum: number,
     source: string,
     measure: (seed: number) => number,
-  ): archetypeBandSweep.IRow => ({
-    name,
-    minimum,
-    maximum,
-    source,
-    measure,
-    tolerance: 1e-6,
-  });
-  const sword = (
+  ): archetypeBandSweep.IRow {
+    return {
+      name,
+      minimum,
+      maximum,
+      source,
+      measure,
+      tolerance: 1e-6,
+    };
+  }
+  function sword(
     kind: AutoMovieArchetypeSword.Kind,
     seed?: number,
-  ): ReturnType<typeof AutoMovieArchetypeSword.create> => AutoMovieArchetypeSword.create({ kind }, seed);
+  ): ReturnType<typeof AutoMovieArchetypeSword.create> {
+    return AutoMovieArchetypeSword.create({ kind }, seed);
+  }
   const findings: string[] = archetypeBandSweep([
     row(
       "longsword length",
@@ -160,8 +168,11 @@ export function test_archetype_weapon_blades(): void {
       20.75 * AutoMovieArchetypeUnits.INCH,
       "Wallace Collection A315, A316",
       (seed: number): number =>
-        archetypeExtent(AutoMovieArchetypeShield.create({ kind: "buckler" }, seed), "y", ["board"])
-          .size,
+        archetypeExtent(
+          AutoMovieArchetypeShield.create({ kind: "buckler" }, seed),
+          "y",
+          ["board"],
+        ).size,
     ),
     row(
       "buckler mass",
@@ -177,8 +188,11 @@ export function test_archetype_weapon_blades(): void {
       0.9,
       "Viking Age round shields",
       (seed: number): number =>
-        archetypeExtent(AutoMovieArchetypeShield.create({ kind: "round" }, seed), "y", ["board"])
-          .size,
+        archetypeExtent(
+          AutoMovieArchetypeShield.create({ kind: "round" }, seed),
+          "y",
+          ["board"],
+        ).size,
     ),
     row(
       "staff length",
@@ -186,7 +200,10 @@ export function test_archetype_weapon_blades(): void {
       2.7,
       "quarterstaff, 6 to 9 ft",
       (seed: number): number =>
-        archetypeExtent(AutoMovieArchetypePolearm.create({ kind: "staff" }, seed), "y").size,
+        archetypeExtent(
+          AutoMovieArchetypePolearm.create({ kind: "staff" }, seed),
+          "y",
+        ).size,
     ),
     row(
       "spear shaft",
@@ -194,8 +211,11 @@ export function test_archetype_weapon_blades(): void {
       3,
       "Viking Age spears",
       (seed: number): number =>
-        archetypeExtent(AutoMovieArchetypePolearm.create({ kind: "spear" }, seed), "y", ["shaft"])
-          .size,
+        archetypeExtent(
+          AutoMovieArchetypePolearm.create({ kind: "spear" }, seed),
+          "y",
+          ["shaft"],
+        ).size,
     ),
     row(
       "spear head",
@@ -203,15 +223,21 @@ export function test_archetype_weapon_blades(): void {
       0.54,
       "catalogued spearheads",
       (seed: number): number =>
-        archetypeExtent(AutoMovieArchetypePolearm.create({ kind: "spear" }, seed), "y", ["head"])
-          .size,
+        archetypeExtent(
+          AutoMovieArchetypePolearm.create({ kind: "spear" }, seed),
+          "y",
+          ["head"],
+        ).size,
     ),
   ]);
 
   // 2. The centre of mass is the drawn point of balance, on the axis.
   for (const kind of AutoMovieArchetypeSword.KINDS)
     for (const seed of [undefined, 3, 8]) {
-      const made: ReturnType<typeof AutoMovieArchetypeSword.create> = sword(kind, seed);
+      const made: ReturnType<typeof AutoMovieArchetypeSword.create> = sword(
+        kind,
+        seed,
+      );
       const balance: number = made.dimensions.balance!;
       const centre: { x: number; y: number } = made.properties.centerOfMass;
       if (Math.abs(centre.y - balance) > 1e-6 || Math.abs(centre.x) > 1e-9)
@@ -264,7 +290,8 @@ export function test_archetype_weapon_blades(): void {
     findings.push(`a longsword's reverse grip: ${refused}`);
 
   // 5. A pell's target runs its whole height.
-  const pell: ReturnType<typeof AutoMovieArchetypePell.create> = AutoMovieArchetypePell.create();
+  const pell: ReturnType<typeof AutoMovieArchetypePell.create> =
+    AutoMovieArchetypePell.create();
   const span: number =
     Math.abs(
       pell.site("target", 0.5, 1).translation.y -

@@ -7,11 +7,11 @@ export namespace IAutoMovieValidateModel {
    * gaze, transform, body/profile/affordance and material checks in stable
    * order.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed typed model; numeric/reference checks append faults without
      * repairing it.
      */
     model: IAutoMovieModel;
-  };
+  }
 }

@@ -1,9 +1,14 @@
 import { AutoMovieArchetypeMarks } from "@automovie/archetypes";
 import type { IAutoMovieMark } from "@automovie/interface";
-import { type IAutoMovieRenderInspectionHandle, type IAutoMovieRenderModelObject, AutoMovieRenderSceneLayout, AutoMovieRenderInspection, AutoMovieRenderInspectionRequest } from "@automovie/render";
 import {
-  AutoMovieViewer,
-} from "@automovie/viewer";
+  AutoMovieRenderInspection,
+  AutoMovieRenderInspectionRequest,
+  AutoMovieRenderSceneLayout,
+  AutoMovieRenderSceneResource,
+  type IAutoMovieRenderInspectionHandle,
+  type IAutoMovieRenderModelObject,
+} from "@automovie/render";
+import { AutoMovieViewer } from "@automovie/viewer";
 import * as THREE from "three";
 
 import type { IGalleryAdapter } from "../IGalleryAdapter";
@@ -17,23 +22,30 @@ import { GalleryArchetype } from "./GalleryArchetype";
  *
  * Everything drawn comes from the packages. A model is built by `render`'s
  * `buildModel`, the affordance marks by `AutoMovieArchetypeMarks` and drawn by
- * `render`'s inspection, and the
- * canvas loop is `viewer`'s `AutoMovieViewer.mount`. This module owns only the
- * camera's orbit and where the affordance ids are placed over the canvas.
+ * `render`'s inspection, and the canvas loop is `viewer`'s
+ * `AutoMovieViewer.mount`. This module owns only the camera's orbit and where
+ * the affordance ids are placed over the canvas.
  */
 export namespace GalleryStage {
   /**
-   * Side in metres of one cell of the floor grid for a subject of a size:
-   * a quarter metre under furniture and vehicles, five centimetres under
-   * what is carried, one under what is held in the fingers.
+   * Side in metres of one cell of the floor grid for a subject of a size: a
+   * quarter metre under furniture and vehicles, five centimetres under what is
+   * carried, one under what is held in the fingers.
    */
-  const cell = (size: number): number =>
-    size > 1 ? 0.25 : size > 0.25 ? 0.05 : 0.01;
+  function cell(size: number): number {
+    return size > 1 ? 0.25 : size > 0.25 ? 0.05 : 0.01;
+  }
 
-  /** The camera's distance from a subject, in diagonals of the subject's box: far enough that the whole box and its marks fit the view. */
+  /**
+   * The camera's distance from a subject, in diagonals of the subject's box:
+   * far enough that the whole box and its marks fit the view.
+   */
   const DISTANCE: number = 2.2;
 
-  /** Pixels one character of an affordance id advances, at the tag's 12 px monospaced face. */
+  /**
+   * Pixels one character of an affordance id advances, at the tag's 12 px
+   * monospaced face.
+   */
   const TAG_ADVANCE: number = 7.3;
 
   /** Pixels of padding and margin around an affordance id. */
@@ -42,7 +54,10 @@ export namespace GalleryStage {
   /** Pixels from one line of affordance ids to the next. */
   const TAG_LINE: number = 19;
 
-  /** The direction each named view looks from, as azimuth and elevation in degrees. */
+  /**
+   * The direction each named view looks from, as azimuth and elevation in
+   * degrees.
+   */
   const VIEWS: Readonly<
     Record<IGalleryAdapter.View, readonly [number, number]>
   > = {
@@ -91,7 +106,7 @@ export namespace GalleryStage {
 
     // The viewport's colours follow the page's theme through two custom
     // properties, read again whenever the theme changes.
-    const paint = (): void => {
+    function paint(): void {
       const style: CSSStyleDeclaration = getComputedStyle(canvas);
       scene.background = new THREE.Color(
         style.getPropertyValue("--am-viewport").trim() || "#eef1f5",
@@ -99,7 +114,7 @@ export namespace GalleryStage {
       gridColor.set(
         style.getPropertyValue("--am-viewport-grid").trim() || "#c3c8d0",
       );
-    };
+    }
     const gridColor: THREE.Color = new THREE.Color();
     const gridMaterial: THREE.LineBasicMaterial = new THREE.LineBasicMaterial({
       color: gridColor,
@@ -140,7 +155,7 @@ export namespace GalleryStage {
       canvas,
       scene,
       camera,
-      (): void => {
+      (): AutoMovieViewer.FrameOutcome => {
         const a: number = THREE.MathUtils.degToRad(azimuth);
         const e: number = THREE.MathUtils.degToRad(elevation);
         camera.position.set(
@@ -187,16 +202,18 @@ export namespace GalleryStage {
           placed.push({ x, y, w });
           tag.style.transform = `translate(${x}px, ${y}px)`;
         }
+        // The stage only moves the camera and its tags; the mount draws.
+        return false;
       },
     );
 
     // Dragging turns the camera; the wheel and a pinch change its distance.
     let dragging: { x: number; y: number } | null = null;
-    const down = (event: PointerEvent): void => {
+    function down(event: PointerEvent): void {
       dragging = { x: event.clientX, y: event.clientY };
       canvas.setPointerCapture(event.pointerId);
-    };
-    const move = (event: PointerEvent): void => {
+    }
+    function move(event: PointerEvent): void {
       if (dragging === null) return;
       orbit(
         -(event.clientX - dragging.x) * 0.4,
@@ -204,11 +221,11 @@ export namespace GalleryStage {
         1,
       );
       dragging = { x: event.clientX, y: event.clientY };
-    };
-    const up = (): void => {
+    }
+    function up(): void {
       dragging = null;
-    };
-    const wheel = (event: WheelEvent): void => {
+    }
+    function wheel(event: WheelEvent): void {
       // The page scrolls as usual unless the pointer is held to zoom, so a
       // reader scrolling past the canvas is not caught in it.
       if (
@@ -219,7 +236,7 @@ export namespace GalleryStage {
         return;
       event.preventDefault();
       orbit(0, 0, event.deltaY > 0 ? 1.1 : 1 / 1.1);
-    };
+    }
     canvas.addEventListener("pointerdown", down);
     canvas.addEventListener("pointermove", move);
     canvas.addEventListener("pointerup", up);
@@ -233,7 +250,7 @@ export namespace GalleryStage {
     }
 
     /** Put the camera back on the whole subject and lay the floor under it. */
-    const frame = (object: THREE.Object3D): void => {
+    function frame(object: THREE.Object3D): void {
       const box: THREE.Box3 = new THREE.Box3().setFromObject(object);
       box.expandByPoint(new THREE.Vector3(box.min.x, 0, box.min.z));
       const size: number = Math.max(
@@ -278,9 +295,9 @@ export namespace GalleryStage {
       );
       grid.name = "ground";
       scene.add(grid);
-    };
+    }
 
-    const clear = (): void => {
+    function clear(): void {
       inspection?.restore();
       inspection = null;
       content?.object.removeFromParent();
@@ -288,7 +305,7 @@ export namespace GalleryStage {
       content = null;
       for (const tag of tags.values()) tag.remove();
       tags.clear();
-    };
+    }
 
     return {
       show: async (
@@ -352,7 +369,8 @@ export namespace GalleryStage {
     view: Omit<IGalleryView, "grid">;
   } {
     const built: GalleryArchetype.IBuilt = GalleryArchetype.build(request);
-    const model: IAutoMovieRenderModelObject = AutoMovieRenderSceneLayout.buildModel(built.archetype);
+    const model: IAutoMovieRenderModelObject =
+      AutoMovieRenderSceneLayout.buildModel(built.archetype);
     model.object.name = "subject";
     const box: THREE.Box3 = new THREE.Box3().setFromObject(model.object);
     // An arrow a fifth of the model's diagonal, never longer than the
@@ -381,13 +399,9 @@ export namespace GalleryStage {
             affordance.frame.translation.z,
           ),
         })),
-        release: (): void =>
-          model.object.traverse((object: THREE.Object3D): void => {
-            if (!(object instanceof THREE.Mesh)) return;
-            (object.geometry as THREE.BufferGeometry).dispose();
-            for (const material of [object.material].flat())
-              (material as THREE.Material).dispose();
-          }),
+        release: AutoMovieRenderSceneResource.createSubtreeRetirement(
+          model.object,
+        ),
       },
       view: built.view,
     };

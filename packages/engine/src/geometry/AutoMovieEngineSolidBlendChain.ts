@@ -18,17 +18,18 @@ import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
  * a later merge can take the blend as a host face.
  *
  * The blend is the quintic Hermite in its share `w` between the host's and the
- * part's ribbons (`AutoMovieEngineSolidBlend`). A chain interval whose two layers
- * carry values, slopes and second derivatives is the same quintic Hermite in
- * station (`AutoMovieEngineStationHermite`), so the blend is a chain of two layers:
- * the host's rail at station 0 and the part's at station `L`, the columns' mean
- * chord, with `s = w L`, each layer's slopes the ribbon's cross derivative over
- * `L` and its second derivatives the ribbon's second cross derivative over
- * `L^2`. Its rings are not planar, so each layer lies in the world's level
- * frame (`u = +X`, `v = +Z`, normal `+Y`) with its height as the lift, carried
- * by the same quintic rule (`IAutoMovieLoftChain.ILayer.liftCurvatures`). In
- * phase every quantity is the periodic cubic B-spline through the columns at
- * `count` uniform curve parameters from the trace's seed, the chain's phase `t
+ * part's ribbons (`AutoMovieEngineSolidBlend`). A chain interval whose two
+ * layers carry values, slopes and second derivatives is the same quintic
+ * Hermite in station (`AutoMovieEngineStationHermite`), so the blend is a chain
+ * of two layers: the host's rail at station 0 and the part's at station `L`,
+ * the columns' mean chord, with `s = w L`, each layer's slopes the ribbon's
+ * cross derivative over `L` and its second derivatives the ribbon's second
+ * cross derivative over `L^2`. Its rings are not planar, so each layer lies in
+ * the world's level frame (`u = +X`, `v = +Z`, normal `+Y`) with its height as
+ * the lift, carried by the same quintic rule
+ * (`IAutoMovieLoftChain.ILayer.liftCurvatures`). In phase every quantity is the
+ * periodic cubic B-spline through the columns at `count` uniform curve
+ * parameters from the trace's seed, the chain's phase `t
  *
  * - Seed`.
  *
@@ -46,8 +47,8 @@ export namespace AutoMovieEngineSolidBlendChain {
    * @param name The blend chain's name, such as `blend.arm.left`.
    * @param join The join.
    * @param count Columns, a positive multiple of 4 of at least 8.
-   * @returns The blend, or null for an unsupported count, failed/nonfinite
-   *   column, unrepresentable positive chord or unusable orientation anchor.
+   * @returns The blend, or null for an unsupported count, failed column,
+   *   unrepresentable positive chord or unusable orientation anchor.
    */
   export function of(
     name: string,
@@ -66,18 +67,12 @@ export namespace AutoMovieEngineSolidBlendChain {
 
       // A column with a vanishing outward source (a solve that failed
       // silently) is refused, never published into a chain.
-      if (
-        !(
-          Math.hypot(...c.outward) > 0
-        )
-      )
-        return null;
+      if (Math.hypot(...c.outward) <= 0) return null;
       columns.push(c);
     }
 
     const r0: IAutoMovieSolidJoin.IColumn = columns[0]!;
-    const published: { chain: IAutoMovieLoftChain; length: number } | null =
-      strip(name, columns, r0.outward);
+    const published: IOfPublished | null = strip(name, columns, r0.outward);
     if (published === null) return null;
     const { chain, length: L } = published;
 
@@ -93,10 +88,10 @@ export namespace AutoMovieEngineSolidBlendChain {
         c.rail.phi,
       ],
     );
-    const island: () => boolean = (): boolean => {
+    function island(): boolean {
       const a: [number, number] = r0.rail.partAcross;
       const l: number = Math.hypot(a[0], a[1]);
-      if (!(l > 0)) return false;
+      if (l <= 0) return false;
       const span: number = Math.max(
         ...partChart.map((p: [number, number]): number =>
           Math.hypot(p[0] - r0.rail.s, p[1] - r0.rail.phi),
@@ -109,7 +104,7 @@ export namespace AutoMovieEngineSolidBlendChain {
         r0.rail.phi + step * a[1],
         2 * Math.PI,
       );
-    };
+    }
     return {
       chain,
       length: L,
@@ -217,36 +212,26 @@ export namespace AutoMovieEngineSolidBlendChain {
         ),
       );
     const L: number = chord / count;
-    if (!(L > 0)) return null;
+    if (L <= 0) return null;
 
     /*
      * Every layer uses the same physical chord clock, with station derivatives
      * scaled by L; `rows` holds each column's point and its two cross
      * derivatives.
      */
-    const layer: (
+    function layer(
       y: number,
       rows: readonly (readonly [
         AutoMovieVector3Tuple,
         AutoMovieVector3Tuple,
         AutoMovieVector3Tuple,
       ])[],
-    ) => IAutoMovieLoftChain.ILayer = (
-      y: number,
-      rows: readonly (readonly [
-        AutoMovieVector3Tuple,
-        AutoMovieVector3Tuple,
-        AutoMovieVector3Tuple,
-      ])[],
-    ): IAutoMovieLoftChain.ILayer => {
+    ): IAutoMovieLoftChain.ILayer {
       /*
        * World X/Z ribbon components in the level storage plane.
        */
-      const plane: (k: 0 | 1 | 2, by: number) => number[] = (
-        k: 0 | 1 | 2,
-        by: number,
-      ): number[] =>
-        AutoMovieEngineSplineCurve.interpolate(
+      function plane(k: 0 | 1 | 2, by: number): number[] {
+        return AutoMovieEngineSplineCurve.interpolate(
           rows.map(
             (
               r: readonly [
@@ -257,15 +242,13 @@ export namespace AutoMovieEngineSolidBlendChain {
             ): [number, number] => [r[k][0] * by, r[k][2] * by],
           ),
         );
+      }
 
       /*
        * The world Y component is the lift along the level frame's normal.
        */
-      const height: (k: 0 | 1 | 2, by: number) => number[] = (
-        k: 0 | 1 | 2,
-        by: number,
-      ): number[] =>
-        AutoMovieEngineSplineCurve.interpolate(
+      function height(k: 0 | 1 | 2, by: number): number[] {
+        return AutoMovieEngineSplineCurve.interpolate(
           rows.map(
             (
               r: readonly [
@@ -276,6 +259,7 @@ export namespace AutoMovieEngineSolidBlendChain {
             ): [number, number] => [r[k][1] * by, 0],
           ),
         ).slice(0, count);
+      }
       return {
         y,
         frame: LEVEL,
@@ -288,7 +272,7 @@ export namespace AutoMovieEngineSolidBlendChain {
         liftSlopes: height(1, 1 / L),
         liftCurvatures: height(2, 1 / (L * L)),
       };
-    };
+    }
     const chain: IAutoMovieLoftChain = {
       name,
       basis: "spline",
@@ -337,14 +321,23 @@ export namespace AutoMovieEngineSolidBlendChain {
     // Its rail continues the start surface's oriented surface. A regular
     // connected strip keeps that sign; one anchor is not a global
     // certificate for the periodic interpolation between columns.
-    const edge: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(chain, 0, 0);
+    const edge: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(
+      chain,
+      0,
+      0,
+    );
     const facing: number = AutoMovieEngineSolidVector.dot(
       AutoMovieEngineSolidVector.cross(edge.s, edge.t),
       outward,
     );
-    if (!(Math.abs(facing) > 0)) return null;
+    if (Math.abs(facing) <= 0) return null;
     chain.orientation = facing > 0 ? 1 : -1;
     return { chain, length: L };
+  }
+
+  interface IOfPublished {
+    chain: IAutoMovieLoftChain;
+    length: number;
   }
 }
 

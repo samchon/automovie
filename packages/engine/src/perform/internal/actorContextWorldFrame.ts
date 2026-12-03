@@ -15,7 +15,9 @@ export function actorContextWorldFrame(
 ): IAutoMovieActorWorldFrame {
   return {
     position: context.position,
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, context.facingDeg),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      context.facingDeg,
+    ),
     facingDeg: context.facingDeg,
   };
 }

@@ -12,11 +12,14 @@ export namespace IAutoMovieEnvironmentSupportReport {
    *
    * Instance-set populations are not set pieces and are not reported.
    */
-  export type IProps = {
+  export interface IProps {
     /** Every staged set piece, reported in this order. */
     set: readonly IAutoMovieStageSetPiece[];
 
-    /** Runtime models by id; a piece's rest extent is its model's. */
+    /**
+     * Runtime models by id; a piece's rest extent, and the upward and downward
+     * faces it offers other pieces, are read from its model's part triangles.
+     */
     models: readonly IAutoMovieModel[];
 
     /** Prop records; a prop with a `placement` is reported `declared`. */
@@ -39,7 +42,7 @@ export namespace IAutoMovieEnvironmentSupportReport {
 
     /** Contact slack in metres. Defaults to `AutoMovieEngineSupportTolerance`. */
     tolerance?: number;
-  };
+  }
 
   /** One composed building and the ground height its sweep uses. */
   export interface IBuilding {

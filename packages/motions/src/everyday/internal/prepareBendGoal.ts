@@ -1,13 +1,29 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * Prepare a flat palm's contact frame and any carried target surface.
@@ -20,53 +36,72 @@ export function prepareBendGoal(
   reachOut: number,
 ): Goal {
   const shoulder: AutoMovieHumanoidBone = `${side}UpperArm`;
-  const regionBones: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>(
-      region === undefined ? [] : [region.bone, shoulder],
-    );
-  const readRegion: ReturnType<typeof poseBones.prepare> | undefined =
-    region === undefined ? undefined : poseBones.prepare(body, regionBones);
-  const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+  // The region's bone, and the shoulder when it is another bone.
+  const regionBones: readonly AutoMovieHumanoidBone[] =
+    region === undefined
+      ? []
+      : region.bone === shoulder
+        ? [shoulder]
+        : [region.bone, shoulder];
+  const regionIndex: number | undefined =
+    region === undefined ? undefined : AutoMovieEngineBoneIndex[region.bone];
+  const shoulderIndex: number = AutoMovieEngineBoneIndex[shoulder];
+  const readRegion: IHumanPoseBones | undefined =
+    region === undefined ? undefined : preparePoseBones(body, regionBones);
+  const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
     body,
     side,
     "palm",
     "flat",
-  );
+  )();
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, regionBones);
+  const place:
+    | ReturnType<
+        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+      >
+    | undefined =
+    region === undefined
+      ? undefined
+      : AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+          region,
+        );
+  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(body, side, reachOut);
+  const align: ReturnType<typeof prepareAlignHumanHandSurface> =
+    prepareAlignHumanHandSurface(palm);
+  const goalOf: ReturnType<typeof prepareHumanArmTargetGoal> =
+    prepareHumanArmTargetGoal(body, side);
   return (
     posture: IAutoMovieMotionHumanPosture,
-    source?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+    _projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     placed?: Bones,
   ): IAutoMovieHumanLimbGoal => {
     let point: IAutoMovieVector3 = target;
     let normal: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
-    let forward: IAutoMovieVector3 = HumanFrame.forward(posture.yaw);
-    if (region !== undefined && readRegion !== undefined) {
+    let forward: IAutoMovieVector3 = humanFrameForward(posture.yaw);
+    if (
+      region !== undefined &&
+      readRegion !== undefined &&
+      regionIndex !== undefined &&
+      place !== undefined
+    ) {
       let bones: Bones | undefined = placed;
       if (bones === undefined) {
-        const read: ReturnType<typeof prepareHumanPoseResolution> =
-          prepareHumanPoseResolution(source);
-        const resolved: ReturnType<typeof resolveHumanPosture.seeded> =
-          resolveHumanPosture.seeded(
-            body,
-            posture,
-            undefined,
-            {},
-            read,
-            regionBones,
-            projection,
-          );
-        bones = readRegion(resolved.pose, read());
+        const resolved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+          resolve(posture);
+        bones = readRegion(resolved.pose);
       }
-      const skin: ReturnType<typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace> =
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(region, bones.get(region.bone)!);
+      const skin: IAutoMovieHumanoidSurfaces.IPlaceResult = place(
+        bones[regionIndex]!,
+      );
       point = skin.point;
       normal = AutoMovieEngineVector3.scale(skin.normal, -1);
       // The palm meets a carried surface from the shoulder's side. Its
       // in-plane finger direction follows the reach across that surface.
       const approach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         point,
-        bones.get(shoulder)!.worldPosition,
+        bones[shoulderIndex]!.worldPosition,
       );
       const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
         approach,
@@ -75,18 +110,13 @@ export function prepareBendGoal(
       );
       if (AutoMovieEngineVector3.dot(tangent, tangent) > 0) forward = tangent;
     }
-    const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-      body,
-      posture,
-      side,
-      reachOut,
-    );
-    return AutoMovieMotionHumanArm.goal(body, side, {
+    const bend: IAutoMovieVector3 = hang(posture);
+    return goalOf({
       surface: "palm",
       shape: "flat",
       offset: palm.point,
       point,
-      rotation: HumanHand.align(palm, { normal, forward }),
+      rotation: align({ normal, forward }),
       bend,
     });
   };
@@ -95,14 +125,13 @@ export function prepareBendGoal(
 /*
  * Displayed world frames of a single resolved posture.
  */
-type Bones = ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+type Bones = IAutoMovieResolvedBones;
 
 /*
  * The reached wrist and palm contact in the actual lower body's frame.
  */
 type Goal = (
   posture: IAutoMovieMotionHumanPosture,
-  source?: Parameters<typeof prepareHumanPoseResolution>[0],
-  projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
+  projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   placed?: Bones,
 ) => IAutoMovieHumanLimbGoal;

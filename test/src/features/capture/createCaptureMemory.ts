@@ -17,10 +17,10 @@ export function createCaptureMemory(
   const files: Map<string, Uint8Array> = new Map();
   const folders: Set<string> = new Set([""]);
   const log: string[] = [];
-  const makeFolders: (path: string) => void = (path: string): void => {
+  function makeFolders(path: string): void {
     for (let at: string = path; at !== "" && !folders.has(at); at = parent(at))
       folders.add(at);
-  };
+  }
   for (const [path, data] of Object.entries(seed)) {
     makeFolders(parent(path));
     files.set(path, new TextEncoder().encode(data));

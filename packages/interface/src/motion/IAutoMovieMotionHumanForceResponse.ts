@@ -6,7 +6,8 @@ import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegio
  *
  * The pull is the horizontal sum of the sustained forces on the performer open
  * at the action's start (`IAutoMovieMotionHumanActionContext.forces`), lasting
- * until the first of them ends. Its mechanics are `HumanForceExchange`'s:
+ * until the first of them ends. Its mechanics are
+ * `AutoMovieMotionHumanForce`'s:
  *
  * - **resist**: the body leans away from the pull about the ankles until its
  *   centre has moved back by the moment balance's shift, over the body's own

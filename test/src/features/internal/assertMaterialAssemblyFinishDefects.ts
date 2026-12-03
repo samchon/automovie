@@ -9,40 +9,42 @@ import { assembly, layer } from "./materialFixtures";
 import { namedFacts } from "./predicates";
 
 /**
- * Assert the existing multi-layer and single-layer finish cases owned by test_architecture_material_assembly_defects.
+ * Assert the existing multi-layer and single-layer finish cases owned by
+ * test_architecture_material_assembly_defects.
  *
- * The borrowed callback invokes the actual assembly validator. Authored finish flags and face exposure independently determine doubled, buried, absent and wasted finish expectations, including the one-layer case where both faces share a layer. This helper preserves the case labels, located messages and valid neighbors; it registers no case, retains no result and starts no host.
+ * The borrowed callback invokes the actual assembly validator. Authored finish
+ * flags and face exposure independently determine doubled, buried, absent and
+ * wasted finish expectations, including the one-layer case where both faces
+ * share a layer. This helper preserves the case labels, located messages and
+ * valid neighbors; it registers no case, retains no result and starts no host.
  */
 export function assertMaterialAssemblyFinishDefects(
   judge: (one: IAutoMovieMaterialAssembly) => IAutoMovieValidation,
 ): void {
-  const three: (
+  function three(
     finishes: readonly boolean[],
     faces: IAutoMovieMaterialAssembly["faces"],
-  ) => IAutoMovieMaterialAssembly = (
-    finishes: readonly boolean[],
-    faces: IAutoMovieMaterialAssembly["faces"],
-  ): IAutoMovieMaterialAssembly =>
-    assembly(
+  ): IAutoMovieMaterialAssembly {
+    return assembly(
       ["outer", "middle", "inner"].map(
         (id: string, index: number): IAutoMovieMaterialLayer =>
           layer(id, 0.05, { finish: finishes[index] }),
       ),
       { faces },
     );
-  const solitary: (
+  }
+  function solitary(
     one: IAutoMovieValidation,
     path: string,
     fragment: string,
-  ) => boolean = (
-    one: IAutoMovieValidation,
-    path: string,
-    fragment: string,
-  ): boolean =>
-    one.success === false &&
-    one.violations.length === 1 &&
-    one.violations[0]!.path === path &&
-    one.violations[0]!.expected.includes(fragment);
+  ): boolean {
+    return (
+      one.success === false &&
+      one.violations.length === 1 &&
+      one.violations[0]!.path === path &&
+      one.violations[0]!.expected.includes(fragment)
+    );
+  }
   TestValidator.equals(
     "finish defects are told apart from one another",
     namedFacts([
@@ -119,14 +121,12 @@ export function assertMaterialAssemblyFinishDefects(
     },
   );
 
-  const single: (
+  function single(
     finish: boolean,
     faces: IAutoMovieMaterialAssembly["faces"],
-  ) => IAutoMovieMaterialAssembly = (
-    finish: boolean,
-    faces: IAutoMovieMaterialAssembly["faces"],
-  ): IAutoMovieMaterialAssembly =>
-    assembly([layer("slab", 0.2, { finish })], { faces });
+  ): IAutoMovieMaterialAssembly {
+    return assembly([layer("slab", 0.2, { finish })], { faces });
+  }
   TestValidator.equals(
     "one layer answers for both faces at once",
     namedFacts([

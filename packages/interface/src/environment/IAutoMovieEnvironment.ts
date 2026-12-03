@@ -3,6 +3,7 @@ import type { IAutoMovieStage } from "../authoring/IAutoMovieStage";
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieEngineShotRuntime } from "../production/IAutoMovieEngineShotRuntime";
 import type { IAutoMovieWorldDesign } from "../production/IAutoMovieWorldDesign";
+import type { IAutoMovieOpeningClearance } from "./IAutoMovieOpeningClearance";
 import type { IAutoMovieSetPieceSupport } from "./IAutoMovieSetPieceSupport";
 
 /**
@@ -14,16 +15,8 @@ export interface IAutoMovieEnvironment {
   stage: Required<Pick<IAutoMovieStage, "set">> &
     Pick<IAutoMovieStage, "space">;
 
-  /** Runtime-side values for `compileDefinedShot`, including the prepared world. */
-  runtime: Required<
-    Pick<IAutoMovieEngineShotRuntime, "models" | "props" | "objectMotions">
-  > & {
-    /**
-     * Production world carrying queryable terrain, routes and compact
-     * populations.
-     */
-    world: IAutoMovieWorldDesign;
-  };
+  /** Runtime records for compiling a shot here, including the prepared world. */
+  runtime: IAutoMovieEnvironment.IRuntime;
 
   /**
    * Named rigid world frames, including item origins, keyed relative to this
@@ -43,4 +36,24 @@ export interface IAutoMovieEnvironment {
    * intended.
    */
   support: readonly IAutoMovieSetPieceSupport[];
+
+  /**
+   * Where each building opening's moving leaf meets a staged set piece, one
+   * finding per panel and piece that meet, ordered by building, opening, panel
+   * and node. Reported, never refused: a beat may never open the leaf that
+   * far.
+   */
+  clearance: readonly IAutoMovieOpeningClearance[];
+}
+
+/** Runtime records of a prepared environment. */
+export namespace IAutoMovieEnvironment {
+  /** The models, props, object motions and world a shot compiles against. */
+  export interface IRuntime
+    extends Required<
+      Pick<IAutoMovieEngineShotRuntime, "models" | "props" | "objectMotions">
+    > {
+    /** Production world with queryable terrain, routes and populations. */
+    world: IAutoMovieWorldDesign;
+  }
 }

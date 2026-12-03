@@ -1,4 +1,9 @@
-import { AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineSequence, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineCoupling,
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineSequence,
+} from "@automovie/engine";
 import type {
   IAutoMovieAttachJob,
   IAutoMovieClip,
@@ -56,7 +61,8 @@ function marker(
       ),
   );
   assert.ok(clip);
-  return AutoMovieEngineSequence.sampleClip(clip, t).get(`node:${child}:translation`)!.value;
+  const { keys, sample } = AutoMovieEngineSequence.prepareSampleClip(clip);
+  return sample(t)[keys.indexOf(`node:${child}:translation`)]!.value;
 }
 function point(actual: readonly number[], expected: readonly number[]): void {
   assert.equal(actual.length, expected.length);
@@ -68,12 +74,20 @@ function point(actual: readonly number[], expected: readonly number[]): void {
   );
 }
 /**
+ * Coupled attachments resolve nested, persistent and explicit motion in order.
+ *
+ * Scenarios:
+ *
  * 1. Carry a marker three levels deep and exercise a parent that first follows its
  *    staged position and then a moving rig.
  * 2. Contrast persistent, overridden and absent mounts. Validate cycles, missing
  *    rigs and missing mount bones.
  * 3. Supply clinical rest frames to both an explicit and a persistent hand
  *    attachment.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The numbered cases describe nested followers, delayed parent authority, distinct mount branches and admission of clinical frame inputs.
+ * @evidence contracts/development/testing.md#behavioral-verification The test couples prepared motion objects, samples resulting clips and reads reported violations. It varies staged and moving parents, persistent and explicit mounts, cycles and missing geometry.
+ * @evidence contracts/development/testing.md#independent-expectations The authored chain and attachment offsets establish the three-level marker position. Staged placement holds until its motion starts. The declared absent rig or mount bone cannot supply a valid attachment target, and the fixture's explicit versus persistent hand options choose their own resting frames.
  */
 export function test_engine_film_motion_coupling_graph(): void {
   const rig: IAutoMovieSkeleton = createSkeleton();
@@ -102,7 +116,7 @@ export function test_engine_film_motion_coupling_graph(): void {
     motions: { carrier: FILM_MOUNT_WALK },
     skeleton: (): IAutoMovieSkeleton => rig,
   };
-  const chain: IAutoMovieCoupleObjects.IResult = AutoMovieEngineFilm.coupleObjects({
+  const chain: IAutoMovieCoupleObjects.IResult = AutoMovieEngineCoupling.coupleObjects({
     ...base,
     mounts: [mount("top", "middle"), mount("middle", "carrier")],
     attachments: [attach("marker", "top")],
@@ -124,7 +138,7 @@ export function test_engine_film_motion_coupling_graph(): void {
       ["release", 2, 1],
     ],
   );
-  const delayed: IAutoMovieCoupleObjects.IResult = AutoMovieEngineFilm.coupleObjects({
+  const delayed: IAutoMovieCoupleObjects.IResult = AutoMovieEngineCoupling.coupleObjects({
     ...base,
     attachments: [attach("marker", "middle"), attach("middle", "carrier", 1)],
   });
@@ -132,13 +146,13 @@ export function test_engine_film_motion_coupling_graph(): void {
   point(marker(delayed.clips, "marker", 0), [10.75, 1.4, 0]);
   point(marker(delayed.clips, "marker", 2), [3.5, 2.8, 0]);
   const fixed: IAutoMovieStagedSet.IMount = mount("marker", "carrier");
-  const mounted: IAutoMovieCoupleObjects.IResult = AutoMovieEngineFilm.coupleObjects({
+  const mounted: IAutoMovieCoupleObjects.IResult = AutoMovieEngineCoupling.coupleObjects({
     ...base,
     mounts: [fixed],
   });
   assert.deepEqual(mounted.events, []);
   point(marker(mounted.clips, "marker", 2), [2.75, 1.4, 0]);
-  const override: IAutoMovieCoupleObjects.IResult = AutoMovieEngineFilm.coupleObjects({
+  const override: IAutoMovieCoupleObjects.IResult = AutoMovieEngineCoupling.coupleObjects({
     ...base,
     mounts: [fixed],
     attachments: [attach("marker", "middle")],
@@ -146,7 +160,7 @@ export function test_engine_film_motion_coupling_graph(): void {
   assert.deepEqual(override.violations, []);
   assert.equal(override.clips.length, 1);
   point(marker(override.clips, "marker", 2), [10.75, 1.4, 0]);
-  assert.deepEqual(AutoMovieEngineFilm.coupleObjects(base).clips, []);
+  assert.deepEqual(AutoMovieEngineCoupling.coupleObjects(base).clips, []);
   for (const cyclic of [
     { ...base, mounts: [mount("middle", "top"), mount("top", "middle")] },
     {
@@ -155,12 +169,12 @@ export function test_engine_film_motion_coupling_graph(): void {
     },
   ])
     assert.ok(
-      AutoMovieEngineFilm.coupleObjects(cyclic).violations.some(
+      AutoMovieEngineCoupling.coupleObjects(cyclic).violations.some(
         (v: IAutoMovieConstraintViolation): boolean =>
           v.expected.includes("cycle"),
       ),
     );
-  const broken: IAutoMovieCoupleObjects.IResult = AutoMovieEngineFilm.coupleObjects({
+  const broken: IAutoMovieCoupleObjects.IResult = AutoMovieEngineCoupling.coupleObjects({
     ...base,
     mounts: [fixed],
     skeleton: (): null => null,
@@ -171,7 +185,7 @@ export function test_engine_film_motion_coupling_graph(): void {
     ),
   );
   assert.ok(
-    AutoMovieEngineFilm.coupleObjects({
+    AutoMovieEngineCoupling.coupleObjects({
       ...base,
       mounts: [
         { node: "marker", binding: { parent: "carrier", bone: "rightHand" } },
@@ -191,7 +205,7 @@ export function test_engine_film_motion_coupling_graph(): void {
     { mounts: [fixed], attachments: [] },
     { mounts: [], attachments: [attach("marker", "carrier")] },
   ]) {
-    const clinical: IAutoMovieCoupleObjects.IResult = AutoMovieEngineFilm.coupleObjects({
+    const clinical: IAutoMovieCoupleObjects.IResult = AutoMovieEngineCoupling.coupleObjects({
       ...base,
       ...binding,
       motions: { carrier: raised },

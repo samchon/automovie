@@ -1,3 +1,8 @@
+import type { IAutoMovieMotionHumanRopeClimb } from "./IAutoMovieMotionHumanRopeClimb";
+import type { IAutoMovieMotionHumanRopeDescend } from "./IAutoMovieMotionHumanRopeDescend";
+import type { IAutoMovieMotionHumanRopeSwing } from "./IAutoMovieMotionHumanRopeSwing";
+import type { IAutoMovieMotionHumanRopeTraverseRope } from "./IAutoMovieMotionHumanRopeTraverseRope";
+
 /**
  * Crossing on an anchored rope: climbing it hand over hand with a foot lock,
  * descending it in a rappel or a fast-rope slide, traversing a horizontal rope
@@ -23,84 +28,10 @@ export namespace IAutoMovieMotionHumanRope {
    */
   export type Traverse = "hang" | "monkey";
 
-  /** Climb an upright rope hand over hand. */
-  export interface IClimb {
-    /** Discriminant: a rope climb. */
-    kind: "climb";
-
-    /** Subject of the fixed rope prop. */
-    rope: string;
-
-    /** Id of its upright `bar` affordance. */
-    line: string;
-
-    /** How far the hands rise, metres. */
-    rise: number;
-  }
-
-  /** Descend an upright rope to the floor. */
-  export interface IDescend {
-    /** Discriminant: a rope descent. */
-    kind: "descend";
-
-    /** Subject of the fixed rope prop. */
-    rope: string;
-
-    /** Id of its upright `bar` affordance. */
-    line: string;
-
-    /** The technique; `rappel` when absent. */
-    style?: Descent;
-
-    /**
-     * The fastest the hands may move down the rope, metres per second; 1 when
-     * absent. A move takes the larger of one beat (0.6 s, `ropeSupport.BEAT`)
-     * and twice the 0.45 arm length step (`ropeSupport.STEP`) over this speed:
-     * a faster bound than the beat allows changes nothing, a slower one
-     * stretches the descent. A controlled descent, not a slide.
-     */
-    speed?: number;
-  }
-
-  /** Cross a level rope hand over hand. */
-  export interface ITraverseRope {
-    /** Discriminant: a rope traverse. */
-    kind: "traverse";
-
-    /** Subject of the fixed rope prop. */
-    rope: string;
-
-    /** Id of its level `bar` affordance. */
-    line: string;
-
-    /**
-     * How far the hands travel along the rope, metres; positive toward its
-     * positive axis.
-     */
-    along: number;
-
-    /** The hang; `hang` when absent. */
-    style?: Traverse;
-  }
-
-  /** Swing on an upright rope from its anchor and let go onto a landing. */
-  export interface ISwing {
-    /** Discriminant: a rope swing. */
-    kind: "swing";
-
-    /** Subject of the fixed rope prop. */
-    rope: string;
-
-    /** Id of its upright `bar` affordance. */
-    line: string;
-
-    /** Subject of the fixed prop landed on. */
-    landing: string;
-
-    /** Id of its level `surface` affordance. */
-    surface: string;
-  }
-
   /** Parameters: one of the four rope crossings. */
-  export type IParams = IClimb | IDescend | ITraverseRope | ISwing;
+  export type IParams =
+    | IAutoMovieMotionHumanRopeClimb
+    | IAutoMovieMotionHumanRopeDescend
+    | IAutoMovieMotionHumanRopeTraverseRope
+    | IAutoMovieMotionHumanRopeSwing;
 }

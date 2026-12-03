@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewOutline } from "@automovie/engine";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionAxis,
@@ -10,10 +13,11 @@ import type {
   IAutoMovieHumanToePart,
   IAutoMovieLoftContract,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
+  IAutoMovieResultFailure,
   IAutoMovieViewOutline,
   IAutoMovieViewParallelAxis,
   IAutoMovieViewPart,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieHumanFootPart } from "./AutoMovieHumanFootPart";
@@ -163,7 +167,7 @@ export namespace AutoMovieHumanFootBreadth {
         if (!candidates.success)
           return fail(`${part.name}: ${candidates.reason}`);
         for (const station of candidates.value) {
-          const edgeResult = AutoMovieEngineViewOutline.value(
+          const edgeResult = AutoMovieEngineViewOutlineRead.value(
             outline,
             station,
           );
@@ -286,6 +290,6 @@ export namespace AutoMovieHumanFootBreadth {
 /*
  * A refused breadth measure with its reason.
  */
-function fail(reason: string): IAutoMovieResult.IFailure {
+function fail(reason: string): IAutoMovieResultFailure {
   return { success: false, reason };
 }

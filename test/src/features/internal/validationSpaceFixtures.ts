@@ -5,7 +5,10 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/** Builds the existing floor, ramp and lattice fixtures without sharing mutations between validation cases. */
+/**
+ * Builds the existing floor, ramp and lattice fixtures without sharing
+ * mutations between validation cases.
+ */
 export function validationSpaceFixtures(): {
   v: (x: number, z: number, y?: number) => IAutoMovieVector3;
   floor: IAutoMovieSurface;
@@ -17,15 +20,13 @@ export function validationSpaceFixtures(): {
     partial?: Partial<Extract<IAutoMovieHeightRule, { kind: "heightfield" }>>,
   ) => IAutoMovieHeightRule;
 } {
-  const v: (
-    x: number,
-    z: number,
-    y?: number,
-  ) => { x: number; y: number; z: number } = (
+  function v(
     x: number,
     z: number,
     y: number = 0,
-  ): { x: number; y: number; z: number } => ({ x, y, z });
+  ): { x: number; y: number; z: number } {
+    return { x, y, z };
+  }
 
   const floor: IAutoMovieSurface = {
     id: "floor",
@@ -47,14 +48,12 @@ export function validationSpaceFixtures(): {
     walkable: ["floor", "ramp"],
   };
 
-  const withSurface: (
-    surface: Partial<IAutoMovieSurface>,
-  ) => IAutoMovieSpace = (
-    surface: Partial<IAutoMovieSurface>,
-  ): IAutoMovieSpace => ({
-    ...valid,
-    surfaces: [floor, { ...ramp, ...surface }],
-  });
+  function withSurface(surface: Partial<IAutoMovieSurface>): IAutoMovieSpace {
+    return {
+      ...valid,
+      surfaces: [floor, { ...ramp, ...surface }],
+    };
+  }
 
   /**
    * The same footprint, stating its ground through a rule instead of anchors.
@@ -62,33 +61,33 @@ export function validationSpaceFixtures(): {
    * Built fresh rather than spread over {@link ramp}, because a surface carrying
    * both spellings is itself one of the things refused below.
    */
-  const withHeight: (height: IAutoMovieHeightRule) => IAutoMovieSpace = (
-    height: IAutoMovieHeightRule,
-  ): IAutoMovieSpace => ({
-    ...valid,
-    surfaces: [
-      floor,
-      { id: ramp.id, kind: ramp.kind, polygon: ramp.polygon, height },
-    ],
-  });
+  function withHeight(height: IAutoMovieHeightRule): IAutoMovieSpace {
+    return {
+      ...valid,
+      surfaces: [
+        floor,
+        { id: ramp.id, kind: ramp.kind, polygon: ramp.polygon, height },
+      ],
+    };
+  }
 
   /** A well-formed two-by-two lattice, before a scenario spoils one field. */
-  const lattice: (
-    partial?: Partial<Extract<IAutoMovieHeightRule, { kind: "heightfield" }>>,
-  ) => IAutoMovieHeightRule = (
+  function lattice(
     partial: Partial<
       Extract<IAutoMovieHeightRule, { kind: "heightfield" }>
     > = {},
-  ): IAutoMovieHeightRule => ({
-    kind: "heightfield",
-    originX: 4,
-    originZ: 0,
-    spacingX: 2,
-    spacingZ: 2,
-    columns: 2,
-    rows: 2,
-    samples: [0, 1, 0, 1],
-    ...partial,
-  });
+  ): IAutoMovieHeightRule {
+    return {
+      kind: "heightfield",
+      originX: 4,
+      originZ: 0,
+      spacingX: 2,
+      spacingZ: 2,
+      columns: 2,
+      rows: 2,
+      samples: [0, 1, 0, 1],
+      ...partial,
+    };
+  }
   return { v, floor, ramp, valid, withSurface, withHeight, lattice };
 }

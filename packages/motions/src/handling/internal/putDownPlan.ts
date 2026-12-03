@@ -1,8 +1,13 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieHumanEffectorPointLimit,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
@@ -10,67 +15,141 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPutDown,
+  IAutoMovieMotionHumanPutDownPlacement,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanCarriedHand } from "./HumanCarriedHand";
-import { HumanGrip } from "./HumanGrip";
+import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
 import { HumanPrehension } from "./HumanPrehension";
-import { pickUp } from "./pickUp";
-import { putDown } from "./putDown";
-import { putDownTarget } from "./putDownTarget";
+import { admitPutDown } from "./admitPutDown";
+import { humanReachStance } from "./humanReachStance";
+import { pickUpAdjust } from "./pickUpAdjust";
+import { pickUpPosture } from "./pickUpPosture";
 import { putDownTravel } from "./putDownTravel";
-import { putDownWrist } from "./putDownWrist";
+import { preparePutDownWrist } from "./putDownWrist";
+import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
+import { preparePutDownTargetCheckContact } from "../../compose/internal/putDownTargetCheckContact";
+import { preparePutDownTargetSeated } from "../../compose/internal/putDownTargetSeated";
+import { putDownTargetTranslation } from "../../compose/internal/putDownTargetTranslation";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Plan a put down.
- * Parameter context: The action's context.
+ * Parameter input: The action's context.
  * Parameter aperture: Offset from the seat to the opening, world metres, when the
  * registered aperture law shares this planner.
  * Parameter route: Optional waypoint offsets in metres from the seating frame.
+ * Parameter rested: How far from its socket, world metres, a prop set through
+ * an opening rests (`putDownAperture`), the seating frame then lying there; on
+ * the socket when absent.
  * Returns: The plan.
  * When no destination is named, the placing wrist lies
  * beyond the arm's reach, or a socket placement's grasp cannot lay its socket
  * on the receiver.
  */
 export function putDownPlan(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
+  input: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
   aperture?: IAutoMovieVector3,
   route?: putDownTravel.IRoute,
+  rested?: IAutoMovieVector3,
 ): IAutoMovieMotionHumanActionPlan {
+  const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDownPlacement> =
+    { ...input, params: admitPutDown(input.params) };
   const side: AutoMovieHumanSide = context.params.hand ?? "right";
   const body: IAutoMovieMotionHumanBody = context.body;
   const held: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const setback: IAutoMovieMotionHumanDefault.INumbered | undefined =
+    aperture === undefined
+      ? AutoMovieMotionHumanDefaults.number(context, { key: "place.setback" })
+      : undefined;
+  const opening: IAutoMovieMotionHumanDefault.INumbered =
+    AutoMovieMotionHumanDefaults.number(context, { key: "grip.open" });
 
-  const {
-    hand,
-    offset,
-    bend,
-    on,
-    onto,
-    attitude,
-    chosen,
-  }: putDownWrist.IWrist = putDownWrist(context, side, body, held);
+  // The hanging hand the return ends on.
+  const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
+  const hanging: IAutoMovieMotionHumanPosture["limbs"] = { ...held.limbs };
+  delete hanging[limb];
+  const handBone: `${AutoMovieHumanSide}Hand` = `${side}Hand`;
+  const handBones: readonly AutoMovieHumanoidBone[] = [handBone];
+  const home: IAutoMovieResolvedBone = preparePoseBones(
+    body,
+    handBones,
+  )(
+    prepareResolveHumanPosture(
+      body,
+      handBones,
+    )({ ...held, limbs: hanging }).pose,
+  )[AutoMovieEngineBoneIndex[handBone]]!;
+  // Carry down, open, return, from the entry's wrist to a laid wrist.
+  function travelOf(wrist: preparePutDownWrist.IWrist): putDownTravel.ITravel {
+    return putDownTravel(
+      context,
+      {
+        position: wrist.hand.worldPosition,
+        rotation: wrist.hand.worldRotation,
+      },
+      { position: wrist.chosen.point, rotation: wrist.chosen.rotation },
+      { position: home.worldPosition, rotation: home.worldRotation },
+      setback?.value ?? 0,
+      aperture === undefined
+        ? undefined
+        : AutoMovieEngineVector3.add(wrist.chosen.point, aperture),
+      route,
+    );
+  }
+
+  // The body the hand places from: the entry's, or the entry stooped,
+  // leaned, turned or stepped toward a placement its arm does not reach
+  // (`humanReachStance`), read at the placement and along an aperture's
+  // passage, the route the hand keeps between its stops, whose transports
+  // bow out between them; the hand is then laid from that body, which may
+  // rest the prop at another heading or the elbow on another hint. Over a
+  // carrier the carrier keeps the body.
+  const { first, refit }: preparePutDownWrist.IPrepared = preparePutDownWrist(
+    context,
+    side,
+    body,
+    held,
+    rested,
+  );
+  const initial: putDownTravel.ITravel | undefined =
+    context.carrier === undefined ? travelOf(first) : undefined;
+  const stance: pickUpPosture.IStance | null =
+    initial !== undefined
+      ? humanReachStance(
+          context,
+          side,
+          first.chosen.rotation,
+          putDownStops(first.chosen.point, initial),
+        )
+      : null;
+  const bottom: IAutoMovieMotionHumanPosture = stance?.posture ?? held;
+  const laid: preparePutDownWrist.IWrist =
+    stance === null ? first : refit(bottom);
+  const { offset, bend, on, onto, attitude, chosen }: preparePutDownWrist.IWrist =
+    laid;
 
   // The arm keeps the configuration it carried the prop in.
-  const reference: IAutoMovieHumanLimbReference = HumanLimbFit.reference(
-    context.entry.pose,
+  const reference: IAutoMovieHumanLimbReference = prepareHumanLimbReference(
     side === "left" ? "leftArm" : "rightArm",
-  );
+  )(context.entry.pose);
   const rotation: IAutoMovieQuaternion = chosen.rotation;
   const place: IAutoMovieVector3 = chosen.point;
 
@@ -79,7 +158,7 @@ export function putDownPlan(
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool | undefined =
     onto?.via === undefined
       ? undefined
-      : StrikingHeld(context, side, context.params.prop, {
+      : StrikingHeld.of(context, side, context.params.prop, {
           tip: onto.via,
         });
   const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
@@ -87,7 +166,7 @@ export function putDownPlan(
       place,
       AutoMovieEngineQuaternion.rotateVector(
         rotation,
-        HumanHand.offset(body, side, "grip").point,
+        HumanHand.prepareOffset(body, side, "grip")().point,
       ),
     ),
     rotation,
@@ -95,84 +174,65 @@ export function putDownPlan(
   const constraint: IAutoMovieHumanLimbGoal | undefined =
     tool === undefined
       ? undefined
-      : StrikingHeld.goal(context, tool, frame, 0, bend);
-  // An authored resting attitude (a card laid face up) is the placement's
-  // outcome, so the hand holds it as hard task limits over the placement
-  // and the opening: the prop's origin and a point a hand's length along
-  // its up axis, each in the hand's frame, kept within the held-tool bound
-  // (`StrikingRoll.MISS`) of where the asked attitude puts them. A planned
-  // hold treats a bare attitude as an objective it may trade away; a task
-  // limit it may not.
-  const authoredLimits: IAutoMovieHumanEffectorPointLimit[] | undefined =
-    attitude === undefined || constraint !== undefined
-      ? undefined
-      : [
+      : StrikingHeldGoal.prepare(context, tool, 0)(frame, bend);
+  // The carried prop's origin is a hard task point throughout placement and
+  // opening. Keeping the wrist position alone lets a fitted rotation swing
+  // the offset origin off the mark. A requested attitude also holds a point a
+  // hand's length along the prop's up axis.
+  const placementLimits: IAutoMovieHumanEffectorPointLimit[] = [];
+  if (on === undefined && onto === undefined) {
+    placementLimits.push({
+      contact: offset.position,
+      bound: StrikingRoll.MISS,
+    });
+    if (attitude !== undefined)
+      placementLimits.push({
+        contact: AutoMovieEngineVector3.add(
           offset.position,
-          AutoMovieEngineVector3.add(
-            offset.position,
-            AutoMovieEngineQuaternion.rotateVector(offset.rotation, {
-              x: 0,
-              y: body.measure.hand,
-              z: 0,
-            }),
-          ),
-        ].map(
-          (contact: IAutoMovieVector3): IAutoMovieHumanEffectorPointLimit => ({
-            contact,
-            bound: StrikingRoll.MISS,
+          AutoMovieEngineQuaternion.rotateVector(offset.rotation, {
+            x: 0,
+            y: body.measure.hand,
+            z: 0,
           }),
-        );
+        ),
+        bound: StrikingRoll.MISS,
+      });
+  }
   const mouth: IAutoMovieVector3 | undefined =
-    aperture === undefined ? undefined : AutoMovieEngineVector3.add(place, aperture);
-  if (aperture !== undefined) {
-    const targets: readonly IAutoMovieVector3[] =
-      route === undefined
+    aperture === undefined
+      ? undefined
+      : AutoMovieEngineVector3.add(place, aperture);
+  const targets: readonly IAutoMovieVector3[] =
+    aperture === undefined
+      ? []
+      : route === undefined
         ? [aperture]
         : [...route.approach, aperture, ...route.insertion];
-    for (const target of targets) {
-      pickUp.reachable(context, side, AutoMovieEngineVector3.add(place, target));
-      if (tool !== undefined)
-        StrikingRoll.reachable(
-          context,
-          tool,
-          { ...frame, point: AutoMovieEngineVector3.add(frame.point, target) },
-          0,
-          held,
-          "take the prop by a grasp that aligns with the aperture",
-        );
-    }
-  }
 
-  // Timing: carry down, open, return.
-  const hanging: IAutoMovieMotionHumanPosture["limbs"] = { ...held.limbs };
-  delete hanging[side === "left" ? "leftArm" : "rightArm"];
-  const handBones: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([`${side}Hand`]);
-  const home: IAutoMovieResolvedBone = poseBones(
-    body,
-    resolveHumanPosture.seeded(
-      body,
-      { ...held, limbs: hanging },
-      undefined,
-      {},
-      undefined,
-      handBones,
-    ).pose,
-    undefined,
-    handBones,
-  ).get(`${side}Hand`)!;
-  const travel: putDownTravel.ITravel = putDownTravel(
-    context,
-    { position: hand.worldPosition, rotation: hand.worldRotation },
-    { position: place, rotation },
-    { position: home.worldPosition, rotation: home.worldRotation },
-    putDown.SETBACK,
-    mouth,
-    route,
-  );
+  const travel: putDownTravel.ITravel =
+    stance === null && initial !== undefined ? initial : travelOf(laid);
   const down: number = travel.carry.duration;
   const back: number = travel.retreat.duration;
-  const duration: number = down + putDown.OPEN + back;
+  // The fingers finish opening here. Custody ends at placement.
+  const opened: number = down + opening.value;
+  const duration: number = opened + back;
+  const free: number = travel.free === undefined ? down : travel.free.carry;
+  const reaches: ReturnType<
+    ReturnType<typeof pickUpPosture.prepareReachable>
+  > = pickUpPosture.prepareReachable(context, side)(bottom);
+  for (const target of targets) {
+    reaches(AutoMovieEngineVector3.add(place, target));
+    if (tool !== undefined)
+      StrikingRoll.prepareReachable(
+        context,
+        tool,
+        0,
+        "take the prop by a grasp that aligns with the aperture",
+      )(
+        { ...frame, point: AutoMovieEngineVector3.add(frame.point, target) },
+        bottom,
+      );
+  }
   // Over a carrier, a receiver this performer carries (a holster on the
   // hips of a rider rounding a marker) is still in the bone it rides, and
   // the hand's goal rides that bone (`HumanCarriedHand.over`), so its
@@ -183,36 +243,61 @@ export function putDownPlan(
     onto !== undefined &&
     HumanCarriedHand.riding(context, onto.prop) !== undefined;
   const displacement: ((seconds: number) => IAutoMovieVector3) | undefined =
-    ridden ? undefined : putDownTarget.translation(context, duration, aperture);
+    ridden ? undefined : putDownTargetTranslation(context, duration, aperture);
   if (tool !== undefined && displacement === undefined)
-    StrikingRoll.reachable(
+    StrikingRoll.prepareReachable(
       context,
       tool,
-      frame,
       0,
-      held,
       "take the prop by a grasp that places its socket on the receiver",
-    );
-  pickUp.reachable(
-    context,
-    side,
-    displacement === undefined ? place : AutoMovieEngineVector3.add(place, displacement(down)),
+    )(frame, bottom);
+  reaches(
+    displacement === undefined
+      ? place
+      : AutoMovieEngineVector3.add(place, displacement(down)),
   );
   if (displacement !== undefined)
-    pickUp.reachable(
-      context,
-      side,
-      AutoMovieEngineVector3.add(place, displacement(down + putDown.OPEN)),
-    );
-  const closed: IAutoMovieMotionHumanPosture["joints"] = HumanGrip.fingers(
-    context.entry.pose,
-    side,
-  );
-  const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+    reaches(AutoMovieEngineVector3.add(place, displacement(opened)));
+  // The stance is taken over the carry the arm moves freely in, to the
+  // placement or to an aperture passage's first stop, held through the
+  // placement or the passage, and left over the free return, on the pick
+  // up's minimum-jerk share (`pickUpAdjust.plants`).
+  const rising: number =
+    travel.free === undefined ? opened : duration - travel.free.retreat;
+  const leaving: number = duration - rising;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const stood: (
+    t: number,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+  ) => IAutoMovieMotionHumanPosture =
+    stance === null
+      ? (): IAutoMovieMotionHumanPosture => held
+      : (
+          t: number,
+          projection?: IAutoMovieMotionHumanPosture.Projection,
+        ): IAutoMovieMotionHumanPosture =>
+          stance.at(
+            t < free
+              ? share(t / free)
+              : t < rising
+                ? 1
+                : 1 - share((t - rising) / leaving),
+            projection,
+          );
+  // The carry's and the return's progress, and the hand's key.
+  const carried: ReturnType<typeof prepareMotionIntervalProgress> =
+    prepareMotionIntervalProgress(0, down);
+  const returned: ReturnType<typeof prepareMotionIntervalProgress> =
+    prepareMotionIntervalProgress(duration - back, duration);
+  const planted: number = displacement === undefined ? down : opened;
+  const closed: IAutoMovieMotionHumanPosture["joints"] =
+    prepareHumanGripFingers(side)(context.entry.pose);
+  const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     side,
     "flat",
   );
-  const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+  const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     side,
     "relaxed",
   );
@@ -226,42 +311,48 @@ export function putDownPlan(
       { entry: flat, open: relaxed, closed: relaxed },
       1,
     );
-  const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
   const part: IAutoMovieMotionHumanContactWindow["part"] =
     side === "left" ? "leftHand" : "rightHand";
+  const feet: IAutoMovieMotionHumanEntryState.ISupport[] =
+    context.entry.supports.filter(
+      (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+        s.part === "leftFoot" || s.part === "rightFoot",
+    );
   const plan: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events: [
       ...(travel.aperture === undefined
         ? []
-        : [{ name: "aperture", share: travel.aperture / duration }]),
-      { name: "placed", share: down / duration },
-      { name: "release", share: (down + putDown.OPEN) / duration },
+        : [{ name: "aperture", time: travel.aperture }]),
+      { name: "placed", time: down },
+      { name: "release", time: opened },
     ],
+    defaults: [...(setback === undefined ? [] : [setback.use]), opening.use],
     contacts: [
       // Each foot keeps the contact the entry has it in, on the frame it
-      // bears on: a seated body's hanging foot is planted on no floor.
-      ...context.entry.supports
-        .filter(
-          (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
-            s.part === "leftFoot" || s.part === "rightFoot",
-        )
-        .map(
-          (
-            s: IAutoMovieMotionHumanEntryState.ISupport,
-          ): IAutoMovieMotionHumanContactWindow => ({
-            part: s.part,
-            kind: "plant",
-            from: 0,
-            to: 1,
-            support: s.support,
-          }),
-        ),
+      // bears on: a seated body's hanging foot is planted on no floor. A
+      // stance's stepping foot leaves and lands on its own windows.
+      ...(stance === null
+        ? feet.map(
+            (
+              s: IAutoMovieMotionHumanEntryState.ISupport,
+            ): IAutoMovieMotionHumanContactWindow => ({
+              part: s.part,
+              kind: "plant",
+              start: 0,
+              end: 1,
+              support: s.support,
+            }),
+          )
+        : pickUpAdjust.preparePlants(stance, {
+            leftFoot: feet.find((s) => s.part === "leftFoot")?.support,
+            rightFoot: feet.find((s) => s.part === "rightFoot")?.support,
+          })(free, rising, leaving, 1)),
       {
         part,
         kind: "grip",
-        from: 0,
-        to: down / duration,
+        start: 0,
+        end: down / duration,
         support: { kind: "prop", subject: context.params.prop },
       },
     ],
@@ -273,10 +364,11 @@ export function putDownPlan(
               prop: context.params.prop,
               onto: onto.prop,
               point: onto.point,
-              from: down / duration,
+              start: down / duration,
               // Set exactly on its seat, its own `via` socket on the
-              // receiving one; the hand brings it there.
-              offset: putDownTarget.seated(context),
+              // receiving one, or where it rests from the socket; the hand
+              // brings it there.
+              offset: preparePutDownTargetSeated(context)(rested),
             },
           ],
         }),
@@ -287,26 +379,30 @@ export function putDownPlan(
             {
               prop: context.params.prop,
               bone: on.bone,
-              from: down / duration,
+              start: down / duration,
             },
           ],
         }),
-    contact: down,
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.min(duration, Math.max(0, seconds));
+    contact: "placed",
+    posture: (
+      t: number,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
+    ): IAutoMovieMotionHumanPosture => {
+      const read: number = Math.min(duration, Math.max(0, t));
+      const standing: IAutoMovieMotionHumanPosture = stood(read, projection);
       let wrist: IAutoMovieVector3;
       let turned: IAutoMovieQuaternion;
       let digits: IAutoMovieMotionHumanPosture["joints"];
-      if (t <= down) {
-        wrist = travel.carry.wrist(t);
-        turned = travel.carry.turn(t);
+      if (read < down) {
+        wrist = travel.carry.wrist(read);
+        turned = travel.carry.turn(read);
         digits = closed;
-      } else if (t <= down + putDown.OPEN) {
+      } else if (read < opened) {
         wrist = place;
         turned = rotation;
-        digits = openAt((t - down) / putDown.OPEN);
+        digits = openAt((read - down) / opening.value);
       } else {
-        const r: number = t - down - putDown.OPEN;
+        const r: number = read - opened;
         wrist = travel.retreat.wrist(back - r);
         turned = travel.retreat.turn(back - r);
         digits = returnShape(r / back);
@@ -314,47 +410,48 @@ export function putDownPlan(
       // Ease the receiver's displacement in and out while matching its velocity through opening.
       if (displacement !== undefined) {
         const follow: number =
-          t <= down
-            ? AutoMovieMotionInterval.progress(0, down, t)
-            : t <= down + putDown.OPEN
+          read < down
+            ? carried(read)
+            : read < opened
               ? 1
-              : 1 -
-                AutoMovieMotionInterval.progress(duration - back, duration, t);
-        wrist = AutoMovieEngineVector3.add(wrist, AutoMovieEngineVector3.scale(displacement(t), follow));
+              : 1 - returned(read);
+        wrist = AutoMovieEngineVector3.add(
+          wrist,
+          AutoMovieEngineVector3.scale(displacement(read), follow),
+        );
       }
       return {
-        ...held,
-        joints: { ...held.joints, ...digits },
+        ...standing,
+        joints: { ...standing.joints, ...digits },
         limbs: {
-          ...held.limbs,
+          ...standing.limbs,
           [limb]: {
             point: wrist,
             rotation: turned,
             bend,
             reference,
             ...(constraint === undefined ||
-            (displacement === undefined && t > down)
-              ? authoredLimits === undefined ||
-                t < down ||
-                t > down + putDown.OPEN
+            (displacement === undefined && down <= read)
+              ? placementLimits.length === 0 || read < down || opened <= read
                 ? {}
-                : { limits: authoredLimits }
+                : { limits: placementLimits }
               : {
                   contact: constraint.contact,
                   limits: constraint.limits,
                 }),
-            ...(t <= down + (displacement === undefined ? 0 : putDown.OPEN)
-              ? { planted: true }
-              : {}),
+            ...(read < planted ? { planted: true } : {}),
           },
         },
       };
     },
   };
   if (displacement !== undefined)
-    putDownTarget.checkContact(context, plan.posture(down), side, offset, down);
+    preparePutDownTargetCheckContact(context, side, offset)(
+      plan.posture(down),
+      down,
+    );
   // A placement that stays where it is laid is planned as one admitted
-  // course of the arm (`courseArmGoal`), as the pick up's reach is: the
+  // trajectory of the arm (`trajectoryArmGoal`), as the pick up's reach is: the
   // carry from the arm the entry shows to the placing arm, the hold on the
   // placing frame while the fingers open, and the return to the hanging
   // arm. The carry and the return are the planner's joint-space
@@ -363,25 +460,47 @@ export function putDownPlan(
   // the forearm's twist range cannot follow (a slerped attitude switched
   // the twist between its range's ends), and never through a goal with no
   // attitude, which the limb fit reads as an untwisted forearm. A receiver
-  // that moves and an aperture's insertion keep their tracked goals.
+  // that moves keeps its tracked goals.
   if (
     context.carrier === undefined &&
     displacement === undefined &&
     mouth === undefined
   )
-    return courseArmGoal({
+    return trajectoryArmGoal({
       context,
       plan,
       side,
       span: {
         start: 0,
         ready: down,
-        relax: down + putDown.OPEN,
+        relax: opened,
         end: duration,
       },
       // Read past its end, the arm keeps the angles its return ended
       // with, never a fresh fit of the hanging goal on another branch.
       after: "angles",
+    });
+  // An aperture's passage, from its first fixed stop through the opening to
+  // the seat and back, is a route the hand keeps; the transports to that
+  // stop and back from it are the planner's, as a placement's carry and
+  // return are. Held to the transport's curve from the entry instead, the
+  // hand left the arm's reach on the way to a front loader's door (the
+  // washer, 23 mm at 0.72 s on f1) and passed through the neck on the way
+  // back. A receiver that moves keeps the whole trajectory tracked.
+  if (context.carrier === undefined && mouth !== undefined)
+    return trajectoryArmGoal({
+      context,
+      plan,
+      side,
+      span:
+        displacement === undefined
+          ? {
+              start: 0,
+              ready: travel.free!.carry,
+              relax: duration - travel.free!.retreat,
+              end: duration,
+            }
+          : { start: 0, ready: 0, relax: duration, end: duration },
     });
   // Over a carrier the carrier keeps the body: the hand's work alone, its
   // goal riding the bone the target rides (a holster on the hips).
@@ -397,3 +516,35 @@ export function putDownPlan(
     );
   return plan;
 }
+
+/*
+ * The wrist's stops a put down's stance is read at (`humanReachStance`): along an
+ * aperture's passage, from its first stop to the seat, at `PASSAGE` samples,
+ * then the place itself.
+ * Parameter place: The resting wrist, world metres.
+ * Parameter travel: The placement's travel to it.
+ * Returns: The stops, world metres.
+ */
+function putDownStops(
+  place: IAutoMovieVector3,
+  travel: putDownTravel.ITravel,
+): IAutoMovieVector3[] {
+  if (travel.free === undefined) return [place];
+  const free: number = travel.free.carry;
+  const down: number = travel.carry.duration;
+  return [
+    ...Array.from(
+      { length: PASSAGE },
+      (_: unknown, k: number): IAutoMovieVector3 =>
+        travel.carry.wrist(free + ((down - free) * k) / PASSAGE),
+    ),
+    place,
+  ];
+}
+
+/*
+ * The samples of an aperture's passage a put down's stance is read at, from
+ * its first stop to the seat (`humanReachStance`): enough that the passage's
+ * minimum-jerk transports between stops are read between their ends.
+ */
+const PASSAGE: number = 16;

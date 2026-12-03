@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../core/index";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 export namespace AutoMovieArchetypeCannonData {
   /*

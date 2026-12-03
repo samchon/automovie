@@ -1,17 +1,17 @@
 import {
   IAutoMovieCompiledShotSource,
+  IAutoMovieGeometryResult,
+  IAutoMovieVector3,
   type IAutoMovieGeometryActorReader,
   type IAutoMovieGeometryMeasurementInput,
-  type IAutoMovieGeometryQuery,
-  IAutoMovieGeometryResult,
+  type IAutoMovieGeometryQueryCamera,
   type IAutoMovieProjectToNdc,
   type IAutoMovieResolvedCamera,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
+import { AutoMovieEngineProjection } from "../film/AutoMovieEngineProjection";
 import { createGeometryActorReader } from "./createGeometryActorReader";
-import { projectToNdc } from "../film/internal/projectToNdc";
-import { resolveCameraAt } from "../film/internal/resolveCameraAt";
 
 /*
  * Project unique requested actor root points through the sampled camera and
@@ -20,10 +20,11 @@ import { resolveCameraAt } from "../film/internal/resolveCameraAt";
  */
 export function measureGeometryCamera(
   props: IAutoMovieGeometryMeasurementInput,
-  request: Extract<IAutoMovieGeometryQuery, { query: "camera" }>,
+  request: IAutoMovieGeometryQueryCamera,
 ): IAutoMovieGeometryResult {
-  const reader: IAutoMovieGeometryActorReader =
-    createGeometryActorReader(props.compiled);
+  const reader: IAutoMovieGeometryActorReader = createGeometryActorReader(
+    props.compiled,
+  );
   const shots: ReadonlyMap<string, IAutoMovieCompiledShotSource> =
     props.compiled;
 
@@ -69,12 +70,11 @@ export function measureGeometryCamera(
       "Camera measurement requires current production frame format. Restore production design and compile.",
     );
 
-  const resolvedCamera: IAutoMovieResolvedCamera = resolveCameraAt(
+  const resolvedCamera: IAutoMovieResolvedCamera = AutoMovieEngineCamera.prepareResolveCameraAt(
     camera.transform,
     compiled.shot.cameraMotion,
     camera.id,
-    request.time,
-  );
+  )(request.time);
 
   const halfY: number = Math.tan((camera.fovY * Math.PI) / 360);
 
@@ -85,32 +85,24 @@ export function measureGeometryCamera(
   const crop: typeof props.design.production.frameFormat.crop =
     props.design.production.frameFormat.crop;
 
-  const samples: { projection: IAutoMovieProjectToNdc.IResult }[] =
-    request.subjects.flatMap(
-      (subject: string): { projection: IAutoMovieProjectToNdc.IResult }[] => {
-        const node:
-          | IAutoMovieCompiledShotSource["scene"]["nodes"][number]
-          | undefined = compiled.scene.nodes.find(
-          (
-            item: IAutoMovieCompiledShotSource["scene"]["nodes"][number],
-          ): boolean => item.id === subject,
-        );
-        if (node === undefined) return [];
-        const point: IAutoMovieVector3 = reader.position(
-          compiled,
-          subject,
-          request.time,
-        );
-        const projection: IAutoMovieProjectToNdc.IResult = projectToNdc(
-          resolvedCamera,
-          point,
-          halfY,
-          aspect,
-          crop,
-        );
-        return [{ projection }];
-      },
-    );
+  const subjects: string[] = request.subjects.filter((subject) =>
+    compiled.scene.nodes.some((node) => node.id === subject),
+  );
+  const positions: IAutoMovieVector3[] = reader.preparePositions(compiled, subjects)(
+    request.time,
+  );
+  const samples: IMeasureGeometryCameraSample[] = positions.map(
+    (point: IAutoMovieVector3): IMeasureGeometryCameraSample => {
+      const projection: IAutoMovieProjectToNdc.IResult = AutoMovieEngineProjection.projectToNdc(
+        resolvedCamera,
+        point,
+        halfY,
+        aspect,
+        crop,
+      );
+      return { projection };
+    },
+  );
 
   const inDepth: typeof samples = samples.filter(
     ({ projection }: (typeof samples)[number]): boolean =>
@@ -151,4 +143,8 @@ export function measureGeometryCamera(
       sampledTime: request.time,
     },
   };
+}
+
+interface IMeasureGeometryCameraSample {
+  projection: IAutoMovieProjectToNdc.IResult;
 }

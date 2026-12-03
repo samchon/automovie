@@ -1,4 +1,4 @@
-import type { IAutoMovieFormationSlot } from "@automovie/interface";
+import type { IAutoMovieFormationSlotState } from "@automovie/interface";
 
 import type { IChunkObject } from "./IChunkObject";
 
@@ -30,5 +30,8 @@ export interface ISlotException {
   /*
    * This member's designed placement, kept so it can be re-derived cheaply.
    */
-  designed: IAutoMovieFormationSlot;
+  designed: IChunkObject["slots"][number];
+
+  /** The authored motion of this member at shot-local seconds. */
+  sample: (t: number) => IAutoMovieFormationSlotState;
 }

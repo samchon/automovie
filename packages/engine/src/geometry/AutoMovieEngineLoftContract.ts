@@ -28,17 +28,17 @@ export namespace AutoMovieEngineLoftContract {
    *
    * @param producer The chain or seam that made them, for the message.
    * @param values Stations, millimetres.
-   * @param least Least rise between two stations, millimetres, positive.
+   * @param least Least rise between two stations, millimetres, positive and
+   *   finite.
    * @returns The same values, branded.
-   * @throws When fewer than two, one is not finite, or one rises by less than
-   *   `least`.
+   * @throws When fewer than two, or one rises by less than `least`.
    */
   export function stations(
     producer: string,
     values: readonly number[],
     least: number,
-  ): IAutoMovieLoftContract.Stations {
-    if (!(least > 0))
+  ): IAutoMovieLoftContract.IStations {
+    if (least <= 0)
       throw new Error(
         `${producer}: a station list needs a positive least step, not ${least}`,
       );
@@ -48,64 +48,64 @@ export namespace AutoMovieEngineLoftContract {
       );
     for (let k: number = 0; k < values.length; k++) {
       const v: number = values[k]!;
-      if (k > 0 && !(v - values[k - 1]! >= least))
+      if (k > 0 && v - values[k - 1]! < least)
         throw new Error(
           `${producer}: layer ${k} stands ${v - values[k - 1]!} mm over layer ${k - 1}; stations must rise by at least ${least} mm`,
         );
     }
-    return values as IAutoMovieLoftContract.Stations;
+    return values as IAutoMovieLoftContract.IStations;
   }
 
   /**
-   * Numbers checked to be finite and within a magnitude.
+   * Numbers checked to be within a magnitude.
    *
    * @param producer The chain, layer and quantity, for the message.
    * @param values The numbers.
-   * @param bound Largest magnitude accepted; callers requiring finite entries
-   *   pass a positive finite bound.
+   * @param bound Largest magnitude accepted; callers requiring entries pass a
+   *   positive bound.
    * @returns The same values, branded.
-   * @throws When an entry is not finite or exceeds `bound`.
+   * @throws When an entry exceeds `bound`.
    */
   export function jet(
     producer: string,
     values: readonly number[],
     bound: number,
-  ): IAutoMovieLoftContract.Jet {
+  ): IAutoMovieLoftContract.IJet {
     for (let i: number = 0; i < values.length; i++)
-      if (!(Math.abs(values[i]!) <= bound))
+      if (Math.abs(values[i]!) > bound)
         throw new Error(
-          `${producer}: entry ${i} is ${values[i]}, outside the finite bound ${bound}`,
+          `${producer}: entry ${i} is ${values[i]}, outside the bound ${bound}`,
         );
-    return values as IAutoMovieLoftContract.Jet;
+    return values as IAutoMovieLoftContract.IJet;
   }
 
   /**
-   * A ring checked to have finite points and a non-zero horizontal area (the
-   * shoelace sum of its points in `x` and `z`).
+   * A ring checked to have a non-zero horizontal area (the shoelace sum of its
+   * points in `x` and `z`).
    *
    * @param producer The chain that made it, for the message.
    * @param layer The ring's layer index, for the message.
    * @param points The ring's points in order, millimetres.
    * @returns The same points, branded.
-   * @throws When a coordinate is not finite or the ring encloses no area.
+   * @throws When the ring encloses no area.
    */
   export function ring(
     producer: string,
     layer: number,
     points: readonly (readonly [number, number, number])[],
-  ): IAutoMovieLoftContract.Ring {
+  ): IAutoMovieLoftContract.IRing {
     let area: number = 0;
     for (let i: number = 0; i < points.length; i++) {
-      const p: readonly [number, number, number] = points[i]!;
+      const [x, , z]: readonly [number, number, number] = points[i]!;
       const q: readonly [number, number, number] =
         points[(i + 1) % points.length]!;
-      area += p[0] * q[2] - q[0] * p[2];
+      area += x * q[2] - q[0] * z;
     }
-    if (!(Math.abs(area) > 0))
+    if (Math.abs(area) <= 0)
       throw new Error(
         `${producer}: layer ${layer}'s ring of ${points.length} points encloses no area`,
       );
-    return points as IAutoMovieLoftContract.Ring;
+    return points as IAutoMovieLoftContract.IRing;
   }
 
   /**

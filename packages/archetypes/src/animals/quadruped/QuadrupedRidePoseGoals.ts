@@ -3,7 +3,8 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { type AutoMovieArchetype } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 
@@ -14,8 +15,8 @@ export namespace QuadrupedRidePoseGoals {
   /** A terminal footprint and positive surface clearance above its local floor. */
   export interface IGoal {
     /**
-     * Terminal endpoint's lateral coordinate in model space, metres. Defaults to
-     * its attachment's sagittal plane.
+     * Terminal endpoint's lateral coordinate in model space, metres. Defaults
+     * to its attachment's sagittal plane.
      */
     x?: number;
     /** Terminal endpoint's forward coordinate in model space, metres. */
@@ -36,8 +37,7 @@ export namespace QuadrupedRidePoseGoals {
     fold: number;
     /**
      * The share of a stance's load the hoof bears, 0 to 1
-     * (`AutoMovieArchetypeQuadrupedRootRange.IConstraint.load`); one, planted,
-     * when absent.
+     * (`QuadrupedRootRange.IConstraint.load`); one, planted, when absent.
      */
     load?: number;
   }
@@ -67,5 +67,16 @@ export namespace QuadrupedRidePoseGoals {
       preferredRoot: number,
       id: string,
     ) => IAutoMovieTransform | undefined;
+
+    /*
+     * The hindquarters' rigid motion from the neutral model at the pose
+     * `sample` would reach, model space, read from the root and the pelvis's
+     * turn alone, without solving the limbs or emitting the model.
+     */
+    quarters: (
+      goals: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, IGoal>>,
+      nod: number,
+      preferredRoot: number,
+    ) => AutoMovieArchetypeFrame.IMotion;
   }
 }

@@ -5,11 +5,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { StaggerPendulum } from "./StaggerPendulum";
 import { staggerBounds } from "./staggerBounds";
 import type { staggerRecover } from "./staggerRecover";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 
 /*
  * One recovery step of a stagger (`staggerRecover`): the weight shifts onto the
@@ -49,31 +49,41 @@ export namespace staggerStep {
      * Whether the landing crosses the stance foot.
      */
     crossing: boolean;
+
+    /*
+     * The pendulum's state advanced through the step; the state it started
+     * from when the legs admit no landing.
+     */
+    state: staggerRecover.IState;
   }
 
   /*
-   * Take one step on the pendulum.
-   * Parameter pendulum: The pendulum, advanced through the step.
-   * Parameter side: The stepping foot.
-   * Parameter reaction: Seconds both feet bear before the weight shifts.
-   * Parameter unloaded: Whether this is a sideways push's first step with the leg
-   * it unloads (`staggerBounds.LATERAL`).
-   * Parameter admit: Whether the legs hold a candidate step at the given instants,
-   * whose feet cross when the flag says so (`staggerAdmission`); every
-   * landing is the aimed one when absent, the pendulum alone.
-   * Returns: Whether it catches the body, and whether the landing crosses.
+   * Prepare to take one step on the pendulum.
+   * Parameter pendulum: The pendulum.
+   * Parameter admit: Whether the legs hold a candidate step, read at the
+   * pendulum's state before the step, at the given instants, whose feet cross
+   * when the flag says so (`staggerAdmission`); every landing is the aimed one
+   * when absent, the pendulum alone.
+   * Returns: The reader of a step, by the state it starts from, the stepping
+   * foot, the seconds both feet bear before the weight shifts, and whether
+   * this is a sideways push's first step with the leg it unloads
+   * (`staggerBounds.LATERAL`): whether it catches the body, whether the
+   * landing crosses, and the state advanced through the step.
    */
-  export function take(
+  export function prepareTake(
     pendulum: StaggerPendulum,
-    side: AutoMovieHumanSide,
-    reaction: number,
-    unloaded: boolean,
     admit?: (
+      state: staggerRecover.IState,
       step: staggerRecover.IStep,
       instants: readonly number[],
       crossing: boolean,
     ) => boolean,
-  ): IResult {
+  ): (
+    state: staggerRecover.IState,
+    side: AutoMovieHumanSide,
+    reaction: number,
+    unloaded: boolean,
+  ) => IResult {
     const body: StaggerPendulum["body"] = pendulum.body;
     const flat: typeof StaggerPendulum.flat = StaggerPendulum.flat;
     const {
@@ -85,180 +95,244 @@ export namespace staggerStep {
     }: typeof staggerBounds = staggerBounds;
     const { centre, forward, across, entered, width, length }: StaggerPendulum =
       pendulum;
-    const stance: AutoMovieHumanSide = side === "left" ? "right" : "left";
-    if (reaction > 0) pendulum.bear(["left", "right"], reaction);
-
-    // The leg a sideways push unloads leaves the floor sooner and swings
-    // longer than a forward or backward step's (`LATERAL`).
-    const forth: number =
-      motionHumanTiming.seconds(REACTION) +
-      motionHumanTiming.seconds(TRANSFER);
-    pendulum.transfer(
-      stance,
-      unloaded
-        ? LATERAL.footOff * forth - motionHumanTiming.seconds(REACTION)
-        : motionHumanTiming.seconds(TRANSFER),
-    );
-    const from: IAutoMovieMotionHumanFoot.IPlacement = pendulum.feet[side];
-    const swing: number = unloaded
-      ? (LATERAL.swing * (STEP_TIME.forward + STEP_TIME.backward)) / 2
-      : pendulum.bound(
-          flat(
-            AutoMovieEngineVector3.subtract(AutoMovieEngineVector3.add(centre, pendulum.xi()), from.ankle),
-          ),
-          STEP_TIME,
-        );
-    const start: number = pendulum.t;
-
-    // Over the swing the stance foot alone bears, its centre of pressure
-    // held where the weight shift ended, the stance foot's point nearest the
-    // extrapolated centre of mass at lift-off.
-    pendulum.hold(swing);
-
-    // The aim: the landing point where the extrapolated centre of mass will
-    // be once the landed foot has taken the weight, over the measured weight
-    // shift (`StaggerPendulum.loaded`).
-    const goal: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      centre,
-      pendulum.loaded(motionHumanTiming.seconds(TRANSFER)),
-    );
-    const ball: IAutoMovieVector3 = HumanFoot.point(body, side, "ball", from);
-    const heel: IAutoMovieVector3 = HumanFoot.point(body, side, "heel", from);
-    const toes: IAutoMovieVector3 = flat(AutoMovieEngineVector3.subtract(ball, heel));
-    const sole: IAutoMovieVector3 = HumanFoot.point(body, side, "sole", from);
-    const aim: IAutoMovieVector3 = flat(AutoMovieEngineVector3.subtract(goal, sole));
-    const aimed: number = AutoMovieEngineVector3.length(aim);
-    const toeLength: number = AutoMovieEngineVector3.length(toes);
-    const share: number =
-      aimed > 0 && toeLength > 0
-        ? AutoMovieEngineVector3.dot(aim, toes) / (aimed * toeLength)
-        : 0;
-    const lands: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-      sole,
-      share >= 0 ? heel : ball,
-      Math.abs(share),
-    );
-    const wanted: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      from.ankle,
-      flat(AutoMovieEngineVector3.subtract(goal, lands)),
-    );
-
-    // The region: the step's length from where the foot stood beside the
-    // stance foot.
-    const beside: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      pendulum.feet[stance].ankle,
-      flat(AutoMovieEngineVector3.subtract(entered[side].ankle, entered[stance].ankle)),
-    );
-    const reached: (ankle: IAutoMovieVector3) => IAutoMovieVector3 = (
-      ankle: IAutoMovieVector3,
-    ): IAutoMovieVector3 => {
-      const travel: IAutoMovieVector3 = flat(AutoMovieEngineVector3.subtract(ankle, beside));
-      const longest: number =
-        pendulum.bound(travel, STEP_LENGTH) * body.measure.stature;
-      const distance: number = AutoMovieEngineVector3.length(travel);
-      return distance > longest
-        ? AutoMovieEngineVector3.add(beside, AutoMovieEngineVector3.scale(travel, longest / distance))
-        : ankle;
+    const reactionTime: number = humanTimingSeconds(REACTION);
+    const transferTime: number = humanTimingSeconds(TRANSFER);
+    const unloadedTransfer: number =
+      LATERAL.footOff * (reactionTime + transferTime) - reactionTime;
+    const unloadedSwing: number =
+      (LATERAL.swing * (STEP_TIME.forward + STEP_TIME.backward)) / 2;
+    const points: Record<AutoMovieHumanSide, IStaggerStepFootPoints> = {
+      left: {
+        ball: prepareHumanFootPoint(body, "left", "ball")(),
+        heel: prepareHumanFootPoint(body, "left", "heel")(),
+        sole: prepareHumanFootPoint(body, "left", "sole")(),
+      },
+      right: {
+        ball: prepareHumanFootPoint(body, "right", "ball")(),
+        heel: prepareHumanFootPoint(body, "right", "heel")(),
+        sole: prepareHumanFootPoint(body, "right", "sole")(),
+      },
     };
-    const ankle0: IAutoMovieVector3 = reached(wanted);
+    return (
+      state: staggerRecover.IState,
+      side: AutoMovieHumanSide,
+      reaction: number,
+      unloaded: boolean,
+    ): IResult => {
+      const stance: AutoMovieHumanSide = side === "left" ? "right" : "left";
+      const read: IStaggerStepFootPoints = points[side];
+      let moved: staggerRecover.IState =
+        reaction > 0
+          ? pendulum.bear(state, ["left", "right"], reaction)
+          : state;
 
-    // A landing on the stance foot's far side, or nearer it than the feet
-    // stand side by side, crosses it: it lands in front of it or behind it,
-    // at least a sole's length ahead of or behind the stance foot, the one
-    // nearer the aim.
-    const sign: number = side === "left" ? 1 : -1;
-    const crossing: boolean =
-      sign *
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(ankle0, pendulum.feet[stance].ankle),
-          across,
-        ) <
-      width;
-    const crossed: (way: number) => IAutoMovieVector3 = (
-      way: number,
-    ): IAutoMovieVector3 => {
-      const ahead: number = AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(ankle0, pendulum.feet[stance].ankle),
-        forward,
+      // The leg a sideways push unloads leaves the floor sooner and swings
+      // longer than a forward or backward step's (`LATERAL`).
+      moved = pendulum.transfer(
+        moved,
+        stance,
+        unloaded ? unloadedTransfer : transferTime,
       );
-      const shift: number =
-        way > 0 ? Math.max(0, length - ahead) : Math.min(0, -length - ahead);
-      return reached(AutoMovieEngineVector3.add(ankle0, AutoMovieEngineVector3.scale(forward, shift)));
-    };
-    const off: (ankle: IAutoMovieVector3) => number = (
-      ankle: IAutoMovieVector3,
-    ): number => AutoMovieEngineVector3.length(flat(AutoMovieEngineVector3.subtract(ankle, wanted)));
-    const crosses: (ankle: IAutoMovieVector3) => boolean = (
-      ankle: IAutoMovieVector3,
-    ): boolean =>
-      sign *
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(ankle, pendulum.feet[stance].ankle),
-          across,
-        ) <
-      width;
-    const sides: IAutoMovieVector3[] = crossing
-      ? ((
-          front: IAutoMovieVector3,
-          back: IAutoMovieVector3,
-        ): IAutoMovieVector3[] =>
-          off(front) <= off(back) ? [front, back] : [back, front])(
-          crossed(1),
-          crossed(-1),
-        )
-      : [ankle0];
-    const stepTo: (ankle: IAutoMovieVector3) => staggerRecover.IStep = (
-      ankle: IAutoMovieVector3,
-    ): staggerRecover.IStep => ({
-      side,
-      from,
-      to: { ankle: { ...ankle, y: from.ankle.y }, rotation: from.rotation },
-      start,
-      land: pendulum.t,
-    });
-    let chosen: IAutoMovieVector3 = sides[0]!;
-    if (admit !== undefined) {
-      // The centre of mass's course up to the touch-down does not depend on
-      // where the foot lands, so each candidate landing is admitted on the
-      // same course: the stance leg at mid-swing once, then the aimed
-      // landing, the other side of a crossing, and else the farthest point
-      // the legs hold on the way back to where the foot stood beside the
-      // stance foot, as a step past the legs' reach shortens toward the
-      // stance foot (step adaptation, Khadiv et al. 2016), bisected to
-      // `ADAPTED` of the way, its admission taken as monotone along it.
-      const landing: (ankle: IAutoMovieVector3) => boolean = (
-        ankle: IAutoMovieVector3,
-      ): boolean => admit(stepTo(ankle), [pendulum.t], crosses(ankle));
-      if (!admit(stepTo(sides[0]!), [(start + pendulum.t) / 2], false))
-        return { done: null, crossing };
-      const held: IAutoMovieVector3 | undefined = sides.find(landing);
-      if (held !== undefined) chosen = held;
-      else {
-        const toward: (share: number) => IAutoMovieVector3 = (
-          share: number,
-        ): IAutoMovieVector3 => AutoMovieEngineVector3.lerp(beside, sides[0]!, share);
-        if (!landing(beside)) return { done: null, crossing };
-        let lo: number = 0;
-        let hi: number = 1;
-        while (hi - lo > staggerBounds.ADAPTED) {
-          const mid: number = (lo + hi) / 2;
-          if (landing(toward(mid))) lo = mid;
-          else hi = mid;
-        }
-        chosen = toward(lo);
+      const from: IAutoMovieMotionHumanFoot.IPlacement = moved.feet[side];
+      const swing: number = unloaded
+        ? unloadedSwing
+        : pendulum.bound(
+            flat(
+              AutoMovieEngineVector3.subtract(
+                AutoMovieEngineVector3.add(centre, pendulum.xi(moved)),
+                from.ankle,
+              ),
+            ),
+            STEP_TIME,
+          );
+      const start: number = moved.t;
+
+      // Over the swing the stance foot alone bears, its centre of pressure
+      // held where the weight shift ended, the stance foot's point nearest the
+      // extrapolated centre of mass at lift-off.
+      moved = pendulum.hold(moved, swing);
+      const land: number = moved.t;
+
+      // The aim: the landing point where the extrapolated centre of mass will
+      // be once the landed foot has taken the weight, over the measured weight
+      // shift (`StaggerPendulum.loaded`).
+      const goal: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        centre,
+        pendulum.loaded(moved, transferTime),
+      );
+      const ball: IAutoMovieVector3 = read.ball(from);
+      const heel: IAutoMovieVector3 = read.heel(from);
+      const toes: IAutoMovieVector3 = flat(
+        AutoMovieEngineVector3.subtract(ball, heel),
+      );
+      const sole: IAutoMovieVector3 = read.sole(from);
+      const aim: IAutoMovieVector3 = flat(
+        AutoMovieEngineVector3.subtract(goal, sole),
+      );
+      const aimed: number = AutoMovieEngineVector3.length(aim);
+      const toeLength: number = AutoMovieEngineVector3.length(toes);
+      const ratio: number =
+        aimed > 0 && toeLength > 0
+          ? AutoMovieEngineVector3.dot(aim, toes) / (aimed * toeLength)
+          : 0;
+      const lands: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+        sole,
+        ratio >= 0 ? heel : ball,
+      )(Math.abs(ratio));
+      const wanted: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        from.ankle,
+        flat(AutoMovieEngineVector3.subtract(goal, lands)),
+      );
+
+      // The region: the step's length from where the foot stood beside the
+      // stance foot.
+      const beside: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        moved.feet[stance].ankle,
+        flat(
+          AutoMovieEngineVector3.subtract(
+            entered[side].ankle,
+            entered[stance].ankle,
+          ),
+        ),
+      );
+      function reached(ankle: IAutoMovieVector3): IAutoMovieVector3 {
+        const travel: IAutoMovieVector3 = flat(
+          AutoMovieEngineVector3.subtract(ankle, beside),
+        );
+        const longest: number =
+          pendulum.bound(travel, STEP_LENGTH) * body.measure.stature;
+        const distance: number = AutoMovieEngineVector3.length(travel);
+        return distance > longest
+          ? AutoMovieEngineVector3.add(
+              beside,
+              AutoMovieEngineVector3.scale(travel, longest / distance),
+            )
+          : ankle;
       }
-    }
-    const to: IAutoMovieMotionHumanFoot.IPlacement = stepTo(chosen).to;
-    pendulum.steps.push({ side, from, to, start, land: pendulum.t });
-    pendulum.feet[side] = to;
+      const ankle0: IAutoMovieVector3 = reached(wanted);
 
-    // From the touch-down both feet may bear, but a foot takes no weight as
-    // it touches down: the centre of pressure stays where the swing held it
-    // until the next weight shift, or the close's, carries it onto the
-    // landed foot (`StaggerPendulum.transfer`), so it never jumps.
+      // A landing on the stance foot's far side, or nearer it than the feet
+      // stand side by side, crosses it: it lands in front of it or behind it,
+      // at least a sole's length ahead of or behind the stance foot, the one
+      // nearer the aim.
+      const sign: number = side === "left" ? 1 : -1;
+      const crossing: boolean =
+        sign *
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(ankle0, moved.feet[stance].ankle),
+            across,
+          ) <
+        width;
+      function crossed(way: number): IAutoMovieVector3 {
+        const ahead: number = AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(ankle0, moved.feet[stance].ankle),
+          forward,
+        );
+        const shift: number =
+          way > 0 ? Math.max(0, length - ahead) : Math.min(0, -length - ahead);
+        return reached(
+          AutoMovieEngineVector3.add(
+            ankle0,
+            AutoMovieEngineVector3.scale(forward, shift),
+          ),
+        );
+      }
+      function off(ankle: IAutoMovieVector3): number {
+        return AutoMovieEngineVector3.length(
+          flat(AutoMovieEngineVector3.subtract(ankle, wanted)),
+        );
+      }
+      function crosses(ankle: IAutoMovieVector3): boolean {
+        return (
+          sign *
+            AutoMovieEngineVector3.dot(
+              AutoMovieEngineVector3.subtract(ankle, moved.feet[stance].ankle),
+              across,
+            ) <
+          width
+        );
+      }
+      const sides: IAutoMovieVector3[] = crossing
+        ? ((
+            front: IAutoMovieVector3,
+            back: IAutoMovieVector3,
+          ): IAutoMovieVector3[] =>
+            off(front) <= off(back) ? [front, back] : [back, front])(
+            crossed(1),
+            crossed(-1),
+          )
+        : [ankle0];
+      function stepTo(ankle: IAutoMovieVector3): staggerRecover.IStep {
+        return {
+          side,
+          from,
+          to: { ankle: { ...ankle, y: from.ankle.y }, rotation: from.rotation },
+          start,
+          land,
+        };
+      }
+      let chosen: IAutoMovieVector3 = sides[0]!;
+      if (admit !== undefined) {
+        // The centre of mass's trajectory up to the touch-down does not depend on
+        // where the foot lands, so each candidate landing is admitted on the
+        // same trajectory: the stance leg at mid-swing once, then the aimed
+        // landing, the other side of a crossing, and else the farthest point
+        // the legs hold on the way back to where the foot stood beside the
+        // stance foot, as a step past the legs' reach shortens toward the
+        // stance foot (step adaptation, Khadiv et al. 2016), bisected to
+        // `ADAPTED` of the way, its admission taken as monotone along it.
+        const admits: NonNullable<typeof admit> = admit;
+        function landing(ankle: IAutoMovieVector3): boolean {
+          return admits(moved, stepTo(ankle), [land], crosses(ankle));
+        }
+        if (!admit(moved, stepTo(sides[0]!), [(start + land) / 2], false))
+          return { done: null, crossing, state };
+        const held: IAutoMovieVector3 | undefined = sides.find(landing);
+        if (held !== undefined) chosen = held;
+        else {
+          const toward: (ratio: number) => IAutoMovieVector3 =
+            AutoMovieEngineVector3.prepareLerp(beside, sides[0]!);
+          if (!landing(beside)) return { done: null, crossing, state };
+          let lo: number = 0;
+          let hi: number = 1;
+          while (hi - lo > staggerBounds.ADAPTED) {
+            const mid: number = (lo + hi) / 2;
+            if (landing(toward(mid))) lo = mid;
+            else hi = mid;
+          }
+          chosen = toward(lo);
+        }
+      }
+      const to: IAutoMovieMotionHumanFoot.IPlacement = stepTo(chosen).to;
+      const landed: staggerRecover.IState = {
+        feet: { ...moved.feet, [side]: to },
+        phases: moved.phases,
+        steps: [...moved.steps, { side, from, to, start, land }],
+        s: moved.s,
+        v: moved.v,
+        t: moved.t,
+      };
 
-    // Caught once the extrapolated centre of mass lies inside the base the
-    // two feet now make, the zero-step capture region (Koolen et al. 2012).
-    return { done: pendulum.captured(), crossing: crosses(chosen) };
+      // From the touch-down both feet may bear, but a foot takes no weight as
+      // it touches down: the centre of pressure stays where the swing held it
+      // until the next weight shift, or the close's, carries it onto the
+      // landed foot (`StaggerPendulum.transfer`), so it never jumps.
+
+      // Caught once the extrapolated centre of mass lies inside the base the
+      // two feet now make, the zero-step capture region (Koolen et al. 2012).
+      return {
+        done: pendulum.captured(landed),
+        crossing: crosses(chosen),
+        state: landed,
+      };
+    };
   }
 }
+
+/*
+ * One foot's prepared sole points.
+ */
+type IStaggerStepFootPoints = Record<
+  "ball" | "heel" | "sole",
+  ReturnType<ReturnType<typeof prepareHumanFootPoint>>
+>;

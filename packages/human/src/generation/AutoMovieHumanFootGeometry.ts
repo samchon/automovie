@@ -1,4 +1,3 @@
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootGeometry,
@@ -29,11 +28,6 @@ export namespace AutoMovieHumanFootGeometry {
   export function softMin(a: number, b: number, k: number): number {
     const m: number = Math.min(a, b);
     return m - k * Math.log(Math.exp((m - a) / k) + Math.exp((m - b) / k));
-  }
-
-  /** Smoothstep on [0, 1], clamped. */
-  export function smooth(x: number): number {
-    return AutoMovieEngineEnvelope.smooth(x);
   }
 
   /** Distance from a point to a segment. */

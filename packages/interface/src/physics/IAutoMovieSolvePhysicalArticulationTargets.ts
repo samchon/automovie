@@ -12,7 +12,7 @@ export namespace IAutoMovieSolvePhysicalArticulationTargets {
    *
    * At most 64 free coordinates and 1024 finite residual entries are allowed;
    * iterations is an integer in [1,64], and tolerance uses the residual's metre
-   * norm. solvePhysicalArticulationTargets clones the initial goals, calls
+   * norm. The prepared solver clones the initial goals, calls
    * synchronous measure/linearize during fitting and retains no callbacks after
    * return; callbacks must not mutate supplied poses. The solver checks
    * budgets, selected bones and residual size/finiteness, and propagates
@@ -20,7 +20,7 @@ export namespace IAutoMovieSolvePhysicalArticulationTargets {
    * complete world poses; a fixed residual dimension is required across all
    * probes.
    */
-  export type IInput = {
+  export interface IInput {
     /** Admitted fixed-pivot tree. */
     profile: IAutoMoviePhysicalProfile;
 
@@ -50,7 +50,7 @@ export namespace IAutoMovieSolvePhysicalArticulationTargets {
       poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
     ) => (
       probe: Readonly<Record<string, IAutoMovieRigidTransform>>,
-      moved?: ReadonlySet<string>,
+      moved?: readonly string[],
     ) => number[];
 
     /** Positive update budget, at most 64. */
@@ -58,20 +58,20 @@ export namespace IAutoMovieSolvePhysicalArticulationTargets {
 
     /** Positive metre residual early-out. */
     tolerance: number;
-  };
+  }
 
   /**
    * Accepted world motor goals and the remaining Euclidean geometric residual.
    *
    * Targets retains fixed pivots and projected angular coordinates; residual is
    * the nonnegative norm of the final measure vector in metres.
-   * solvePhysicalArticulationTargets returns an owned initial clone with
+   * The prepared solver returns an owned initial clone with
    * subsequent accepted branches updated without mutating caller goals.
    * Backtracking accepts only actual residual decreases, but exhausted budgets
    * or unreachable goals can leave residual above tolerance. No simulated body
    * is moved and no success flag conceals that residual.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Owned fitted world motor-goal record with metre positions and unit
      * rotations; callers may change it without editing input targets.
@@ -83,5 +83,5 @@ export namespace IAutoMovieSolvePhysicalArticulationTargets {
      * tolerance for unreachable goals or an exhausted/stalled solve.
      */
     residual: number;
-  };
+  }
 }

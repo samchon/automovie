@@ -1,134 +1,152 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieQuaternion,
-  IAutoMovieVector3,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
-  motionHumanHeld
-} from "../../../../../packages/motions/src/compose/internal/motionHumanHeld";
-import {
-  HumanHand
-} from "../../../../../packages/motions/src/posture/internal/HumanHand";
+  AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanHandFrame,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { throwsError } from "../../internal/throwsError";
+import { motionActionContext } from "../../internal/motionActionContext";
+import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 
-/** Rounding of a few quaternion rotations, metres. */
-const ROUNDING: number = 1e-12;
-
-/** A glass's lip 20 cm up its own +Y. */
-const LIP: IAutoMovieAffordance = {
-  id: "lip",
-  kind: "surface",
-  frame: {
-    translation: { x: 0, y: 0.2, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  },
-  extent: null,
-};
+const ROUNDING: number = 1e-9;
 
 /**
- * `motionHumanHeld` keeps a held prop in its hand's grip frame, the
- * grip socket's point with the hand bone's rotation: a prop not yet taken is
- * read into the frame its grip would keep (`grasped`), a contact of a held prop
- * is its translation and its `+Y` carried by that frame (`point`), a name the
- * prop does not declare is refused, and the grip keeping it through an action
- * is a grip window on the hand over the whole action (`grip`).
- *
- * The body is built whole (`humanFixtureBody`) for the grip socket's offset in
- * the hand.
+ * Reads a held prop's grip offset and contact window through custody commands.
  *
  * Scenarios:
  *
- * 1. A glass held 0.1 m along the grip frame's +X, turned 90 degrees about +Z: its
- *    lip lies at (0.1, 0, 0) + R (0, 0.2, 0) = (−0.1, 0, 0), its +Y along −X.
- * 2. A contact the glass does not declare is refused, naming the one it has.
- * 3. The grip window is the right hand's, over the whole action, on the glass.
- * 4. A glass lying 5 cm past the grip socket of an unturned wrist at (1, 1, 1),
- *    turned 30 degrees about +Y, is held 5 cm along the frame's own axis with
- *    its own turn.
+ * 1. A translated and turned glass retains its offset in the right grip.
+ * 2. Carrying the glass maintains a right-hand grip over the whole action.
+ * 3. Passing by a missing site refuses it and names the declared lip.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Identifies the custody offset, full grip window and typed missing-site refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls held, carry and regrip on one prepared entry with a fixed authored glass.
+ * @evidence contracts/development/testing.md#independent-expectations Adding the authored 5 cm grip offset to the socket in the hand frame lets the public read recover that offset under the entry wrist transform.
  */
 export async function test_motions_compose_human_held(): Promise<void> {
-  // 1. A contact in the grip frame.
-  const held: IAutoMovieMotionHumanHeld.IHeld = {
-    prop: "glass",
-    side: "right",
-    frame: {
-      position: { x: 0.1, y: 0, z: 0 },
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 90),
-    },
-    affordances: [LIP],
-  };
-  const lip: ReturnType<typeof motionHumanHeld.point> =
-    motionHumanHeld.point(held, "lip");
-  TestValidator.predicate(
-    "the lip in the hand's grip frame",
-    vclose(lip.point, { x: -0.1, y: 0, z: 0 }, ROUNDING) &&
-      vclose(lip.direction, { x: -1, y: 0, z: 0 }, ROUNDING),
-  );
-
-  // 2. An undeclared contact.
-  TestValidator.predicate(
-    "an undeclared contact is refused",
-    throwsError(
-      (): unknown => motionHumanHeld.point(held, "spout"),
-      "glass declares no contact named spout",
-    ),
-  );
-
-  // 3. The grip window.
-  TestValidator.equals("the grip window", motionHumanHeld.grip(held), {
-    part: "rightHand",
-    kind: "grip",
-    from: 0,
-    to: 1,
-    support: { kind: "prop", subject: "glass" },
-  });
-
-  // 4. A prop not yet taken.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const wrist: IAutoMovieMotionHumanHeld.IGraspedWrist = {
-    point: { x: 1, y: 1, z: 1 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  const entered = motionActionContext(body, {}, {
+    at: { x: 1, y: 0, z: -2 },
+    yaw: 40,
+  }).entry;
+  const offset: IAutoMovieRigidTransform = {
+    position: { x: 0, y: 0, z: 0.05 },
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30),
   };
-  const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    wrist.point,
-    HumanHand.offset(body, "right", "grip").point,
-  );
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    30,
-  );
-  const taken: IAutoMovieMotionHumanHeld.IHeld =
-    motionHumanHeld.grasped(
-      body,
-      "right",
-      "glass",
-      {
-        position: AutoMovieEngineVector3.add(socket, { x: 0, y: 0, z: 0.05 }),
-        rotation: turn,
-      },
-      [LIP],
-      wrist,
+  const bones = body.poseResolution.prepareBones(["rightHand"]);
+  const wrist: IAutoMovieQuaternion =
+    bones.map(entered.pose)[AutoMovieEngineBoneIndex.rightHand]!.worldRotation;
+  const socket: IAutoMovieMotionHumanHand.IFrame =
+    AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "grip")(
+      entered.pose,
     );
-  TestValidator.predicate(
-    "the grip the hand would keep",
-    vclose(taken.frame.position, { x: 0, y: 0, z: 0.05 }, ROUNDING) &&
-      Math.abs(
-        Math.abs(
-          taken.frame.rotation.x * turn.x +
-            taken.frame.rotation.y * turn.y +
-            taken.frame.rotation.z * turn.z +
-            taken.frame.rotation.w * turn.w,
-        ) - 1,
-      ) <= ROUNDING &&
-      taken.side === "right" &&
-      taken.prop === "glass",
+  const frame: IAutoMovieRigidTransform = {
+    position: AutoMovieEngineVector3.add(
+      socket.point,
+      AutoMovieEngineQuaternion.rotateVector(wrist, offset.position),
+    ),
+    rotation: AutoMovieEngineQuaternion.multiply(wrist, offset.rotation),
+  };
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      posture: entered.posture,
+      pose: entered.pose,
+      holds: { right: "glass" },
+      props: [
+        {
+          subject: "glass",
+          frame,
+          points: {},
+          affordances: [
+            {
+              id: "lip",
+              kind: "surface",
+              frame: {
+                translation: { x: 0, y: 0.2, z: 0 },
+                rotation: AutoMovieEngineQuaternion.identity(),
+                scale: { x: 1, y: 1, z: 1 },
+              },
+              extent: null,
+            },
+          ],
+        },
+      ],
+    },
   );
+  const held: IAutoMovieMotionHumanCustody.ICustody | null =
+    AutoMovieMotionHumanCustody.held(context, { prop: "glass", time: 0 });
+  TestValidator.predicate(
+    "right grip keeps the glass offset at entry",
+    held !== null &&
+      held.subject === context.subject &&
+      held.side === "right" &&
+      held.start === 0 &&
+      vclose(held.offset.position, offset.position, ROUNDING) &&
+      qclose(held.offset.rotation, offset.rotation, ROUNDING),
+  );
+
+  const phases: IAutoMovieMotionHumanPhases =
+    AutoMovieMotionHumanPhases.of(context, { approach: 1 });
+  const carry: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanCustody.carry(context, {
+      phases,
+      prop: "glass",
+      sides: ["right"],
+      start: "start",
+      end: "end",
+    });
+  TestValidator.equals("whole-action grip", carry.contacts, [
+    {
+      part: "rightHand",
+      kind: "grip",
+      start: 0,
+      end: 1,
+      support: { kind: "prop", subject: "glass" },
+    },
+  ]);
+
+  try {
+    AutoMovieMotionHumanCustody.regrip(context, {
+      phases,
+      prop: "glass",
+      side: "right",
+      start: "approach",
+      end: "contact",
+      move: {
+        type: "pass",
+        site: { type: "site", entity: "glass", site: "spout" },
+      },
+    });
+  } catch (error) {
+    if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+    TestValidator.equals("refusal kind", error.kind, "affordance");
+    TestValidator.equals("refusal axis", error.axis, "point");
+    TestValidator.equals("refused point", error.value, "glass.spout");
+    TestValidator.equals("available sites", error.feasible, {
+      kind: "alternatives",
+      values: ["lip"],
+    });
+    return;
+  }
+  TestValidator.predicate("a missing site is refused", false);
 }

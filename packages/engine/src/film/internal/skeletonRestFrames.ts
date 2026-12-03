@@ -4,22 +4,23 @@ import {
   IAutoMovieSkeleton,
   IAutoMovieTransform,
 } from "@automovie/interface";
-
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { IAuthoredBone } from "./IAuthoredBone";
 
-/*
- * Every bone's rest-pose frame in model space, composed down the parent chain.
+/**
+ * Every bone's rest-pose frame in model space, composed down the parent
+ * chain.
  *
  * A bone's frame is its parent's frame composed with its own rest translation
  * and rotation: `translation = parent.translation + parent.rotation ·
- * rest.translation` and `rotation = parent.rotation ∘ rest.rotation`. Rigs keep
- * unit scale, which Engine FK and the viewer both assume, so translation and
- * rotation are the whole transform. Units are the rig's metres.
+ * rest.translation` and `rotation = parent.rotation ∘ rest.rotation`. Rigs
+ * keep unit scale, which Engine FK and the viewer both assume, so translation
+ * and rotation are the whole transform. Units are the rig's metres.
  *
  * Throws when a bone name is duplicated, a parent is not declared, or the
- * parent links form a cycle, because a rest frame measured from a malformed rig
- * would silently misplace whatever is measured against it.
+ * parent links form a cycle, because a rest frame measured from a malformed
+ * rig would silently misplace whatever is measured against it.
  */
 export function skeletonRestFrames(
   skeleton: IAutoMovieSkeleton,
@@ -27,13 +28,12 @@ export function skeletonRestFrames(
   AutoMovieHumanoidBone,
   Pick<IAutoMovieTransform, "translation" | "rotation">
 > {
-  const byName: Map<
-    AutoMovieHumanoidBone,
-    { bone: IAutoMovieBone; index: number }
-  > = new Map();
+  const byName: Map<AutoMovieHumanoidBone, IAuthoredBone> =
+    new Map();
   skeleton.bones.forEach((bone: IAutoMovieBone, index: number): void => {
-    const existing: { bone: IAutoMovieBone; index: number } | undefined =
-      byName.get(bone.bone);
+    const existing: IAuthoredBone | undefined = byName.get(
+      bone.bone,
+    );
     if (existing !== undefined)
       throw new Error(
         `skeleton "${skeleton.id}" bone "${bone.bone}" is duplicated at bones[${index}].bone; first declared at bones[${existing.index}].bone`,
@@ -56,8 +56,7 @@ export function skeletonRestFrames(
       throw new Error(
         `skeleton "${skeleton.id}" bone parent cycle includes "${name}"`,
       );
-    const entry: { bone: IAutoMovieBone; index: number } | undefined =
-      byName.get(name);
+    const entry: IAuthoredBone | undefined = byName.get(name);
     if (entry === undefined)
       throw new Error(
         `skeleton "${skeleton.id}" bone "${name}" was not provided`,
@@ -76,9 +75,15 @@ export function skeletonRestFrames(
       frame = {
         translation: AutoMovieEngineVector3.add(
           parent.translation,
-          AutoMovieEngineQuaternion.rotateVector(parent.rotation, bone.rest.translation),
+          AutoMovieEngineQuaternion.rotateVector(
+            parent.rotation,
+            bone.rest.translation,
+          ),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(parent.rotation, bone.rest.rotation),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          parent.rotation,
+          bone.rest.rotation,
+        ),
       };
     }
     resolving.delete(name);

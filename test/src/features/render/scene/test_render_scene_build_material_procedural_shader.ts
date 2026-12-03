@@ -3,6 +3,7 @@ import type {
   IAutoMovieColor,
   IAutoMovieMaterial,
   IAutoMovieProceduralSurface,
+  IAutoMovieSampleProceduralSurface,
 } from "@automovie/interface";
 import {
   AutoMovieRenderMaterial,
@@ -25,7 +26,7 @@ import { nclose } from "../../internal/nclose";
  *    on three's own physical program splices the sample point into the vertex
  *    stage and the pattern, colour, roughness and bump into the fragment stage,
  *    after the chunks they extend.
- * 2. The sample point the uniforms give, `(uvTransform 쨌 (u, v, 1)).xy 횞 tile +
+ * 2. The sample point the uniforms give, `(uvTransform · (u, v, 1)).xy × tile +
  *    pieceOffset` with the normal offset as third coordinate, yields through
  *    `AutoMovieEngineMaterial.proceduralPattern` the same value as
  *    `AutoMovieEngineMaterial.sampleProceduralSurface` at 64 UV points, within
@@ -39,9 +40,13 @@ import { nclose } from "../../internal/nclose";
  * The compiled program's pixels are not observed here: a float-target capture
  * on a real GPU, under the visual-debugging skill, compares the shader's base
  * colour with the CPU samples.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names hook insertion, sampled UV transform and the distinct program-key families.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds a physical material and invokes its shader compile hook. Reads the returned shader source, axis, color and surface uniforms and cache keys, then samples the Engine reference at 64 fixed UV points.
+ * @evidence contracts/development/testing.md#independent-expectations The surface's UV transform, repeat and offset independently define each sample coordinate. The reference surface supplies axes, colors and material constants. Seeds select surface values within one program family, while procedural kind and sampling space distinguish the expected keys.
  */
 export function test_render_scene_build_material_procedural_shader(): void {
-  const piece: IAutoMovieProceduralSurface = {
+  const piece: IAutoMovieSampleProceduralSurface.IPieceSurface = {
     ...surface("wood", 31),
     axis: { x: 1, y: 0.2, z: 0 },
     piece: {
@@ -100,6 +105,7 @@ export function test_render_scene_build_material_procedural_shader(): void {
     agree &&= nclose(
       value,
       AutoMovieEngineMaterial.sampleProceduralSurface({
+        type: "piece",
         surface: piece,
         uv: { u, v },
         offset: 0.004,
@@ -115,8 +121,9 @@ export function test_render_scene_build_material_procedural_shader(): void {
   // 3. Frame and the interpolated pairs.
   const frame: ReturnType<typeof AutoMovieEngineMaterial.proceduralFrame> =
     AutoMovieEngineMaterial.proceduralFrame(piece.axis!);
-  const vector: (name: string) => number[] = (name: string): number[] =>
-    uniforms[name]!.value.toArray();
+  function vector(name: string): number[] {
+    return uniforms[name]!.value.toArray();
+  }
   const roughnessMatches: boolean = uniforms.uProceduralRoughness!.value.equals(
     new THREE.Vector2(0.45, 0.85),
   );
@@ -138,10 +145,9 @@ export function test_render_scene_build_material_procedural_shader(): void {
   );
 
   // 4. Program keys.
-  const key: (one: IAutoMovieProceduralSurface) => string = (
-    one: IAutoMovieProceduralSurface,
-  ): string =>
-    AutoMovieRenderMaterial.build(record(one)).customProgramCacheKey();
+  function key(one: IAutoMovieProceduralSurface): string {
+    return AutoMovieRenderMaterial.build(record(one)).customProgramCacheKey();
+  }
   TestValidator.predicate(
     "kinds and sheet sampling separate programs, seeds do not",
     key(surface("stone", 1)) === key(surface("stone", 2)) &&
@@ -154,8 +160,11 @@ export function test_render_scene_build_material_procedural_shader(): void {
 }
 
 /** Run a material's compile hook on three's physical program. */
-function compile(material: THREE.Material): IAutoMovieRenderMaterialShaderSource {
-  const shader: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(material);
+function compile(
+  material: THREE.Material,
+): IAutoMovieRenderMaterialShaderSource {
+  const shader: IAutoMovieRenderMaterialShaderSource =
+    compileMaterialShaderSource(material);
   return shader;
 }
 
@@ -164,15 +173,15 @@ function surface(
   kind: IAutoMovieProceduralSurface["kind"],
   seed: number,
 ): IAutoMovieProceduralSurface {
-  const color: (value: number) => IAutoMovieColor = (
-    value: number,
-  ): IAutoMovieColor => ({
-    r: value,
-    g: value * 0.7,
-    b: value * 0.4,
-    a: 1,
-    hex: null,
-  });
+  function color(value: number): IAutoMovieColor {
+    return {
+      r: value,
+      g: value * 0.7,
+      b: value * 0.4,
+      a: 1,
+      hex: null,
+    };
+  }
   return {
     kind,
     seed,

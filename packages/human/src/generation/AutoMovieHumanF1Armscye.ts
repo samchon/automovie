@@ -1,6 +1,6 @@
 import { AutoMovieHumanJoinLoop } from "./AutoMovieHumanJoinLoop";
 import { AutoMovieHumanLandmarkSurface } from "./AutoMovieHumanLandmarkSurface";
-import { AutoMovieEngineLoftViewFullSource as Full } from "@automovie/engine";
+import { AutoMovieEngineLoftViewFullSource } from "@automovie/engine";
 import type {
   IAutoMovieConstructionChartPoint,
   IAutoMovieConstructionPortLoop,
@@ -16,7 +16,7 @@ import type {
  *
  * Round the shoulder the trunk's skin and the arm's are two readings of one skin. Measured on f1
  * (`test/src/reference-conics/FamilyConicArmscyeJoin.ts`, `docs/techniques/armscye-join.md`): under the arm and at the two fold feet
- * the arm's wall leaves the trunk's solid transversally, at 23 to 90 degrees, between stations 26 and 36 of the arm's course; over the
+ * the arm's wall leaves the trunk's solid transversally, at 23 to 90 degrees, between stations 26 and 36 of the arm's path; over the
  * cap the two skins weave through each other within half a millimetre and cross at grazing angles all along. One closed contact
  * therefore stands a few millimetres either side of the arm's ring at `RING`, and it is found, not stored: every point of it is a
  * function of the two sources, so a person whose arm or trunk changes gets her own loop, and a posed arm its own.
@@ -48,14 +48,14 @@ export namespace AutoMovieHumanF1Armscye {
     /** The largest distance between the arm's face and the trunk's skin on the loop, mm: what the join's tolerance must admit. */
     gap: number;
 
-    /** The loop's station on the arm's course at each arm phase read, mm, after fairing. */
+    /** The loop's station on the arm's path at each arm phase read, mm, after fairing. */
     stations: number[];
   }
 
   /**
    * How the contact's station is sought at each phase of the part: about a ring of the part (`ring`, the crossing nearest it within
-   * `near` mm of its course, and the ring itself where there is none), or as the last station at which the part's station line leaves
-   * the host within `within` mm of the face's start (`outermost`), for a part whose course leaves the host obliquely; or where the
+   * `near` mm of its path, and the ring itself where there is none), or as the last station at which the part's station line leaves
+   * the host within `within` mm of the face's start (`outermost`), for a part whose path leaves the host obliquely; or where the
    * part's station line passes the dividing surface the two parts were fitted either side of (`surface`, positive on the part's side).
    * The first two read the crossing of the two fitted walls, which is the contact only where both walls are skin: fitted either side
    * of one surface, the host's wall past it and the part's before it are closures, and their crossing is nobody's curve (measured on
@@ -65,7 +65,7 @@ export namespace AutoMovieHumanF1Armscye {
    * @evidence contracts/development/design.md#principled-representation Two closed cases, each with the lengths its search reads.
    * @evidence contracts/development/design.md#minimal-and-owned-surface Read by `create` alone.
    * @evidence contracts/development/design.md#prohibited-design-shortcuts No default hides which rule a caller chose for another part than the arm.
-   * @evidence contracts/development/common.md#meaningful-documentation Lengths in mm of the part's course.
+   * @evidence contracts/development/common.md#meaningful-documentation Lengths in mm of the part's path.
    */
   export type IRule = IRingRule | IOutermostRule | ISurfaceRule;
 
@@ -86,15 +86,15 @@ export namespace AutoMovieHumanF1Armscye {
   }
 
   /**
-   * The arm's root ring the contact is sought about, mm of the arm's course: one millimetre before its first knot, which stands 2 mm
+   * The arm's root ring the contact is sought about, mm of the arm's path: one millimetre before its first knot, which stands 2 mm
    * outside the armpit's sagittal plane (`AutoMovieHumanF1Joints.armpit`). The trunk owns the skin medial of that plane and the arm the
    * skin lateral of it, so the two fields were fitted to meet there.
    */
   export const RING_MM: number = 31;
 
   /**
-   * How far from the ring a crossing still belongs to the contact, mm of the arm's course. f1's crossings stand 26.4 to 35.8 mm along
-   * the course, within 4.8 mm of the ring; a crossing farther off is another meeting of the two walls (the arm's wall re-entering the
+   * How far from the ring a crossing still belongs to the contact, mm of the arm's path. f1's crossings stand 26.4 to 35.8 mm along
+   * the path, within 4.8 mm of the ring; a crossing farther off is another meeting of the two walls (the arm's wall re-entering the
    * trunk's front 11 mm inside the ring at the anterior fold), and the ring stands in for the contact there.
    */
   export const NEAR_MM: number = 8;
@@ -142,12 +142,12 @@ export namespace AutoMovieHumanF1Armscye {
   /**
    * Generate the contact of an arm on a trunk.
    *
-   * @param trunk The trunk's complete source, level sections on a straight course.
+   * @param trunk The trunk's complete source, level sections on a straight path.
    * @param arm The arm's complete source on the stored side (+Z), carried inward to at least `RING_MM - NEAR_MM`.
    * @param count The join's column count: the loop's shares.
    * @param rule How the contact is sought; absent, about the arm's ring `RING_MM` within `NEAR_MM`.
    *
-   * @evidence contracts/development/implementation.md#principled-implementation Inside or outside the trunk is read in the trunk's own chart (a level section about a straight course: a point's station is its height along the course and its phase its polar angle); the crossing nearest the ring is bracketed outward from the ring in quarter millimetres and bisected; the station is faired round the arm's phase; each loop point is the trunk's own skin at the arm point's chart address; the shares are the loop's polar radii about its centroid in the chart normalized by its half extents.
+   * @evidence contracts/development/implementation.md#principled-implementation Inside or outside the trunk is read in the trunk's own chart (a level section about a straight path: a point's station is its height along the path and its phase its polar angle); the crossing nearest the ring is bracketed outward from the ring in quarter millimetres and bisected; the station is faired round the arm's phase; each loop point is the trunk's own skin at the arm point's chart address; the shares are the loop's polar radii about its centroid in the chart normalized by its half extents.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure Read, fair, drop on the trunk, write as shares.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No stored loop, landmark or person enters; a trunk that is not straight and level, an arm not carried far enough and a loop that is not star-shaped about its centre in the chart are refused with their numbers.
    * @evidence contracts/development/implementation.md#efficient-algorithms 360 phases, each at most 64 bracket reads and 40 bisections of two source points; no loft and no mesh.
@@ -158,7 +158,7 @@ export namespace AutoMovieHumanF1Armscye {
   export function create(trunk: IAutoMovieViewPart, arm: IAutoMovieViewPart, count: number, rule: IRule = { type: "ring", ring: RING_MM, near: NEAR_MM }): IContact {
     // By the dividing surface the loop is both skins cut by it, which is one generator for every part on a host's side.
     if (rule.type === "surface") return AutoMovieHumanJoinLoop.create(trunk, arm, count, rule.side);
-    const [host, part]: IAutoMovieLoftViewFullSource.IReader[] = [Full.create(trunk), Full.create(arm)];
+    const [host, part]: IAutoMovieLoftViewFullSource.IReader[] = [AutoMovieEngineLoftViewFullSource.create(trunk), AutoMovieEngineLoftViewFullSource.create(arm)];
     if (rule.type === "ring" && part!.domain[0] > rule.ring - rule.near)
       throw new Error("armscye: the arm's face starts at " + part!.domain[0] + " mm, past the contact's reach");
     function sub(a: readonly number[], b: readonly number[]): V {
@@ -168,13 +168,13 @@ export namespace AutoMovieHumanF1Armscye {
       return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
     }
 
-    // The trunk's chart of a world point: its course is straight and its frame constant, which is checked at both ends of its domain.
+    // The trunk's chart of a world point: its path is straight and its frame constant, which is checked at both ends of its domain.
     const [foot, head]: IAutoMovieLoftSectionFrame[] = [trunk.axis.at(host!.domain[0]), trunk.axis.at(host!.domain[1])];
     const along: V = sub(head!.origin, foot!.origin);
     const length: number = Math.hypot(along[0], along[1], along[2]);
     const tangent: V = [along[0] / length, along[1] / length, along[2] / length];
     if (Math.abs(length - (host!.domain[1] - host!.domain[0])) > 1e-6 || Math.hypot(...sub(head!.u, foot!.u)) > 1e-9 || Math.abs(dot(tangent, foot!.u)) > 1e-9)
-      throw new Error("armscye: the trunk's course is not straight with level sections");
+      throw new Error("armscye: the trunk's path is not straight with level sections");
     function chart(p: readonly number[]): [number, number, number] {
       const q: V = sub(p, foot!.origin);
       return [host!.domain[0] + dot(q, tangent), Math.atan2(dot(q, foot!.v), dot(q, foot!.u)), Math.hypot(dot(q, foot!.u), dot(q, foot!.v))];
@@ -190,7 +190,7 @@ export namespace AutoMovieHumanF1Armscye {
       return station < host!.domain[0] || station > host!.domain[1] ? -radius : skin(station, phase) - radius;
     }
 
-    // An arm whose course leaves the trunk obliquely has no ring beside the armscye: its contact is the station past which each
+    // An arm whose path leaves the trunk obliquely has no ring beside the armscye: its contact is the station past which each
     // station line stays outside the trunk, the last leaving within `outermost` mm of the face's start. A phase without one takes its
     // nearest neighbour's.
     function last(outermost: number): number[] {

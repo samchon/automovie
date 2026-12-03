@@ -1,13 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeStageWeaponProp } from "../AutoMovieArchetypeStageWeaponProp";
 
 /*
@@ -52,12 +50,17 @@ export function StageShaftConstruction(
     name: `padded ${kind} stage prop`,
     material: "foam",
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const shaftRadius: number = Math.min(0.02, 0.03 * height);
   const shaftTop: number = shaftRatio * height;
-  builder.rod("shaft", shaftRadius, v(0, 0, 0), v(0, shaftTop, 0), {
-    color: "#55516d",
-  });
+  builder.rod(
+    "shaft",
+    shaftRadius,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieEngineVector3.create(0, shaftTop, 0),
+    {
+      color: "#55516d",
+    },
+  );
 
   decorate(builder, height, shaftTop, shaftRadius);
 
@@ -67,9 +70,9 @@ export function StageShaftConstruction(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, shaftTop / 2, 0),
-      v(0, 0, -1),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(0, shaftTop / 2, 0),
+      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -105,7 +108,9 @@ export namespace StageShaftConstruction {
 /*
  * The size axis measures from the base plane to the uppermost visible part.
  */
-const UNITS: Readonly<Record<AutoMovieArchetypeStageWeaponProp.Dimension, "m">> = {
+const UNITS: Readonly<
+  Record<AutoMovieArchetypeStageWeaponProp.Dimension, "m">
+> = {
   height: "m",
 };
 
@@ -122,7 +127,9 @@ const HEIGHT: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.metres(
 /*
  * The standard display heights in metres.
  */
-const DISPLAY_HEIGHTS: Readonly<Record<AutoMovieArchetypeStageWeaponProp.Kind, number>> = {
+const DISPLAY_HEIGHTS: Readonly<
+  Record<AutoMovieArchetypeStageWeaponProp.Kind, number>
+> = {
   mace: 0.7,
   pike: 1.95,
   shuo: 1.65,

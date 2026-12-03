@@ -1,27 +1,33 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createBunkBed as createBunkBedImplementation } from "./internal/createBunkBed";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
+import { BedConstruction } from "./internal/BedConstruction";
 
-/** Public operations for Auto Movie Archetype Bunk Bed. */
+/** Constructs two stacked mattress surfaces with fixed upper guards. */
 export namespace AutoMovieArchetypeBunkBed {
   /**
-   * A stacked pair of beds with lower side seats, an upper sleep surface and a
-   * guard bar.
+   * Build a bunk bed with two 0.90 by 2.00 metre mattresses.
    *
-   * @param params The optional identifier, the admitted settings and any fixed
-   *   dimensions in the inherited units.
-   * @param seed Draws remaining dimensions and any model choice. Omit it for the
-   *   first model and band midpoints.
-   * @returns The generated model and its named local contacts.
-   * @throws {AutoMovieArchetypeRefusal} For a setting this producer cannot admit.
+   * @param params Optional ID and fixed dimensions from the bunk bands. The ID
+   *   defaults to `bed`.
+   * @param seed Numeric seed for omitted settings. Without it the lower and
+   *   upper mattress tops are 0.345 and 1.255 metres above the floor.
+   * @returns The lower surface and side seats, the `upper` surface and the
+   *   continuous `-X` `guard` bar.
+   * @throws {AutoMovieArchetypeRefusal} If a fixed setting is inadmissible.
    */
-  export function create(params?: AutoMovieArchetypeBunkBed.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeBunkBed.Affordance, AutoMovieArchetypeBunkBed.Dimension> {
-    return createBunkBedImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeBunkBed.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeBunkBed.Affordance,
+    AutoMovieArchetypeBunkBed.Dimension
+  > {
+    return BedConstruction.bunk(params, seed);
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * Mattress and outer frame geometry in metres, including `gap` between
+   * supports and `clearance` to the lower support, plus mass in kilograms.
    */
   export type Dimension =
     | "clearance"
@@ -34,7 +40,24 @@ export namespace AutoMovieArchetypeBunkBed {
     | "thickness"
     | "width";
 
-  /** The contact IDs declared by this producer. */
+  /**
+   * The affordance ids. The bed's head is toward `-Z`:
+   *
+   * - `surface`: the lower mattress's top, `clearance` plus the mattress
+   *   `thickness` above the floor, an unrotated surface frame at its centre,
+   *   `width` along `X` by `length` along `Z`, where a sleeper lies.
+   * - `leftSide`, `rightSide`: the lower mattress's long edges on `+X` and `-X`,
+   *   seats facing outward where a person sits on the bed's edge. Each frame
+   *   sits at the edge's middle with `+Y` up; the seat runs the bed's `length`
+   *   and reaches half the `width` in.
+   * - `upper`: the upper mattress's top, framed like `surface`; the upper
+   *   mattress rests `gap` above the lower one.
+   * - `guard`: the continuous guardrail along the upper bed's `-X` side, a bar a
+   *   hand grips in a power grip round its 30 mm, its top 130 mm above the
+   *   thickest upper mattress. It runs between the posts, framed at its middle
+   *   with `+X` along `+Z` and `+Y` pointing out along `-X`; any turn about it
+   *   is the same grasp.
+   */
   export type Affordance =
     | "guard"
     | "leftSide"
@@ -42,7 +65,10 @@ export namespace AutoMovieArchetypeBunkBed {
     | "surface"
     | "upper";
 
-  /** The admitted settings and optional model ID. */
+  /**
+   * Optional ID and fixed applicable bunk dimensions, including mattress
+   * thickness and empty bed mass.
+   */
   export type IParams = Pick<
     AutoMovieArchetypeBed.IParams,
     | "id"
@@ -55,4 +81,5 @@ export namespace AutoMovieArchetypeBunkBed {
     | "clearance"
     | "gap"
     | "mass"
-  >;}
+  >;
+}

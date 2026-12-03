@@ -11,11 +11,13 @@ export function sprintStartSetChain(
 ): sprintStartSetChain.ISet | undefined {
   const knee: number = (props.knee * Math.PI) / 180;
   const hip: number = (props.hip * Math.PI) / 180;
+  const raiseKnee = prepareTurn(knee);
+  const lowerKnee = prepareTurn(-knee);
+  const turnHip = prepareTurn(hip);
+  const turnBack = prepareTurn(-hip);
 
   // The chain at an elevation of the shank above the run's heading.
-  const placed: (elevation: number) => sprintStartSetChain.ISet & IOfPlaced = (
-    elevation: number,
-  ): sprintStartSetChain.ISet & IOfPlacedResult => {
+  function placed(elevation: number): sprintStartSetChain.ISet & IOfNext {
     const k: sprintStartSetChain.IPoint = {
       u: props.ankle.u + props.shank * Math.cos(elevation),
       v: props.ankle.v + props.shank * Math.sin(elevation),
@@ -27,8 +29,8 @@ export function sprintStartSetChain(
       v: (props.ankle.v - k.v) / props.shank,
     };
     const h: sprintStartSetChain.IPoint = higher(
-      at(k, turned(down, knee), props.thigh),
-      at(k, turned(down, -knee), props.thigh),
+      at(k, raiseKnee(down), props.thigh),
+      at(k, lowerKnee(down), props.thigh),
     );
     // The trunk turned from the hip-to-knee direction by the hip's angle,
     // to the side that puts the shoulders ahead.
@@ -36,31 +38,23 @@ export function sprintStartSetChain(
       u: (k.u - h.u) / props.thigh,
       v: (k.v - h.v) / props.thigh,
     };
-    const a: sprintStartSetChain.IPoint = at(
-      h,
-      turned(thigh, hip),
-      props.trunk,
-    );
-    const b: sprintStartSetChain.IPoint = at(
-      h,
-      turned(thigh, -hip),
-      props.trunk,
-    );
+    const a: sprintStartSetChain.IPoint = at(h, turnHip(thigh), props.trunk);
+    const b: sprintStartSetChain.IPoint = at(h, turnBack(thigh), props.trunk);
     const s: sprintStartSetChain.IPoint = a.u >= b.u ? a : b;
     return {
       hip: h,
       shoulders: s,
       miss: Math.hypot(s.u - props.wrist.u, s.v - props.wrist.v) - props.arm,
     };
-  };
-  const admitted: (set: sprintStartSetChain.ISet) => boolean = (
-    set: sprintStartSetChain.ISet,
-  ): boolean => set.shoulders.u > set.hip.u && set.shoulders.v > props.wrist.v;
+  }
+  function admitted(set: sprintStartSetChain.ISet): boolean {
+    return set.shoulders.u > set.hip.u && set.shoulders.v > props.wrist.v;
+  }
   let best: sprintStartSetChain.ISet | undefined;
 
   // The elevations are bracketed a degree apart.
   const STEP: number = Math.PI / 180;
-  let last: sprintStartSetChain.ISet & IOfLast = placed(STEP);
+  let last: sprintStartSetChain.ISet & IOfNext = placed(STEP);
   for (let e: number = 2 * STEP; e < Math.PI / 2; e += STEP) {
     const next: sprintStartSetChain.ISet & IOfNext = placed(e);
     if (Math.sign(next.miss) !== Math.sign(last.miss)) {
@@ -212,13 +206,12 @@ export namespace sprintStartSetChain {
  * A unit direction turned counterclockwise in the plane (toward up from along)
  * by `angle` radians.
  */
-function turned(
-  d: sprintStartSetChain.IPoint,
+function prepareTurn(
   angle: number,
-): sprintStartSetChain.IPoint {
+): (d: sprintStartSetChain.IPoint) => sprintStartSetChain.IPoint {
   const c: number = Math.cos(angle);
   const s: number = Math.sin(angle);
-  return { u: d.u * c - d.v * s, v: d.u * s + d.v * c };
+  return (d) => ({ u: d.u * c - d.v * s, v: d.u * s + d.v * c });
 }
 
 /*
@@ -245,18 +238,3 @@ function higher(
  * The record of `IOfNext`'s site.
  */
 type IOfNext = { miss: number };
-
-/*
- * The record of `IOfLast`'s site.
- */
-type IOfLast = { miss: number };
-
-/*
- * The record of `IOfPlacedResult`'s site.
- */
-type IOfPlacedResult = { miss: number };
-
-/*
- * The record of `IOfPlaced`'s site.
- */
-type IOfPlaced = { miss: number };

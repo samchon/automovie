@@ -1,25 +1,23 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { addTransitBusSeating } from "./internal/addTransitBusSeating";
 
 /** Constructs a low-floor city bus with passenger contacts and door controls. */
 export namespace AutoMovieArchetypeTransitBus {
   /**
-   * Builds a rigid, two-door low-floor city bus for boarding, standing and seated
-   * passenger scenes. The origin is at road height under the center of the body.
-   * +Z points forward and −X faces the curb in right-hand traffic. Open either
-   * door by advancing its leader to half the doorway width, in metres. The
-   * threshold and aisle are level with one another. Board the front door toward
-   * +X, travel along the aisle and exit the rear door toward −X.
+   * Builds a rigid, two-door low-floor city bus for boarding, standing and
+   * seated passenger scenes. The origin is at road height under the center of
+   * the body. +Z points forward and −X faces the curb in right-hand traffic.
+   * Open either door by advancing its leader to half the doorway width, in
+   * metres. The threshold and aisle are level with one another. Board the front
+   * door toward +X, travel along the aisle and exit the rear door toward −X.
    *
    * The New Flyer 40-foot Xcelsior supplies the nominal envelope, floor height
    * and wheelbase
@@ -30,23 +28,34 @@ export namespace AutoMovieArchetypeTransitBus {
    * passenger routes and handhold use. The grasping diameter follows
    * [§1192.29(b)](https://www.access-board.gov/ada/vehicles/subpart-b/).
    *
-   * @param params The model id, supplied as an option or as a positional string.
+   * @param params The scene id.
    * @param seed Draws the aisle width in the Xcelsior seat-model range. Omit it
    *   for the nominal 0.59 m aisle.
    * @returns A bus at rest with both passenger doors shut.
    */
   export function create(
-    params: AutoMovieArchetypeTransitBus.IParams | string = {},
+    params: AutoMovieArchetypeTransitBus.IParams = {},
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypeTransitBus.Affordance, AutoMovieArchetypeTransitBus.Dimension> {
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeTransitBus.Affordance,
+    AutoMovieArchetypeTransitBus.Dimension
+  > {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTransitBus.Dimension> =
-      new AutoMovieArchetypeDrawSession("transitBus", { aisleWidth: "m" }, seed, {
-        aisleWidth: seed === undefined ? 0.59 : undefined,
-      });
-    const { aisleWidth }: Record<AutoMovieArchetypeTransitBus.Dimension, number> =
-      draw.dimensions({ aisleWidth: AISLE_BAND });
+      new AutoMovieArchetypeDrawSession(
+        "transitBus",
+        { aisleWidth: "m" },
+        seed,
+        {
+          aisleWidth: seed === undefined ? 0.59 : undefined,
+        },
+      );
+    const {
+      aisleWidth,
+    }: Record<AutoMovieArchetypeTransitBus.Dimension, number> = draw.dimensions(
+      { aisleWidth: AISLE_BAND },
+    );
     const builder: BusBuilder = new AutoMovieArchetypeBuilder({
-      id: (typeof params === "string" ? params : params.id) ?? "transitBus",
+      id: params.id ?? "transitBus",
       name: "low-floor transit bus",
       material: "steel",
       draw,
@@ -54,8 +63,12 @@ export namespace AutoMovieArchetypeTransitBus {
 
     builder.box(
       "deck",
-      v(2 * (HALF_WIDTH - WELL_WIDTH), DECK_DEPTH, 2 * END),
-      v(0, FLOOR - DECK_DEPTH / 2, 0),
+      AutoMovieEngineVector3.create(
+        2 * (HALF_WIDTH - WELL_WIDTH),
+        DECK_DEPTH,
+        2 * END,
+      ),
+      AutoMovieEngineVector3.create(0, FLOOR - DECK_DEPTH / 2, 0),
       DARK,
     );
     // The center deck stays continuous while the outer strips clear each tyre.
@@ -64,41 +77,49 @@ export namespace AutoMovieArchetypeTransitBus {
     addDeck(builder, AXLES.front + ARCH_HALF, END, "fore");
     builder.box(
       "roof",
-      v(2 * HALF_WIDTH, 0.27, 2 * END),
-      v(0, CEILING + 0.135, 0),
+      AutoMovieEngineVector3.create(2 * HALF_WIDTH, 0.27, 2 * END),
+      AutoMovieEngineVector3.create(0, CEILING + 0.135, 0),
       BODY,
     );
     builder.box(
       "air-conditioning",
-      v(1.65, ROOF - CEILING - 0.27, 2.6),
-      v(0, (ROOF + CEILING + 0.27) / 2, -1.65),
+      AutoMovieEngineVector3.create(1.65, ROOF - CEILING - 0.27, 2.6),
+      AutoMovieEngineVector3.create(0, (ROOF + CEILING + 0.27) / 2, -1.65),
       BODY,
     );
     for (const end of [-1, 1] as const) {
       const z: number = end * (END - 0.035);
       builder.box(
         "end-lower-" + end,
-        v(2 * HALF_WIDTH, 1.02, 0.07),
-        v(0, FLOOR + 0.51, z),
+        AutoMovieEngineVector3.create(2 * HALF_WIDTH, 1.02, 0.07),
+        AutoMovieEngineVector3.create(0, FLOOR + 0.51, z),
         BODY,
       );
       builder.box(
         "end-window-" + end,
-        v(2 * HALF_WIDTH, CEILING - FLOOR - 1.02, 0.07),
-        v(0, (CEILING + FLOOR + 1.02) / 2, z),
+        AutoMovieEngineVector3.create(
+          2 * HALF_WIDTH,
+          CEILING - FLOOR - 1.02,
+          0.07,
+        ),
+        AutoMovieEngineVector3.create(0, (CEILING + FLOOR + 1.02) / 2, z),
         GLASS,
       );
       builder.box(
         "bumper-" + end,
-        v(2 * HALF_WIDTH, 0.25, BUMPER),
-        v(0, FLOOR + 0.1, end * (END + BUMPER / 2)),
+        AutoMovieEngineVector3.create(2 * HALF_WIDTH, 0.25, BUMPER),
+        AutoMovieEngineVector3.create(0, FLOOR + 0.1, end * (END + BUMPER / 2)),
         DARK,
       );
       for (const side of [-1, 1] as const)
         builder.box(
           "lamp-" + end + "-" + side,
-          v(0.32, 0.15, 0.035),
-          v(side * (HALF_WIDTH - 0.33), FLOOR + 0.37, end * END),
+          AutoMovieEngineVector3.create(0.32, 0.15, 0.035),
+          AutoMovieEngineVector3.create(
+            side * (HALF_WIDTH - 0.33),
+            FLOOR + 0.37,
+            end * END,
+          ),
           end === 1 ? HEADLAMP : TAILLAMP,
         );
     }
@@ -110,8 +131,16 @@ export namespace AutoMovieArchetypeTransitBus {
     addWall(builder, -1, ENTRY.z + LEAF, END, "curb-front");
     builder.box(
       "curb-header",
-      v(WALL, CEILING - FLOOR - DOOR_HEIGHT, 2 * END),
-      v(-HALF_WIDTH + WALL / 2, (CEILING + FLOOR + DOOR_HEIGHT) / 2, 0),
+      AutoMovieEngineVector3.create(
+        WALL,
+        CEILING - FLOOR - DOOR_HEIGHT,
+        2 * END,
+      ),
+      AutoMovieEngineVector3.create(
+        -HALF_WIDTH + WALL / 2,
+        (CEILING + FLOOR + DOOR_HEIGHT) / 2,
+        0,
+      ),
       BODY,
     );
     for (const axle of ["front", "rear"] as const)
@@ -120,15 +149,19 @@ export namespace AutoMovieArchetypeTransitBus {
         builder.rod(
           "tyre-" + axle + "-" + side,
           RADIUS,
-          v(side * (HALF_WIDTH - TYRE_WIDTH - 0.03), RADIUS, z),
-          v(side * (HALF_WIDTH - 0.03), RADIUS, z),
+          AutoMovieEngineVector3.create(
+            side * (HALF_WIDTH - TYRE_WIDTH - 0.03),
+            RADIUS,
+            z,
+          ),
+          AutoMovieEngineVector3.create(side * (HALF_WIDTH - 0.03), RADIUS, z),
           DARK,
         );
         builder.rod(
           "hub-" + axle + "-" + side,
           0.21,
-          v(side * (HALF_WIDTH - 0.04), RADIUS, z),
-          v(side * (HALF_WIDTH - 0.012), RADIUS, z),
+          AutoMovieEngineVector3.create(side * (HALF_WIDTH - 0.04), RADIUS, z),
+          AutoMovieEngineVector3.create(side * (HALF_WIDTH - 0.012), RADIUS, z),
           BODY,
         );
         addWheelHousing(builder, side, z, "wheel-housing-" + axle + "-" + side);
@@ -141,14 +174,15 @@ export namespace AutoMovieArchetypeTransitBus {
     builder.affordance({
       id: "aisle",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, FLOOR, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, FLOOR, 0),
+      ),
       extent: null,
       width: aisleWidth,
       depth: 2 * (END - 0.07),
     });
     return builder.build(27_750 * AutoMovieArchetypeUnits.POUND);
   }
-
 
   /* Authorable passenger contacts and door controls in the bus frame. */
   /** Optional scene identifier for the bus. */
@@ -161,9 +195,27 @@ export namespace AutoMovieArchetypeTransitBus {
   export type Dimension = "aisleWidth";
 
   /**
-   * Front and rear sliders, with their coupled leaves, apertures, thresholds
-   * and stanchions. The center aisle and a forward-facing passenger seat are
-   * shared staging contacts for both routes.
+   * The affordance ids. `+Z` points forward and the curb side is `-X`; each
+   * door bay has the same five ids, prefixed `front` or `rear`:
+   *
+   * - `frontDoor`, `rearDoor`: each bay's leading leaf, a slider whose travel,
+   *   one leaf's width, opens it along `+Z`.
+   * - `frontDoorFollower`, `rearDoorFollower`: each bay's other leaf, which moves
+   *   along `-Z` by the same travel as its leader.
+   * - `frontDoorway`, `rearDoorway`: each bay's opening in the curb-side wall, an
+   *   aperture two leaves wide and the door's height tall, framed at floor
+   *   level with `+Y` up and `+X` along `+Z`.
+   * - `frontThreshold`, `rearThreshold`: the floor strip just inside each
+   *   doorway, 0.39 m deep and two leaves long, an unrotated surface where a
+   *   boarding passenger first steps.
+   * - `frontGrabRail`, `rearGrabRail`: the stanchion beside each doorway in the
+   *   vestibule, a vertical bar from floor to ceiling held in a power grip
+   *   round its 1.375 in; any turn about it is the same grasp.
+   * - `aisle`: the centre aisle's floor along the bus, an unrotated surface the
+   *   `aisleWidth` across, level with the thresholds, where passengers stand
+   *   and walk.
+   * - `seat`: a forward-facing passenger seat on the street side (`+X`) next to
+   *   the aisle, with a backrest.
    */
   export type Affordance =
     | "frontDoor"
@@ -191,15 +243,20 @@ type BusBuilder = AutoMovieArchetypeBuilder<
 /*
  * A curbside bay binds its geometry to both moving and fixed affordances.
  */
-type DoorBay = Readonly<{
-  z: number;
-  leader: "frontDoor" | "rearDoor";
-  follower: "frontDoorFollower" | "rearDoorFollower";
-  aperture: "frontDoorway" | "rearDoorway";
-  threshold: "frontThreshold" | "rearThreshold";
-  rail: "frontGrabRail" | "rearGrabRail";
-  railDirection: -1 | 1;
-}>;
+type DoorBay = Readonly<DoorBay.IValue>;
+
+/** Named shapes of `DoorBay`. */
+namespace DoorBay {
+  export interface IValue {
+    z: number;
+    leader: "frontDoor" | "rearDoor";
+    follower: "frontDoorFollower" | "rearDoorFollower";
+    aperture: "frontDoorway" | "rearDoorway";
+    threshold: "frontThreshold" | "rearThreshold";
+    rail: "frontGrabRail" | "rearGrabRail";
+    railDirection: -1 | 1;
+  }
+}
 
 /*
  * Extends the deck to both side walls where no tyre crosses floor height.
@@ -213,8 +270,8 @@ function addDeck(
   for (const side of [-1, 1] as const)
     builder.box(
       "deck-edge-" + id + "-" + side,
-      v(WELL_WIDTH, DECK_DEPTH, end - start),
-      v(
+      AutoMovieEngineVector3.create(WELL_WIDTH, DECK_DEPTH, end - start),
+      AutoMovieEngineVector3.create(
         side * (HALF_WIDTH - WELL_WIDTH / 2),
         FLOOR - DECK_DEPTH / 2,
         (start + end) / 2,
@@ -240,21 +297,21 @@ function addWheelHousing(
   const x: number = side * (inset + span / 2);
   builder.box(
     id + "-cover",
-    v(span, sheet, 2 * ARCH_HALF),
-    v(x, ARCH_TOP - sheet / 2, z),
+    AutoMovieEngineVector3.create(span, sheet, 2 * ARCH_HALF),
+    AutoMovieEngineVector3.create(x, ARCH_TOP - sheet / 2, z),
     DARK,
   );
   builder.box(
     id + "-inner",
-    v(sheet, height - sheet, 2 * ARCH_HALF),
-    v(side * (inset + sheet / 2), y - sheet / 2, z),
+    AutoMovieEngineVector3.create(sheet, height - sheet, 2 * ARCH_HALF),
+    AutoMovieEngineVector3.create(side * (inset + sheet / 2), y - sheet / 2, z),
     DARK,
   );
   for (const end of [-1, 1] as const)
     builder.box(
       id + "-end-" + end,
-      v(span - sheet, height - sheet, sheet),
-      v(
+      AutoMovieEngineVector3.create(span - sheet, height - sheet, sheet),
+      AutoMovieEngineVector3.create(
         x + (side * sheet) / 2,
         y - sheet / 2,
         z + end * (ARCH_HALF - sheet / 2),
@@ -276,31 +333,38 @@ function addDoor(builder: BusBuilder, bay: DoorBay): void {
     const panel: string = slider + "-panel";
     const pane: string = slider + "-window";
     const cap: string = slider + "-cap";
-    builder.box(panel, v(0.035, 0.98, LEAF), v(x, FLOOR + 0.49, z), BODY);
+    builder.box(
+      panel,
+      AutoMovieEngineVector3.create(0.035, 0.98, LEAF),
+      AutoMovieEngineVector3.create(x, FLOOR + 0.49, z),
+      BODY,
+    );
     builder.box(
       pane,
-      v(0.035, paneHeight, LEAF),
-      v(x, FLOOR + 0.98 + paneHeight / 2, z),
+      AutoMovieEngineVector3.create(0.035, paneHeight, LEAF),
+      AutoMovieEngineVector3.create(x, FLOOR + 0.98 + paneHeight / 2, z),
       GLASS,
     );
     builder.box(
       cap,
-      v(0.035, 0.12, LEAF),
-      v(x, FLOOR + DOOR_HEIGHT - 0.06, z),
+      AutoMovieEngineVector3.create(0.035, 0.12, LEAF),
+      AutoMovieEngineVector3.create(x, FLOOR + DOOR_HEIGHT - 0.06, z),
       BODY,
     );
     builder.affordance({
       id: slider,
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
-        v(x, FLOOR, z),
-        v(0, 1, 0),
-        v(0, 0, dir),
+        AutoMovieEngineVector3.create(x, FLOOR, z),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, dir),
       ),
       extent: null,
       travel: LEAF,
       parts: [panel, pane, cap],
-      ...(dir === -1 ? { follows: { id: bay.leader, ratio: 1 } } : {}),
+      ...(dir === -1
+        ? { follows: { type: "ratio" as const, id: bay.leader, ratio: 1 } }
+        : {}),
     });
   }
 
@@ -309,9 +373,9 @@ function addDoor(builder: BusBuilder, bay: DoorBay): void {
     id: bay.aperture,
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.facing(
-      v(-HALF_WIDTH, FLOOR, bay.z),
-      v(0, 1, 0),
-      v(0, 0, 1),
+      AutoMovieEngineVector3.create(-HALF_WIDTH, FLOOR, bay.z),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     width: 2 * LEAF,
@@ -321,7 +385,7 @@ function addDoor(builder: BusBuilder, bay: DoorBay): void {
     id: bay.threshold,
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      v(-HALF_WIDTH + threshold / 2, FLOOR, bay.z),
+      AutoMovieEngineVector3.create(-HALF_WIDTH + threshold / 2, FLOOR, bay.z),
     ),
     extent: null,
     width: threshold,
@@ -335,8 +399,8 @@ function addDoor(builder: BusBuilder, bay: DoorBay): void {
   builder.rod(
     bay.rail + "-pole",
     diameter / 2,
-    v(railX, FLOOR, railZ),
-    v(railX, CEILING, railZ),
+    AutoMovieEngineVector3.create(railX, FLOOR, railZ),
+    AutoMovieEngineVector3.create(railX, CEILING, railZ),
     RAIL,
   );
   builder.affordance({
@@ -344,9 +408,9 @@ function addDoor(builder: BusBuilder, bay: DoorBay): void {
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(railX, (CEILING + FLOOR) / 2, railZ),
-      v(1, 0, 0),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(railX, (CEILING + FLOOR) / 2, railZ),
+      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -374,22 +438,30 @@ function addWall(
     const z: number = start + i * pitch;
     builder.box(
       id + "-post-" + i,
-      v(WALL, glassTop - sill, 0.07),
-      v(skin, (sill + glassTop) / 2, z + 0.035),
+      AutoMovieEngineVector3.create(WALL, glassTop - sill, 0.07),
+      AutoMovieEngineVector3.create(skin, (sill + glassTop) / 2, z + 0.035),
       BODY,
     );
     builder.box(
       id + "-window-" + i,
-      v(WALL, glassTop - sill, pitch - 0.07),
-      v(skin, (sill + glassTop) / 2, z + (pitch + 0.07) / 2),
+      AutoMovieEngineVector3.create(WALL, glassTop - sill, pitch - 0.07),
+      AutoMovieEngineVector3.create(
+        skin,
+        (sill + glassTop) / 2,
+        z + (pitch + 0.07) / 2,
+      ),
       GLASS,
     );
   }
   if (side === 1)
     builder.box(
       id + "-header",
-      v(WALL, CEILING - glassTop, end - start),
-      v(skin, (CEILING + glassTop) / 2, (end + start) / 2),
+      AutoMovieEngineVector3.create(WALL, CEILING - glassTop, end - start),
+      AutoMovieEngineVector3.create(
+        skin,
+        (CEILING + glassTop) / 2,
+        (end + start) / 2,
+      ),
       BODY,
     );
 
@@ -401,14 +473,22 @@ function addWall(
     if (cursor < left)
       builder.box(
         id + "-sill-before-" + axle,
-        v(WALL, sill - SKIRT, left - cursor),
-        v(skin, (sill + SKIRT) / 2, (cursor + left) / 2),
+        AutoMovieEngineVector3.create(WALL, sill - SKIRT, left - cursor),
+        AutoMovieEngineVector3.create(
+          skin,
+          (sill + SKIRT) / 2,
+          (cursor + left) / 2,
+        ),
         BODY,
       );
     builder.box(
       id + "-arch-" + axle,
-      v(WALL, sill - ARCH_TOP, right - left),
-      v(skin, (sill + ARCH_TOP) / 2, (left + right) / 2),
+      AutoMovieEngineVector3.create(WALL, sill - ARCH_TOP, right - left),
+      AutoMovieEngineVector3.create(
+        skin,
+        (sill + ARCH_TOP) / 2,
+        (left + right) / 2,
+      ),
       BODY,
     );
     cursor = right;
@@ -416,16 +496,15 @@ function addWall(
   if (cursor < end)
     builder.box(
       id + "-sill-end",
-      v(WALL, sill - SKIRT, end - cursor),
-      v(skin, (sill + SKIRT) / 2, (cursor + end) / 2),
+      AutoMovieEngineVector3.create(WALL, sill - SKIRT, end - cursor),
+      AutoMovieEngineVector3.create(
+        skin,
+        (sill + SKIRT) / 2,
+        (cursor + end) / 2,
+      ),
       BODY,
     );
 }
-
-/*
- * Vector constructor for metric bus-local dimensions.
- */
-const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
 /*
  * Half the 102-inch body width.
  */
@@ -502,7 +581,7 @@ const ARCH_TOP: number = 2 * RADIUS + 0.055;
 /*
  * Axle stations on the 283.75-inch wheelbase.
  */
-const AXLES: Readonly<{ front: number; rear: number }> = {
+const AXLES: Readonly<IAxles> = {
   front: 3.5,
   rear: 3.5 - 283.75 * AutoMovieArchetypeUnits.INCH,
 };
@@ -557,3 +636,8 @@ const HEADLAMP: AutoMovieArchetypeBuilder.IOptions = { color: "#e4e4df" };
  * Rear lamp lens marker.
  */
 const TAILLAMP: AutoMovieArchetypeBuilder.IOptions = { color: "#a53f39" };
+
+interface IAxles {
+  front: number;
+  rear: number;
+}

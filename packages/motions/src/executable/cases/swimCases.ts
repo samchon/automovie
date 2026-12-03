@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -8,9 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { swim } from "../../sport/internal/swim";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -51,7 +55,7 @@ export function swimCases(
       "frontCrawl",
     ] as IAutoMovieMotionHumanSwim.Kind[]) {
       const name: string = `swim-${kind}${suffix}`;
-      let performance: IAutoMovieMotionHumanPerformance;
+      let performance: IAutoMovieMotionHumanPerformance.IView;
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {
@@ -63,27 +67,33 @@ export function swimCases(
               body,
               at: { x: 0, y: 0, z: 0 },
               yaw: 0,
-              proficiency: { level: "trained" as const },
+              proficiency: { type: "level", level: "trained" as const },
             },
           ],
-          composition: AutoMovieMotionHumanChain.subject("a").act("swim", {
-            kind,
-            water,
-            count: 3,
+          composition: AutoMovieMotionHumanChain.subject("a").play({
+            name: "swim",
+            template: swim.template,
+            params: { kind, water, count: 3 },
           }).node,
         });
       } catch (error) {
         out.push(FamilyCaseKit.refused(name, error));
         continue;
       }
-      const at = (t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-        performance.bones("a", t).get(bone)!.worldPosition;
-      const mouth = (t: number): number =>
-        TouchVerdicts.place(
-          performance,
-          { subject: "a", body, region: "mouth" },
-          t,
-        ).point.y;
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
+      function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+        return bonesOf(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+      }
+      const mouthAt: ReturnType<typeof TouchVerdicts.preparePlace> =
+        TouchVerdicts.preparePlace(performance, {
+          subject: "a",
+          body,
+          region: "mouth",
+        });
+      function mouth(t: number): number {
+        return mouthAt(t).point.y;
+      }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         everydayVerdicts.within(
           "a ROM overshoot",
@@ -95,7 +105,7 @@ export function swimCases(
       const named: [number, string][] = [];
       if (kind === "treadWater") {
         let low: number = Infinity;
-        for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 24)
+        for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
           low = Math.min(low, mouth(t) - water);
         verdicts.push({
           name: "mouth above the plane throughout",
@@ -139,13 +149,22 @@ export function swimCases(
             detail: `${(lowest * 1000).toFixed(1)} mm above at the lowest breath`,
           },
         );
-        const relative = (t: number): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.subtract(at(t, "rightHand"), at(t, "hips"));
+        function relative(t: number): IAutoMovieVector3 {
+          return AutoMovieEngineVector3.subtract(
+            at(t, "rightHand"),
+            at(t, "hips"),
+          );
+        }
         let drift: number = 0;
         for (const t of starts.slice(1))
           drift = Math.max(
             drift,
-            AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(relative(t), relative(starts[0]!))),
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(
+                relative(t),
+                relative(starts[0]!),
+              ),
+            ),
           );
         verdicts.push(
           everydayVerdicts.within(
@@ -158,7 +177,7 @@ export function swimCases(
       }
       out.push({
         name,
-        times: TouchVerdicts.times(performance.duration, 0.1, named),
+        times: TouchVerdicts.times(performance.end, 0.1, named),
         performers: [TouchVerdicts.figure(performance, "a", man)],
         boxes: [
           {

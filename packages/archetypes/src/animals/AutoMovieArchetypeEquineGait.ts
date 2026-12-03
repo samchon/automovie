@@ -1,6 +1,6 @@
+import type { IAutoMovieGaitTable } from "@automovie/interface";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import type { QuadrupedChange } from "./quadruped/QuadrupedChange";
+import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 
 /**
  * The horse's gaits as measured: the stride and stance times by speed, the
@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeEquineGait {
    * the paper could be read at).
    */
   export const ROWS: Readonly<
-    Record<Gait, readonly AutoMovieArchetypeQuadrupedGait.IRow[]>
+    Record<Gait, readonly IAutoMovieGaitTable.IRow[]>
   > = {
     walk: [
       { speed: 1.0, stride: 1.121, deviation: 0.12, stance: 0.733 },
@@ -129,15 +129,11 @@ export namespace AutoMovieArchetypeEquineGait {
    * gallop at 0.8 m/s, a 170 kg pony at 5 m/s." The coefficient of the paper's
    * Table 2 is unread (the journal's PDF refused the fetch and the summary
    * gives no table), so the pony's point anchors the power law; the same page
-   * notes the paper's horse masses are given inconsistently. `AutoMovieArchetypeHorseRide.ride`'s spec
-   * checks that the speed falls inside the trot's and the canter's measured
-   * ranges.
+   * notes the paper's horse masses are given inconsistently.
+   * `AutoMovieArchetypeHorseRide.ride`'s spec checks that the speed falls
+   * inside the trot's and the canter's measured ranges.
    */
-  export const GALLOP: Readonly<{
-    speed: number;
-    mass: number;
-    exponent: number;
-  }> = {
+  export const GALLOP: Readonly<IGallop> = {
     speed: 5,
     mass: 170,
     exponent: 0.216,
@@ -212,10 +208,10 @@ export namespace AutoMovieArchetypeEquineGait {
    * (https://www.tandfonline.com/doi/pdf/10.1080/01652176.1996.9694699). The
    * canter and the gallop reuse the trot's.
    */
-  export const FOLD: Readonly<{
-    fore: readonly [number, number];
-    hind: readonly [number, number];
-  }> = { fore: [68.7, 90.8], hind: [35.6, 55.4] };
+  export const FOLD: Readonly<IFold> = {
+    fore: [68.7, 90.8],
+    hind: [35.6, 55.4],
+  };
 
   /**
    * How high a swinging hoof rises at the middle of its swing, fore and hind,
@@ -233,10 +229,10 @@ export namespace AutoMovieArchetypeEquineGait {
    * only; the Kentucky walk-lameness hoof study, no heights in its abstract;
    * Animals 2025 15:2376 and Stutz et al. 2018, both refused).
    */
-  export const LIFT: Readonly<{
-    fore: readonly [number, number];
-    hind: readonly [number, number];
-  }> = { fore: [0.03, 0.138 / 1.423], hind: [0.03, 0.108 / 1.423] };
+  export const LIFT: Readonly<ILift> = {
+    fore: [0.03, 0.138 / 1.423],
+    hind: [0.03, 0.108 / 1.423],
+  };
 
   /**
    * The share of a hoof's fore-and-aft travel that its top joint follows, fore
@@ -245,7 +241,7 @@ export namespace AutoMovieArchetypeEquineGait {
    * hip joint's under the pelvis's 8.2 degrees (Back et al. 1996), each over
    * the 1.1 m a hoof travels in stance; derived, not measured.
    */
-  export const FOLLOW: Readonly<{ fore: number; hind: number }> = {
+  export const FOLLOW: Readonly<IFollow> = {
     fore: 0.16,
     hind: 0.05,
   };
@@ -259,9 +255,60 @@ export namespace AutoMovieArchetypeEquineGait {
    * ms positive diagonal advanced placement over a stride near one second
    * (Weishaupt et al. 2009 and Holmström et al. 1994, as Clayton and Hobbs 2019
    * report them); piaffe lands the diagonals together, the limb phase 0.5 of
-   * the Olympic horses in Clayton 1997.
+   * the Olympic horses in Clayton 1997. The rein-back, explicit-only and the
+   * table's backward gait, lands each diagonal pair together, the rearward
+   * two-beat without suspension of the FEI Dressage Judging Manual (2024), on
+   * the walk's clock rows and carriage: provisional, as no measured rein-back
+   * clock was found. Nine horses walking backward in hand (Jobst, Zsoldos and
+   * Licka, Vet J 306:106202, 2024) placed their hooves wider of the midline and
+   * moved the trunk through a larger vertical range than walking forward.
    */
   export const TABLE: AutoMovieArchetypeQuadrupedGait.ITable = createTable();
+
+  /** The `GALLOP`. */
+  export interface IGallop {
+    /** The transition speed at `mass`, metres per second. */
+    speed: number;
+
+    /** The body mass the speed is anchored at, kilograms. */
+    mass: number;
+
+    /** The power of the mass ratio the speed scales with. */
+    exponent: number;
+  }
+
+  /** The `FOLD`. */
+  export interface IFold {
+    /** The carpus's peak swing fold at walk and trot, degrees. */
+    fore: readonly [number, number];
+
+    /** The hock's peak swing fold at walk and trot, degrees. */
+    hind: readonly [number, number];
+  }
+
+  /** The `LIFT`. */
+  export interface ILift {
+    /**
+     * A fore hoof's mid-swing rise at the walk and at the faster gaits, as a
+     * fraction of the height at the withers.
+     */
+    fore: readonly [number, number];
+
+    /**
+     * A hind hoof's mid-swing rise at the walk and at the faster gaits, as a
+     * fraction of the height at the withers.
+     */
+    hind: readonly [number, number];
+  }
+
+  /** The `FOLLOW`. */
+  export interface IFollow {
+    /** The share of a fore hoof's fore-and-aft travel the shoulder follows. */
+    fore: number;
+
+    /** The share of a hind hoof's fore-and-aft travel the hip follows. */
+    hind: number;
+  }
 
   /*
    * One of the horse's gaits gathered from the measured tables: its rows,
@@ -276,8 +323,8 @@ export namespace AutoMovieArchetypeEquineGait {
    */
   function gathered(
     gait: Gait,
-    nod: AutoMovieArchetypeQuadrupedGait.IGait["nod"]["timing"],
-    change?: QuadrupedChange.Rule,
+    nod: IAutoMovieGaitTable.INod["timing"],
+    change?: IAutoMovieGaitTable.IChange,
   ): AutoMovieArchetypeQuadrupedGait.IGait {
     const column: number = gait === "walk" ? 0 : 1;
     return {
@@ -314,7 +361,7 @@ export namespace AutoMovieArchetypeEquineGait {
      * between the two rows interpolate the measured piaffe and passage, the
      * continuum a horse passes through in their transitions.
      */
-    const COLLECTED: readonly AutoMovieArchetypeQuadrupedGait.IRow[] = [
+    const COLLECTED: readonly IAutoMovieGaitTable.IRow[] = [
       {
         speed: 0.37 / 1.11 / DRESSAGE,
         stride: 1.11 / DRESSAGE,
@@ -353,14 +400,16 @@ export namespace AutoMovieArchetypeEquineGait {
     }
 
     return {
+      limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
       order: GAITS,
-      explicit: ["passage", "piaffe"],
+      explicit: ["passage", "piaffe", "reinBack"],
+      backward: "reinBack",
       collected: { passage: "trot", piaffe: "trot" },
       gaits: {
         walk: gathered("walk", "support"),
-        trot: gathered("trot", "bob", { kind: "froude", froude: FROUDE }),
-        canter: gathered("canter", "lead", { kind: "mass", ...GALLOP }),
-        gallop: gathered("gallop", "lead", { kind: "overlap" }),
+        trot: gathered("trot", "bob", { type: "froude", froude: FROUDE }),
+        canter: gathered("canter", "lead", { type: "mass", ...GALLOP }),
+        gallop: gathered("gallop", "lead", { type: "overlap" }),
         passage: collected({
           leftFore: 0,
           rightFore: 0.5,
@@ -368,6 +417,7 @@ export namespace AutoMovieArchetypeEquineGait {
           rightHind: 0.97,
         }),
         piaffe: collected(PHASES.trot),
+        reinBack: { ...gathered("walk", "support"), phases: PHASES.trot },
       },
       reference: REFERENCE,
       hysteresis: HYSTERESIS,

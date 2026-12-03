@@ -1,28 +1,27 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetypeEquineGaitedProfile";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
+import { EquineNodding } from "./equine/EquineNodding";
 import { EquinePack } from "./equine/EquinePack";
 import { EquineTack } from "./equine/EquineTack";
-import { AutoMovieArchetypeHorse } from "./AutoMovieArchetypeHorse";
 import { selectEquineTack } from "./fittings/selectEquineTack";
+import { HorseRecipe } from "./horse/HorseRecipe";
+import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 
 /**
- * The equid model `createHorse`, `createPony`, `createDonkey`, `createMule` and
- * `createFoal` share: one build, one tack set, one dimension set and one mass
- * law, so every equid offers the same contacts and is ridden, driven and packed
- * the same way.
+ * The equid model `AutoMovieArchetypeHorse`, `AutoMovieArchetypePony`,
+ * `AutoMovieArchetypeDonkey`, `AutoMovieArchetypeMule` and
+ * `AutoMovieArchetypeFoal` share: one build, one tack set, one dimension set
+ * and one mass law, so every equid offers the same contacts and is ridden,
+ * driven and packed the same way.
  *
  * - Build: an equid is the shared quadruped body
  *   (`AutoMovieArchetypeQuadrupedBody`) laid from a profile (`IProfile`): its
@@ -30,10 +29,10 @@ import { selectEquineTack } from "./fittings/selectEquineTack";
  *   proportions. `equid` builds the model from a profile and `rig` gives its
  *   joints at rest.
  * - Breed: a horse cohort whose profile replaces the warmblood one (`Breed`); a
- *   pony's breeds are `createPony.Breed`, read figures rather than a profile
- *   change.
+ *   pony's breeds are `AutoMovieArchetypePony.Breed`, read figures rather than
+ *   a profile change.
  * - Tack: what the equid wears (`Tack`) decides which contacts (`Affordance`) it
- *   offers; each tack's parts and contacts are laid by `EquineTack`.
+ *   offers and which tack parts it carries.
  * - Dimensions: the withers height scales every bone; the girth follows the
  *   height by the profile and the mass follows both by `mass`, unless a model
  *   was weighed whole.
@@ -122,6 +121,13 @@ export namespace AutoMovieArchetypeEquine {
    *   mounting.
    * - `leftStirrup`, `rightStirrup`: the stirrups' treads on `+X` and `-X`, each
    *   hanging its drop below the saddle.
+   * - `leftStirrupSwing`, `rightStirrupSwing`: hinges where the leathers leave
+   *   the barrel, about which each leather's free run and its iron swing out,
+   *   in degrees outward; `leftStirrupLevel`, `rightStirrupLevel`: hinges at
+   *   the irons' eyes that follow their swings back, so each iron and its tread
+   *   hang plumb. A mounting rider's legs set the swings, as far as each foot
+   *   needs to bear in its iron clear of the barrel; at rest the irons hang
+   *   against the barrel.
    * - `leftRein`, `rightRein`: the reins where the hands hold them above the
    *   withers, each frame at the middle of the held run, which runs forward to
    *   the mouth.
@@ -134,20 +140,18 @@ export namespace AutoMovieArchetypeEquine {
    * - `tie`: under a pack saddle, the pads' back on the spine, where a following
    *   animal's lead is made fast in a pack string.
    * - `fixedHead`, `leapingHead`: on a side saddle, the upper pommel the right
-   *   thigh goes over and the lower one over the left thigh
-   *   (`EquineSideSaddle`).
+   *   thigh goes over and the lower one over the left thigh.
    * - `leftHandle`, `rightHandle`, `pad`: on a vaulting surcingle, its two
-   *   handles and the back pad's top (`EquineSurcingle`).
-   * - `mane`: under a riding saddle, a handful of mane on the crest a rider grips
-   *   (`EquineMane`).
+   *   handles and the back pad's top.
+   * - `mane`: under a riding saddle, a handful of mane on the crest a rider
+   *   grips.
    * - `pillion`: under a riding saddle with a pillion pad (`tack` `double`), the
-   *   passenger's seat astride on the loins behind the cantle
-   *   (`EquineSaddle.pillion`).
+   *   passenger's seat astride on the loins behind the cantle.
    * - `horn`, `leftHandhold`, `rightHandhold`, `leftStrap`, `rightStrap`,
    *   `hippodrome`: on a trick saddle (`tack` `trick`), its tall horn, the
    *   handholds on each side of the pommel, the foot straps on each side for
    *   the drags and the hippodrome strap across the seat a standing rider's
-   *   feet go under (`EquineSaddle.trick`).
+   *   feet go under.
    *
    * A tack lacks the ids of the others; the `lead` is the riding saddle's and
    * the pack saddle's.
@@ -158,6 +162,10 @@ export namespace AutoMovieArchetypeEquine {
     | "cantle"
     | "leftStirrup"
     | "rightStirrup"
+    | "leftStirrupSwing"
+    | "rightStirrupSwing"
+    | "leftStirrupLevel"
+    | "rightStirrupLevel"
     | "leftRein"
     | "rightRein"
     | "lead"
@@ -185,9 +193,9 @@ export namespace AutoMovieArchetypeEquine {
    * - `withersHeight`: the withers above the ground, which scales every bone.
    * - `mass`: body mass, kilograms: the read mass of a model weighed whole, else
    *   `mass` of the height and the girth.
-   * - `girth`: the heart girth's circumference, which sizes the barrel the
-   *   rider's legs lie round: the profile's, following the height
-   *   (`IProfile.girth`).
+   * - `girth`: the heart girth's circumference, the perimeter of the barrel's
+   *   oval section the rider's legs lie round: the profile's, following the
+   *   height (`IProfile.girth`).
    * - `seatSize`: the saddle's seat from the pommel's nail to the cantle, one of
    *   `SEATS`.
    * - `stirrupDrop`: a stirrup's tread below the saddle's seat.
@@ -198,7 +206,7 @@ export namespace AutoMovieArchetypeEquine {
    * - `breechingDrop`: in harness, the breeching's seat below the point of
    *   buttock.
    * - `croupClearance`: under a pack saddle, the croup piece's end above the
-   *   tail's root, a packer's hand's breadth (`EquinePack.BANDS`).
+   *   tail's root, a packer's hand's breadth.
    */
   export type Dimension =
     | "withersHeight"
@@ -289,33 +297,36 @@ export namespace AutoMovieArchetypeEquine {
    *
    * @param dimensions The equid's dimensions, as
    *   `AutoMovieArchetype.dimensions` gives them.
-   * @param body The body's proportions; the horse's (`createHorse.BODY`) when
-   *   absent.
+   * @param body The body's proportions; the horse's
+   *   (`AutoMovieArchetypeHorse.BODY`) when absent.
    * @returns The rest rig.
    */
   export function rig(
     dimensions: Readonly<Partial<Record<Dimension, number>>>,
-    body: AutoMovieArchetypeQuadrupedBody.IBody = AutoMovieArchetypeHorse.BODY,
+    body: AutoMovieArchetypeQuadrupedBody.IBody = HorseRecipe.BODY,
   ): IRig {
     const rest: AutoMovieArchetypeQuadrupedBody.IRig =
       AutoMovieArchetypeQuadrupedBody.rig(body, dimensions);
     const shoulder: IAutoMovieVector3 = rest.limbs.leftFore[0]!;
-    const axis: number = rest.back - rest.barrel;
-    const side: number = Math.sqrt(
-      Math.max(0, rest.barrel * rest.barrel - (axis - shoulder.y) ** 2),
-    );
+    const axis: number = rest.back - rest.barrel.halfDepth;
+    const side: number = QuadrupedBarrel.across(rest.barrel, shoulder.y - axis);
     return {
       ...rest,
-      draft: AutoMovieEngineVector3.create(side, shoulder.y, rest.limbs.leftFore[1]!.z),
+      draft: AutoMovieEngineVector3.create(
+        side,
+        shoulder.y,
+        rest.limbs.leftFore[1]!.z,
+      ),
       hitch: AutoMovieEngineVector3.create(0, axis, rest.trunk / 2 - SADDLE),
     };
   }
 
   /**
    * An equid of a profile with its tack: the shared quadruped body from the
-   * profile's proportions, under the chosen tack as `createHorse` describes it.
-   * A saddle's read weight is added on top of the equid's drawn mass, and every
-   * tack part whose weight no maker states is massless.
+   * profile's proportions, under the chosen tack as
+   * `AutoMovieArchetypeHorse.create` describes it. A saddle's read weight is
+   * added on top of the equid's drawn mass, and every tack part whose weight no
+   * maker states is massless.
    *
    * @param profile The equid's name, bands and body.
    * @param params The tack, the seat and reins by their read sizes, and any
@@ -323,21 +334,14 @@ export namespace AutoMovieArchetypeEquine {
    * @param draw The equid's draw session, opened with its name, the seed and
    *   the dimensions the author fixed; a pony's has already picked its breed.
    * @returns The equid.
-   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band,
-   *   a tack that is not one of `TACKS`, or a seat or reins not among `SEATS`
-   *   and `REINS`.
+   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function equid(
     profile: IProfile,
     params: IParams,
     draw: AutoMovieArchetypeDrawSession<Dimension>,
   ): AutoMovieArchetype<Affordance, Dimension> {
-    const tack: Tack = ArchetypeDraw.choice(
-      profile.archetype,
-      "tack",
-      params.tack ?? "saddle",
-      TACKS,
-    );
+    const tack: Tack = params.tack ?? "saddle";
     // A pack saddle draws its own dimension beside the equid's.
     const bands: Readonly<Partial<Record<Free, IAutoMovieArchetypeBand>>> =
       tack === "pack"
@@ -347,14 +351,14 @@ export namespace AutoMovieArchetypeEquine {
       ...draw.dimensions(bands),
       ...profile.figures,
     };
-    const need = (name: Free): number => {
+    function need(name: Free): number {
       const value: number | undefined = drawn[name];
       if (value === undefined)
         throw new Error(
           `${profile.archetype}: no band or figure gives ${name}`,
         );
       return value;
-    };
+    }
     const selected: EquineTack.Selection = selectEquineTack(
       tack,
       drawn.croupClearance,
@@ -391,7 +395,18 @@ export namespace AutoMovieArchetypeEquine {
       });
     const h: number = d.withersHeight;
     const at: IRig = rig(d, profile.body);
-    AutoMovieArchetypeQuadrupedBody.lay(profile.body, builder, h, at);
+    builder.publish({
+      kind: "quadruped",
+      species: {
+        archetype: profile.archetype,
+        stance: profile.body.stance,
+        table: profile.table,
+        foot: "hoof",
+        nodding: EquineNodding,
+        noddingContacts: [],
+      },
+      barrel: AutoMovieArchetypeQuadrupedBody.lay(profile.body, builder, h, at),
+    });
 
     // The tack's read weight is its own, beside the equid's (`EquineTack`).
     return builder.build(d.mass + EquineTack(selected, builder, d, at), {
@@ -434,6 +449,9 @@ export namespace AutoMovieArchetypeEquine {
 
     /** The body's proportions. */
     body: AutoMovieArchetypeQuadrupedBody.IBody;
+
+    /** The gaits the equid rides, published with it as its species'. */
+    table: AutoMovieArchetypeQuadrupedGait.ITable;
   }
 
   /** A measured cohort's mean size. */
@@ -456,11 +474,7 @@ export namespace AutoMovieArchetypeEquine {
    * The paper reports no relation between the measures, so the relation is
    * `mass`'s law.
    */
-  export const JENSEN: Readonly<IMeans> = {
-    withers: 1.72,
-    girth: 2.04,
-    mass: 640,
-  };
+  export const JENSEN: Readonly<IMeans> = HorseRecipe.JENSEN;
 
   /**
    * An equid's mass from its height at the withers and its heart girth, where

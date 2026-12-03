@@ -1,6 +1,8 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createCostumeHelmet as createCostumeHelmetImplementation } from "./internal/createCostumeHelmet";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
+import { CostumeHelmetRecipe } from "./internal/CostumeHelmetRecipe";
+import { CostumeConstruction } from "./internal/CostumeConstruction";
+import { ArmourHelmet } from "./internal/ArmourHelmet";
 
 /** Public operations for Auto Movie Archetype Costume Helmet. */
 export namespace AutoMovieArchetypeCostumeHelmet {
@@ -10,18 +12,23 @@ export namespace AutoMovieArchetypeCostumeHelmet {
    * The piece keeps its existing open, closed or brimmed helmet cavity and is
    * fixed at its wear frame on the head.
    *
-   * @param params The scene id and optional measurements and model choice of this
-   *   costume.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param params The scene id and optional measurements and model choice of
+   *   this costume.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params: AutoMovieArchetypeCostumeHelmet.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeCostumeHelmet.Affordance,
-  AutoMovieArchetypeCostumeHelmet.Dimension
-> {
-    return createCostumeHelmetImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeCostumeHelmet.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeCostumeHelmet.Affordance,
+    AutoMovieArchetypeCostumeHelmet.Dimension
+  > {
+    const kind: AutoMovieArchetypeCostumeHelmet.Kind = params.kind;
+    return CostumeConstruction(kind, params, seed, ArmourHelmet);
   }
 
   /**
@@ -37,16 +44,17 @@ export namespace AutoMovieArchetypeCostumeHelmet {
     | "width";
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance id `wear`: the centre of the head the helmet covers, an
+   * unrotated socket at the model's origin with `+Y` up, where the piece rides
+   * the wearer's head bone.
    */
   export type Affordance = "wear";
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
-  export const KINDS = ["openHelmet", "closedHelmet", "brimmedHelmet"] as const;
+  export const KINDS = CostumeHelmetRecipe.KINDS;
 
   /** The selected profile within this form. */
-  export type Kind = (typeof KINDS)[number];
+  export type Kind = "openHelmet" | "closedHelmet" | "brimmedHelmet";
 
   /** The model identity, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<
@@ -63,4 +71,5 @@ export namespace AutoMovieArchetypeCostumeHelmet {
       | "met26508"
       | "met26512"
       | "met21972";
-  }}
+  }
+}

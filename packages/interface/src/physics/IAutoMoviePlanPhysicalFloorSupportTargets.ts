@@ -17,7 +17,7 @@ export namespace IAutoMoviePlanPhysicalFloorSupportTargets {
    * to the floor, so a root-drop correction cannot drive a swinging sole below
    * it.
    */
-  export type IInput = {
+  export interface IInput {
     /** Admitted fixed-pivot profile. */ profile: IAutoMoviePhysicalProfile;
     /** Arbitrary support chains and patch owners. */ pattern: IAutoMovieFootfallPattern;
     /** Already admitted native motor placements. */ targets: Readonly<
@@ -36,7 +36,7 @@ export namespace IAutoMoviePlanPhysicalFloorSupportTargets {
     /** Bounded outer orientation/height passes, 1..16. */ passes: number;
     /** Per-chain IK iterations, 1..64. */ iterations: number;
     /** Metre endpoint and floor early-out threshold. */ tolerance: number;
-  };
+  }
 
   /**
    * Fit declared support patches to a plane using their actual convex geometry.
@@ -47,7 +47,7 @@ export namespace IAutoMoviePlanPhysicalFloorSupportTargets {
    * to the floor, so a root-drop correction cannot drive a swinging sole below
    * it.
    */
-  export type IResult = {
+  export interface IResult {
     /** New fitted world motor poses after the final bounded pass. */
     targets: Record<string, IAutoMovieRigidTransform>;
     /**
@@ -71,5 +71,5 @@ export namespace IAutoMoviePlanPhysicalFloorSupportTargets {
      * across passes.
      */
     rootDrop: number;
-  };
+  }
 }

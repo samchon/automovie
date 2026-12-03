@@ -10,7 +10,7 @@ explicit substitute frame; authored acromion AP is itself a retained prior,
 not measured AcrLR. Canonical-right placement is reflected for the left,
 and calibration scale applies once. The current input graph cannot recover
 the actual triad or an individual's GH. The complete alternatives and direct
-primary-source reading are in [the input audit](../work/body-input-source-audit.md#shoulder-joint-measuring-pose-and-source-family-alternatives).
+primary-source reading are in the input audit.
 
 The same actual downward GH projection d closes the straight measuring
 caliper H=AR-d-.0432AR before rigid transport to bind. The biceps station
@@ -33,7 +33,7 @@ caliper blades; same-Y section width is a distinct optional model reading.
 
 Each value holds only for its cited population, posture, coordinate frame and measurement protocol.
 
-The active body source uses `BodyLaw`/`SkeletonLaw`'s pure `ArmBones` and shared `HandBones`, followed by `ArmInterim`/`ArmWalk` and `DigitInterim`/`DigitWalk`. Its original edge curves, material frame and production tree share one declaration. The reference observations and older piece graph below remain retained source material; their presence does not mean the current body emits those pieces or consumes every public measure. The former biceps-first source had no bideltoid owner; the current explicit deltoid-domain solve is described above. The complete current input/measurement boundary is recorded in [the body source audit](../work/body-input-source-audit.md).
+The active body source uses `BodyLaw`/`SkeletonLaw`'s pure `ArmBones` and shared `HandBones`, followed by `ArmInterim`/`ArmWalk` and `DigitInterim`/`DigitWalk`. Its original edge curves, material frame and production tree share one declaration. The reference observations and older piece graph below remain retained source material; their presence does not mean the current body emits those pieces or consumes every public measure. The former biceps-first source had no bideltoid owner; the current explicit deltoid-domain solve is described above. The complete current input/measurement boundary is recorded in the body source audit.
 
 ## Joint centres from the length inputs
 

@@ -2,17 +2,12 @@ import type {
   AutoMovieMotionHumanActionName,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanPutDown,
-  IAutoMovieMotionHumanStrikingHeld,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { StrikingRoll } from "../../striking/internal/StrikingRoll";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { humanCustodyDemands } from "../../compose/internal/humanCustodyDemands";
+import { admitPutDown } from "./admitPutDown";
 import { putDownPlan } from "./putDownPlan";
-import { putDownRestingDemand } from "./putDownRestingDemand";
-import { putDownTarget } from "./putDownTarget";
 
 /*
  * Setting a held prop down at a place and letting go.
@@ -31,7 +26,11 @@ import { putDownTarget } from "./putDownTarget";
  * rest rotation turned to the requested heading, or the whole `rotation` the
  * author declares, such as a card laid face up. The arm keeps its entry
  * configuration as its reference while the rest of the body keeps its entry
- * posture.
+ * posture, unless the arm does not reach the placing frame, or an aperture's
+ * passage to it, from there: the body then stoops, squats or leans toward it,
+ * turns toward it, or takes one adjustment step, as a pick up does
+ * (`pickUpStance`), over the free carry, holds that stance through the
+ * placement and leaves it over the return; the hand is laid from that body.
  *
  * Phases: a transport of the hand to the placing frame, timed by the
  * reach-to-grasp movement time over the travel (`HumanPrehension`), its last
@@ -43,7 +42,8 @@ import { putDownTarget } from "./putDownTarget";
  *
  * Events: `placed` transfers the prop from the grip to its resting frame.
  * `release` marks the end of finger opening. A placing frame beyond the arm's
- * reach is refused, as is a placement without a destination. A rigid receiver
+ * reach from every stance tried is refused, as is a placement without a
+ * destination. A rigid receiver
  * with an authored motion track may translate horizontally at constant speed
  * during a direct placement. The hand arrives with the receiver's velocity,
  * opens while tracking it, and eases away afterward.
@@ -69,7 +69,7 @@ export namespace putDown {
         window: { start: "release", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
     walk: [
@@ -77,18 +77,13 @@ export namespace putDown {
         window: { start: "release", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
   };
 
   /*
-   * The final vertical stretch of the placing transport, metres; provisional.
-   */
-  export const SETBACK: number = 0.05;
-
-  /*
-   * Time the fingers take to open at the release, seconds; provisional.
+   * Selective set-down's finger opening, seconds; provisional.
    */
   export const OPEN: number = 0.2;
 
@@ -104,7 +99,7 @@ export namespace putDown {
   );
 
   /*
-   * putDownPlan, read through this namespace.
+   * The law's plan, the field a law carries: putDownPlan.
    */
   export const plan: typeof putDownPlan = putDownPlan;
 
@@ -117,46 +112,11 @@ export namespace putDown {
    * pose when a named source socket is supplied, otherwise none.
    */
   export function demands(
-    ahead: IAutoMovieMotionHumanActionLaw.IAhead<IAutoMovieMotionHumanPutDown.IParams>,
+    input: IAutoMovieMotionHumanActionLaw.IAhead<IAutoMovieMotionHumanPutDown.IParams>,
   ): readonly IAutoMovieMotionHumanActionLaw.IDemand[] {
-    // A free placement at an authored resting attitude asks the grip to lay
-    // the prop at it (`putDownRestingDemand`).
-    const resting: IAutoMovieMotionHumanActionLaw.IDemand | undefined =
-      putDownRestingDemand(ahead);
-    if (resting !== undefined) return [resting];
-    const via: string | undefined = ahead.params.onto?.via;
-    if (
-      via === undefined ||
-      ahead.grip.prop !== ahead.params.prop ||
-      ahead.grip.side !== (ahead.params.hand ?? "right")
-    )
-      return [];
-    // Look-ahead has the pickup's clock. Fit tracked contacts when their placement starts.
-    if (putDownTarget.track(ahead, ahead.params.onto!.prop) !== undefined)
-      return [];
-    const destination: IAutoMovieRigidTransform = putDownTarget(
-      ahead,
-      (): ReturnType<typeof resolveHumanPosture> =>
-        resolveHumanPosture(ahead.body, ahead.grip.posture),
-    )!;
-    const tool: IAutoMovieMotionHumanStrikingHeld.ITool = ahead.grip.tool({
-      tip: via,
+    return humanCustodyDemands({
+      ...input,
+      params: admitPutDown(input.params),
     });
-    const frame: IAutoMovieRigidTransform = HumanPropFrame.parent(
-      destination,
-      tool.held!.frame,
-    );
-    return [
-      {
-        posture: ahead.grip.posture,
-        tool,
-        frame: {
-          point: frame.position,
-          rotation: frame.rotation,
-        },
-        back: 0,
-        bound: StrikingRoll.MISS,
-      },
-    ];
   }
 }

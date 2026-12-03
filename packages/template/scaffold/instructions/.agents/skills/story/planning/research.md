@@ -8,7 +8,7 @@ Study facts and practices that affect a decision. Cite each study where it infor
 
 Before choosing a direction, study facts that could change it. On a short, the brief or screenplay author studies what their layer needs. On the long route, settings establish world facts. Study a practice's limits in the first treatment or script that uses it.
 
-A [direct writer](../workflow/routes.md#direct-writing) studies the screenplay's open decisions. With fixed text or a standalone asset, the maker studies the production choices left open.
+A direct writer studies the screenplay's open decisions. With fixed text or a standalone asset, the maker studies the production choices left open.
 
 ### What needs a study
 
@@ -24,4 +24,4 @@ Use original rulebooks, teaching texts, measurements, practitioner footage or pr
 
 ## Use
 
-Compare the staged action, entity or sound with the corresponding phases in the study. Use matched frames when [tracing](../../motion/diffusion/tracing.md) the same action. Delivery review measures the result in the film.
+Compare the staged action, entity or sound with the corresponding phases in the study. Use matched frames when tracing the same action. Delivery review measures the result in the film.

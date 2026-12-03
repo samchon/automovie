@@ -10,7 +10,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * release and recovers, each a positive span; `catch` cues the rim's grasp and
  * `release` the end of the push.
  * Parameter params: The approach, push and recovery seconds.
- * Returns: The release, the stroke's seconds and its cues.
+ * Returns: The release, the stroke's own length in seconds and its cues.
  * When a phase is not positive, or the phases do not
  * give distinct finite instants.
  */
@@ -22,38 +22,25 @@ export function humanHandrimStrokePhases(
 ): humanHandrimStrokePhases.IPhases {
   const { approach, push, recovery } = params;
   const release: number = approach + push;
-  const duration: number = release + recovery;
-  for (const [axis, value] of Object.entries({ approach, push, recovery }))
-    if (!(value > 0))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis,
-        value,
-        feasible: {
-          kind: "range",
-          minimum: 0,
-          maximum: null,
-          unit: "s",
-          open: "minimum",
-        },
-        reason: "the phase needs positive, finite seconds",
-        fix: "give a positive duration in seconds for this phase",
-      });
-  if (!(approach < release && release < duration))
+  const end: number = release + recovery;
+  positive("approach", approach);
+  positive("push", push);
+  positive("recovery", recovery);
+  if (approach >= release || release >= end)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "duration",
-      value: duration,
+      value: end,
       feasible: null,
-      reason: "the phase durations do not produce distinct finite times",
+      reason: "the phase durations do not produce distinct times",
       fix: "give positive phase seconds of comparable scale",
     });
   return {
     release,
-    duration,
+    end,
     events: [
-      { name: "catch", share: approach / duration },
-      { name: "release", share: release / duration },
+      { name: "catch", time: approach },
+      { name: "release", time: release },
     ],
   };
 }
@@ -72,13 +59,34 @@ export namespace humanHandrimStrokePhases {
     release: number;
 
     /*
-     * The stroke's seconds.
+     * The stroke's own length, seconds.
      */
-    duration: number;
+    end: number;
 
     /*
      * The `catch` and `release` cues.
      */
     events: IAutoMovieMotionEvent[];
   }
+}
+
+/*
+ * Refuse a phase of no positive seconds.
+ */
+function positive(axis: string, value: number): void {
+  if (value <= 0)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis,
+      value,
+      feasible: {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "s",
+        open: "minimum",
+      },
+      reason: "the phase needs positive seconds",
+      fix: "give a positive duration in seconds for this phase",
+    });
 }

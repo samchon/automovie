@@ -15,7 +15,7 @@ export namespace IAutoMovieMeterIlluminance {
    * The lights are the scene's lights at the metered second, after any light
    * motion; the meter reads them as given.
    */
-  export type IProps = {
+  export interface IProps {
     /** The scene's lights, as the beauty pass draws them. */
     lights: readonly IAutoMovieLight[];
 
@@ -41,10 +41,10 @@ export namespace IAutoMovieMeterIlluminance {
      * staged directional light, which the meter counts among `lights`.
      */
     daylight?: IDaylight;
-  };
+  }
 
   /** A daylight instant with the site its sky is measured against. */
-  export type IDaylight = {
+  export interface IDaylight {
     /** The site: its ground is the horizon and its occluders block sky rays. */
     context: IAutoMovieEnvironmentContext;
 
@@ -56,10 +56,10 @@ export namespace IAutoMovieMeterIlluminance {
      * sky, a positive safe integer, as a daylight study's `diffuseSamples`.
      */
     diffuseSamples: number;
-  };
+  }
 
   /** What the meter reads. */
-  export type IResult = {
+  export interface IResult {
     /**
      * Illuminance in lux of every term the rendered frame draws: the sum of
      * `contributions`.
@@ -74,19 +74,19 @@ export namespace IAutoMovieMeterIlluminance {
      * in the order environment image, then daylight sky.
      */
     unmetered: IUnmetered[];
-  };
+  }
 
   /** One light's share of the metered illuminance. */
-  export type IContribution = {
+  export interface IContribution {
     /** The light's id. */
     light: string;
 
     /** Its illuminance at the point, in lux; at or above zero. */
     lux: number;
-  };
+  }
 
   /** A source left out of the total. */
-  export type IUnmetered = {
+  export interface IUnmetered {
     /**
      * `"environmentImage"`: the scene's image lighting; `"daylightSky"`: the
      * declared instant's isotropic sky.
@@ -98,5 +98,5 @@ export namespace IAutoMovieMeterIlluminance {
      * image's intensity is unitless.
      */
     lux: number | null;
-  };
+  }
 }

@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineCamera,
+  AutoMovieEngineGrammar,
+} from "@automovie/engine";
 import type {
   AutoMovieGrammarDiagnosticCode,
   IAutoMovieGrammarCameraObservation,
@@ -46,7 +49,7 @@ export function createFilmGrammarCase(): {
   ): IAutoMovieGrammarShotObservation["camera"]["start"] {
     return {
       position,
-      rotation: AutoMovieEngineFilm.lookRotation({
+      rotation: AutoMovieEngineCamera.lookRotation({
         x: focus.x - position.x,
         y: focus.y - position.y,
         z: focus.z - position.z,
@@ -112,7 +115,7 @@ export function createFilmGrammarCase(): {
   function reportedGrammar(
     input: IAutoMovieGrammarInput,
   ): IAutoMovieGrammarDiagnostic[] {
-    return AutoMovieEngineFilm.readFilmGrammar(input).reported;
+    return AutoMovieEngineGrammar.readFilmGrammar(input).reported;
   }
 
   function codes(shots: readonly IAutoMovieGrammarShotObservation[]): string[] {

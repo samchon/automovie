@@ -4,7 +4,6 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { transformDrawingPoint } from "../../drawing/internal/transformDrawingPoint";
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 
 /*
@@ -19,27 +18,21 @@ import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
  * Parameter transform: Placement of the model in world space.
  * Returns: The axis-aligned box of the placed points, new and caller-owned.
  */
-export const subjectPlacedBounds = (
+export function subjectPlacedBounds(
   points: readonly IAutoMovieVector3[],
   transform: IAutoMovieTransform,
-): IAutoMovieSubjectBox | null => {
+): IAutoMovieSubjectBox | null {
   if (points.length === 0) return null;
   const matrix: number[] = AutoMovieEngineMatrix4.compose(
     transform.translation,
     transform.rotation,
     transform.scale,
   );
-  const first: IAutoMovieVector3 = transformDrawingPoint(
-    matrix,
-    points[0]!,
-  );
+  const first: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformPoint(matrix, points[0]!);
   const min: IAutoMovieVector3 = { ...first };
   const max: IAutoMovieVector3 = { ...first };
   for (const point of points) {
-    const placed: IAutoMovieVector3 = transformDrawingPoint(
-      matrix,
-      point,
-    );
+    const placed: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformPoint(matrix, point);
     min.x = Math.min(min.x, placed.x);
     min.y = Math.min(min.y, placed.y);
     min.z = Math.min(min.z, placed.z);
@@ -48,4 +41,4 @@ export const subjectPlacedBounds = (
     max.z = Math.max(max.z, placed.z);
   }
   return { min, max };
-};
+}

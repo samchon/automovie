@@ -1,6 +1,11 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHeld,
@@ -9,23 +14,25 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../actions/internal/stand";
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
-import { fitClearArmPose } from "../../compose/internal/fitClearArmPose";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareFitClearArmPose } from "../../compose/internal/fitClearArmPose";
+import type { FitClearArmPoseVerdict } from "../../compose/internal/FitClearArmPoseVerdict";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
 import { StrikingSupport } from "../../striking/internal/StrikingSupport";
 import { PrecisionStrokeFormsAddress } from "./PrecisionStrokeFormsAddress";
-import { addressPrecisionStroke } from "./addressPrecisionStroke";
-import { coursePrecisionStroke } from "./coursePrecisionStroke";
-import { holdPrecisionSwing } from "./holdPrecisionSwing";
+import { PrecisionStrokeFormsFeed } from "./PrecisionStrokeFormsFeed";
+import { prepareAddressPrecisionStroke } from "./addressPrecisionStroke";
+import { trajectoryPrecisionStroke } from "./trajectoryPrecisionStroke";
+import { prepareHoldPrecisionSwing } from "./holdPrecisionSwing";
 import { precisionStrokeTool } from "./precisionStrokeTool";
+import { prepareStandPosture } from "../../compose/locomotion/stand";
+import { prepareHumanTrunkPoseFooting } from "../../compose/internal/humanTrunkPoseFooting";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * The precision stroke families: each row's fixed geometry, registered as the
@@ -88,10 +95,30 @@ export namespace PrecisionStrokeForms {
     impact: number;
 
     /*
+     * The backswing's time over the forward swing's (`clock`); `TEMPO` when
+     * absent.
+     */
+    tempo?: number;
+
+    /*
      * A stroke that uses the racket hand without fixing the free hand to its
      * handle.
      */
     oneHand?: true;
+
+    /*
+     * A backhand: the ball is met on the side away from the striking hand,
+     * the other shoulder leading, so the implement's reach and the trunk's
+     * turn are the forehand's mirrored (`handed`).
+     */
+    backhand?: true;
+
+    /*
+     * A checked swing: the share of the swing's path the stroke is arrested
+     * at, in (0, 1). The implement never reaches the ball, so the stroke
+     * measures no contact and launches nothing.
+     */
+    check?: number;
 
     /*
      * A stroke whose striking surface is the bare hand: no implement is held.
@@ -147,6 +174,24 @@ export namespace PrecisionStrokeForms {
   }
 
   /*
+   * What a feed is read from: the address's inputs with the stance given
+   * instead of the ball.
+   */
+  export interface IFeed extends Omit<IAddress, "ball"> {
+    /*
+     * The striker's stance, the floor point under its root, world metres.
+     */
+    at: IAutoMovieVector3;
+
+    /*
+     * The ball's centre height at impact, world metres: where its flight
+     * brings it as the stroke meets it (a forehand's waist height, a tee's
+     * ball on the ground).
+     */
+    height: number;
+  }
+
+  /*
    * The share of the arm's reach the grip lies within at impact: the chord of
    * an arm whose elbow is flexed about 36 degrees, cos 18 degrees for upper arm
    * and forearm of near-equal length, since a striking arm meets the ball with
@@ -183,10 +228,22 @@ export namespace PrecisionStrokeForms {
   export const BISECT: number = 3;
 
   /*
+   * A stroke's handedness sign: +1 for the right hand's forehand, -1 for the
+   * left's, each turned over for a backhand, whose other shoulder leads and
+   * whose implement reaches and trunk turns the mirrored way.
+   * Parameter form: The row's form.
+   * Parameter side: The striking hand.
+   * Returns: +1 or -1.
+   */
+  export function handed(form: IForm, side: AutoMovieHumanSide): number {
+    return (side === "right" ? 1 : -1) * (form.backhand === true ? -1 : 1);
+  }
+
+  /*
    * The working direction of a row's implement at impact, from the grip to the
    * working point: along the shot for a cue; else down from the horizontal by
    * the row's angle, across the shot to the striking side for a two-handed grip
-   * and to the other side for a one-handed one.
+   * and to the other side for a one-handed one, both mirrored for a backhand.
    * Parameter form: The row's form.
    * Parameter side: The striking hand.
    * Parameter direction: The shot's horizontal direction, unit.
@@ -199,9 +256,12 @@ export namespace PrecisionStrokeForms {
   ): IAutoMovieVector3 {
     if (form.point === "tip") return direction;
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, direction);
+    const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      up,
+      direction,
+    );
     const down: number = (form.down * Math.PI) / 180;
-    const sign: number = side === "right" ? 1 : -1;
+    const sign: number = handed(form, side);
     const reach: number = form.oneHand === true ? -sign : sign;
     return AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.scale(across, reach * Math.cos(down)),
@@ -271,65 +331,72 @@ export namespace PrecisionStrokeForms {
    * stance.
    * Returns: The hand frame by progress, world metres.
    */
-  export function swing(
+  export function prepareSwing(
     props: ISwing,
-  ): (progress: number) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+  ): (ratio: number) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
     const { body, form, side, tool, contact, direction } = props;
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const cue: boolean = form.point === "tip";
     const working: IAutoMovieVector3 = axis(form, side, direction);
-    const arc: IAutoMovieVector3 = AutoMovieEngineVector3.cross(working, direction);
-    const radius: number = tool.length + body.measure.forearm * 0.25;
-    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      contact,
-      AutoMovieEngineVector3.scale(working, radius),
-    );
-    const path = (
-      progress: number,
-    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
-      if (form.sweep === 0)
-        return StrikingHeld.hand(
-          tool,
-          0,
+    const facing: IAutoMovieVector3 = cue ? up : direction;
+    const forearm: number = body.measure.forearm;
+    const radius: number = tool.length + forearm * 0.25;
+    if (form.sweep === 0) {
+      const place: ReturnType<typeof StrikingHeld.prepareHand> =
+        StrikingHeld.prepareHand(tool, 0, working, facing);
+      return (ratio: number): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
+        place(
           AutoMovieEngineVector3.add(
             contact,
             AutoMovieEngineVector3.scale(
               direction,
-              (progress - 1) * form.draw * body.measure.forearm,
+              (ratio - 1) * form.draw * forearm,
             ),
           ),
-          working,
-          cue ? up : direction,
         );
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        arc,
-        (progress - 1) * form.sweep,
-      );
-      return StrikingHeld.hand(
+    }
+    const arc: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      working,
+      direction,
+    );
+    const turn: (angle: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(arc);
+    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      contact,
+      AutoMovieEngineVector3.scale(working, radius),
+    );
+    const path = (ratio: number): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
+      const rotation: IAutoMovieQuaternion = turn((ratio - 1) * form.sweep);
+      return StrikingHeld.prepareHand(
         tool,
         0,
-        AutoMovieEngineVector3.add(
-          pivot,
-          AutoMovieEngineVector3.scale(AutoMovieEngineQuaternion.rotateVector(rotation, working), radius),
-        ),
         AutoMovieEngineQuaternion.rotateVector(rotation, working),
         AutoMovieEngineQuaternion.rotateVector(rotation, direction),
+      )(
+        AutoMovieEngineVector3.add(
+          pivot,
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineQuaternion.rotateVector(rotation, working),
+            radius,
+          ),
+        ),
       );
     };
-    if (form.sweep === 0) return path;
-    const forward: IAutoMovieVector3 = HumanFrame.forward(props.entry.yaw);
-    return holdPrecisionSwing(path, (progress: number): number =>
-      Math.min(
+    const forward: IAutoMovieVector3 = humanFrameForward(props.entry.yaw);
+    const arm: number = reach(body);
+    return prepareHoldPrecisionSwing(path, (ratio: number): number => {
+      const point: IAutoMovieVector3 = path(ratio).point;
+      return Math.min(
         AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(path(progress).point, props.entry.root),
+          AutoMovieEngineVector3.subtract(point, props.entry.root),
           forward,
         ) - body.measure.chestDepth,
-        reach(body) -
+        arm -
           AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(path(progress).point, props.shoulder),
+            AutoMovieEngineVector3.subtract(point, props.shoulder),
           ),
-      ),
-    );
+      );
+    });
   }
 
   /*
@@ -337,6 +404,13 @@ export namespace PrecisionStrokeForms {
    */
   export const address: typeof PrecisionStrokeFormsAddress =
     PrecisionStrokeFormsAddress;
+
+  /*
+   * PrecisionStrokeFormsFeed, read through this namespace: the ball's centre
+   * at impact that a striker standing at a stance plays, the address read the
+   * other way, so a scene aims a feed or a toss at the stroke.
+   */
+  export const feed: typeof PrecisionStrokeFormsFeed = PrecisionStrokeFormsFeed;
 
   /*
    * The planner's verdict on a stroke's contact pose from one stance: the quiet
@@ -352,102 +426,129 @@ export namespace PrecisionStrokeForms {
    * Parameter at: The stance's floor point, world metres.
    * Returns: The planner's verdict (`fitClearArmPose`).
    */
-  export function contact(
+  export function prepareContact(
     props: IAddress,
     form: IForm,
     stroke: precisionStrokeTool.IStrokeTool,
     contacted: IAutoMovieVector3,
     direction: IAutoMovieVector3,
-    at: IAutoMovieVector3,
-  ): fitClearArmPose.Verdict {
-    const stance: IAutoMovieMotionHumanPosture = stand.posture(
-      props.body,
-      at,
-      props.yaw,
-    );
-    const sign: number = props.side === "right" ? 1 : -1;
+  ): (at: IAutoMovieVector3) => FitClearArmPoseVerdict {
+    const sign: number = handed(form, props.side);
     const other: AutoMovieHumanSide = props.side === "right" ? "left" : "right";
-    // The swing as the stroke lays it from this stance (`swing`), its grip
-    // judged at the contact with the row's turn.
-    const path: (
-      progress: number,
-    ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame = swing({
-      body: props.body,
-      form,
-      side: props.side,
-      tool: stroke.tool,
-      contact: contacted,
-      direction,
-      entry: stance,
-      shoulder: poseBones(
-        props.body,
-        resolveHumanPosture(props.body, stance),
-      ).get(`${props.side}UpperArm`)!.worldPosition,
-    });
-    const hinge: ReturnType<typeof addressPrecisionStroke> =
-      addressPrecisionStroke(
-        props.body,
-        stance,
-        AutoMovieMotionHumanTrunk.footing(props.body, stance),
-        props.side,
-        path(1).point,
-        undefined,
-        0,
-        Infinity,
-      );
-    const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = path(1);
-    const posture: IAutoMovieMotionHumanPosture = hinge(
-      StrikingBlade.turned(stance, sign * form.turn),
-      1,
+    const upperArm: number =
+      props.side === "left"
+        ? AutoMovieEngineBoneIndex.leftUpperArm
+        : AutoMovieEngineBoneIndex.rightUpperArm;
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(props.body);
+    const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      props.body,
     );
-    return fitClearArmPose({
-      body: props.body,
-      posture: {
-        ...posture,
-        limbs: {
-          ...posture.limbs,
-          [`${props.side}Arm`]: StrikingHeld.goal(
-            props,
-            stroke.tool,
-            frame,
-            0,
-            AutoMovieMotionHumanBend.hang(props.body, posture, props.side),
-          ),
-          ...(stroke.support === null
-            ? {}
-            : {
-                [`${other}Arm`]: StrikingSupport.goal(
-                  props.body,
-                  posture,
-                  stroke.tool,
-                  frame,
-                  stroke.support,
-                ),
-              }),
+    const strike: ReturnType<typeof StrikingHeldGoal.prepare> =
+      StrikingHeldGoal.prepare(props, stroke.tool, 0);
+    const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+      AutoMovieMotionHumanBend.prepareHang(props.body, props.side);
+    const supportGoal: ReturnType<typeof StrikingSupport.prepareGoal> | undefined =
+      stroke.support === null
+        ? undefined
+        : StrikingSupport.prepareGoal(props.body, stroke.tool);
+    const standAt: ReturnType<typeof prepareStandPosture> = prepareStandPosture(
+      props.body,
+    );
+    const footing: ReturnType<typeof prepareHumanTrunkPoseFooting> =
+      prepareHumanTrunkPoseFooting(props.body);
+    const turned: ReturnType<typeof StrikingBlade.prepareTurned> =
+      StrikingBlade.prepareTurned(sign * form.turn);
+    const fitClear: ReturnType<typeof prepareFitClearArmPose> =
+      prepareFitClearArmPose({
+        body: props.body,
+        side: props.side,
+        ...(stroke.support === null
+          ? {}
+          : { second: other, grasp: trajectoryPrecisionStroke.GRASP }),
+      });
+    return (at: IAutoMovieVector3): FitClearArmPoseVerdict => {
+      const stance: IAutoMovieMotionHumanPosture = standAt(at, props.yaw);
+      // The swing as the stroke lays it from this stance (`prepareSwing`), its
+      // grip judged at the contact with the row's turn.
+      const path: (
+        ratio: number,
+      ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame = prepareSwing({
+        body: props.body,
+        form,
+        side: props.side,
+        tool: stroke.tool,
+        contact: contacted,
+        direction,
+        entry: stance,
+        shoulder: read(resolve(stance).pose)[upperArm]!.worldPosition,
+      });
+      const hinge: ReturnType<typeof prepareAddressPrecisionStroke> =
+        prepareAddressPrecisionStroke(
+          props.body,
+          stance,
+          footing(stance),
+          props.side,
+          path(1).point,
+          undefined,
+          0,
+          Infinity,
+        );
+      const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = path(1);
+      const posture: IAutoMovieMotionHumanPosture = hinge(turned(stance), 1);
+      const striking: IAutoMovieHumanLimbGoal = strike(frame, hang(posture));
+      const supporting: IAutoMovieHumanLimbGoal | undefined =
+        supportGoal === undefined || stroke.support === null
+          ? undefined
+          : supportGoal(posture, frame, stroke.support);
+      return fitClear({
+        posture: {
+          ...posture,
+          limbs: {
+            ...posture.limbs,
+            ...(props.side === "left"
+              ? { leftArm: striking }
+              : { rightArm: striking }),
+            ...(supporting === undefined
+              ? {}
+              : other === "left"
+                ? { leftArm: supporting }
+                : { rightArm: supporting }),
+          },
         },
-      },
-      side: props.side,
-      ...(stroke.support === null
-        ? {}
-        : { second: other, grasp: coursePrecisionStroke.GRASP }),
-    });
+      });
+    };
   }
 
   /*
-   * A precision stroke's phrase on its clock: the preparation, the attack to
-   * the contact, the follow-through and the return, shares of the time from the
-   * stroke's start to its contact (provisional).
+   * A precision stroke's phrase on its clock: the preparation (the backswing),
+   * the attack to the contact (the forward swing), the follow-through and the
+   * return. The preparation and the attack split the time from the stroke's
+   * start to its contact by the row's tempo, the backswing's time over the
+   * forward swing's; the follow-through and the return are shares of that time
+   * (provisional).
    * Parameter impact: Seconds from the stroke's start to its contact; positive.
+   * Parameter tempo: The backswing's time over the forward swing's; `TEMPO`
+   * when absent.
    * Returns: The clock, whose `stroke` is the contact.
    */
-  export function clock(impact: number): IAutoMovieMotionClock {
-    return motionClock.phrase({
-      prepare: 0.64 * impact,
-      attack: 0.36 * impact,
+  export function clock(
+    impact: number,
+    tempo: number = TEMPO,
+  ): IAutoMovieMotionClock {
+    return motionClockPhrase({
+      prepare: (tempo / (1 + tempo)) * impact,
+      attack: impact / (1 + tempo),
       follow: 0.36 * impact,
       retract: 0.5 * impact,
     });
   }
+
+  /*
+   * The tempo of a row that states none: a backswing 0.64 and a forward swing
+   * 0.36 of the time to contact (provisional).
+   */
+  export const TEMPO: number = 0.64 / 0.36;
 
   /*
    * The arm's reach from the shoulder to the grip in the palm, metres: the

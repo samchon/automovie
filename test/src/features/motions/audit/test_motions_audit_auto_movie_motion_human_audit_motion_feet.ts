@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanAuditMotion } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanAuditMotion
+  AutoMovieMotionHumanAuditMotion,
+  type HumanAuditFloor,
 } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
 import { TestValidator } from "@nestia/e2e";
 
@@ -17,39 +18,43 @@ import { TestValidator } from "@nestia/e2e";
  * 2. At 1.5 s the left foot swings from the floor to the tread: its floor is the
  *    floor it left, 0, below the person's 0.3; the right foot's is the tread.
  * 3. At 2.5 s both bear on the tread: 0.3 for each.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names foot floors before the rise, during swing between levels and while both feet bear on the tread.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds foot and body floor readers from one typed support action and queries them at three film seconds.
+ * @evidence contracts/development/testing.md#independent-expectations The authored left foot leaves height 0 and returns at 0.3 m. At the swing midpoint its floor remains the lower endpoint, while the right foot and body read 0.3 m. Both limbs then read 0.3 m.
  */
 export function test_motions_audit_auto_movie_motion_human_audit_motion_feet(): void {
   const motion: IAutoMovieMotionHumanAuditMotion = {
-    duration: 3,
-    bones: () => new Map(),
+    end: 3,
+    bones: () => () => [],
     segments: () => [
       {
         name: "step",
-        start: 0,
+        offset: 0,
         entryTime: 0,
         end: 3,
         plan: {
-          duration: 3,
+          end: 3,
           contacts: [
             {
               part: "rightFoot",
               kind: "plant",
-              from: 0,
-              to: 1,
+              start: 0,
+              end: 1,
               support: { kind: "ground", height: 0.3 },
             },
             {
               part: "leftFoot",
               kind: "plant",
-              from: 0,
-              to: 1 / 3,
+              start: 0,
+              end: 1 / 3,
               support: { kind: "ground" },
             },
             {
               part: "leftFoot",
               kind: "plant",
-              from: 2 / 3,
-              to: 1,
+              start: 2 / 3,
+              end: 1,
               support: { kind: "ground", height: 0.3 },
             },
           ],
@@ -57,17 +62,28 @@ export function test_motions_audit_auto_movie_motion_human_audit_motion_feet(): 
       },
     ],
   };
-  const left: (seconds: number) => number | null =
-    AutoMovieMotionHumanAuditMotion.feet(motion, "a", "left");
-  const right: (seconds: number) => number | null =
-    AutoMovieMotionHumanAuditMotion.feet(motion, "a", "right");
+  const windows = AutoMovieMotionHumanAuditMotion.windows(motion, "a");
+  const floor = AutoMovieMotionHumanAuditMotion.prepareFloors(
+    motion,
+    "a",
+    windows,
+  );
+  const left = AutoMovieMotionHumanAuditMotion.prepareFeet(
+    motion,
+    "left",
+    windows,
+  );
+  const right = AutoMovieMotionHumanAuditMotion.prepareFeet(
+    motion,
+    "right",
+    windows,
+  );
   TestValidator.equals(
     "each foot's floor",
-    [0.5, 1.5, 2.5].map((t: number): (number | null)[] => [
-      AutoMovieMotionHumanAuditMotion.floors(motion, "a")(t),
-      left(t),
-      right(t),
-    ]),
+    [0.5, 1.5, 2.5].map((t: number): (HumanAuditFloor | null)[] => {
+      const height = floor(t);
+      return [height, left(t, height), right(t, height)];
+    }),
     [
       [0, 0, 0],
       [0.3, 0, 0.3],

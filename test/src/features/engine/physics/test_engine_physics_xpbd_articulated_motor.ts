@@ -26,6 +26,10 @@ import { TestValidator } from "@nestia/e2e";
  *    on the shoulder alone: `qd = M^-1 (tau h, 0)`.
  * 3. On a free torso, shoulder and elbow motors driving opposite ways keep the
  *    system's linear and angular momentum at zero and both anchors together.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains that a motor drives its whole articulation with a coupled inertia and respects its impulse cap.
+ * @evidence contracts/development/testing.md#behavioral-verification Steps a two-link arm from rest under normal and capped shoulder drives and drives a free torso internally in opposite directions.
+ * @evidence contracts/development/testing.md#independent-expectations The inverse double-pendulum mass matrix gives both angular speeds. A capped impulse is τh and a free internal motor pair must conserve total linear and angular momentum.
  */
 export async function test_engine_physics_xpbd_articulated_motor(): Promise<void> {
   const findings: string[] = [];
@@ -48,8 +52,8 @@ export async function test_engine_physics_xpbd_articulated_motor(): Promise<void
     const damping: number = 50;
     const speed: number = 2;
     const arm: IArm = build(false);
-    arm.shoulder.motors.set("z", { speed, damping, maximumTorque: 1000 });
-    arm.world.step();
+    arm.shoulder.motors[2] = { speed, damping, maximumTorque: 1000 };
+    arm.world.prepareStep()();
     const expected: number =
       (h * damping * speed) / (m11 - (m12 * m12) / m22 + h * damping);
     compare("damped shoulder", arm, expected, -(m12 / m22) * expected);
@@ -59,12 +63,12 @@ export async function test_engine_physics_xpbd_articulated_motor(): Promise<void
   {
     const torque: number = 1;
     const arm: IArm = build(false);
-    arm.shoulder.motors.set("z", {
+    arm.shoulder.motors[2] = {
       speed: 100,
       damping: 50,
       maximumTorque: torque,
-    });
-    arm.world.step();
+    };
+    arm.world.prepareStep()();
     const det: number = m11 * m22 - m12 * m12;
     compare(
       "capped shoulder",
@@ -77,13 +81,13 @@ export async function test_engine_physics_xpbd_articulated_motor(): Promise<void
   // 3. Free torso: momentum and anchors.
   {
     const arm: IArm = build(true);
-    arm.shoulder.motors.set("z", {
+    arm.shoulder.motors[2] = {
       speed: 2,
       damping: 50,
       maximumTorque: 1000,
-    });
-    arm.elbow.motors.set("z", { speed: -1, damping: 30, maximumTorque: 1000 });
-    arm.world.step();
+    };
+    arm.elbow.motors[2] = { speed: -1, damping: 30, maximumTorque: 1000 };
+    arm.world.prepareStep()();
     const bodies: AutoMovieEngineXpbdBody[] = [arm.base, arm.upper, arm.fore];
     let linear: IAutoMovieVector3 = origin();
     let angular: IAutoMovieVector3 = origin();

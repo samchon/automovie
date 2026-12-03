@@ -12,7 +12,8 @@ import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
 import { AutoMovieHumanLimbFrame } from "./AutoMovieHumanLimbFrame";
 import { AutoMovieHumanDigitStations } from "./AutoMovieHumanDigitStations";
 import { AutoMovieHumanHandSide } from "./AutoMovieHumanHandSide";
-import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 /**
  * A digit's chain: its sections square to its line and their frames carried
  * along it from the root, from the tip up.
@@ -36,7 +37,12 @@ export namespace AutoMovieHumanHandDigitChain {
       return f.line.at(s);
     }
     function normalAt(s: number): Vec3 {
-      return unit(sub(at(Math.max(0, s - STEP)), at(Math.min(f.cap, s + STEP))));
+      return AutoMovieEngineVector3.normalizeTuple(
+        AutoMovieEngineSolidVector.sub(
+          at(Math.max(0, s - STEP)),
+          at(Math.min(f.cap, s + STEP)),
+        ),
+      );
     }
 
     // The reference's section density is a floor: see the stations' rule.
@@ -69,13 +75,11 @@ export namespace AutoMovieHumanHandDigitChain {
       const g = grid[i]!;
       return AutoMovieHumanLimbFrame.carry(g.u, g.n, normalAt(s));
     }
-    function sample(
-      s: number,
-    ): IFingerOfSampleResult {
-      return ({
-      ring: f.ring(s),
-      frame: AutoMovieHumanLimbFrame.frame(at(s), normalAt(s), axisAt(s)),
-    });
+    function sample(s: number): IFingerOfSampleResult {
+      return {
+        ring: f.ring(s),
+        frame: AutoMovieHumanLimbFrame.frame(at(s), normalAt(s), axisAt(s)),
+      };
     }
 
     // Stations from the tip up: the length of the centre line.
@@ -85,24 +89,35 @@ export namespace AutoMovieHumanHandDigitChain {
     for (let k: number = 1; k < own.length; k++)
       along.push(
         along[k - 1]! +
-          norm(sub(own[k]!.frame.origin, own[k - 1]!.frame.origin)),
+          AutoMovieEngineSolidVector.norm(
+            AutoMovieEngineSolidVector.sub(
+              own[k]!.frame.origin,
+              own[k - 1]!.frame.origin,
+            ),
+          ),
       );
     const layers: IAutoMovieLoftChain.ILayer[] = ordered.map(
       (s: number, k: number): IAutoMovieLoftChain.ILayer => {
         const here = own[k]!;
         const mine: IAutoMovieHumanLimbFrame.ISample = {
           station: along[k]!,
-          frame: sidedFrame(here.frame, sign),
-          ring: reflect(here.ring, sign),
+          frame: AutoMovieHumanHandSide.sidedFrame(here.frame, sign),
+          ring: AutoMovieHumanHandSide.reflect(here.ring, sign),
         };
         function at_(ds: number): IAutoMovieHumanLimbFrame.ISample {
           const t = sample(s + ds);
           return {
             station:
               along[k]! -
-              Math.sign(ds) * norm(sub(t.frame.origin, here.frame.origin)),
-            frame: sidedFrame(t.frame, sign),
-            ring: reflect(t.ring, sign),
+              Math.sign(ds) *
+                AutoMovieEngineSolidVector.norm(
+                  AutoMovieEngineSolidVector.sub(
+                    t.frame.origin,
+                    here.frame.origin,
+                  ),
+                ),
+            frame: AutoMovieHumanHandSide.sidedFrame(t.frame, sign),
+            ring: AutoMovieHumanHandSide.reflect(t.ring, sign),
           };
         }
         return AutoMovieHumanLimbFrame.layer(
@@ -138,15 +153,16 @@ export namespace AutoMovieHumanHandDigitChain {
    */
   const STEP: number = 0.2;
 
-  interface IFingerOfGridItem { s: number; n: Vec3; u: Vec3 }
+  interface IFingerOfGridItem {
+    s: number;
+    n: Vec3;
+    u: Vec3;
+  }
 
-  interface IFingerOfSampleResult { ring: Vec3[]; frame: IAutoMovieLoftSectionFrame }
+  interface IFingerOfSampleResult {
+    ring: Vec3[];
+    frame: IAutoMovieLoftSectionFrame;
+  }
 }
-
-const { sub, norm, unit }: typeof AutoMovieHumanHandVector =
-  AutoMovieHumanHandVector;
-
-const { sidedFrame, reflect }: typeof AutoMovieHumanHandSide =
-  AutoMovieHumanHandSide;
 
 type Vec3 = AutoMovieVector3Tuple;

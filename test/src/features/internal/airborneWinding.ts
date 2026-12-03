@@ -14,13 +14,10 @@ import type {
  * @param q0 The take-off orientation that defines the frame.
  * @returns The signed total turn of the long axis.
  */
-export const airborneWinding: (
+export function airborneWinding(
   flight: IAutoMovieIntegrateAirborneRotation.IFlight,
   q0: IAutoMovieQuaternion,
-) => number = (
-  flight: IAutoMovieIntegrateAirborneRotation.IFlight,
-  q0: IAutoMovieQuaternion,
-): number => {
+): number {
   let winding: number = 0;
   let previous: number = 0;
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(q0);
@@ -31,15 +28,18 @@ export const airborneWinding: (
       inverse,
       flight.orientation(k / samples),
     );
-    const long: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(relative, {
-      x: 0,
-      y: 1,
-      z: 0,
-    });
+    const long: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      relative,
+      {
+        x: 0,
+        y: 1,
+        z: 0,
+      },
+    );
     const angle: number = Math.atan2(long.z, long.y);
     const change: number = angle - previous;
     winding += change - 2 * Math.PI * Math.round(change / (2 * Math.PI));
     previous = angle;
   }
   return winding;
-};
+}

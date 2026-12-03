@@ -1,4 +1,9 @@
-import { AutoMovieEngineBuiltEnvironment, AutoMovieEngineBuiltEnvironmentWorkflow, AutoMovieEngineArchitecture, AutoMovieEngineGeometry } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineBuiltEnvironment,
+  AutoMovieEngineBuiltEnvironmentWorkflow,
+  AutoMovieEngineGeometry,
+} from "@automovie/engine";
 import type {
   IAutoMovieBoundaryWallCut,
   IAutoMovieBuiltEnvironment,
@@ -36,8 +41,9 @@ import { sameProductData } from "../internal/sameProductData";
  *    whole.
  * 2. Wall-cut ids and selected dimensions join the graph to the mesh kernel; the
  *    cut mesh has more triangles, less measured volume and no nonfinite
- *    topology entries than the solid wall. The kernel refuses non-finite wall
- *    dimensions and opening origins and admits openings at zero origins.
+ *    topology entries than the solid wall. The kernel refuses nonpositive wall
+ *    dimensions and opening origins outside the wall, and admits openings at
+ *    zero origins.
  * 3. A round void is handed to the rectangular kernel as the rectangle that
  *    exactly bounds it, which for a 0.4 m circle is 0.8 m square.
  * 4. Panel placement answers where a leaf stands at the record's own state and at
@@ -66,22 +72,20 @@ import { sameProductData } from "../internal/sameProductData";
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls wall-cut/build/topology inspection, panel placement, swept envelopes, lowering and building validation. Selected cut records, relative triangle/volume/finite observations, chained panel TRS, rest-state set equality, numeric sweep extrema and located refusals expose metadata-only cuts, ignored parent travel or skipped interior critical angles. The mesh comparison does not assert watertightness or every individual hole boundary.
  * @evidence contracts/development/testing.md#independent-expectations Literal partition dimensions 9/3/0.2, door rectangle (1,0,2,2.1), radius-0.4 circle bounds, unit leaf quarter turns and shutter travel 1 determine the selected coordinates under original nclose/vclose/qclose limits. The double-acting width 0.8 peaks at interior angle zero; inert-versus-rest set equality uses sameProductData with numeric tolerance zero and shares the lowerer. Topology volume/triangle inequalities are relational observations, not independently calculated mesh volume, rendered clearance or a collision oracle.
- * @evidence contracts/development/testing.md#distinguishing-cases Cut versus uncut topology, closed/open/rest records, chained panels, absent/partial operation, bounded/unbounded travel, unknown identities, fixed/relational voids and located malformed openings preserve the original cases. Direct-query guards additionally distinguish finite positive-only, negative-only, empty, reversed and huge singleton ranges from the admitted zero-containing ranges; triangle-count and volume inequalities alone do not prove every hole's detailed topology or visual clearance.
- * @evidence contracts/development/testing.md#execution-ownership Portable CPU unit test_architecture_built_opening imports the actual engine/archetype operations and owns its locally enumerated cases; no dynamic registration, consumer installation, native artifact build, process, browser or GPU host is required.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 12 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A partition holding a folding door, a double-acting sash, a sliding shutter, a circular oculus, an arch, and one geometry-less opening...).
+ * @evidence contracts/development/common.md#meaningful-documentation Folding, swinging, sliding and round openings exercise placement, clipping and sweep envelopes. State changes reach staged leaves, while malformed geometry, missing panels and inconsistent travel are refused.
  */
 export function test_architecture_built_opening(): void {
   const source: IAutoMovieBuiltEnvironment = partition();
   TestValidator.equals(
     "a partition carrying every opening family validates",
-    AutoMovieEngineArchitecture.validateBuiltEnvironment({ environment: source }).success,
+    AutoMovieEngineArchitecture.validateBuiltEnvironment({
+      environment: source,
+    }).success,
     true,
   );
 
-  const cut: IAutoMovieBoundaryWallCut = AutoMovieEngineBuiltEnvironment.boundaryWallCut(
-    source,
-    "partition",
-  );
+  const cut: IAutoMovieBoundaryWallCut =
+    AutoMovieEngineBuiltEnvironment.boundaryWallCut(source, "partition");
   TestValidator.predicate(
     "the wall cut names each void by its own architectural opening id",
     ((): boolean => {
@@ -197,25 +201,23 @@ export function test_architecture_built_opening(): void {
       );
     })(),
   );
-  for (const width of [
-    Number.NaN,
-    Number.POSITIVE_INFINITY,
-    Number.NEGATIVE_INFINITY,
-    0,
-  ])
+  for (const width of [-1, 0])
     TestValidator.predicate(
       `wall width ${width} is refused`,
       throwsError(
         (): unknown =>
-          AutoMovieEngineGeometry.buildWall({ width, height: 2, depth: 0.2, openings: [] }),
-        "wall width must be a finite number > 0",
+          AutoMovieEngineGeometry.buildWall({
+            width,
+            height: 2,
+            depth: 0.2,
+            openings: [],
+          }),
+        "wall width must be > 0",
       ),
     );
   for (const [axis, x, y] of [
-    ["x", Number.NaN, 0],
-    ["y", 0, Number.NaN],
-    ["x", Number.POSITIVE_INFINITY, 0],
-    ["y", 0, Number.NEGATIVE_INFINITY],
+    ["x", 3, 0],
+    ["y", 0, -1],
   ] satisfies [string, number, number][]) {
     const opening: IAutoMovieWallOpening = {
       id: `bad-${axis}`,
@@ -225,7 +227,7 @@ export function test_architecture_built_opening(): void {
       height: 1,
     };
     TestValidator.predicate(
-      `non-finite opening origin ${axis} is refused`,
+      `an opening origin outside the wall on ${axis} is refused`,
       throwsError(
         (): unknown =>
           AutoMovieEngineGeometry.buildWall({
@@ -255,7 +257,11 @@ export function test_architecture_built_opening(): void {
       const closed: IAutoMovieOpeningPanelPlacement[] =
         AutoMovieEngineBuiltEnvironment.openingPanelPlacements(source, "door");
       const open: IAutoMovieOpeningPanelPlacement[] =
-        AutoMovieEngineBuiltEnvironment.openingPanelPlacements(source, "door", "open");
+        AutoMovieEngineBuiltEnvironment.openingPanelPlacements(
+          source,
+          "door",
+          "open",
+        );
       const closedOuter: IAutoMovieOpeningPanelPlacement = closed.find(
         (entry: IAutoMovieOpeningPanelPlacement): boolean =>
           entry.panel === "outer",
@@ -287,11 +293,13 @@ export function test_architecture_built_opening(): void {
   );
 
   const staged: readonly IAutoMovieStageSetPiece[] =
-    AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(source).set ?? [];
+    AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(source).set ??
+    [];
   const opened: IAutoMovieBuiltEnvironment = partition();
   opened.openings[0]!.operation!.state = "open";
   const openedStaged: readonly IAutoMovieStageSetPiece[] =
-    AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(opened).set ?? [];
+    AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(opened).set ??
+    [];
   TestValidator.predicate(
     "the staged leaf reproduces the operating state the record stands in",
     ((): boolean => {
@@ -316,18 +324,22 @@ export function test_architecture_built_opening(): void {
   );
   TestValidator.predicate(
     "a record with no operation lowers exactly as a rest-state record does",
-    sameProductData(AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(inert).set, staged),
+    sameProductData(
+      AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(inert).set,
+      staged,
+    ),
   );
 
   TestValidator.predicate(
     "a quarter-turn leaf sweeps exactly the quarter disc it can reach",
     ((): boolean => {
-      const sweep: IAutoMovieOpeningSweep = AutoMovieEngineBuiltEnvironment.openingSweepEnvelope(
-        source,
-        "door",
-      ).find(
-        (entry: IAutoMovieOpeningSweep): boolean => entry.panel === "outer",
-      )!;
+      const sweep: IAutoMovieOpeningSweep =
+        AutoMovieEngineBuiltEnvironment.openingSweepEnvelope(
+          source,
+          "door",
+        ).find(
+          (entry: IAutoMovieOpeningSweep): boolean => entry.panel === "outer",
+        )!;
       return (
         vclose(sweep.min, { x: 1, y: 0, z: -1 }) &&
         vclose(sweep.max, { x: 2, y: 2.1, z: 0 })
@@ -337,10 +349,11 @@ export function test_architecture_built_opening(): void {
   TestValidator.predicate(
     "a double-acting leaf reaches its widest at an interior critical angle",
     ((): boolean => {
-      const sweep: IAutoMovieOpeningSweep = AutoMovieEngineBuiltEnvironment.openingSweepEnvelope(
-        source,
-        "casement",
-      )[0]!;
+      const sweep: IAutoMovieOpeningSweep =
+        AutoMovieEngineBuiltEnvironment.openingSweepEnvelope(
+          source,
+          "casement",
+        )[0]!;
       return (
         sweep.panel === "leaf" &&
         // x = 4 + 0.8 cos(t) peaks at t = 0, which is neither travel limit.
@@ -352,10 +365,11 @@ export function test_architecture_built_opening(): void {
   TestValidator.predicate(
     "a sliding leaf sweeps its own travel and no more",
     ((): boolean => {
-      const sweep: IAutoMovieOpeningSweep = AutoMovieEngineBuiltEnvironment.openingSweepEnvelope(
-        source,
-        "hatch",
-      )[0]!;
+      const sweep: IAutoMovieOpeningSweep =
+        AutoMovieEngineBuiltEnvironment.openingSweepEnvelope(
+          source,
+          "hatch",
+        )[0]!;
       return (
         vclose(sweep.min, { x: 6, y: 0, z: 0 }) &&
         vclose(sweep.max, { x: 7, y: 2, z: 0 })
@@ -371,12 +385,18 @@ export function test_architecture_built_opening(): void {
       // to answer rather than fail on a value it was never given.
       partial.openings[0]!.operation!.states[1]!.panels.pop();
       const inner: IAutoMovieOpeningPanelPlacement =
-        AutoMovieEngineBuiltEnvironment.openingPanelPlacements(partial, "door", "open").find(
+        AutoMovieEngineBuiltEnvironment.openingPanelPlacements(
+          partial,
+          "door",
+          "open",
+        ).find(
           (entry: IAutoMovieOpeningPanelPlacement): boolean =>
             entry.panel === "inner",
         )!;
       return (
-        AutoMovieEngineArchitecture.validateBuiltEnvironment({ environment: partial }).success === false &&
+        AutoMovieEngineArchitecture.validateBuiltEnvironment({
+          environment: partial,
+        }).success === false &&
         // Carried a quarter turn by its parent leaf, but not turned itself.
         vclose(inner.position, { x: 1, y: 0, z: -1 }) &&
         qclose(inner.rotation, {
@@ -392,8 +412,14 @@ export function test_architecture_built_opening(): void {
   TestValidator.equals(
     "an opening with no operation answers with no panel and no envelope",
     {
-      placements: AutoMovieEngineBuiltEnvironment.openingPanelPlacements(source, "oculus"),
-      sweep: AutoMovieEngineBuiltEnvironment.openingSweepEnvelope(source, "oculus"),
+      placements: AutoMovieEngineBuiltEnvironment.openingPanelPlacements(
+        source,
+        "oculus",
+      ),
+      sweep: AutoMovieEngineBuiltEnvironment.openingSweepEnvelope(
+        source,
+        "oculus",
+      ),
     },
     { placements: [], sweep: [] },
   );
@@ -412,13 +438,18 @@ export function test_architecture_built_opening(): void {
   TestValidator.predicate(
     "an unknown operating state is refused",
     throwsError((): IAutoMovieOpeningPanelPlacement[] =>
-      AutoMovieEngineBuiltEnvironment.openingPanelPlacements(source, "door", "ajar"),
+      AutoMovieEngineBuiltEnvironment.openingPanelPlacements(
+        source,
+        "door",
+        "ajar",
+      ),
     ),
   );
   TestValidator.predicate(
     "an unknown boundary refuses a wall cut",
     throwsError(
-      (): IAutoMovieBoundaryWallCut => AutoMovieEngineBuiltEnvironment.boundaryWallCut(source, "missing"),
+      (): IAutoMovieBoundaryWallCut =>
+        AutoMovieEngineBuiltEnvironment.boundaryWallCut(source, "missing"),
     ),
   );
   TestValidator.predicate(

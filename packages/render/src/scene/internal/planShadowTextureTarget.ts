@@ -13,7 +13,7 @@ import type * as THREE from "three";
  * The caller admits point/filter compatibility through the Engine profile. This
  * creates no target and does not mutate the light's requested mapSize.
  */
-export const planShadowTextureTarget: (
+export function planShadowTextureTarget(
   scope: string,
   light: string,
   shadow: THREE.LightShadow,
@@ -21,15 +21,7 @@ export const planShadowTextureTarget: (
   filter: "pcf" | "vsm",
   role: "map" | "blur",
   maxTextureSize: number,
-) => IAutoMovieRenderTextureTarget = (
-  scope: string,
-  light: string,
-  shadow: THREE.LightShadow,
-  point: boolean,
-  filter: "pcf" | "vsm",
-  role: "map" | "blur",
-  maxTextureSize: number,
-): IAutoMovieRenderTextureTarget => {
+): IAutoMovieRenderTextureTarget {
   const extents: THREE.Vector2 = shadow.getFrameExtents();
   const width: number = Math.floor(
     Math.min(shadow.mapSize.x, Math.floor(maxTextureSize / extents.x)) *
@@ -53,4 +45,4 @@ export const planShadowTextureTarget: (
     depthBytesPerTexel: 4,
     depthTexture: role === "map",
   };
-};
+}

@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineProductionValidation } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import { hasViolation } from "../../internal/predicates";
@@ -17,16 +17,20 @@ import { validationSpaceFixtures } from "../../internal/validationSpaceFixtures"
  * 2. A second surface with the id `floor` is a type finding at `surfaces[1].id`; a
  *    two-point footprint and three collinear points are type findings at
  *    `.polygon`.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers walkable concave and collinear-edge footprints, duplicate surfaces and invalid polygon cardinality or extent.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls validateSpace on the floor-and-ramp fixture and isolated footprint or identity edits.
+ * @evidence contracts/development/testing.md#independent-expectations An L shape still has area and an extra vertex along a valid edge preserves the polygon. Two points or three collinear vertices enclose none. Reusing floor gives the known later id path.
  */
 export function test_engine_validation_validate_space(): void {
   const { v, valid, withSurface }: ReturnType<typeof validationSpaceFixtures> =
     validationSpaceFixtures();
 
   // 1.
-  TestValidator.equals("valid", AutoMovieEngineValidation.validateSpace({ space: valid }).success, true);
+  TestValidator.equals("valid", AutoMovieEngineProductionValidation.validateSpace({ space: valid }).success, true);
   TestValidator.equals(
     "concave",
-    AutoMovieEngineValidation.validateSpace({
+    AutoMovieEngineProductionValidation.validateSpace({
       space: withSurface({
         polygon: [v(0, 0), v(4, 0), v(4, 2), v(2, 2), v(2, 4), v(0, 4)],
       }),
@@ -35,7 +39,7 @@ export function test_engine_validation_validate_space(): void {
   );
   TestValidator.equals(
     "edge point",
-    AutoMovieEngineValidation.validateSpace({
+    AutoMovieEngineProductionValidation.validateSpace({
       space: withSurface({
         polygon: [v(0, 0), v(2, 0), v(4, 0), v(4, 4), v(0, 4)],
       }),
@@ -47,7 +51,7 @@ export function test_engine_validation_validate_space(): void {
   TestValidator.predicate(
     "duplicate id",
     hasViolation(
-      AutoMovieEngineValidation.validateSpace({ space: withSurface({ id: "floor" }) }),
+      AutoMovieEngineProductionValidation.validateSpace({ space: withSurface({ id: "floor" }) }),
       "type",
       "surfaces[1].id",
     ),
@@ -59,7 +63,7 @@ export function test_engine_validation_validate_space(): void {
     TestValidator.predicate(
       label,
       hasViolation(
-        AutoMovieEngineValidation.validateSpace({ space: withSurface({ polygon }) }),
+        AutoMovieEngineProductionValidation.validateSpace({ space: withSurface({ polygon }) }),
         "type",
         ".polygon",
       ),

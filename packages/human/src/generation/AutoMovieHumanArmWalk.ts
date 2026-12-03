@@ -20,6 +20,7 @@ import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 import { AutoMovieHumanArmBreadth } from "./AutoMovieHumanArmBreadth";
 import { AutoMovieHumanArmFrame } from "./AutoMovieHumanArmFrame";
 import { AutoMovieHumanArmHandControls } from "./AutoMovieHumanArmHandControls";
+import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
 
 /**
  * One arm with its palm as one walk over the humerus, the forearm and the third
@@ -221,7 +222,7 @@ export namespace AutoMovieHumanArmWalk {
   export function define(
     ...args: IAutoMovieHumanArmWalk.DefineArgs
   ): IAutoMovieHumanSourceDefinition {
-    return AutoMovieHumanSiteViewPart.fromControls(prepare(...args));
+    return AutoMovieHumanSiteDefinition.publish(prepare(...args));
   }
 
   /** Loft the same normalized definition that attachment consumers can retain. */

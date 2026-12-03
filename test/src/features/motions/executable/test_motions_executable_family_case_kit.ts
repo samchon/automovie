@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import {
   FamilyCaseKit
 } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
@@ -8,6 +12,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+import { resolvedBones } from "../../internal/resolvedBones";
 import { throwsError } from "../../internal/throwsError";
 
 /**
@@ -27,6 +32,10 @@ import { throwsError } from "../../internal/throwsError";
  * 5. 91 degrees fails a 0 to 90 degree band, shown in degrees.
  * 6. A build that throws yields null and appends its refused case: no figure and
  *    one failing `planned` verdict with the thrown message.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines reusable capture joint and drift reads, event and frame selection, threshold verdicts and refused case recording.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the shared kit against a synthetic pose, moving point and action, an authored frame grid, and a throwing builder.
+ * @evidence contracts/development/testing.md#independent-expectations The known 45° axis, 0.5 m drift, event at 3.25 s and frame 0.25 s supply separate oracles. A refused case keeps the thrown message and has no figure.
  */
 export function test_motions_executable_family_case_kit(): void {
   // 1. An angle.
@@ -34,7 +43,7 @@ export function test_motions_executable_family_case_kit(): void {
     "the abduction",
     FamilyCaseKit.angle(
       {
-        pose: (): IAutoMoviePose => ({
+        pose: () => (): IAutoMoviePose => ({
           skeleton: "s",
           root: null,
           joints: [
@@ -52,21 +61,8 @@ export function test_motions_executable_family_case_kit(): void {
 
   // 2. A drift.
   const hand: Parameters<typeof FamilyCaseKit.drift>[0] = {
-    bones: (
-      _subject: string,
-      seconds: number,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-      new Map([
-        [
-          "rightHand",
-          {
-            bone: "rightHand",
-            localRotation: { x: 0, y: 0, z: 0, w: 1 },
-            worldPosition: { x: seconds, y: 1, z: 0 },
-            worldRotation: { x: 0, y: 0, z: 0, w: 1 },
-          },
-        ],
-      ]),
+    bones: () => (time: number): IAutoMovieResolvedBones =>
+      resolvedBones([["rightHand", { x: time, y: 1, z: 0 }]]),
   };
   TestValidator.predicate(
     "the worst drift",
@@ -89,8 +85,8 @@ export function test_motions_executable_family_case_kit(): void {
     segments: () => [
       {
         name: "wave",
-        start: 3,
-        plan: { duration: 1, events: [{ name: "peak", share: 0.25 }] },
+        offset: 3,
+        motion: { end: 1, events: [{ name: "peak", time: 0.25 }] },
       },
     ],
   };
@@ -103,13 +99,13 @@ export function test_motions_executable_family_case_kit(): void {
   // 4. The instants.
   TestValidator.equals(
     "the grid around a named instant",
-    FamilyCaseKit.times({ duration: 1 }, 0.25, [[0.3, "hit"]]),
+    FamilyCaseKit.times({ end: 1 }, 0.25, [[0.3, "hit"]]),
     [
-      { seconds: 0, label: "0.00 s" },
-      { seconds: 0.3, label: "hit" },
-      { seconds: 0.5, label: "0.50 s" },
-      { seconds: 0.75, label: "0.75 s" },
-      { seconds: 1, label: "1.00 s" },
+      { time: 0, label: "0.00 s" },
+      { time: 0.3, label: "hit" },
+      { time: 0.5, label: "0.50 s" },
+      { time: 0.75, label: "0.75 s" },
+      { time: 1, label: "1.00 s" },
     ] satisfies IMotionCaptureCase.ITime[],
   );
 
@@ -139,7 +135,7 @@ export function test_motions_executable_family_case_kit(): void {
       [
         {
           name: "kick",
-          times: [{ seconds: 0, label: "refused" }],
+          times: [{ time: 0, label: "refused" }],
           performers: [],
           verdicts: [
             { name: "planned", passed: false, detail: "out of reach" },

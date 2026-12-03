@@ -1,14 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetypeBand,
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { type AutoMovieArchetypeEquine } from "../AutoMovieArchetypeEquine";
+import { QuadrupedBarrel } from "../quadruped/QuadrupedBarrel";
 import { EquineHarness } from "./EquineHarness";
 
 /*
@@ -40,12 +42,7 @@ export namespace EquinePack {
    * pounds (exclusive of breeching and cinches)", and rigged "with these
    * accessories, it weighs approximately 95 pounds" (par. 9, p. 20).
    */
-  export const CARGO: Readonly<{
-    along: number;
-    across: number;
-    mass: number;
-    rigged: number;
-  }> = {
+  export const CARGO: Readonly<ICargo> = {
     along: 23 * AutoMovieArchetypeUnits.INCH,
     across: 25 * AutoMovieArchetypeUnits.INCH,
     mass: 72 * AutoMovieArchetypeUnits.POUND,
@@ -96,9 +93,7 @@ export namespace EquinePack {
    * Returns: The pads' length along and width across the back, metres, and the
    * saddle's mass and its rigged mass, kilograms.
    */
-  export function saddle(
-    withers: number,
-  ): Readonly<{ along: number; across: number; mass: number; rigged: number }> {
+  export function saddle(withers: number): Readonly<ISaddleResult> {
     const ratio: number = withers / MULE;
     return {
       along: CARGO.along * ratio,
@@ -122,74 +117,91 @@ export namespace EquinePack {
     d: Readonly<Record<AutoMovieArchetypeEquine.Dimension, number>>,
     rig: AutoMovieArchetypeEquine.IRig,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
     const r: number = EquineHarness.ESTIMATES.strap;
     const steps: number = EquineHarness.ESTIMATES.arc;
     const size: ReturnType<typeof saddle> = saddle(d.withersHeight);
     // The straps, laid once all are placed, so the rigging's mass is shared among them.
     const straps: [string, IAutoMovieVector3, IAutoMovieVector3][] = [];
-    const barrel: number = rig.barrel;
-    const axis: number = rig.back - barrel;
+    const barrel: QuadrupedBarrel.ISection = rig.barrel;
+    const axis: number = rig.back - barrel.halfDepth;
     // The pads' middle where a riding saddle's would be: the rig's hitch, `AutoMovieArchetypeEquine.SADDLE` behind the shoulder joints, an estimate.
     const centre: number = rig.hitch.z;
-    const outer: number = barrel + PAD / 2;
-    // The pads' arc from the spine down each side: half their width over the barrel's surface, never past its underside.
-    const sweep: number = Math.min(Math.PI, size.across / 2 / barrel);
-    const round = (
-      angle: number,
-      sign: number,
-      radius: number,
-    ): IAutoMovieVector3 =>
-      v(
-        sign * radius * Math.sin(angle),
-        axis + radius * Math.cos(angle),
+    // The pads' arc from the spine down each side: half their width over the barrel's oval surface, never past its underside.
+    const sweep: number =
+      size.across / 2 >= QuadrupedBarrel.arc(barrel, Math.PI)
+        ? Math.PI
+        : QuadrupedBarrel.sweep(barrel, size.across / 2);
+    // A point `by` outside the oval at parametric `angle` from the spine, on the `sign` side.
+    function round(angle: number, sign: number, by: number): IAutoMovieVector3 {
+      const at: QuadrupedBarrel.IWrap = QuadrupedBarrel.wrap(
+        barrel,
+        Math.PI / 2 - angle,
+        by,
+      );
+      return AutoMovieEngineVector3.create(
+        sign * at.across,
+        axis + at.along,
         centre,
       );
+    }
 
     for (const [side, sign] of EquineHarness.SIDES) {
       for (let k: number = 0; k < steps; k++) {
-        const a: IAutoMovieVector3 = round((sweep * k) / steps, sign, outer);
+        const a: IAutoMovieVector3 = round((sweep * k) / steps, sign, PAD / 2);
         const b: IAutoMovieVector3 = round(
           (sweep * (k + 1)) / steps,
           sign,
-          outer,
+          PAD / 2,
         );
-        const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(a, b), 0.5);
-        const tangent: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(b, a));
+        const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.add(a, b),
+          0.5,
+        );
+        const tangent: number = AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(b, a),
+        );
         builder.box(
           `pad-${side}-${k + 1}`,
-          v(tangent, PAD, size.along),
+          AutoMovieEngineVector3.create(tangent, PAD, size.along),
           middle,
           {
             color: CANVAS,
             share: (100 * size.mass) / d.mass / (2 * steps),
-            rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-              v(0, 0, 1),
-              (-sign * ((sweep * (k + 0.5)) / steps)) /
+            rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
+              AutoMovieEngineVector3.create(0, 0, 1),
+            )(
+              Math.atan((b.y - a.y) / (b.x - a.x)) /
                 AutoMovieArchetypeUnits.DEGREE,
             ),
           },
         );
       }
-      // The load rests against the pad's side, its frame at the side's middle facing out.
+      // The load rests against the pad's side, its frame at the side's middle facing out along the oval's normal.
       const angle: number = sweep / 2;
       builder.affordance({
         id: `${side}Load`,
         kind: "surface",
         frame: AutoMovieArchetypeFrame.facing(
-          round(angle, sign, barrel + PAD),
-          v(sign * Math.sin(angle), Math.cos(angle), 0),
-          v(0, 0, 1),
+          round(angle, sign, PAD),
+          AutoMovieEngineVector3.normalize(
+            AutoMovieEngineVector3.create(
+              sign * barrel.halfDepth * Math.sin(angle),
+              barrel.halfWidth * Math.cos(angle),
+              0,
+            ),
+          ),
+          AutoMovieEngineVector3.create(0, 0, 1),
         ),
         extent: null,
         width: size.along,
-        depth: barrel * sweep,
+        depth: QuadrupedBarrel.arc(barrel, sweep),
       });
     }
 
     // The cinch round the barrel under it, from one pad's lower edge to the other's.
-    const cinch = (angle: number): IAutoMovieVector3 =>
-      round(angle, 1, barrel + r);
+    function cinch(angle: number): IAutoMovieVector3 {
+      return round(angle, 1, r);
+    }
     const under: IAutoMovieVector3[] = Array.from(
       { length: steps + 1 },
       (_: unknown, k: number): IAutoMovieVector3 =>
@@ -211,41 +223,55 @@ export namespace EquinePack {
     for (const [side, sign] of EquineHarness.SIDES)
       straps.push([
         `breast-${side}`,
-        v(sign * rig.draft.x, rig.draft.y, rig.draft.z),
-        round(sweep, sign, outer + PAD / 2),
+        AutoMovieEngineVector3.create(
+          sign * rig.draft.x,
+          rig.draft.y,
+          rig.draft.z,
+        ),
+        round(sweep, sign, PAD),
       ]);
 
     // The croup piece along the spine from the pads' back to its clearance above the tail's root.
-    const end: IAutoMovieVector3 = v(
+    const end: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       0,
       rig.dock.y + d.croupClearance,
       rig.dock.z,
     );
-    straps.push(["croup", v(0, rig.back + r, centre - size.along / 2), end]);
+    straps.push([
+      "croup",
+      AutoMovieEngineVector3.create(0, rig.back + r, centre - size.along / 2),
+      end,
+    ]);
 
     // The tie a following animal's lead is made fast to: the pads' back on the spine, where the croup piece leaves the saddle.
     builder.affordance({
       id: "tie",
       kind: "rein",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, rig.back + r, centre - size.along / 2),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, rig.back + r, centre - size.along / 2),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       symmetry: "round",
     });
 
     // The breeching an inch behind the hindquarters' rounded end at the point of buttock's height, held up from the croup piece's end.
-    // Its straight straps circumscribe the strap's circle: each strap's middle, its nearest to the body, keeps the inch.
-    const reach: number =
-      (barrel + BREECHING + r) / Math.cos(Math.PI / (2 * steps));
-    const behind = (angle: number): IAutoMovieVector3 =>
-      v(
-        reach * Math.cos(angle),
-        rig.buttock.y,
-        rig.quarters.z - reach * Math.sin(angle),
+    // The rear end's level section there is the barrel's half-width across and its half-depth rearward. The straight straps' corners are where tangents of that oval's parallel curve meet, so each strap touches it and keeps the inch.
+    const half: number = Math.PI / (2 * steps);
+    function behind(angle: number): IAutoMovieVector3 {
+      const at: QuadrupedBarrel.IWrap = QuadrupedBarrel.corner(
+        barrel,
+        angle - half,
+        angle + half,
+        BREECHING + r,
       );
+      return AutoMovieEngineVector3.create(
+        at.across,
+        rig.buttock.y,
+        rig.quarters.z - at.along,
+      );
+    }
     const breeching: IAutoMovieVector3[] = Array.from(
       { length: steps + 1 },
       (_: unknown, k: number): IAutoMovieVector3 =>
@@ -258,12 +284,32 @@ export namespace EquinePack {
       straps.push([
         `hip-${side}`,
         end,
-        v(sign * reach, rig.buttock.y, rig.quarters.z),
+        AutoMovieEngineVector3.create(
+          sign * breeching[0]!.x,
+          rig.buttock.y,
+          rig.quarters.z,
+        ),
       ]);
     const share: number =
       (100 * (size.rigged - size.mass)) / d.mass / straps.length;
     for (const [id, from, to] of straps)
       builder.rod(id, r, from, to, { color: CANVAS, share });
+  }
+
+  /** The `CARGO`. */
+  export interface ICargo {
+    along: number;
+    across: number;
+    mass: number;
+    rigged: number;
+  }
+
+  /** The result of `saddle`. */
+  export interface ISaddleResult {
+    along: number;
+    across: number;
+    mass: number;
+    rigged: number;
   }
 }
 

@@ -1,8 +1,8 @@
 import { AutoMovieEngineMotionAirborneRotation } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
+  IAutoMovieIntegrateAirborneRotation,
   IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { airbornePlaced } from "./airbornePlaced";
@@ -14,13 +14,11 @@ import { airbornePlaced } from "./airbornePlaced";
  * @param body The body, one part riding the hips.
  * @returns The history of that body over any span.
  */
-export const airborneStillHistory: (
+export function airborneStillHistory(
   body: IAutoMovieResolveCenterOfMass.IModel,
-) => AutoMovieEngineMotionAirborneRotation.ICachedHistory = (
-  body: IAutoMovieResolveCenterOfMass.IModel,
-): AutoMovieEngineMotionAirborneRotation.ICachedHistory =>
-  AutoMovieEngineMotionAirborneRotation.history(
-    body,
-    (): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-      airbornePlaced({ hips: { x: 0, y: 0, z: 0 } }),
-  );
+): IAutoMovieIntegrateAirborneRotation.IHistory {
+  const bones: IAutoMovieResolvedBones = airbornePlaced(["hips"])([
+    { x: 0, y: 0, z: 0 },
+  ]);
+  return AutoMovieEngineMotionAirborneRotation.prepareHistory(body, () => bones);
+}

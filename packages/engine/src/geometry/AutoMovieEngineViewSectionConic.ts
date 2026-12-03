@@ -10,6 +10,7 @@ import { AutoMovieEngineConicArc } from "./AutoMovieEngineConicArc";
 import { AutoMovieEngineConicFieldJet } from "./AutoMovieEngineConicFieldJet";
 import { AutoMovieEngineViewConic } from "./AutoMovieEngineViewConic";
 import { gaussLegendre8 } from "./internal/gaussLegendre8";
+import { AutoMovieEngineConicPreparation } from "./AutoMovieEngineConicPreparation";
 
 /**
  * Prepares, measures and diagnoses the actual conic/G2 source without replacing
@@ -23,7 +24,7 @@ export namespace AutoMovieEngineViewSectionConic {
   ): IAutoMovieSource {
     const e: IAutoMovieViewSection.ISection["shoulders"] = box.extents;
     const kappa: IAutoMovieViewSection.ISection["shoulders"] =
-      AutoMovieEngineViewConic.curvatures(
+      AutoMovieEngineConicPreparation.curvatures(
         AutoMovieEngineConicFieldJet.NUMBER,
         box.extents,
         shoulders,

@@ -1,11 +1,11 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
-import {
-  HumanPerformanceCustody
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceCustody";
 import { TestValidator } from "@nestia/e2e";
 
+import type { IHumanCustody } from "../../../../../packages/motions/src/perform/internal/IHumanCustody";
+import { prepareSelectHumanCustody } from "../../../../../packages/motions/src/perform/internal/selectHumanCustody";
+
 /**
- * `HumanPerformanceCustody` picks who carries a prop at a second from its
+ * `prepareSelectHumanCustody` prepares a reader of who carries a prop from its
  * sorted grip spans: the latest grip still holding it; the same performer's
  * other hand only steadies it; with none holding, the one released last left
  * it; and `since` is the last closure strictly before the second.
@@ -18,21 +18,27 @@ import { TestValidator } from "@nestia/e2e";
  * 3. Another performer's later grip takes the prop over (a handover).
  * 4. After every release, the last to let go left it.
  * 5. A socket grip closing at the second carries there only when asked.
- * 6. A wearable leaves the hand for the head at the exact stroke. Once on
- *    the head it keeps its carrier after the hand withdraws.
+ * 6. A wearable leaves the hand for the head at the exact stroke. Once on the head
+ *    it keeps its carrier after the hand withdraws.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The custody cases distinguish an exact closure, a steadying hand, a new performer, the last release, and socket and wear ownership at their boundary.
+ * @evidence contracts/development/testing.md#behavioral-verification Sorted typed spans feed `prepareSelectHumanCustody`. Its reader takes exact seconds and the socket admission flag. The checks compare returned identities and the earlier closure instant.
+ * @evidence contracts/development/testing.md#independent-expectations An opening hand at exact closure leaves the previous released carrier current for the query. A second hand by the same performer steadies, but a later performer replaces the carrier. The head takes the wearable exactly at 2 s and keeps it at 3 s.
  */
 export function test_motions_perform_custody(): void {
-  const grip = (
+  function grip(
     subject: string,
     side: "left" | "right",
-    from: number,
-    to: number,
-  ): IAutoMovieMotionHumanPerformanceState.IGrip => ({
-    subject,
-    side,
-    from,
-    to,
-  });
+    start: number,
+    end: number,
+  ): IAutoMovieMotionHumanPerformanceState.IGrip {
+    return {
+      subject,
+      side,
+      start,
+      end,
+    };
+  }
   const first: IAutoMovieMotionHumanPerformanceState.IGrip = grip(
     "ann",
     "right",
@@ -56,13 +62,13 @@ export function test_motions_perform_custody(): void {
     second,
     third,
   ];
+  const select = prepareSelectHumanCustody(grips);
 
   // 1. Closing grips carry only after they close.
-  const closing: HumanPerformanceCustody.ICustody = HumanPerformanceCustody(
-    [first, grip("ann", "right", 1.2, 2)],
-    1.2,
-    false,
-  );
+  const closing: IHumanCustody = prepareSelectHumanCustody([
+    first,
+    grip("ann", "right", 1.2, 2),
+  ])(1.2, false);
   TestValidator.predicate(
     "a grip closing now does not carry yet",
     closing.active === undefined &&
@@ -71,33 +77,21 @@ export function test_motions_perform_custody(): void {
   );
 
   // 2. Two hands of one performer.
-  const both: HumanPerformanceCustody.ICustody = HumanPerformanceCustody(
-    grips,
-    0.75,
-    false,
-  );
+  const both: IHumanCustody = select(0.75, false);
   TestValidator.predicate(
     "the other hand steadies",
     both.active === first && both.steady === second && both.since === 0.5,
   );
 
   // 3. A handover.
-  const handed: HumanPerformanceCustody.ICustody = HumanPerformanceCustody(
-    grips,
-    1.75,
-    false,
-  );
+  const handed: IHumanCustody = select(1.75, false);
   TestValidator.predicate(
     "another performer's grip takes over",
     handed.active === third && handed.steady === undefined,
   );
 
   // 4. After every release.
-  const left: HumanPerformanceCustody.ICustody = HumanPerformanceCustody(
-    grips,
-    4,
-    false,
-  );
+  const left: IHumanCustody = select(4, false);
   TestValidator.predicate(
     "the last release leaves it",
     left.active === undefined && left.released === third && left.since === 1.5,
@@ -108,13 +102,14 @@ export function test_motions_perform_custody(): void {
     subject: "rack",
     side: "right",
     mount: { prop: "rack", point: "peg" },
-    from: 2,
-    to: Infinity,
+    start: 2,
+    end: Infinity,
   };
+  const selectSocket = prepareSelectHumanCustody([socket]);
   TestValidator.predicate(
     "a socket closing now carries only when asked",
-    HumanPerformanceCustody([socket], 2, false).active === undefined &&
-      HumanPerformanceCustody([socket], 2, true).active === socket,
+    selectSocket(2, false).active === undefined &&
+      selectSocket(2, true).active === socket,
   );
 
   // 6. A wear span carries at closure even though a grip does not.
@@ -128,17 +123,14 @@ export function test_motions_perform_custody(): void {
     subject: "ann",
     side: "right",
     bone: "head",
-    from: 2,
-    to: Infinity,
+    start: 2,
+    end: Infinity,
   };
-  const wearable: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] = [
-    carry,
-    head,
-  ];
+  const wearable = prepareSelectHumanCustody([carry, head]);
   TestValidator.predicate(
     "the head takes the wearable at the stroke and keeps it",
-    HumanPerformanceCustody(wearable, 1.75, false).active === carry &&
-      HumanPerformanceCustody(wearable, 2, false).active === head &&
-      HumanPerformanceCustody(wearable, 3, false).active === head,
+    wearable(1.75, false).active === carry &&
+      wearable(2, false).active === head &&
+      wearable(3, false).active === head,
   );
 }

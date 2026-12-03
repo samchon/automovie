@@ -1,12 +1,12 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -18,34 +18,40 @@ import type {
   IAutoMovieMotionHumanPushSled,
   IAutoMovieMotionHumanStand,
   IAutoMovieMotionHumanWalkParams,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../actions/internal/stand";
-import { walk } from "../../gait/internal/walk";
-import { walkDelayed } from "../../actions/internal/walkDelayed";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
-import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { walkDelayed } from "../../compose/locomotion/walkDelayed";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { HumanFreedomChoice } from "../../posture/internal/HumanFreedomChoice";
+import { HUMAN_BONES_CHEST } from "../../posture/internal/HUMAN_BONES_CHEST";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { pushSled } from "./pushSled";
 import { pushSledCarry } from "./pushSledCarry";
 import { pushSledHandles } from "./pushSledHandles";
 import { pushSledStance } from "./pushSledStance";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { planWalk } from "../../compose/locomotion/walk";
+import { planStand } from "../../compose/locomotion/stand";
+import { prepareHumanTrunkPoseSunk } from "../../compose/internal/humanTrunkPoseSunk";
+import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
+import type { IHumanArmJointTrajectoryInput } from "../../compose/internal/IHumanArmJointTrajectoryInput";
+import type { HumanArmJointTrajectoryReader } from "../../compose/internal/HumanArmJointTrajectoryReader";
+import { prepareHumanArmJointTrajectoryCarrier } from "../../compose/internal/humanArmJointTrajectoryCarrier";
+import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanFreedomChoiceChosen } from "../../posture/internal/HumanFreedomChoice";
 
 /*
  * Plan a push.
@@ -62,9 +68,15 @@ export function pushSledPlan(
   const p: IAutoMovieMotionHumanPushSled.IParams = context.params;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const lean: number = p.lean ?? 0;
-  HumanBound.within("lean", lean, 0, pushSledStance.RANGE, "degrees");
+  AutoMovieMotionHumanRefusal.Bound.within(
+    "lean",
+    lean,
+    0,
+    pushSledStance.RANGE,
+    "degrees",
+  );
   if (p.incline !== undefined)
-    HumanBound.within(
+    AutoMovieMotionHumanRefusal.Bound.within(
       "incline",
       p.incline,
       -pushSledStance.RANGE,
@@ -74,18 +86,22 @@ export function pushSledPlan(
 
   const grips: Record<AutoMovieHumanSide, pushSledHandles.IHandle> =
     pushSledHandles(context, p.sled, p.left ?? "left", p.right ?? "right");
-  const hands: Record<AutoMovieHumanSide, IAutoMovieMotionHumanHand.IFrame> = {
-    left: HumanHand.offset(body, "left", "grip", "fist"),
-    right: HumanHand.offset(body, "right", "grip", "fist"),
-  };
-  const sockets: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: hands.left.point,
-    right: hands.right.point,
-  };
+  const leftHand: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
+    body,
+    "left",
+    "grip",
+    "fist",
+  )();
+  const rightHand: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
+    body,
+    "right",
+    "grip",
+    "fist",
+  )();
   const walking: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams> =
     {
       ...context,
-      start: context.start + pushSled.SETTLE,
+      offset: context.offset + pushSled.SETTLE,
       params: {
         to: p.to,
         pace: "slow",
@@ -97,17 +113,22 @@ export function pushSledPlan(
   // Take the handles before moving the load, or stand against it throughout.
   const base: IAutoMovieMotionHumanActionPlan =
     p.duration === undefined
-      ? walkDelayed(walk.plan(walking), pushSled.SETTLE)
-      : stand.plan({
+      ? walkDelayed(planWalk(walking), pushSled.SETTLE)
+      : planStand({
           ...context,
           params: { hold: p.duration },
         } as IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>);
-  const duration: number = base.duration;
-  HumanBound.above("walk", duration, pushSled.SETTLE, "s");
+  const duration: number = base.end;
+  AutoMovieMotionHumanRefusal.Bound.above(
+    "walk",
+    duration,
+    pushSled.SETTLE,
+    "s",
+  );
 
   // The trunk inclined into the push by a hinge at the hips, the pelvis
   // and the spine sharing it by the lumbopelvic rhythm
-  // (`AutoMovieMotionHumanTrunk.sunk`), and the sink onto bent knees, both
+  // (`humanTrunkPoseSunk`), and the sink onto bent knees, both
   // read from the handles (`pushSledStance`), a share of the way in.
   const stance: pushSledStance.IStance = pushSledStance.solved(
     body,
@@ -118,91 +139,65 @@ export function pushSledPlan(
     lean,
     p.incline,
   );
-  const leaned: (
+  const sunk: ReturnType<typeof prepareHumanTrunkPoseSunk> =
+    prepareHumanTrunkPoseSunk(body);
+  function leaned(
     posture: IAutoMovieMotionHumanPosture,
-    share: number,
-  ) => IAutoMovieMotionHumanPosture = (
+    weight: number,
+  ): IAutoMovieMotionHumanPosture {
+    return sunk(posture, stance.sink * weight, stance.incline * weight, 0);
+  }
+  const trunkOf: ReturnType<typeof prepareResolveHumanTrunk> =
+    prepareResolveHumanTrunk(body, HUMAN_BONES_CHEST);
+  function chest(
     posture: IAutoMovieMotionHumanPosture,
-    share: number,
-  ): IAutoMovieMotionHumanPosture =>
-    AutoMovieMotionHumanTrunk.sunk(
-      body,
-      posture,
-      stance.sink * share,
-      stance.incline * share,
-      0,
-    );
-  const chest: (
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-  ) => IAutoMovieResolvedBone = (
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-  ): IAutoMovieResolvedBone =>
-    HumanTrunk.resolve(
-      body,
-      posture,
-      undefined,
-      resolution,
-      HumanBoneGroups.CHEST,
-    ).get("chest")!;
+  ): IAutoMovieResolvedBone {
+    return trunkOf(posture)[AutoMovieEngineBoneIndex.chest]!;
+  }
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
 
   const taking: IAutoMovieMotionHumanPosture = leaned(
     base.posture(pushSled.SETTLE),
     1,
   );
   const arrived: IAutoMovieResolvedBone = chest(taking);
-  type Hold = pushSledCarry.IHold;
   const carry: ReturnType<typeof pushSledCarry.prepare> =
     pushSledCarry.prepare(arrived);
   // An arm's goal on a hold: where the arm cannot meet its turn, the grip
   // socket stays on the handle and the turn gives.
-  const goal: (
+  function goal(
+    socket: IAutoMovieVector3,
+    hold: pushSledCarry.IHold,
+  ): IAutoMovieHumanLimbGoal {
+    return {
+      point: hold.wrist.point,
+      rotation: hold.wrist.rotation,
+      contact: socket,
+      bend: hold.bend,
+    };
+  }
+  // One hand's fit: the arm's key and the hand's bones are the hand's own.
+  function prepareFit(
     side: AutoMovieHumanSide,
-    hold: Hold,
-  ) => IAutoMovieHumanLimbGoal = (
-    side: AutoMovieHumanSide,
-    hold: Hold,
-  ): IAutoMovieHumanLimbGoal => ({
-    point: hold.wrist.point,
-    rotation: hold.wrist.rotation,
-    contact: sockets[side],
-    bend: hold.bend,
-  });
-  const readHand: Record<
-    AutoMovieHumanSide,
-    ReturnType<typeof poseBones.prepare>
-  > = {
-    left: poseBones.prepare(body, new Set<AutoMovieHumanoidBone>(["leftHand"])),
-    right: poseBones.prepare(
-      body,
-      new Set<AutoMovieHumanoidBone>(["rightHand"]),
-    ),
-  };
-  const fit: (
+    socket: IAutoMovieVector3,
+  ): (
     posture: IAutoMovieMotionHumanPosture,
-    side: AutoMovieHumanSide,
-    hold: Hold,
-    resolution: ReturnType<typeof prepareHumanPoseResolution>,
-  ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = (
-    posture: IAutoMovieMotionHumanPosture,
-    side: AutoMovieHumanSide,
-    hold: Hold,
-    resolution: ReturnType<typeof prepareHumanPoseResolution>,
-  ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    limbs[`${side}Arm`] = goal(side, hold);
-    return readHand[side](
-      resolveHumanPosture.seeded(
-        body,
-        { ...posture, limbs },
-        undefined,
-        undefined,
-        resolution,
-      ).pose,
-      resolution(),
-    );
-  };
+    hold: pushSledCarry.IHold,
+  ) => IAutoMovieResolvedBones {
+    const arm: `${AutoMovieHumanSide}Arm` = `${side}Arm`;
+    const readHand: IHumanPoseBones = preparePoseBones(body, [`${side}Hand`]);
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      hold: pushSledCarry.IHold,
+    ): IAutoMovieResolvedBones => {
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+      limbs[arm] = goal(socket, hold);
+      return readHand(resolve({ ...posture, limbs }).pose);
+    };
+  }
 
   // Where the arms take the handles when the grips close: each hand's turn
   // about its handle, wrapped the whole way round a round post and held at
@@ -214,77 +209,80 @@ export function pushSledPlan(
   // hands never ask a turn the arms gave up, and the load riding one hand
   // stays where the other holds it.
   const pushing: IAutoMovieMotionHumanPosture[] = pushSled.SAMPLES.map(
-    (share: number): IAutoMovieMotionHumanPosture =>
+    (ratio: number): IAutoMovieMotionHumanPosture =>
       leaned(
-        base.posture(pushSled.SETTLE + share * (duration - pushSled.SETTLE)),
+        base.posture(pushSled.SETTLE + ratio * (duration - pushSled.SETTLE)),
         1,
       ),
   );
-  type Grasp = { point: IAutoMovieVector3; hold: Hold; off: number };
-  type Held = { hold: Hold; off: number };
-  const take: (side: AutoMovieHumanSide) => Held = (
+  type Grasp = {
+    point: IAutoMovieVector3;
+    hold: pushSledCarry.IHold;
+    off: number;
+  };
+  type Held = { hold: pushSledCarry.IHold; off: number };
+  function take(
     side: AutoMovieHumanSide,
-  ): Held => {
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
-      prepareHumanPoseResolution();
-    const align: ReturnType<typeof HumanHand.prepareAlignment> =
-      HumanHand.prepareAlignment(hands[side]);
+    grip: pushSledHandles.IHandle,
+    hand: IAutoMovieMotionHumanHand.IFrame,
+    fit: ReturnType<typeof prepareFit>,
+  ): Held {
+    const align: ReturnType<typeof prepareHumanHandAlignment> =
+      prepareHumanHandAlignment(hand);
     const gripAt: ReturnType<typeof HumanHand.preparePoint> =
       HumanHand.preparePoint(body, side, "grip", "fist");
-    const { frame: at, symmetry, length } = grips[side];
-    const grasps: Map<number, Map<number, Grasp>> = new Map();
+    const { frame: at, symmetry, length } = grip;
+    const handIndex: number = side === "left"
+      ? AutoMovieEngineBoneIndex.leftHand
+      : AutoMovieEngineBoneIndex.rightHand;
+    // The turn about the handle's wrapped axis, the same axis for every grasp.
+    const turnAbout: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(at.forward);
+    const place: ReturnType<typeof preparePlaceHumanHandSurface> =
+      preparePlaceHumanHandSurface(hand.point);
+    const solve: ReturnType<ReturnType<typeof AutoMovieMotionHumanBend.prepareSolveAt>> =
+      AutoMovieMotionHumanBend.prepareSolveAt({
+        body,
+        side,
+        fallback: "hang",
+      })({ posture: taking });
 
     // A turn and a place on the handle: the point, the hold the arm takes
     // it with, its elbow toward its place of least joint strain
-    // (`AutoMovieMotionHumanBend.solve`), and how far the fitted fist is
+    // (`AutoMovieMotionHumanBend.prepareSolveAt`), and how far the fitted fist is
     // off the point.
-    const grasp: (values: readonly number[]) => Grasp = (
-      values: readonly number[],
-    ): Grasp => {
-      const previous: Grasp | undefined = grasps
-        .get(values[0]!)
-        ?.get(values[1]!);
-      if (previous !== undefined) return previous;
+    function grasp(values: readonly number[]): Grasp {
       const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         at.point,
         AutoMovieEngineVector3.scale(at.forward, values[1]!),
       );
-      const wrist: IAutoMovieMotionHumanHand.IWrist = placeHumanHandSurface(
-        sockets[side],
+      const wrist: IAutoMovieMotionHumanHand.IWrist = place(
         point,
         align({
           normal: AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.fromAxisAngle(at.forward, values[0]!),
+            turnAbout(values[0]!),
             at.normal,
           ),
           forward: at.forward,
         }),
       );
-      const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.solve({
-        body,
-        posture: taking,
-        side,
-        point: wrist.point,
-        rotation: wrist.rotation,
-        fallback: "hang",
-      });
-      const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        fit(taking, side, { wrist, bend }, resolution);
-      const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
-      const result: Grasp = {
+      const bend: IAutoMovieVector3 = solve(wrist);
+      const bones: IAutoMovieResolvedBones = fit(taking, { wrist, bend });
+      const fitted: IAutoMovieResolvedBone = bones[handIndex]!;
+      return {
         point,
         hold: {
-          wrist: { point: hand.worldPosition, rotation: hand.worldRotation },
+          wrist: {
+            point: fitted.worldPosition,
+            rotation: fitted.worldRotation,
+          },
           bend,
         },
-        off: AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(gripAt(bones), point)),
+        off: AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(gripAt(bones), point),
+        ),
       };
-      let positions: Map<number, Grasp> | undefined = grasps.get(values[0]!);
-      if (positions === undefined)
-        grasps.set(values[0]!, (positions = new Map()));
-      positions.set(values[1]!, result);
-      return result;
-    };
+    }
     // The turns tried first: round a round post `TURN` apart, nearest the
     // authored turn first, so the search starts on every side of it (the
     // wrist's ranges leave several basins); a half turn on a flat handle.
@@ -294,7 +292,7 @@ export function pushSledPlan(
         turns.push(...(k < 180 ? [k, -k] : [k]));
     else if (symmetry === "half") turns.push(180);
     const choice: IAutoMovieMotionHumanFreedomChoice.IChoice =
-      HumanFreedomChoice.chosen({
+      humanFreedomChoiceChosen({
         tried: turns.map((turn: number): number[] => [turn, 0]),
         freedoms: [
           {
@@ -319,15 +317,18 @@ export function pushSledPlan(
           for (let index: number = 0; index < pushing.length; ++index) {
             const posture: IAutoMovieMotionHumanPosture = pushing[index]!;
             const frame: pushSledCarry.IFrame = carry(chest(posture));
-            const carried: Hold = frame.hold(taken.hold);
+            const carried: pushSledCarry.IHold = frame.hold(taken.hold);
             yield AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(
-                gripAt(fit(posture, side, carried, resolution)),
+                gripAt(fit(posture, carried)),
                 AutoMovieEngineVector3.add(
                   carried.wrist.point,
                   AutoMovieEngineQuaternion.rotateVector(
                     frame.turn,
-                    AutoMovieEngineVector3.subtract(taken.point, taken.hold.wrist.point),
+                    AutoMovieEngineVector3.subtract(
+                      taken.point,
+                      taken.hold.wrist.point,
+                    ),
                   ),
                 ),
               ),
@@ -336,12 +337,16 @@ export function pushSledPlan(
         },
       });
     return { hold: grasp(choice.values).hold, off: choice.miss };
-  };
+  }
   const taken: Record<AutoMovieHumanSide, Held> = {
-    left: take("left"),
-    right: take("right"),
+    left: take("left", grips.left, leftHand, prepareFit("left", leftHand.point)),
+    right: take(
+      "right",
+      grips.right,
+      rightHand,
+      prepareFit("right", rightHand.point),
+    ),
   };
-  pushing.length = 0;
 
   // A handle the fist does not keep, as the grip closes or through the
   // push, would be held in the air: the push is refused, the body to stand
@@ -349,7 +354,7 @@ export function pushSledPlan(
   const most: number = StrikingRoll.MISS;
   for (const side of ["left", "right"] as const) {
     const off: number = taken[side].off;
-    if (!(off <= most))
+    if (off > most)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "sled",
@@ -362,13 +367,13 @@ export function pushSledPlan(
 
   // The hands reach for the holds they keep, so the reach ends where the
   // hold begins.
-  const kept: Record<AutoMovieHumanSide, Hold> = {
+  const kept: Record<AutoMovieHumanSide, pushSledCarry.IHold> = {
     left: taken.left.hold,
     right: taken.right.hold,
   };
   const fist: IAutoMovieMotionHumanPosture["joints"] = {
-    ...HumanHand.shape("left", "fist"),
-    ...HumanHand.shape("right", "fist"),
+    ...HumanHandShape("left", "fist"),
+    ...HumanHandShape("right", "fist"),
   };
   const sides: AutoMovieHumanSide[] = ["left", "right"];
 
@@ -377,110 +382,154 @@ export function pushSledPlan(
   // fists closed from the grip on.
   // The walking arms the grips take over from during the settle, solved at
   // knots AutoKnots places over the settle (Vitenti et al. 2024,
-  // arXiv:2412.13423) to the arm solver's angular resolution
-  // (`AutoMovieEngineRomTolerance`) and read from their course
-  // (`prepareHumanSampledCourse`), so a read resolves no posture.
-  const settling: (seconds: number) => number[] = prepareHumanSampledCourse({
-    from: 0,
-    to: pushSled.SETTLE,
-    tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
-    step: AutoMovieMotionHumanArmCourse.STEP,
-    sample: (t: number): number[] => {
-      const walked: ReturnType<typeof resolveHumanPosture> =
-        resolveHumanPosture.seeded(
-          body,
-          leaned(
-            base.posture(t),
-            AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, t / pushSled.SETTLE)),
-          ),
+  // arXiv:2412.13423) to the film's angular refinement
+  // (`AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE`) and read from their
+  // trajectory (`prepareHumanSampledTrajectory`), so a read resolves no posture.
+  const anglesOf: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof prepareHumanArmAnglesAngles>
+  > = {
+    left: prepareHumanArmAnglesAngles("left"),
+    right: prepareHumanArmAnglesAngles("right"),
+  };
+  const settling: (t: number) => number[] = prepareHumanSampledTrajectory(
+    {
+      start: 0,
+      end: pushSled.SETTLE,
+      tolerance: {
+        kind: "absolute",
+        absolute: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+      },
+      step: HUMAN_ARM_TRAJECTORY_STEP,
+      sample: (t: number): number[] => {
+        const walked: IAutoMoviePose = resolve(
+          leaned(base.posture(t), share(Math.min(1, t / pushSled.SETTLE))),
         ).pose;
-      const out: number[] = [];
-      for (const side of ["left", "right"] as const) {
-        const angles: IAutoMovieMotionHumanArmAngles.IAngles =
-          AutoMovieMotionHumanArm.angles(walked, side);
-        out.push(...angles.upper, ...angles.lower, ...angles.hand);
-      }
-      return out;
+        const out: number[] = [];
+        for (const side of ["left", "right"] as const) {
+          const angles: IAutoMovieMotionHumanArmAngles.IAngles =
+            anglesOf[side](walked);
+          out.push(...angles.upper, ...angles.lower, ...angles.hand);
+        }
+        return out;
+      },
     },
-  });
+  );
   // The settle's joint-space carry, solved at its branch points once the
   // performance is prepared.
-  const carrier: motionHumanArmJointCourse.ICarrier =
-    motionHumanArmJointCourse.carrier(body);
-  const plan: IAutoMovieMotionHumanActionPlan = {
-    duration,
-    events: [
-      ...base.events,
-      { name: "gripped", share: pushSled.SETTLE / duration },
-    ],
-    contacts: [
-      ...base.contacts,
-      ...sides.map(
-        (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
-          part: `${side}Hand`,
-          // A load that does not move is pressed, bearing none of the
-          // body's weight, not gripped, so it stays where it stands.
-          ...(p.moves === false
-            ? { kind: "bear" as const, load: 0 }
-            : { kind: "grip" as const }),
-          from: pushSled.SETTLE / duration,
-          to: 1,
-          support: { kind: "prop", subject: p.sled },
-        }),
-      ),
-    ],
-    hands: sides,
-    posture: (
-      seconds: number,
-      _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-    ): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.min(duration, Math.max(0, seconds));
-      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, t / pushSled.SETTLE));
+  const carrier: IHumanArmJointTrajectoryCarrier =
+    prepareHumanArmJointTrajectoryCarrier(body);
+  // The posture at a second before the settle's carry: the body leaned by the
+  // share of the settle, the arms on their holds, the fists closed from the
+  // grip on.
+  interface ILaid {
+    read: number;
+    weight: number;
+    posture: IAutoMovieMotionHumanPosture;
+  }
+  function prepareLaying(
+    readBase: IAutoMovieMotionHumanActionPlan.Read,
+  ): (...args: Parameters<IAutoMovieMotionHumanActionPlan.Read>) => ILaid {
+    return (t, projection, evaluation) => {
+      const read: number = Math.min(duration, Math.max(0, t));
+      const weight: number = share(Math.min(1, read / pushSled.SETTLE));
       const posture: IAutoMovieMotionHumanPosture = leaned(
-        base.posture(t, undefined, resolution, projection),
-        share,
+        readBase(read, projection, evaluation),
+        weight,
       );
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
         ...posture.limbs,
       };
       const current: pushSledCarry.IFrame | undefined =
-        t < pushSled.SETTLE ? undefined : carry(chest(posture, resolution));
-      for (const side of sides)
-        limbs[`${side}Arm`] = goal(
-          side,
-          current === undefined ? kept[side] : current.hold(kept[side]),
-        );
-      const carrying: IAutoMovieMotionHumanPosture = {
-        ...posture,
-        joints: { ...posture.joints, ...(t >= pushSled.SETTLE ? fist : {}) },
-        limbs,
+        read < pushSled.SETTLE ? undefined : carry(chest(posture));
+      limbs.leftArm = goal(
+        leftHand.point,
+        current === undefined ? kept.left : current.hold(kept.left),
+      );
+      limbs.rightArm = goal(
+        rightHand.point,
+        current === undefined ? kept.right : current.hold(kept.right),
+      );
+      return {
+        read,
+        weight,
+        posture: {
+          ...posture,
+          joints: { ...posture.joints, ...(read >= pushSled.SETTLE ? fist : {}) },
+          limbs,
+        },
       };
-      if (share >= 1) return carrying;
-      const a: number[] = settling(t);
-      const angles = (k: number): IAutoMovieMotionHumanArmAngles.IAngles => ({
+    };
+  }
+  // The arms' held angles at the second the posture reads, carried with it.
+  function held(laid: ILaid): IHumanArmJointTrajectoryInput {
+    const a: number[] = settling(laid.read);
+    function angles(k: number): IAutoMovieMotionHumanArmAngles.IAngles {
+      return {
         upper: [a[k]!, a[k + 1]!, a[k + 2]!],
         lower: [a[k + 3]!, a[k + 4]!, a[k + 5]!],
         hand: [a[k + 6]!, a[k + 7]!, a[k + 8]!],
-      });
-      return carrier.carry(
-        t,
-        {
-          posture: carrying,
-          sides,
-          held: { left: angles(0), right: angles(9) },
-          share,
+      };
+    }
+    return {
+      posture: laid.posture,
+      sides,
+      held: { left: angles(0), right: angles(9) },
+      weight: laid.weight,
+    };
+  }
+  function preparePosture(
+    laying: ReturnType<typeof prepareLaying>,
+    carried?: HumanArmJointTrajectoryReader,
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return (t, projection, evaluation) => {
+      const laid: ILaid = laying(t, projection, evaluation);
+      if (laid.weight >= 1) return laid.posture;
+      return carried === undefined
+        ? carrier.carry(held(laid))
+        : carried(laid.read, laid.posture, laid.weight);
+    };
+  }
+  const gripsOnSled: readonly IAutoMovieMotionHumanContactWindow[] = sides.map(
+    (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
+      part: side === "left" ? "leftHand" : "rightHand",
+      // A stationary load is pressed and bears none of the body's weight.
+      ...(p.moves === false
+        ? { kind: "bear" as const, load: 0 }
+        : { kind: "grip" as const }),
+      start: pushSled.SETTLE / duration,
+      end: 1,
+      support: { kind: "prop", subject: p.sled },
+    }),
+  );
+  const plan: IAutoMovieMotionHumanActionPlan = {
+    end: duration,
+    events: [
+      ...base.events,
+      { name: "gripped", time: pushSled.SETTLE },
+    ],
+    contacts: [...base.contacts, ...gripsOnSled],
+    hands: sides,
+    posture: preparePosture(prepareLaying(base.posture)),
+    prepare: (): IAutoMovieMotionHumanActionPlan => {
+      const prepared: IAutoMovieMotionHumanActionPlan = base.prepare?.() ?? base;
+      const laying: ReturnType<typeof prepareLaying> = prepareLaying(prepared.posture);
+      // The settle, the stretch the arms are carried on.
+      const carried: HumanArmJointTrajectoryReader = carrier.prepare(
+        [[0, pushSled.SETTLE]],
+        (t: number): IHumanArmJointTrajectoryInput | undefined => {
+          const laid: ILaid = laying(t);
+          return laid.weight >= 1 ? undefined : held(laid);
         },
-        resolution,
-        projection,
+        preparePosture(laying),
       );
+      const { prepare: _prepare, ...placed } = plan;
+      return {
+        ...placed,
+        contacts: [...prepared.contacts, ...gripsOnSled],
+        posture: preparePosture(laying, carried),
+      };
     },
-  };
-  plan.prepare = (): void => {
-    base.prepare?.();
-    // The settle, the stretch the arms are carried on.
-    carrier.prepare([[0, pushSled.SETTLE]], plan.posture);
   };
   return plan;
 }

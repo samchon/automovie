@@ -1,8 +1,8 @@
+import type { IAutoMovieMotionHumanEvaluation } from "./IAutoMovieMotionHumanEvaluation";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
-import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
@@ -53,7 +53,7 @@ export namespace IAutoMovieMotionHumanArmTarget {
     /**
      * The surface's offset from the wrist under the shape, hand-local metres,
      * when the row's issuer read it once for every row of one body, side,
-     * surface and shape (`AutoMovieMotionHumanArmTarget.prepareTarget`); read
+     * surface and shape; read
      * from the hand when absent. A row that changes its surface or shape drops
      * it.
      */
@@ -70,9 +70,7 @@ export namespace IAutoMovieMotionHumanArmTarget {
    * A target as a frame of the action.
    *
    * @param posture The posture so far at this second.
-   * @param seconds Seconds since the action's start.
-   * @param resolution Optional same-body FK metadata borrowed only during this
-   *   target invocation.
+   * @param t Seconds since the action's start.
    * @param projection Optional genuine same-body ROM projector borrowed only
    *   during this invocation.
    * @param evaluation The explicit context of the evaluation the target is read
@@ -81,10 +79,9 @@ export namespace IAutoMovieMotionHumanArmTarget {
    */
   export type Frame = (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-    evaluation?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[4],
+    t: number,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+    evaluation?: IAutoMovieMotionHumanEvaluation,
   ) => IAutoMovieMotionHumanArmTarget.ITarget;
 
   /**
@@ -108,10 +105,10 @@ export namespace IAutoMovieMotionHumanArmTarget {
     side: AutoMovieHumanSide;
 
     /** Seconds since the action's start from which the arm is written. */
-    from: number;
+    start: number;
 
     /** Seconds since the action's start until which the arm is written. */
-    to: number;
+    end: number;
 
     /** Where the hand is at weight 0. */
     origin: IAutoMovieMotionHumanArmTarget.IOrigin;
@@ -122,10 +119,10 @@ export namespace IAutoMovieMotionHumanArmTarget {
     /**
      * How far the hand is from its origin to its target.
      *
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns A value in [0, 1].
      */
-    weight(seconds: number): number;
+    weight(t: number): number;
 
     /**
      * How far the path between the origin and the target bows out to the arm's

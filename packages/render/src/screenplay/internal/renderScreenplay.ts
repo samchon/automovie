@@ -21,20 +21,16 @@ import { screenplaySceneSlug } from "./screenplaySceneSlug";
  * anchored line. A shot caption writes `[Shot: <caption>]`. Supplied text is
  * preserved; the serializer does not strip whitespace inside authored fields.
  */
-export const renderScreenplay: (script: IAutoMovieScript) => string = (
-  script: IAutoMovieScript,
-): string => {
+export function renderScreenplay(script: IAutoMovieScript): string {
   if (script.beats.length === 0)
     throw new Error("script has no beats: there is no screenplay to render");
 
   const tree: IAutoMovieScriptNode[] | null = script.tree ?? null;
   if (tree === null) return renderFlat(script);
   return renderTree(script, tree);
-};
+}
 
-const renderFlat: (script: IAutoMovieScript) => string = (
-  script: IAutoMovieScript,
-): string => {
+function renderFlat(script: IAutoMovieScript): string {
   const lines: string[] = [
     `LOGLINE: ${script.logline}`,
     `THEME: ${script.theme}`,
@@ -43,15 +39,12 @@ const renderFlat: (script: IAutoMovieScript) => string = (
     lines.push("", `BEAT, ${beat.name}`, beat.summary);
   }
   return `${lines.join("\n")}\n`;
-};
+}
 
-const renderTree: (
+function renderTree(
   script: IAutoMovieScript,
   tree: IAutoMovieScriptNode[],
-) => string = (
-  script: IAutoMovieScript,
-  tree: IAutoMovieScriptNode[],
-): string => {
+): string {
   const beatNames: Map<string, string> = new Map(
     script.beats.map(
       (beat: IAutoMovieScript["beats"][number]): [string, string] => [
@@ -68,9 +61,7 @@ const renderTree: (
   }
 
   const lines: string[] = [];
-  const walk: (node: IAutoMovieScriptNode) => void = (
-    node: IAutoMovieScriptNode,
-  ): void => {
+  function walk(node: IAutoMovieScriptNode): void {
     switch (node.kind) {
       case "intent":
         lines.push(
@@ -103,18 +94,16 @@ const renderTree: (
       }
     }
     for (const child of children.get(node.id) ?? []) walk(child);
-  };
+  }
 
   for (const root of children.get(null) ?? []) walk(root);
   return `${lines.join("\n")}\n`;
-};
+}
 
-const dialogueLines: (line: IAutoMovieDialogueLine) => string[] = (
-  line: IAutoMovieDialogueLine,
-): string[] => {
+function dialogueLines(line: IAutoMovieDialogueLine): string[] {
   const anchor: string = line.anchor === null ? "" : `[t=${line.anchor}s] `;
   return [
     `${" ".repeat(16)}${line.speaker.toUpperCase()}`,
     `${" ".repeat(8)}${anchor}${line.text}`,
   ];
-};
+}

@@ -11,13 +11,13 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
  */
 export async function readDeliveryDecode(
   log: string,
-  expected: Pick<Audit["expected"], "frameRate" | "frameCount">,
+  expected: Pick<IAutoMovieDeliveryContentAudit.IProps["expected"], "frameRate" | "frameCount">,
 ): Promise<IDeliveryDecode> {
   let videoIndex: number | undefined;
   let audioIndex: number | undefined;
   let listingInput = false;
   let inputListed = false;
-  let timeBase: Ratio | undefined;
+  let timeBase: IAutoMovieDeliveryContentAudit.Ratio | undefined;
   let carrier: number | undefined;
   let malformed = false;
   const frames: IFrame[] = [];
@@ -93,21 +93,22 @@ export async function readDeliveryDecode(
       });
   }
 
-  const audio: Stream =
+  const audio: IAutoMovieDeliveryContentAudit.IStream =
     !inputListed || audioIndex !== undefined
       ? {
-          status: "uncovered",
+          success: false,
+          type: "uncovered",
           reason: inputListed
             ? "The listed audio stream has not been decoded"
             : "The delivery input stream listing was incomplete",
         }
-      : { status: "missing" };
+      : { success: false, type: "missing" };
   const inventory = {
     audio,
     ...(audioIndex === undefined ? {} : { audioIndex }),
   };
   if (inputListed && videoIndex === undefined)
-    return { video: { status: "missing" }, ...inventory };
+    return { video: { success: false, type: "missing" }, ...inventory };
 
   const { AutoMovieEngineFrameClock } = await import("@automovie/engine");
   const first = frames[0];
@@ -122,7 +123,8 @@ export async function readDeliveryDecode(
   )
     return {
       video: {
-        status: "uncovered",
+        success: false,
+        type: "uncovered",
         reason: "Incomplete or invalid decoder frame evidence",
       },
       ...inventory,
@@ -145,7 +147,8 @@ export async function readDeliveryDecode(
   if (observations === undefined)
     return {
       video: {
-        status: "uncovered",
+        success: false,
+        type: "uncovered",
         reason: "Ambiguous or incomplete video detector markers",
       },
       ...inventory,
@@ -153,7 +156,7 @@ export async function readDeliveryDecode(
 
   return {
     video: {
-      status: "decoded",
+      success: true,
       index: videoIndex,
       start: { ticks: first.pts, timeBase },
       end: { ticks: last.pts + last.duration, timeBase },
@@ -163,15 +166,10 @@ export async function readDeliveryDecode(
     ...inventory,
   };
 }
-
-type Audit = IAutoMovieDeliveryContentAudit.IProps;
 type Detector = Extract<
   IAutoMovieDeliveryContentAudit.Detector,
   "black" | "frozen"
 >;
-type Ratio = IAutoMovieDeliveryContentAudit.Ratio;
-type Stream = IAutoMovieDeliveryContentAudit.Stream;
-type Observation = IAutoMovieDeliveryContentAudit.IObservation;
 
 interface IFrame {
   index: number;
@@ -194,11 +192,11 @@ interface IDeliveryDecode {
   /*
    * Native video presentation and observations.
    */
-  video: Stream;
+  video: IAutoMovieDeliveryContentAudit.IStream;
   /*
    * Audio availability before the host's separate decode.
    */
-  audio: Stream;
+  audio: IAutoMovieDeliveryContentAudit.IStream;
   /*
    * The listed primary audio stream for the second decoder pass.
    */
@@ -212,8 +210,8 @@ interface IDeliveryDecode {
 function readMarkers(
   markers: IMarker[],
   frames: IFrame[],
-  timeBase: Ratio,
-): Observation[] | undefined {
+  timeBase: IAutoMovieDeliveryContentAudit.Ratio,
+): IAutoMovieDeliveryContentAudit.IObservation[] | undefined {
   if (markers.length === 0) return [];
   const byTick = new Map<number, IFrame>();
   const byPrintedTime = new Map<string, IFrame | null>();
@@ -225,7 +223,7 @@ function readMarkers(
     );
   }
   const open: Partial<Record<Detector, IFrame>> = {};
-  const observations: Observation[] = [];
+  const observations: IAutoMovieDeliveryContentAudit.IObservation[] = [];
   for (const marker of markers) {
     const carrier = byTick.get(marker.carrier);
     const start = open[marker.detector];

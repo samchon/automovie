@@ -5,7 +5,7 @@ import type { IAutoMovieSoftStiffness } from "./IAutoMovieSoftStiffness";
 /** Fixed-step integration settings and declared seek budgets. */
 export interface IAutoMovieSoftSolver {
   /** Integration step in seconds; strictly positive. */
-  fixedStepSeconds: number;
+  fixedStepDuration: number;
 
   /**
    * Uniform body acceleration in m/s², normally standard gravity, `{ x: 0, y:

@@ -11,8 +11,26 @@ export interface IAutoMovieMotionHumanBikeTransfer {
   mode: "mount" | "dismount";
 
   /**
-   * Point on the mount or dismount line in world metres and course heading in
+   * Point on the mount or dismount line in world metres and trajectory heading in
    * degrees.
    */
-  line: { x: number; z: number; heading: number };
+  line: IAutoMovieMotionHumanBikeTransfer.ILine;
+}
+
+/** Named shapes of `IAutoMovieMotionHumanBikeTransfer`. */
+export namespace IAutoMovieMotionHumanBikeTransfer {
+  /** The `line` of `IAutoMovieMotionHumanBikeTransfer`. */
+  export interface ILine {
+    /** World X of a point on the line, in metres. */
+    x: number;
+
+    /** World Z of a point on the line, in metres. */
+    z: number;
+
+    /**
+     * Trajectory heading in degrees about world +Y, zero along world +Z. A mount
+     * sole must land past the line along it; a dismount sole short of it.
+     */
+    heading: number;
+  }
 }

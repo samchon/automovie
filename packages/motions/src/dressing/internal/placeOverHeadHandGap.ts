@@ -1,7 +1,10 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -12,21 +15,21 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShape,
-  IAutoMovieResolvedBone,
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
-import { poseBones } from "../../posture/internal/poseBones";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanHandFingers } from "../../compose/internal/humanHandFingers";
+import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanWornItem } from "./HumanWornItem";
 import type { placeOverHeadPath } from "./placeOverHeadPath";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Clearance of both grip shapes against the recipient's upper body.
@@ -35,48 +38,63 @@ export function placeOverHeadHandGap(
   props: placeOverHeadHandGap.IProps,
 ): placeOverHeadPath.IHandGap {
   const { body, partner, side, other }: placeOverHeadHandGap.IProps = props;
-  const otherBones: ReturnType<typeof poseBones> = poseBones(
-    body,
-    assembleHumanPosture(body, {
+  const otherBones: IAutoMovieResolvedBones = preparePoseBones(body)(
+    prepareAssembleHumanPosture(body)({
       ...props.posture,
       limbs: {},
       joints: {
         ...props.posture.joints,
-        ...AutoMovieMotionHumanHand.fingers(other, "relaxed", 0, 1),
+        ...prepareHumanHandFingers(other, "relaxed", 0)(1),
       },
     }).pose,
   );
-  const holding: readonly IAutoMovieVector3[] = probes(body, props.pose, side);
+  const holding: readonly IAutoMovieVector3[] = probes(
+    body,
+    props.pose,
+    side === "left" ? "leftHand" : "rightHand",
+    side === "left"
+      ? AutoMovieEngineBoneIndex.leftHand
+      : AutoMovieEngineBoneIndex.rightHand,
+  );
   const grasping: readonly IAutoMovieVector3[] = probes(
     body,
     otherBones,
-    other,
+    other === "left" ? "leftHand" : "rightHand",
+    other === "left"
+      ? AutoMovieEngineBoneIndex.leftHand
+      : AutoMovieEngineBoneIndex.rightHand,
   );
+  const holdGoal: ReturnType<typeof prepareHumanArmTargetGoal> =
+    prepareHumanArmTargetGoal(body, side);
+  const graspGoal: ReturnType<typeof prepareHumanArmTargetGoal> =
+    prepareHumanArmTargetGoal(body, other);
   const upper: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-    HumanColliders.preparePlaced(partner.body, UPPER)(partner.bones);
-  const distances = (
-    parts: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  ): readonly Query[] =>
-    parts.flatMap((part: IAutoMovieMotionHumanColliders.IPlaced): Query[] =>
-      part.shapes.map(
-        (shape: IAutoMoviePhysicalShape): Query =>
-          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(part.pose, shape),
-      ),
-    );
-  const shoulders: readonly Query[] = distances(
-    upper.filter((part) => SHOULDERS.has(part.bone)),
-  );
-  const shoulderGap = (frame: IAutoMovieRigidTransform): number =>
-    Math.min(
-      nearest(holding, wrist(side, props.holding(frame)), shoulders),
-      nearest(grasping, wrist(other, props.grasping(frame)), shoulders),
-    );
+    prepareHumanCollidersPlaced(partner.body, UPPER)(partner.bones);
   const shapes: readonly IAutoMoviePhysicalShape[] = props.shapes;
+  const shoulders: IShapeReading[] = [];
+  const clear: IShapeReading[] = [];
+  for (const part of upper) {
+    const atShoulder: boolean = SHOULDERS.includes(part.bone);
+    if (!atShoulder && shapes.length === 0) continue;
+    for (const shape of part.shapes) {
+      const reading: IShapeReading = prepareShape(part.pose, shape);
+      if (atShoulder) shoulders.push(reading);
+      if (shapes.length !== 0) clear.push(reading);
+    }
+  }
+  function shoulderGap(frame: IAutoMovieRigidTransform): number {
+    return Math.min(
+      nearest(holding, wrist(holdGoal, props.holding(frame)), shoulders),
+      nearest(grasping, wrist(graspGoal, props.grasping(frame)), shoulders),
+    );
+  }
   if (shapes.length === 0) return { shoulders: shoulderGap };
-  const clear: readonly Query[] = distances(upper);
-  const heldAt: IAutoMovieRigidTransform = wrist(side, props.holding(ORIGIN));
+  const heldAt: IAutoMovieRigidTransform = wrist(
+    holdGoal,
+    props.holding(ORIGIN),
+  );
   const assistedAt: IAutoMovieRigidTransform = wrist(
-    other,
+    graspGoal,
     props.grasping(ORIGIN),
   );
   const carried: readonly IAutoMovieVector3[] = holding.map((point) =>
@@ -86,24 +104,39 @@ export function placeOverHeadHandGap(
     ...carried,
     ...grasping.map((point) => HumanWornItem.point(assistedAt, point)),
   ];
-  const parts = shapes.map((shape: IAutoMoviePhysicalShape) => ({
-    shape,
-    bounds: AutoMovieEnginePhysics.physicalShapeBounds(ORIGIN, shape),
-    clasp:
-      AutoMovieEnginePhysics.physicalShapeSegmentDistance(ORIGIN, shape, props.wear, props.wear) <=
-      SHAPE_ROUNDING,
-  }));
+  // Each grip shape's bounds and whether it clasps the wear socket, with its
+  // distance to each of the partner's shapes prepared once, in their order.
+  const parts: IGripPart[] = shapes.map(
+    (shape: IAutoMoviePhysicalShape): IGripPart => ({
+      bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(ORIGIN),
+      clasp:
+        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(ORIGIN)(props.wear, props.wear) <= SHAPE_ROUNDING,
+      obstacles: upper.flatMap(
+        (part: IAutoMovieMotionHumanColliders.IPlaced): IObstacle[] =>
+          part.shapes.map(
+            (obstacle: IAutoMoviePhysicalShape): IObstacle => ({
+              neck: part.bone === "neck",
+              pose: part.pose,
+              distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                shape,
+                obstacle,
+              ),
+            }),
+          ),
+      ),
+    }),
+  );
   return {
     shoulders: shoulderGap,
     sweeps: { assisted: sweep(assisted, false), carried: sweep(carried, true) },
   };
 
   function wrist(
-    hand: AutoMovieHumanSide,
+    goal: ReturnType<typeof prepareHumanArmTargetGoal>,
     target: IAutoMovieMotionHumanArmTarget.ITarget,
   ): IAutoMovieRigidTransform {
     return {
-      position: AutoMovieMotionHumanArmTarget.goal(body, hand, target).point,
+      position: goal(target).point,
       rotation: target.rotation,
     };
   }
@@ -115,23 +148,24 @@ export function placeOverHeadHandGap(
     return {
       gap: (frame: IAutoMovieRigidTransform): number => {
         let gap: number = nearest(points, frame, clear);
-        if (gap < AutoMovieMotionHumanAuditSkin.BUILT) return gap;
-        for (const { shape, clasp } of parts)
-          for (const part of upper) {
+        if (gap < AutoMovieEngineFilmTolerance.SELF) return gap;
+        for (const { clasp, obstacles } of parts)
+          for (const obstacle of obstacles) {
             // Only the pieces at the named wear site may meet the neck.
-            if (seat && clasp && part.bone === "neck") continue;
-            for (const obstacle of part.shapes)
-              gap = Math.min(
-                gap,
-                AutoMovieMotionHumanAuditSkin.BUILT +
-                  AutoMovieEnginePhysics.physicalShapePairDistance(frame, shape, part.pose, obstacle),
-              );
+            if (seat && clasp && obstacle.neck) continue;
+            gap = Math.min(
+              gap,
+              AutoMovieEngineFilmTolerance.SELF +
+                obstacle.distance(frame, obstacle.pose),
+            );
           }
         return gap;
       },
       radius: (pivot: IAutoMovieVector3): number =>
         Math.max(
-          ...points.map((p): number => AutoMovieEngineVector3.distance(p, pivot)),
+          ...points.map((p): number =>
+            AutoMovieEngineVector3.distance(p, pivot),
+          ),
           ...parts.map(({ bounds: { min, max } }): number =>
             Math.hypot(
               Math.max(Math.abs(min.x - pivot.x), Math.abs(max.x - pivot.x)),
@@ -163,15 +197,18 @@ export namespace placeOverHeadHandGap {
     shapes: readonly IAutoMoviePhysicalShape[];
     wear: IAutoMovieVector3;
     posture: IAutoMovieMotionHumanPosture;
-    pose: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    pose: IAutoMovieResolvedBones;
     side: AutoMovieHumanSide;
     other: AutoMovieHumanSide;
     holding: Target;
     grasping: Target;
-    partner: {
-      body: IAutoMovieMotionHumanBody;
-      bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
-    };
+    partner: IPropsPartner;
+  }
+
+  /** The `partner` of `IProps`. */
+  export interface IPropsPartner {
+    body: IAutoMovieMotionHumanBody;
+    bones: IAutoMovieResolvedBones;
   }
 }
 
@@ -186,14 +223,57 @@ const SHAPE_ROUNDING: number = 1e-9;
 function nearest(
   points: readonly IAutoMovieVector3[],
   frame: IAutoMovieRigidTransform,
-  distances: readonly Query[],
+  distances: readonly IShapeReading[],
 ): number {
   let result: number = Infinity;
   for (const point of points) {
     const at: IAutoMovieVector3 = HumanWornItem.point(frame, point);
-    for (const gap of distances) result = Math.min(result, gap(at, at));
+    for (const { min, max, distance } of distances) {
+      // Godot culls shape casts with world boxes before solving contacts. Here
+      // the largest signed face distance bounds the shape's signed distance,
+      // even inside its box. Keep the exact query near every tie.
+      const lower: number = Math.max(
+        min.x - at.x,
+        at.x - max.x,
+        min.y - at.y,
+        at.y - max.y,
+        min.z - at.z,
+        at.z - max.z,
+      );
+      if (lower > result + Math.abs(result) * BOUND_ROUNDING) continue;
+      result = Math.min(result, distance(at, at));
+    }
   }
   return result;
+}
+
+/** Account for the rounding of bounds, rigid transforms and exact distances. */
+const BOUND_ROUNDING: number = 32 * Number.EPSILON;
+
+/** Prepare the enclosing world box and the exact reader for one fixed shape. */
+function prepareShape(
+  pose: IAutoMovieRigidTransform,
+  shape: IAutoMoviePhysicalShape,
+): IShapeReading {
+  const { min, max } = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(
+    pose,
+  );
+  const padding: number =
+    BOUND_ROUNDING *
+    Math.max(
+      1,
+      Math.abs(min.x),
+      Math.abs(min.y),
+      Math.abs(min.z),
+      Math.abs(max.x),
+      Math.abs(max.y),
+      Math.abs(max.z),
+    );
+  return {
+    min: { x: min.x - padding, y: min.y - padding, z: min.z - padding },
+    max: { x: max.x + padding, y: max.y + padding, z: max.z + padding },
+    distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose),
+  };
 }
 
 /*
@@ -207,45 +287,45 @@ const ORIGIN: IAutoMovieRigidTransform = {
 /*
  * The partner-facing colliders bordering the loop's descent past the neck.
  */
-const SHOULDERS: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+const SHOULDERS: readonly AutoMovieHumanoidBone[] = [
   "chest",
   "upperChest",
   "leftShoulder",
   "rightShoulder",
   "leftUpperArm",
   "rightUpperArm",
-]);
+];
 
 /*
  * The head, neck and shoulders that bracket the whole descent.
  */
-const UPPER: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+const UPPER: readonly AutoMovieHumanoidBone[] = [
   ...SHOULDERS,
   "neck",
   "head",
-]);
+];
 
 /*
  * The tangle model's own hand and digit probes in the wrist's frame.
  */
 function probes(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  side: AutoMovieHumanSide,
+  bones: IAutoMovieResolvedBones,
+  name: "leftHand" | "rightHand",
+  hand: number,
 ): IAutoMovieVector3[] {
-  const name: AutoMovieHumanoidBone = `${side}Hand`;
-  const wrist: IAutoMovieRigidTransform = HumanPropFrame.bone(bones.get(name)!);
-  return HumanColliders.placed(body, bones).flatMap(
+  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
+    bones[hand]!,
+  );
+  const relative = AutoMovieEngineRigidTransform.prepareRelative(wrist);
+  return prepareHumanColliderPlacement(body)(bones).flatMap(
     (
       part: IAutoMovieMotionHumanColliders.IPlaced,
       i: number,
     ): IAutoMovieVector3[] => {
       if (AutoMovieMotionHumanAuditTangleModel.group(part.bone) !== name)
         return [];
-      const local: IAutoMovieRigidTransform = HumanPropFrame.relative(
-        wrist,
-        part.pose,
-      );
+      const local: IAutoMovieRigidTransform = relative(part.pose);
       const model: IAutoMovieMotionHumanAuditTangleModel.IPart =
         body.tangle.parts[i]!;
       return model.probes.map(
@@ -257,6 +337,33 @@ function probes(
 }
 
 /*
- * The prepared signed distance to a fixed partner shape.
+ * One grip shape: its bounds at the loop's own frame, whether it clasps the wear
+ * socket and its prepared distance to each shape of the partner's upper body.
  */
-type Query = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance>;
+interface IGripPart {
+  bounds: IAutoMoviePhysicalShapeBounds.IResult;
+  clasp: boolean;
+  obstacles: IObstacle[];
+}
+
+/*
+ * One shape of the partner's upper body as a grip shape meets it: whether its
+ * piece is the neck, its parent pose and the prepared distance.
+ */
+interface IObstacle {
+  neck: boolean;
+  pose: IAutoMovieRigidTransform;
+  distance: (
+    poseA: IAutoMovieRigidTransform,
+    poseB: IAutoMovieRigidTransform,
+  ) => number;
+}
+
+/*
+ * The conservative world bounds and exact signed distance for one shape.
+ */
+interface IShapeReading {
+  min: IAutoMovieVector3;
+  max: IAutoMovieVector3;
+  distance: AutoMovieEnginePhysics.ISegmentDistance;
+}

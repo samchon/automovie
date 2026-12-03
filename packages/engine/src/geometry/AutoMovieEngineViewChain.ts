@@ -9,11 +9,11 @@ import { AutoMovieEngineConicFieldJet } from "./AutoMovieEngineConicFieldJet";
 
 /**
  * A closed section as a chain of rational quadratic arcs through the section's
- * own control points about the course point: the view section's four quarters
+ * own control points about the path point: the view section's four quarters
  * generalized so each quarter's ends stand at the section's actual extreme
  * points (off the chart axes where the section's extremes are) and a quarter
  * may be split into two conic pieces at a further point of the section, each
- * piece with its own shoulder (#3158).
+ * piece with its own shoulder.
  *
  * Control point j is a chart point `P_j` with a tangent direction `T_j`,
  * oriented toward the next point. Arc j runs from `P_j` to `P_{j+1}`: the
@@ -24,9 +24,9 @@ import { AutoMovieEngineConicFieldJet } from "./AutoMovieEngineConicFieldJet";
  * Hansford, "The Essentials of CAGD" ch. 13: a conic arc is fixed by its two
  * end points, their tangent lines and one more point; positive weights keep it
  * in its control triangle). An arc may bend either way, so a concave stretch is
- * an arc whose control point lies on the course point's side of its chord.
+ * an arc whose control point lies on the path point's side of its chord.
  *
- * The chain is read in polar form about the course point, so every arc must
+ * The chain is read in polar form about the path point, so every arc must
  * advance in phase from its start to its end. For the numerator `N(t) = (1-t)^2
  * P0 + 2 w t (1-t) A + t^2 P2` the phase advances where `N x N' > 0`, and `N x
  * N' = 2 [w (1-t)^2 (P0 x A) + t (1-t) (P0 x P2) + w t^2 (A x P2)]` (expanded
@@ -84,7 +84,7 @@ export namespace AutoMovieEngineViewChain {
       );
     for (let j: number = 0; j < K; ++j) {
       if (Math.hypot(...input.points[j]!) <= 0)
-        return fail(`point ${j} stands on the course point`);
+        return fail(`point ${j} stands on the path point`);
       if (Math.hypot(...input.tangents[j]!) <= 0)
         return fail(`point ${j}: its tangent is zero`);
       if (input.shoulders[j]! <= 0 || input.shoulders[j]! >= 1)
@@ -141,7 +141,7 @@ export namespace AutoMovieEngineViewChain {
       );
       if (least <= 0)
         return fail(
-          `arc ${j}: its phase does not advance over the whole arc (N x N' reaches ${least.toExponential(3)}); the section is not star-shaped about the course point there`,
+          `arc ${j}: its phase does not advance over the whole arc (N x N' reaches ${least.toExponential(3)}); the section is not star-shaped about the path point there`,
         );
 
       // Signed end curvatures of the rational quadratic with weights 1, w, 1.
@@ -303,8 +303,6 @@ export namespace AutoMovieEngineViewChain {
   export function jets(
     input: IAutoMovieViewChain.IFieldInput,
   ): IAutoMovieResult<Reader> {
-    const ops: IAutoMovieConicFieldJet.IAlgebra<IAutoMovieConicFieldJet.IJet> =
-      AutoMovieEngineConicFieldJet.AD;
     const section: IAutoMovieViewChain.ISection = of(primal(input));
     if (section.fault !== null)
       return { success: false, reason: section.fault };
@@ -315,7 +313,7 @@ export namespace AutoMovieEngineViewChain {
       a: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet],
       b: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet],
     ): IAutoMovieConicFieldJet.IJet {
-      return ops.subtract(ops.multiply(a[0], b[1]), ops.multiply(a[1], b[0]));
+      return AutoMovieEngineConicFieldJet.AD.subtract(AutoMovieEngineConicFieldJet.AD.multiply(a[0], b[1]), AutoMovieEngineConicFieldJet.AD.multiply(a[1], b[0]));
     }
     const pieces: IJetsPiece[] = section.arcs.map(
       (
@@ -335,19 +333,19 @@ export namespace AutoMovieEngineViewChain {
           input.tangents[k]!,
         ];
         const d: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] =
-          [ops.subtract(P2[0], P0[0]), ops.subtract(P2[1], P0[1])];
-        const a: IAutoMovieConicFieldJet.IJet = ops.divide(
+          [AutoMovieEngineConicFieldJet.AD.subtract(P2[0], P0[0]), AutoMovieEngineConicFieldJet.AD.subtract(P2[1], P0[1])];
+        const a: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.divide(
           crossJ(d, T2),
           crossJ(T0, T2),
         );
         const A: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] =
           [
-            ops.add(P0[0], ops.multiply(a, T0[0])),
-            ops.add(P0[1], ops.multiply(a, T0[1])),
+            AutoMovieEngineConicFieldJet.AD.add(P0[0], AutoMovieEngineConicFieldJet.AD.multiply(a, T0[0])),
+            AutoMovieEngineConicFieldJet.AD.add(P0[1], AutoMovieEngineConicFieldJet.AD.multiply(a, T0[1])),
           ];
-        const w: IAutoMovieConicFieldJet.IJet = ops.divide(
+        const w: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.divide(
           input.shoulders[j]!,
-          ops.subtract(ops.constant(1), input.shoulders[j]!),
+          AutoMovieEngineConicFieldJet.AD.subtract(AutoMovieEngineConicFieldJet.AD.constant(1), input.shoulders[j]!),
         );
         return { P0, A, P2, w };
       },
@@ -361,30 +359,30 @@ export namespace AutoMovieEngineViewChain {
 
       // B(s, t) with t the second coordinate.
       const t: IAutoMovieConicFieldJet.IJet = [at.t, 0, 1, 0, 0, 0];
-      const u: IAutoMovieConicFieldJet.IJet = ops.subtract(ops.constant(1), t);
-      const b0: IAutoMovieConicFieldJet.IJet = ops.multiply(u, u);
-      const b1: IAutoMovieConicFieldJet.IJet = ops.multiply(
-        ops.constant(2),
-        ops.multiply(w, ops.multiply(u, t)),
+      const u: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.subtract(AutoMovieEngineConicFieldJet.AD.constant(1), t);
+      const b0: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.multiply(u, u);
+      const b1: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.multiply(
+        AutoMovieEngineConicFieldJet.AD.constant(2),
+        AutoMovieEngineConicFieldJet.AD.multiply(w, AutoMovieEngineConicFieldJet.AD.multiply(u, t)),
       );
-      const b2: IAutoMovieConicFieldJet.IJet = ops.multiply(t, t);
-      const den: IAutoMovieConicFieldJet.IJet = ops.add(ops.add(b0, b1), b2);
+      const b2: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.multiply(t, t);
+      const den: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.add(AutoMovieEngineConicFieldJet.AD.add(b0, b1), b2);
       const B: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] = [
         0, 1,
       ].map(
         (c: number): IAutoMovieConicFieldJet.IJet =>
-          ops.divide(
-            ops.add(
-              ops.add(ops.multiply(b0, P0[c]!), ops.multiply(b1, A[c]!)),
-              ops.multiply(b2, P2[c]!),
+          AutoMovieEngineConicFieldJet.AD.divide(
+            AutoMovieEngineConicFieldJet.AD.add(
+              AutoMovieEngineConicFieldJet.AD.add(AutoMovieEngineConicFieldJet.AD.multiply(b0, P0[c]!), AutoMovieEngineConicFieldJet.AD.multiply(b1, A[c]!)),
+              AutoMovieEngineConicFieldJet.AD.multiply(b2, P2[c]!),
             ),
             den,
           ),
       ) as [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet];
 
       // R = |B| and Phi = atan2(B), as (s, t) jets.
-      const R: IAutoMovieConicFieldJet.IJet = ops.sqrt(
-        ops.add(ops.multiply(B[0], B[0]), ops.multiply(B[1], B[1])),
+      const R: IAutoMovieConicFieldJet.IJet = AutoMovieEngineConicFieldJet.AD.sqrt(
+        AutoMovieEngineConicFieldJet.AD.add(AutoMovieEngineConicFieldJet.AD.multiply(B[0], B[0]), AutoMovieEngineConicFieldJet.AD.multiply(B[1], B[1])),
       );
       const Phi: IAutoMovieConicFieldJet.IJet = phase(B);
 
@@ -480,6 +478,12 @@ export namespace AutoMovieEngineViewChain {
     P2: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet];
     w: IAutoMovieConicFieldJet.IJet;
   }
-}
 
-type Reader = (phi: number) => IAutoMovieViewChain.IReading | null;
+  /**
+   * A chain's reading at a phase.
+   *
+   * @param phi The phase, radians.
+   * @returns The reading, or null where the chain has none.
+   */
+  export type Reader = (phi: number) => IAutoMovieViewChain.IReading | null;
+}

@@ -8,8 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { sitPlace } from "../../everyday/internal/sitPlace";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
  * The shapes of getting onto and off a high seat (`HumanMountOn`,
@@ -171,18 +173,19 @@ export namespace HumanMount {
     side: AutoMovieHumanSide,
   ): IFoot {
     const limb: IAutoMovieHumanLimbGoal | undefined =
-      entry.posture.limbs[`${side}Leg`];
+      side === "left" ? entry.posture.limbs.leftLeg : entry.posture.limbs.rightLeg;
     const ankle: IAutoMovieVector3 = entry.feet[side].ankle;
     return {
       ankle,
       bend:
         limb !== undefined && limb.on === undefined
           ? limb.bend
-          : HumanFrame.point(
-              { origin: ankle, yaw: entry.posture.yaw },
-              { x: 0, y: 0, z: 1 },
-            ),
-      yaw: HumanFoot.heading(entry.feet[side].rotation),
+          : prepareHumanFramePoint({ origin: ankle, yaw: entry.posture.yaw })({
+              x: 0,
+              y: 0,
+              z: 1,
+            }),
+      yaw: humanFootHeading(entry.feet[side].rotation),
     };
   }
 
@@ -190,23 +193,24 @@ export namespace HumanMount {
    * A leg goal on a foot's placement.
    * Parameter body: The body.
    * Parameter side: The leg.
-   * Parameter foot: The placement.
-   * Parameter planted: Whether the foot bears there.
-   * Returns: The goal.
+   * Returns: The goal on a placement, as the foot bears there or not.
    */
-  export function leg(
+  export function prepareLeg(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-    foot: IFoot,
-    planted: boolean,
-  ): IAutoMovieHumanLimbGoal {
-    return {
+  ): (foot: IFoot, planted: boolean) => IAutoMovieHumanLimbGoal {
+    const ball: IAutoMovieVector3 = prepareHumanFootOffset(
+      body,
+      side,
+      "ball",
+    )();
+    return (foot: IFoot, planted: boolean): IAutoMovieHumanLimbGoal => ({
       point: foot.ankle,
       bend: foot.bend,
-      rotation: HumanFrame.turn(foot.yaw),
+      rotation: humanFrameTurn(foot.yaw),
       planted,
-      ...(planted ? { contact: HumanFoot.offset(body, side, "ball") } : {}),
-    };
+      ...(planted ? { contact: ball } : {}),
+    });
   }
 
   /*
@@ -222,40 +226,86 @@ export namespace HumanMount {
    * dragged along it.
    * Parameter from: Where it leaves.
    * Parameter to: Where it arrives.
-   * Parameter share: 0 at `from` to 1 at `to`.
    * Parameter lift: The clearance at the middle, metres.
    * Parameter over: A point the ankle passes at the middle, as a leg swung over a
    * saddle passes above it.
-   * Returns: The placement.
+   * Returns: The placement at a share, 0 at `from` to 1 at `to`.
    */
-  export function between(
+  export function prepareBetween(
     from: IFoot,
     to: IFoot,
-    share: number,
     lift: number,
     over?: IAutoMovieVector3,
-  ): IFoot {
-    const s: number = Math.min(1, Math.max(0, share));
-    const along: number = s - Math.sin(2 * Math.PI * s) / (2 * Math.PI);
-    const line: IAutoMovieVector3 = {
-      x: from.ankle.x + (to.ankle.x - from.ankle.x) * along,
-      y: from.ankle.y + (to.ankle.y - from.ankle.y) * s,
-      z: from.ankle.z + (to.ankle.z - from.ankle.z) * along,
+  ): (ratio: number) => IFoot {
+    const travel = prepareFlightTravel(from, to, lift, over);
+    const bend = AutoMovieEngineVector3.prepareLerp(from.bend, to.bend);
+    return (ratio: number): IFoot => {
+      const s: number = Math.min(1, Math.max(0, ratio));
+      const { ankle, yaw } = travel(s);
+      return { ankle, bend: bend(s), yaw };
     };
-    const ankle: IAutoMovieVector3 =
+  }
+
+  /* Prepare a flight whose landing knee hint follows the moving body. */
+  export function prepareBetweenToBend(
+    from: IFoot,
+    to: Pick<IFoot, "ankle" | "yaw">,
+    lift: number,
+    over?: IAutoMovieVector3,
+  ): (ratio: number, bend: IAutoMovieVector3) => IFoot {
+    const travel = prepareFlightTravel(from, to, lift, over);
+    return (ratio: number, bend: IAutoMovieVector3): IFoot => {
+      const s: number = Math.min(1, Math.max(0, ratio));
+      const { ankle, yaw } = travel(s);
+      return {
+        ankle,
+        bend: AutoMovieEngineVector3.addScaled(
+          from.bend,
+          AutoMovieEngineVector3.subtract(bend, from.bend),
+          s,
+        ),
+        yaw,
+      };
+    };
+  }
+
+  /* Prepare the ankle path and turn for a flight with its own knee pole. */
+  export function prepareFlightTravel(
+    from: Pick<IFoot, "ankle" | "yaw">,
+    to: Pick<IFoot, "ankle" | "yaw">,
+    lift: number,
+    over: IAutoMovieVector3 | undefined,
+  ): (ratio: number) => Pick<IFoot, "ankle" | "yaw"> {
+    // The way across the middle, which only the two placements fix.
+    const across: IAutoMovieVector3 | undefined =
       over === undefined
-        ? line
-        : AutoMovieEngineVector3.add(
-            line,
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.subtract(over, AutoMovieEngineVector3.lerp(from.ankle, to.ankle, 0.5)),
-              4 * s * (1 - s),
-            ),
+        ? undefined
+        : AutoMovieEngineVector3.subtract(
+            over,
+            AutoMovieEngineVector3.prepareLerp(from.ankle, to.ankle)(0.5),
           );
-    return {
-      ankle: { ...ankle, y: ankle.y + lift * Math.sin(Math.PI * s) },
-      bend: AutoMovieEngineVector3.lerp(from.bend, to.bend, s),
-      yaw: from.yaw + (to.yaw - from.yaw) * s,
+    const dx: number = to.ankle.x - from.ankle.x;
+    const dy: number = to.ankle.y - from.ankle.y;
+    const dz: number = to.ankle.z - from.ankle.z;
+    const turn: number = to.yaw - from.yaw;
+    return (s: number): Pick<IFoot, "ankle" | "yaw"> => {
+      const along: number = s - Math.sin(2 * Math.PI * s) / (2 * Math.PI);
+      const line: IAutoMovieVector3 = {
+        x: from.ankle.x + dx * along,
+        y: from.ankle.y + dy * s,
+        z: from.ankle.z + dz * along,
+      };
+      const ankle: IAutoMovieVector3 =
+        across === undefined
+          ? line
+          : AutoMovieEngineVector3.add(
+              line,
+              AutoMovieEngineVector3.scale(across, 4 * s * (1 - s)),
+            );
+      return {
+        ankle: { ...ankle, y: ankle.y + lift * Math.sin(Math.PI * s) },
+        yaw: from.yaw + turn * s,
+      };
     };
   }
 }

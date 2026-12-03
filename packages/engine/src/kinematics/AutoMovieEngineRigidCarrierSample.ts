@@ -6,43 +6,44 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Identity of an owned carrier clock and its stationary intervals. This
- * registry transports authored interval metadata and a same-time reader across
- * the prop adapter. It neither invokes unknown readers nor stores a fitted
- * pose.
+ * Carry authored stationary intervals and paired playback across a prop
+ * adapter. The declaration belongs to the original root and socket readers.
  */
 export namespace AutoMovieEngineRigidCarrierSample {
   /** The source clock and all parts are constant on this film interval. */
   export interface IHold {
-    /** Lower film-clock bound, possibly negative infinity. */
-    readonly from: number;
-    /** Upper film-clock bound, possibly positive infinity. */
-    readonly to: number;
+    /** Film time it starts at, in; possibly negative infinity. */
+    readonly start: number;
+    /** Film time it ends at, out; possibly positive infinity. */
+    readonly end: number;
     /**
-     * Test whether the film second belongs to this stationary domain, using the
+     * Test whether the film time belongs to this stationary domain, using the
      * carrier producer's clock arithmetic for boundary inclusion.
      */
-    contains(seconds: number): boolean;
+    contains(t: number): boolean;
   }
 
   /** An independently callable root and socket reader with one owned clock. */
   export interface IBinding {
     /** Rigid carrier frame in world space. */
-    readonly motion: Motion;
+    readonly motion: Motion & ICarrier;
     /** Articulated material frame of a named carrier socket, in world space. */
     readonly point: Point;
   }
 
   /** Same-time outputs from one actual read of an authored carrier. */
   export interface IRead {
-    /** The carrier's actual world placement at this film second. */
+    /** The carrier's actual world placement at this film time. */
     readonly frame: IAutoMovieRigidTransform;
-    /** A named material point in world space at the same film second. */
+    /** A named material point in world space at the same film time. */
     point(id: string): IAutoMovieTransform;
   }
 
   /** Borrowed dispatch pair, keyed by the root reader's actual identity. */
   export interface ISample {
+    /** Exact root reader that owns these stationary intervals and playback. */
+    readonly motion: Motion;
+
     /** Source model whose object identity admits the adapter. */
     readonly model: object;
 
@@ -73,14 +74,14 @@ export namespace AutoMovieEngineRigidCarrierSample {
 
   /** A root reader carries the metadata its author published with it. */
   export interface ICarrier {
-    /** The producer's clock pair and domains, set by {@link bind}. */
-    sample?: ISample;
+    /** The producer's clock pair and domains, given by {@link bind}. */
+    readonly sample?: ISample;
   }
 
   /** A prop carries the metadata its adapter transferred to it. */
   export interface IAdaptable {
-    /** The adapted readers and domains, set by {@link adapt}. */
-    adapted?: IAdapted;
+    /** The adapted readers and domains, given by {@link adapt}. */
+    readonly adapted?: IAdapted;
   }
 
   /**
@@ -89,38 +90,53 @@ export namespace AutoMovieEngineRigidCarrierSample {
    */
   export function bind(
     model: object,
-    motion: Motion & ICarrier,
+    motion: Motion,
     point: Point,
     holds: readonly IHold[],
     playback?: IAutoMovieMotionPlayback<IRead>,
   ): IBinding {
-    motion.sample = {
+    const read: Motion = (t: number): IAutoMovieRigidTransform => motion(t);
+    const sample: ISample = Object.freeze({
+      motion: read,
       model,
       point,
       playback,
-      holds: holds.map((hold: IHold): IHold => ({ ...hold })),
+      holds: Object.freeze(
+        holds.map((hold: IHold): IHold => Object.freeze({ ...hold })),
+      ),
+    });
+    return {
+      motion: Object.defineProperty(read, "sample", { value: sample }),
+      point,
     };
-    return { motion, point };
   }
 
   /**
-   * Transfer domains and paired playback only for the actual callback pair from
-   * the same model.
+   * The prop with the domains and paired playback of its carrier, transferred
+   * only for the actual callback pair from the same model; the prop itself
+   * otherwise.
    */
   export function adapt(
-    prop: IAutoMovieMotionHumanProp & IAdaptable,
+    prop: IAutoMovieMotionHumanProp,
     model: object,
-    motion?: ((seconds: number) => unknown) & ICarrier,
+    motion?: ((t: number) => unknown) & ICarrier,
     point?: Point,
-  ): void {
+  ): IAutoMovieMotionHumanProp & IAdaptable {
     const sample: ISample | undefined = motion?.sample;
-    if (sample?.model === model && sample.point === point)
-      prop.adapted = {
-        motion: prop.motion,
-        point: prop.point,
-        holds: sample.holds,
-        playback: sample.playback,
-      };
+    return sample !== undefined &&
+      sample.motion === motion &&
+      sample.model === model &&
+      sample.point === point
+      ? {
+          ...prop,
+          adapted: Object.freeze({
+            motion: prop.motion,
+            point: prop.point,
+            holds: sample.holds,
+            playback: sample.playback,
+          }),
+        }
+      : prop;
   }
 
   /**
@@ -135,7 +151,7 @@ export namespace AutoMovieEngineRigidCarrierSample {
 
   /**
    * The producer's same-time playback body, when the current prop still owns
-   * its exact root and point reader pair. The caller chooses the second.
+   * its exact root and point reader pair. The caller chooses the time.
    */
   export function playback(
     prop: IAutoMovieMotionHumanProp & IAdaptable,
@@ -158,8 +174,28 @@ export namespace AutoMovieEngineRigidCarrierSample {
       ? binding
       : undefined;
   }
-}
-/** Film-clock readers of an explicitly authored rigid carrier. */
-type Motion = (seconds: number) => IAutoMovieRigidTransform;
 
-type Point = (part: string, seconds: number) => IAutoMovieTransform;
+  /**
+   * A carrier's world frame at a film time.
+   *
+   * @param t The film time, seconds.
+   * @returns The carrier's rigid world frame.
+   */
+  export type Motion = (t: number) => IAutoMovieRigidTransform;
+
+  /**
+   * A carrier socket's world frame at a film time, with the performance's
+   * articulation state composed on the carrier's own movement, as a prop's
+   * `point` reads it.
+   *
+   * @param part The socket's name.
+   * @returns The reader of a film time, seconds, and of the articulation state,
+   *   each joint's value by name: the socket's world frame.
+   */
+  export type Point = (
+    part: string,
+  ) => (
+    t: number,
+    state: Readonly<Record<string, number>>,
+  ) => IAutoMovieTransform;
+}

@@ -1,92 +1,297 @@
-import type {
-  AutoMovieHumanLimb,
-  IAutoMovieMotionHumanSegment,
-  IAutoMovieSwivelSeed,
-} from "@automovie/interface";
 import {
-  readHumanSegmentAnchors
-} from "../../../../../packages/motions/src/perform/internal/readHumanSegmentAnchors";
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSegment,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieSwivelSeed,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { AutoMovieMotionHumanBody } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
+import { HumanSegmentClock } from "../../../../../packages/motions/src/perform/internal/HumanSegmentClock";
+import { settleHumanSegments } from "../../../../../packages/motions/src/perform/internal/settleHumanSegments";
+import { preparePosedHumanFrame } from "../../../../../packages/motions/src/perform/internal/readHumanFrame";
+import { prepareHumanLimbReference } from "../../../../../packages/motions/src/posture/internal/humanLimbReference";
+import { prepareHumanLimbAt } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbAt";
+import { prepareReadHumanLimbSeed } from "../../../../../packages/motions/src/posture/internal/readHumanLimbSeed";
+import { humanFixture } from "../../internal/fixtures/humanFixture";
+import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
-/** Rounding of one quintic, degrees. */
+/** Film seconds of the two anchors and the switch between the two holds. */
+const START: number = 1;
+const DURATION: number = 0.005;
+const END: number = START + DURATION;
+const MIDDLE: number = START + DURATION / 2;
+/** Swivel interpolation rounding, degrees. */
 const ROUNDING: number = 1e-9;
 
-/** A swivel course with no seed: the anchors alone are read. */
-const NONE = (): ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =>
-  new Map();
-
 /**
- * `readHumanSegmentAnchors` places a displayed second's arm fits on the anchor
- * course the performance prepared (`IPrepared.anchors`): a fit both anchors
- * around the second give on one branch lies on the minimum-jerk path through
- * its run of anchors (Flash and Hogan 1985), any other takes the nearer
- * anchor's seed.
- *
- * An action of 5 ms, shorter than one anchor spacing (1/7 s), has two anchors:
- * at its start and at its end. Their run of two is one rest-to-rest quintic, so
- * the middle is the mean of the two swivels.
+ * Placed segment preparation anchors the swivel of an arm carrying a hold.
+ * The 5 ms action has only its start and end anchors.
  *
  * Scenarios:
  *
- * 1. Before the performance is prepared there is no anchor course.
- * 2. One branch: the start reads the first anchor's swivel, the middle the mean,
- *    20 degrees between 10 and 30.
- * 3. Two branches: the nearer anchor's seed, the first before the middle and the
- *    second after it.
- * 4. A fit only one anchor gives takes that one's seed.
+ * 1. Read the segment before preparation, then prepare it without a hold.
+ *    Neither state has anchors.
+ * 2. Give the right arm two nearby swivels on the same branch. Its prepared
+ *    swivel follows the rest-to-rest quintic between the two fits.
+ * 3. Start with the elbow bent in extension on a rig that admits it. Bring the
+ *    arm to full reach, where the hinge roots merge. Read each branch on its
+ *    side of the midpoint.
+ * 4. Give only the first anchor a carry. Its seed remains available on the
+ *    second half, where the nearest anchor has no fit.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names absent preparation, the carry requirement, the same-branch blend, the branch change and the single available fit.
+ * @evidence contracts/development/testing.md#behavioral-verification Runs placed segment preparation with typed holds and reads its resulting right-arm anchors. The anchor inputs are real limb fits of prepared posture and carry data.
+ * @evidence contracts/development/testing.md#independent-expectations The direct endpoint fits give the angles independently of the anchor reader. A rest-to-rest quintic covers 53/512 of the swivel turn at one quarter and half at the midpoint. Elbow extension selects the negative hinge root before full reach merges both roots into branch zero. A missing fit leaves the earlier seed as the sole candidate.
  */
-export function test_motions_perform_segment_anchors(): void {
-  const seed = (swivel: number, branch: number): IAutoMovieSwivelSeed => ({
-    swivel,
-    branch,
-  });
-  const anchors: readonly IAutoMovieMotionHumanSegment.IAnchorFits[] = [
-    new Map<string, IAutoMovieSwivelSeed | null>([
-      ["leaf::leftArm", seed(10, 1)],
-      ["leaf::rightArm", seed(40, 1)],
-      ["carry::leftArm", seed(5, 1)],
-    ]),
-    new Map<string, IAutoMovieSwivelSeed | null>([
-      ["leaf::leftArm", seed(30, 1)],
-      ["leaf::rightArm", seed(80, 0)],
-    ]),
-  ];
-  const cold: readHumanSegmentAnchors.IAnchored = {
-    start: 1,
-    plan: { duration: 0.005 },
+export async function test_motions_perform_segment_anchors(): Promise<void> {
+  const { state, context } = await standingPerformanceState();
+  const source = state.people[0]!;
+  const fixture = await humanFixture("m-average");
+  // A bidirectional hinge gives the negative root a legal bent pose.
+  const body = AutoMovieMotionHumanBody.create(
+    {
+      ...fixture.skeleton,
+      bones: fixture.skeleton.bones.map((bone) =>
+        bone.bone === "rightLowerArm"
+          ? {
+              ...bone,
+              constraint: {
+                ...AutoMovieEngineDefaultHumanoidRom.rightLowerArm!,
+                flexion: { min: -30, max: 150 },
+              },
+            }
+          : bone,
+      ),
+    },
+    fixture.profile,
+    fixture.anthropometry,
+  );
+  const posed = preparePosedHumanFrame(body);
+  const bones = body.poseResolution.prepareBones([
+    "chest",
+    "rightUpperArm",
+    "rightLowerArm",
+    "rightHand",
+  ]).map;
+  const reference = prepareHumanLimbReference("rightArm");
+  const posture: IAutoMovieMotionHumanPosture = {
+    ...source.initial,
+    joints: {
+      ...source.initial.joints,
+      rightUpperArm: [0, 90, 0],
+      rightLowerArm: [25, 0, 0],
+      rightHand: [0, 0, 0],
+    },
+    limbs: {},
   };
-  const action: readHumanSegmentAnchors.IAnchored = {
-    ...cold,
-    prepared: { legs: NONE, swivels: NONE, stops: new Map(), anchors },
+
+  function pose(flexion: number): IAutoMoviePose {
+    return posed({
+      ...posture,
+      joints: { ...posture.joints, rightLowerArm: [flexion, 0, 0] },
+    });
+  }
+
+  function carry(
+    arm: IAutoMoviePose,
+    extension: number = 0,
+  ): IAutoMovieMotionHumanSegment.ICarry {
+    const at = bones(arm);
+    const chest: IAutoMovieResolvedBone = at[AutoMovieEngineBoneIndex.chest]!;
+    const shoulder = at[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    const elbow = at[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition;
+    const hand: IAutoMovieResolvedBone = at[AutoMovieEngineBoneIndex.rightHand]!;
+    const inverse = AutoMovieEngineQuaternion.inverse(chest.worldRotation);
+    function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(point, chest.worldPosition),
+      );
+    }
+    const point: IAutoMovieVector3 =
+      extension === 0
+        ? hand.worldPosition
+        : AutoMovieEngineVector3.add(
+            hand.worldPosition,
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.normalize(
+                AutoMovieEngineVector3.subtract(hand.worldPosition, shoulder),
+              ),
+              extension,
+            ),
+          );
+    return {
+      frame: "chest",
+      position: local(point),
+      elbow: local(elbow),
+      rotation: AutoMovieEngineQuaternion.multiply(inverse, hand.worldRotation),
+      reference: reference(arm),
+      digits: {},
+    };
+  }
+
+  function place(
+    holds: IAutoMovieMotionHumanSegment.IHeld[],
+  ): IAutoMovieMotionHumanSegment.IPerson {
+    const segment: IAutoMovieMotionHumanSegment = {
+      ...source.segments[0]!,
+      context: { ...context, body, offset: START },
+      offset: START,
+      entryTime: START,
+      end: END,
+      anchors: undefined,
+      prepare: undefined,
+      motion: {
+        ...preparedMotion.of([
+          {
+            type: "posture",
+            name: "carrier",
+            slot: 0,
+            over: false,
+            start: 0,
+            end: DURATION,
+            channels: ["root", "trunk", "rightArm"],
+            driven: [],
+            read: () => posture,
+          },
+        ]),
+        end: DURATION,
+      },
+    };
+    const person: IAutoMovieMotionHumanSegment.IPerson = {
+      ...source,
+      performer: { ...source.performer, body },
+      entered: undefined,
+      segments: [segment],
+      holds,
+    };
+    segment.composed = composeHumanSegment(person, segment);
+    return person;
+  }
+
+  function prepare(
+    person: IAutoMovieMotionHumanSegment.IPerson,
+  ): IAutoMovieMotionHumanSegment {
+    settleHumanSegments({ people: [person], props: [], strikes: [] });
+    return person.segments[0]!;
+  }
+
+  function hold(
+    value: IAutoMovieMotionHumanSegment.ICarry,
+    early: boolean,
+  ): IAutoMovieMotionHumanSegment.IHeld {
+    return {
+      side: "right",
+      prop: early ? "first" : "second",
+      fingers: {},
+      carry: value,
+      ...(early
+        ? { start: 0, end: MIDDLE - HumanSegmentClock.FADE, riding: true }
+        : { start: MIDDLE, end: Infinity }),
+    };
+  }
+
+  TestValidator.predicate(
+    "a prepared carrier with no holds has no anchor reader",
+    prepare(place([])).anchors === undefined,
+  );
+
+  const bent: IAutoMoviePose = pose(25);
+  const first: IAutoMovieMotionHumanSegment.ICarry = carry(bent);
+  const at = bones(bent);
+  const goal = {
+    point: at[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+    bend: at[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
   };
-  const swivel = (at: number, name: string): number =>
-    readHumanSegmentAnchors(action, at)!.get(name)!.swivel;
-
-  // 1. Unprepared.
+  const bentSeed = prepareReadHumanLimbSeed(body, "rightArm")(bent)!;
+  const turned = prepareHumanLimbAt(body, "rightArm")(bent, goal)(
+    goal.point,
+    bentSeed.swivel + 0.5,
+    bentSeed.branch,
+  )!;
+  const same = place([hold(first, true), hold(carry(turned.pose), false)]);
   TestValidator.predicate(
-    "no anchor course before the preparation",
-    readHumanSegmentAnchors(cold, 1.001) === undefined,
+    "a carrier with holds has no anchor reader before preparation",
+    same.segments[0]!.anchors === undefined,
+  );
+  const leaf = same.segments[0]!.composed.leaf;
+  const initial = leaf(START).fits;
+  const from: IAutoMovieSwivelSeed = initial.carried.rightArm!;
+  const to: IAutoMovieSwivelSeed = leaf(END, {
+    fits: initial,
+    tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+  }).fits.carried.rightArm!;
+  const turn: number = AutoMovieEngineMath.wrapDegrees(to.swivel - from.swivel);
+  TestValidator.predicate(
+    "the endpoint fits differ on one branch",
+    from.branch === to.branch && Math.abs(turn) > 0.1,
+  );
+  const sameAnchors = prepare(same).anchors!;
+  for (const [u, share] of [
+    [0, 0],
+    [0.25, 53 / 512],
+    [0.5, 0.5],
+    [1, 1],
+  ] as const) {
+    const seed = sameAnchors(START + u * DURATION).carried.rightArm!;
+    TestValidator.predicate(
+      `the swivel lies on the rest-to-rest quintic at share ${u}`,
+      seed.branch === from.branch &&
+        nclose(
+          AutoMovieEngineMath.wrapDegrees(seed.swivel - from.swivel),
+          share * turn,
+          ROUNDING,
+        ),
+    );
+  }
+
+  const different = place([
+    hold(carry(pose(-5)), true),
+    // 0.1 mm past full extension collapses the two roots and is within the
+    // carrying hand's 1 mm position tolerance.
+    hold(carry(pose(0), 0.0001), false),
+  ]);
+  const branch = prepare(different).anchors!;
+  const early = branch(START).carried.rightArm!;
+  const late = branch(END).carried.rightArm!;
+  TestValidator.equals(
+    "the nearest anchor supplies the branch on either half",
+    [
+      early.branch,
+      branch(1.002).carried.rightArm?.branch,
+      branch(1.004).carried.rightArm?.branch,
+      late.branch,
+    ],
+    [1, 1, 0, 0],
+  );
+  TestValidator.predicate(
+    "the selected branch keeps its own anchor's swivel",
+    nclose(branch(1.002).carried.rightArm!.swivel, early.swivel, ROUNDING) &&
+      nclose(branch(1.004).carried.rightArm!.swivel, late.swivel, ROUNDING),
   );
 
-  // 2. One branch.
+  const single = place([hold(first, true)]);
   TestValidator.predicate(
-    "one branch lies on the quintic through its anchors",
-    nclose(swivel(1, "leaf::leftArm"), 10, ROUNDING) &&
-      nclose(swivel(1.0025, "leaf::leftArm"), 20, ROUNDING),
+    "the ending anchor has no carrying fit",
+    single.segments[0]!.composed.leaf(END).fits.carried.rightArm === undefined,
   );
-
-  // 3. Two branches.
+  const only = prepare(single).anchors!(1.004).carried.rightArm!;
   TestValidator.predicate(
-    "across branches the nearer anchor's seed",
-    swivel(1.002, "leaf::rightArm") === 40 &&
-      swivel(1.004, "leaf::rightArm") === 80,
-  );
-
-  // 4. One anchor's fit.
-  TestValidator.predicate(
-    "a fit of one anchor keeps its seed",
-    swivel(1.004, "carry::leftArm") === 5,
+    "the one available seed spans the empty half",
+    only.branch === from.branch && nclose(only.swivel, from.swivel, ROUNDING),
   );
 }

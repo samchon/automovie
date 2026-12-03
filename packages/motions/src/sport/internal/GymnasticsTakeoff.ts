@@ -9,12 +9,11 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { jump } from "../../actions/internal/jump";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { GymnasticsFlight } from "./GymnasticsFlight";
-import { prepareGymnasticsLaunch } from "./prepareGymnasticsLaunch";
 import { GymnasticsTakeoffData } from "./GymnasticsTakeoffData";
+import { prepareGymnasticsLaunch } from "./prepareGymnasticsLaunch";
+import { planJump } from "../../compose/airborne/jump";
 
 /*
  * Plan a take-off at the velocity a law asks for.
@@ -26,7 +25,7 @@ import { GymnasticsTakeoffData } from "./GymnasticsTakeoffData";
  * When the velocity asked does not rise, or the jump
  * refuses its push-off.
  */
-export function GymnasticsTakeoff(
+export function planTakeoff(
   context: IAutoMovieMotionHumanActionContext<object>,
   aim: (centre: IAutoMovieVector3) => IAutoMovieVector3,
   foot?: AutoMovieHumanSide,
@@ -46,10 +45,8 @@ export function GymnasticsTakeoff(
     y: root.y + 0.55 * context.body.measure.stature,
     z: root.z,
   });
-  const apexOf: (velocity: IAutoMovieVector3) => number = (
-    velocity: IAutoMovieVector3,
-  ): number => {
-    if (!(velocity.y > 0))
+  function apexOf(velocity: IAutoMovieVector3): number {
+    if (velocity.y <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "launch",
@@ -58,7 +55,7 @@ export function GymnasticsTakeoff(
         fix: "aim the flight higher",
       });
     return (velocity.y * velocity.y) / (2 * AutoMovieEngineGravity.STANDARD);
-  };
+  }
   let apex: number = apexOf(first);
   const guess: number = (2 * first.y) / AutoMovieEngineGravity.STANDARD;
   let to: IAutoMovieVector3 = {
@@ -66,31 +63,31 @@ export function GymnasticsTakeoff(
     y: 0,
     z: root.z + first.z * guess,
   };
-  const at: (plan: IAutoMovieMotionHumanActionPlan, event: string) => number = (
-    plan: IAutoMovieMotionHumanActionPlan,
-    event: string,
-  ): number =>
-    (plan.events.find((e: IAutoMovieMotionEvent): boolean => e.name === event)
-      ?.share ?? 0) * plan.duration;
+  function at(plan: IAutoMovieMotionHumanActionPlan, event: string): number {
+    return (
+      (plan.events.find((e: IAutoMovieMotionEvent): boolean => e.name === event)
+        ?.time ?? 0)
+    );
+  }
 
   let taken: IAutoMovieMotionHumanGymnasticsTakeoff.ITakeoff | undefined;
   for (let pass: number = 0; pass <= GymnasticsTakeoffData.PASSES; pass++) {
-    const plan: IAutoMovieMotionHumanActionPlan = jump.plan(
+    const plan: IAutoMovieMotionHumanActionPlan = planJump(
       {
         ...context,
         params: { to, apex },
       },
       foot,
     );
-    const seconds: number = at(plan, "takeoff");
-    const read: IOfRead = launch(plan, seconds);
-    taken = { plan, seconds, ...read };
+    const time: number = at(plan, "takeoff");
+    const read: IOfRead = launch(plan, time);
+    taken = { plan, end: time, ...read };
     if (pass === GymnasticsTakeoffData.PASSES) break;
 
     // Correct the landing place by what the horizontal launch still
     // misses, over the jump's own flight time.
     const asked: IAutoMovieVector3 = aim(read.centre);
-    const flight: number = at(plan, "touchdown") - seconds;
+    const flight: number = at(plan, "touchdown") - time;
     to = {
       x: to.x + (asked.x - read.velocity.x) * flight,
       y: 0,
@@ -121,26 +118,26 @@ export namespace GymnasticsTakeoff {
    * goes on from it: every window the jump declared before its take-off, cut
    * there, so the feet bear exactly where the push-off bears them.
    * Parameter takeoff: The take-off.
-   * Parameter duration: The whole action's seconds.
-   * Returns: The windows, shares of `duration`.
+   * Parameter end: The whole action's end, seconds.
+   * Returns: The windows, ratios of `end`.
    */
   export function contacts(
     takeoff: IAutoMovieMotionHumanGymnasticsTakeoff.ITakeoff,
-    duration: number,
+    end: number,
   ): IAutoMovieMotionHumanContactWindow[] {
-    const span: number = takeoff.plan.duration;
+    const span: number = takeoff.plan.end;
     return takeoff.plan.contacts
       .filter(
         (c: IAutoMovieMotionHumanContactWindow): boolean =>
-          c.from * span < takeoff.seconds - 1e-9,
+          c.start * span < takeoff.end,
       )
       .map(
         (
           c: IAutoMovieMotionHumanContactWindow,
         ): IAutoMovieMotionHumanContactWindow => ({
           ...c,
-          from: (c.from * span) / duration,
-          to: Math.min(c.to * span, takeoff.seconds) / duration,
+          start: (c.start * span) / end,
+          end: Math.min(c.end * span, takeoff.end) / end,
         }),
       );
   }

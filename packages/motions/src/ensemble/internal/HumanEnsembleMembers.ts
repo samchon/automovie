@@ -1,7 +1,9 @@
 import type {
   IAutoMovieMotionHumanAttribute,
   IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanEnsemblePlaces,
   IAutoMovieMotionHumanEnsemblePreset,
+  IAutoMovieMotionHumanEnsembleRolePick,
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieProficiency,
@@ -36,13 +38,13 @@ export namespace HumanEnsembleMembers {
     input: IAutoMovieMotionHumanEnsemble.IInput,
     read?: IAutoMovieMotionHumanFormation.Reader,
   ): IAutoMovieMotionHumanEnsemble.IEnsemble {
-    const refuse = (
+    function refuse(
       axis: string,
       value: unknown,
       reason: string,
       fix: string,
-      feasible?: IAutoMovieMotionHumanRefusal.Feasible,
-    ): never => {
+      feasible?: IAutoMovieMotionHumanRefusal.IFeasible,
+    ): never {
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: `${input.id}.${axis}`,
@@ -51,8 +53,8 @@ export namespace HumanEnsembleMembers {
         reason,
         fix,
       });
-    };
-    if (!(input.count > 0))
+    }
+    if (input.count <= 0)
       refuse(
         "count",
         input.count,
@@ -66,10 +68,17 @@ export namespace HumanEnsembleMembers {
         "an ensemble's body pool is empty",
         "give at least one body",
       );
+    if (input.formation !== undefined && input.places !== undefined)
+      refuse(
+        "places",
+        input.places,
+        "an ensemble uses a formation or places",
+        "give only one source of member placement",
+      );
     const formation: IAutoMovieMotionHumanFormation | undefined =
       input.formation === undefined
         ? undefined
-        : HumanFormation(input.formation);
+        : HumanFormation.create(input.formation);
     const prepared: HumanFormation.IPrepared | undefined =
       formation === undefined ? undefined : HumanFormation.prepare(formation);
     if (
@@ -83,13 +92,10 @@ export namespace HumanEnsembleMembers {
         "give the formation a slot for every member",
         { kind: "range", minimum: input.count, maximum: null, unit: "" },
       );
-    if (formation === undefined && input.places === undefined)
-      refuse(
-        "places",
-        undefined,
-        "an ensemble needs a formation or places",
-        "give a formation or places",
-      );
+    const placement: Placement =
+      prepared === undefined
+        ? normalizePlaces(input, refuse)
+        : { type: "formation", prepared };
 
     // The distributions: the preset's rows, overridden by the input's.
     const preset: IAutoMovieMotionHumanEnsemblePreset | undefined =
@@ -110,7 +116,7 @@ export namespace HumanEnsembleMembers {
         preset?.proficiency ?? { mean: HumanSkill.LEVELS.trained, spread: 0 };
 
     // Each member's own draws, keyed by its index.
-    const members: IAutoMovieMotionHumanEnsemble.IMember[] = [];
+    const drawn: IAutoMovieMotionHumanEnsemble.IMember[] = [];
     for (let index: number = 0; index < input.count; ++index) {
       const subject: string = `${input.id}.${index}`;
       const attributes: Partial<
@@ -149,25 +155,28 @@ export namespace HumanEnsembleMembers {
       const slot: IAutoMovieMotionHumanFormation.ILocal | null =
         formation === undefined ? null : HumanFormation.local(formation, index);
       const place: IAutoMovieMotionHumanEnsemble.IPlace =
-        prepared !== undefined
-          ? placeOf(prepared.slot(index, 0, read))
-          : typeof input.places === "function"
-            ? input.places(index)
-            : (input.places![index] ??
+        placement.type === "formation"
+          ? placeOf(placement.prepared.slot(index)(0, read))
+          : placement.type === "rule"
+            ? placement.read(index)
+            : (placement.values[index] ??
               refuse(
                 "places",
-                input.places!.length,
-                `${input.places!.length} places for ${input.count} members`,
+                placement.values.length,
+                `${placement.values.length} places for ${input.count} members`,
                 "give a place for every member",
               ));
-      members.push({
+      drawn.push({
         index,
         subject,
         role: null,
         body: input.bodies[pool]!,
         pool,
         attributes,
-        proficiency: Object.keys(axes).length === 0 ? { p } : { p, axes },
+        proficiency:
+          Object.keys(axes).length === 0
+            ? { type: "continuous", p }
+            : { type: "continuous", p, axes },
         place,
         slot,
         detail: "full",
@@ -176,22 +185,26 @@ export namespace HumanEnsembleMembers {
     }
 
     // Roles in the order given, each from the members its pick names that no earlier role took.
+    const roled: (string | null)[] = drawn.map((): string | null => null);
     for (const [role, spec] of Object.entries(input.roles ?? {})) {
-      const free: IAutoMovieMotionHumanEnsemble.IMember[] = members.filter(
-        (m: IAutoMovieMotionHumanEnsemble.IMember): boolean => m.role === null,
+      const free: IAutoMovieMotionHumanEnsemble.IMember[] = drawn.filter(
+        (m: IAutoMovieMotionHumanEnsemble.IMember): boolean =>
+          roled[m.index] === null,
       );
+      const pick: IAutoMovieMotionHumanEnsembleRolePick | undefined =
+        normalizePick(spec.pick);
       const candidates: IAutoMovieMotionHumanEnsemble.IMember[] =
-        spec.pick !== undefined && typeof spec.pick !== "string"
-          ? spec.pick.map(
+        pick?.type === "indices"
+          ? pick.indices.map(
               (
                 i: number,
                 k: number,
                 all: readonly number[],
               ): IAutoMovieMotionHumanEnsemble.IMember =>
-                members[i] !== undefined &&
-                members[i]!.role === null &&
+                drawn[i] !== undefined &&
+                roled[i] === null &&
                 all.indexOf(i) === k
-                  ? members[i]!
+                  ? drawn[i]!
                   : refuse(
                       `roles.${role}.pick`,
                       i,
@@ -199,12 +212,12 @@ export namespace HumanEnsembleMembers {
                       "pick distinct free members by index",
                     ),
             )
-          : spec.pick === "front"
+          : pick?.rank === "front"
             ? free.filter(
                 (m: IAutoMovieMotionHumanEnsemble.IMember): boolean =>
                   m.slot === null || m.slot.rank === 0,
               )
-            : spec.pick === "rear"
+            : pick?.rank === "rear"
               ? free
                   .filter(
                     (m: IAutoMovieMotionHumanEnsemble.IMember): boolean =>
@@ -215,13 +228,10 @@ export namespace HumanEnsembleMembers {
                           : HumanFormation.rear(formation, m.slot.block)),
                   )
                   .reverse()
-              : spec.pick === "flank"
+              : pick?.rank === "flank"
                 ? flank(free, formation)
                 : free;
-      if (
-        !(spec.count >= 0) ||
-        spec.count > candidates.length
-      )
+      if (spec.count < 0 || spec.count > candidates.length)
         refuse(
           `roles.${role}`,
           spec.count,
@@ -229,20 +239,76 @@ export namespace HumanEnsembleMembers {
           "ask no more members than the pick offers",
           { kind: "range", minimum: 0, maximum: candidates.length, unit: "" },
         );
-      for (const m of candidates.slice(0, spec.count)) m.role = role;
+      for (const m of candidates.slice(0, spec.count)) roled[m.index] = role;
     }
 
-    // Each member's detail, read once its role is known.
-    if (input.detail !== undefined)
-      for (const m of members)
-        m.detail = input.detail({
-          index: m.index,
-          role: m.role,
-          block: m.slot?.block ?? null,
-          rank: m.slot?.rank ?? null,
-        });
+    // Each member with its role, and its detail read once the role is known.
+    const members: IAutoMovieMotionHumanEnsemble.IMember[] = drawn.map(
+      (m: IAutoMovieMotionHumanEnsemble.IMember): IAutoMovieMotionHumanEnsemble.IMember => {
+        const role: string | null = roled[m.index]!;
+        return {
+          ...m,
+          role,
+          detail:
+            input.detail === undefined
+              ? m.detail
+              : input.detail({
+                  index: m.index,
+                  role,
+                  block: m.slot?.block ?? null,
+                  rank: m.slot?.rank ?? null,
+                }),
+        };
+      },
+    );
     return { input, members };
   }
+}
+
+interface IFormationPlacement {
+  type: "formation";
+  prepared: HumanFormation.IPrepared;
+}
+
+type Placement = IFormationPlacement | IAutoMovieMotionHumanEnsemblePlaces;
+
+type Refuse = (
+  axis: string,
+  value: unknown,
+  reason: string,
+  fix: string,
+) => never;
+
+function normalizePlaces(
+  input: IAutoMovieMotionHumanEnsemble.IInput,
+  refuse: Refuse,
+): IAutoMovieMotionHumanEnsemblePlaces {
+  const places: IAutoMovieMotionHumanEnsemble.IPlacesInput | undefined =
+    input.places;
+  if (places === undefined)
+    return refuse(
+      "places",
+      undefined,
+      "an ensemble needs a formation or places",
+      "give a formation or places",
+    );
+  if (typeof places === "function")
+    return {
+      type: "rule",
+      read: (index: number): IAutoMovieMotionHumanEnsemble.IPlace =>
+        places.call(input, index),
+    };
+  // A bare list is the list shorthand; a list declares no tag.
+  return "type" in places ? places : { type: "list", values: places };
+}
+
+function normalizePick(
+  input: IAutoMovieMotionHumanEnsemble.RolePickInput | undefined,
+): IAutoMovieMotionHumanEnsembleRolePick | undefined {
+  if (input === undefined) return undefined;
+  if (typeof input === "string") return { type: "rank", rank: input };
+  // A bare index list is the indices shorthand; a list declares no tag.
+  return "type" in input ? input : { type: "indices", indices: input };
 }
 
 /*
@@ -265,13 +331,10 @@ function flank(
   if (formation === undefined)
     return free.length < 2 ? [...free] : [free[0]!, free[free.length - 1]!];
   // Each block's last file among its free members.
-  const last: Map<number, number> = new Map();
+  const last: number[] = [];
   for (const m of free)
     if (m.slot !== null)
-      last.set(
-        m.slot.block,
-        Math.max(last.get(m.slot.block) ?? 0, m.slot.file),
-      );
+      last[m.slot.block] = Math.max(last[m.slot.block] ?? 0, m.slot.file);
   return [
     ...free.filter(
       (m: IAutoMovieMotionHumanEnsemble.IMember): boolean => m.slot?.file === 0,
@@ -280,7 +343,7 @@ function flank(
       (m: IAutoMovieMotionHumanEnsemble.IMember): boolean =>
         m.slot !== null &&
         m.slot.file !== 0 &&
-        m.slot.file === last.get(m.slot.block),
+        m.slot.file === last[m.slot.block],
     ),
   ];
 }

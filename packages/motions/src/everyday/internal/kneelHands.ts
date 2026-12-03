@@ -8,11 +8,12 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { bendFloorHand } from "./bendFloorHand";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { prepareBendFloorHand } from "./bendFloorHand";
 import { braceOnThigh } from "./braceOnThigh";
 import type { kneelPhaseTable } from "./kneelPhaseTable";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 
 /*
  * A kneel's hands (`kneel.plan`): onto the thighs while the hips lower and off
@@ -25,49 +26,69 @@ import type { kneelPhaseTable } from "./kneelPhaseTable";
 export function kneelHands(scope: kneelHands.IScope): kneelHands.IHands {
   const { context, body, clock, phases, next, duration }: kneelHands.IScope =
     scope;
-  // The hands come onto the thighs while the hips lower and leave them as
-  // the body starts to rise.
-  const firstUp: IPhase | undefined = next;
-  const handDown: ReturnType<typeof motionClock.prepare> =
-    motionClock.prepare(clock, "lowering", phases[2]!.name);
-  const handUp: ReturnType<typeof motionClock.prepare> | undefined =
+  // A half kneel can reach the raised thigh as the first knee lands. With
+  // neither thigh raised, the upright trunk cannot reach the distal site.
+  // Land half a hand length below the hip instead, after both thighs settle.
+  const firstUp: kneelPhaseTable.IPhase | undefined = next;
+  const half: boolean = (context.params.kind ?? "one") === "one";
+  const contact: string = half ? phases[2]!.name : "settled";
+  const segmentShare: number | undefined = half
+    ? undefined
+    : Math.min(1, body.measure.hand / (2 * body.measure.thigh));
+  const handDown: ReturnType<typeof prepareMotionClock> = prepareMotionClock(
+    clock,
+    "lowering",
+    contact,
+  );
+  const handUp: ReturnType<typeof prepareMotionClock> | undefined =
     firstUp === undefined
       ? undefined
-      : motionClock.prepare(clock, firstUp.name, "end");
-  const lowered: (seconds: number) => number = (seconds: number): number =>
-    handDown.progress(seconds) *
-    (handUp === undefined ? 1 : 1 - handUp.progress(seconds));
-  const armEnd: number = firstUp === undefined ? clock.at("settled") : duration;
+      : prepareMotionClock(clock, firstUp.name, "end");
+  const armEnd: number = firstUp === undefined ? clock.time("settled") : duration;
   const armSpan: IAutoMovieMotionHumanArmPlanned.ISpan = {
-    start: clock.at("lowering"),
-    ready: clock.at(phases[2]!.name),
-    relax: firstUp === undefined ? armEnd : clock.at(firstUp.name),
+    start: clock.time("lowering"),
+    ready: clock.time(contact),
+    relax: firstUp === undefined ? armEnd : clock.time(firstUp.name),
     end: armEnd,
   };
+  function lowered(t: number): number {
+    // A held key needs no interpolation, as in Godot Animation::_interpolate
+    // (scene/resources/animation.cpp), where a stopped transition reads its key.
+    if (t < armSpan.ready) return handDown.progress(t);
+    if (handUp === undefined || t < armSpan.relax) return 1;
+    return 1 - handUp.progress(t);
+  }
   const arms: IAutoMovieMotionHumanArmPlanned.ITogether =
-    AutoMovieMotionHumanArm.together(context.handover, true, context.tempo);
-  const hand: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanPrimitive = (
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanPrimitive =>
-    braceOnThigh(
-      body,
+    humanArmPlannedTogether(context.handover, true, context.tempo);
+  function hand(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
+    return braceOnThigh(
+      context,
       side,
-      AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+      prepareHumanArmAnglesAngles(side)(context.entry.pose),
       duration,
       lowered,
       armSpan,
       arms,
+      true,
+      "surface",
+      segmentShare,
     );
+  }
 
   // The hands open onto the thighs as the palms come to them, as the crouch's
   // do: a relaxed hand's curled fingers would go into the thigh it lies on,
   // and the flat hand's thumb, which projects past the palm, is turned on
   // its metacarpal until it clears the palm's plane, as a palm laid on the
   // floor's is (`bendFloorHand`).
-  const open: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanPrimitive = (
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanPrimitive =>
-    bendFloorHand(body, context.entry.posture, side, duration, lowered);
+  function open(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
+    return prepareBendFloorHand(
+      body,
+      context.entry.posture,
+      side,
+      duration,
+      lowered,
+    );
+  }
 
   return { hand, open };
 }
@@ -130,8 +151,3 @@ export namespace kneelHands {
     open: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanPrimitive;
   }
 }
-
-/*
- * A phase between two key states (`kneelPhaseTable.IPhase`).
- */
-type IPhase = kneelPhaseTable.IPhase;

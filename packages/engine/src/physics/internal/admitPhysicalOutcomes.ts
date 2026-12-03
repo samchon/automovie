@@ -1,6 +1,5 @@
 import type { IAutoMovieAuditPhysicalOutcomes } from "@automovie/interface";
-
-import { samplePhysicalContactEvents } from "./samplePhysicalContactEvents";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Refuse invalid event windows, observed times and receipt authority before
@@ -9,16 +8,16 @@ import { samplePhysicalContactEvents } from "./samplePhysicalContactEvents";
 export function admitPhysicalOutcomes(
   input: IAutoMovieAuditPhysicalOutcomes.IInput,
 ): void {
-  const name: (value: string) => boolean = (value: string): boolean =>
-    !!value.trim();
-  const time: (seconds: number, tolerance: number) => boolean = (
-    seconds: number,
-    tolerance: number,
-  ): boolean => seconds >= 0 && tolerance >= 0;
+  function name(value: string): boolean {
+    return !!value.trim();
+  }
+  function time(t: number, tolerance: number): boolean {
+    return t >= 0 && tolerance >= 0;
+  }
   for (const action of input.actions)
     if (
       !name(action.id) ||
-      !time(action.seconds, action.tolerance) ||
+      !time(action.time, action.tolerance) ||
       !name(action.actor) ||
       !name(action.target) ||
       !action.actorShapes.length ||
@@ -31,11 +30,12 @@ export function admitPhysicalOutcomes(
     if (
       !name(fall.id) ||
       !name(fall.body) ||
-      !time(fall.seconds, fall.tolerance)
+      !time(fall.time, fall.tolerance)
     )
       throw new Error("Invalid physical fall promise");
-  for (const [body, seconds] of Object.entries(input.observedFalls))
-    if (!name(body) || seconds < 0)
+  for (const [body, time] of Object.entries(input.observedFalls))
+    if (!name(body) || time < 0)
       throw new Error("Invalid observed physical fall time");
-  for (const receipt of input.contacts) samplePhysicalContactEvents(receipt, 0);
+  for (const receipt of input.contacts)
+    AutoMovieEnginePhysics.prepareSamplePhysicalContactEvents(receipt)(0);
 }

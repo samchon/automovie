@@ -1,9 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core";
-import { StickBuild } from "./internal/StickBuild";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
+import { StickBuild } from "./internal/StickBuild";
 
 /** Canonical producer and authoring contract for FieldHockeyStick. */
 export namespace AutoMovieArchetypeFieldHockeyStick {
@@ -15,8 +15,8 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without a
-   *   seed.
+   * @param seed The seed for free dimensions. The band midpoints apply without
+   *   a seed.
    * @returns The model with its named contacts in its local frame.
    * @throws {AutoMovieArchetypeRefusal} When a supplied dimension or choice
    *   cannot be realized.
@@ -31,34 +31,55 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
     const {
       builder,
       d,
-    }: ReturnType<typeof StickBuild.draw<AutoMovieArchetypeFieldHockeyStick.Affordance>> =
-      StickBuild.draw("fieldHockey", params, seed);
+    }: ReturnType<
+      typeof StickBuild.draw<AutoMovieArchetypeFieldHockeyStick.Affordance>
+    > = StickBuild.draw("fieldHockey", params, seed);
     const length: number = d.length!;
     const head: number = d.head!;
     const width: number = d.width!;
 
     const color: string = "#2b5797";
     const toeDepth: number = width / 2;
-    builder.box("head", v(TOE, toeDepth, width), v(TOE / 4, toeDepth / 2, 0), {
-      color,
-    });
     builder.box(
-      "toe",
-      v(toeDepth, head / 2, width),
-      v((3 * TOE) / 4 - toeDepth / 2, head / 4, 0),
+      "head",
+      AutoMovieEngineVector3.create(TOE, toeDepth, width),
+      AutoMovieEngineVector3.create(TOE / 4, toeDepth / 2, 0),
       {
         color,
       },
     );
-    builder.rod("heel", width / 2, v(0, toeDepth, 0), v(0, head, 0), {
-      color,
-    });
-    builder.rod("shaft", width / 2, v(0, head, 0), v(0, length, 0), {
-      color,
-    });
-    const face: IAutoMovieVector3 = v(TOE / 4, toeDepth / 2, width / 2);
-    const faceWidth: number = TOE;
-    StickBuild.contacts(builder, length, head, face, faceWidth, "round", width);
+    builder.box(
+      "toe",
+      AutoMovieEngineVector3.create(toeDepth, head / 2, width),
+      AutoMovieEngineVector3.create((3 * TOE) / 4 - toeDepth / 2, head / 4, 0),
+      {
+        color,
+      },
+    );
+    builder.rod(
+      "heel",
+      width / 2,
+      AutoMovieEngineVector3.create(0, toeDepth, 0),
+      AutoMovieEngineVector3.create(0, head, 0),
+      {
+        color,
+      },
+    );
+    builder.rod(
+      "shaft",
+      width / 2,
+      AutoMovieEngineVector3.create(0, head, 0),
+      AutoMovieEngineVector3.create(0, length, 0),
+      {
+        color,
+      },
+    );
+    const face: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      TOE / 4,
+      toeDepth / 2,
+      width / 2,
+    );
+    StickBuild.contacts(builder, length, head, face, TOE, "round", width);
     return builder.build(d.mass!);
   }
   /**
@@ -67,7 +88,19 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
    */
   export type Dimension = "head" | "length" | "mass" | "width";
 
-  /** The named contacts on this stick or bat. */
+  /**
+   * The affordance ids:
+   *
+   * - `blade`: the flat playing face of the head on `+Z`, where the stick meets
+   *   the ball. Its frame sits 2.5 cm along `+X` from the heel, halfway up the
+   *   head's foot, with `+Y` out of the face along `+Z` and `+X` along the toe.
+   *   The contact is the 0.1 m toe long across and the head's height (`head`)
+   *   deep.
+   * - `grip`: the whole round shaft above the head, held by both hands. Its frame
+   *   sits on the shaft's axis at the shaft's middle, with `+X` up the shaft
+   *   and `+Y` toward `+Z`, the face's side. The hands close round the shaft's
+   *   diameter (`width`), and any turn about it is the same grasp.
+   */
   export type Affordance = "blade" | "grip";
 
   /** The identifier and overrides available within this profile. */
@@ -76,11 +109,6 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
     "id" | "length" | "head" | "width" | "mass"
   >;
 }
-
-/*
- * Points in the local model frame, in metres.
- */
-const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
 
 /*
  * The retained field hockey toe length along X, metres. A shape estimate.

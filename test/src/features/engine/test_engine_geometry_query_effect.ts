@@ -34,28 +34,26 @@ const RECIPE: IAutoMovieEffectRecipe = {
 };
 
 /** A ten-metre cube of fog centred on the origin, active from 1 s to 3 s. */
-const effect: (
+function effect(
   id: string,
   start: number,
   end: number,
-) => IAutoMovieCompiledEffect = (
-  id: string,
-  start: number,
-  end: number,
-): IAutoMovieCompiledEffect => ({
-  version: 1,
-  id,
-  zone: "haze",
-  kind: "fog",
-  bounds: { min: { x: -5, y: -5, z: -5 }, max: { x: 5, y: 5, z: 5 } },
-  seed: 7,
-  recipe: RECIPE,
-  start,
-  end,
-  intensity: { from: 1, to: 1 },
-  fixedStepSeconds: 0.25,
-  digest: `sha256:${"e".repeat(64)}`,
-});
+): IAutoMovieCompiledEffect {
+  return {
+    version: 1,
+    id,
+    zone: "haze",
+    kind: "fog",
+    bounds: { min: { x: -5, y: -5, z: -5 }, max: { x: 5, y: 5, z: 5 } },
+    seed: 7,
+    recipe: RECIPE,
+    start,
+    end,
+    intensity: { from: 1, to: 1 },
+    fixedStepDuration: 0.25,
+    digest: `sha256:${"e".repeat(64)}`,
+  };
+}
 
 const FACING_NEGATIVE_Z: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 /** Turned 45 degrees clockwise seen from above, so it looks toward +x and -z. */
@@ -66,27 +64,24 @@ const TURNED_AWAY: IAutoMovieQuaternion = {
   w: Math.cos(Math.PI / 8),
 };
 
-const subject: (
+function subject(
   id: string,
   x: number,
   y: number,
   z: number,
-) => IAutoMovieSceneNode = (
-  id: string,
-  x: number,
-  y: number,
-  z: number,
-): IAutoMovieSceneNode => ({
-  id,
-  model: "prop",
-  transform: {
-    translation: { x, y, z },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  },
-  motion: null,
-  pose: null,
-});
+): IAutoMovieSceneNode {
+  return {
+    id,
+    model: "prop",
+    transform: {
+      translation: { x, y, z },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    motion: null,
+    pose: null,
+  };
+}
 
 /** One subject inside the cube, and one just past each of its six faces. */
 const SUBJECTS: IAutoMovieSceneNode[] = [
@@ -210,9 +205,7 @@ function measure(
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the actual effect geometry query on authored compiled cues, observing activity/count, density/opacity, camera distance/ray intersection, capped visibility-risk proxy, subject-root inclusion and named query refusals.
  * @evidence contracts/development/testing.md#independent-expectations Literal cube dimensions, six exterior roots and camera placements determine volume, crossing and inclusion arithmetic independently. Particle count deliberately comes from the same maintained sampler to test composition rather than independently certify its distribution; no pixel occlusion, rendered fog or visual acceptance is observed.
- * @evidence contracts/development/testing.md#distinguishing-cases Contrasts active/sole inactive cues, no subjects and six exterior faces, far-plane clipping, parallel/away rays, absent/ambiguous zones, invalid times/shot/camera/frame format and oversized/duplicate subject lists. Existing derived numeric tolerances remain unchanged and formerly exact floating observations use zero tolerance.
- * @evidence contracts/development/testing.md#execution-ownership This named synchronous unit owns local recipes, compiled records and query callbacks through the existing model fixture. It opens no file, render host, browser or GPU; caller-established compiled freshness and valid cue bounds remain premises rather than native compilation observations.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: At 2 s, inside the cue, the stream is active with the sampler's particles;).
+ * @evidence contracts/development/common.md#meaningful-documentation An active stream counts particles in the observed subjects, while no subjects and an out-of-cue time exercise empty cases. Crossing length clips at camera range, and missing or unsupported stream requests refuse.
  */
 export function test_engine_geometry_query_effect(): void {
   const reference: IAutoMovieEffectSample = AutoMovieEngineEffect.sample(
@@ -331,6 +324,15 @@ export function test_engine_geometry_query_effect(): void {
           ),
       ],
       [
+        "endpointTouchHasNoLength",
+        (): boolean =>
+          nclose(
+            measure({}, storm({ far: 5 })).cameraIntersectionLength as number,
+            0,
+            0,
+          ),
+      ],
+      [
         "lookingAway",
         (): boolean =>
           nclose(
@@ -348,6 +350,7 @@ export function test_engine_geometry_query_effect(): void {
       onlyStreamInactive: true,
       farPlane: true,
       besideAndParallel: true,
+      endpointTouchHasNoLength: true,
       lookingAway: true,
     },
   );

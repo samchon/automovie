@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type {
   AutoMovieTextureBinding,
   IAutoMovieMaterial,
@@ -11,28 +11,24 @@ import * as THREE from "three";
 import { createModel } from "../../internal/fixtures";
 import { hasViolation, nclose } from "../../internal/predicates";
 
-const reference: (
-  asset: string,
-  repeat: number,
-) => IAutoMovieTextureReference = (
-  asset: string,
-  repeat: number,
-): IAutoMovieTextureReference => ({
-  asset,
-  texCoord: 0,
-  colorSpace: "linear",
-  transform: {
-    offset: { x: 0, y: 0 },
-    scale: { x: repeat, y: repeat },
-    rotationDeg: 0,
-  },
-  sampler: {
-    wrapS: "repeat",
-    wrapT: "repeat",
-    minFilter: "linearMipmapLinear",
-    magFilter: "linear",
-  },
-});
+function reference(asset: string, repeat: number): IAutoMovieTextureReference {
+  return {
+    asset,
+    texCoord: 0,
+    colorSpace: "linear",
+    transform: {
+      offset: { x: 0, y: 0 },
+      scale: { x: repeat, y: repeat },
+      rotationDeg: 0,
+    },
+    sampler: {
+      wrapS: "repeat",
+      wrapT: "repeat",
+      minFilter: "linearMipmapLinear",
+      magFilter: "linear",
+    },
+  };
+}
 
 /**
  * Material construction registers a detail normal map with its own UV transform
@@ -49,16 +45,18 @@ const reference: (
  * 3. Validation reads the detail binding as a linear data map, refusing an sRGB
  *    one, and refuses a negative detail scale while admitting a nonnegative
  *    one.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names detail texture fallback, UV and scale retention, cache-key order and texture validation.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds actual Three.js materials with combined, subsurface and detail-only inputs. Inspects their maps, uniforms, registered keys and source validation without compiling a shader.
+ * @evidence contracts/development/testing.md#independent-expectations The normal texture remains installed when both are provided, and detail alone becomes the native normal map at its supplied scale. Combining profiles preserves their registration order. The linear semantic role and nonnegative scales determine the admitted inputs.
  */
 export function test_render_scene_build_material_detail_normal(): void {
   const base: IAutoMovieMaterial = createModel().materials[0]!;
-  const resolve: (binding: AutoMovieTextureBinding) => THREE.Texture = (
-    binding: AutoMovieTextureBinding,
-  ): THREE.Texture => {
+  function resolve(binding: AutoMovieTextureBinding): THREE.Texture {
     const texture: THREE.Texture = new THREE.Texture();
     texture.name = typeof binding === "string" ? binding : binding.asset;
     return texture;
-  };
+  }
   const both: THREE.MeshPhysicalMaterial = AutoMovieRenderMaterial.build(
     {
       ...base,
@@ -107,17 +105,16 @@ export function test_render_scene_build_material_detail_normal(): void {
   );
 
   const model: ReturnType<typeof createModel> = createModel();
-  const validate: (
+  function validate(
     patch: Partial<IAutoMovieMaterial>,
-  ) => ReturnType<typeof AutoMovieEngineValidation.validateModel> = (
-    patch: Partial<IAutoMovieMaterial>,
-  ): ReturnType<typeof AutoMovieEngineValidation.validateModel> =>
-    AutoMovieEngineValidation.validateModel({
+  ): ReturnType<typeof AutoMovieEngineModelValidation.validateModel> {
+    return AutoMovieEngineModelValidation.validateModel({
       model: {
         ...model,
         materials: [{ ...model.materials[0]!, ...patch } as IAutoMovieMaterial],
       },
     });
+  }
   TestValidator.predicate(
     "the detail binding and scale are validated",
     hasViolation(

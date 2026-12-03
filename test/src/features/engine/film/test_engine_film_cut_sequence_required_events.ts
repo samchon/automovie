@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineEditorial } from "@automovie/engine";
 import {
   type IAutoMovieCut,
   type IAutoMovieEditPlan,
@@ -20,6 +20,10 @@ import { nclose } from "../../internal/predicates";
  *    borrow it from the second.
  * 2. The second trim retains the handoff at 1.5 output seconds and passes.
  * 3. Two retained events with the required id in one play are ambiguous and fail.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify one occurrence's lost and retained handoff and the ambiguous duplicate that cannot satisfy a required event.
+ * @evidence contracts/development/testing.md#behavioral-verification The test runs cutSequence with a required event on each occurrence in turn, then projects the admitted timeline. It checks the required occurrence and the duplicate-id rejection using the actual edited shots.
+ * @evidence contracts/development/testing.md#independent-expectations A handoff at the shared source boundary belongs to the second half-open play. The independent fixture puts that occurrence at 1.5 output seconds. Two events with the same ID in one play provide no unique witness for that requirement.
  */
 export function test_engine_film_cut_sequence_required_events(): void {
   const handoff: IAutoMovieInteractionEvent = {
@@ -60,10 +64,10 @@ export function test_engine_film_cut_sequence_required_events(): void {
     ...plan,
     requiredEvents: [{ entry: 1, event: handoff.id }],
   };
-  const kept: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(needed, [shot]);
+  const kept: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(needed, [shot]);
   if (!kept.success) throw new Error("the second play must retain the handoff");
   const events: IAutoMoviePlaybackEvent[] =
-    AutoMovieEngineFilm.sequenceEventTimeline(kept.sequence, [shot]);
+    AutoMovieEngineEditorial.sequenceEventTimeline(kept.sequence, [shot]);
   TestValidator.equals(
     "only the incoming play retains the source event",
     events.map((event: IAutoMoviePlaybackEvent): [string, number] => [
@@ -97,7 +101,7 @@ export function test_engine_film_cut_sequence_required_events(): void {
     ],
   ];
   for (const [label, candidate, source, paths] of refusals) {
-    const result: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(candidate, [
+    const result: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(candidate, [
       source,
     ]);
     TestValidator.equals(

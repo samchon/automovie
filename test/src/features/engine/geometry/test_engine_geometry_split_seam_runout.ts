@@ -30,6 +30,10 @@ import { ConstructionSplitSeam as S } from "../../internal/construction/Construc
  * 2. The seam passes within 0.01 mm of (R, 0, -34) mm on 4001 shares (their
  *    spacing is 0.015 mm), and over its first 3 mm of length runs less than 1
  *    mm along the chord while it stands more than 2.5 mm out.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names length-based correspondence, the non-star-shaped start and measured runout.
+ * @evidence contracts/development/testing.md#behavioral-verification Realizes the length-matched fixture and samples the seam densely around the authored out-of-fork knot.
+ * @evidence contracts/development/testing.md#independent-expectations The first knot is 4 mm along the host from A and zero along the chord. The initial path therefore advances outward much more than it advances across the chord.
  */
 export function test_engine_geometry_split_seam_runout(): void {
   const knots: IAutoMovieConstructionSplit.IProfileKnot[] = [
@@ -49,19 +53,25 @@ export function test_engine_geometry_split_seam_runout(): void {
     ).length,
     2,
   );
-  const ran: IAutoMovieConstructionSplitSeam.ISeam | string =
+  const made: ReturnType<typeof AutoMovieEngineConstructionSplitSeam.create> =
     AutoMovieEngineConstructionSplitSeam.create({
       host: ConstructionRead.surface(out, "trunk"),
       station: 30,
       into: 1,
       seam: { startPhaseRad: 0, endPhaseRad: Math.PI },
       normal: [0, 0, -1],
-      knots: knots.map(({ alongM, depthM }): IAutoMovieConstructionSplitSeam.IProfileKnotMm => ({
-        alongMm: alongM * 1000,
-        depthMm: depthM * 1000,
-      })),
+      knots: knots.map(
+        ({
+          alongM,
+          depthM,
+        }): IAutoMovieConstructionSplitSeam.IProfileKnotMm => ({
+          alongMm: alongM * 1000,
+          depthMm: depthM * 1000,
+        }),
+      ),
     });
-  if (typeof ran === "string") throw new Error(`run-out seam refused: ${ran}`);
+  if (!made.success) throw new Error(`run-out seam refused: ${made.reason}`);
+  const ran: IAutoMovieConstructionSplitSeam.ISeam = made.value;
   let nearest: number = Infinity;
   for (let i: number = 0; i <= 4000; ++i)
     nearest = Math.min(

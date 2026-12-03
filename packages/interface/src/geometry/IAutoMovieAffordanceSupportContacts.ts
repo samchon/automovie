@@ -10,7 +10,7 @@ export namespace IAutoMovieAffordanceSupportContacts {
    * The world-space support contacts of a `"stack-top"` affordance: its extent
    * corners carried through the affordance frame and the parent's world
    * transform, in exactly the shape {@link detectSupportToppling} and
-   * {@link supportContactsFor} consume.
+   * {@link prepareSupportContacts} consume.
    *
    * A placed crate is stable when its center of mass projects inside these
    * contacts' hull and topples when it overhangs. The object supplies its own
@@ -27,11 +27,11 @@ export namespace IAutoMovieAffordanceSupportContacts {
    * the support judgment is a mis-wired pipeline, not a skippable frame
    * ({@link validateModel} rejects such data before it gets here).
    */
-  export type IProps = {
+  export interface IProps {
     /** The declared contact face. Must be a `"stack-top"` with an extent. */
     affordance: IAutoMovieAffordance;
 
     /** The owning model's root in world space. */
     parentWorld: IAutoMovieTransform;
-  };
+  }
 }

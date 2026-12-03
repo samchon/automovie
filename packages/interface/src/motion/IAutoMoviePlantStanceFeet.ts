@@ -10,7 +10,7 @@ import type { IAutoMovieTimedGround } from "./IAutoMovieTimedGround";
 /** Data and callback contracts shared by the PlantStanceFeet operations. */
 export namespace IAutoMoviePlantStanceFeet {
   /**
-   * Sample admitted motion on a fixed clock, detect finite model-frame stance
+   * Sample admitted motion on a fixed clock, detect model-frame stance
    * contacts, pin each run and fit targeted leg chains under the same clinical
    * mappings and rig ROM. Unreachable/constrained pins retain the best allowed
    * pose and may leave residual; the result does not guarantee exact no-skate

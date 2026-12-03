@@ -21,7 +21,7 @@ export namespace AutoMovieEngineSolidMeshTessellate {
     if (
       (seam.blend.orientation !== 1 && seam.blend.orientation !== -1) ||
       period === undefined ||
-      !(period > 0)
+      period <= 0
     )
       throw new Error(
         "A closed seam requires an actual periodic blend with an explicit outward orientation.",
@@ -34,20 +34,20 @@ export namespace AutoMovieEngineSolidMeshTessellate {
       );
     if (
       seam.rows < 1 ||
-      !(seam.length > 0) ||
+      seam.length <= 0 ||
       count < 3 ||
       seam.partLoop.chart.length !== count ||
       phases.length !== count ||
       phases.some(
         (value: number, k: number): boolean =>
           k > 0 &&
-          !(value > phases[k - 1]! && value - phases[k - 1]! < period / 2),
+          (value <= phases[k - 1]! || value - phases[k - 1]! >= period / 2),
       ) ||
-      !(phases[count - 1]! - phases[0]! < period) ||
-      !(phases[0]! + period - phases[count - 1]! < period / 2)
+      phases[count - 1]! - phases[0]! >= period ||
+      phases[0]! + period - phases[count - 1]! >= period / 2
     )
       throw new Error(
-        "A closed seam needs matching columns and finite increasing clock gaps below half its actual period.",
+        "A closed seam needs matching columns and increasing clock gaps below half its actual period.",
       );
     const before: [number, number, number, number] = [
       mesh.positions.length,
@@ -56,8 +56,14 @@ export namespace AutoMovieEngineSolidMeshTessellate {
       mesh.owners.length,
     ];
     try {
-      const hostOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, seam.host);
-      const partOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, seam.part);
+      const hostOwner: number = AutoMovieEngineSolidMeshWrite.owner(
+        mesh,
+        seam.host,
+      );
+      const partOwner: number = AutoMovieEngineSolidMeshWrite.owner(
+        mesh,
+        seam.part,
+      );
       const blendOwner: number = AutoMovieEngineSolidMeshWrite.owner(
         mesh,
         seam.blend,
@@ -160,20 +166,28 @@ export namespace AutoMovieEngineSolidMeshTessellate {
     cycle: readonly number[],
     out: Readonly<AutoMovieVector3Tuple>,
   ): [number, number, number][] {
-    const turned: number[] = AutoMovieEngineSolidMeshLoop.aligned(mesh, ring, cycle);
+    const turned: number[] = AutoMovieEngineSolidMeshLoop.aligned(
+      mesh,
+      ring,
+      cycle,
+    );
     const band: [number, number, number][] = AutoMovieEngineSolidZip.band(
-      { vertices: [...ring], angles: AutoMovieEngineSolidMeshLoop.arc(mesh, ring) },
-      { vertices: turned, angles: AutoMovieEngineSolidMeshLoop.arc(mesh, turned) },
+      {
+        vertices: [...ring],
+        angles: AutoMovieEngineSolidMeshLoop.arc(mesh, ring),
+      },
+      {
+        vertices: turned,
+        angles: AutoMovieEngineSolidMeshLoop.arc(mesh, turned),
+      },
     );
     let best: AutoMovieVector3Tuple = [0, 0, 0];
     for (const triangle of band) {
-      const normal: AutoMovieVector3Tuple = AutoMovieEngineSolidMeshWrite.normal(
-        mesh,
-        triangle,
-      );
-      if (norm(normal) > norm(best)) best = normal;
+      const normal: AutoMovieVector3Tuple =
+        AutoMovieEngineSolidMeshWrite.normal(mesh, triangle);
+      if (AutoMovieEngineSolidVector.norm(normal) > AutoMovieEngineSolidVector.norm(best)) best = normal;
     }
-    return dot(best, out) < 0
+    return AutoMovieEngineSolidVector.dot(best, out) < 0
       ? band.map(
           ([a, b, c]: [number, number, number]): [number, number, number] => [
             a,
@@ -186,8 +200,7 @@ export namespace AutoMovieEngineSolidMeshTessellate {
 }
 
 /*
- * Preserve original jet failures and reject nonfinite source positions before
- * appending them.
+ * Read one source position, preserving original jet failures.
  */
 function point(
   surface: IAutoMovieSolidSurface,
@@ -200,4 +213,3 @@ function point(
 /*
  * Existing orientation arithmetic.
  */
-const { dot, norm }: typeof AutoMovieEngineSolidVector = AutoMovieEngineSolidVector;

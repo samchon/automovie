@@ -23,16 +23,12 @@ export function readPianoPedal(
   const id: string = context.params.prop;
   const source: IAutoMovieMotionHumanPropReader = context.prop(id);
   const { prop } = source;
-  const byId: Map<string, IAutoMovieAffordance> = new Map(
-    prop.affordances?.map(
-      (site: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [
-        site.id,
-        site,
-      ],
-    ),
-  );
-  const pedal: IAutoMovieAffordance | undefined = byId.get("damperPedal");
-  const hinge: IAutoMovieAffordance | undefined = byId.get("damperPedalHinge");
+  const affordance = (name: string): IAutoMovieAffordance | undefined =>
+    prop.affordances?.find(
+      (site: IAutoMovieAffordance): boolean => site.id === name,
+    );
+  const pedal: IAutoMovieAffordance | undefined = affordance("damperPedal");
+  const hinge: IAutoMovieAffordance | undefined = affordance("damperPedalHinge");
   if (
     prop.fixed !== true ||
     prop.motion !== undefined ||
@@ -53,8 +49,8 @@ export function readPianoPedal(
     hinge.rides !== undefined ||
     hinge.follows !== undefined ||
     AutoMovieEngineAffordanceArticulation.travel(
-      byId,
-      source.state?.(context.start) ?? {},
+      prop.affordances ?? [],
+      source.state?.(context.offset) ?? {},
       hinge.id,
     ) !== 0
   )
@@ -62,7 +58,7 @@ export function readPianoPedal(
       id,
       "supply a fixed articulated upright piano with a released damper pedal",
     );
-  const frame: IAutoMovieRigidTransform = source.frame(context.start);
+  const frame: IAutoMovieRigidTransform = source.frame(context.offset);
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     frame.rotation,
     pedal.frame.rotation,

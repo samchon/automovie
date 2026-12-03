@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { QuadrupedScapula } from "./QuadrupedScapula";
 
@@ -27,19 +27,21 @@ export namespace QuadrupedPosePlan {
     "trunk" | "hindquarters" | "neck" | "head" | "tail" | QuadrupedScapula.Bone
   >;
 
-  /*
-   * Axial target with an authored world orientation.
-   */
+  /** A target for an axial bar: an authored world orientation. */
   export interface IRotationGoal {
+    /** Selects an orientation target. */
     kind: "rotation";
+
+    /** The bar's world orientation, a unit quaternion. */
     rotation: IAutoMovieQuaternion;
   }
 
-  /*
-   * Axial target with an authored nonzero direction.
-   */
+  /** A target for an axial bar: an authored nonzero world direction. */
   export interface IDirectionGoal {
+    /** Selects a direction target. */
     kind: "direction";
+
+    /** The direction the bar points in the world; nonzero. */
     direction: IAutoMovieVector3;
   }
 
@@ -49,22 +51,37 @@ export namespace QuadrupedPosePlan {
   export type Goal = IRotationGoal | IDirectionGoal;
 
   /*
+   * The authored axial goals, each axial bar's own or none.
+   */
+  export type Goals = Readonly<Partial<Record<Axial, Goal>>>;
+
+  /*
+   * The axial goals a caller builds up before handing them on.
+   */
+  export type MutableGoals = { -readonly [K in Axial]?: Goal };
+
+  /*
+   * Each limb's solved world joint points, the hoof endpoint last.
+   */
+  export type Limbs = Readonly<
+    Record<AutoMovieArchetypeQuadrupedBody.Limb, readonly IAutoMovieVector3[]>
+  >;
+
+  /*
    * The current local coordinates and independently computed FK frames.
    */
   export interface IState {
     /*
-     * Fresh local degree records; changing them cannot rewrite prepared
-     * metadata.
+     * Fresh local degree records, each at its bone's place in
+     * AutoMovieArchetypeQuadrupedSkeleton.BONES; changing them cannot rewrite
+     * prepared metadata.
      */
-    joints: ReadonlyMap<AutoMovieArchetypeQuadrupedBody.Bone, Rotation>;
+    joints: readonly (Rotation | undefined)[];
 
     /*
-     * Fresh achieved world joint transforms, one per bone.
+     * Fresh achieved world joint transforms, one per bone, placed alike.
      */
-    frames: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieTransform
-    >;
+    frames: readonly (IAutoMovieTransform | undefined)[];
   }
 
   /*
@@ -86,11 +103,8 @@ export namespace QuadrupedPosePlan {
    */
   export type Lowering = (
     root?: IAutoMovieTransform,
-    limbs?: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Limb,
-      readonly IAutoMovieVector3[]
-    >,
-    axial?: ReadonlyMap<Axial, Goal>,
+    limbs?: Limbs,
+    axial?: Goals,
   ) => IState;
 
   /*
@@ -100,33 +114,25 @@ export namespace QuadrupedPosePlan {
     /*
      * Preview current parent frames before limb IK; omitted inputs are neutral.
      */
-    read(root?: IAutoMovieTransform, axial?: ReadonlyMap<Axial, Goal>): IState;
+    read(root?: IAutoMovieTransform, axial?: Goals): IState;
 
     /*
      * Measure exact lowest Y of all current parts except the sixteen limb bars.
      * Parameter frames: Complete current FK state from this prepared source.
      * Returns: Current world Y in metres, including tack, identifying
      * accessories and recomputed spans.
-     * For incomplete/non-rigid frames, unsupported solids
-     * or nonfinite derived bounds; span-owner refusals propagate.
+     * For incomplete/non-rigid frames or unsupported
+     * solids; span-owner refusals propagate.
      */
-    bodyFloor(
-      frames: ReadonlyMap<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        IAutoMovieTransform
-      >,
-    ): number;
+    bodyFloor(frames: readonly (IAutoMovieTransform | undefined)[]): number;
 
     /*
      * Lower complete solved world chains and emit the model and contacts.
      */
     sample(
-      limbs: ReadonlyMap<
-        AutoMovieArchetypeQuadrupedBody.Limb,
-        readonly IAutoMovieVector3[]
-      >,
+      limbs: Limbs,
       root?: IAutoMovieTransform,
-      axial?: ReadonlyMap<Axial, Goal>,
+      axial?: Goals,
     ): ISample<Id, Dimension>;
   }
 }

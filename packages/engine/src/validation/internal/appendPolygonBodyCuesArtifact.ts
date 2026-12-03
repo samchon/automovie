@@ -12,7 +12,7 @@ import type {
  */
 export function appendPolygonBodyCuesArtifact(
   cues: readonly IAutoMoviePolygonBodyCue[] | undefined,
-  sceneNodes: readonly { id: string }[],
+  sceneNodes: readonly IAppendPolygonBodyCuesArtifactSceneNode[],
   shotDuration: number,
   collector: IAutoMovieViolationCollector,
   skeleton?: (subject: string) => IAutoMovieSkeleton | null,
@@ -82,14 +82,14 @@ export function appendPolygonBodyCuesArtifact(
       collector.push(
         "range",
         `${path}.at`,
-        "must be finite source-shot seconds within [0, shot duration)",
+        "must be source-shot seconds within [0, shot duration)",
         at,
       );
     if (duration < 0 || at + duration > shotDuration)
       collector.push(
         "range",
         `${path}.duration`,
-        "must be finite nonnegative seconds ending by the shot end",
+        "must be nonnegative seconds ending by the shot end",
         duration,
       );
 
@@ -127,4 +127,8 @@ export function appendPolygonBodyCuesArtifact(
       }
     }
   }
+}
+
+interface IAppendPolygonBodyCuesArtifactSceneNode {
+  id: string;
 }

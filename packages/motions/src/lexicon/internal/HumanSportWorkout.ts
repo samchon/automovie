@@ -1,15 +1,17 @@
 import type {
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanLexiconParams,
+  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-import { run } from "../../gait/internal/run";
-import { stand } from "../../actions/internal/stand";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { exercise } from "../../exercise/internal/exercise";
+import { exercisePlan } from "../../exercise/internal/exercisePlan";
 import { workout } from "../../exercise/internal/workout";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_STANCE_MOUNTAIN_POSE } from "../../next/presets/HUMAN_STANCE_MOUNTAIN_POSE";
-import { HumanSportWorkoutBarSwing } from "./HumanSportWorkoutBarSwing";
+import { HUMAN_STANCE_MOUNTAIN_POSE } from "../presets/HUMAN_STANCE_MOUNTAIN_POSE";
+import { run } from "./HumanGait";
 
 /*
  * Exercises, stretches, yoga poses, dance holds and turns, and a few sport acts
@@ -268,9 +270,13 @@ export namespace HumanSportWorkout {
    */
   export const aSkip: IAutoMovieMotionHumanActionLaw<
     IAutoMovieMotionHumanLexiconParams["sportWorkout"]["aSkip"]
-  > = AutoMovieMotionHumanActionRow.of("aSkip", exercise, {
-    kind: "highKnees",
-  });
+  > = AutoMovieMotionHumanActionRow.of(
+    "aSkip",
+    { ...exercise, plan: exercisePlan },
+    {
+      kind: "highKnees",
+    },
+  );
 
   /*
    * The B-skip in place. Default 6 repetitions of 0.65 s after a 0 s entry;
@@ -336,13 +342,19 @@ export namespace HumanSportWorkout {
   /*
    * The mountain pose of yoga: standing still ten seconds (provisional).
    */
-  export const mountainPose: IAutoMovieMotionHumanActionLaw<
-    IAutoMovieMotionHumanLexiconParams["sportWorkout"]["mountainPose"]
-  > = AutoMovieMotionHumanActionRow.of(
-    "mountainPose",
-    stand,
-    HUMAN_STANCE_MOUNTAIN_POSE,
-  );
+  export function mountainPose(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["sportWorkout"]["mountainPose"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return {
+      ...AutoMovieMotionHumanEveryday.stand({
+        ...context,
+        params: { ...context.params, ...HUMAN_STANCE_MOUNTAIN_POSE },
+      }),
+      family: "stand",
+    };
+  }
 
   /*
    * Warrior I of yoga.
@@ -538,8 +550,12 @@ export namespace HumanSportWorkout {
   });
 
   /*
-   * HumanSportWorkoutBarSwing, read through this namespace.
+   * A swing on a bar. Default 3 repetitions of 1.9 s after a 1 s entry;
+   * provisional (WorkoutHanging.KINDS).
    */
-  export const barSwing: typeof HumanSportWorkoutBarSwing =
-    HumanSportWorkoutBarSwing;
+  export const barSwing: IAutoMovieMotionHumanActionLaw<
+    IAutoMovieMotionHumanLexiconParams["sportWorkout"]["barSwing"]
+  > = AutoMovieMotionHumanActionRow.of("barSwing", workout, {
+    kind: "barSwing",
+  });
 }

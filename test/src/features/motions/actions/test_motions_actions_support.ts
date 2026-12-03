@@ -1,12 +1,13 @@
-import { AutoMovieMotionHumanSupport } from "@automovie/motions";
-import {
-  prepareSupportLiftCourse
-} from "../../../../../packages/motions/src/actions/internal/prepareSupportLiftCourse";
+import { HUMAN_SUPPORT_SCRAMBLE } from "../../../../../packages/motions/src/lexicon/presets/HUMAN_SUPPORT_SCRAMBLE";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  prepareSupportLiftTrajectory,
+  type IPrepareSupportLiftTrajectoryTrajectory,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareSupportLiftTrajectory";
 import { nclose } from "../../internal/nclose";
 
-namespace part_prepare_support_lift_course {
+namespace part_prepare_support_lift_trajectory {
   /** Rounding of a quintic's evaluation, metres. */
   const ROUNDING: number = 1e-12;
 
@@ -17,9 +18,9 @@ namespace part_prepare_support_lift_course {
   const TOLERANCE: number = 1e-3;
 
   /**
-   * `prepareSupportLiftCourse` fits a support interval's root lift exactly at
+   * `prepareSupportLiftTrajectory` fits a support interval's root lift exactly at
    * knots AutoKnots places over the share, no finer than one frame of the grid,
-   * and reads it between them from the shared knot course.
+   * and reads it between them from the shared knot trajectory.
    *
    * Scenarios, a grid of 64ths:
    *
@@ -33,56 +34,52 @@ namespace part_prepare_support_lift_course {
    */
   export function verify(): void {
     const fitted: number[] = [];
-    const exact: (s: number) => number = (s: number): number => {
+    function exact(s: number): number {
       fitted.push(s);
       return BUMP * Math.sin(2 * Math.PI * s) ** 2;
-    };
-    const course: prepareSupportLiftCourse.ICourse = prepareSupportLiftCourse(
-      1 / 64,
-      exact,
-    );
-    const lift: (s: number) => number = (s: number): number =>
-      BUMP * Math.sin(2 * Math.PI * s) ** 2;
+    }
+    const trajectory: IPrepareSupportLiftTrajectoryTrajectory =
+      prepareSupportLiftTrajectory(1 / 64, exact);
+    function lift(s: number): number {
+      return BUMP * Math.sin(2 * Math.PI * s) ** 2;
+    }
     TestValidator.predicate(
       "the bump at the quarter",
-      Math.abs(course.read(0.25) - BUMP) <= TOLERANCE,
+      Math.abs(trajectory.read(0.25) - BUMP) <= TOLERANCE,
     );
     TestValidator.predicate(
       "exact where fitted",
       fitted.includes(0) &&
         fitted.includes(1) &&
         fitted.every((s: number): boolean =>
-          nclose(course.read(s), lift(s), ROUNDING),
+          nclose(trajectory.read(s), lift(s), ROUNDING),
         ),
     );
     TestValidator.predicate(
       "held outside",
-      nclose(course.read(-1), 0, ROUNDING) &&
-        nclose(course.read(2), lift(1), ROUNDING),
+      nclose(trajectory.read(-1), 0, ROUNDING) &&
+        nclose(trajectory.read(2), lift(1), ROUNDING),
     );
   }
 }
 
 namespace part_scramble {
   /**
-   * `AutoMovieMotionHumanSupport.SCRAMBLE`, the stances of the `scramble` row
+   * `HUMAN_SUPPORT_SCRAMBLE`, the stances of the `scramble` row
    * of `support`, climbs onto a ledge in stages: both feet and both palms, a
    * knee up in place of a foot, the other foot up, hands free, then standing.
    *
    * Scenarios:
    *
-   * 1. The row's family is `support`.
+   * 1. The right knee remains just inside the same ledge edge during all three
+   *    bearing stances. Both palms keep their original inset.
    * 2. The knee and foot bear while the hands release before the final rise.
    * 3. The last second still ends in the standing stance on both feet.
    */
   export function verify(): void {
-    TestValidator.predicate(
-      "a support row",
-      AutoMovieMotionHumanSupport.rows.scramble.family === "support",
-    );
     TestValidator.equals(
       "the stances",
-      AutoMovieMotionHumanSupport.SCRAMBLE.stances.map((stance) =>
+      HUMAN_SUPPORT_SCRAMBLE.stances.map((stance) =>
         stance.contacts.map((contact) => contact.part),
       ),
       [
@@ -93,8 +90,28 @@ namespace part_scramble {
         ["leftFoot", "rightFoot"],
       ],
     );
-    const [release, standing] =
-      AutoMovieMotionHumanSupport.SCRAMBLE.stances.slice(-2);
+    const contacts = HUMAN_SUPPORT_SCRAMBLE.stances.flatMap(
+      (stance) => stance.contacts,
+    );
+    TestValidator.equals(
+      "the same inboard knee target through hand release",
+      contacts
+        .filter(({ part }) => part === "rightKnee")
+        .map(({ target, inset }) => ({ target, inset })),
+      [
+        { target: "on", inset: 0.1 },
+        { target: "on", inset: 0.1 },
+        { target: "on", inset: 0.1 },
+      ],
+    );
+    TestValidator.equals(
+      "both palms keep their same top placements",
+      contacts
+        .filter(({ part }) => part.endsWith("Hand"))
+        .map(({ target, inset }) => ({ target, inset })),
+      Array.from({ length: 6 }, () => ({ target: "on" as const, inset: 0.5 })),
+    );
+    const [release, standing] = HUMAN_SUPPORT_SCRAMBLE.stances.slice(-2);
     TestValidator.equals("hands release before the rise", release!.free, [
       "leftHand",
       "rightHand",
@@ -103,11 +120,11 @@ namespace part_scramble {
       "the final second ends at the existing standing event",
       release!.event === "handsFree" &&
         standing!.event === "stance3" &&
-        release!.seconds! + standing!.seconds! === 1,
+        release!.duration! + standing!.duration! === 1,
     );
     TestValidator.equals(
       "on the ledge",
-      AutoMovieMotionHumanSupport.SCRAMBLE.stances
+      HUMAN_SUPPORT_SCRAMBLE.stances
         .at(-1)!
         .contacts.map((contact) => contact.target),
       ["on", "on"],
@@ -115,18 +132,22 @@ namespace part_scramble {
   }
 }
 /**
- * `support`'s unit contract: its lifted foot course.
+ * `support`'s unit contract: its lifted foot trajectory.
  *
  * Its parts, each documented with its own scenarios:
  *
  * - `scramble`: the scramble row climbs onto a ledge in stages and ends on both
  *   feet.
- * - `prepare_support_lift_course`: `prepareSupportLiftCourse` fits a support
+ * - `prepare_support_lift_trajectory`: `prepareSupportLiftTrajectory` fits a support
  *   interval's root lift exactly at knots AutoKnots places over the share, no
  *   finer than one frame of the grid, and reads it between them from the shared
- *   knot course.
+ *   knot trajectory.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Support trajectories retain declared stances, reproduce prepared lift knots and finish at the existing standing cue.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the support lift reader over a fixed bump and reads the scramble's repeated knee and palm targets and final standing event.
+ * @evidence contracts/development/testing.md#independent-expectations The authored lift at its quarter knot, its zero endpoints and the row's standing cue determine the expected path and timing.
  */
 export async function test_motions_actions_support(): Promise<void> {
-  part_prepare_support_lift_course.verify();
+  part_prepare_support_lift_trajectory.verify();
   part_scramble.verify();
 }

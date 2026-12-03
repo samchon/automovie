@@ -1,4 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionKey,
@@ -22,21 +28,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
-import { motionHumanFootSwing } from "../../compose/internal/motionHumanFootSwing";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanToesOnFloor } from "../../compose/internal/AutoMovieMotionHumanToesOnFloor";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { prepareHumanToesOnFloorRow } from "../../compose/internal/humanToesOnFloorRow";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { prepareHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
+import { prepareHumanFootSwing } from "../../compose/internal/motionHumanFootSwing";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { ExerciseKey } from "./ExerciseKey";
 import type { ILineWalkFall } from "./ILineWalkFall";
 import { lineWalkFootprints } from "./lineWalkFootprints";
 import { lineWalkPole } from "./lineWalkPole";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootRelaxLoad } from "../../compose/internal/humanFootRelaxLoad";
 
 /*
  * A walk along a line too narrow for a normal gait (balance beam, tightrope).
@@ -75,9 +82,11 @@ export namespace lineWalk {
    * walk.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      stand: ["fromRelax", "smooth"],
-      balanceWalk: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "stand", window: "fromRelax", blend: "smooth" },
+        { target: "balanceWalk", window: "fromRelax", blend: "smooth" },
+      ],
     });
 
   /*
@@ -137,7 +146,7 @@ export namespace lineWalk {
     // The line: its top point, direction and half length.
     const id: string = p.on.affordance ?? "surface";
     const read: IAutoMovieMotionHumanPropReader = context.prop(p.on.prop);
-    const placed: IAutoMovieRigidTransform = read.frame(context.start);
+    const placed: IAutoMovieRigidTransform = read.frame(context.offset);
     const found: IAutoMovieAffordance | undefined = (
       read.prop.affordances ?? []
     ).find((a: IAutoMovieAffordance): boolean => a.id === id);
@@ -155,7 +164,10 @@ export namespace lineWalk {
     );
     const top: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       placed.position,
-      AutoMovieEngineQuaternion.rotateVector(placed.rotation, found.frame.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        placed.rotation,
+        found.frame.translation,
+      ),
     );
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineQuaternion.rotateVector(
@@ -165,10 +177,13 @@ export namespace lineWalk {
     );
     const half: number =
       ((found.kind === "bar" ? found.length : found.depth) ?? Infinity) / 2;
-    const ankle: number = body.rest.get("leftFoot")!.y;
-    const onLine: (point: IAutoMovieVector3) => number = (
-      p: IAutoMovieVector3,
-    ): number => AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(p, top), along);
+    const ankle: number = body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y;
+    function onLine(p: IAutoMovieVector3): number {
+      return AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(p, top),
+        along,
+      );
+    }
 
     // The entry stands on the line's top.
     for (const side of ["left", "right"] as const) {
@@ -182,7 +197,15 @@ export namespace lineWalk {
       );
       if (
         off > ON ||
-        across > ON + Math.abs(body.rest.get(`${side}UpperLeg`)!.x)
+        across >
+          ON +
+            Math.abs(
+              body.rest[
+                side === "left"
+                  ? AutoMovieEngineBoneIndex.leftUpperLeg
+                  : AutoMovieEngineBoneIndex.rightUpperLeg
+              ]!.x,
+            )
       )
         throw new AutoMovieMotionHumanRefusal({
           kind: "base",
@@ -196,7 +219,7 @@ export namespace lineWalk {
     // The footprints: a foot's length apart along the line to the stop.
     const start: number = onLine(entry.root);
     const stop: number = onLine(p.to);
-    if (!(Math.abs(stop) <= half))
+    if (Math.abs(stop) > half)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
@@ -219,29 +242,29 @@ export namespace lineWalk {
     // `W L / (4 sag)`, refused beyond the line's working load.
     const sag: number = p.sag ?? 0;
     lineWalkFootprints.sagged(body.profile.mass, half, sag);
-    const point: (s: number) => IAutoMovieVector3 = (
-      s: number,
-    ): IAutoMovieVector3 => {
+    function point(s: number): IAutoMovieVector3 {
       const u: number = half === Infinity ? 0.5 : (s + half) / (2 * half);
       return {
-        ...AutoMovieEngineVector3.add(top, AutoMovieEngineVector3.scale(along, s)),
+        ...AutoMovieEngineVector3.add(
+          top,
+          AutoMovieEngineVector3.scale(along, s),
+        ),
         y: top.y + ankle - 4 * sag * u * (1 - u),
       };
-    };
-    const print: (
+    }
+    function print(
       side: AutoMovieHumanSide,
       s: number,
-    ) => IAutoMovieMotionHumanFoot.IPlacement = (
-      side: AutoMovieHumanSide,
-      s: number,
-    ): IAutoMovieMotionHumanFoot.IPlacement => ({
-      ankle: point(s),
-      rotation: HumanFoot.rotation(yaw + (side === "left" ? TURN : -TURN), 0),
-    });
+    ): IAutoMovieMotionHumanFoot.IPlacement {
+      return {
+        ankle: point(s),
+        rotation: HumanFootRotation(yaw + (side === "left" ? TURN : -TURN), 0),
+      };
+    }
     const first: AutoMovieHumanSide = "right";
-    const other: (side: AutoMovieHumanSide) => AutoMovieHumanSide = (
-      side: AutoMovieHumanSide,
-    ): AutoMovieHumanSide => (side === "left" ? "right" : "left");
+    function other(side: AutoMovieHumanSide): AutoMovieHumanSide {
+      return side === "left" ? "right" : "left";
+    }
     const duration: number = steps * PERIOD;
     const events: IAutoMovieMotionEvent[] = [];
     const contacts: IAutoMovieMotionHumanContactWindow[] = [];
@@ -255,7 +278,7 @@ export namespace lineWalk {
     const falls: Record<AutoMovieHumanSide, ILineWalkFall[]> = {
       left: [
         {
-          at: 0,
+          time: 0,
           place: {
             ankle: context.entry.feet.left.ankle,
             rotation: context.entry.feet.left.rotation,
@@ -264,7 +287,7 @@ export namespace lineWalk {
       ],
       right: [
         {
-          at: 0,
+          time: 0,
           place: {
             ankle: context.entry.feet.right.ankle,
             rotation: context.entry.feet.right.rotation,
@@ -275,13 +298,16 @@ export namespace lineWalk {
     for (let k: number = 1; k <= steps; k++) {
       const side: AutoMovieHumanSide = k % 2 === 1 ? first : other(first);
       const lands: number = (k - 1) * PERIOD + SWING * PERIOD;
-      falls[side].push({ at: lands, place: print(side, start + k * step) });
-      events.push({ name: `step${k}`, share: lands / duration });
+      falls[side].push({ time: lands, place: print(side, start + k * step) });
+      events.push({ name: `step${k}`, time: lands });
     }
     // The foot that does not step last closes beside the other.
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
     // Each foot's own side of the line, and how far a swinging ankle passes the bearing one: the two shank colliders' radii.
-    const heading: IAutoMovieVector3 = AutoMovieEngineVector3.scale(along, sign);
+    const heading: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      along,
+      sign,
+    );
     const leftward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
       x: heading.z,
       y: 0,
@@ -294,26 +320,55 @@ export namespace lineWalk {
     const passing: number = 2 * body.measure.shankRadius;
     for (const side of ["left", "right"] as const) {
       const list: ILineWalkFall[] = falls[side];
-      const placementAt: (t: number) => IAutoMovieMotionHumanFoot.IPlacement = (
-        t: number,
-      ): IAutoMovieMotionHumanFoot.IPlacement => {
-        // The last footfall landed by now, and the next one it swings to.
-        let i: number = 0;
-        while (i + 1 < list.length && list[i + 1]!.at <= t) i++;
-        const next: ILineWalkFall | undefined = list[i + 1];
-        if (next === undefined) return list[i]!.place;
-        const lift: number = next.at - SWING * PERIOD;
-        if (t <= lift) return list[i]!.place;
-        const time: number = (t - lift) / (SWING * PERIOD);
-        const swung: IAutoMovieMotionHumanFoot.IPlacement =
-          motionHumanFootSwing(
+      const swing: number = SWING * PERIOD;
+      // The last footfall landed by now: the footfalls rise from the entry's
+      // at 0, a step pair apart.
+      const firstAfter: (t: number) => number =
+        AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+          list.length,
+          (k: number): number => list[k]!.time,
+        );
+      function landed(t: number): number {
+        return Math.max(0, firstAfter(t) - 1);
+      }
+      // Each footfall's swing to the next, prepared once.
+      const swings: ReturnType<typeof prepareHumanFootSwing>[] = [];
+      for (let i: number = 0; i + 1 < list.length; i++)
+        swings.push(
+          prepareHumanFootSwing(
             body,
             side,
             list[i]!.place,
-            next.place,
+            list[i + 1]!.place,
             0.03 * body.measure.stature,
-            time,
-          );
+          ),
+        );
+      // The load each footfall's foot bears until the lift of the next one.
+      const loads: ReturnType<typeof prepareHumanFootRelaxLoad>[] = list.map(
+        (_: ILineWalkFall, i: number): ReturnType<typeof prepareHumanFootRelaxLoad> =>
+          prepareHumanFootRelaxLoad(
+            list[i + 1] === undefined ? Infinity : list[i + 1]!.time - swing,
+            i === 0 ? -Infinity : list[i]!.time,
+          ),
+      );
+      const relax: ReturnType<typeof prepareHumanFootRelax> =
+        prepareHumanFootRelax(body, side, true);
+      // The foot bears from a footfall up to the lift of the next one.
+      function bearing(i: number, t: number): boolean {
+        const next: ILineWalkFall | undefined = list[i + 1];
+        return next === undefined || t < next.time - swing;
+      }
+      function placementAt(
+        i: number,
+        t: number,
+      ): IAutoMovieMotionHumanFoot.IPlacement {
+        // The next footfall the last landed one swings to.
+        const next: ILineWalkFall | undefined = list[i + 1];
+        if (next === undefined) return list[i]!.place;
+        const lift: number = next.time - swing;
+        if (t <= lift) return list[i]!.place;
+        const u: number = (t - lift) / swing;
+        const swung: IAutoMovieMotionHumanFoot.IPlacement = swings[i]!(u);
         // Heel to toe on one line, a swinging foot passes the bearing shank on
         // its own side (`passing`), back on the line at each end.
         return {
@@ -322,57 +377,34 @@ export namespace lineWalk {
             swung.ankle,
             AutoMovieEngineVector3.scale(
               outward[side],
-              passing * Math.sin(Math.PI * Math.min(1, Math.max(0, time))),
+              passing * Math.sin(Math.PI * Math.min(1, Math.max(0, u))),
             ),
           ),
         };
-      };
-      // The second the foot last landed, or the start.
-      const lands: (t: number) => number = (t: number): number => {
-        let at: number = -Infinity;
-        for (const f of list) if (f.at > 0 && f.at <= t) at = f.at;
-        return at;
-      };
-      // The second the foot next lifts, or never.
-      const lifts: (t: number) => number = (t: number): number => {
-        for (const f of list)
-          if (f.at > 0 && f.at - SWING * PERIOD >= t)
-            return f.at - SWING * PERIOD;
-        return Infinity;
-      };
-      const planted: (t: number) => boolean = (t: number): boolean =>
-        list.every(
-          (f: ILineWalkFall): boolean =>
-            !(t > f.at - SWING * PERIOD && t < f.at) || f.at === 0,
-        );
-      const leg: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanLeg.place(
-        {
-          body,
-          side,
-          from: 0,
-          to: duration,
-          placement: (
-            posture: IAutoMovieMotionHumanPosture,
-            t: number,
-          ): IAutoMovieMotionHumanFoot.IPlacement =>
-            motionHumanFootRelax(
-              body,
-              posture,
-              side,
-              placementAt(t),
-              planted(t)
-                ? motionHumanFootRelax.load(t, lifts(t), lands(t))
-                : 0,
-              true,
-              true,
-            ),
-          planted,
+      }
+      const leg: IAutoMovieMotionHumanPrimitive = placeHumanLeg({
+        body,
+        side,
+        start: 0,
+        end: duration,
+        placement: (
+          posture: IAutoMovieMotionHumanPosture,
+          t: number,
+        ): IAutoMovieMotionHumanFoot.IPlacement => {
+          const i: number = landed(t);
+          return relax(
+            posture,
+            placementAt(i, t),
+            bearing(i, t) ? loads[i]!(t) : 0,
+            true,
+          );
         },
-      );
+        planted: (t: number): boolean => bearing(landed(t), t),
+      });
       // A foot risen on its ball bends its toes back onto the line, so their
       // tips never pass under it and slide as the heel rises.
       primitives.push(
-        AutoMovieMotionHumanToesOnFloor.row(
+        prepareHumanToesOnFloorRow(
           body,
           side,
           leg,
@@ -380,15 +412,15 @@ export namespace lineWalk {
         ),
       );
       for (let i: number = 0; i < list.length; i++) {
-        const from: number = list[i]!.at;
-        const to: number =
-          i + 1 < list.length ? list[i + 1]!.at - SWING * PERIOD : duration;
-        if (to > from)
+        const start: number = list[i]!.time;
+        const end: number =
+          i + 1 < list.length ? list[i + 1]!.time - swing : duration;
+        if (end > start)
           contacts.push({
-            part: `${side}Foot`,
+            part: side === "left" ? "leftFoot" : "rightFoot",
             kind: "plant",
-            from: from / duration,
-            to: to / duration,
+            start: start / duration,
+            end: end / duration,
             support,
             socket: "ball",
           });
@@ -396,27 +428,29 @@ export namespace lineWalk {
     }
 
     // The hips between the feet, swaying across the line; the arms out.
-    const hipsRest: IAutoMovieVector3 = body.rest.get("hips")!;
+    const hipsRest: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex.hips]!;
     const across: IAutoMovieVector3 = { x: along.z, y: 0, z: -along.x };
     const arms: IAutoMovieMotionHumanExerciseKey.IKey["joints"] =
-      ExerciseKey.from(body, {}, { shoulder: 0, raise: 80, elbow: 10 }).joints;
-    const hipsAt: (t: number) => IAutoMovieVector3 = (
-      t: number,
-    ): IAutoMovieVector3 => {
+      ExerciseKey.prepareFrom(body)({}, { shoulder: 0, raise: 80, elbow: 10 })
+        .joints;
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    function hipsAt(t: number): IAutoMovieVector3 {
       // Step k carries the hips one step on along the line.
       const k: number = Math.min(steps - 1, Math.floor(t / PERIOD));
-      const s: number =
-        start + step * (k + AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, t / PERIOD - k)));
+      const s: number = start + step * (k + share(Math.min(1, t / PERIOD - k)));
       const sway: number =
         SWAY * body.measure.stature * Math.sin((Math.PI * t) / PERIOD);
+      const on: IAutoMovieVector3 = point(s);
       return AutoMovieEngineVector3.add(
         {
-          ...point(s),
-          y: point(s).y - ankle + hipsRest.y - CROUCH * body.measure.stature,
+          ...on,
+          y: on.y - ankle + hipsRest.y - CROUCH * body.measure.stature,
         },
         AutoMovieEngineVector3.scale(across, sway),
       );
-    };
+    }
     // A balancing pole: each hand keeps its grip where it held it at the
     // start, in the frame that travels with the hips.
     const pole: ReturnType<typeof lineWalkPole> | undefined =
@@ -427,8 +461,8 @@ export namespace lineWalk {
     primitives.push({
       channels: ["root", "trunk", "leftArm", "rightArm"],
       reads: ["root", "trunk"],
-      from: 0,
-      to: duration,
+      start: 0,
+      end: duration,
       write: (
         posture: IAutoMovieMotionHumanPosture,
         t: number,
@@ -456,23 +490,26 @@ export namespace lineWalk {
           ...turned,
           root: AutoMovieEngineVector3.subtract(
             hips,
-            AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(turned), hipsRest),
+            AutoMovieEngineQuaternion.rotateVector(
+              humanPostureHeading(turned),
+              hipsRest,
+            ),
           ),
         };
       },
     });
-    events.push({ name: "relax", share: 1 });
+    events.push({ name: "relax", time: duration });
     const clock: IAutoMovieMotionClock = motionClock(
       duration,
       events.map(
         (e: IAutoMovieMotionEvent): IAutoMovieMotionClockInstant => ({
           name: e.name,
-          seconds: e.share * duration,
+          time: e.time,
         }),
       ),
     );
     return composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(duration, entry, contacts),
+      base: humanBaseStill(duration, entry, contacts),
       clock,
       primitives,
     });

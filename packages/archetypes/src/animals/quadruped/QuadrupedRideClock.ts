@@ -1,8 +1,9 @@
-import type { AutoMovieArchetypeCourse } from "../../core";
-import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
-import type { QuadrupedChange } from "./QuadrupedChange";
-import { QuadrupedRideAdmission } from "./QuadrupedRideAdmission";
+import type { IAutoMovieGaitTable } from "@automovie/interface";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
+import { QuadrupedRideAdmission } from "./QuadrupedRideAdmission";
+import { prepareCollectedQuadrupedSpeed } from "./collectedQuadrupedSpeed";
 
 /*
  * Clock continuation for strides already selected by the shared quadruped ride.
@@ -11,49 +12,46 @@ import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped
  */
 export namespace QuadrupedRideClock {
   /*
-   * The active course interval and a reader for an already committed gait.
+   * The active trajectory interval and a reader for an already committed gait.
    */
   export interface IClock {
     /*
-     * Course start, film seconds, including its authored cue offset.
+     * Trajectory start, film seconds, including its authored cue offset.
      */
     start: number;
     /*
-     * Course end, film seconds.
+     * Trajectory end, film seconds.
      */
     end: number;
     /*
-     * The course end on the hoof clock after removing stationary intervals.
+     * The trajectory end on the hoof clock after removing stationary intervals.
      */
     movingEnd: number;
     /*
      * Remove elapsed stopped time from the film second.
      */
-    movingAt: (second: number) => number;
+    movingAt: (t: number) => number;
     /*
      * Read the first film second at which the moving clock reaches a value.
      */
-    filmAt: (second: number) => number;
+    filmAt: (t: number) => number;
     /*
-     * Read timing context at a film second, holding the nearest course
+     * Read timing context at a film second, holding the nearest trajectory
      * boundary. Spatial placement still reads the original plan at its original
      * second.
      */
-    at: (seconds: number) => AutoMovieArchetypeCourse.IState;
+    at: (t: number) => AutoMovieArchetypeTrajectory.IState;
     /*
      * Read an already committed gait's clock at a film second. Unsupported gaps
      * and speed-availability handover gaps remain refusals.
      */
-    timing: (
-      gait: AutoMovieArchetypeQuadrupedGait.Gait,
-      seconds: number,
-    ) => AutoMovieArchetypeQuadrupedGait.ITiming;
+    timing: Readonly<Record<AutoMovieArchetypeQuadrupedGait.Gait, ITimingReader>>;
   }
 
   /*
    * Prepare temporal boundary sampling and declared legacy clock continuation.
    *
-   * A virtual previous/next landing can lie outside the course. Only its clock
+   * A virtual previous/next landing can lie outside the trajectory. Only its clock
    * context uses the boundary state; its held spatial distance is still read
    * from the unmodified plan at the original landing second by the ride. A
    * selected stride may finish while the legacy Froude/mass/overlap law holds
@@ -62,7 +60,7 @@ export namespace QuadrupedRideClock {
    * legacy edge. Declared speed-availability edges do not grant this rule.
    * Genuine zero-speed ramps keep the existing vMin²/(2a) distance bridge.
    * Parameter species: The ride's private selected table and species identity.
-   * Parameter course: The authored rates used only for genuine zero-speed ramps.
+   * Parameter trajectory: The authored rates used only for genuine zero-speed ramps.
    * Parameter plan: The already admitted path and clock interval.
    * Parameter tempo: The animal's normalized declared timing-spread coordinate.
    * Parameter withers: The animal's withers height, metres.
@@ -75,8 +73,8 @@ export namespace QuadrupedRideClock {
    */
   export function create(
     species: AutoMovieArchetypeQuadruped.ISpecies,
-    course: AutoMovieArchetypeQuadruped.IRideCourse,
-    plan: AutoMovieArchetypeCourse.IPlan,
+    trajectory: AutoMovieArchetypeQuadruped.IRideTrajectory,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     tempo: number,
     withers: number,
     holds: readonly IHold[] = [],
@@ -85,34 +83,31 @@ export namespace QuadrupedRideClock {
     const end: number = plan.when(plan.length);
 
     /*
-     * Finite stopped windows paired by their original course leg, then the
+     * Finite stopped windows paired by their original trajectory leg, then the
      * explicit hoof-clock holds.
      */
     const paused: IPause[] = [];
     if (
-      course.legs.some(
-        (leg: AutoMovieArchetypeCourse.Leg): boolean => leg.pause !== undefined,
+      trajectory.legs.some(
+        (leg: AutoMovieArchetypeTrajectory.Leg): boolean => leg.pause !== undefined,
       )
     ) {
-      const markers: ReadonlyMap<string, number> = new Map(
-        plan.instants.map(
-          (event: { label: string; seconds: number }): [string, number] => [
-            event.label,
-            event.seconds,
-          ],
-        ),
-      );
-      course.legs.forEach(
-        (leg: AutoMovieArchetypeCourse.Leg, index: number): void => {
+      // The second a plan names, the latest where it names one twice.
+      const marked = (label: string): number | undefined => {
+        for (let k: number = plan.instants.length - 1; k >= 0; --k)
+          if (plan.instants[k]!.label === label)
+            return plan.instants[k]!.time;
+        return undefined;
+      };
+      trajectory.legs.forEach(
+        (leg: AutoMovieArchetypeTrajectory.Leg, index: number): void => {
           if (leg.pause === undefined) return;
-          const arrival: number | undefined = markers.get(`stop${index + 1}`);
-          const departure: number | undefined = markers.get(
-            `depart${index + 1}`,
-          );
+          const arrival: number | undefined = marked(`stop${index + 1}`);
+          const departure: number | undefined = marked(`depart${index + 1}`);
           if (
             arrival === undefined ||
             departure === undefined ||
-            !(departure > arrival)
+            departure <= arrival
           )
             throw new RangeError(
               "A quadruped pause requires admitted stop and departure events",
@@ -129,15 +124,13 @@ export namespace QuadrupedRideClock {
     for (const hold of holds) {
       const over: number = hold.over ?? hold.duration;
       if (
-        !(
-          over > 0 &&
-          (hold.over === undefined
-            ? hold.duration > 0
-            : hold.duration !== 0 && hold.duration < over)
-        )
+        over <= 0 ||
+        (hold.over === undefined
+          ? hold.duration <= 0
+          : hold.duration === 0 || hold.duration >= over)
       )
         throw new RangeError(
-          "A hoof-clock hold needs a finite positive span, and a spread hold a clock that still runs",
+          "A hoof-clock hold needs a positive span, and a spread hold a clock that still runs",
         );
       paused.push({
         start: hold.start,
@@ -154,187 +147,174 @@ export namespace QuadrupedRideClock {
     }
     const order: readonly AutoMovieArchetypeQuadrupedGait.Gait[] =
       species.table.order;
-    const ranges: readonly { minimum: number; maximum: number }[] = order.map(
+    const ranges: readonly ICreateRange[] = order.map(
       (
         gait: AutoMovieArchetypeQuadrupedGait.Gait,
       ): { minimum: number; maximum: number } =>
         AutoMovieArchetypeQuadrupedGait.range(species, gait, withers),
     );
-    const boundaries: (pattern: RegExp) => number[] = (
-      pattern: RegExp,
-    ): number[] =>
-      plan.instants
-        .filter(
-          (instant: { seconds: number; label: string }): boolean =>
-            pattern.test(instant.label) && plan.at(instant.seconds).speed === 0,
-        )
-        .map(
-          (instant: { seconds: number }): number =>
-            plan.at(instant.seconds).distance,
-        );
+    function boundaries(pattern: RegExp): number[] {
+      const distances: number[] = [];
+      for (const instant of plan.instants) {
+        if (!pattern.test(instant.label)) continue;
+        const state: AutoMovieArchetypeTrajectory.IState = plan.at(instant.time);
+        if (state.speed === 0) distances.push(state.distance);
+      }
+      return distances;
+    }
     const departures: number[] = boundaries(/^depart\d*$/);
     const arrivals: number[] = boundaries(/^stop\d*$/);
-    const at: (seconds: number) => AutoMovieArchetypeCourse.IState = (
-      seconds: number,
-    ): AutoMovieArchetypeCourse.IState =>
-      plan.at(Math.max(start, Math.min(end, seconds)));
+    function at(t: number): AutoMovieArchetypeTrajectory.IState {
+      return plan.at(Math.max(start, Math.min(end, t)));
+    }
+    function movingAt(t: number): number {
+        let elapsed: number = 0;
+        for (const pause of paused) {
+          if (t <= pause.start) break;
+          elapsed +=
+            pause.duration * Math.min(1, (t - pause.start) / pause.over);
+        }
+        return t - elapsed;
+    }
+    function filmAt(t: number): number {
+        let elapsed: number = 0;
+        for (const pause of paused) {
+          if (t <= pause.moving) break;
+          // Inside a spread hold the hoof clock still runs, at (over ??duration) / over of the film's rate.
+          const running: number = pause.over - pause.duration;
+          if (t < pause.moving + running)
+            return (
+              t +
+              elapsed +
+              ((t - pause.moving) * pause.duration) / running
+            );
+          elapsed += pause.duration;
+        }
+        return t + elapsed;
+    }
+
+    function prepareOrRefuse<Result>(
+      prepare: () => (speed: number) => Result,
+    ): (speed: number) => Result {
+      try {
+        return prepare();
+      } catch (error) {
+        return (): never => { throw error; };
+      }
+    }
+    function prepareGaitClock(
+        gait: AutoMovieArchetypeQuadrupedGait.Gait,
+      ): ITimingReader {
+        const index: number = order.indexOf(gait);
+        const unsupported: boolean =
+          index < 0 && species.table.gaits[gait] === undefined;
+        const limits: ICreateLimits | undefined = ranges[index];
+        const slower: readonly ICreateBeyondItem[] = ranges.slice(0, index);
+        const faster: readonly ICreateBeyondItem[] = ranges.slice(index + 1);
+        const floor: number | undefined = ranges[0]?.minimum ?? limits?.minimum;
+        const departureReach: number | undefined =
+          limits === undefined || trajectory.acceleration === undefined
+            ? undefined
+            : limits.minimum ** 2 / (2 * trajectory.acceleration);
+        const arrivalReach: number | undefined =
+          limits === undefined || trajectory.deceleration === undefined
+            ? undefined
+            : limits.minimum ** 2 / (2 * trajectory.deceleration);
+        const next: AutoMovieArchetypeQuadrupedGait.Gait | undefined = order[index + 1];
+        const enter: IAutoMovieGaitTable.IChange | undefined =
+          index < 0 ? undefined : species.table.gaits[gait]?.change;
+        const leave: IAutoMovieGaitTable.IChange | undefined =
+          next === undefined ? undefined : species.table.gaits[next]?.change;
+        const timing = prepareOrRefuse(() =>
+          AutoMovieArchetypeQuadrupedGait.prepareTiming(species, gait, tempo, withers),
+        );
+        const collect = unsupported || limits !== undefined
+          ? undefined
+          : prepareOrRefuse(() => prepareCollectedQuadrupedSpeed(species, gait, withers));
+        return (t: number): AutoMovieArchetypeQuadrupedGait.ITiming => {
+          const state: AutoMovieArchetypeTrajectory.IState = at(t);
+
+          // Keep unsupported-gait refusals owned by the strict table reader.
+          if (unsupported)
+            return timing(state.speed);
+
+          // A collected gait entered from its parent's speeds holds its fastest declared clock.
+          if (limits === undefined)
+            return timing(collect!(state.speed));
+          let speed: number = state.speed;
+          if (speed < limits.minimum) {
+            const departing: boolean =
+              departureReach !== undefined &&
+              departures.some(
+                (distance: number): boolean =>
+                  state.distance >= distance &&
+                  state.distance - distance <= departureReach,
+              );
+            const stopping: boolean =
+              arrivalReach !== undefined &&
+              arrivals.some(
+                (distance: number): boolean =>
+                  state.distance <= distance &&
+                  distance - state.distance <= arrivalReach,
+              );
+            if (departing || stopping) speed = limits.minimum;
+            // Below the slowest gait's slowest measured row and above zero, a horse still walks: the slowest gait keeps that row's cadence and shortens its stride, as the halt bridge above does, extended to any slow stretch (provisional; real horses walk slower than the measured rows). A stride caught in a faster gait when the speed falls below every gait's floor bridges to its own boundary, and its next footfall takes the slowest gait.
+            const named: boolean =
+              trajectory.legs[QuadrupedRideAdmission.legIndex(plan, state.distance)]
+                ?.gait !== undefined;
+            if (speed > 0 && speed < (floor ?? limits.minimum) && (index === 0 || !named))
+              speed = limits.minimum;
+          }
+          if (index >= 0 && (speed < limits.minimum || speed > limits.maximum)) {
+            const adjacent: number =
+              speed < limits.minimum ? index - 1 : index + 1;
+            // A stride keeps its gait to its next footfall: a speed that leaves the gait toward any gait beyond, even past the adjacent one within the stride, holds the gait's boundary clock until the next stride takes the gait the speed calls for.
+            const beyond: readonly ICreateBeyondItem[] =
+              speed < limits.minimum
+                ? slower
+                : faster;
+            const neighbour: ICreateNeighbour | undefined =
+              ranges[adjacent] === undefined
+                ? undefined
+                : beyond.find(
+                    (range: { minimum: number; maximum: number }): boolean =>
+                      speed >= range.minimum && speed <= range.maximum,
+                  );
+            const change: IAutoMovieGaitTable.IChange | undefined =
+              speed < limits.minimum ? enter : leave;
+            if (
+              neighbour !== undefined &&
+              change !== undefined &&
+              change.type !== "speed" &&
+              speed >= neighbour.minimum &&
+              speed <= neighbour.maximum
+            )
+              speed = speed < limits.minimum ? limits.minimum : limits.maximum;
+          }
+          return timing(speed);
+        };
+    }
+    const timing = Object.fromEntries(
+      (Object.keys(AutoMovieArchetypeQuadrupedGait.BEATS) as AutoMovieArchetypeQuadrupedGait.Gait[])
+        .map((gait) => [gait, prepareGaitClock(gait)]),
+    ) as Record<AutoMovieArchetypeQuadrupedGait.Gait, ITimingReader>;
     return {
       start,
       end,
       movingEnd: end - held,
-      movingAt: (second: number): number => {
-        let elapsed: number = 0;
-        for (const pause of paused) {
-          if (second <= pause.start) break;
-          elapsed +=
-            pause.duration * Math.min(1, (second - pause.start) / pause.over);
-        }
-        return second - elapsed;
-      },
-      filmAt: (second: number): number => {
-        let elapsed: number = 0;
-        for (const pause of paused) {
-          if (second <= pause.moving) break;
-          // Inside a spread hold the hoof clock still runs, at (over ??duration) / over of the film's rate.
-          const running: number = pause.over - pause.duration;
-          if (second < pause.moving + running)
-            return (
-              second +
-              elapsed +
-              ((second - pause.moving) * pause.duration) / running
-            );
-          elapsed += pause.duration;
-        }
-        return second + elapsed;
-      },
+      movingAt,
+      filmAt,
       at,
-      timing: (
-        gait: AutoMovieArchetypeQuadrupedGait.Gait,
-        seconds: number,
-      ): AutoMovieArchetypeQuadrupedGait.ITiming => {
-        const state: AutoMovieArchetypeCourse.IState = at(seconds);
-        const index: number = order.indexOf(gait);
-
-        // Keep unsupported-gait refusals owned by the strict table reader.
-        if (index < 0 && species.table.gaits[gait] === undefined)
-          return AutoMovieArchetypeQuadrupedGait.timing(
-            species,
-            gait,
-            state.speed,
-            tempo,
-            withers,
-          );
-
-        // A collected gait entered from its parent's speeds holds its fastest declared clock.
-        if (index < 0)
-          return AutoMovieArchetypeQuadrupedGait.timing(
-            species,
-            gait,
-            collectedSpeed(species, gait, state.speed, withers),
-            tempo,
-            withers,
-          );
-        const limits: { minimum: number; maximum: number } =
-          ranges[index] ??
-          AutoMovieArchetypeQuadrupedGait.range(species, gait, withers);
-        let speed: number = state.speed;
-        if (speed < limits.minimum) {
-          const departing: boolean =
-            course.acceleration !== undefined &&
-            departures.some(
-              (distance: number): boolean =>
-                state.distance >= distance &&
-                state.distance - distance <=
-                  limits.minimum ** 2 / (2 * course.acceleration!),
-            );
-          const stopping: boolean =
-            course.deceleration !== undefined &&
-            arrivals.some(
-              (distance: number): boolean =>
-                state.distance <= distance &&
-                distance - state.distance <=
-                  limits.minimum ** 2 / (2 * course.deceleration!),
-            );
-          if (departing || stopping) speed = limits.minimum;
-          // Below the slowest gait's slowest measured row and above zero, a horse still walks: the slowest gait keeps that row's cadence and shortens its stride, as the halt bridge above does, extended to any slow stretch (provisional; real horses walk slower than the measured rows). A stride caught in a faster gait when the speed falls below every gait's floor bridges to its own boundary, and its next footfall takes the slowest gait.
-          const floor: number = ranges[0]?.minimum ?? limits.minimum;
-          const named: boolean =
-            course.legs[QuadrupedRideAdmission.legIndex(plan, state.distance)]
-              ?.gait !== undefined;
-          if (speed > 0 && speed < floor && (index === 0 || !named))
-            speed = limits.minimum;
-        }
-        if (index >= 0 && (speed < limits.minimum || speed > limits.maximum)) {
-          const adjacent: number =
-            speed < limits.minimum ? index - 1 : index + 1;
-          // A stride keeps its gait to its next footfall: a speed that leaves the gait toward any gait beyond, even past the adjacent one within the stride, holds the gait's boundary clock until the next stride takes the gait the speed calls for.
-          const beyond: readonly { minimum: number; maximum: number }[] =
-            speed < limits.minimum
-              ? ranges.slice(0, index)
-              : ranges.slice(index + 1);
-          const neighbour: { minimum: number; maximum: number } | undefined =
-            ranges[adjacent] === undefined
-              ? undefined
-              : beyond.find(
-                  (range: { minimum: number; maximum: number }): boolean =>
-                    speed >= range.minimum && speed <= range.maximum,
-                );
-          const high: AutoMovieArchetypeQuadrupedGait.Gait | undefined =
-            order[Math.max(index, adjacent)];
-          const change: QuadrupedChange.Rule | undefined =
-            high === undefined
-              ? undefined
-              : AutoMovieArchetypeQuadrupedGait.of(species, high).change;
-          if (
-            neighbour !== undefined &&
-            change !== undefined &&
-            change.kind !== "speed" &&
-            speed >= neighbour.minimum &&
-            speed <= neighbour.maximum
-          )
-            speed = speed < limits.minimum ? limits.minimum : limits.maximum;
-        }
-        return AutoMovieArchetypeQuadrupedGait.timing(
-          species,
-          gait,
-          speed,
-          tempo,
-          withers,
-        );
-      },
+      timing,
     };
   }
 
-  /*
-   * The speed a collected explicit gait's clock is read at: the speed inside
-   * its declared domain, and its fastest row while the horse is still above it
-   * but inside the parent gait's domain it is being collected out of.
-   * Parameter species: The ride's species and selected table.
-   * Parameter gait: The committed gait.
-   * Parameter speed: The course speed, metres per second.
-   * Parameter withers: The animal's withers height, metres.
-   * Returns: The speed to read the strict table at; unchanged when no
-   * collection rule applies, so the strict reader still refuses.
-   */
-  export function collectedSpeed(
-    species: AutoMovieArchetypeQuadruped.ISpecies,
-    gait: AutoMovieArchetypeQuadrupedGait.Gait,
-    speed: number,
-    withers: number,
-  ): number {
-    const parent: AutoMovieArchetypeQuadrupedGait.Gait | undefined =
-      species.table.collected?.[gait];
-    if (parent === undefined) return speed;
-    const own: { minimum: number; maximum: number } =
-      AutoMovieArchetypeQuadrupedGait.range(species, gait, withers);
-    const from: { minimum: number; maximum: number } =
-      AutoMovieArchetypeQuadrupedGait.range(species, parent, withers);
-    return speed > own.maximum && speed <= from.maximum ? own.maximum : speed;
-  }
+  /** Read one committed gait's clock at a film second. */
+  export type ITimingReader = (t: number) => AutoMovieArchetypeQuadrupedGait.ITiming;
 
   /*
    * An explicit interval in which the hoof clock stands still, or runs slower
-   * or faster, while the course keeps moving: a jump's flight, or an approach
+   * or faster, while the trajectory keeps moving: a jump's flight, or an approach
    * whose strides lengthen or shorten to meet its takeoff.
    */
   export interface IHold {
@@ -377,5 +357,25 @@ export namespace QuadrupedRideClock {
      * Its start on the moving clock.
      */
     moving: number;
+  }
+
+  interface ICreateRange {
+    minimum: number;
+    maximum: number;
+  }
+
+  interface ICreateLimits {
+    minimum: number;
+    maximum: number;
+  }
+
+  interface ICreateBeyondItem {
+    minimum: number;
+    maximum: number;
+  }
+
+  interface ICreateNeighbour {
+    minimum: number;
+    maximum: number;
   }
 }

@@ -1,26 +1,32 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createGurney as createGurneyImplementation } from "./internal/createGurney";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
+import { BedConstruction } from "./internal/BedConstruction";
 
-/** Public operations for Auto Movie Archetype Gurney. */
+/** Constructs a caster stretcher with a mattress and long-edge seat frames. */
 export namespace AutoMovieArchetypeGurney {
   /**
-   * A caster stretcher with a patient surface and opposed side seats.
+   * Build a stretcher with four casters, a litter and a mattress.
    *
-   * @param params The optional identifier, the admitted settings and any fixed
-   *   dimensions in the inherited units.
-   * @param seed Draws remaining dimensions and any model choice. Omit it for the
-   *   first model and band midpoints.
-   * @returns The generated model and its named local contacts.
-   * @throws {AutoMovieArchetypeRefusal} For a setting this producer cannot admit.
+   * @param params Optional ID and fixed values in the stretcher bands. The ID
+   *   defaults to `bed`.
+   * @param seed Numeric seed for omitted dimensions. Without it the litter is
+   *   0.6955 metres and the mattress top is 0.8355 metres high.
+   * @returns The patient `surface` and two side-edge seats.
+   * @throws {AutoMovieArchetypeRefusal} If a fixed dimension is inadmissible.
    */
-  export function create(params?: AutoMovieArchetypeGurney.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeGurney.Affordance, AutoMovieArchetypeGurney.Dimension> {
-    return createGurneyImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeGurney.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeGurney.Affordance,
+    AutoMovieArchetypeGurney.Dimension
+  > {
+    return BedConstruction.gurney(params, seed);
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * Patient and base footprint, litter height and mattress thickness in metres,
+   * plus empty stretcher mass in kilograms.
    */
   export type Dimension =
     | "length"
@@ -31,10 +37,23 @@ export namespace AutoMovieArchetypeGurney {
     | "thickness"
     | "width";
 
-  /** The contact IDs declared by this producer. */
+  /**
+   * The affordance ids. The stretcher's head is toward `-Z`:
+   *
+   * - `surface`: the mattress's top, the `litter` height plus the mattress
+   *   `thickness` above the floor, an unrotated surface frame at its centre,
+   *   `width` along `X` by `length` along `Z`, where a patient lies.
+   * - `leftSide`, `rightSide`: the mattress's long edges on `+X` and `-X`, seats
+   *   facing outward where a patient sits on the edge. Each frame sits at the
+   *   edge's middle with `+Y` up; the seat runs the `length` and reaches half
+   *   the `width` in.
+   */
   export type Affordance = "leftSide" | "rightSide" | "surface";
 
-  /** The admitted settings and optional model ID. */
+  /**
+   * Optional ID and fixed stretcher band dimensions, including litter height
+   * and empty body mass.
+   */
   export type IParams = Pick<
     AutoMovieArchetypeBed.IParams,
     | "id"
@@ -45,4 +64,5 @@ export namespace AutoMovieArchetypeGurney {
     | "litter"
     | "thickness"
     | "mass"
-  >;}
+  >;
+}

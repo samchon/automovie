@@ -1,4 +1,7 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieCameraInspectionMeasuredOcclusion } from "./IAutoMovieCameraInspectionMeasuredOcclusion";
+import type { IAutoMovieCameraInspectionUngradedOcclusion } from "./IAutoMovieCameraInspectionUngradedOcclusion";
+import type { IAutoMovieCameraInspectionWitnessedOcclusion } from "./IAutoMovieCameraInspectionWitnessedOcclusion";
 
 /**
  * Visibility evidence for one explicitly required subject in one delivered
@@ -14,7 +17,7 @@ export interface IAutoMovieCameraInspection {
   /** Source-authored maximum occluded fraction, inclusive and in [0, 1]. */
   maxOcclusionRatio?: number;
 
-  /** Finite checked rays that meet the subject's admitted surface. */
+  /** Checked rays that meet the subject's admitted surface. */
   witnesses?: IAutoMovieCameraInspection.IWitnesses;
 
   /** Exact counts from matching isolated and composite delivery observations. */
@@ -58,14 +61,10 @@ export namespace IAutoMovieCameraInspection {
   }
 
   /** Occlusion grade and the evidence that supports its scope. */
-  export type Occlusion =
-    | { status: "not-applicable" | "unmeasured" | "no-target-pixels" }
-    | { status: "witnesses"; samples: IWitnesses }
-    | {
-        status: "measured" | "within-limit" | "above-limit";
-        pixels: IPixels;
-        ratio: number;
-      };
+  export type IOcclusion =
+    | IAutoMovieCameraInspectionUngradedOcclusion
+    | IAutoMovieCameraInspectionWitnessedOcclusion
+    | IAutoMovieCameraInspectionMeasuredOcclusion;
 
   /** Independent framing and occlusion grades. */
   export interface IResult {
@@ -76,6 +75,6 @@ export namespace IAutoMovieCameraInspection {
     framing: Framing;
 
     /** Evidence of coverage only under the stated method. */
-    occlusion: Occlusion;
+    occlusion: IOcclusion;
   }
 }

@@ -1,7 +1,10 @@
-import { AutoMovieEngineVector3, AutoMovieEngineCompositionPose } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineCompositionPose,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
@@ -13,17 +16,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HumanGrasp } from "./HumanGrasp";
-import { HumanGraspHand } from "./HumanGraspHand";
-import { HumanGraspTarget } from "./HumanGraspTarget";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { HUMAN_GRASP_TURNS } from "../../compose/internal/HumanGrasp";
+import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
+import { prepareHumanGraspReachAround } from "../../compose/internal/humanGraspReachAround";
+import { prepareHumanGraspReachStanding } from "../../compose/internal/humanGraspReachStanding";
+import { prepareHumanGraspHandTurns } from "../../compose/internal/humanGraspHandTurns";
+import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { HumanHandoverMeeting } from "./HumanHandoverMeeting";
 import { HumanHandoverUpright } from "./HumanHandoverUpright";
 import { HumanPrehension } from "./HumanPrehension";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The shared plan of one object passing from a giver's hand to a receiver's:
@@ -38,7 +45,8 @@ import { HumanPrehension } from "./HumanPrehension";
  *
  * - Where: the object's receiving grip lands on the mutual goal of the giver's
  *   and the receiver's acting shoulders (`resolveMutualGoal` with the
- *   handshake's comfortable reach): handovers take place midway between the
+ *   handshake's comfortable reach, the giver's measured to the palm holding
+ *   the prop, which goes with it): handovers take place midway between the
  *   partners (Hansen et al. 2017, reviewed by Kopnarski et al. 2023), with the
  *   object's middle at EXCHANGE of the partners' mean sternum height,
  *   moved only as far as both arms' reach demands
@@ -90,18 +98,14 @@ export namespace HumanHandover {
       input.giver.bones;
     const receiver: IAutoMovieMotionHumanHandover.IPerson["bones"] =
       input.receiver.bones;
-    const hand: (
+    function hand(
       bones: IAutoMovieMotionHumanHandover.IPerson["bones"],
       side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanHand.IWrist = (
-      bones: IAutoMovieMotionHumanHandover.IPerson["bones"],
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanHand.IWrist => {
-      const b: Pick<IAutoMovieResolvedBone, PlanHandB> = bones.get(
-        `${side}Hand`,
-      )!;
+    ): IAutoMovieMotionHumanHand.IWrist {
+      const b: Pick<IAutoMovieResolvedBone, PlanHandB> =
+        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
       return { point: b.worldPosition, rotation: b.worldRotation };
-    };
+    }
     const giverFrom: IAutoMovieMotionHumanHand.IWrist = hand(
       giver,
       input.giver.side,
@@ -118,11 +122,22 @@ export namespace HumanHandover {
       input.handle,
     );
     const atStart: IAutoMovieVector3 = handle.point(input.frame);
-    const meet: IAutoMovieVector3 =
-      input.meet ??
-      AutoMovieEngineCompositionPose.mutualGoal(HumanHandoverMeeting.goal(input, EXCHANGE))
-        .point;
-    const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(meet, atStart);
+    function meeting(): IAutoMovieVector3 {
+      const goal: HumanHandoverMeeting.IGoal =
+        HumanHandoverMeeting.prepareGoal(EXCHANGE)(
+          input.giver,
+          input.receiver,
+        )(input);
+      return AutoMovieEngineCompositionPose.prepareMutualGoal(goal)(
+        goal.a.shoulder,
+        goal.b.shoulder,
+      ).point;
+    }
+    const meet: IAutoMovieVector3 = input.meet ?? meeting();
+    const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      meet,
+      atStart,
+    );
     const offered: IAutoMovieRigidTransform = {
       position: AutoMovieEngineVector3.add(input.frame.position, shift),
       rotation: input.frame.rotation,
@@ -136,30 +151,30 @@ export namespace HumanHandover {
     // it at the place it then carries the prop to, so the prop is not tipped
     // on the way there.
     const authored: IAutoMovieMotionHumanGrasp.ITarget = handle.at(offered);
-    const standing: IAutoMovieMotionHumanPosture = HumanGrasp.standing(
-      input.receiver.body,
-      receiver,
-    );
-    const place: ReturnType<typeof HumanGraspHand.turns> = HumanGraspHand.turns(
-      input.receiver.body,
-      input.receiver.side,
-      authored,
-    );
-    const carriedPoint: IAutoMovieVector3 = carried(
-      input.receiver.body,
-      standing,
-      input.receiver.side,
-    );
-    const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+    const standing: IAutoMovieMotionHumanPosture =
+      prepareHumanGraspReachStanding(input.receiver.body)(receiver);
+    const place: ReturnType<typeof prepareHumanGraspHandTurns> =
+      prepareHumanGraspHandTurns(
+        input.receiver.body,
+        input.receiver.side,
+        authored,
+      );
+    const carriedPoint: IAutoMovieVector3 = prepareCarried(
       input.receiver.body,
       standing,
       input.receiver.side,
-    );
-    const chosen: IAutoMovieMotionHumanGrasp.IReach = HumanGrasp.reachable(
+    )();
+    const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
       input.receiver.body,
-      standing,
       input.receiver.side,
+    )(standing);
+    const chosen: IAutoMovieMotionHumanGrasp.IReach = prepareHumanGraspSearch(
+      input.receiver.body,
+      input.receiver.side,
+    )(
+      standing,
       hang,
+    )(
       (turn: number): IAutoMovieMotionHumanHand.IWrist => place(turn, 0),
       [0],
       (
@@ -174,20 +189,22 @@ export namespace HumanHandover {
           bend: hang,
         },
       ],
+      HUMAN_GRASP_TURNS,
     );
-    const target: IAutoMovieMotionHumanGrasp.ITarget = HumanGrasp.around(
-      authored,
-      chosen.turn,
-    );
+    const target: IAutoMovieMotionHumanGrasp.ITarget =
+      prepareHumanGraspReachAround(authored)(chosen.turn);
     const receiverAt: IAutoMovieMotionHumanHand.IWrist = chosen.wrist;
     const receiverShown: IAutoMovieMotionHumanHand.IWrist = chosen.shown;
 
     // When: the giver's offer, the receiver's reach ending no earlier, the
     // shared hold by mass, then the release.
-    const offer: number = HumanPrehension.carry(AutoMovieEngineVector3.length(shift));
-    const reach: number = HumanPrehension.nominal(
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(receiverAt.point, receiverFrom.point)),
-      target.width,
+    const offer: number = HumanPrehension.carry(
+      AutoMovieEngineVector3.length(shift),
+    );
+    const reach: number = prepareHumanTimingAimed(target.width)(
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(receiverAt.point, receiverFrom.point),
+      ),
     );
     const reachStart: number = Math.max(0, offer - reach);
     const gripClosed: number = reachStart + reach;
@@ -217,35 +234,38 @@ export namespace HumanHandover {
   }
 
   /*
-   * Where a hand carries what it took: the wrist a forearm ahead of the elbow
-   * that hangs under the shoulder, the forearm level or raised by a pitch.
+   * Bind the shoulder of a fixed carry posture before trying forearm pitches.
    * Parameter body: The body.
    * Parameter posture: The posture the shoulder is read on.
    * Parameter side: The hand.
-   * Parameter pitch: How far the forearm is raised above level, degrees; 0 when
-   * absent.
-   * Returns: The wrist's place, world metres.
+   * Returns: The wrist's world place by forearm pitch in degrees, level when
+   * no pitch is supplied.
    */
-  export function carried(
+  export function prepareCarried(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
-    pitch: number = 0,
-  ): IAutoMovieVector3 {
-    const shoulder: IAutoMovieVector3 = HumanTrunk.resolve(
-      body,
-      posture,
-      undefined,
-      undefined,
-      new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]),
-    ).get(`${side}UpperArm`)!.worldPosition;
-    return carriedAt(
-      shoulder,
-      posture.yaw,
-      body.measure.upperArm,
-      body.measure.forearm,
-      pitch,
-    );
+  ): (pitch?: number) => IAutoMovieVector3 {
+    const shoulder: IAutoMovieVector3 = prepareResolveHumanTrunk(body, [
+      `${side}UpperArm`,
+    ])(posture)[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+    const yaw: number = posture.yaw;
+    const origin: IAutoMovieVector3 = {
+      x: shoulder.x,
+      y: shoulder.y - body.measure.upperArm,
+      z: shoulder.z,
+    };
+    const forearm: number = body.measure.forearm;
+    const point: ReturnType<typeof prepareHumanFramePoint> =
+      prepareHumanFramePoint({ origin, yaw });
+    return (pitch: number = 0): IAutoMovieVector3 => {
+      const raised: number = (pitch * Math.PI) / 180;
+      return point({
+        x: 0,
+        y: forearm * Math.sin(raised),
+        z: forearm * Math.cos(raised),
+      });
+    };
   }
 
   /*
@@ -266,58 +286,33 @@ export namespace HumanHandover {
   ];
 
   /*
-   * The turn about the world's up an upright carry takes along a path: a hand
-   * that holds a vessel upright keeps one freedom, the turn about the vertical,
-   * and the arm meets some turns of it with the vessel upright and others only
-   * by tipping it. At instants of the path no more than `STEP` apart the turn
-   * of `YAWS` the arm meets with the least tip is chosen, each a little held to
-   * the one before (a tenth of a degree of tip per degree of change), and the
-   * turn runs linearly between them; the path's two ends keep the turns given
-   * for them.
-   * Parameter body: The body.
-   * Parameter side: The hand.
-   * Parameter at: The posture at a second of the path with the hand turned by a
-   * yaw, degrees, about the world's up from its upright rotation there.
-   * Parameter from: The path's first second.
-   * Parameter to: The path's last second.
-   * Parameter ends: The turns at the two ends, degrees; a missing end is chosen as
-   * the instants between are.
-   * Returns: The turn at a second, degrees; the first end's before the path and
-   * the last instant's after it.
-   */
-  export function upright(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    at: (seconds: number, yaw: number) => IAutoMovieMotionHumanPosture,
-    from: number,
-    to: number,
-    ends: readonly [number, number | undefined],
-  ): (seconds: number) => number {
-    return HumanHandoverUpright.ordinary(body, side, at, from, to, ends);
-  }
-
-  /*
    * How far a posture tips what its hand holds upright: the angle the hand's
    * asked rotation, as the arm reaches it, turns the world's up through.
    * Parameter body: The body.
    * Parameter side: The hand.
-   * Parameter posture: The posture, whose arm goal asks the hand's rotation.
-   * Returns: Degrees; infinite when the goal asks no rotation.
+   * Returns: From the posture, whose arm goal asks the hand's rotation,
+   * degrees; infinite when the goal asks no rotation.
    */
-  export function tipped(
+  export function prepareTipped(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-    posture: IAutoMovieMotionHumanPosture,
-  ): number {
-    const asked: IAutoMovieQuaternion | undefined =
-      posture.limbs[side === "left" ? "leftArm" : "rightArm"]?.rotation;
-    const reached: IAutoMovieQuaternion | undefined = poseBones(
+  ): (posture: IAutoMovieMotionHumanPosture) => number {
+    const hand: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+    const readHand: ReturnType<typeof preparePoseBones> = preparePoseBones(
       body,
-      resolveHumanPosture(body, posture),
-      undefined,
-      new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
-    ).get(`${side}Hand`)?.worldRotation;
-    return HumanHandoverUpright.angle(asked, reached);
+      [`${side}Hand`],
+    );
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
+    return (posture: IAutoMovieMotionHumanPosture): number => {
+      const asked: IAutoMovieQuaternion | undefined = (
+        side === "left" ? posture.limbs.leftArm : posture.limbs.rightArm
+      )?.rotation;
+      const reached: IAutoMovieQuaternion | undefined = readHand(
+        resolve(posture).pose,
+      )[hand]?.worldRotation;
+      return HumanHandoverUpright.angle(asked, reached);
+    };
   }
 }
 
@@ -325,21 +320,3 @@ export namespace HumanHandover {
  * The alternatives of `PlanHandB`'s site.
  */
 type PlanHandB = "worldPosition" | "worldRotation";
-
-/*
- * The carried wrist: a forearm, raised by `pitch` degrees, ahead of the elbow
- * hanging an upper arm under the shoulder, along the heading.
- */
-function carriedAt(
-  shoulder: IAutoMovieVector3,
-  yaw: number,
-  upper: number,
-  forearm: number,
-  pitch: number,
-): IAutoMovieVector3 {
-  const raised: number = (pitch * Math.PI) / 180;
-  return HumanFrame.point(
-    { origin: { x: shoulder.x, y: shoulder.y - upper, z: shoulder.z }, yaw },
-    { x: 0, y: forearm * Math.sin(raised), z: forearm * Math.cos(raised) },
-  );
-}

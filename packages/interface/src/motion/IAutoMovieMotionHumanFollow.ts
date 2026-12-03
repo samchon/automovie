@@ -10,8 +10,8 @@ export interface IAutoMovieMotionHumanFollow {
   channel: AutoMovieMotionHumanChannel;
 
   /** Seconds since the plan's start from which its writer follows. */
-  from: number;
+  start: number;
 
   /** Seconds since the plan's start until which its writer follows. */
-  to: number;
+  end: number;
 }

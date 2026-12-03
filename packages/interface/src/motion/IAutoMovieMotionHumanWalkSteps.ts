@@ -77,7 +77,7 @@ export namespace IAutoMovieMotionHumanWalkSteps {
     longest: number;
 
     /** The realised step period for a planned one, seconds (timing variability). */
-    period(seconds: number): number;
+    period(t: number): number;
 
     /**
      * Swing duration in step periods; 0.8 (a walk's 40 % of the stride) when
@@ -91,18 +91,19 @@ export namespace IAutoMovieMotionHumanWalkSteps {
      * mid-stance; a walk's when absent) and how far it holds the heels off the
      * floor, degrees (flat when absent), its step width in hip heights
      * (`walkSteps.WIDTH` when absent), and the share of a hip's usable twist a
-     * step of a turn in place takes (1 when absent).
+     * step of a turn in place takes (1 when absent). `called` keeps the
+     * planned step period through acceleration and deceleration.
      */
     gait?: Pick<
       IAutoMovieMotionHumanWalkGait,
-      "bob" | "heels" | "stiff" | "turn" | "width"
+      "bob" | "called" | "heels" | "stiff" | "turn" | "width"
     >;
   }
 
   /** Plan the footsteps of a walk. The plan. */
   export interface IPlan {
     /** Seconds. */
-    duration: number;
+    end: number;
 
     /** Whether alternating flat footprints turn the body without travel. */
     inPlace?: boolean;
@@ -114,32 +115,27 @@ export namespace IAutoMovieMotionHumanWalkSteps {
     lastLanding: Readonly<Record<AutoMovieHumanSide, number>>;
 
     /** Named instants in seconds. */
-    events: {
-      /** Event label used to synchronise this step with other actions. */
-      name: string;
-      /** Event instant in action-local seconds. */
-      seconds: number;
-    }[];
+    events: IPlanEvent[];
 
     /** Stance spans per foot, seconds. */
     stances: IStance[];
 
     /** The rig origin before `reach`, world metres. */
-    root(seconds: number): IAutoMovieVector3;
+    root(t: number): IAutoMovieVector3;
 
     /** The heading, degrees. */
-    yaw(seconds: number): number;
+    yaw(t: number): number;
 
     /** Stride phase: 0.25 at a left heel strike, one per stride. */
-    phase(seconds: number): number;
+    phase(t: number): number;
 
     /** How much the body is walking, 0 standing to 1 in full stride. */
-    amount(seconds: number): number;
+    amount(t: number): number;
 
     /** A foot's scheduled stance at an instant. */
     foot(
       side: "left" | "right",
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionHumanWalkFoot.IScheduled;
   }
 
@@ -149,10 +145,10 @@ export namespace IAutoMovieMotionHumanWalkSteps {
     side: "left" | "right";
 
     /** Stance beginning in action-local seconds. */
-    from: number;
+    start: number;
 
     /** Stance ending in action-local seconds. */
-    to: number;
+    end: number;
 
     /**
      * Whether the footfall that begins this stance is one taken in place at a
@@ -161,5 +157,13 @@ export namespace IAutoMovieMotionHumanWalkSteps {
      * when absent.
      */
     inPlace?: boolean;
+  }
+
+  /** One element of `events` of `IPlan`. */
+  export interface IPlanEvent {
+    /** Event label used to synchronise this step with other actions. */
+    name: string;
+    /** Event instant in action-local seconds. */
+    time: number;
   }
 }

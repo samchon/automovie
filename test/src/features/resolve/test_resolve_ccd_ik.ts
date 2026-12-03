@@ -1,4 +1,7 @@
-import { AutoMovieEngineMatrix4, AutoMovieEngineResolve } from "@automovie/engine";
+import {
+  AutoMovieEngineMatrix4,
+  AutoMovieEngineResolve,
+} from "@automovie/engine";
 import {
   IAutoMovieDriver,
   IAutoMovieIKDriver,
@@ -13,44 +16,44 @@ import {
   vclose,
 } from "../internal/predicates";
 
-const W: (p: IAutoMovieVector3) => number[] = (
-  p: IAutoMovieVector3,
-): number[] =>
-  AutoMovieEngineMatrix4.compose(p, { x: 0, y: 0, z: 0, w: 1 }, { x: 1, y: 1, z: 1 });
+function W(p: IAutoMovieVector3): number[] {
+  return AutoMovieEngineMatrix4.compose(
+    p,
+    { x: 0, y: 0, z: 0, w: 1 },
+    { x: 1, y: 1, z: 1 },
+  );
+}
 
-const ccd: (over: Partial<IAutoMovieIKDriver>) => IAutoMovieIKDriver = (
-  over: Partial<IAutoMovieIKDriver>,
-): IAutoMovieIKDriver => ({
-  type: "ik",
-  chain: ["r", "m", "t"],
-  goal: "g",
-  pole: null,
-  solver: "ccd",
-  iterations: 50,
-  influence: 1,
-  ...over,
-});
+function ccd(over: Partial<IAutoMovieIKDriver>): IAutoMovieIKDriver {
+  return {
+    type: "ik",
+    chain: ["r", "m", "t"],
+    goal: "g",
+    pole: null,
+    solver: "ccd",
+    iterations: 50,
+    influence: 1,
+    ...over,
+  };
+}
 
 /** A bent two-segment chain (lengths 1, 1) plus the goal, ready to solve. */
-const bentWorld: (goal: IAutoMovieVector3) => Map<string, number[]> = (
-  goal: IAutoMovieVector3,
-): Map<string, number[]> =>
-  new Map([
+function bentWorld(goal: IAutoMovieVector3): Map<string, number[]> {
+  return new Map([
     ["r", W({ x: 0, y: 0, z: 0 })],
     ["m", W({ x: 1, y: 0, z: 0 })],
     ["t", W({ x: 1, y: 1, z: 0 })],
     ["g", W(goal)],
   ]);
+}
 
-const at: (world: Map<string, number[]>, id: string) => IAutoMovieVector3 = (
-  world: Map<string, number[]>,
-  id: string,
-): IAutoMovieVector3 => AutoMovieEngineMatrix4.position(world.get(id)!);
+function at(world: Map<string, number[]>, id: string): IAutoMovieVector3 {
+  return AutoMovieEngineMatrix4.position(world.get(id)!);
+}
 
-const dist: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number = (
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+function dist(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+}
 
 /**
  * The CCD iterative IK solver runs inside the engine's world pass (S2 of the
@@ -71,23 +74,27 @@ const dist: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number = (
  * 5. `iterations: null` falls back to the documented default budget and still
  *    converges on an easy goal.
  * 6. A goal already on the tip early-outs without moving anything.
- * 7. Non-integer and non-positive iteration counts reject; a chain
- *    shorter than 2 nodes rejects; a zero-length segment rejects; missing chain
- *    or goal nodes reject; out-of-range influence rejects.
+ * 7. Non-integer and non-positive iteration counts reject; a chain shorter than 2
+ *    nodes rejects; a zero-length segment rejects; missing chain or goal nodes
+ *    reject; out-of-range influence rejects.
  * 8. A single-segment chain (the 2-node minimum) whose goal sits exactly behind it
- *    takes the antiparallel 180-degree flip, via both deterministic-perpendicular
- *    selections (an X-aligned and a Y-aligned segment).
+ *    takes the antiparallel 180-degree flip, via both
+ *    deterministic-perpendicular selections (an X-aligned and a Y-aligned
+ *    segment).
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs resolveWorldDrivers on actual CCD chains and checks reach residual, segment lengths, replay, influence, early-out and malformed-input refusal, including unsafe iteration budgets before an already-satisfied solve.
  * @evidence contracts/development/testing.md#independent-expectations Unit segments and hand-set goals establish reach/length/shell oracles; half influence uses a metamorphic fully-solved control, so that case does not independently prove the solver's optimality.
- * @evidence contracts/development/testing.md#distinguishing-cases Covers reachable/unreachable, unchanged goal, null/default, fractional/zero/unsafe budgets, missing/zero-length chains, invalid influence and antiparallel X/Y cases. FABRIK and ROM admission have separate owning tests.
- * @evidence contracts/development/testing.md#execution-ownership The discoverable synchronous test_resolve_ccd_ik calls portable engine numerics and owns these cases directly without processes, native builds, a renderer or dynamic registration.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 8 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A reachable goal converges: the tip lands within 1e-3 of the goal and both).
+ * @evidence contracts/development/common.md#meaningful-documentation Reachable and unreachable goals exercise convergence and extension. Replay, half influence, default iterations, a goal already at the tip, invalid budgets and an opposed single link pin separate choices.
  */
 export function test_resolve_ccd_ik(): void {
   // 1. reachable goal converges, lengths preserved
   const w1: Map<string, number[]> = bentWorld({ x: 1.2, y: 0.5, z: 0 });
-  AutoMovieEngineResolve.resolveWorldDrivers([ccd({})], w1, new Map(), new Map());
+  AutoMovieEngineResolve.resolveWorldDrivers(
+    [ccd({})],
+    w1,
+    new Map(),
+    new Map(),
+  );
   TestValidator.predicate(
     "tip converges onto the goal",
     dist(at(w1, "t"), { x: 1.2, y: 0.5, z: 0 }) <= 1e-3,
@@ -103,7 +110,12 @@ export function test_resolve_ccd_ik(): void {
 
   // 2. determinism
   const w2: Map<string, number[]> = bentWorld({ x: 1.2, y: 0.5, z: 0 });
-  AutoMovieEngineResolve.resolveWorldDrivers([ccd({})], w2, new Map(), new Map());
+  AutoMovieEngineResolve.resolveWorldDrivers(
+    [ccd({})],
+    w2,
+    new Map(),
+    new Map(),
+  );
   TestValidator.predicate(
     "deterministic mid",
     vclose(at(w1, "m"), at(w2, "m"), 0),
@@ -115,7 +127,12 @@ export function test_resolve_ccd_ik(): void {
 
   // 3. unreachable goal → full extension toward it
   const w3: Map<string, number[]> = bentWorld({ x: 0, y: 5, z: 0 });
-  AutoMovieEngineResolve.resolveWorldDrivers([ccd({})], w3, new Map(), new Map());
+  AutoMovieEngineResolve.resolveWorldDrivers(
+    [ccd({})],
+    w3,
+    new Map(),
+    new Map(),
+  );
   TestValidator.predicate(
     "unreachable goal fully extends the chain",
     dist(at(w3, "t"), { x: 0, y: 2, z: 0 }) <= 1e-2,
@@ -137,7 +154,12 @@ export function test_resolve_ccd_ik(): void {
 
   // 4. influence 0.5 = halfway between original and solved tip
   const w4: Map<string, number[]> = bentWorld({ x: 1.2, y: 0.5, z: 0 });
-  AutoMovieEngineResolve.resolveWorldDrivers([ccd({ influence: 0.5 })], w4, new Map(), new Map());
+  AutoMovieEngineResolve.resolveWorldDrivers(
+    [ccd({ influence: 0.5 })],
+    w4,
+    new Map(),
+    new Map(),
+  );
   const solvedTip: IAutoMovieVector3 = at(w1, "t");
   TestValidator.predicate(
     "half influence blends the tip linearly",
@@ -154,7 +176,12 @@ export function test_resolve_ccd_ik(): void {
 
   // 5. null iterations → default budget still converges
   const w5: Map<string, number[]> = bentWorld({ x: 1.2, y: 0.5, z: 0 });
-  AutoMovieEngineResolve.resolveWorldDrivers([ccd({ iterations: null })], w5, new Map(), new Map());
+  AutoMovieEngineResolve.resolveWorldDrivers(
+    [ccd({ iterations: null })],
+    w5,
+    new Map(),
+    new Map(),
+  );
   TestValidator.predicate(
     "default budget converges on an easy goal",
     dist(at(w5, "t"), { x: 1.2, y: 0.5, z: 0 }) <= 1e-3,
@@ -162,7 +189,12 @@ export function test_resolve_ccd_ik(): void {
 
   // 6. goal on the tip → early-out, nothing moves
   const w6: Map<string, number[]> = bentWorld({ x: 1, y: 1, z: 0 });
-  AutoMovieEngineResolve.resolveWorldDrivers([ccd({})], w6, new Map(), new Map());
+  AutoMovieEngineResolve.resolveWorldDrivers(
+    [ccd({})],
+    w6,
+    new Map(),
+    new Map(),
+  );
   TestValidator.equals(
     "converged input early-outs unchanged",
     namedFacts([
@@ -179,25 +211,26 @@ export function test_resolve_ccd_ik(): void {
   );
 
   // 7. guards
-  const guard: (
+  function guard(
     title: string,
     over: Partial<IAutoMovieIKDriver>,
     world: Map<string, number[]>,
     expected: string | string[],
-  ) => void = (
-    title: string,
-    over: Partial<IAutoMovieIKDriver>,
-    world: Map<string, number[]>,
-    expected: string | string[],
-  ): void =>
-    TestValidator.predicate(
+  ): void {
+    return TestValidator.predicate(
       title,
       throwsError(
         (): IAutoMovieDriver[] =>
-          AutoMovieEngineResolve.resolveWorldDrivers([ccd(over)], world, new Map(), new Map()),
+          AutoMovieEngineResolve.resolveWorldDrivers(
+            [ccd(over)],
+            world,
+            new Map(),
+            new Map(),
+          ),
         expected,
       ),
     );
+  }
   guard(
     "zero iterations reject",
     { iterations: 0 },
@@ -246,7 +279,12 @@ export function test_resolve_ccd_ik(): void {
     ["t", W({ x: 1, y: 0, z: 0 })],
     ["g", W({ x: -2, y: 0, z: 0 })],
   ]);
-  AutoMovieEngineResolve.resolveWorldDrivers([ccd({ chain: ["r", "t"] })], w8x, new Map(), new Map());
+  AutoMovieEngineResolve.resolveWorldDrivers(
+    [ccd({ chain: ["r", "t"] })],
+    w8x,
+    new Map(),
+    new Map(),
+  );
   TestValidator.predicate(
     "X-aligned segment flips behind (unreachable shell)",
     vclose(at(w8x, "t"), { x: -1, y: 0, z: 0 }, 1e-9),
@@ -256,7 +294,12 @@ export function test_resolve_ccd_ik(): void {
     ["t", W({ x: 0, y: 1, z: 0 })],
     ["g", W({ x: 0, y: -2, z: 0 })],
   ]);
-  AutoMovieEngineResolve.resolveWorldDrivers([ccd({ chain: ["r", "t"] })], w8y, new Map(), new Map());
+  AutoMovieEngineResolve.resolveWorldDrivers(
+    [ccd({ chain: ["r", "t"] })],
+    w8y,
+    new Map(),
+    new Map(),
+  );
   TestValidator.predicate(
     "Y-aligned segment flips behind (other perpendicular branch)",
     vclose(at(w8y, "t"), { x: 0, y: -1, z: 0 }, 1e-9),

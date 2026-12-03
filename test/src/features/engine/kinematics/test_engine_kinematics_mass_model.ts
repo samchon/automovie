@@ -1,52 +1,56 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineText } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMoviePose, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionAirborneRotation,
+  AutoMovieEnginePhysicalInertiaTensor,
+  AutoMovieEngineSkeletonPose,
+} from "@automovie/engine";
+import type {
+  IAutoMovieBodyMomentum,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import type { IHumanFixture } from "../../internal/fixtures/IHumanFixture";
+import { humanFixture } from "../../internal/fixtures/humanFixture";
+import { qclose, vclose } from "../../internal/predicates";
 
 /**
- * A body's segmental mass model and its prepared snapshot: `fromRig` builds the
- * model from a prepared rig, `mean` is the mass-weighted mean of per-segment
- * points, and `AutoMovieEngineKinematics.prepareAutoMovieMassModel` answers the centre, the posed parts,
- * the composite inertia and the interval momentum exactly as the direct readers
- * do; `AutoMovieEngineKinematics.applyAutoMovieMomentumTensor` is T v.
- *
- * Fixture: the average adult body; poses A (left shoulder flexed 40) and B
- * (also the right hip flexed 30), resolved with the body's own rig.
+ * Prepare and read a segmental mass snapshot of the average adult rig.
  *
  * Scenarios:
  *
- * 1. `fromRig` on the body's rig matches the model from the skeleton: same mass,
- *    segment points within 1e-12.
- * 2. `mean` with segment i read at (i, 0, 0) gives x = sum m_i i / M.
- * 3. The prepared bones are the segments' bones; its centre and posed centre equal
- *    `AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace`, its inertia
- *    `AutoMovieEngineKinematics.resolveAutoMovieMomentumInertia` and its momentum over 0.1 s
- *    `AutoMovieEngineKinematics.resolveAutoMovieMomentum`, all exactly.
- * 4. `apply` of [[1,2,3],[4,5,6],[7,8,9]] to (1, 0, -1) is (-2, -2, -2).
+ * 1. The model prepared from the rig agrees with the model from the skeleton.
+ * 2. Segment i at (i, 0, 0) gives a centre of x = sum m_i i / M.
+ * 3. The snapshot lists the segment bones in order. For two articulated poses,
+ *    its centres, tensor and momentum over 0.1 s agree with the raw-model paths.
+ * 4. Raw and snapshotted mass give the same stationary airborne history.
+ *    Editing the source segment point leaves the snapshot's centre unchanged.
+ * 5. Applying [[1,2,3],[4,5,6],[7,8,9]] to (1, 0, -1) gives (-2, -2, -2).
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers mass setup from a rig, weighted segment readings, prepared and direct operations, and tensor application.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds the stock model and two resolved poses, then exercises the direct and prepared mass, centre, part, inertia and momentum readers. It edits a source segment after preparing its snapshot.
+ * @evidence contracts/development/testing.md#independent-expectations The profile supplies segment masses for an independently accumulated index-weighted mean. Multiplying the written tensor by (1, 0, -1) gives (-2, -2, -2). Prepared and direct agreement is a separate consistency check.
  */
 export async function test_engine_kinematics_mass_model(): Promise<void> {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const body: IHumanFixture = await humanFixture("m-average");
+  const rig = AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
+    body.skeleton,
+  );
   const model: IAutoMovieResolveCenterOfMass.IModel =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(body.skeleton, body.profile);
-  const posed = (
-    pose: IAutoMoviePose,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    new Map(
-      AutoMovieEngineKinematics.resolvePose(pose, body.skeleton).map(
-        (
-          b: IAutoMovieResolvedBone,
-        ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [b.bone, b],
-      ),
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+      body.skeleton,
+      body.profile,
     );
-  const A = posed({
+  const A: IAutoMovieResolvedBones = rig.resolveMap({
     skeleton: body.skeleton.id,
     root: null,
     joints: [
       { bone: "leftUpperArm", flexion: 40, abduction: null, twist: null },
     ],
   });
-  const B = posed({
+  const B: IAutoMovieResolvedBones = rig.resolveMap({
     skeleton: body.skeleton.id,
     root: null,
     joints: [
@@ -57,7 +61,10 @@ export async function test_engine_kinematics_mass_model(): Promise<void> {
 
   // 1.
   const fromRig: IAutoMovieResolveCenterOfMass.IModel =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFromRig(body.poseResolution, body.profile);
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFromRig(
+      rig,
+      body.profile,
+    );
   TestValidator.predicate(
     "from rig",
     fromRig.mass === model.mass &&
@@ -81,64 +88,100 @@ export async function test_engine_kinematics_mass_model(): Promise<void> {
       (sum: number, s, i: number): number => sum + s.mass * i,
       0,
     ) / model.mass;
-  const mean: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMean(
-    model,
-    (_s, i: number) => ({ x: i, y: 0, z: 0 }),
-  );
+  const mean: IAutoMovieVector3 =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMean(model)(
+      (_s, i: number) => ({ x: i, y: 0, z: 0 }),
+    );
   TestValidator.predicate(
     "mean",
     Math.abs(mean.x - weighted) <= 1e-12 && mean.y === 0 && mean.z === 0,
   );
 
   // 3.
-  const prepared = AutoMovieEngineKinematics.prepareAutoMovieMassModel(model);
-  try {
-    TestValidator.equals(
-      "bones",
-      [...AutoMovieEngineKinematics.prepareAutoMovieMassModelBones(prepared)].sort(
-        AutoMovieEngineText.compareCodeUnits,
-      ),
-      [...new Set(model.segments.map((s) => s.bone))].sort(
-        AutoMovieEngineText.compareCodeUnits,
-      ),
+  const prepared: AutoMovieEngineKinematics.IPreparedMassModel =
+    AutoMovieEngineKinematics.prepareAutoMovieMassModel(model);
+  TestValidator.equals("bones in first-segment order", prepared.bones, [
+    ...new Set(model.segments.map((segment) => segment.bone)),
+  ]);
+  const place =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
+  const centre: IAutoMovieVector3 = place(A);
+  const before: AutoMovieEngineKinematics.IPosedBody = prepared.pose(A);
+  const after: AutoMovieEngineKinematics.IPosedBody = prepared.pose(B);
+  TestValidator.predicate("place", vclose(prepared.place(A), centre, 1e-12));
+  TestValidator.predicate("posed centre", vclose(before.centre, centre, 1e-12));
+
+  const inertia = AutoMovieEnginePhysicalInertiaTensor.prepareCompute(
+    prepared.model.segments,
+  );
+  const tensor: number[][] = inertia(before.parts, before.centre);
+  const rawTensor: number[][] =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumInertia(model)(A);
+  TestValidator.predicate(
+    "inertia",
+    tensor.every((row, i) =>
+      row.every((value, j) => Math.abs(value - rawTensor[i]![j]!) <= 1e-12),
+    ),
+  );
+  const between =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumBetween(
+      prepared.model,
     );
-    const centre: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-      model,
+  const duration: number = 0.1;
+  const momentum: IAutoMovieBodyMomentum = between(before, after, duration);
+  const rawMomentum: IAutoMovieBodyMomentum =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentum(model)(
       A,
+      B,
+      duration,
     );
-    TestValidator.equals(
-      "place",
-      AutoMovieEngineKinematics.prepareAutoMovieMassModelPlace(prepared, A),
-      centre,
-    );
-    const before = AutoMovieEngineKinematics.prepareAutoMovieMassModelPose(prepared, A);
-    TestValidator.equals("posed centre", before.centre, centre);
-    TestValidator.equals(
-      "inertia",
-      AutoMovieEngineKinematics.prepareAutoMovieMassModelInertia(prepared, before),
-      AutoMovieEngineKinematics.resolveAutoMovieMomentumInertia(model, A),
-    );
-    const after = AutoMovieEngineKinematics.prepareAutoMovieMassModelPose(prepared, B);
-    TestValidator.equals(
-      "momentum",
-      AutoMovieEngineKinematics.prepareAutoMovieMassModelBetween(prepared, before, after, 0.1),
-      AutoMovieEngineKinematics.resolveAutoMovieMomentum(model, A, B, 0.1),
-    );
-  } finally {
-    AutoMovieEngineKinematics.releaseAutoMovieMassModel(prepared);
-  }
+  TestValidator.predicate(
+    "momentum",
+    vclose(momentum.centre, rawMomentum.centre, 1e-12) &&
+      vclose(momentum.velocity, rawMomentum.velocity, 1e-12) &&
+      vclose(momentum.linear, rawMomentum.linear, 1e-12) &&
+      vclose(momentum.angular, rawMomentum.angular, 1e-12),
+  );
 
   // 4.
-  TestValidator.equals(
+  function fixedShape(): IAutoMovieResolvedBones {
+    return A;
+  }
+  const raw = AutoMovieEngineMotionAirborneRotation.prepareHistory(
+    model,
+    fixedShape,
+  );
+  const owned = AutoMovieEngineMotionAirborneRotation.prepareHistory(
+    prepared,
+    fixedShape,
+  );
+  const expected: ReturnType<typeof raw> = raw(0.5);
+  const current: ReturnType<typeof owned> = owned(0.5);
+  TestValidator.predicate(
+    "authored and prepared mass agree for the fixed shape",
+    vclose(current.inertia.moments, expected.inertia.moments, 1e-10) &&
+      qclose(current.inertia.rotation, expected.inertia.rotation, 1e-10) &&
+      vclose(current.relative, { x: 0, y: 0, z: 0 }, 1e-10),
+  );
+  const originalPointX: number = model.segments[0]!.point.x;
+  model.segments[0]!.point.x += 1;
+  TestValidator.predicate(
+    "an edited source point leaves the prepared centre intact",
+    vclose(prepared.place(A), centre, 1e-12) &&
+      prepared.model.segments[0]!.point.x === originalPointX,
+  );
+
+  // 5.
+  TestValidator.predicate(
     "apply",
-    AutoMovieEngineKinematics.applyAutoMovieMomentumTensor(
-      [
+    vclose(
+      AutoMovieEngineKinematics.prepareApplyAutoMovieMomentumTensor([
         [1, 2, 3],
         [4, 5, 6],
         [7, 8, 9],
-      ],
-      { x: 1, y: 0, z: -1 },
+      ])({ x: 1, y: 0, z: -1 }),
+      { x: -2, y: -2, z: -2 },
+      1e-12,
     ),
-    { x: -2, y: -2, z: -2 },
   );
 }

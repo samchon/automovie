@@ -16,14 +16,7 @@ import { STORY_CONTRACTS } from "../../internal/STORY_CONTRACTS";
  * path, so the study stays a plain synthesis its readers use.
  */
 export function createResearchClaims(
-  props: {
-    /*
-     * Reference root of the skills tree holding the story contracts, relative
-     * to the directory of `evidence.config.ts` with `/` separators; `..`
-     * segments reach a workspace's shared tree.
-     */
-    skills?: string;
-  } = {},
+  props: ICreateResearchClaimsProps = {},
 ): IEvidenceClaim[] {
   return [
     {
@@ -41,4 +34,13 @@ export function createResearchClaims(
       },
     },
   ];
+}
+
+interface ICreateResearchClaimsProps {
+  /*
+   * Reference root of the skills tree holding the story contracts, relative
+   * to the directory of `evidence.config.ts` with `/` separators; `..`
+   * segments reach a workspace's shared tree.
+   */
+  skills?: string;
 }

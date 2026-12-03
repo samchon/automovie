@@ -6,8 +6,8 @@ import type { IScene } from "../scenes/structures/IScene";
 
 /**
  * Where the site's scenes use each action or row: the reverse index the
- * reference pages show beside every name, and the first use, which a "Try
- * it" link starts from.
+ * reference pages show beside every name, and the first use, which a "Try it"
+ * link starts from.
  */
 export namespace MotionUsage {
   /** The uses of one name. */
@@ -24,7 +24,11 @@ export namespace MotionUsage {
     /** The scene's id, the first of `IUse.scenes`. */
     scene: string;
 
-    /** The parameters of the scene's first performer action of that name; null when the scene names it only as a mutual action, which no one performs alone. */
+    /**
+     * The parameters of the scene's first performer action of that name; null
+     * when the scene names it only as a mutual action, which no one performs
+     * alone.
+     */
     params: Record<string, unknown> | null;
 
     /** Whether that action runs over a carrier in the scene. */
@@ -47,16 +51,16 @@ export namespace MotionUsage {
       // in the order the chains are written.
       let params: Record<string, unknown> | null = null;
       let overlay: boolean = false;
-      const visit = (
+      function visit(
         action: IPlaygroundComposition.IAction,
         layered: boolean,
-      ): void => {
+      ): void {
         if (action.name === name && params === null) {
           params = action.params;
           overlay = layered;
         }
         action.over?.forEach((inner): void => visit(inner, true));
-      };
+      }
       for (const performer of scene.composition.performers)
         performer.actions.forEach((action): void => visit(action, false));
       const mutual: boolean = scene.composition.mutuals.some(
@@ -77,7 +81,10 @@ export namespace MotionUsage {
     /** The link's text. */
     label: string;
 
-    /** Whether the motion is tried by one person alone, rather than in the first scene that performs it. */
+    /**
+     * Whether the motion is tried by one person alone, rather than in the first
+     * scene that performs it.
+     */
     alone: boolean;
 
     /** The scene it is tried in; null when it is tried alone. */
@@ -88,11 +95,11 @@ export namespace MotionUsage {
   }
 
   /**
-   * What a "Try it" link opens. A primary action is tried alone when its
-   * first use needs no other person, object or authored force. An unused
-   * action is tried alone with no parameters. A use that needs its scene,
-   * including an overlay on a carrier or a mutual action, opens the first
-   * playing scene that performs it.
+   * What a "Try it" link opens. A primary action is tried alone when its first
+   * use needs no other person, object or authored force. An unused action is
+   * tried alone with no parameters. A use that needs its scene, including an
+   * overlay on a carrier or a mutual action, opens the first playing scene that
+   * performs it.
    *
    * @param name The action's or row's name.
    * @returns The link's text and composition, or null when no trial would play.
@@ -156,7 +163,10 @@ export namespace MotionUsage {
     };
   }
 
-  /** Whether parameters name a person, an object or an anchor of a composition, or a seat. */
+  /**
+   * Whether parameters name a person, an object or an anchor of a composition,
+   * or a seat.
+   */
   function names(
     composition: IPlaygroundComposition,
     params: Record<string, unknown>,
@@ -169,22 +179,21 @@ export namespace MotionUsage {
         (o: IPlaygroundComposition.IObject): string => o.subject,
       ),
     ]);
-    const anchor: (action: IPlaygroundComposition.IAction) => void = (
-      action: IPlaygroundComposition.IAction,
-    ): void => {
+    function anchor(action: IPlaygroundComposition.IAction): void {
       if (action.anchor !== undefined) known.add(action.anchor);
       action.over?.forEach(anchor);
-    };
+    }
     for (const performer of composition.performers)
       performer.actions.forEach(anchor);
-    const visit: (value: unknown) => boolean = (value: unknown): boolean =>
-      typeof value === "string"
+    function visit(value: unknown): boolean {
+      return typeof value === "string"
         ? known.has(value)
         : Array.isArray(value)
           ? value.some(visit)
           : typeof value === "object" && value !== null
             ? "$seat" in value || Object.values(value).some(visit)
             : false;
+    }
     return visit(params);
   }
 }

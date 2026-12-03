@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeEquineGait } from "../AutoMovieArchetypeEquineGait";
-import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
+import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 import { DOG_BODY_MEASURES } from "./constants/DOG_BODY_MEASURES";
 
 /*
@@ -48,6 +48,7 @@ export namespace DogGait {
    * Canine walking interval and two provisional faster experimental points.
    */
   export const TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
+    limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
     order: ["walk", "trot", "gallop"],
     gaits: {
       walk: {
@@ -78,7 +79,7 @@ export namespace DogGait {
       },
       trot: {
         ...AutoMovieArchetypeEquineGait.TABLE.gaits.trot!,
-        change: { kind: "speed", speed: 2.69 },
+        change: { type: "speed", speed: 2.69 },
         nod: { range: 0, timing: "bob" },
         phases: { leftFore: 0, rightFore: 0.5, leftHind: 0.5, rightHind: 0 },
         rows: [
@@ -93,7 +94,7 @@ export namespace DogGait {
       },
       gallop: {
         ...AutoMovieArchetypeEquineGait.TABLE.gaits.gallop!,
-        change: { kind: "speed", speed: 4.34 },
+        change: { type: "speed", speed: 4.34 },
         nod: { range: 0, timing: "lead" },
         phases: { leftFore: 0, rightFore: 0.8, leftHind: 0.6, rightHind: 0.3 },
         rows: [

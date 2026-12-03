@@ -6,6 +6,6 @@ Each screenplay H2 answers about its script parents and the causes from treatmen
 
 Which inherited decisions proved missing, contradictory, too prescriptive or impossible to stage, and where were they repaired?
 
-Identify the corrected passage at its earliest owner. Trace a script defect through treatment or settings when necessary. Preserve genuine constraints. Where the parent holds up, name the decision and how staging tested it.
+Identify the corrected passage at its earliest owner. Trace a script defect through treatment or settings when necessary. Preserve genuine constraints. Where the parent holds up, cite how the draft carries its decision.
 
-On a short, identify where the brief or the beat was repaired, including [subjects discovered during staging](../../../story/layers/brief.md#growth). Mark output or performance claims pending until observed.
+On a short, identify where the brief or beat was repaired. Cite [new subject records](../../../story/layers/brief.md#growth) when applicable. Separate the manuscript's support from any observations of feasibility.

@@ -1,5 +1,6 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  AutoMovieAcousticMaterial,
   IAutoMovieAffordance,
   IAutoMovieBodyContact,
   IAutoMovieBodyDrag,
@@ -11,8 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ArchetypeBuilderParts } from "./internal/ArchetypeBuilderParts";
-import type { ArchetypeBuilderTypes } from "./internal/ArchetypeBuilderTypes";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 import { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
 import type { AutoMovieArchetypeFracture } from "./AutoMovieArchetypeFracture";
@@ -20,6 +19,9 @@ import { AutoMovieArchetypeFriction } from "./AutoMovieArchetypeFriction";
 import { AutoMovieArchetypeMass } from "./AutoMovieArchetypeMass";
 import { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
+import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
+import { ArchetypeBuilderParts } from "./internal/ArchetypeBuilderParts";
+import type { ArchetypeBuilderTypes } from "./internal/ArchetypeBuilderTypes";
 import { archetypeSpanAnchor } from "./internal/archetypeSpanAnchor";
 import { buildNativeArchetype } from "./internal/buildNativeArchetype";
 
@@ -61,6 +63,9 @@ export class AutoMovieArchetypeBuilder<
   /** The producer's identity and its draws. */
   readonly #props: AutoMovieArchetypeBuilder.IProps<Dimension>;
 
+  /** What the producer builds the model from, when it publishes it. */
+  #record: IAutoMovieArchetypeRecord | undefined;
+
   /**
    * An empty archetype under construction.
    *
@@ -70,6 +75,19 @@ export class AutoMovieArchetypeBuilder<
   public constructor(props: AutoMovieArchetypeBuilder.IProps<Dimension>) {
     this.#props = props;
     this.#inventory = new ArchetypeBuilderParts(props.draw.archetype);
+  }
+
+  /**
+   * Publish what the producer builds the model from with the model
+   * (`AutoMovieArchetype.record`), so readers take it from the model rather
+   * than from the drawn geometry.
+   *
+   * @param record The producer's record.
+   * @returns This builder.
+   */
+  public publish(record: IAutoMovieArchetypeRecord): this {
+    this.#record = record;
+    return this;
   }
 
   /**
@@ -155,8 +173,8 @@ export class AutoMovieArchetypeBuilder<
    * Add one convex wall cell, sharing its visible and physical boundary.
    *
    * @param id Unique part id.
-   * @param points Cell-local finite corners in metres, or an immutable admitted
-   *   cell prepared by AutoMovieArchetypeConvexCell.of for repeated rigid
+   * @param points Cell-local corners in metres, or an immutable admitted cell
+   *   prepared by AutoMovieArchetypeConvexCell.of for repeated rigid
    *   instances.
    * @param at Local origin in model metres; zero when absent.
    * @param options Existing colour, rigid rotation, mass weight and surface
@@ -343,7 +361,9 @@ export class AutoMovieArchetypeBuilder<
    *   restitution remains unknown; a material reference never supplies a
    *   universal scalar. Drag and outcome are the launched body's optional
    *   flight data. The constructor's physical material declaration is required
-   *   independently of optical colours and resting surfaces.
+   *   independently of optical colours and resting surfaces. The archetype
+   *   sounds as the constructor's declared acoustic class, or as the class its
+   *   homogeneous material gives; a composite without one has none.
    * @returns The archetype at rest.
    * @throws {Error} As `AutoMovieArchetypeMass.of` does when no part has mass.
    * @throws {AutoMovieArchetypeRefusal} When the physical material is missing
@@ -352,19 +372,15 @@ export class AutoMovieArchetypeBuilder<
    */
   public build(
     mass: number,
-    contact?: {
-      rests?: AutoMovieArchetypeFriction.Material;
-      ground?: AutoMovieArchetypeFriction.Material;
-      restitution?: number;
-      drag?: IAutoMovieBodyDrag;
-      outcome?: IAutoMovieBodyContact;
-    },
+    contact?: AutoMovieArchetypeBuilder.IBuildContact,
   ): AutoMovieArchetype<Id, Dimension> {
     const material: AutoMovieArchetypeMaterial.Kind =
       AutoMovieArchetypeMaterial.admit(
         this.#props.material,
         this.#props.draw.archetype,
       );
+    const acoustic: AutoMovieAcousticMaterial | null =
+      this.#props.acoustic ?? AutoMovieArchetypeMaterial.ACOUSTIC[material];
     const restitution: number | null = AutoMovieArchetypeMaterial.restitution(
       material,
       contact?.restitution,
@@ -373,7 +389,7 @@ export class AutoMovieArchetypeBuilder<
     const pair: AutoMovieArchetypeFriction.ICoefficients | null =
       contact?.rests === undefined
         ? null
-        : AutoMovieArchetypeFriction.pair(
+        : AutoMovieArchetypeMaterial.friction(
             contact.rests,
             contact.ground ?? AutoMovieArchetypeFriction.GROUND,
             this.#props.draw.archetype,
@@ -414,6 +430,7 @@ export class AutoMovieArchetypeBuilder<
             ),
       surfaces: this.#inventory.surfaces,
       material,
+      ...(acoustic === null ? {} : { acoustic }),
       restitution,
       drag: contact?.drag ?? null,
       contact: contact?.outcome ?? null,
@@ -428,6 +445,7 @@ export class AutoMovieArchetypeBuilder<
       dimensions: this.#props.draw.values,
       provenance: this.#props.draw.provenance,
       spans: this.#spans,
+      ...(this.#record === undefined ? {} : { record: this.#record }),
     });
   }
 
@@ -456,4 +474,31 @@ export namespace AutoMovieArchetypeBuilder {
 
   /** The primitive-part options, preserving the existing public builder name. */
   export type IOptions = ArchetypeBuilderTypes.IOptions;
+
+  /** The `contact` argument of `AutoMovieArchetypeBuilder.build`. */
+  export interface IBuildContact {
+    /**
+     * The material the archetype rests on its support with; absent leaves its
+     * friction unknown.
+     */
+    rests?: AutoMovieArchetypeFriction.Material;
+
+    /**
+     * The support material the resting material is paired with; the default
+     * ground when absent.
+     */
+    ground?: AutoMovieArchetypeFriction.Material;
+
+    /**
+     * Explicit normal restitution ratio in [0, 1]; unknown when absent, since a
+     * material never supplies one.
+     */
+    restitution?: number;
+
+    /** The launched body's flight drag; none when absent. */
+    drag?: IAutoMovieBodyDrag;
+
+    /** The launched body's contact outcome; none when absent. */
+    outcome?: IAutoMovieBodyContact;
+  }
 }

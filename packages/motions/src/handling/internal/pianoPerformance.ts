@@ -40,18 +40,13 @@ function plan(
     ...context,
     params: { ...pedal, prop },
   });
-  const duration: number = Math.max(keyboard.duration, foot.duration);
-  const events: IAutoMovieMotionEvent[] = [keyboard, foot].flatMap((part) =>
-    part.events.map((event) => ({
-      ...event,
-      share: event.share * (part.duration / duration),
-    })),
-  );
+  const duration: number = Math.max(keyboard.end, foot.end);
+  const events: IAutoMovieMotionEvent[] = [...keyboard.events, ...foot.events];
   const drives: IAutoMovieMotionPropDrive[] = [keyboard, foot].flatMap((part) =>
     (part.drives ?? []).map((drive) => ({
       ...drive,
-      from: drive.from * (part.duration / duration),
-      to: drive.to * (part.duration / duration),
+      start: drive.start * (part.end / duration),
+      end: drive.end * (part.end / duration),
     })),
   );
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
@@ -60,22 +55,22 @@ function plan(
       .filter((contact) => contact.part === "rightFoot")
       .map((contact) => ({
         ...contact,
-        from: contact.from * (foot.duration / duration),
-        to: contact.to === 1 ? 1 : contact.to * (foot.duration / duration),
+        start: contact.start * (foot.end / duration),
+        end: contact.end === 1 ? 1 : contact.end * (foot.end / duration),
       })),
   ];
   return {
     ...keyboard,
-    duration,
-    events: events.sort((a, b) => a.share - b.share),
+    end: duration,
+    events: events.sort((a, b) => a.time - b.time),
     contacts,
     drives,
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
       const hands: IAutoMovieMotionHumanPosture = keyboard.posture(
-        Math.min(seconds, keyboard.duration),
+        Math.min(t, keyboard.end),
       );
       const leg: IAutoMovieMotionHumanPosture = foot.posture(
-        Math.min(seconds, foot.duration),
+        Math.min(t, foot.end),
       );
       return {
         ...hands,

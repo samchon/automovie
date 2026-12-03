@@ -45,6 +45,24 @@ export namespace IAutoMovieConstructionRealization {
   }
 
   /**
+   * Realization controls that explicitly decline the final skin, selecting the
+   * `IWithoutSkin` result whose `mesh` is `null`.
+   */
+  export interface IWithoutSkinProps extends IProps {
+    /** Skip final tessellation; every other record is still produced. */
+    skin: false;
+  }
+
+  /**
+   * Realization controls that request the final skin, selecting the
+   * `IRealization` result with its tessellated `mesh`.
+   */
+  export interface IWithSkinProps extends IProps {
+    /** Draw the final skin; omitted means the same. */
+    skin?: true;
+  }
+
+  /**
    * A retained join, named as its node and two seed faces, sharing the realized
    * operator records.
    */
@@ -146,15 +164,12 @@ export namespace IAutoMovieConstructionRealization {
   }
 
   /**
-   * Explicitly unskinned operator realization, with the same units and records
-   * as IRealization. Null means final tessellation was not requested, not that
-   * an empty mesh passed its checks.
+   * A realization that skipped the final skin, with the same units and records
+   * as {@link IRealization}.
    */
-  export type IWithoutSkin = Omit<
-    IAutoMovieConstructionRealization.IRealization,
-    "mesh"
-  > & {
-    /** Final skin not requested; this is not an empty tessellated mesh. */
+  export interface IWithoutSkin
+    extends Omit<IAutoMovieConstructionRealization.IRealization, "mesh"> {
+    /** Skin not requested; this is not an empty tessellated mesh. */
     mesh: null;
-  };
+  }
 }

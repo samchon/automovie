@@ -1,13 +1,13 @@
 import type { IAutoMovieExternalMotionNodeInspection } from "@automovie/interface";
 
-import { finiteTuple } from "./finiteTuple";
+import { numericTuple } from "./numericTuple";
 import { object } from "./object";
 
 /*
- * Read glTF motion nodes as finite canonical local TRS records.
+ * Read glTF motion nodes as canonical local TRS records.
  *
  * The caller supplies a validated acyclic parent table. Omitted translation,
- * rotation and scale use glTF defaults; present tuples must be finite, scales
+ * rotation and scale use glTF defaults; present tuples must be numeric, scales
  * positive and quaternion magnitude within 1e-4 of one before normalization.
  * Matrix transforms throw instead of being decomposed. Records use source-index
  * ids, null for absent/empty names or root parents, and fresh transform
@@ -26,17 +26,17 @@ export function inspectExternalMotionNodes(
         );
       if (node.name !== undefined && typeof node.name !== "string")
         throw new Error(`nodes[${index}].name must be a string.`);
-      const translation: number[] = finiteTuple(
+      const translation: number[] = numericTuple(
         node.translation,
         `nodes[${index}].translation`,
         [0, 0, 0],
       );
-      const rotation: number[] = finiteTuple(
+      const rotation: number[] = numericTuple(
         node.rotation,
         `nodes[${index}].rotation`,
         [0, 0, 0, 1],
       );
-      const scale: number[] = finiteTuple(
+      const scale: number[] = numericTuple(
         node.scale,
         `nodes[${index}].scale`,
         [1, 1, 1],

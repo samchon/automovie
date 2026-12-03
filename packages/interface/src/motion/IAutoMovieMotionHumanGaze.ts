@@ -17,12 +17,12 @@ export namespace IAutoMovieMotionHumanGaze {
    * What is looked at, as a frame of the action.
    *
    * @param posture The posture so far at this second.
-   * @param seconds Seconds since the action's start.
+   * @param t Seconds since the action's start.
    * @returns The world point, metres.
    */
   export type Frame = (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ) => IAutoMovieVector3;
 
   /** A gaze over a window. */
@@ -34,10 +34,10 @@ export namespace IAutoMovieMotionHumanGaze {
     recruit: IAutoMovieMotionHumanGaze.HeadRecruit;
 
     /** Seconds since the action's start from which the head is written. */
-    from: number;
+    start: number;
 
     /** Seconds since the action's start until which the head is written. */
-    to: number;
+    end: number;
 
     /** What is looked at. */
     target: IAutoMovieMotionHumanGaze.Frame;
@@ -46,10 +46,10 @@ export namespace IAutoMovieMotionHumanGaze {
      * How far the eyes and the head have moved from where the posture has them
      * toward the target.
      *
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns A value in [0, 1].
      */
-    weight(seconds: number): number;
+    weight(t: number): number;
   }
 
   /**
@@ -61,10 +61,10 @@ export namespace IAutoMovieMotionHumanGaze {
     target: IAutoMovieMotionTarget;
 
     /** Film second when the shift starts. */
-    from: number;
+    start: number;
 
     /** Film second when the gaze returns; omitted, it continues tracking. */
-    to?: number;
+    end?: number;
 
     /** Which segments may join; auto when omitted. */
     with?: IAutoMovieMotionHumanGaze.Recruit;
@@ -86,32 +86,32 @@ export namespace IAutoMovieMotionHumanGaze {
   }
 
   /** The head object of {@link ISplit}. */
-  export type ISplitHead = {
+  export interface ISplitHead {
     /** Yaw in degrees, positive toward the performer's left. */
     yaw: number;
     /** Pitch in degrees, positive downward. */
     pitch: number;
-  };
+  }
 
   /** The eyes object of {@link ISplit}. */
-  export type ISplitEyes = {
+  export interface ISplitEyes {
     /** Yaw in degrees, positive toward the performer's left. */
     yaw: number;
     /** Pitch in degrees, positive downward. */
     pitch: number;
-  };
+  }
 
   /**
    * The direction of a world point from the eyes' midpoint, as yaw and pitch
    * about the posture's hips frame. Result returned by HumanGaze.direction. Yaw
    * (positive left) and pitch (positive down), degrees.
    */
-  export type IDirectionResult = {
+  export interface IDirectionResult {
     /** Yaw in degrees, positive toward the performer's left. */
     yaw: number;
     /** Pitch in degrees, positive downward. */
     pitch: number;
-  };
+  }
 
   /**
    * The posture with its gaze on a point: trunk and head blended toward their
@@ -119,7 +119,7 @@ export namespace IAutoMovieMotionHumanGaze {
    * and blended by its own weight. Input weights of HumanGaze.aim. How far each
    * part has moved toward its share, each in [0, 1].
    */
-  export type IAimWeights = {
+  export interface IAimWeights {
     /**
      * Progress in [0, 1] of the eyes toward its assigned share of the aimed
      * pose.
@@ -135,5 +135,5 @@ export namespace IAutoMovieMotionHumanGaze {
      * pose.
      */
     trunk: number;
-  };
+  }
 }

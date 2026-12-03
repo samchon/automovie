@@ -141,7 +141,7 @@ export namespace IAutoMovieMotionHumanWorkoutKind {
     key: IAutoMovieMotionHumanExerciseKey.IKey;
 
     /** Seconds taken to reach it from the step before. */
-    seconds: number;
+    duration: number;
 
     /** Seconds stayed in it. */
     hold: number;

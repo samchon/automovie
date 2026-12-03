@@ -1,10 +1,12 @@
-import {
-  HumanMinimumJerkSpline
-} from "../../../../../packages/motions/src/posture/internal/HumanMinimumJerkSpline";
-import {
-  HumanQuinticSegment
-} from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
 import { TestValidator } from "@nestia/e2e";
+
+import type { IHumanQuinticSegmentSegment } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentSegment";
+import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentState";
+import { humanQuinticSegmentPrepare } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentPrepare";
+import { prepareHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentState";
+import type { IHumanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/posture/internal/IHumanMinimumJerkSplineDerivatives";
+import { humanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/posture/internal/humanMinimumJerkSplineDerivatives";
+import { humanMinimumJerkSplineCyclic } from "../../../../../packages/motions/src/posture/internal/humanMinimumJerkSplineCyclic";
 
 /** Relative rounding of the block elimination and one quintic's derivatives. */
 const ROUNDING: number = 1e-9;
@@ -33,36 +35,36 @@ function agree(a: number, b: number): boolean {
 
 /** A segment's snap at a share of it: the fourth derivative of `Σ b_i τ^i` by t. */
 function snap(
-  segment: HumanQuinticSegment.ISegment,
+  segment: IHumanQuinticSegmentSegment,
   u: number,
   c: number,
 ): number {
   const b: readonly number[] = segment.coefficients[c]!;
-  return (24 * b[4]! + 120 * b[5]! * u) / segment.duration ** 4;
+  return (24 * b[4]! + 120 * b[5]! * u) / segment.end ** 4;
 }
 
 /** The quintics through points with their velocities and accelerations. */
 function join(
   times: readonly number[],
   x: readonly (readonly number[])[],
-  derived: HumanMinimumJerkSpline.IDerivatives,
+  derived: IHumanMinimumJerkSplineDerivatives[],
   period?: number,
-): HumanQuinticSegment.ISegment[] {
+): IHumanQuinticSegmentSegment[] {
   const count: number = period === undefined ? times.length - 1 : times.length;
   return Array.from(
     { length: count },
-    (_: unknown, j: number): HumanQuinticSegment.ISegment => {
+    (_: unknown, j: number): IHumanQuinticSegmentSegment => {
       const k: number = (j + 1) % times.length;
-      return HumanQuinticSegment.prepare(
+      return humanQuinticSegmentPrepare(
         {
           position: x[j]!,
-          velocity: derived.velocities[j]!,
-          acceleration: derived.accelerations[j]!,
+          velocity: derived[j]!.velocity,
+          acceleration: derived[j]!.acceleration,
         },
         {
           position: x[k]!,
-          velocity: derived.velocities[k]!,
-          acceleration: derived.accelerations[k]!,
+          velocity: derived[k]!.velocity,
+          acceleration: derived[k]!.acceleration,
         },
         (k === 0 ? times[0]! + period! : times[k]!) - times[j]!,
       );
@@ -72,14 +74,14 @@ function join(
 
 /** Whether jerk and snap carry from one segment's end into the next's start. */
 function continuous(
-  left: HumanQuinticSegment.ISegment,
-  right: HumanQuinticSegment.ISegment,
+  left: IHumanQuinticSegmentSegment,
+  right: IHumanQuinticSegmentSegment,
 ): boolean {
-  const end: HumanQuinticSegment.IState = HumanQuinticSegment.state(
-    left,
-    left.duration,
+  const end: IHumanQuinticSegmentState = prepareHumanQuinticSegmentState(left)(
+    left.end,
   );
-  const start: HumanQuinticSegment.IState = HumanQuinticSegment.state(right, 0);
+  const start: IHumanQuinticSegmentState =
+    prepareHumanQuinticSegmentState(right)(0);
   return end.jerk.every(
     (j: number, c: number): boolean =>
       agree(j, start.jerk[c]!) &&
@@ -90,18 +92,17 @@ function continuous(
 }
 
 /** The integrated squared jerk of the quintics, every coordinate summed. */
-function cost(segments: readonly HumanQuinticSegment.ISegment[]): number {
+function cost(segments: readonly IHumanQuinticSegmentSegment[]): number {
   return segments.reduce(
-    (sum: number, segment: HumanQuinticSegment.ISegment): number =>
+    (sum: number, segment: IHumanQuinticSegmentSegment): number =>
       sum +
       NODES.reduce(
         (inner: number, u: number, k: number): number =>
           inner +
           WEIGHTS[k]! *
-            segment.duration *
-            HumanQuinticSegment.state(
-              segment,
-              u * segment.duration,
+            segment.end *
+            prepareHumanQuinticSegmentState(segment)(
+              u * segment.end,
             ).jerk.reduce((s: number, j: number): number => s + j * j, 0),
         0,
       ),
@@ -131,6 +132,10 @@ function cost(segments: readonly HumanQuinticSegment.ISegment[]): number {
  * 4. A rest-to-rest piece from 0 to 1 over 1.3 s does not overshoot: its position
  *    rises monotonically within [0, 1], its rate `30 τ² (1 − τ)² / T` never
  *    negative and never past its middle's 15/8 / T.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines continuity and optimality of open and cyclic minimum-jerk splines and bounds for a rest-to-rest piece.
+ * @evidence contracts/development/testing.md#behavioral-verification Samples derivative joins, perturbs the solved interior derivatives in both directions, integrates jerk and checks the period boundary.
+ * @evidence contracts/development/testing.md#independent-expectations Exact quadrature measures integrated squared jerk. Symmetric increases under perturbation verify a stationary minimum, and the analytic peak is (15/8)/T.
  */
 export function test_motions_posture_minimum_jerk_optimality(): void {
   const times: number[] = [0, 0.7, 1.5, 2.6];
@@ -140,9 +145,9 @@ export function test_motions_posture_minimum_jerk_optimality(): void {
     [0.3, 2],
     [2, 1],
   ];
-  const derived: HumanMinimumJerkSpline.IDerivatives =
-    HumanMinimumJerkSpline.derivatives(times, x);
-  const segments: HumanQuinticSegment.ISegment[] = join(times, x, derived);
+  const derived: IHumanMinimumJerkSplineDerivatives[] =
+    humanMinimumJerkSplineDerivatives(times, x);
+  const segments: IHumanQuinticSegmentSegment[] = join(times, x, derived);
 
   // 1. Continuity at the interior points.
   TestValidator.predicate(
@@ -153,26 +158,21 @@ export function test_motions_posture_minimum_jerk_optimality(): void {
 
   // 2. The least integrated squared jerk.
   const least: number = cost(segments);
-  const nudged = (
-    field: "velocities" | "accelerations",
-    sign: number,
-  ): number => {
-    const moved: HumanMinimumJerkSpline.IDerivatives = {
-      velocities: derived.velocities.map((v: number[]): number[] => [...v]),
-      accelerations: derived.accelerations.map((a: number[]): number[] => [
-        ...a,
-      ]),
-    };
-    moved[field][1]![0] = moved[field][1]![0]! + sign * NUDGE;
+  function nudged(field: "velocity" | "acceleration", sign: number): number {
+    const moved = derived.map(({ velocity, acceleration }) => ({
+      velocity: [...velocity],
+      acceleration: [...acceleration],
+    }));
+    moved[1]![field][0] = moved[1]![field][0]! + sign * NUDGE;
     return cost(join(times, x, moved));
-  };
-  const fields: readonly ("velocities" | "accelerations")[] = [
-    "velocities",
-    "accelerations",
+  }
+  const fields: readonly ("velocity" | "acceleration")[] = [
+    "velocity",
+    "acceleration",
   ];
   TestValidator.predicate(
     "nudging an interior derivative raises the cost evenly",
-    fields.every((field: "velocities" | "accelerations"): boolean => {
+    fields.every((field: "velocity" | "acceleration"): boolean => {
       const up: number = nudged(field, 1);
       const down: number = nudged(field, -1);
       return up > least && down > least && agree(up - least, down - least);
@@ -182,34 +182,35 @@ export function test_motions_posture_minimum_jerk_optimality(): void {
   // 3. The periodic path.
   const loop: number[] = [0, 0.4, 1.1];
   const values: number[][] = [[0], [1], [0.5]];
-  const cyclic: HumanQuinticSegment.ISegment[] = join(
+  const cyclic: IHumanQuinticSegmentSegment[] = join(
     loop,
     values,
-    HumanMinimumJerkSpline.cyclic(loop, values, 1.6),
+    humanMinimumJerkSplineCyclic(loop, values, 1.6),
     1.6,
   );
   TestValidator.predicate(
     "the periodic path carries across every point",
-    cyclic.every((segment: HumanQuinticSegment.ISegment, j: number): boolean =>
+    cyclic.every((segment: IHumanQuinticSegmentSegment, j: number): boolean =>
       continuous(segment, cyclic[(j + 1) % cyclic.length]!),
     ),
   );
 
   // 4. No overshoot between two knots at rest.
-  const piece: HumanQuinticSegment.ISegment = HumanQuinticSegment.prepare(
+  const piece: IHumanQuinticSegmentSegment = humanQuinticSegmentPrepare(
     { position: [0], velocity: [0], acceleration: [0] },
     { position: [1], velocity: [0], acceleration: [0] },
     1.3,
   );
-  const scan: HumanQuinticSegment.IState[] = Array.from(
+  const stateAt = prepareHumanQuinticSegmentState(piece);
+  const scan: IHumanQuinticSegmentState[] = Array.from(
     { length: 131 },
-    (_: unknown, i: number): HumanQuinticSegment.IState =>
-      HumanQuinticSegment.state(piece, i / 100),
+    (_: unknown, i: number): IHumanQuinticSegmentState =>
+      stateAt(i / 100),
   );
   TestValidator.predicate(
     "a rest-to-rest piece neither overshoots nor outruns its peak",
     scan.every(
-      (s: HumanQuinticSegment.IState, i: number): boolean =>
+      (s: IHumanQuinticSegmentState, i: number): boolean =>
         s.position[0]! >= -ROUNDING &&
         s.position[0]! <= 1 + ROUNDING &&
         s.velocity[0]! >= -ROUNDING &&

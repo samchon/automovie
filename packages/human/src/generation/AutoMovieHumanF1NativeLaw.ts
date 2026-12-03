@@ -1,7 +1,6 @@
-import { AutoMovieHumanF1NativeBuild as Build } from "./f1/AutoMovieHumanF1NativeBuild";
-import {
-  AutoMovieHumanF1NativeCalibration as Calibration,
-} from "./AutoMovieHumanF1NativeCalibration";
+import { AutoMovieHumanF1NativeBuild } from "./f1/AutoMovieHumanF1NativeBuild";
+import { AutoMovieHumanF1NativeCalibration } from "./AutoMovieHumanF1NativeCalibration";
+import { AutoMovieHumanF1BreastProjection } from "./AutoMovieHumanF1BreastProjection";
 import type {
   IAutoMovieHumanF1,
   IAutoMovieHumanF1NativeLaw,
@@ -11,25 +10,6 @@ import type {
 
 /** Public qualified F1 field/calibration/native-source entries, sharing one original invocation. */
 export namespace AutoMovieHumanF1NativeLaw {
-
-  /**
-   * F1's qualified input calibration from the accepted generating controls.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Current complete conic calipers are read at declared material proxy sites; supplied synthetic support separation is read from the resolved femur/pelvis frames, without a clinical regression.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One calibration supplies the same field records used by the forward law and its diagnostic perturbations.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts These are P calibration fields and are explicitly not a reference observation, survey target or verified HJC measurement.
-   * @evidence contracts/development/common.md#meaningful-documentation Names the proxy scopes and held skeletal inputs of IFields.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Bounded named-site reads prepare the actual current scalar prior and control calipers; no loft or skin is built.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work Callers retain one calibration with their original-control invocation.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Owns only the bounded scalar field records returned to its caller.
-   */
-  export function reference(
-    figure: IAutoMovieHumanF1.IAssembly,
-    originals: ReadonlyMap<string, IAutoMovieViewPart>,
-  ): IAutoMovieHumanF1NativeLaw.IFields {
-    return Calibration.reference(figure, originals);
-  }
-
   /**
    * Resolve the actual F1 calibration once for this original assembly/source-bank lifetime.
    *
@@ -47,14 +27,23 @@ export namespace AutoMovieHumanF1NativeLaw {
   ): IAutoMovieHumanF1NativeLaw.IPrepared {
     const began: number = performance.now();
     let nativeSourceReadAttempts: number = 0;
-    const { fields, projectionOwner }: Calibration.IReference = Calibration.readReference(
-      original,
-      originals,
-      (): void => {
-        nativeSourceReadAttempts++;
-      },
-    );
-    const rootCalibrations: Map<string, IAutoMovieHumanF1NativeRoot.ICalibration> = new Map();
+    const {
+      fields,
+      projectionOwner,
+    }: AutoMovieHumanF1NativeCalibration.IReference =
+      AutoMovieHumanF1NativeCalibration.readReference(
+        original,
+        originals,
+        (): void => {
+          nativeSourceReadAttempts++;
+        },
+      );
+    const breastProjection: AutoMovieHumanF1BreastProjection.IPrepared =
+      AutoMovieHumanF1BreastProjection.prepare(original, originals);
+    const rootCalibrations: Map<
+      string,
+      IAutoMovieHumanF1NativeRoot.ICalibration
+    > = new Map();
     return {
       fields,
       calibration: {
@@ -62,32 +51,39 @@ export namespace AutoMovieHumanF1NativeLaw {
         originalProjection: projectionOwner.calibration,
         milliseconds: performance.now() - began,
       },
-      apply: (next: IAutoMovieHumanF1NativeLaw.IFields, bone: IAutoMovieHumanF1.IAssembly): IAutoMovieHumanF1.IAssembly => {
-        const result: Build.Result = Build.create(
-          { scope: "all", fields: next },
-          original,
-          bone,
-          originals,
-          fields,
-          rootCalibrations,
-          projectionOwner,
-        );
+      apply: (
+        next: IAutoMovieHumanF1NativeLaw.IFields,
+        bone: IAutoMovieHumanF1.IAssembly,
+      ): IAutoMovieHumanF1.IAssembly => {
+        const result: AutoMovieHumanF1NativeBuild.Result =
+          AutoMovieHumanF1NativeBuild.create(
+            { scope: "all", fields: next },
+            original,
+            bone,
+            originals,
+            fields,
+            rootCalibrations,
+            projectionOwner,
+            breastProjection,
+          );
         if (result.scope !== "all")
           throw new Error("complete native builder returned another scope");
         return result.assembly;
       },
       tapeFamilies: (
         next: IAutoMovieHumanF1NativeLaw.ITapeFields,
-        ): IAutoMovieHumanF1NativeLaw.ITapeFamilies => {
-        const result: Build.Result = Build.create(
-          { scope: "tapes", fields: next },
-          original,
-          original,
-          originals,
-          fields,
-          rootCalibrations,
-          projectionOwner,
-        );
+      ): IAutoMovieHumanF1NativeLaw.ITapeFamilies => {
+        const result: AutoMovieHumanF1NativeBuild.Result =
+          AutoMovieHumanF1NativeBuild.create(
+            { scope: "tapes", fields: next },
+            original,
+            original,
+            originals,
+            fields,
+            rootCalibrations,
+            projectionOwner,
+            breastProjection,
+          );
         if (result.scope !== "tapes")
           throw new Error("tape native builder returned another scope");
         return { trunk: result.trunk, breast: result.breast };
@@ -98,7 +94,7 @@ export namespace AutoMovieHumanF1NativeLaw {
   /**
    * Generate all active native sources and coupled root controls from one resolved anatomy invocation.
    *
-   * @evidence contracts/development/implementation.md#principled-implementation Directional tissue ratios generate complete native controls; independent skin datums determine proximal courses while bone-placed definitions own distal courses. Normalized F1 parent-chart footprints, source rails and root calipers share these fields.
+   * @evidence contracts/development/implementation.md#principled-implementation Directional tissue ratios generate complete native controls; independent skin datums determine proximal paths while bone-placed definitions own distal paths. Normalized F1 parent-chart footprints, source rails and root calipers share these fields.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One invocation resolves wall/limb profiles, material addresses, original native factories, roots and dependent points; constructionFrom subsequently consumes it unchanged.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No child loft or mesh generates a parent footprint, no source map is replaced after construction, and bands/margins/nets are not tuned. Given calipers drive the wall; girths remain measured checks.
    * @evidence contracts/development/common.md#meaningful-documentation IFields declares qualifications, independent skeleton/tissue inputs, fixed bilateral frame and fixed accepted lengths/rotations.

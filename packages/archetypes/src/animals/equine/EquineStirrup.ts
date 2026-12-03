@@ -1,13 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeEquine } from "../AutoMovieArchetypeEquine";
 import type { QuadrupedAttachments } from "../quadruped/QuadrupedAttachments";
+import { QuadrupedBarrel } from "../quadruped/QuadrupedBarrel";
 
 /*
  * Lay the physical tread, arch, eye and leather of one conventional stirrup.
@@ -19,6 +18,12 @@ import type { QuadrupedAttachments } from "../quadruped/QuadrupedAttachments";
  * arch's side stock fits inside the base's rim outside the full clear tread.
  * The leather's two runs pass outside the barrel and close around the eye's
  * lower rail. The authored drop places the tread, including the iron.
+ *
+ * The iron hangs on its leather. The `<side>StirrupSwing` hinge, where the
+ * leather leaves the barrel, swings its free run, the iron and its tread out
+ * from the barrel, as a rider's leg pushes them; the `<side>StirrupLevel`
+ * hinge at the eye follows it back, so the iron and its tread hang plumb. At
+ * rest both hang as laid, against the barrel.
  * Parameter builder: The equid being built, with the saddle tree already laid.
  * Parameter props: The placed tread, the saddle edge and the torso section.
  */
@@ -40,14 +45,14 @@ export function EquineStirrup(
   }: EquineStirrup.IProps = props;
   const prefix: string = `stirrup-${side}`;
   const sign: number = side === "left" ? 1 : -1;
-  const radius: number = STEEL_RADIUS;
-  const eye: number = FILLIS.eye / 2 + radius;
-  const above: number = FILLIS.height - TREAD.thickness - radius;
-  const lower: number = above - 2 * (radius + LEATHER_RADIUS);
-  const half: number = width / 2 + radius;
-  const branchRadius: number = radius / 2;
-  const point = (x: number, y: number, z: number = 0): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.create(tread.x + x, tread.y + y, tread.z + z);
+  const eye: number = FILLIS.eye / 2 + STEEL_RADIUS;
+  const above: number = FILLIS.height - TREAD.thickness - STEEL_RADIUS;
+  const lower: number = above - 2 * (STEEL_RADIUS + LEATHER_RADIUS);
+  const half: number = width / 2 + STEEL_RADIUS;
+  const branchRadius: number = STEEL_RADIUS / 2;
+  function point(x: number, y: number, z: number = 0): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.create(tread.x + x, tread.y + y, tread.z + z);
+  }
   const metal: AutoMovieArchetypeBuilder.IOptions = {
     color: "#b9bcc0",
     share: 0,
@@ -56,15 +61,23 @@ export function EquineStirrup(
     ...metal,
     round: true,
   };
+  // The iron hangs plumb from its eye, and the leather's free run swings with
+  // the iron from where it leaves the barrel; the bar stays on the saddle.
+  const plumb: string[] = [];
+  const swung: string[] = [];
+  function iron(id: string): string {
+    plumb.push(id);
+    return id;
+  }
 
   builder.box(
-    prefix,
+    iron(prefix),
     AutoMovieEngineVector3.create(width, TREAD.thickness, TREAD.depth),
     point(0, -TREAD.thickness / 2),
     metal,
   );
   builder.box(
-    `${prefix}-base`,
+    iron(`${prefix}-base`),
     AutoMovieEngineVector3.create(2 * half, TREAD.thickness / 2, TREAD.depth),
     point(0, (-3 * TREAD.thickness) / 4),
     metal,
@@ -72,20 +85,21 @@ export function EquineStirrup(
 
   // Fit each branch's half-stock in the single-radius rim. Moving its axis
   // inward by the radius reduction preserves the opening at the tread.
-  const from: number = radius;
+  const from: number = STEEL_RADIUS;
   const run: number = half - eye;
   const rise: number = lower - from;
   const segments: number = Math.ceil(
-    Math.PI / 2 / (2 * Math.acos(1 - radius / Math.max(run, rise))),
+    Math.PI / 2 / (2 * Math.acos(1 - STEEL_RADIUS / Math.max(run, rise))),
   );
   for (const end of [-1, 1]) {
-    const branch = (x: number, y: number): IAutoMovieVector3 =>
-      point(end * (x - branchRadius), y);
+    function branch(x: number, y: number): IAutoMovieVector3 {
+      return point(end * (x - branchRadius), y);
+    }
     let previous: IAutoMovieVector3 = branch(half, from);
     builder.rod(
-      `${prefix}-foot-${end}`,
+      iron(`${prefix}-foot-${end}`),
       branchRadius,
-      branch(half, -radius),
+      branch(half, -STEEL_RADIUS),
       previous,
       round,
     );
@@ -96,7 +110,7 @@ export function EquineStirrup(
         from + rise * Math.sin(angle),
       );
       builder.rod(
-        `${prefix}-arch-${end}-${index}`,
+        iron(`${prefix}-arch-${end}-${index}`),
         branchRadius,
         previous,
         next,
@@ -105,29 +119,29 @@ export function EquineStirrup(
       previous = next;
     }
     builder.rod(
-      `${prefix}-eye-${end}`,
-      radius,
+      iron(`${prefix}-eye-${end}`),
+      STEEL_RADIUS,
       point(end * eye, lower),
       point(end * eye, above),
       round,
     );
   }
   builder.rod(
-    `${prefix}-bearing`,
-    radius,
+    iron(`${prefix}-bearing`),
+    STEEL_RADIUS,
     point(-eye, lower),
     point(eye, lower),
     round,
   );
   builder.rod(
-    `${prefix}-crown`,
-    radius,
+    iron(`${prefix}-crown`),
+    STEEL_RADIUS,
     point(-eye, above),
     point(eye, above),
     round,
   );
 
-  const wrap: number = radius + LEATHER_RADIUS;
+  const wrap: number = STEEL_RADIUS + LEATHER_RADIUS;
   const axis: number = barrel.from.y;
   const leather: AutoMovieArchetypeBuilder.IOptions & { round: true } = {
     color,
@@ -137,42 +151,89 @@ export function EquineStirrup(
   const route: readonly ISection[] = outside({
     start: { x: saddle.x, y: saddle.y - axis },
     end: { x: Math.abs(tread.x), y: tread.y + lower - axis },
-    radius: barrel.radius + LEATHER_RADIUS,
+    section: barrel.section,
   });
-  const placed = (section: ISection, offset: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.create(sign * section.x, axis + section.y, tread.z + offset);
+  function placed(section: ISection, offset: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.create(
+      sign * section.x,
+      axis + section.y,
+      tread.z + offset,
+    );
+  }
   builder.rod(
     `${prefix}-bar`,
-    radius,
+    STEEL_RADIUS,
     placed(route[0]!, -wrap),
     placed(route[0]!, wrap),
     round,
   );
+  // The run below the leather's last touch of the barrel hangs free and swings;
+  // the runs wrapped on the barrel above it stay.
+  const free: number = route.length - 1;
   for (const end of [-1, 1])
-    for (let index: number = 1; index < route.length; ++index)
-      builder.rod(
+    for (let index: number = 1; index < route.length; ++index) {
+      const id: string =
         end === -1 && index === 1
           ? `leather-${side}`
-          : `leather-${side}-${end}-${index}`,
+          : `leather-${side}-${end}-${index}`;
+      if (index === free) swung.push(id);
+      builder.rod(
+        id,
         LEATHER_RADIUS,
         placed(route[index - 1]!, end * wrap),
         placed(route[index]!, end * wrap),
         leather,
       );
+    }
 
   // The two hanging runs meet on the underside of the round lower eye rail.
   const under: readonly ISection[] = tangents(wrap, Math.PI, 2 * Math.PI);
-  const turn = (section: ISection): IAutoMovieVector3 =>
-    point(0, lower + section.y, section.x);
+  function turn(section: ISection): IAutoMovieVector3 {
+    return point(0, lower + section.y, section.x);
+  }
   for (let index: number = 1; index < under.length; ++index)
     builder.rod(
-      `leather-${side}-turn-${index}`,
+      iron(`leather-${side}-turn-${index}`),
       LEATHER_RADIUS,
       turn(under[index - 1]!),
       turn(under[index]!),
       leather,
     );
 
+  // The leather's free run swings out about the fore-and-aft line where it
+  // leaves the barrel (the bar itself when it never touches it). The hinge's
+  // +Y is its axis, so a positive swing carries the iron away from the barrel.
+  const swing: AutoMovieArchetypeEquine.Affordance = `${side}StirrupSwing`;
+  const level: AutoMovieArchetypeEquine.Affordance = `${side}StirrupLevel`;
+  builder.affordance({
+    id: swing,
+    kind: "hinge",
+    frame: AutoMovieArchetypeFrame.facing(
+      placed(route[free - 1]!, 0),
+      AutoMovieEngineVector3.create(0, 0, sign),
+      AutoMovieEngineVector3.create(sign, 0, 0),
+    ),
+    extent: null,
+    travel: HANG,
+    parts: swung,
+  });
+  // The iron hangs plumb from its eye as the leather swings: it turns back
+  // about the eye's fore-and-aft line as far as the leather swings out.
+  builder.affordance({
+    id: level,
+    kind: "hinge",
+    frame: AutoMovieArchetypeFrame.facing(
+      point(0, lower),
+      AutoMovieEngineVector3.create(0, 0, sign),
+      AutoMovieEngineVector3.create(sign, 0, 0),
+    ),
+    extent: null,
+    travel: HANG,
+    reverse: HANG,
+    parts: plumb,
+    rides: swing,
+    follows: { type: "ratio", id: swing, ratio: -1 },
+  });
   builder.affordance({
     id: `${side}Stirrup`,
     kind: "stirrup",
@@ -182,6 +243,7 @@ export function EquineStirrup(
     width,
     depth: TREAD.depth,
     length: drop,
+    rides: level,
   });
 }
 
@@ -214,9 +276,10 @@ export namespace EquineStirrup {
      */
     saddle: ISection;
     /*
-     * Barrel cross section, in metres, used by the physical trunk capsule.
+     * The trunk's barrel, metres, whose oval section the leather passes
+     * outside.
      */
-    barrel: QuadrupedAttachments.ICapsule;
+    barrel: QuadrupedAttachments.IBarrel;
     /*
      * Saddle leather colour.
      */
@@ -235,6 +298,13 @@ const TREAD = { depth: 0.05, thickness: 0.01 };
 const STEEL_RADIUS: number = TREAD.thickness / 2;
 
 /*
+ * How far a ridden foot may carry its iron out from the barrel, degrees of the
+ * leather's swing about where it leaves it: an authored, provisional bound,
+ * not a read figure, far beyond the swing a stock rider's foot needs.
+ */
+const HANG: number = 35;
+
+/*
  * The existing coarse leather's round radius, metres.
  */
 const LEATHER_RADIUS: number = 0.008;
@@ -248,30 +318,69 @@ const FILLIS = {
 };
 
 /*
- * An exterior strap route from the saddle bar to the lower eye rail.
+ * An exterior strap route from the saddle bar to the lower eye rail, its
+ * centreline on the barrel oval's parallel curve one leather radius out.
+ *
+ * Scaling each axis by its semi-axis maps an ellipse to the unit circle and
+ * keeps tangency, so the circle's tangents from each end give the parametric
+ * guesses that `QuadrupedBarrel.tangent` refines onto the parallel curve, which
+ * is no ellipse. The route wraps clockwise from the saddle down the flank: a
+ * start tangent at or before the end's leaves the one straight run. Otherwise
+ * the corners are where tangents of the parallel curve meet, so every run
+ * touches it and none comes nearer the barrel.
  */
-function outside(props: {
-  start: ISection;
-  end: ISection;
-  radius: number;
-}): readonly ISection[] {
-  const { start, end, radius } = props;
-  const dx: number = end.x - start.x;
-  const dy: number = end.y - start.y;
-  const t: number = Math.max(
-    0,
-    Math.min(1, -(start.x * dx + start.y * dy) / (dx * dx + dy * dy)),
+function outside(props: IOutsideProps): readonly ISection[] {
+  const { start, end, section } = props;
+  const grown: QuadrupedBarrel.ISection = QuadrupedBarrel.grown(
+    section,
+    LEATHER_RADIUS,
   );
-  if (Math.hypot(start.x + t * dx, start.y + t * dy) >= radius)
-    return [start, end];
-  const first: number =
-    Math.atan2(start.y, start.x) -
-    Math.acos(radius / Math.hypot(start.x, start.y));
-  const last: number =
-    Math.atan2(end.y, end.x) + Math.acos(radius / Math.hypot(end.x, end.y));
+  function guess(point: ISection, side: number): number {
+    const x: number = point.x / grown.halfWidth;
+    const y: number = point.y / grown.halfDepth;
+    return Math.atan2(y, x) + side * Math.acos(1 / Math.hypot(x, y));
+  }
+  function touch(point: ISection, side: number): number {
+    return QuadrupedBarrel.tangent(
+      section,
+      { across: point.x, along: point.y },
+      LEATHER_RADIUS,
+      guess(point, side),
+    );
+  }
+  const first: number = touch(start, -1);
+  const last: number = touch(end, 1);
   // A zero angular interval leaves the one common tangent between the ends.
   if (first <= last) return [start, end];
-  return [start, ...tangents(radius, first, last), end];
+  // Each corner overhangs the parallel curve by at most the leather radius: its normal turns at most `ratio` times as fast as the parametric angle, about the largest radius of curvature `rho`.
+  const a: number = section.halfWidth;
+  const b: number = section.halfDepth;
+  const ratio: number = Math.max(a / b, b / a);
+  const rho: number = Math.max((a * a) / b, (b * b) / a) + LEATHER_RADIUS;
+  const segments: number = Math.ceil(
+    ((first - last) * ratio) / (2 * Math.acos(rho / (rho + LEATHER_RADIUS))),
+  );
+  const step: number = (last - first) / segments;
+  function at(point: QuadrupedBarrel.IWrap): ISection {
+    return { x: point.across, y: point.along };
+  }
+  const points: ISection[] = [
+    start,
+    at(QuadrupedBarrel.wrap(section, first, LEATHER_RADIUS)),
+  ];
+  for (let index: number = 0; index < segments; ++index)
+    points.push(
+      at(
+        QuadrupedBarrel.corner(
+          section,
+          first + index * step,
+          first + (index + 1) * step,
+          LEATHER_RADIUS,
+        ),
+      ),
+    );
+  points.push(at(QuadrupedBarrel.wrap(section, last, LEATHER_RADIUS)), end);
+  return points;
 }
 
 /*
@@ -283,10 +392,12 @@ function tangents(radius: number, from: number, to: number): ISection[] {
     Math.abs(to - from) / (2 * Math.acos(radius / (radius + LEATHER_RADIUS))),
   );
   const points: ISection[] = [];
-  const polar = (distance: number, angle: number): ISection => ({
-    x: distance * Math.cos(angle),
-    y: distance * Math.sin(angle),
-  });
+  function polar(distance: number, angle: number): ISection {
+    return {
+      x: distance * Math.cos(angle),
+      y: distance * Math.sin(angle),
+    };
+  }
   const step: number = (to - from) / segments;
   const corner: number = radius / Math.cos(step / 2);
   points.push(polar(radius, from));
@@ -302,4 +413,10 @@ function tangents(radius: number, from: number, to: number): ISection[] {
 interface ISection {
   x: number;
   y: number;
+}
+
+interface IOutsideProps {
+  start: ISection;
+  end: ISection;
+  section: QuadrupedBarrel.ISection;
 }

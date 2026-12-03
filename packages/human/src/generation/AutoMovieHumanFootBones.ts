@@ -3,14 +3,13 @@ import type {
   IAutoMovieHumanFootBones,
   IAutoMovieHumanFootFrame,
   IAutoMovieHumanFootHeads,
-  IAutoMovieHumanFootPrior,
   IAutoMovieHumanFootToeLines,
 } from "@automovie/interface";
 
 import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 import { AutoMovieHumanFootColumn } from "./AutoMovieHumanFootColumn";
 import { AutoMovieHumanFootFrame } from "./AutoMovieHumanFootFrame";
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 import { AutoMovieHumanFootHeads } from "./AutoMovieHumanFootHeads";
 import { AutoMovieHumanFootToeJoints } from "./AutoMovieHumanFootToeJoints";
 import { AutoMovieHumanFootToeLines } from "./AutoMovieHumanFootToeLines";
@@ -35,8 +34,6 @@ export namespace AutoMovieHumanFootBones {
     d: IAutoMovieHumanFootFrame.IDimensions,
     sign: 1 | -1,
   ): IAutoMovieHumanFootBones.ICentres {
-    const prior: IAutoMovieHumanFootPrior.IPrior =
-      AutoMovieHumanFootPrior.PRIOR;
     const frame: IAutoMovieHumanFootFrame.IFrame =
       AutoMovieHumanFootFrame.of(d);
     const heads: IAutoMovieHumanFootHeads.IHeads =
@@ -44,7 +41,7 @@ export namespace AutoMovieHumanFootBones {
     const lines: IAutoMovieHumanFootToeLines.ILine[] =
       AutoMovieHumanFootToeLines.of(frame, heads.heads);
     function sided(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-      return G.sided(p, sign);
+      return AutoMovieHumanFootGeometry.sided(p, sign);
     }
 
     return {
@@ -57,14 +54,14 @@ export namespace AutoMovieHumanFootBones {
             AutoMovieHumanFootColumn.centre(
               "lateral",
               frame,
-              prior.malleoli.lateral.height,
+              AutoMovieHumanFootPrior.PRIOR.malleoli.lateral.height,
             ),
           ),
           medial: sided(
             AutoMovieHumanFootColumn.centre(
               "medial",
               frame,
-              prior.malleoli.medial.height,
+              AutoMovieHumanFootPrior.PRIOR.malleoli.medial.height,
             ),
           ),
         },

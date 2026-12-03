@@ -24,6 +24,13 @@ export namespace IAutoMovieHumanSkeleton {
      */
     posed: IAutoMovieHumanBonePlacement[];
 
+    /**
+     * The chest wall's compression under the pose, metres along the chest's
+     * inward normal (`IAutoMoviePose.compression`), which a drawing shows as
+     * the chest's deformation; none when absent.
+     */
+    compression?: number;
+
     /** Pose fields whose requested value lay outside the range and was clamped. */
     clamped: IAutoMovieHumanPoseClamp[];
 
@@ -34,7 +41,7 @@ export namespace IAutoMovieHumanSkeleton {
     readonly neckSurface?: Readonly<IAutoMovieHumanNeckSurface.IOutput>;
 
     /**
-     * Deeply frozen canonical foot courses shared by this fixed body's
+     * Deeply frozen canonical foot paths shared by this fixed body's
      * evaluations.
      */
     readonly footSurface?: Readonly<IAutoMovieHumanFootSurface.IOutput>;
@@ -53,7 +60,7 @@ export namespace IAutoMovieHumanSkeleton {
    * Public tuples/arrays are copied, so caller mutation and later evaluations
    * cannot change earlier snapshots. The calibration and input are not
    * retained. Recreate when the body changes. Exterior admission runs only when
-   * requested; ordinary skeleton generation does not depend on it. Foot courses
+   * requested; ordinary skeleton generation does not depend on it. Foot paths
    * are deeply frozen once and shared, rather than copied during every
    * numerical FK evaluation.
    *
@@ -64,18 +71,18 @@ export namespace IAutoMovieHumanSkeleton {
    * @returns Reusable clinical evaluator with independent output arrays and
    *   optional neck snapshots.
    */
-  export type IPrepareOptions = {
+  export interface IPrepareOptions {
     /**
      * Include the independent exterior-display descriptor; omitted or false
      * skips its admission and materialization.
      */ neckSurface?: boolean;
     /**
-     * Include frozen canonical foot courses and actual source landmark
+     * Include frozen canonical foot paths and actual source landmark
      * addresses; omitted or false skips their materialization.
      */ footSurface?: boolean;
     /**
      * The body already calibrated from these same `params`; omission
      * recalibrates, while a supplied value must describe the same body.
      */ calibration?: IAutoMovieHumanBodyCalibration;
-  };
+  }
 }

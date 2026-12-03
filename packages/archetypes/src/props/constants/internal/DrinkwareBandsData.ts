@@ -1,24 +1,28 @@
-
-import {
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeUnits,
-} from "../../../core";
-import type { IAutoMovieHandAnthropometry } from "@automovie/interface";
 import { AutoMovieEngineHandAnthropometry } from "@automovie/engine";
+import type { IAutoMovieHandAnthropometry } from "@automovie/interface";
 
+import { AutoMovieArchetypeBand } from "../../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
 
 export namespace DrinkwareBandsData {
   /*
    * A band in kilograms.
    */
-  export const kg = (
+  export function kg(
     minimum: number,
     maximum: number,
     source: string,
     provisional?: boolean,
-  ): IAutoMovieArchetypeBand =>
-    AutoMovieArchetypeBand.of("kg", minimum, maximum, source, provisional);
+  ): IAutoMovieArchetypeBand {
+    return AutoMovieArchetypeBand.of(
+      "kg",
+      minimum,
+      maximum,
+      source,
+      provisional,
+    );
+  }
 
   /*
    * The ISO 3591 tasting glass as a maker's conformity sheet reproduces its
@@ -84,26 +88,28 @@ export namespace DrinkwareBandsData {
    * squared over four less the breadth squared, as the human figure's digit box
    * takes it, so the loop admits the finger.
    */
-  export const depth = (finger: IAutoMovieHandAnthropometry.IJoint): number =>
-    Math.sqrt(finger.girth ** 2 / 4 - finger.breadth ** 2);
+  export function depth(finger: IAutoMovieHandAnthropometry.IJoint): number {
+    return Math.sqrt(finger.girth ** 2 / 4 - finger.breadth ** 2);
+  }
 
   /*
    * A hand's loop, metres: the index's and the middle finger's breadths at their
    * second joint from the tip side by side, and the thicker one's depth; women's
    * means, then men's.
    */
-  export const loop = (k: 0 | 1): { tall: number; deep: number } => {
+  export function loop(k: 0 | 1): ILoopResult {
     const index: IAutoMovieHandAnthropometry.IJoint =
       AutoMovieEngineHandAnthropometry.JOINTS[k][1]![1];
     const middle: IAutoMovieHandAnthropometry.IJoint =
       AutoMovieEngineHandAnthropometry.JOINTS[k][2]![1];
     return {
-      tall: (index.breadth + middle.breadth) * AutoMovieArchetypeUnits.MILLIMETRE,
+      tall:
+        (index.breadth + middle.breadth) * AutoMovieArchetypeUnits.MILLIMETRE,
       deep:
         Math.max(depth(index), depth(middle)) *
         AutoMovieArchetypeUnits.MILLIMETRE,
     };
-  };
+  }
 
   /*
    * A mug's and a cup's handle bands: the loop admitting the women's to the men's
@@ -127,4 +133,10 @@ export namespace DrinkwareBandsData {
       `${FINGER_SOURCE}: the two fingers' breadths side by side`,
     ),
   };
+
+  /** The result of `loop`. */
+  export interface ILoopResult {
+    tall: number;
+    deep: number;
+  }
 }

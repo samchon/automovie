@@ -29,7 +29,7 @@ export namespace IAutoMovieHumanTrunkConstruction {
    * The original argument of AutoMovieHumanTrunkConstruction.prepare. Prepare
    * the same solve and metadata without constructing legacy chains.
    */
-  export type IPrepareOriginal = {
+  export interface IPrepareOriginal {
     /** Previously prepared neck seat shared with the trunk's upper support. */
     seat: IAutoMovieHumanTrunkNeckSeat.ISeat;
     /**
@@ -37,5 +37,5 @@ export namespace IAutoMovieHumanTrunkConstruction {
      * until this callback is called.
      */
     raw: () => IAutoMovieLoftChain;
-  };
+  }
 }

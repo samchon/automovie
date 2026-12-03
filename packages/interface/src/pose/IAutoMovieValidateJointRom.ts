@@ -14,11 +14,11 @@ export namespace IAutoMovieValidateJointRom {
    * immobile axes admit null/zero. Field paths and degree overshoots preserve
    * correction provenance, while constraint admission is separate.
    */
-  export type IProps = {
+  export interface IProps {
     /** Borrowed joint angles in the constraint's degree frame; null means rest. */
     joint: IAutoMovieJointPose;
 
-    /** Admitted finite ordered axis intervals and optional coupled swing policy. */
+    /** Admitted ordered axis intervals and optional coupled swing policy. */
     constraint: IAutoMovieJointConstraint;
 
     /** Base JSON address; axis or swing suffixes identify each reported fault. */
@@ -32,5 +32,5 @@ export namespace IAutoMovieValidateJointRom {
      * swing and twist; the humanoid tables' when absent.
      */
     rig?: IAutoMovieJointRotationFrame;
-  };
+  }
 }

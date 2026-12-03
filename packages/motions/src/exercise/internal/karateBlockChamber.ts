@@ -14,8 +14,7 @@ import { ExerciseKey } from "./ExerciseKey";
 export function karateBlockChamber(
   body: IAutoMovieMotionHumanBody,
 ): IAutoMovieMotionHumanExerciseKey.IKey {
-  return ExerciseKey.from(
-    body,
+  return ExerciseKey.prepareFrom(body)(
     {},
     { shoulder: -10, elbow: 90 },
     {},

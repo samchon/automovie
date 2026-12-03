@@ -1,5 +1,6 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieEnvironmentItemAbsolutePlacement } from "./IAutoMovieEnvironmentItemAbsolutePlacement";
+import type { IAutoMovieEnvironmentItemAnchorPlacement } from "./IAutoMovieEnvironmentItemAnchorPlacement";
 import type { IAutoMovieEnvironmentModule } from "./IAutoMovieEnvironmentModule";
 
 /**
@@ -14,16 +15,16 @@ export interface IAutoMovieEnvironmentItem {
    * Position in environment-local metres, or attachment to another item or its
    * anchor.
    */
-  at?:
-    | IAutoMovieVector3
-    | {
-        /** Environment-relative item key or `item/anchor` path. */
-        anchor: string;
-
-        /** Translation in the anchor's frame in metres, defaulting to zero. */
-        offset?: IAutoMovieVector3;
-      };
+  at?: IAutoMovieEnvironmentItem.IPlacement;
 
   /** Turn in the environment or anchor's frame, defaulting to the identity. */
   rotation?: IAutoMovieQuaternion;
+}
+
+/** Placement of an environment item. */
+export namespace IAutoMovieEnvironmentItem {
+  /** Where an item stands: a local position or an attachment to an anchor. */
+  export type IPlacement =
+    | IAutoMovieEnvironmentItemAbsolutePlacement
+    | IAutoMovieEnvironmentItemAnchorPlacement;
 }

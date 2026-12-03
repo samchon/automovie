@@ -1,2 +1,2 @@
 /** Members one cluster may place. */
-export const AutoMovieEnginePlantingMaxMembers = 10_000;
+export const AutoMovieEnginePlantingMaxMembers: number = 10_000;

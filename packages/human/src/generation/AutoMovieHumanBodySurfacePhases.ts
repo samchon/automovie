@@ -1,4 +1,7 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftPoint,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanBodySurfacePhases,
   IAutoMovieHumanBranchEvent,
@@ -43,9 +46,13 @@ export namespace AutoMovieHumanBodySurfacePhases {
     const kept: number[] = uniform.filter(
       (t: number): boolean =>
         pinches.every(
-          (p: number): boolean => circular(t, p) > 0.25 * spacing,
+          (p: number): boolean =>
+            AutoMovieHumanBodySurfaceRead.circular(t, p) > 0.25 * spacing,
         ) &&
-        refined.every((p: number): boolean => circular(t, p) > 0.5 * spacing),
+        refined.every(
+          (p: number): boolean =>
+            AutoMovieHumanBodySurfaceRead.circular(t, p) > 0.5 * spacing,
+        ),
     );
     return [...new Set([...kept, ...pinches, ...refined])].sort(
       (a: number, b: number): number => a - b,
@@ -73,7 +80,7 @@ export namespace AutoMovieHumanBodySurfacePhases {
           ? target.layers[0]!.y
           : target.layers[target.layers.length - 1]!.y;
       const at: (t: number) => [number, number, number] =
-        AutoMovieEngineLoftChain.sampler(target, s);
+        AutoMovieEngineLoftPoint.sampler(target, s);
       const pairs: Map<string, [number, number]> = new Map();
       for (const split of event.splits)
         split.arcs.forEach((arc: [number, number], k: number): void => {
@@ -134,7 +141,7 @@ export namespace AutoMovieHumanBodySurfacePhases {
     );
     // Dense samples of the chain's own section at this station.
     const at: (phase: number) => [number, number, number] =
-      AutoMovieEngineLoftChain.sampler(target, station);
+      AutoMovieEngineLoftPoint.sampler(target, station);
     const n: number = Math.max(1024, 8 * target.order);
     const curve: [number, number][] = AutoMovieEngineLoftChain.local(
       target,
@@ -245,22 +252,27 @@ export namespace AutoMovieHumanBodySurfacePhases {
     // A whole-period arc is a continuation event: the child takes every
     // vertex of the ring, which a forward distance of zero would lose.
     const width: number =
-      to - from >= 2 * Math.PI - 1e-9 ? 2 * Math.PI : forward(from, to);
+      to - from >= 2 * Math.PI - 1e-9
+        ? 2 * Math.PI
+        : AutoMovieHumanBodySurfaceRead.forward(from, to);
 
     // Phases are ascending in [0, 2pi); start at the arc's first vertex.
     const start: number = phases.findIndex(
-      (t: number): boolean => circular(t, from) < 1e-9,
+      (t: number): boolean =>
+        AutoMovieHumanBodySurfaceRead.circular(t, from) < 1e-9,
     );
     if (start < 0) throw new Error("Branch arc does not start on a vertex");
 
     const out: number[] = [];
     for (let k: number = 0; k < ring.length; k++) {
       const i: number = (start + k) % ring.length;
-      if (forward(from, phases[i]!) > width + 1e-9) break;
+      if (
+        AutoMovieHumanBodySurfaceRead.forward(from, phases[i]!) >
+        width + 1e-9
+      )
+        break;
       out.push(ring[i]!);
     }
     return out;
   }
 }
-
-const { circular, forward } = AutoMovieHumanBodySurfaceRead;

@@ -1,3 +1,4 @@
+import type { IAutoMovieProductionCheck } from "@automovie/interface";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
 import { type SpawnSyncReturns, spawnSync } from "node:child_process";
@@ -10,23 +11,27 @@ import { pathToFileURL } from "node:url";
 import { repositoryRoot } from "../internal/repositoryRoot";
 
 /**
- * An editable verification entry can import additional TypeScript targets in
- * the layout the scaffold emits without compiling unrelated work.
+ * Load scoped checks from a type-module production through the CLI.
  *
  * Scenarios:
  *
- * 1. A type-module production owns a verification module and one imported target
- *    next to it.
- * 2. An unrelated incomplete production module remains untouched. The imported
- *    target still participates in the selected required stage.
- * 3. Authored TypeScript and CommonJS retain their own source bytes when a runtime
- *    loader transforms modules. Installed and linked packages resolve.
+ * 1. Read the imported target beside the check entry despite an unrelated draft
+ *    with invalid syntax. A disabled required row blocks the stage.
+ * 2. Verify authored measurements and installed or linked dependencies. Refuse
+ *    missing imports and aliases that lead beyond the production.
+ * 3. Keep a previously measured result when an unselected target changes.
+ *    Invalidate it when its own dependency changes.
+ * 4. Verify authored bytes despite loader transforms. Refuse a change during load
+ *    and cached sources that a fresh read cannot establish.
+ * 5. Native JSON imports retain their file evidence through Node's shared cache
+ *    record, and prior cache records refuse verification.
+ * 6. A named passage check uses both conditions on the receiving hand at the
+ *    observed instant. A changed witness invalidates the receipt and prevents
+ *    the required stage from passing until qualifying contact exists.
  *
- * @evidence contracts/development/common.md#meaningful-documentation States the native module boundary and unrelated-source control.
- * @evidence contracts/development/testing.md#behavioral-verification Runs the actual CLI entry in the fixture directory and checks its output and status while Node loads the two authored TypeScript files.
- * @evidence contracts/development/testing.md#independent-expectations A disabled explicitly required row prevents stage completion, and unrelated invalid source must not prevent a read.
- * @evidence contracts/development/testing.md#distinguishing-cases Exercises an imported target with both ordinary status and explicit stage enforcement.
- * @evidence contracts/development/testing.md#execution-ownership Builds only the CLI into an owned temporary directory and waits for two local Node subprocesses; the fixture's production files are loaded by the command.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the authoring entry, required gate, source identity and the shared native JSON cache cases.
+ * @evidence contracts/development/testing.md#behavioral-verification Bundles the CLI entry and launches it in a task-owned type-module production. Native imports and CommonJS require share a JSON record. The check sees fresh JSON changes and refuses previously loaded bytes. Separate preload hooks exercise source transformations and ordinary cached modules.
+ * @evidence contracts/development/testing.md#independent-expectations The fixture's literal measurement of 3 passes the inclusive bound of 2. A measured adjustment of −2 changes the result to 1 and fails. Editing another target preserves the receipt. Missing files, aliases outside the project, source changes during load and previously cached modules each produce a refusal at their own boundary.
  */
 export async function test_cli_production_check_module(): Promise<void> {
   const workspace: string = await fs.mkdtemp(
@@ -67,11 +72,11 @@ export async function test_cli_production_check_module(): Promise<void> {
       ].join("\n"),
     );
     const env: NodeJS.ProcessEnv = nativeVerificationEnvironment();
-    const execute = (
+    function execute(
       args: readonly string[],
       nodeOptions: readonly string[] = [],
-    ): SpawnSyncReturns<string> =>
-      spawnSync(
+    ): SpawnSyncReturns<string> {
+      return spawnSync(
         process.execPath,
         [...nodeOptions, cli, "check", "--subject", "chair", "--json", ...args],
         {
@@ -82,8 +87,10 @@ export async function test_cli_production_check_module(): Promise<void> {
           timeout: 20000,
         },
       );
-    const verify = (...args: string[]): SpawnSyncReturns<string> =>
-      execute(args);
+    }
+    function verify(...args: string[]): SpawnSyncReturns<string> {
+      return execute(args);
+    }
     const status: SpawnSyncReturns<string> = verify();
     assert.ifError(status.error);
     assert.equal(status.status, 0, status.stderr);
@@ -94,29 +101,163 @@ export async function test_cli_production_check_module(): Promise<void> {
     assert.match(gate.stdout, /"blocked": true/u);
 
     const measureModule: string = path.join(executable, "chair.ts");
-    const definition = (dependency: string, scoped: boolean = false): string =>
-      [
+    function definition(dependency: string, scoped: boolean = false): string {
+      return [
         'import { readFileSync } from "node:fs";',
         dependency,
         'export default { id:"chair", checks:[{ id:"fit", title:"Check the fit", scope:"support", kind:"measure",',
         scoped ? 'source:"src/executable/chair.ts",' : "",
         'inputs:["model.txt"], unit:"cm", minimum:2, measure: (directory: string): number => Number(readFileSync(directory + "/model.txt", "utf8")) + adjustment }], required:{handoff:["fit"]} };',
       ].join("\n");
-    const expect = (
+    }
+    function expect(
       result: SpawnSyncReturns<string>,
       exit: number,
       state: string,
-    ): void => {
+    ): void {
       assert.ifError(result.error);
       assert.equal(result.status, exit, result.stderr);
       assert.match(result.stdout, new RegExp(`"state": "${state}"`, "u"));
-    };
+    }
     await fs.writeFile(path.join(root, "model.txt"), "3");
     await fs.writeFile(
       measureModule,
       definition("const adjustment: number = 0;"),
     );
     expect(verify("--run", "--require", "handoff"), 0, "passed");
+
+    const passage: string = path.join(executable, "passage.ts");
+    const observations: string = path.join(executable, "played-passage.json");
+    const receiving = {
+      seconds: 0.75,
+      subject: "receiver",
+      hand: "right",
+      prop: "mug",
+      holds: true,
+      gap: 0.001,
+    };
+    await fs.writeFile(observations, JSON.stringify([receiving]));
+    await fs.writeFile(
+      passage,
+      `import played from "./played-passage.json" with { type: "json" };
+export default [{
+  id: "chair",
+  checks: [{
+    id: "contact", title: "Read receiving contact",
+    scope: "receiver right hand, mug at 0.75 s",
+    kind: "measure", inputs: ["src/executable/played-passage.json"],
+    unit: "m", maximum: 0.002,
+    measure() {
+      const contact = played.find((row) =>
+        row.seconds === 0.75 && row.subject === "receiver" &&
+        row.hand === "right" && row.prop === "mug" && row.holds);
+      if (contact === undefined) throw new Error("Missing played receiving contact");
+      return contact.gap;
+    },
+  }, {
+    id: "later", title: "Check the following passage", scope: "next passage",
+    kind: "measure", inputs: ["src/executable/played-passage.json"],
+    unit: "m", minimum: 0,
+    measure() { throw new Error("The next passage was opened"); },
+  }],
+  required: { handoff: ["contact"] },
+}];
+`,
+    );
+    const contact: readonly string[] = [
+      "--module",
+      passage,
+      "--only",
+      "contact",
+    ];
+    const observed: SpawnSyncReturns<string> = verify(...contact, "--run");
+    expect(observed, 0, "passed");
+    const report: IAutoMovieProductionCheck.IReport = JSON.parse(
+      observed.stdout,
+    );
+    assert.equal(report.items.length, 1);
+    assert.equal(report.items[0]?.scope, "receiver right hand, mug at 0.75 s");
+    assert.match(report.items[0]!.message, /0\.001 m/u);
+
+    await fs.writeFile(
+      observations,
+      JSON.stringify([
+        { ...receiving, seconds: 0.5 },
+        { ...receiving, hand: "left" },
+        { ...receiving, holds: false },
+      ]),
+    );
+    expect(verify(...contact, "--require", "handoff"), 1, "stale");
+    const missing: SpawnSyncReturns<string> = verify(
+      ...contact,
+      "--run",
+      "--require",
+      "handoff",
+    );
+    expect(missing, 1, "failed");
+    assert.match(missing.stdout, /Missing played receiving contact/u);
+    assert.doesNotMatch(missing.stdout, /0\.001 m/u);
+
+    const jsonModule: string = path.join(executable, "native-shape.json");
+    await fs.writeFile(jsonModule, '{"adjustment":0}\n');
+    await fs.writeFile(
+      measureModule,
+      definition(
+        [
+          'import shape from "./native-shape.json" with { type: "json" };',
+          "const adjustment: number = shape.adjustment;",
+        ].join("\n"),
+      ),
+    );
+    expect(verify("--run", "--require", "handoff"), 0, "passed");
+    await fs.writeFile(jsonModule, '{"adjustment":-2}\n');
+    expect(verify("--require", "handoff"), 1, "stale");
+    const jsonPreload: string = path.join(executable, "cache-shape.mjs");
+    await fs.writeFile(
+      jsonPreload,
+      'import "./native-shape.json" with { type: "json" };\n',
+    );
+    const priorJson: SpawnSyncReturns<string> = execute(
+      ["--run", "--require", "handoff"],
+      ["--import", pathToFileURL(await fs.realpath(jsonPreload)).href],
+    );
+    assert.ifError(priorJson.error);
+    assert.equal(priorJson.status, 1);
+    assert.match(
+      priorJson.stderr,
+      /Verification source could not be observed: .*native-shape\.json/u,
+    );
+    const nativeCommon: string = path.join(executable, "native-shape.cjs");
+    await fs.writeFile(
+      nativeCommon,
+      [
+        'const shape = require("./native-shape.json");',
+        'exports.default = [{ id: "chair", checks: [{ id: "fit", title: "Check shape", scope: "support", kind: "measure", inputs: ["model.txt"], unit: "cm", minimum: 2, measure: () => 3 + shape.adjustment }], required: { handoff: ["fit"] } }];',
+      ].join("\n"),
+    );
+    await fs.writeFile(jsonModule, '{"adjustment":0}\n');
+    const nativeCommonStage: readonly string[] = [
+      "--module",
+      nativeCommon,
+      "--run",
+      "--require",
+      "handoff",
+    ];
+    expect(execute(nativeCommonStage), 0, "passed");
+    const priorCommonJson: SpawnSyncReturns<string> = execute(
+      nativeCommonStage,
+      ["--import", pathToFileURL(await fs.realpath(jsonPreload)).href],
+    );
+    assert.ifError(priorCommonJson.error);
+    assert.equal(priorCommonJson.status, 1);
+    assert.match(
+      priorCommonJson.stderr,
+      /Verification source could not be observed: .*native-shape\.json/u,
+    );
+    await fs.writeFile(
+      measureModule,
+      definition("const adjustment: number = 0;"),
+    );
 
     const compilerPreload: string = path.join(executable, "compiler.cjs");
     await fs.writeFile(
@@ -300,8 +441,8 @@ export async function test_cli_production_check_module(): Promise<void> {
 
     const esm: string = path.join(executable, "delivery.mjs");
     const esmPreload: string = path.join(executable, "cache-delivery.mjs");
-    const delivered = (report: string): string =>
-      `export default ${JSON.stringify([
+    function delivered(report: string): string {
+      return `export default ${JSON.stringify([
         {
           id: "chair",
           checks: [
@@ -317,6 +458,7 @@ export async function test_cli_production_check_module(): Promise<void> {
           required: { handoff: ["released"] },
         },
       ])};\n`;
+    }
     await fs.writeFile(path.join(root, "film.mp4"), "first film");
     await fs.writeFile(
       path.join(root, "valid.json"),

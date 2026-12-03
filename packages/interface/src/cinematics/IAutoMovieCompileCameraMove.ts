@@ -59,7 +59,7 @@ export namespace IAutoMovieCompileCameraMove {
    * callbacks run synchronously for truck/follow samples, are not retained by
    * the clip, and their exceptions propagate.
    */
-  export type IProps = {
+  export interface IProps {
     /** Identifier copied to the returned clip without validation or rewriting. */
     clipId: string;
 
@@ -98,5 +98,5 @@ export namespace IAutoMovieCompileCameraMove {
      * are not positive safe integers throw.
      */
     frameRate?: IAutoMovieProductionFrameRate;
-  };
+  }
 }

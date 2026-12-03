@@ -1,7 +1,7 @@
 import type { IEvidenceReference } from "@wrtnlabs/evidence";
 
 import type { IContractLocation } from "../../../internal/IContractLocation";
-import type { NarrativeLayer } from "../../NarrativeLayer";
+import type { NarrativeLayer } from "../NarrativeLayer";
 import { createSharedReference } from "./createSharedReference";
 
 /*

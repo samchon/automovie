@@ -9,8 +9,9 @@
  *   duration, per the glTF convention.
  *
  * `step` switches to the next keyframe's value exactly at that keyframe's time.
- * Camera clearance, authored object-motion clips, and imported motions refuse
- * `cubicspline`, because a spline can overshoot the bounds those gates prove at
- * the keys and a pose keyframe cannot preserve its tangents.
+ * Camera clearance and authored object-motion clips refuse `cubicspline`,
+ * because a spline can overshoot the bounds those gates prove at the keys.
+ * Imported motions admit it by adding clinical keyframes until the lowered
+ * motion stays within an explicit bound of the spline.
  */
 export type AutoMovieInterpolation = "linear" | "step" | "cubicspline";

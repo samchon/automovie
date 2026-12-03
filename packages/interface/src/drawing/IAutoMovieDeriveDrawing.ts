@@ -27,11 +27,11 @@ export namespace IAutoMovieDeriveDrawing {
    * Identical canonical payloads give identical digests; a shared digest does
    * not prove field equality because SHA-256 collisions are possible.
    */
-  export type IProps = {
+  export interface IProps {
     /** Design the drawing is taken from. */
     environment: IAutoMovieBuiltEnvironment;
 
     /** View that decides the cut, the direction, the filters and the pen. */
     view: IAutoMovieDrawingView;
-  };
+  }
 }

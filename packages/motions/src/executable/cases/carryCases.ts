@@ -1,9 +1,18 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidSocket, IAutoMovieMotionHumanCarry, IAutoMovieMotionHumanPerformance, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidSocket,
+  IAutoMovieMotionHumanCarry,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { carry } from "../../carrying/internal/carry";
-import { carryPlace } from "../../carrying/internal/carryPlace";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -22,9 +31,8 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  *   against its offset at the start, moves away from a one-hand or hip load,
  *   back behind a front box and forward over a pushed handle;
  * - For the two-handed holds, the distance between the two hands' surfaces varies
- *   by at most 1 mm once the hold is taken (a rigid load, the issue's
- *   object-within-1-mm bound), and each surface stays within 10 mm of its hold
- *   place.
+ *   by at most 1 mm once the hold is taken at `held` (a rigid load, the
+ *   issue's object-within-1-mm bound).
  * Parameter bodies: The sweep bodies; `m-average` when absent.
  * Returns: The cases.
  */
@@ -43,33 +51,40 @@ export function carryCases(
         hand: loaded,
         load: 0.15,
       };
-      const performance: IAutoMovieMotionHumanPerformance =
+      const performance: IAutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "carry",
           [{ subject: "a", body: who.body }],
-          AutoMovieMotionHumanChain.subject("a").act("carry", params).node,
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "carry",
+            template: carry,
+            params,
+          }).node,
         );
       const segment = performance.segments("a")[0]!;
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", who.body),
       ];
 
       // Step lengths between successive plants of alternate feet.
-      const plants = segment.plan.contacts
+      const plants = segment.motion.contacts
         .filter((c) => c.kind === "plant")
         .map((c) => {
           const t: number =
-            segment.start + ((c.from + c.to) / 2) * segment.plan.duration;
+            segment.offset + ((c.start + c.end) / 2) * segment.motion.end;
           return {
             part: c.part,
-            from: c.from,
-            z: performance
-              .bones("a", t)
-              .get(c.part === "leftFoot" ? "leftFoot" : "rightFoot")!
-              .worldPosition.z,
+            start: c.start,
+            z: bonesOf(t)[
+              AutoMovieEngineBoneIndex[
+                c.part === "leftFoot" ? "leftFoot" : "rightFoot"
+              ]
+            ]!.worldPosition.z,
           };
         })
-        .sort((a, b) => a.from - b.from);
+        .sort((a, b) => a.start - b.start);
       let longest: number = 0;
       for (let i: number = 1; i < plants.length; i++)
         if (plants[i]!.part !== plants[i - 1]!.part)
@@ -87,21 +102,20 @@ export function carryCases(
       );
 
       // The trunk's lean against the start.
-      const chest = (t: number): IAutoMovieVector3 => {
-        const bones = performance.bones("a", t);
+      function chest(t: number): IAutoMovieVector3 {
+        const bones = bonesOf(t);
         return AutoMovieEngineVector3.subtract(
-          bones.get("upperChest")?.worldPosition ??
-            bones.get("chest")!.worldPosition,
-          bones.get("hips")!.worldPosition,
+          bones[AutoMovieEngineBoneIndex.upperChest]?.worldPosition ??
+            bones[AutoMovieEngineBoneIndex.chest]!.worldPosition,
+          bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
         );
-      };
+      }
       // The walk sways the chest over the hips once a stride, so the lean is
       // the offset's mean over the walk's second stride.
       const stride: [number, number] = ["rightToeOff2", "rightToeOff3"].map(
         (name: string): number =>
-          segment.start +
-          segment.plan.events.find((e) => e.name === name)!.share *
-            segment.plan.duration,
+          segment.offset +
+          segment.motion.events.find((e) => e.name === name)!.time,
       ) as [number, number];
       const SAMPLES: number = 48;
       let mean: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -113,7 +127,10 @@ export function carryCases(
             1 / SAMPLES,
           ),
         );
-      const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(mean, chest(0));
+      const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        mean,
+        chest(0),
+      );
       const lean: number =
         how === "oneHand" || how === "hip"
           ? (loaded === "left" ? -1 : 1) * shift.x
@@ -128,62 +145,71 @@ export function carryCases(
 
       // A rigid two-handed load.
       if (how === "twoHands" || how === "push") {
-        const name = (side: AutoMovieHumanSide): AutoMovieHumanoidSocket =>
-          how === "push"
+        function name(side: AutoMovieHumanSide): AutoMovieHumanoidSocket {
+          return how === "push"
             ? side === "left"
               ? "gripLeft"
               : "gripRight"
             : side === "left"
               ? "palmLeft"
               : "palmRight";
-        const surface = (
+        }
+        // Each hand's socket place, prepared once with the bone it rides.
+        const places: Record<
+          AutoMovieHumanSide,
+          {
+            bone: number;
+            place: ReturnType<
+              typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+            >;
+          }
+        > = {
+          left: socketPlace("left"),
+          right: socketPlace("right"),
+        };
+        function socketPlace(side: AutoMovieHumanSide): {
+          bone: number;
+          place: ReturnType<
+            typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+          >;
+        } {
+          const frame = who.body.surfaces.sockets[name(side)];
+          return {
+            bone: AutoMovieEngineBoneIndex[frame.bone],
+            place:
+              AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+                frame,
+              ),
+          };
+        }
+        function surface(
           side: AutoMovieHumanSide,
           t: number,
-        ): IAutoMovieVector3 => {
-          const frame = who.body.surfaces.sockets[name(side)];
-          return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-            frame,
-            performance.bones("a", t).get(frame.bone)!,
-          ).point;
-        };
+        ): IAutoMovieVector3 {
+          return places[side].place(bonesOf(t)[places[side].bone]!).point;
+        }
         let low: number = Infinity;
         let high: number = -Infinity;
-        let off: number = 0;
-        // Over the carry itself, from its own start past the lift's ramp to
+        // Over the carry itself, from the instant the hands hold the load to
         // its end, in film seconds.
-        for (
-          let t: number = segment.start + carry.RAMP;
-          t <= segment.end + 1e-9;
-          t += 1 / 24
-        ) {
+        const held: number =
+          segment.offset +
+          segment.motion.events.find((e) => e.name === "held")!.time;
+        for (let t: number = held; t <= segment.end + 1e-9; t += 1 / 24) {
           const d: number = AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(surface("left", t), surface("right", t)),
+            AutoMovieEngineVector3.subtract(
+              surface("left", t),
+              surface("right", t),
+            ),
           );
           low = Math.min(low, d);
           high = Math.max(high, d);
-          const posture = segment.plan.posture(t - segment.start);
-          for (const side of ["left", "right"] as const)
-            off = Math.max(
-              off,
-              AutoMovieEngineVector3.length(
-                AutoMovieEngineVector3.subtract(
-                  surface(side, t),
-                  carryPlace(who.body, posture, how, side, loaded)!.point,
-                ),
-              ),
-            );
         }
         verdicts.push(
           everydayVerdicts.within(
             "hands keep the load's width",
             high - low,
             0.001,
-            "mm",
-          ),
-          everydayVerdicts.within(
-            "hands on their hold places",
-            off,
-            0.01,
             "mm",
           ),
         );

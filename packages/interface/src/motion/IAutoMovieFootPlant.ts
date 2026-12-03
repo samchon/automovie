@@ -23,4 +23,12 @@ export interface IAutoMovieFootPlant {
    * supplied it.
    */
   position: IAutoMovieVector3;
+
+  /**
+   * The foot's velocity as the run began, metres per second in the frame of
+   * `position`: its sampled displacement over the step from the last swing
+   * sample to `start`, divided by that step. Absent when the run opens the
+   * sampled clip, because no swing sample precedes it.
+   */
+  touchdown?: IAutoMovieVector3;
 }

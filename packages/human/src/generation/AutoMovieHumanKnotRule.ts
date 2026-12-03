@@ -1,8 +1,8 @@
 /**
  * Where a family's station knots stand: at the part's landmarks, not where one person's trace needed them.
  *
- * A wall's fields are curves along its course through their values at the knots. A knot is spent where the form needs one: at the ends
- * of each run between two course centres, at each measurement site, and at each extremum of each outline between them (one maximum for
+ * A wall's fields are curves along its path through their values at the knots. A knot is spent where the form needs one: at the ends
+ * of each run between two path centres, at each measurement site, and at each extremum of each outline between them (one maximum for
  * a belly, one minimum for a waist). Between two extrema an outline is monotone and a cubic carries it. Knots closer together than the
  * form they carry make the wall follow the small steps of its target, which show as level lines across the surface (3d-modeling's
  * lofting, on spacing a wall's knots at the scale of the form); the scale here is the section's own size, so two knots stand no closer
@@ -13,7 +13,7 @@
 export namespace AutoMovieHumanKnotRule {
   /** What the rule reads of one family. */
   export interface IInput {
-    /** The run ends along the course, mm, increasing: the first station, each interior course centre, the last station. */
+    /** The run ends along the path, mm, increasing: the first station, each interior path centre, the last station. */
     runs: readonly number[];
 
     /** The measurement sites' stations, mm. */

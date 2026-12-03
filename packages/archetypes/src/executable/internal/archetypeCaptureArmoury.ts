@@ -1,6 +1,30 @@
-import type { AutoMovieArchetype } from "../../core";
-import { AutoMovieArchetypeBaseballBat } from "../../sport";
-import { AutoMovieArchetypePracticeBaton, AutoMovieArchetypeStageBallProp, AutoMovieArchetypeStageBladeCarrier, AutoMovieArchetypeStageCartridgeProp, AutoMovieArchetypeStageGrenadeProp, AutoMovieArchetypeStageHandBowProp, AutoMovieArchetypeStageHolster, AutoMovieArchetypeStagePouch, AutoMovieArchetypeStageQuiver, AutoMovieArchetypeStageRoundProp, AutoMovieArchetypeStageShaftToken, AutoMovieArchetypeStageStockBowProp, AutoMovieArchetypeStageStoneProp, AutoMovieArchetypeMagazine, AutoMovieArchetypePolearm, AutoMovieArchetypeShield, AutoMovieArchetypeBow, AutoMovieArchetypeCannon, AutoMovieArchetypeClub, AutoMovieArchetypeHandgun, AutoMovieArchetypeHolster, AutoMovieArchetypeLongGun, AutoMovieArchetypePell, AutoMovieArchetypeProjectile, AutoMovieArchetypeSword } from "../../weapons";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBaseballBat } from "../../sport/AutoMovieArchetypeBaseballBat";
+import { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
+import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
+import { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
+import { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
+import { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
+import { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
+import { AutoMovieArchetypeMagazine } from "../../weapons/AutoMovieArchetypeMagazine";
+import { AutoMovieArchetypePell } from "../../weapons/AutoMovieArchetypePell";
+import { AutoMovieArchetypePolearm } from "../../weapons/AutoMovieArchetypePolearm";
+import { AutoMovieArchetypePracticeBaton } from "../../weapons/AutoMovieArchetypePracticeBaton";
+import { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
+import { AutoMovieArchetypeShield } from "../../weapons/AutoMovieArchetypeShield";
+import { AutoMovieArchetypeStageBallProp } from "../../weapons/AutoMovieArchetypeStageBallProp";
+import { AutoMovieArchetypeStageBladeCarrier } from "../../weapons/AutoMovieArchetypeStageBladeCarrier";
+import { AutoMovieArchetypeStageCartridgeProp } from "../../weapons/AutoMovieArchetypeStageCartridgeProp";
+import { AutoMovieArchetypeStageGrenadeProp } from "../../weapons/AutoMovieArchetypeStageGrenadeProp";
+import { AutoMovieArchetypeStageHandBowProp } from "../../weapons/AutoMovieArchetypeStageHandBowProp";
+import { AutoMovieArchetypeStageHolster } from "../../weapons/AutoMovieArchetypeStageHolster";
+import { AutoMovieArchetypeStagePouch } from "../../weapons/AutoMovieArchetypeStagePouch";
+import { AutoMovieArchetypeStageQuiver } from "../../weapons/AutoMovieArchetypeStageQuiver";
+import { AutoMovieArchetypeStageRoundProp } from "../../weapons/AutoMovieArchetypeStageRoundProp";
+import { AutoMovieArchetypeStageShaftToken } from "../../weapons/AutoMovieArchetypeStageShaftToken";
+import { AutoMovieArchetypeStageStockBowProp } from "../../weapons/AutoMovieArchetypeStageStockBowProp";
+import { AutoMovieArchetypeStageStoneProp } from "../../weapons/AutoMovieArchetypeStageStoneProp";
+import { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
 import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 
@@ -15,68 +39,69 @@ import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 export function archetypeCaptureArmoury(): Readonly<
   Record<string, archetypeCaptureCatalog.ISubject>
 > {
-  const still: typeof archetypeCaptureSubject.still =
-    archetypeCaptureSubject.still;
-  const kinds: typeof archetypeCaptureSubject.kinds =
-    archetypeCaptureSubject.kinds;
   return {
-    weapons: still({
-      ...kinds(
+    weapons: archetypeCaptureSubject.still({
+      ...archetypeCaptureSubject.kinds(
         "handgun",
         AutoMovieArchetypeHandgun.FRAMES,
         (frame: AutoMovieArchetypeHandgun.Frame): AutoMovieArchetype =>
           AutoMovieArchetypeHandgun.create({ frame }),
       ),
-      ...kinds(
+      ...archetypeCaptureSubject.kinds(
         "holster",
         AutoMovieArchetypeHolster.KINDS,
-        (kind: AutoMovieArchetypeHolster.Kind): AutoMovieArchetype => carrier(kind),
+        (kind: AutoMovieArchetypeHolster.Kind): AutoMovieArchetype =>
+          carrier(kind),
       ),
-      ...kinds(
+      ...archetypeCaptureSubject.kinds(
         "magazine",
         AutoMovieArchetypeMagazine.KINDS,
         (kind: AutoMovieArchetypeMagazine.Kind): AutoMovieArchetype =>
           AutoMovieArchetypeMagazine.create({ kind }),
       ),
-      ...kinds(
+      ...archetypeCaptureSubject.kinds(
         "projectile",
         AutoMovieArchetypeProjectile.KINDS,
-        (kind: AutoMovieArchetypeProjectile.Kind): AutoMovieArchetype => token(kind),
+        (kind: AutoMovieArchetypeProjectile.Kind): AutoMovieArchetype =>
+          token(kind),
       ),
-      ...kinds(
+      ...archetypeCaptureSubject.kinds(
         "bow",
         AutoMovieArchetypeBow.KINDS,
         (kind: AutoMovieArchetypeBow.Kind): AutoMovieArchetype => bow(kind),
       ),
-      ...kinds(
+      ...archetypeCaptureSubject.kinds(
         "cannon",
         AutoMovieArchetypeCannon.KINDS,
-        (kind: AutoMovieArchetypeCannon.Kind): AutoMovieArchetype => AutoMovieArchetypeCannon.create({ kind }),
+        (kind: AutoMovieArchetypeCannon.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeCannon.create({ kind }),
       ),
-      ...kinds(
+      ...archetypeCaptureSubject.kinds(
         "longGun",
         AutoMovieArchetypeLongGun.KINDS,
         (kind: AutoMovieArchetypeLongGun.Kind): AutoMovieArchetype =>
           AutoMovieArchetypeLongGun.create({ kind }),
       ),
-      ...kinds(
+      ...archetypeCaptureSubject.kinds(
         "club",
         AutoMovieArchetypeClub.KINDS,
         (kind: AutoMovieArchetypeClub.Kind): AutoMovieArchetype => club(kind),
       ),
     }),
-    blades: still({
-      ...kinds(
+    blades: archetypeCaptureSubject.still({
+      ...archetypeCaptureSubject.kinds(
         "sword",
         AutoMovieArchetypeSword.KINDS,
-        (kind: AutoMovieArchetypeSword.Kind): AutoMovieArchetype => AutoMovieArchetypeSword.create({ kind }),
+        (kind: AutoMovieArchetypeSword.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeSword.create({ kind }),
       ),
-      ...kinds(
+      ...archetypeCaptureSubject.kinds(
         "shield",
         AutoMovieArchetypeShield.KINDS,
-        (kind: AutoMovieArchetypeShield.Kind): AutoMovieArchetype => AutoMovieArchetypeShield.create({ kind }),
+        (kind: AutoMovieArchetypeShield.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeShield.create({ kind }),
       ),
-      ...kinds(
+      ...archetypeCaptureSubject.kinds(
         "polearm",
         AutoMovieArchetypePolearm.KINDS,
         (kind: AutoMovieArchetypePolearm.Kind): AutoMovieArchetype =>
@@ -107,7 +132,8 @@ function token(kind: AutoMovieArchetypeProjectile.Kind): AutoMovieArchetype {
   if (kind === "ball") return AutoMovieArchetypeStageBallProp.create();
   if (kind === "roundShot") return AutoMovieArchetypeStageRoundProp.create();
   if (kind === "grenade") return AutoMovieArchetypeStageGrenadeProp.create();
-  if (kind === "cartridge") return AutoMovieArchetypeStageCartridgeProp.create();
+  if (kind === "cartridge")
+    return AutoMovieArchetypeStageCartridgeProp.create();
   return AutoMovieArchetypeStageStoneProp.create();
 }
 
@@ -124,5 +150,7 @@ function bow(kind: AutoMovieArchetypeBow.Kind): AutoMovieArchetype {
  * The named bat or baton for each saved club kind.
  */
 function club(kind: AutoMovieArchetypeClub.Kind): AutoMovieArchetype {
-  return kind === "bat" ? AutoMovieArchetypeBaseballBat.create() : AutoMovieArchetypePracticeBaton.create();
+  return kind === "bat"
+    ? AutoMovieArchetypeBaseballBat.create()
+    : AutoMovieArchetypePracticeBaton.create();
 }

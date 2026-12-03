@@ -17,10 +17,9 @@ export namespace IAutoMovieClassifySectionPlaneBox {
    * overflow in the shared distance arithmetic remain; finite box coordinates
    * alone do not certify exact distances.
    *
-   * Throws a `RangeError` when a corner coordinate is not finite or `min`
-   * exceeds `max` on an axis, because the support corners of such a box are
-   * swapped and a box wholly kept would read as cut; a degenerate plane throws
-   * as {@link sectionPlaneDistance} does.
+   * Throws a `RangeError` when `min` exceeds `max` on an axis, because the
+   * support corners of such a box are swapped and a box wholly kept would read
+   * as cut; a degenerate plane throws as {@link sectionPlaneDistance} does.
    *
    * This tells a reviewer which subjects a section left in view. It is not
    * folded into {@link intersectsPerspectiveFrustumBox}: an authored camera
@@ -28,7 +27,7 @@ export namespace IAutoMovieClassifySectionPlaneBox {
    * that is always empty there while making the acceptance of a sliced subject
    * a silent decision.
    */
-  export type IProps = {
+  export interface IProps {
     /** Cutting planes; a point any of them removes is removed. */
     planes: readonly IAutoMovieSectionPlane[];
 
@@ -37,5 +36,5 @@ export namespace IAutoMovieClassifySectionPlaneBox {
 
     /** Upper corner, world metres; finite. */
     max: IAutoMovieVector3;
-  };
+  }
 }

@@ -1,13 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-} from "../core";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
-import { BallBuild } from "./internal/BallBuild";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
+import { BallBuild } from "./internal/BallBuild";
 
 /** Canonical producer and authoring contract for Spherical Ball. */
 export namespace AutoMovieArchetypeSphericalBall {
@@ -17,7 +12,17 @@ export namespace AutoMovieArchetypeSphericalBall {
    */
   export type Dimension = "diameter" | "mass";
 
-  /** The contacts used by floor, grip and strike motions. */
+  /**
+   * The affordance ids:
+   *
+   * - `grip`: the ball's centre, one radius above the ground, where a hand or two
+   *   hands close round the ball's diameter. Its `+Y` points up and its `+X`
+   *   along the model's `+X`. A ball wider than
+   *   `AutoMovieArchetypeBall.TWO_HANDS` (0.2 m) is taken in two hands, a
+   *   smaller one in one hand's power grip; any turn is the same grasp.
+   * - `top`: the ball's highest point, an unrotated frame with `+Y` up, where
+   *   something set on the ball rests.
+   */
   export type Affordance = "grip" | "top";
 
   /** The sport profiles sharing this shape and its contacts. */
@@ -26,7 +31,11 @@ export namespace AutoMovieArchetypeSphericalBall {
       kind !== "rugby" && kind !== "americanFootball" && kind !== "puck",
   );
 
-  /** The applicable sport profile. */
+  /**
+   * The sport profile, which sets the size, mass and finish: every ball kind of
+   * `AutoMovieArchetypeBall.Kind` but the oval `rugby` and `americanFootball`
+   * and the `puck`. Omission selects `football`.
+   */
   export type Kind = Exclude<
     AutoMovieArchetypeBall.Kind,
     "rugby" | "americanFootball" | "puck"
@@ -47,10 +56,10 @@ export namespace AutoMovieArchetypeSphericalBall {
    * The model rests on the floor at the origin with its centre one radius above
    * it. Select a sport for size, mass and finish.
    *
-   * @param params The sport profile, identifier and dimensions fixed within their
-   *   bands. Omission selects football.
-   * @param seed The seed for free dimensions. The band midpoints apply without a
-   *   seed.
+   * @param params The sport profile, identifier and dimensions fixed within
+   *   their bands. Omission selects football.
+   * @param seed The seed for free dimensions. The band midpoints apply without
+   *   a seed.
    * @returns The model with its named contacts in its local frame.
    * @throws {AutoMovieArchetypeRefusal} When a supplied dimension or choice
    *   cannot be realized.
@@ -62,23 +71,39 @@ export namespace AutoMovieArchetypeSphericalBall {
     AutoMovieArchetypeSphericalBall.Affordance,
     AutoMovieArchetypeSphericalBall.Dimension
   > {
-    const kind: AutoMovieArchetypeSphericalBall.Kind = ArchetypeDraw.choice(
-      "ball",
-      "kind",
-      params.kind === undefined ? "football" : params.kind,
-      AutoMovieArchetypeSphericalBall.KINDS,
-    );
+    const kind: AutoMovieArchetypeSphericalBall.Kind =
+      params.kind === undefined ? "football" : params.kind;
 
     const {
       builder,
       d,
-    }: ReturnType<typeof BallBuild.draw<AutoMovieArchetypeSphericalBall.Affordance>> =
-      BallBuild.draw(kind, params, seed, "composite");
+    }: ReturnType<
+      typeof BallBuild.draw<AutoMovieArchetypeSphericalBall.Affordance>
+    > = BallBuild.draw(
+      kind,
+      params,
+      seed,
+      "composite",
+      // Resin, celluloid and solid-core balls ring; leather, felt and
+      // inflated ones are damped within a period.
+      kind === "pool" ||
+        kind === "bowling" ||
+        kind === "golf" ||
+        kind === "tableTennis" ||
+        kind === "fieldHockey"
+        ? "plastic"
+        : "soft",
+    );
     const diameter: number = d.diameter!;
 
-    builder.ball("ball", diameter / 2, AutoMovieEngineVector3.create(0, diameter / 2, 0), {
-      color: BallBuild.COLORS[kind],
-    });
+    builder.ball(
+      "ball",
+      diameter / 2,
+      AutoMovieEngineVector3.create(0, diameter / 2, 0),
+      {
+        color: BallBuild.COLORS[kind],
+      },
+    );
     BallBuild.contacts(builder, diameter, diameter);
     // Restitution is the square root of a rule's rebound over its drop height,
     // at the midpoint of its band: FIBA 2.4 drops the basketball 1.8 m and

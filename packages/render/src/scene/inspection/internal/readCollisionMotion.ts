@@ -1,7 +1,7 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
-  IAutoMovieSceneCollision as Collision,
   IAutoMoviePhysicalShape,
+  IAutoMovieSceneCollision,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -18,9 +18,9 @@ import * as THREE from "three";
  * Returns: Its pose, or null when the part has no geometry.
  */
 export function readCollisionMotion(
-  part: Collision.IPart,
+  part: IAutoMovieSceneCollision.IPart,
 ): readCollisionMotion.IPose | null {
-  const geometry: Collision.IPart["geometry"] = part.geometry;
+  const geometry: IAutoMovieSceneCollision.IPart["geometry"] = part.geometry;
   if (geometry === null) return null;
   if (geometry.kind === "envelope") {
     const { min, max } = geometry.bounds;
@@ -58,7 +58,7 @@ export function readCollisionMotion(
         new THREE.Vector3(1, 1, 1),
       ),
     );
-  const local: { points: THREE.Vector3[]; thickness: number } = features(shape);
+  const local: IReadCollisionMotionLocal = features(shape);
   return {
     points: local.points.map(
       (point: THREE.Vector3): { x: number; y: number; z: number } => {
@@ -66,7 +66,7 @@ export function readCollisionMotion(
         return { x: world.x, y: world.y, z: world.z };
       },
     ),
-    box: AutoMovieEnginePhysics.physicalShapeBounds(pose, shape),
+    box: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose),
     thickness: local.thickness,
   };
 }
@@ -82,7 +82,7 @@ export namespace readCollisionMotion {
     /*
      * Feature points in world metres.
      */
-    readonly points: readonly { x: number; y: number; z: number }[];
+    readonly points: readonly IPosePoint[];
     /*
      * World bounds at the instant.
      */
@@ -134,15 +134,19 @@ export namespace readCollisionMotion {
       },
     };
   }
+
+  /** One element of `points` of `IPose`. */
+  export interface IPosePoint {
+    x: number;
+    y: number;
+    z: number;
+  }
 }
 
 /*
  * The defining points and full thickness of a shape in its own frame.
  */
-function features(shape: IAutoMoviePhysicalShape): {
-  points: THREE.Vector3[];
-  thickness: number;
-} {
+function features(shape: IAutoMoviePhysicalShape): IFeaturesResult {
   switch (shape.kind) {
     case "sphere":
       return { points: [new THREE.Vector3()], thickness: 2 * shape.radius };
@@ -180,13 +184,44 @@ function features(shape: IAutoMoviePhysicalShape): {
 /*
  * The eight corners of a box in a fixed order.
  */
-function corners(
-  min: { x: number; y: number; z: number },
-  max: { x: number; y: number; z: number },
-): { x: number; y: number; z: number }[] {
-  const out: { x: number; y: number; z: number }[] = [];
+function corners(min: ICornersMin, max: ICornersMax): ICornersResultItem[] {
+  const out: ICornersOutItem[] = [];
   for (const x of [min.x, max.x])
     for (const y of [min.y, max.y])
       for (const z of [min.z, max.z]) out.push({ x, y, z });
   return out;
+}
+
+interface IReadCollisionMotionLocal {
+  points: THREE.Vector3[];
+  thickness: number;
+}
+
+interface IFeaturesResult {
+  points: THREE.Vector3[];
+  thickness: number;
+}
+
+interface ICornersMin {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface ICornersMax {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface ICornersResultItem {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface ICornersOutItem {
+  x: number;
+  y: number;
+  z: number;
 }

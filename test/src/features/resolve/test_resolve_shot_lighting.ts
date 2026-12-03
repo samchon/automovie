@@ -50,44 +50,38 @@ const lamp: IAutoMovieLight = {
 const LIGHTS: IAutoMovieLight[] = [candle, sun, lamp];
 
 /** A one-track light clip over `channel`, on the beat's three-second clock. */
-const clip: (
-  id: string,
-  channel: IAutoMovieChannel,
-  times: number[],
-  values: number[],
-  interpolation?: "step" | "linear",
-) => IAutoMovieClip = (
+function clip(
   id: string,
   channel: IAutoMovieChannel,
   times: number[],
   values: number[],
   interpolation: "step" | "linear" = "step",
-): IAutoMovieClip => ({
-  id,
-  name: null,
-  duration: 3,
-  loop: false,
-  tracks: [{ channel, times, values, interpolation }],
-});
+): IAutoMovieClip {
+  return {
+    id,
+    name: null,
+    duration: 3,
+    loop: "none",
+    tracks: [{ channel, times, values, interpolation }],
+  };
+}
 
-const pointer: (
+function pointer(
   target: string,
   valueType: AutoMovieChannelValueType,
-) => IAutoMovieChannel = (
-  target: string,
-  valueType: AutoMovieChannelValueType,
-): IAutoMovieChannel => ({ kind: "pointer", pointer: target, valueType });
+): IAutoMovieChannel {
+  return { kind: "pointer", pointer: target, valueType };
+}
 
 /** A resolved light's falloff range, or `-1` when its kind carries none. */
-const rangeOf: (light: IAutoMovieLight) => number = (
-  light: IAutoMovieLight,
-): number =>
-  light.type === "point" || light.type === "spot" ? light.range : -1;
+function rangeOf(light: IAutoMovieLight): number {
+  return light.type === "point" || light.type === "spot" ? light.range : -1;
+}
 
 /** A resolved light's cone half-angle, or `-1` when it is not a spot. */
-const coneOf: (light: IAutoMovieLight) => number = (
-  light: IAutoMovieLight,
-): number => (light.type === "spot" ? light.coneAngle : -1);
+function coneOf(light: IAutoMovieLight): number {
+  return light.type === "spot" ? light.coneAngle : -1;
+}
 
 /** The candle blowout S-03 asked for: warm, then near-black at the cue. */
 const BLOWOUT: IAutoMovieClip = clip(
@@ -98,18 +92,21 @@ const BLOWOUT: IAutoMovieClip = clip(
 );
 
 /** Intensity of one light in a resolved set, by id. */
-const intensityOf: (lights: IAutoMovieLight[], id: string) => number = (
-  lights: IAutoMovieLight[],
-  id: string,
-): number =>
-  lights.find((light: IAutoMovieLight): boolean => light.id === id)!.intensity;
+function intensityOf(lights: IAutoMovieLight[], id: string): number {
+  return lights.find((light: IAutoMovieLight): boolean => light.id === id)!
+    .intensity;
+}
 
 /**
- * Shot-lighting resolution applies authored cue values and preserves unaddressed staged light references.
+ * Shot-lighting resolution applies authored cue values and preserves
+ * unaddressed staged light references.
  *
- * Step interpolation holds the key value from its time until the next key, so the cue instant uses the new value. Linear interpolation at a segment midpoint gives the endpoint mean.
+ * Step interpolation holds the key value from its time until the next key, so
+ * the cue instant uses the new value. Linear interpolation at a segment
+ * midpoint gives the endpoint mean.
  *
- * Unsupported channels, absent lights and property-kind mismatches must throw rather than silently skipping a track.
+ * Unsupported channels, absent lights and property-kind mismatches must throw
+ * rather than silently skipping a track.
  *
  * Scenarios:
  *
@@ -127,10 +124,10 @@ const intensityOf: (lights: IAutoMovieLight[], id: string) => number = (
  *    linear colour ramp read at its exact midpoint (`(1,0.8,0.5)` → `(0,0,0)`
  *    at `t = 1` of `[0, 2]` is `(0.5, 0.4, 0.25)`), a point light's `range`,
  *    and a spot's `coneAngle`. An animated colour drops the staged `hex` label,
- *    which describes a value the light no longer holds. The three punctual kinds
- *    rebuild with the checked parameters their discriminators carry: a dimmed
- *    directional has no falloff to keep, and a dimmed spot keeps the range and
- *    cone it was staged with rather than losing them to the write.
+ *    which describes a value the light no longer holds. The three punctual
+ *    kinds rebuild with the checked parameters their discriminators carry: a
+ *    dimmed directional has no falloff to keep, and a dimmed spot keeps the
+ *    range and cone it was staged with rather than losing them to the write.
  * 4. Two tracks on ONE light both land (intensity and range together), so the pass
  *    accumulates per light rather than letting the last track win.
  * 5. Four loud refusals, one per way an artifact can address something the pass
@@ -140,17 +137,20 @@ const intensityOf: (lights: IAutoMovieLight[], id: string) => number = (
  *
  * @evidence contracts/development/testing.md#behavioral-verification Resolves real light clips and observes cue values, untouched reference identity, color/range/cone writes, per-light accumulation and loud refusal of unsupported or absent targets.
  * @evidence contracts/development/testing.md#independent-expectations Authored STEP keys hold1.4 before the1.6-second cue and0.04 from the cue; linear endpoint means give the color midpoint, while untouched staged objects and kind-specific parameters supply identity/preservation expectations.
- * @evidence contracts/development/testing.md#distinguishing-cases Cue boundaries, a singleton hold, no clips/unaddressed lights, each authored value property and two simultaneous fields contrast valid writes with node/foreign/missing/kind-mismatch refusals; transform and area-light behavior have separate cases.
- * @evidence contracts/development/testing.md#execution-ownership The named test_resolve_shot_lighting entry synchronously executes portable numerical light records through direct source calls; cue values do not prove that a physically rendered candle appears dark.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 5 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: S-03 realized. The blowout clip evaluates to 1.4 at `t = 0` (the lower).
+ * @evidence contracts/development/common.md#meaningful-documentation The cue-time intensity, unchanged unaddressed lights and combined tracks exercise light application. Malformed destinations or values are refused in the authored cases.
  */
 export function test_resolve_shot_lighting(): void {
   // 1. S-03, at the instants that decide the beat.
-  const at: (seconds: number) => number = (seconds: number): number =>
-    intensityOf(
-      AutoMovieEngineResolve.resolveShotLighting({ lights: LIGHTS, clips: [BLOWOUT], seconds }),
+  function at(seconds: number): number {
+    return intensityOf(
+      AutoMovieEngineResolve.resolveShotLighting({
+        lights: LIGHTS,
+        clips: [BLOWOUT],
+        seconds,
+      }),
       "candleGlow",
     );
+  }
   TestValidator.predicate(
     "the candle holds warm, then reads dark from the cue instant onward",
     sameValues(
@@ -172,7 +172,11 @@ export function test_resolve_shot_lighting(): void {
     sameValues(
       [0, 1.7, 3].map((seconds: number): number =>
         intensityOf(
-          AutoMovieEngineResolve.resolveShotLighting({ lights: LIGHTS, clips: [held], seconds }),
+          AutoMovieEngineResolve.resolveShotLighting({
+            lights: LIGHTS,
+            clips: [held],
+            seconds,
+          }),
           "candleGlow",
         ),
       ),
@@ -181,11 +185,12 @@ export function test_resolve_shot_lighting(): void {
   );
 
   // 2. the negative twin: untouched lights are the SAME objects.
-  const resolved: IAutoMovieLight[] = AutoMovieEngineResolve.resolveShotLighting({
-    lights: LIGHTS,
-    clips: [BLOWOUT],
-    seconds: 3,
-  });
+  const resolved: IAutoMovieLight[] =
+    AutoMovieEngineResolve.resolveShotLighting({
+      lights: LIGHTS,
+      clips: [BLOWOUT],
+      seconds: 3,
+    });
   TestValidator.equals(
     "a light no clip addresses comes back by identity",
     namedFacts([
@@ -197,7 +202,11 @@ export function test_resolve_shot_lighting(): void {
   );
   TestValidator.predicate(
     "and a shot with no light clips changes nothing at all",
-    AutoMovieEngineResolve.resolveShotLighting({ lights: LIGHTS, clips: [], seconds: 1.7 }).every(
+    AutoMovieEngineResolve.resolveShotLighting({
+      lights: LIGHTS,
+      clips: [],
+      seconds: 1.7,
+    }).every(
       (light: IAutoMovieLight, i: number): boolean => light === LIGHTS[i],
     ),
   );
@@ -231,26 +240,28 @@ export function test_resolve_shot_lighting(): void {
       rampColorHex: true,
     },
   );
-  const widened: IAutoMovieLight[] = AutoMovieEngineResolve.resolveShotLighting({
-    lights: LIGHTS,
-    clips: [
-      clip(
-        "candleReach",
-        pointer("/lights/candleGlow/range", "scalar"),
-        [0, 3],
-        [4, 9],
-        "linear",
-      ),
-      clip(
-        "lampOpens",
-        pointer("/lights/lamp/coneAngle", "scalar"),
-        [0, 3],
-        [40, 70],
-        "linear",
-      ),
-    ],
-    seconds: 3,
-  });
+  const widened: IAutoMovieLight[] = AutoMovieEngineResolve.resolveShotLighting(
+    {
+      lights: LIGHTS,
+      clips: [
+        clip(
+          "candleReach",
+          pointer("/lights/candleGlow/range", "scalar"),
+          [0, 3],
+          [4, 9],
+          "linear",
+        ),
+        clip(
+          "lampOpens",
+          pointer("/lights/lamp/coneAngle", "scalar"),
+          [0, 3],
+          [40, 70],
+          "linear",
+        ),
+      ],
+      seconds: 3,
+    },
+  );
   TestValidator.predicate(
     "range and coneAngle apply on the kinds that carry them",
     sameValues([rangeOf(widened[0]!), coneOf(widened[2]!)], [9, 70]),
@@ -313,15 +324,17 @@ export function test_resolve_shot_lighting(): void {
   );
 
   // 5. every way to address what the pass cannot write, refused loudly.
-  const throwsOn: (clips: IAutoMovieClip[], fragment: string) => boolean = (
-    clips: IAutoMovieClip[],
-    fragment: string,
-  ): boolean =>
-    throwsError(
+  function throwsOn(clips: IAutoMovieClip[], fragment: string): boolean {
+    return throwsError(
       (): IAutoMovieLight[] =>
-        AutoMovieEngineResolve.resolveShotLighting({ lights: LIGHTS, clips, seconds: 1 }),
+        AutoMovieEngineResolve.resolveShotLighting({
+          lights: LIGHTS,
+          clips,
+          seconds: 1,
+        }),
       [fragment],
     );
+  }
   TestValidator.equals(
     "a node channel, a foreign pointer, a missing light, and a kind mismatch all throw",
     namedFacts([

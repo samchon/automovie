@@ -23,7 +23,7 @@ export function applyMotionCaptureGhost(
   color: number,
   opacity: number,
 ): () => void {
-  if (!(opacity > 0 && opacity <= 1))
+  if (opacity <= 0 || opacity > 1)
     throw new Error("A ghost opacity lies in (0, 1]");
   const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial({
     color,

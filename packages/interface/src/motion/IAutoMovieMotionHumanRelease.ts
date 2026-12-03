@@ -38,7 +38,7 @@ export namespace IAutoMovieMotionHumanRelease {
   }
 
   /** The launch object of {@link IParams}. */
-  export type IParamsLaunch = {
+  export interface IParamsLaunch {
     /** The launched prop's subject. */
     prop: string;
     /** The prop's point its line starts from, such as an arrow's inocki. */
@@ -51,5 +51,5 @@ export namespace IAutoMovieMotionHumanRelease {
      * travel; a hand's own velocity is added.
      */
     speed: number;
-  };
+  }
 }

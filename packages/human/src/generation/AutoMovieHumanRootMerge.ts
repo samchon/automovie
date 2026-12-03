@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftPoint,
   AutoMovieEngineViewChain,
 } from "@automovie/engine";
 import type {
@@ -10,11 +10,13 @@ import type {
   IAutoMovieHumanConicSection,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieViewAxis,
+  IAutoMovieViewLoft,
 } from "@automovie/interface";
 
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
-import { AutoMovieHumanConicSection as S } from "./AutoMovieHumanConicSection";
-import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 
 /**
  * A part that leaves another part's end: both lofts run past each other and the
@@ -81,7 +83,7 @@ export namespace AutoMovieHumanRootMerge {
 
   /**
    * The child with the named extremes moved along their own rays from the
-   * child's course, each until it stands its distance outside the parent.
+   * child's path, each until it stands its distance outside the parent.
    *
    * The parent is read as its own lofted wall, one ring a millimetre, cast
    * against as triangles. Where a ray meets the parent nowhere, past its end,
@@ -93,14 +95,14 @@ export namespace AutoMovieHumanRootMerge {
     places: readonly IPlace[],
   ): IAutoMovieHumanConicLoft.IFamily {
     if (places.length === 0) return child;
-    const axis = AutoMovieHumanConicLoft.axis(child);
+    const axis: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(child);
     const cast: Cast = caster(
       parent,
       places.map(
-        ({ knot }): readonly number[] => axis.at(child.knots[knot]!).origin,
+        ({ knot }: IPlace): readonly number[] => axis.at(child.knots[knot]!).origin,
       ),
     );
-    const at: number[] = S.offsets(child.layout).at;
+    const at: number[] = AutoMovieHumanConicSection.offsets(child.layout).at;
     const extremes: number[] = child.layout.anchors.flatMap(
       (anchor: IAutoMovieHumanConicSection.IAnchor, k: number): number[] =>
         anchor.kind === "u" || anchor.kind === "v" ? [k] : [],
@@ -117,7 +119,7 @@ export namespace AutoMovieHumanRootMerge {
       const u: number = values[f]![knot]!;
       const v: number = values[f + 1]![knot]!;
       const size: number = Math.hypot(u, v);
-      const frame = axis.at(child.knots[knot]!);
+      const frame: IAutoMovieLoftSectionFrame = axis.at(child.knots[knot]!);
       const skin: number | null = cast(frame.origin, [
         (u * frame.u[0] + v * frame.v[0]) / size,
         (u * frame.u[1] + v * frame.v[1]) / size,
@@ -131,14 +133,14 @@ export namespace AutoMovieHumanRootMerge {
   }
 
   /**
-   * The child carried back along its own course into the parent and closed
+   * The child carried back along its own path into the parent and closed
    * there.
    */
   export function extend(
     family: IAutoMovieHumanConicLoft.IFamily,
     root: IRoot,
   ): IAutoMovieHumanConicLoft.IFamily {
-    const at: number[] = S.offsets(family.layout).at;
+    const at: number[] = AutoMovieHumanConicSection.offsets(family.layout).at;
     const share: Map<number, number> = new Map();
     let quarter: number = 0;
     family.layout.anchors.forEach(
@@ -271,7 +273,7 @@ export namespace AutoMovieHumanRootMerge {
    * section's four extremes, mm.
    */
   export function size(family: IAutoMovieHumanConicLoft.IFamily): number {
-    const at: number[] = S.offsets(family.layout).at;
+    const at: number[] = AutoMovieHumanConicSection.offsets(family.layout).at;
     const reaches: number[] = family.layout.anchors.flatMap(
       (anchor: IAutoMovieHumanConicSection.IAnchor, k: number): number[] =>
         anchor.kind === "u"
@@ -313,15 +315,17 @@ export namespace AutoMovieHumanRootMerge {
     frame: IAutoMovieLoftSectionFrame,
     cast: Cast,
   ): void {
-    const { at, shoulders } = S.offsets(child.layout);
+    const { at, shoulders }: IAutoMovieHumanConicSection.IOffsetsResult =
+      AutoMovieHumanConicSection.offsets(child.layout);
     if (child.layout.anchors.length !== 4)
       throw new Error(
         "root merge: " + child.name + " has no single arc in a quarter",
       );
     const row: number = shoulders + side;
     const next: number = (side + 1) % 4;
-    const angle = (k: number): number =>
-      Math.atan2(values[at[k]! + 1]![knot]!, values[at[k]!]![knot]!);
+    function angle(k: number): number {
+      return Math.atan2(values[at[k]! + 1]![knot]!, values[at[k]!]![knot]!);
+    }
     const from: number = angle(side);
     const span: number =
       (((angle(next) - from) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
@@ -333,14 +337,14 @@ export namespace AutoMovieHumanRootMerge {
       x! * frame.u[2] + y! * frame.v[2],
     ]);
     if (skin === null) return;
-    const reach = (rho: number): number => {
+    function reach(rho: number): number {
       const fields: number[] = values.map((r: number[]): number => r[knot]!);
       fields[row] = rho;
       return AutoMovieEngineViewChain.radius(
-        S.chain(fields, child.layout),
+        AutoMovieHumanConicSection.chain(fields, child.layout),
         phase,
       );
-    };
+    }
     let [low, high]: [number, number] = ARC_SHOULDER;
     for (let k: number = 0; k < 40; ++k) {
       const middle: number = (low + high) / 2;
@@ -373,7 +377,10 @@ export namespace AutoMovieHumanRootMerge {
       (_: unknown, k: number): number =>
         k === count ? to : from + ((to - from) * k) / count,
     );
-    const loft = AutoMovieHumanConicLoft.create(parent, stations);
+    const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
+      parent,
+      stations,
+    );
     if (loft.chain === null)
       throw new Error("root merge: " + parent.name + " does not loft");
     const chain: IAutoMovieLoftChain = loft.chain;
@@ -387,7 +394,8 @@ export namespace AutoMovieHumanRootMerge {
           );
     const rings: AutoMovieVector3Tuple[][] = [...stations, ...dome].map(
       (s: number): AutoMovieVector3Tuple[] => {
-        const point = AutoMovieEngineLoftChain.sampler(chain, s);
+        const point: (t: number) => AutoMovieVector3Tuple =
+          AutoMovieEngineLoftPoint.sampler(chain, s);
         return Array.from(
           { length: REGISTER_PHASES },
           (_: unknown, k: number): AutoMovieVector3Tuple =>
@@ -406,9 +414,9 @@ export namespace AutoMovieHumanRootMerge {
             REGISTER_SPAN_MM,
         );
         if (far) continue;
-        const c: AutoMovieVector3Tuple = F.sub(rings[i + 1]![j]!, a);
-        triangles.push([a, F.sub(rings[i + 1]![k]!, a), c]);
-        triangles.push([a, c, F.sub(rings[i]![j]!, a)]);
+        const c: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(rings[i + 1]![j]!, a);
+        triangles.push([a, AutoMovieHumanSegmentFrame.sub(rings[i + 1]![k]!, a), c]);
+        triangles.push([a, c, AutoMovieHumanSegmentFrame.sub(rings[i]![j]!, a)]);
       }
     return (
       origin: AutoMovieVector3Tuple,
@@ -416,16 +424,16 @@ export namespace AutoMovieHumanRootMerge {
     ): number | null => {
       let best: number | null = null;
       for (const [a, e, f] of triangles) {
-        const q: AutoMovieVector3Tuple = F.cross(direction, f!);
-        const det: number = F.dot(e!, q);
+        const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.cross(direction, f!);
+        const det: number = AutoMovieHumanSegmentFrame.dot(e!, q);
         if (det === 0) continue;
-        const w: AutoMovieVector3Tuple = F.sub(origin, a!);
-        const x: number = F.dot(w, q) / det;
+        const w: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(origin, a!);
+        const x: number = AutoMovieHumanSegmentFrame.dot(w, q) / det;
         if (x < 0 || x > 1) continue;
-        const r: AutoMovieVector3Tuple = F.cross(w, e!);
-        const y: number = F.dot(direction, r) / det;
+        const r: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.cross(w, e!);
+        const y: number = AutoMovieHumanSegmentFrame.dot(direction, r) / det;
         if (y < 0 || x + y > 1) continue;
-        const h: number = F.dot(f!, r) / det;
+        const h: number = AutoMovieHumanSegmentFrame.dot(f!, r) / det;
         if (h > 0 && (best === null || h < best)) best = h;
       }
       return best;

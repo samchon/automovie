@@ -127,7 +127,8 @@ function windowsOf(film: ILandingFilm, take: ITake): [number, number][] {
       if (a !== undefined) from = Math.min(from, a.from);
       if (b !== undefined) to = Math.max(to, b.to);
     }
-    return Number.isFinite(from) && Number.isFinite(to) ? [from, to] : [0, 0];
+    // Both sentinels moved only when the beat's first and last spans exist.
+    return from !== Infinity && to !== -Infinity ? [from, to] : [0, 0];
   });
 }
 

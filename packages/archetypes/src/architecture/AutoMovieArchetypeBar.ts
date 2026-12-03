@@ -1,16 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeBarData } from "./internal/AutoMovieArchetypeBarData";
 
 /** Creates a deterministic bar fixture and exposes its construction parameters. */
@@ -23,13 +18,14 @@ export namespace AutoMovieArchetypeBar {
    * gripped from above. A grab bar stands off a wall behind it by the clearance
    * the standard fixes; the wall is not part of the model.
    *
-   * @param params The kind, a grab bar's wall and any dimension the author fixes.
+   * @param params The kind, a grab bar's wall and any dimension the author
+   *   fixes.
    * @param seed The seed that draws a grab bar's wall when it is not given and
    *   every dimension left free inside its band; absent, the rear wall and the
    *   middle of each band.
    * @returns The bar.
-   * @throws {AutoMovieArchetypeRefusal} For a wall named for a bar that has none,
-   *   or a fixed dimension outside its band.
+   * @throws {AutoMovieArchetypeRefusal} For a wall named for a bar that has
+   *   none, or a fixed dimension outside its band.
    */
   export function create(
     params: AutoMovieArchetypeBar.IParams,
@@ -45,12 +41,7 @@ export namespace AutoMovieArchetypeBar {
         seed,
         params,
       );
-    const kind: AutoMovieArchetypeBar.Kind = ArchetypeDraw.choice(
-      "bar",
-      "kind",
-      params.kind,
-      AutoMovieArchetypeBar.KINDS,
-    );
+    const kind: AutoMovieArchetypeBar.Kind = params.kind;
     const wall: Readonly<
       Partial<Record<AutoMovieArchetypeBar.Dimension, number>>
     > = draw.model<AutoMovieArchetypeBar.Wall>(
@@ -93,7 +84,11 @@ export namespace AutoMovieArchetypeBar {
         kind === "grab" ? radius : 0.025,
         AutoMovieEngineVector3.create(x, y, 0),
         kind === "grab"
-          ? AutoMovieEngineVector3.create(x, y, -AutoMovieArchetypeBar.GAP - radius)
+          ? AutoMovieEngineVector3.create(
+              x,
+              y,
+              -AutoMovieArchetypeBar.GAP - radius,
+            )
           : AutoMovieEngineVector3.create(x, 0, 0),
         { color: "#55595f" },
       );
@@ -102,7 +97,9 @@ export namespace AutoMovieArchetypeBar {
       id: "bar",
       kind: "bar",
       symmetry: "round",
-      frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, y, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, y, 0),
+      ),
       extent: null,
       grip: "power",
       aperture: d.diameter!,
@@ -111,7 +108,13 @@ export namespace AutoMovieArchetypeBar {
     return builder.build(d.mass!);
   }
 
-  /** The kinds of bar: a gymnastics high bar, a wall grab bar, a level handrail. */
+  /**
+   * The kinds of bar:
+   *
+   * - `high`: a gymnastics high bar on two posts.
+   * - `grab`: a grab bar standing off a wall behind it.
+   * - `rail`: a level handrail on posts.
+   */
   export type Kind = "high" | "grab" | "rail";
 
   /** Every kind, for a caller that reads one at run time. */

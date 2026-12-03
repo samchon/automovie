@@ -1,6 +1,3 @@
-import { AutoMovieEngineLoftStations } from "@automovie/engine";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
-
 /**
  * Tessellation stations of a chain: where its rings are generated.
  *
@@ -16,28 +13,9 @@ import type { IAutoMovieLoftChain } from "@automovie/interface";
 export namespace AutoMovieHumanLoftStations {
   /**
    * Default pitch in millimetres. ESTIMATE for the broad body: use the
-   * same starting spacing along the course and around a conic section for approximately
+   * same starting spacing along the path and around a conic section for approximately
    * square cells on gently turning surfaces. The chord and turn rules refine
    * tighter features by geometric deflection.
    */
   export const BODY_PITCH_MM: number = 4;
-  /**
-   * Stations between `from` and `to` by recursive bisection.
-   *
-   * @param chain Chain to tessellate.
-   * @param from First station.
-   * @param to Last station.
-   * @param tolerance Largest chord deviation of a band, mm.
-   * @param depth Largest bisection depth.
-   * @returns Increasing stations including both ends.
-   */
-  export function bisect(
-    chain: IAutoMovieLoftChain,
-    from: number,
-    to: number,
-    tolerance: number,
-    depth: number = 8,
-  ): number[] {
-    return AutoMovieEngineLoftStations.bisect(chain, from, to, tolerance, depth);
-  }
 }

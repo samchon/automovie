@@ -3,7 +3,8 @@ import type {
   IAutoMovieContourSlit64,
 } from "@automovie/interface";
 
-import { AutoMovieEngineCurveMath64 as M } from "./AutoMovieEngineCurveMath64";
+import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
+import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 
 /** Continuous closest-segment slit construction for declared contour walks. */
 export namespace AutoMovieEngineContourSlit64 {
@@ -23,7 +24,7 @@ export namespace AutoMovieEngineContourSlit64 {
       ta: number = 0,
       tb: number = 0,
       best: number = Infinity;
-    const accept = (i: number, j: number, u: number, v: number): void => {
+    function accept(i: number, j: number, u: number, v: number): void {
       const p: AutoMovieVector3Tuple = add(
         a[i],
         mul(sub(a[(i + 1) % a.length], a[i]), u),
@@ -32,7 +33,7 @@ export namespace AutoMovieEngineContourSlit64 {
         b[j],
         mul(sub(b[(j + 1) % b.length], b[j]), v),
       );
-      const d: number = dist(p, q);
+      const d: number = AutoMovieEngineSolidVector.distance(p, q);
       if (d < best) {
         best = d;
         ai = i;
@@ -40,7 +41,7 @@ export namespace AutoMovieEngineContourSlit64 {
         ta = u;
         tb = v;
       }
-    };
+    }
     for (let i: number = 0; i < a.length; i++)
       for (let j: number = 0; j < b.length; j++) {
         const an: AutoMovieVector3Tuple = a[(i + 1) % a.length],
@@ -52,11 +53,11 @@ export namespace AutoMovieEngineContourSlit64 {
         const x: AutoMovieVector3Tuple = sub(an, a[i]),
           y: AutoMovieVector3Tuple = sub(bn, b[j]),
           z: AutoMovieVector3Tuple = sub(b[j], a[i]);
-        const xx: number = dot(x, x),
-          yy: number = dot(y, y),
-          xy: number = dot(x, y);
-        const xz: number = dot(x, z),
-          yz: number = dot(y, z),
+        const xx: number = AutoMovieEngineSolidVector.dot(x, x),
+          yy: number = AutoMovieEngineSolidVector.dot(y, y),
+          xy: number = AutoMovieEngineSolidVector.dot(x, y);
+        const xz: number = AutoMovieEngineSolidVector.dot(x, z),
+          yz: number = AutoMovieEngineSolidVector.dot(y, z),
           den: number = xx * yy - xy * xy;
         if (den > 0) {
           const u: number = (xz * yy - yz * xy) / den,
@@ -64,11 +65,11 @@ export namespace AutoMovieEngineContourSlit64 {
           if (u >= 0 && u <= 1 && v >= 0 && v <= 1) accept(i, j, u, v);
         }
       }
-    const open = (
+    function open(
       ring: AutoMovieVector3Tuple[],
       edge: number,
       t: number,
-    ): AutoMovieVector3Tuple[] => {
+    ): AutoMovieVector3Tuple[] {
       const next: number = (edge + 1) % ring.length;
       if (t === 0 || t === 1) {
         const start: number = t === 0 ? edge : next;
@@ -84,7 +85,7 @@ export namespace AutoMovieEngineContourSlit64 {
       );
       inserted(p, ring[edge], ring[next], t);
       return [p, ...ring.slice(edge + 1), ...ring.slice(0, edge + 1), p];
-    };
+    }
     return [...open(a, ai, ta), ...open(b, bi, tb)];
   }
 
@@ -97,22 +98,17 @@ export namespace AutoMovieEngineContourSlit64 {
     const ab: AutoMovieVector3Tuple = sub(b, a);
     const t: number = Math.max(
       0,
-      Math.min(1, dot(sub(p, a), ab) / (dot(ab, ab) || 1)),
+      Math.min(
+        1,
+        AutoMovieEngineSolidVector.dot(sub(p, a), ab) /
+          (AutoMovieEngineSolidVector.dot(ab, ab) || 1),
+      ),
     );
     const q: AutoMovieVector3Tuple = add(a, mul(ab, t));
-    return { p: q, t, distance: dist(p, q) };
+    return { p: q, t, distance: AutoMovieEngineSolidVector.distance(p, q) };
   }
 }
 
-const add: typeof M.add = M.add,
-  sub: typeof M.sub = M.sub,
-  mul: typeof M.scale = M.scale;
-const dot: (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple) => number = (
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-
-const dist: (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple) => number = (
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const add: typeof AutoMovieEngineCurveMath64.add = AutoMovieEngineCurveMath64.add,
+  sub: typeof AutoMovieEngineCurveMath64.sub = AutoMovieEngineCurveMath64.sub,
+  mul: typeof AutoMovieEngineCurveMath64.scale = AutoMovieEngineCurveMath64.scale;

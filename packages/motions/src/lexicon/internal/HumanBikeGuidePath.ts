@@ -1,7 +1,8 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
- * The guide's path: the bicycle's sampled course, its stops and the athlete's
+ * The guide's path: the bicycle's sampled trajectory, its stops and the athlete's
  * steps along it.
  */
 export namespace HumanBikeGuidePath {
@@ -103,18 +104,19 @@ export namespace HumanBikeGuidePath {
     stature: number,
   ): IStep[] {
     const walking: number = STEP * stature;
+    const indexAt: (distance: number) => number = prepareIndexAt(path);
+    const timeAt: (distance: number) => number = prepareTimeAt(path);
     const steps: IStep[] = [];
     let reached: number = from;
     while (to - reached > 1e-3) {
-      const i: number = Math.max(1, indexAt(path, reached));
+      const i: number = Math.max(1, indexAt(reached));
       const speed: number =
         (path.distances[i]! - path.distances[i - 1]!) /
         (path.times[i]! - path.times[i - 1]!);
       const length: number = Math.max(walking, speed / CADENCE);
       const at: number = to - reached <= 1.25 * length ? to : reached + length;
-      steps.push({ at, land: timeAt(path, at - (at - reached) / 2) });
-      if (at === to)
-        steps.push({ at, land: timeAt(path, to - (at - reached) / 4) });
+      steps.push({ at, land: timeAt(at - (at - reached) / 2) });
+      if (at === to) steps.push({ at, land: timeAt(to - (at - reached) / 4) });
       reached = at;
     }
     return steps;
@@ -123,31 +125,30 @@ export namespace HumanBikeGuidePath {
   /*
    * The first sample index at which the path has covered a distance.
    */
-  export function indexAt(path: IPath, distance: number): number {
-    let low: number = 0;
-    let high: number = path.distances.length - 1;
-    while (low < high) {
-      const mid: number = (low + high) >> 1;
-      if (path.distances[mid]! >= distance) high = mid;
-      else low = mid + 1;
-    }
-    return low;
+  export function prepareIndexAt(path: IPath): (distance: number) => number {
+    return AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      path.distances.length - 1,
+      (index: number): number => path.distances[index]!,
+    );
   }
 
   /*
    * The action second at which the path first covers a distance, interpolated
    * between samples.
    */
-  function timeAt(path: IPath, distance: number): number {
-    const index: number = indexAt(path, Math.max(0, distance));
-    if (index === 0) return 0;
-    const d0: number = path.distances[index - 1]!;
-    const d1: number = path.distances[index]!;
-    const share: number = d1 > d0 ? (distance - d0) / (d1 - d0) : 1;
-    return (
-      path.times[index - 1]! +
-      Math.min(1, Math.max(0, share)) *
-        (path.times[index]! - path.times[index - 1]!)
-    );
+  function prepareTimeAt(path: IPath): (distance: number) => number {
+    const indexAt: (distance: number) => number = prepareIndexAt(path);
+    return (distance: number): number => {
+      const index: number = indexAt(Math.max(0, distance));
+      if (index === 0) return 0;
+      const d0: number = path.distances[index - 1]!;
+      const d1: number = path.distances[index]!;
+      const u: number = d1 > d0 ? (distance - d0) / (d1 - d0) : 1;
+      return (
+        path.times[index - 1]! +
+        Math.min(1, Math.max(0, u)) *
+          (path.times[index]! - path.times[index - 1]!)
+      );
+    };
   }
 }

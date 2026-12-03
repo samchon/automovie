@@ -1,5 +1,4 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
-
 import type { createDeliveryAudioScan } from "./createDeliveryAudioScan";
 
 /*
@@ -77,32 +76,37 @@ export function createDeliveryAudioLog() {
       index: number,
       pcm: PcmEvidence,
       presented: { timescale: number; duration: number } | undefined,
-    ): Stream {
+    ): IAutoMovieDeliveryContentAudit.IStream {
       if (malformed || format === undefined)
         return {
-          status: "uncovered",
+          success: false,
+          type: "uncovered",
           reason: "Incomplete or invalid audio frame evidence",
         };
       if (!pcm.valid || pcm.sampleFrames !== sampleFrames)
         return {
-          status: "uncovered",
+          success: false,
+          type: "uncovered",
           reason: "Decoded audio samples and frame evidence do not agree",
         };
       const sampleRate = format.sampleRate;
       if (presented !== undefined && presented.timescale !== sampleRate)
         return {
-          status: "uncovered",
+          success: false,
+          type: "uncovered",
           reason: "The container and decoded audio clocks differ",
         };
       const overrun =
         presented === undefined ? 0 : sampleFrames - presented.duration;
       const padding = overrun > 0 && overrun < lastSamples ? overrun : 0;
-      const timestamp = (ticks: number): Timestamp => ({
-        ticks,
-        timeBase: [1, sampleRate],
-      });
+      function timestamp(ticks: number): IAutoMovieDeliveryContentAudit.ITimestamp {
+        return {
+          ticks,
+          timeBase: [1, sampleRate],
+        };
+      }
       return {
-        status: "decoded",
+        success: true,
         index,
         start: timestamp(firstPts),
         end: timestamp(nextPts - padding),
@@ -113,7 +117,7 @@ export function createDeliveryAudioLog() {
         observations:
           continuous && overrun < lastSamples
             ? pcm.silent.map(
-                (range): Observation => ({
+                (range): IAutoMovieDeliveryContentAudit.IObservation => ({
                   detector: "silence",
                   start: timestamp(firstPts + range.start),
                   end:
@@ -125,10 +129,6 @@ export function createDeliveryAudioLog() {
     },
   };
 }
-
-type Observation = IAutoMovieDeliveryContentAudit.IObservation;
-type Stream = IAutoMovieDeliveryContentAudit.Stream;
-type Timestamp = IAutoMovieDeliveryContentAudit.ITimestamp;
 type PcmEvidence = ReturnType<
   ReturnType<typeof createDeliveryAudioScan>["finish"]
 >;

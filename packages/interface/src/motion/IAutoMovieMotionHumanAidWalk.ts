@@ -1,12 +1,13 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
+import type { IAutoMovieMotionHumanAidWalkHeld } from "./IAutoMovieMotionHumanAidWalkHeld";
+import type { IAutoMovieMotionHumanAidWalkWalker } from "./IAutoMovieMotionHumanAidWalkWalker";
 
 /** A held prop's support order and a sequence of authored floor stations. */
 export type IAutoMovieMotionHumanAidWalk =
-  | IAutoMovieMotionHumanAidWalk.IHeld
-  | IAutoMovieMotionHumanAidWalk.IWalker;
+  | IAutoMovieMotionHumanAidWalkHeld
+  | IAutoMovieMotionHumanAidWalkWalker;
 
 /** The aid alternatives and floor stations of the aided walk. */
 export namespace IAutoMovieMotionHumanAidWalk {
@@ -34,21 +35,6 @@ export namespace IAutoMovieMotionHumanAidWalk {
     origin?: IAutoMovieVector3;
   }
 
-  /** A single-grip aid that swings with the opposite step. */
-  export interface IHeld extends ICommon {
-    /** The single-grip aid. */
-    kind: HeldKind;
-
-    /** The hand that closes on the aid. Defaults to right. */
-    hand?: AutoMovieHumanSide;
-  }
-
-  /** A walker that advances during both-foot support. */
-  export interface IWalker extends ICommon {
-    /** The two-handed walker. */
-    kind: "walker";
-  }
-
   /** The aided-walk law and the prop track that moves its aid on the same clock. */
   export interface ILaw extends IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanAidWalk> {
     /**
@@ -63,7 +49,7 @@ export namespace IAutoMovieMotionHumanAidWalk {
     ) => (filmSecond: number) => IAutoMovieRigidTransform;
   }
 
-  /** A floor endpoint and the film time available to reach it. */
+  /** A floor endpoint, the film time to reach it and an optional grounded hold. */
   export interface IStation {
     /** World X displacement from the entry station, in metres. */
     x: number;
@@ -78,6 +64,14 @@ export namespace IAutoMovieMotionHumanAidWalk {
     turn?: number;
 
     /** Positive film seconds to advance the aid and both feet once. */
-    seconds: number;
+    duration: number;
+
+    /**
+     * Finite, nonnegative film seconds after both feet reach this station. The
+     * aid and both feet stay planted and the chosen hands keep their grips. A
+     * positive hold emits `aidPauseN` and `aidResumeN`, where `N` is the
+     * station number starting at one. The default is zero.
+     */
+    pause?: number;
   }
 }

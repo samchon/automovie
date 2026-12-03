@@ -10,12 +10,7 @@ import type { IAutoMovieSequenceRenderTransitionSpan } from "./IAutoMovieSequenc
  */
 export interface IAutoMovieSequenceRenderPlan {
   /** Render target identity. */
-  target: {
-    /** This manifest resolves a sequence rather than a single shot. */
-    kind: "sequence";
-    /** Sequence id matched against the render spec target by planSequenceRender. */
-    id: string;
-  };
+  target: IAutoMovieSequenceRenderPlan.ITarget;
 
   /** Sequence fps as authored by the cut. */
   sequenceFps: number;
@@ -64,4 +59,15 @@ export interface IAutoMovieSequenceRenderPlan {
 
   /** Exact ffmpeg argument vector for the encoded output. */
   ffmpegArgs: string[];
+}
+
+/** The sequence a render plan targets. */
+export namespace IAutoMovieSequenceRenderPlan {
+  /** The sequence a render manifest resolves. */
+  export interface ITarget {
+    /** This manifest resolves a sequence rather than a single shot. */
+    kind: "sequence";
+    /** Sequence id matched against the render spec target by planSequenceRender. */
+    id: string;
+  }
 }

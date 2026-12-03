@@ -15,7 +15,10 @@ import type { EquineStanceRows } from "./EquineStanceRows";
  * liberty cue poses, the encounter's strikes and kicks and the hobbled hops.
  */
 export namespace EquineStanceExtras {
-  /** Any row planned here. */
+  /**
+   * The stance rows of the comfort, liberty, encounter and hobble cues, which
+   * the stance cue admits beside its own responses.
+   */
   export type Row =
     | AutoMovieArchetypeEquineComfortCue.Row
     | AutoMovieArchetypeEquineLibertyCue.Row

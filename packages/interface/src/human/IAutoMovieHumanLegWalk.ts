@@ -41,18 +41,17 @@ export namespace IAutoMovieHumanLegWalk {
   }
 
   /** The exact pre-loft leg and the source station of its shared ankle anchor. */
-  export type IDefinition = IAutoMovieHumanSourceDefinition & {
+  export interface IDefinition extends IAutoMovieHumanSourceDefinition {
     /**
-     * Physical station of bone 2/share 1 in this identical source, mm; null
-     * when the source failed to prepare and the diagnostics say why.
+     * Physical station of the ankle bone in this source, mm; null when the
+     * source failed to prepare, with the reason in the diagnostics.
      */
     ankleStation: number | null;
-    /** Same actual parent contact used to author the unmeasured proximal source. */
+
+    /** The parent contact that authored the unmeasured proximal source. */
     proximal?: IAutoMovieHumanLegProximal.IContact;
-    /**
-     * Identical measured interval retained by the base, coupled trials/final
-     * and ankle consumer.
-     */
+
+    /** The measured interval shared by the base, the trials and the ankle. */
     distal?: IAutoMovieHumanFootSource.IRegion;
-  };
+  }
 }

@@ -1,6 +1,5 @@
 import type {
   IAutoMovieShotBuildContext,
-  IAutoMovieSubject,
   IAutoMovieSubjectContribution,
 } from "@automovie/interface";
 
@@ -26,7 +25,7 @@ import { AutoMovieEngineSubjects } from "./AutoMovieEngineSubjects";
  */
 export abstract class AutoMovieEngineSubjectGroup<
   TDesign,
-  TMember extends IAutoMovieSubject<unknown>,
+  TMember extends AutoMovieEngineSubject<unknown>,
 > extends AutoMovieEngineSubject<TDesign> {
   /**
    * The subjects this group holds, in a stable order.

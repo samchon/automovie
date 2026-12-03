@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Read the support that survives a cut before choosing the next swing. Keep the
@@ -38,14 +38,26 @@ export function strikingStepSupport(
       : undefined;
 
   // The lower of the heel and ball is the sole's floor contact height.
-  const soleHeight = (
+  const heels: Record<
+    AutoMovieHumanSide,
+    ReturnType<ReturnType<typeof prepareHumanFootPoint>>
+  > = {
+    left: prepareHumanFootPoint(body, "left", "heel")(),
+    right: prepareHumanFootPoint(body, "right", "heel")(),
+  };
+  const balls: Record<
+    AutoMovieHumanSide,
+    ReturnType<ReturnType<typeof prepareHumanFootPoint>>
+  > = {
+    left: prepareHumanFootPoint(body, "left", "ball")(),
+    right: prepareHumanFootPoint(body, "right", "ball")(),
+  };
+  function soleHeight(
     side: AutoMovieHumanSide,
     foot: IAutoMovieMotionHumanFoot.IPlacement,
-  ): number =>
-    Math.min(
-      HumanFoot.point(body, side, "heel", foot).y,
-      HumanFoot.point(body, side, "ball", foot).y,
-    );
+  ): number {
+    return Math.min(heels[side](foot).y, balls[side](foot).y);
+  }
   const floor: number =
     bearing === undefined ? 0 : soleHeight(bearing, entry.feet[bearing]);
   const landings: strikingStepSupport.ISupport["landings"] = {};
@@ -67,11 +79,11 @@ export function strikingStepSupport(
   return {
     bearing,
     landings,
-    rise: (
+    prepareRise: (
       side: AutoMovieHumanSide,
-      seconds: number,
       touchdown: number,
-    ): number => strikingStepSupport.settle(rise[side], seconds, touchdown),
+    ): ((t: number) => number) =>
+      strikingStepSupport.prepareSettle(rise[side], touchdown),
   };
 }
 
@@ -83,18 +95,18 @@ export namespace strikingStepSupport {
    * How far a landing foot still hangs above its landing: the step's rise,
    * lowered on a minimum-jerk share until the touchdown.
    * Parameter rise: The foot's height above its landing at the cut, metres.
-   * Parameter seconds: The seconds since the cut.
    * Parameter touchdown: The touchdown's seconds.
-   * Returns: Metres.
+   * Returns: For the seconds since the cut, metres.
    */
-  export function settle(
+  export function prepareSettle(
     rise: number,
-    seconds: number,
     touchdown: number,
-  ): number {
-    return seconds >= touchdown
-      ? 0
-      : rise * (1 - AutoMovieEngineMotionSampling.minimumJerkShare(seconds / touchdown));
+  ): (t: number) => number {
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (t: number): number =>
+      touchdown <= t ? 0 : rise * (1 - share(t / touchdown));
   }
 
   /*
@@ -117,7 +129,13 @@ export namespace strikingStepSupport {
     /*
      * Height above the landing placement, metres, at local seconds before the
      * foot's touchdown second, and zero from touchdown on.
+     * Parameter side: The foot.
+     * Parameter touchdown: The foot's touchdown second.
+     * Returns: The height at local seconds.
      */
-    rise(side: AutoMovieHumanSide, seconds: number, touchdown: number): number;
+    prepareRise(
+      side: AutoMovieHumanSide,
+      touchdown: number,
+    ): (t: number) => number;
   }
 }

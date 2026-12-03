@@ -1,5 +1,9 @@
-import { AutoMovieEngineBuiltEnvironment, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBuiltEnvironment,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  IAutoMovieBuiltElement,
   IAutoMovieBuiltEnvironment,
   IAutoMovieClip,
   IAutoMovieTrack,
@@ -7,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEnvironment } from "../AutoMovieArchetypeEnvironment";
 import type { liftStopHeights } from "./internal/liftStopHeights";
 
@@ -26,8 +30,7 @@ export function liftObjectMotion(
   schedule: readonly AutoMovieArchetypeEnvironment.ILiftKey[],
   gap: number,
 ): IAutoMovieClip {
-  const firstState: AutoMovieArchetypeEnvironment.ILiftKey =
-    schedule[0]!;
+  const firstState: AutoMovieArchetypeEnvironment.ILiftKey = schedule[0]!;
   const firstPlacement =
     AutoMovieEngineBuiltEnvironment.connectorCarriagePlacements(
       environment,
@@ -42,15 +45,15 @@ export function liftObjectMotion(
     stops.map(({ id, height }) => [id, height]),
   );
   const firstHeight: number = heights.get(firstState.stop)!;
-  const atHeight = (id: string): number => heights.get(id)! - firstHeight;
-  const translation = (point: IAutoMovieVector3): number[] => [
-    point.x,
-    point.y,
-    point.z,
-  ];
+  function atHeight(id: string): number {
+    return heights.get(id)! - firstHeight;
+  }
+  function translation(point: IAutoMovieVector3): number[] {
+    return [point.x, point.y, point.z];
+  }
   const times: number[] = schedule.map(({ seconds }): number => seconds);
   const tracks: IAutoMovieTrack[] = [];
-  const append = (node: string, values: number[]): void => {
+  function append(node: string, values: number[]): void {
     const { x, y, z, w } = frame.rotation;
     tracks.push(
       {
@@ -66,7 +69,7 @@ export function liftObjectMotion(
         interpolation: "linear",
       },
     );
-  };
+  }
   append(
     firstPlacement.node,
     schedule.flatMap(({ stop }): number[] =>
@@ -104,7 +107,15 @@ export function liftObjectMotion(
       ),
     );
     for (const stop of visited) {
-      const rest: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, atHeight(stop), gap);
+      // A landing leaf's element stands at its closed leaf's corner below the
+      // stop's door group, which stands `gap` in front of the shaft axis.
+      const rest: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.create(0, atHeight(stop), gap),
+        environment.elements.find(
+          (element: IAutoMovieBuiltElement): boolean =>
+            element.id === `stops/${stop}/doors/${door}`,
+        )!.transform.translation,
+      );
       append(
         `${environment.id}/stops/${stop}/doors/${door}`,
         schedule.flatMap((key): number[] =>
@@ -128,7 +139,7 @@ export function liftObjectMotion(
     id: `${environment.id}/motion`,
     name: "Lift",
     duration: times[times.length - 1]!,
-    loop: false,
+    loop: "none",
     tracks,
   };
 }

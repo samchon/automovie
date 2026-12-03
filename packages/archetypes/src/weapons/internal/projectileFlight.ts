@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeProjectile } from "../AutoMovieArchetypeProjectile";
+import type { AutoMovieArchetypeProjectile } from "../AutoMovieArchetypeProjectile";
+import { ProjectileRecipe } from "./ProjectileRecipe";
 
 /*
  * A projectile's flight data for its body, which `createProjectile.flight`
@@ -15,33 +16,31 @@ export function projectileFlight(
   kind: Exclude<AutoMovieArchetypeProjectile.Kind, "cartridge">,
   model: AutoMovieArchetypeProjectile.Model | undefined,
   radius: number,
-): {
-  drag?: { coefficient: number; area: number };
-  restitution?: number;
-  outcome?: { embed?: number };
-} {
-  const flight: typeof AutoMovieArchetypeProjectile.FLIGHT = AutoMovieArchetypeProjectile.FLIGHT;
+): AutoMovieArchetypeProjectile.IFlightResult {
   const area: number = Math.PI * radius * radius;
   const embed: number | undefined =
     kind === "ball"
-      ? flight.ballEmbed
+      ? ProjectileRecipe.FLIGHT.ballEmbed
       : kind === "arrow"
-        ? flight.arrowEmbed
+        ? ProjectileRecipe.FLIGHT.arrowEmbed
         : kind === "roundShot" && model !== undefined
-          ? flight.shotEmbed[model]
+          ? ProjectileRecipe.FLIGHT.shotEmbed[model]
           : undefined;
   return {
     ...(kind === "bolt"
       ? {}
       : {
           drag: {
-            coefficient: kind === "arrow" ? flight.arrow : flight.sphere,
+            coefficient:
+              kind === "arrow"
+                ? ProjectileRecipe.FLIGHT.arrow
+                : ProjectileRecipe.FLIGHT.sphere,
             area,
           },
         }),
-    ...(AutoMovieArchetypeProjectile.OUTCOME[kind] === "stick"
+    ...(ProjectileRecipe.OUTCOME[kind] === "stick"
       ? {}
-      : { restitution: flight.ground }),
+      : { restitution: ProjectileRecipe.FLIGHT.ground }),
     ...(embed === undefined ? {} : { outcome: { embed } }),
   };
 }

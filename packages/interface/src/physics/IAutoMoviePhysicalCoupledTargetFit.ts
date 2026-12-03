@@ -1,3 +1,6 @@
+import type { IAutoMoviePhysicalCoupledTargetFitRefused } from "./IAutoMoviePhysicalCoupledTargetFitRefused";
+import type { IAutoMoviePhysicalCoupledTargetFitUnconverged } from "./IAutoMoviePhysicalCoupledTargetFitUnconverged";
+
 /** Status and signed witnesses for an explicitly coupled target interval. */
 export namespace IAutoMoviePhysicalCoupledTargetFit {
   /** Stable identity of one admitted output interval and its group. */
@@ -35,34 +38,22 @@ export namespace IAutoMoviePhysicalCoupledTargetFit {
   }
 
   /** Report from a coupled interval target that converged. */
-  export type IConverged = IInterval & IReport & { readonly kind: "converged" };
-
-  /** Attempted solve that stopped before meeting the tolerance. */
-  export type IUnconverged = IInterval &
-    IReport & {
-      readonly kind: "unconverged";
-      readonly reason: "iteration-budget" | "stalled";
-    };
-
-  /** Admitted operation could not proceed with this declared group. */
-  export type IRefused = IInterval & {
-    readonly kind: "refused";
-    readonly reason:
-      | "declaration"
-      | "membership"
-      | "poses"
-      | "bindings"
-      | "dependency"
-      | "budget"
-      | "geometry";
-    readonly detail: string;
-  };
+  export interface IConverged extends IInterval, IReport {
+    /** Discriminant of a converged fit. */
+    readonly kind: "converged";
+  }
 
   /** A group failure rejects the bake that requested it. */
-  export type IFailure = IRefused | IUnconverged;
+  export type IFailure =
+    | IAutoMoviePhysicalCoupledTargetFitRefused
+    | IAutoMoviePhysicalCoupledTargetFitUnconverged;
 
-  /** Successful target-fit reports indexed by authored step and group. */
-  export type ISeries = Readonly<
-    Partial<Record<number, Readonly<Partial<Record<string, IConverged>>>>>
-  >;
+  /**
+   * Successful target-fit reports by authored step, then in the order of the
+   * step's group names; a step without a fitted group holds none.
+   */
+  export type ISeries = readonly (
+    | readonly (IConverged | undefined)[]
+    | undefined
+  )[];
 }

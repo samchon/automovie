@@ -1,4 +1,8 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
@@ -11,22 +15,16 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanGymnasticsWheel,
   IAutoMovieMotionHumanHandspring,
-  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { jump } from "../../actions/internal/jump";
-import { stand } from "../../actions/internal/stand";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import { GymnasticsWheel } from "./GymnasticsWheel";
@@ -34,6 +32,9 @@ import { handspringKeys } from "./handspringKeys";
 import { handspringLanding } from "./handspringLanding";
 import { prepareGymnasticsPlacement } from "./prepareGymnasticsPlacement";
 import { salto } from "./salto";
+import { standEntry } from "../../compose/locomotion/prepareStand";
+import { JUMP_ABSORB } from "../../compose/airborne/jump";
+import { JUMP_RISE } from "../../compose/airborne/jump";
 
 /*
  * A front handspring: from standing, the body reaches forward into a lunge,
@@ -84,11 +85,13 @@ export namespace handspring {
    * salto.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      stand: ["fromRelax", "smooth"],
-      walk: ["fromRelax", "smooth"],
-      handspring: ["fromRelax", "smooth"],
-      salto: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "stand", window: "fromRelax", blend: "smooth" },
+        { target: "walk", window: "fromRelax", blend: "smooth" },
+        { target: "handspring", window: "fromRelax", blend: "smooth" },
+        { target: "salto", window: "fromRelax", blend: "smooth" },
+      ],
     });
 
   /*
@@ -108,18 +111,6 @@ export namespace handspring {
    * behind upright (provisional).
    */
   export const LAND: number = 330;
-
-  /*
-   * The body-dependent lunge with the left leg leading, constructed by
-   * `handspringKeys.lunged` with the law's existing provisional angles.
-   */
-  export const lunged: typeof handspringKeys.lunged = handspringKeys.lunged;
-
-  /*
-   * The body-dependent arched line of the wheel and flight, constructed by
-   * `handspringKeys.arched` with the law's existing provisional angles.
-   */
-  export const arched: typeof handspringKeys.arched = handspringKeys.arched;
 
   /*
    * Plan a front handspring on the floor.
@@ -157,50 +148,50 @@ export namespace handspring {
     const model: IAutoMovieResolveCenterOfMass.IModel =
       GymnasticsFlight.model(body);
     const left: boolean = context.params.lead !== "right";
-    const standing: IAutoMovieMotionHumanPosture = stand
-      .plan({ ...context, params: { hold: 1 } })
-      .posture(0);
+    const standing: IAutoMovieMotionHumanPosture = standEntry(context);
     const yaw: number = standing.yaw;
-    const ease: (x: number) => number = (x: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(x);
+    const makeKey = ExerciseKey.prepareFrom(body);
+    const lunge: IAutoMovieMotionHumanExerciseKey.IKey =
+      handspringKeys.lunged(makeKey);
     const reached: IAutoMovieMotionHumanExerciseKey.IKey = left
-      ? lunged(body)
-      : ExerciseKey.mirror(lunged(body));
-    const line: IAutoMovieMotionHumanExerciseKey.IKey = arched(body);
+      ? lunge
+      : ExerciseKey.mirror(lunge);
+    const line: IAutoMovieMotionHumanExerciseKey.IKey =
+      handspringKeys.arched(makeKey);
     const stood: IAutoMovieMotionHumanExerciseKey.IKey =
       ExerciseKey.standing(body);
-    const entering: ReturnType<typeof ExerciseKey.prepareBlend> =
-      ExerciseKey.prepareBlend(stood, reached);
-    const arching: ReturnType<typeof ExerciseKey.prepareBlend> =
-      ExerciseKey.prepareBlend(reached, line);
-    const rising: ReturnType<typeof ExerciseKey.prepareBlend> =
-      ExerciseKey.prepareBlend(line, stood);
+    const entering = prepareExerciseKeyBlend(stood, reached);
+    const arching = prepareExerciseKeyBlend(reached, line);
+    const rising = prepareExerciseKeyBlend(line, stood);
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
 
     // The shape at an angle of forward tip.
-    const shaped: (angle: number) => IAutoMovieMotionHumanPosture = (
-      angle: number,
-    ): IAutoMovieMotionHumanPosture => ({
-      ...ExerciseKey.posed(
-        angle <= REACH
-          ? entering(ease(angle / REACH))
-          : arching(ease((angle - REACH) / (RELEASE - REACH))),
-        yaw,
-      ),
-      pitch: angle,
-    });
+    function shaped(angle: number): IAutoMovieMotionHumanPosture {
+      return {
+        ...ExerciseKey.posed(
+          angle <= REACH
+            ? entering(share(angle / REACH))
+            : arching(share((angle - REACH) / (RELEASE - REACH))),
+          yaw,
+        ),
+        pitch: angle,
+      };
+    }
 
     // The spokes: both feet, the leading foot, the other, both hands.
-    const footBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+    const footBones: readonly AutoMovieHumanoidBone[] = [
       "leftFoot",
       "rightFoot",
-    ]);
-    const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(body, context.entry.pose, undefined, footBones);
+    ];
+    const entered: IAutoMovieResolvedBones = preparePoseBones(
+      body,
+      footBones,
+    )(context.entry.pose);
     const ankle: number =
-      (entered.get("leftFoot")!.worldPosition.y +
-        entered.get("rightFoot")!.worldPosition.y) /
+      (entered[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.y +
+        entered[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.y) /
       2;
-    const ground: IAutoMovieMotionHumanContactWindow.Support = {
+    const ground: IAutoMovieMotionHumanContactWindow.ISupport = {
       kind: "ground",
     };
     const riseOfMat: number =
@@ -235,12 +226,12 @@ export namespace handspring {
         until: RELEASE,
         step: STEP,
       });
-    const placedAt: (angle: number) => IAutoMovieMotionHumanPosture = (
-      angle: number,
-    ): IAutoMovieMotionHumanPosture => ({
-      ...shaped(angle),
-      root: wheel.root(angle),
-    });
+    function placedAt(angle: number): IAutoMovieMotionHumanPosture {
+      return {
+        ...shaped(angle),
+        root: wheel.root(angle),
+      };
+    }
 
     // The hands must bear by the release, on the surface.
     const down: IAutoMovieMotionHumanGymnasticsWheel.IRow | undefined =
@@ -256,50 +247,24 @@ export namespace handspring {
         reason: `the hands do not bear on a surface ${surface.height.toFixed(2)} m high by the release at ${RELEASE} degrees of tip`,
         fix: "lower the surface, or place the hands' support where the lunge reaches",
       });
-    const placing: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      StrikingBody.trunk(
-        body,
-        placedAt(down.angle),
-        undefined,
-        new Set<AutoMovieHumanoidBone>(["leftHand", "rightHand"]),
-      );
+    const placing: IAutoMovieResolvedBones = StrikingBody.prepareTrunk(body, [
+      "leftHand",
+      "rightHand",
+    ])(placedAt(down.angle));
     surface.within(
-      AutoMovieEngineVector3.lerp(
-        placing.get("leftHand")!.worldPosition,
-        placing.get("rightHand")!.worldPosition,
-        0.5,
-      ),
+      AutoMovieEngineVector3.prepareLerp(
+        placing[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+        placing[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+      )(0.5),
     );
 
     // The release: the centre and its change with the angle, per degree.
-    const launch: IOverLaunch = ((): IOverLaunchResult => {
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
-        prepareHumanPoseResolution();
-      const projection: ReturnType<typeof prepareHumanPostureProjection> =
-        prepareHumanPostureProjection(body);
-      const centre: IAutoMovieVector3 = GymnasticsFlight.centre(
-        body,
-        model,
-        placedAt(RELEASE),
-        read,
-        projection,
-      );
-      return {
-        centre,
-        slope: AutoMovieEngineVector3.subtract(
-          centre,
-          GymnasticsFlight.centre(
-            body,
-            model,
-            placedAt(RELEASE - 1),
-            read,
-            projection,
-          ),
-        ),
-      };
-    })();
-    const cr: IAutoMovieVector3 = launch.centre;
-    const slope: IAutoMovieVector3 = launch.slope;
+    const centre = GymnasticsFlight.prepareCentre(body, model);
+    const cr: IAutoMovieVector3 = centre(placedAt(RELEASE));
+    const slope: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      cr,
+      centre(placedAt(RELEASE - 1)),
+    );
 
     // The landing's centre height: the arched body at `LAND` stood on its
     // ankles.
@@ -307,27 +272,27 @@ export namespace handspring {
       ...ExerciseKey.posed(line, yaw),
       pitch: LAND,
     };
-    const feet: IAutoMovieVector3 = ExerciseKey.mean(body, landing, [
-      "leftFoot",
-      "rightFoot",
-    ]);
+    const feet: IAutoMovieVector3 = ExerciseKey.prepareMean(
+      body,
+      footBones,
+    )(landing);
     const standingOn: IAutoMovieMotionHumanPosture = {
       ...landing,
       root: { x: 0, y: ankle + riseOfMat - feet.y, z: 0 },
     };
-    const height: number = GymnasticsFlight.centre(body, model, standingOn).y;
+    const height: number = centre(standingOn).y;
 
     // The rate, degrees a second, whose turn over the fall time reaches the
     // landing tip.
     const turn: number = LAND - RELEASE;
-    const miss: (rate: number) => number = (rate: number): number => {
+    function miss(rate: number): number {
       const t: number | null = GymnasticsFlight.fall(
         cr.y,
         slope.y * rate,
         height,
       );
       return t === null ? -turn : rate * t - turn;
-    };
+    }
     // No rate the body can turn at (the salto's bound) lands it: the turn it
     // makes at the bound falls short. A higher top to push from gives the
     // flight more time; the floor has no other surface, so a floor
@@ -364,29 +329,34 @@ export namespace handspring {
       else high = middle;
     }
     const rate: number = high;
-    const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(slope, rate);
+    const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      slope,
+      rate,
+    );
     const flight: number = GymnasticsFlight.fall(cr.y, velocity.y, height)!;
 
     // Timing: constant angular acceleration from rest to the release's rate.
     const support: number = (2 * RELEASE) / rate;
     const touchdown: number = support + flight;
-    const settled: number = touchdown + jump.ABSORB;
-    const duration: number = settled + jump.RISE;
-    const angleAt: (t: number) => number = (t: number): number =>
-      RELEASE * Math.min(1, t / support) ** 2;
-    const share: (angle: number) => number = (angle: number): number =>
-      (support * Math.sqrt(angle / RELEASE)) / duration;
+    const settled: number = touchdown + JUMP_ABSORB;
+    const duration: number = settled + JUMP_RISE;
+    function angleAt(t: number): number {
+      return RELEASE * Math.min(1, t / support) ** 2;
+    }
+    function ratio(angle: number): number {
+      return (support * Math.sqrt(angle / RELEASE)) / duration;
+    }
 
-    // The flight posture at seconds since the release.
+    // The flight posture at the seconds since the release.
     const placeFlight: ReturnType<typeof prepareGymnasticsPlacement> =
       prepareGymnasticsPlacement(body, model, ExerciseKey.posed(line, yaw));
-    const flying: (t: number) => IAutoMovieMotionHumanPosture = (
-      t: number,
-    ): IAutoMovieMotionHumanPosture =>
-      placeFlight(
+    const flightAt = GymnasticsFlight.prepareAt(cr, velocity);
+    function flying(t: number): IAutoMovieMotionHumanPosture {
+      return placeFlight(
         { yaw: yaw + line.yaw, pitch: RELEASE + rate * t, roll: line.roll },
-        GymnasticsFlight.at(cr, velocity, t),
+        flightAt(t),
       );
+    }
 
     const after: ReturnType<typeof handspringLanding> = handspringLanding({
       body,
@@ -399,82 +369,40 @@ export namespace handspring {
       flying,
       flight,
       rising,
-      ease,
       land: LAND,
     });
 
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
-      ...GymnasticsWheel.contacts(wheel, spokes, share),
+      ...GymnasticsWheel.contacts(wheel, spokes, ratio),
       ...(["leftFoot", "rightFoot"] as const).map(
         (part: OverContactsPart): IAutoMovieMotionHumanContactWindow => ({
           part,
           kind: "plant",
-          from: touchdown / duration,
-          to: 1,
+          start: touchdown / duration,
+          end: 1,
           support: landingSurface?.support ?? ground,
         }),
       ),
     ];
     const events: IAutoMovieMotionEvent[] = [
-      { name: "handsDown", share: share(down.angle) },
-      { name: "release", share: support / duration },
-      { name: "touchdown", share: touchdown / duration },
-      { name: "settled", share: settled / duration },
-      { name: "relax", share: 1 },
+      { name: "handsDown", time: (ratio(down.angle)) * duration },
+      { name: "release", time: support },
+      { name: "touchdown", time: touchdown },
+      { name: "settled", time: settled },
+      { name: "relax", time: duration },
     ];
-    const result: IAutoMovieMotionHumanActionPlan = {
-      duration,
+    return {
+      end: duration,
       events,
       contacts,
-      contact: touchdown,
-      posture: (
-        seconds: number,
-        _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      ): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
-        if (t < support) return placedAt(angleAt(t));
-        if (t < touchdown) return flying(t - support);
-        return after(t - touchdown, resolution);
+      contact: "touchdown",
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const clamped: number = Math.min(duration, Math.max(0, t));
+        if (clamped < support) return placedAt(angleAt(clamped));
+        if (clamped < touchdown) return flying(clamped - support);
+        return after(clamped - touchdown);
       },
     };
-
-    // Later branches own their opening second, as in the public reader.
-    HumanPreparedPlayback.attach(result, body, {
-      mode: "posture",
-      phases: [
-        {
-          from: touchdown,
-          to: duration,
-          sample: (
-            seconds: number,
-            _channels?: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >[1],
-            resolution?: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >[2],
-          ): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture: after(seconds - touchdown, resolution),
-          }),
-        },
-        {
-          from: support,
-          to: touchdown,
-          sample: (seconds: number): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture: flying(seconds - support),
-          }),
-        },
-        {
-          from: 0,
-          to: support,
-          sample: (seconds: number): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture: placedAt(angleAt(seconds)),
-          }),
-        },
-      ],
-    });
-    return result;
   }
 
   /*
@@ -487,16 +415,3 @@ export namespace handspring {
  * The alternatives of `OverContactsPart`'s site.
  */
 type OverContactsPart = "leftFoot" | "rightFoot";
-
-/*
- * The record of `IOverLaunchResult`'s site.
- */
-type IOverLaunchResult = {
-  centre: IAutoMovieVector3;
-  slope: IAutoMovieVector3;
-};
-
-/*
- * The record of `IOverLaunch`'s site.
- */
-type IOverLaunch = { centre: IAutoMovieVector3; slope: IAutoMovieVector3 };

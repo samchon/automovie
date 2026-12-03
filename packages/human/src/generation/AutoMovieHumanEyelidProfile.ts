@@ -13,27 +13,39 @@ import { AutoMovieHumanEyelid } from "./AutoMovieHumanEyelid";
  */
 export namespace AutoMovieHumanEyelidProfile {
   /**
-   * One column of the lid band, outer edge excluded: anterior surface, rounded
-   * anterior edge, margin face, posterior edge and tuck.
-   *
-   * @param s Lid sample
-   * @param g Seated globe
-   * @param band Band width, mm
-   * @param skin Skin depth relative to the globe centre at the band's outer
-   *   edge, and its slope per mm outward
-   * @param drift Tangential offset of the cut vertex from the sample's smooth
-   *   outward line, which the anterior surface loses toward the margin
-   * @returns Row points in mm
+   * Prepare the seated globe for the lid band columns. Each column covers the
+   * anterior and rounded surfaces, the margin and the tuck.
    */
-  export function generate(
+  export function prepareProfile(g: IAutoMovieHumanEyelid.IGlobe): IProfile {
+    const radial: number = AutoMovieHumanEyeGlobe.dimensions.radial;
+    const radius: number = 0.95 * radial;
+    const blend: (rho: number) => number =
+      AutoMovieHumanEyelid.prepareSmoothstep(0.75 * radial, radius);
+    return (s, band, skin, drift = [0, 0, 0]): AutoMovieVector3Tuple[] =>
+      readProfile(g, radius, blend, s, band, skin, drift);
+  }
+
+  /** Read one lid column in millimetres, excluding the outer edge. */
+  export type IProfile = (
     s: IAutoMovieHumanEyelid.ISample,
-    g: IAutoMovieHumanEyelid.IGlobe,
     band: number,
     skin: IAutoMovieHumanEyelidProfile.IGenerateSkin,
-    drift: AutoMovieVector3Tuple = [0, 0, 0],
+    drift?: AutoMovieVector3Tuple,
+  ) => AutoMovieVector3Tuple[];
+
+  function readProfile(
+    g: IAutoMovieHumanEyelid.IGlobe,
+    radius: number,
+    blend: (rho: number) => number,
+    s: IAutoMovieHumanEyelid.ISample,
+    band: number,
+    skin: IAutoMovieHumanEyelidProfile.IGenerateSkin,
+    drift: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple[] {
-    const E: typeof AutoMovieHumanEyelid = AutoMovieHumanEyelid;
-    const contact: number = E.dot(E.sub(s.contact, g.centre), g.forward);
+    const contact: number = AutoMovieHumanEyelid.dot(
+      AutoMovieHumanEyelid.sub(s.contact, g.centre),
+      g.forward,
+    );
 
     // Points of the column's plane: `u` outward from the contact point in
     // projection, `x` depth from the globe centre.
@@ -41,9 +53,12 @@ export namespace AutoMovieHumanEyelidProfile {
      * Lift the regular profile coordinates into the globe's physical frame.
      */
     function place(u: number, x: number): AutoMovieVector3Tuple {
-      return E.add(
-        E.add(s.contact, E.scale(s.outward, u)),
-        E.scale(g.forward, x - contact),
+      return AutoMovieHumanEyelid.add(
+        AutoMovieHumanEyelid.add(
+          s.contact,
+          AutoMovieHumanEyelid.scale(s.outward, u),
+        ),
+        AutoMovieHumanEyelid.scale(g.forward, x - contact),
       );
     }
     /*
@@ -51,11 +66,17 @@ export namespace AutoMovieHumanEyelidProfile {
      * null beyond the globe's silhouette.
      */
     function globe(u: number): number | null {
-      return E.surface(g, E.add(s.contact, E.scale(s.outward, u)));
+      return AutoMovieHumanEyelid.surface(
+        g,
+        AutoMovieHumanEyelid.add(
+          s.contact,
+          AutoMovieHumanEyelid.scale(s.outward, u),
+        ),
+      );
     }
 
     // Anterior edge, and the start of its rounding on the anterior surface.
-    const edgeU: number = E.rule.offset;
+    const edgeU: number = AutoMovieHumanEyelid.rule.offset;
     const edgeX: number = contact + s.thickness;
     const r: number = ROUNDING * s.thickness;
     const span: number = band - edgeU;
@@ -102,7 +123,7 @@ export namespace AutoMovieHumanEyelidProfile {
         // Lid thickness over the globe, never less than the clearance.
         const under: number | null = globe(u);
         if (under !== null)
-          x += positive(under + E.rule.clearance - x, 0.3);
+          x += positive(under + AutoMovieHumanEyelid.rule.clearance - x, 0.3);
         return [u, x];
       },
     );
@@ -136,22 +157,21 @@ export namespace AutoMovieHumanEyelidProfile {
     // the lid by its depth widened the opening by twice that, and one pulled
     // in onto the globe's silhouette, a 24 mm circle, put the canthi of a
     // 28 to 33 mm fissure inside it: 23.28 mm on every person.
-    const radial: number = AutoMovieHumanEyeGlobe.dimensions.radial;
-    const into: number = E.smoothstep(0.75 * radial, 0.95 * radial, s.rho);
+    const into: number = blend(s.rho);
     const tuckRho: number = s.rho;
     const tuckX: number =
       (1 - into) *
-        (AutoMovieHumanEyeGlobe.anterior(Math.min(s.rho, 0.95 * radial))! -
+        (AutoMovieHumanEyeGlobe.anterior(Math.min(s.rho, radius))! -
           TUCK) +
       into * -TUCK;
     function lost(u: number): AutoMovieVector3Tuple {
       const q: number = Math.min(1, Math.max(0, (u - edgeU) / span));
-      return E.scale(drift, q * q);
+      return AutoMovieHumanEyelid.scale(drift, q * q);
     }
     const points: AutoMovieVector3Tuple[] = [
       ...surface.map(
         ([u, x]: [number, number]): AutoMovieVector3Tuple =>
-          E.add(place(u, x), lost(u)),
+          AutoMovieHumanEyelid.add(place(u, x), lost(u)),
       ),
       ...[...rounded, ...face].map(
         ([u, x]: [number, number]): AutoMovieVector3Tuple => place(u, x),
@@ -159,14 +179,26 @@ export namespace AutoMovieHumanEyelidProfile {
     ];
 
     // The tuck end lies on the contact point's radial line from the axis.
-    const offset: AutoMovieVector3Tuple = E.sub(s.contact, g.centre);
-    const across: AutoMovieVector3Tuple = E.sub(
-      offset,
-      E.scale(g.forward, E.dot(offset, g.forward)),
+    const offset: AutoMovieVector3Tuple = AutoMovieHumanEyelid.sub(
+      s.contact,
+      g.centre,
     );
-    const unit: AutoMovieVector3Tuple = E.normalize(across);
+    const across: AutoMovieVector3Tuple = AutoMovieHumanEyelid.sub(
+      offset,
+      AutoMovieHumanEyelid.scale(
+        g.forward,
+        AutoMovieHumanEyelid.dot(offset, g.forward),
+      ),
+    );
+    const unit: AutoMovieVector3Tuple = AutoMovieHumanEyelid.normalize(across);
     points.push(
-      E.add(E.add(g.centre, E.scale(unit, tuckRho)), E.scale(g.forward, tuckX)),
+      AutoMovieHumanEyelid.add(
+        AutoMovieHumanEyelid.add(
+          g.centre,
+          AutoMovieHumanEyelid.scale(unit, tuckRho),
+        ),
+        AutoMovieHumanEyelid.scale(g.forward, tuckX),
+      ),
     );
     return points;
   }

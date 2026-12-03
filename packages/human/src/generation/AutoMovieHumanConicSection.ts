@@ -92,7 +92,7 @@ export namespace AutoMovieHumanConicSection {
    * The lens layout: a long thin section with its length along the chart's `v`, its two faces' extremes on the median line `v = 0` and
    * its two ends' extremes free, each quarter halved `depth` times by nested medians. A flat face has no one extreme: a free face extreme
    * of a lens 30 mm long and 5 thick wandered from one end of its face to the other between neighbouring stations (the ear's plate), and
-   * the engine's chain between such stations was refused. On the median line each face's extreme stands where the course crosses the
+   * the engine's chain between such stations was refused. On the median line each face's extreme stands where the path crosses the
    * lens, at one number each, and the lens's two ends, where it turns, carry the free extremes.
    */
   export function lens(depth: number): IAutoMovieHumanConicSection.ILayout {
@@ -222,7 +222,7 @@ export namespace AutoMovieHumanConicSection {
     freed: readonly number[] = [],
   ): IAutoMovieHumanConicSection.ILayout {
     // A least per arc names the base's arcs, which the inserted features split; it has no reading on the featured layout.
-    const least: IAutoMovieHumanConicSection.Least | undefined =
+    const least: IAutoMovieHumanConicSection.ILeast | undefined =
       admitHumanConicLeast(base.least);
     if (least?.type === "perArc")
       throw new Error(
@@ -677,7 +677,7 @@ export namespace AutoMovieHumanConicSection {
     layout: IAutoMovieHumanConicSection.ILayout,
     arc: number,
   ): number | undefined {
-    const least: IAutoMovieHumanConicSection.Least | undefined =
+    const least: IAutoMovieHumanConicSection.ILeast | undefined =
       admitHumanConicLeast(layout.least);
     if (least === undefined || least.type === "uniform") return least?.shoulder;
     const own: number | undefined = least.shoulders[arc];

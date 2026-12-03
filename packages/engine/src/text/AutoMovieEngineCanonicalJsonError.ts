@@ -6,7 +6,8 @@ import type { AutoMovieCanonicalJsonErrorCategory } from "@automovie/interface";
  */
 export class AutoMovieEngineCanonicalJsonError extends TypeError {
   /** Stable machine-readable diagnostic code. */
-  public readonly code = "automovie-canonical-json-invalid" as const;
+  public readonly code: "automovie-canonical-json-invalid" =
+    "automovie-canonical-json-invalid";
 
   public constructor(
     /** Stable refusal category independent of engine error wording. */

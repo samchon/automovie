@@ -1,8 +1,13 @@
-import { AutoMovieEnginePlanarRegion, AutoMovieEnginePlanarGeometry } from "@automovie/engine";
+import {
+  AutoMovieEnginePlanarGeometry,
+  AutoMovieEnginePlanarRegion,
+} from "@automovie/engine";
 import type {
   IAutoMovieProfilePoint,
   IAutoMovieRegionTriangulation,
 } from "@automovie/interface";
+
+import { offsetPlanarMiter } from "../../core/internal/offsetPlanarMiter";
 
 /*
  * Keep walking support inside the inner faces of the plan's walls.
@@ -17,7 +22,7 @@ export function buildingWalkable(
   anchor: IAutoMovieProfilePoint,
   setback: number,
   path: string,
-): { rings: IAutoMovieProfilePoint[][]; anchor: IAutoMovieProfilePoint } {
+): IBuildingWalkableResult {
   const physical: IAutoMovieProfilePoint[][] = walls.map(
     (ring: IAutoMovieProfilePoint[]): IAutoMovieProfilePoint[] =>
       insetRing(ring, setback, path),
@@ -33,7 +38,10 @@ export function buildingWalkable(
       .slice(1)
       .some(
         (hole: IAutoMovieProfilePoint[], index: number): boolean =>
-          !AutoMovieEnginePlanarGeometry.polygonInside(hole, physical[index + 1]!),
+          !AutoMovieEnginePlanarGeometry.polygonInside(
+            hole,
+            physical[index + 1]!,
+          ),
       )
   )
     throw new Error(`${path} cannot retain a usable floor between its walls`);
@@ -84,13 +92,12 @@ function insetRing(
   );
   const inner: IAutoMovieProfilePoint[] = ring.map(
     (p: IAutoMovieProfilePoint, i: number): IAutoMovieProfilePoint => {
-      const a: IAutoMovieProfilePoint =
-        normals[(i + ring.length - 1) % ring.length]!;
-      const b: IAutoMovieProfilePoint = normals[i]!;
-      // The sum of the normals has dot product 1 + cos(turn) with
-      // either one. Scaling sets the perpendicular clearance to distance.
-      const scale: number = distance / (1 + a.x * b.x + a.y * b.y);
-      return { x: p.x + (a.x + b.x) * scale, y: p.y + (a.y + b.y) * scale };
+      return offsetPlanarMiter(
+        p,
+        normals[(i + ring.length - 1) % ring.length]!,
+        normals[i]!,
+        distance,
+      );
     },
   );
   for (let i: number = 0; i < ring.length; ++i) {
@@ -105,4 +112,9 @@ function insetRing(
       );
   }
   return inner;
+}
+
+interface IBuildingWalkableResult {
+  rings: IAutoMovieProfilePoint[][];
+  anchor: IAutoMovieProfilePoint;
 }

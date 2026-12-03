@@ -3,9 +3,9 @@ import type {
   IAutoMovieColor,
   IAutoMovieProceduralSurface,
   IAutoMovieSampleProceduralSurface,
+  IAutoMovieSampleProceduralSurfaceObject,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../internal/nclose";
 
 /**
@@ -31,30 +31,45 @@ import { nclose } from "../internal/nclose";
  *    it reports, and its height is the value times relief.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs `sampleProceduralSurfaceImplementation` and the cellular distances on fixed inputs; a hash that read a clock or a random state, a seed that did not enter the lattice, a ring spacing off by a factor, feature points outside their cubes or a colour not interpolated by the value fails.
- * @evidence contracts/development/testing.md#independent-expectations Determinism and seed sensitivity follow from the contract; 100 rings is the segment length over the ring spacing; the feature point is recomputed here from the hash words and the cube corner as the contract defines it, and the midpoint's zero follows from the geometry of two equidistant points; interpolation is checked against the stated linear rule.
- * @evidence contracts/development/testing.md#distinguishing-cases Every kind is sampled; the midpoint case is kept only where a brute-force check confirms no third feature point is nearer, so it tests the definition rather than a crowded configuration. Admission is owned by `test_material_procedural_admission`, piece sheets by `test_material_procedural_pattern_sheet` and value statistics by `test_material_procedural_statistics`.
- * @evidence contracts/development/testing.md#execution-ownership A portable unit discovered as `test_material_procedural_sample`, with in-memory inputs and no renderer.
+ * @evidence contracts/development/testing.md#independent-expectations Determinism and seed sensitivity follow from the contract; 100 rings is the segment length over the ring spacing; the feature point is recomputed here from the hash words and the cube corner as the contract defines it, and the midpoint's zero follows from the geometry of two equidistant points; interpolation is checked against the stated linear rule. The feature midpoint is tested only where a separate brute-force check excludes a nearer third point.
  * @evidence contracts/development/common.md#meaningful-documentation Lists the 5 numbered scenarios it runs, each naming the input and the behavior it pins.
  */
 export function test_material_procedural_sample(): void {
-  const points: IAutoMovieSampleProceduralSurface.IObject["point"][] =
-    Array.from({ length: 1000 }, (_: unknown, index: number) => ({
+  const points: IAutoMovieSampleProceduralSurfaceObject["point"][] = Array.from(
+    { length: 1000 },
+    (_: unknown, index: number) => ({
       x: ((index * 0.6180339887) % 1) * 2 - 1,
       y: ((index * 0.7548776662) % 1) * 2 - 1,
       z: ((index * 0.569840291) % 1) * 2 - 1,
-    }));
+    }),
+  );
 
   // 1 and 2. Determinism and seed sensitivity, every kind.
   for (const kind of KINDS) {
-    const surface: IAutoMovieProceduralSurface = make(kind, 0.05, 11);
-    const reseeded: IAutoMovieProceduralSurface = { ...surface, seed: 12 };
+    const surface: IAutoMovieSampleProceduralSurface.IObjectSurface = make(
+      kind,
+      0.05,
+      11,
+    );
+    const reseeded: IAutoMovieSampleProceduralSurface.IObjectSurface = {
+      ...surface,
+      seed: 12,
+    };
     let changed: number = 0;
     let equal: boolean = true;
     for (const point of points) {
       const a: IAutoMovieSampleProceduralSurface.IResult =
-        AutoMovieEngineMaterial.sampleProceduralSurface({ surface, point });
+        AutoMovieEngineMaterial.sampleProceduralSurface({
+          type: "object",
+          surface,
+          point,
+        });
       const b: IAutoMovieSampleProceduralSurface.IResult =
-        AutoMovieEngineMaterial.sampleProceduralSurface({ surface, point });
+        AutoMovieEngineMaterial.sampleProceduralSurface({
+          type: "object",
+          surface,
+          point,
+        });
       equal &&=
         a.color.r === b.color.r &&
         a.color.g === b.color.g &&
@@ -63,6 +78,7 @@ export function test_material_procedural_sample(): void {
         a.height === b.height;
       const c: IAutoMovieSampleProceduralSurface.IResult =
         AutoMovieEngineMaterial.sampleProceduralSurface({
+          type: "object",
           surface: reseeded,
           point,
         });
@@ -76,11 +92,16 @@ export function test_material_procedural_sample(): void {
   }
 
   // 3. Wood rings along a radial segment from the axis line.
-  const wood: IAutoMovieProceduralSurface = make("wood", 0.01, 3);
+  const wood: IAutoMovieSampleProceduralSurface.IObjectSurface = make(
+    "wood",
+    0.01,
+    3,
+  );
   let rings: number = 0;
   let low: boolean = true;
   for (let step: number = 0; step <= 100000; ++step) {
     const value: number = AutoMovieEngineMaterial.sampleProceduralSurface({
+      type: "object",
       surface: wood,
       point: { x: step / 100000, y: 0.37, z: 0 },
     }).value;
@@ -96,15 +117,7 @@ export function test_material_procedural_sample(): void {
 
   // 4. Stone feature points and the midpoint between two of them.
   const seed: number = 5;
-  const feature: (
-    i: number,
-    j: number,
-    k: number,
-  ) => [number, number, number] = (
-    i: number,
-    j: number,
-    k: number,
-  ): [number, number, number] => {
+  function feature(i: number, j: number, k: number): [number, number, number] {
     const h: [number, number, number] = AutoMovieEngineMaterial.proceduralHash(
       seed,
       16,
@@ -117,7 +130,7 @@ export function test_material_procedural_sample(): void {
       j + h[1] / 4294967296,
       k + h[2] / 4294967296,
     ];
-  };
+  }
   let zeroAtFeatures: boolean = true;
   let midpoints: number = 0;
   let zeroAtMidpoints: boolean = true;
@@ -163,9 +176,14 @@ export function test_material_procedural_sample(): void {
   );
   // At scale 0.1 the stone reads the same cells at p / 0.1: a midpoint between
   // two feature points is a joint, whose cellular term is zero.
-  const stone: IAutoMovieProceduralSurface = make("stone", 0.1, seed);
+  const stone: IAutoMovieSampleProceduralSurface.IObjectSurface = make(
+    "stone",
+    0.1,
+    seed,
+  );
   const [a, b]: [[number, number, number], [number, number, number]] = pair!;
   const joint: number = AutoMovieEngineMaterial.sampleProceduralSurface({
+    type: "object",
     surface: stone,
     point: {
       x: ((a[0] + b[0]) / 2) * 0.1,
@@ -179,9 +197,14 @@ export function test_material_procedural_sample(): void {
   );
 
   // 5. Interpolation by the reported value.
-  const clay: IAutoMovieProceduralSurface = make("clay", 0.2, 9);
+  const clay: IAutoMovieSampleProceduralSurface.IObjectSurface = make(
+    "clay",
+    0.2,
+    9,
+  );
   const sample: IAutoMovieSampleProceduralSurface.IResult =
     AutoMovieEngineMaterial.sampleProceduralSurface({
+      type: "object",
       surface: clay,
       point: points[7]!,
     });
@@ -210,18 +233,16 @@ function make(
   kind: IAutoMovieProceduralSurface["kind"],
   scale: number,
   seed: number,
-): IAutoMovieProceduralSurface {
-  const color: (r: number, g: number, b: number) => IAutoMovieColor = (
-    r: number,
-    g: number,
-    b: number,
-  ): IAutoMovieColor => ({
-    r,
-    g,
-    b,
-    a: 1,
-    hex: null,
-  });
+): IAutoMovieSampleProceduralSurface.IObjectSurface {
+  function color(r: number, g: number, b: number): IAutoMovieColor {
+    return {
+      r,
+      g,
+      b,
+      a: 1,
+      hex: null,
+    };
+  }
   return {
     kind,
     seed,

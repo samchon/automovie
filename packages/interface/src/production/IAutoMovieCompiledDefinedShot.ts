@@ -1,8 +1,6 @@
 import type { IAutoMovieBeatEndState } from "../harness/IAutoMovieBeatEndState";
-import type { IAutoMovieAuthoringDiagnostic } from "./IAutoMovieAuthoringDiagnostic";
-import type { IAutoMovieCompiledContractRealization } from "./IAutoMovieCompiledContractRealization";
-import type { IAutoMovieShotPhysicsAdvice } from "./IAutoMovieShotPhysicsAdvice";
-import type { IAutoMovieShotSourceOutput } from "./IAutoMovieShotSourceOutput";
+import type { IAutoMovieCompiledDefinedShotFailure } from "./IAutoMovieCompiledDefinedShotFailure";
+import type { IAutoMovieCompiledDefinedShotSuccess } from "./IAutoMovieCompiledDefinedShotSuccess";
 
 /**
  * What `compileDefinedShot` returns for one registered shot: the compiled
@@ -15,51 +13,24 @@ import type { IAutoMovieShotSourceOutput } from "./IAutoMovieShotSourceOutput";
  * into a diagnostic rather than thrown, so a caller handles one value.
  */
 export type IAutoMovieCompiledDefinedShot =
-  | {
-      /** Every phase passed. */
-      success: true;
+  | IAutoMovieCompiledDefinedShotSuccess
+  | IAutoMovieCompiledDefinedShotFailure;
 
-      /**
-       * Compiler-ready source: the staged scene, the performed motions, the
-       * assembled shot, and a deep clone of the program's event samples.
-       */
-      source: IAutoMovieShotSourceOutput;
+/** Named shapes of `IAutoMovieCompiledDefinedShot`. */
+export namespace IAutoMovieCompiledDefinedShot {
+  /**
+   * The `continuity` of the `success: true` variant of
+   * `IAutoMovieCompiledDefinedShot`.
+   */
+  export interface ISuccessContinuity {
+    /**
+     * State at shot-local time zero. When the runtime supplied a previous beat,
+     * each actor present in both keeps that beat's gait phase, root velocity,
+     * foot plants and mount.
+     */
+    opening: IAutoMovieBeatEndState;
 
-      /** Beat state sampled at the compiled shot's two boundaries. */
-      continuity: {
-        /**
-         * State at shot-local time zero. When the runtime supplied a previous
-         * beat, each actor present in both keeps that beat's gait phase, root
-         * velocity, foot plants and mount.
-         */
-        opening: IAutoMovieBeatEndState;
-
-        /** State at the exclusive shot end, the next beat's `previous`. */
-        closing: IAutoMovieBeatEndState;
-      };
-
-      /**
-       * Contract outcomes measured independently from the compiled scene,
-       * motions and camera against the registered shot contract.
-       */
-      realization: IAutoMovieCompiledContractRealization;
-
-      /**
-       * Deep clone of the runtime's physics advice after validation: each
-       * engine-proposed collision response with the author's decision, kept as
-       * a record and never applied to motion by the compiler. Empty when the
-       * runtime supplied none.
-       */
-      advice: readonly IAutoMovieShotPhysicsAdvice[];
-    }
-  | {
-      /** No shot artifact was emitted. */
-      success: false;
-
-      /**
-       * Every diagnostic from the first phase that failed; later phases did not
-       * run. An unexpected exception yields one `pipeline-failed` diagnostic
-       * naming the phase it escaped from.
-       */
-      diagnostics: IAutoMovieAuthoringDiagnostic[];
-    };
+    /** State at the exclusive shot end, the next beat's `previous`. */
+    closing: IAutoMovieBeatEndState;
+  }
+}

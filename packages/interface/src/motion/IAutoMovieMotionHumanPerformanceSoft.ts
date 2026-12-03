@@ -39,13 +39,24 @@ export namespace IAutoMovieMotionHumanPerformanceSoft {
      */
     steps: Float64Array[];
 
+    /** The hands that grip the prop or that the domain anchors it to. */
+    hands: readonly IAutoMovieMotionHumanPerformanceSoft.IHand[];
+
     /**
-     * Every step's force on each hand that grips the prop or that the domain
-     * anchors it to, by `subject:side`, the forces of the particles one hand
-     * bears added, newtons, world frame; empty at a step with no compliant
-     * multipliers.
+     * Every step's force on each of the hands, in their order, the forces of
+     * the particles one hand bears added, newtons, world frame; none for a hand
+     * that bears none then, and at a step with no compliant multipliers.
      */
-    loads: Map<string, IAutoMovieVector3>[];
+    loads: readonly (IAutoMovieVector3 | undefined)[][];
+  }
+
+  /** A person's hand. */
+  export interface IHand {
+    /** The person. */
+    person: string;
+
+    /** The hand. */
+    side: "left" | "right";
   }
 
   /** A particle the domain itself anchors to a person's hand bone. */

@@ -10,7 +10,10 @@ import { TestValidator } from "@nestia/e2e";
 import { drawingView } from "./drawingFixtures";
 import { namedFacts } from "./predicates";
 
-/** Original SVG scenario 7, including its existing empty-attribute and reasonless-record probes. */
+/**
+ * Original SVG scenario 7, including its existing empty-attribute and
+ * reasonless-record probes.
+ */
 export function test02DrawingSvgExtents(
   environment: IAutoMovieBuiltEnvironment,
   drawing: IAutoMovieDrawing,
@@ -47,17 +50,7 @@ export function test02DrawingSvgExtents(
   );
 
   // A sheet whose only content is its own annotation is still that sheet's size.
-  const slabFeature: (
-    kind: "vertex" | "centroid",
-    index: number,
-    element: string,
-  ) => {
-    readonly element: string;
-    readonly part: null;
-    readonly kind: "vertex" | "centroid";
-    readonly index: number;
-    readonly count: null;
-  } = (
+  function slabFeature(
     kind: "vertex" | "centroid",
     index: number,
     element: string,
@@ -67,11 +60,11 @@ export function test02DrawingSvgExtents(
     readonly kind: "vertex" | "centroid";
     readonly index: number;
     readonly count: null;
-  } => ({ element, part: null, kind, index, count: null }) as const;
-  const noteOnly: (element: string) => IAutoMovieDrawingView = (
-    element: string,
-  ): IAutoMovieDrawingView =>
-    drawingView({
+  } {
+    return { element, part: null, kind, index, count: null } as const;
+  }
+  function noteOnly(element: string): IAutoMovieDrawingView {
+    return drawingView({
       id: "note-only",
       // Nothing is drafted and no cell is sectioned, so the linework and the
       // regions contribute no extent at all and the annotation is the whole of
@@ -94,16 +87,16 @@ export function test02DrawingSvgExtents(
         },
       ],
     });
-  const noteOnlySheet: (element: string) => string[] = (
-    element: string,
-  ): string[] =>
-    AutoMovieEngineDrawing.autoMovieDrawingToSvg({
+  }
+  function noteOnlySheet(element: string): string[] {
+    return AutoMovieEngineDrawing.autoMovieDrawingToSvg({
       drawing: AutoMovieEngineDrawing.deriveAutoMovieDrawing({
         environment,
         view: noteOnly(element),
       }),
       view: noteOnly(element),
     }).split("\n");
+  }
   const annotated: string[] = noteOnlySheet("floor-slab");
   TestValidator.equals(
     "a sheet whose only content is its annotation is sized to hold it",

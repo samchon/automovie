@@ -7,7 +7,12 @@ import { TestValidator } from "@nestia/e2e";
 
 import { namedFacts } from "./predicates";
 
-/** Run the original anchor/state, collider and wind refusal blocks after the owning test's geometry cases. The caller supplies the same sound/refuses function objects, preserving fixture construction, assertion order and every original oracle. */
+/**
+ * Run the original anchor/state, collider and wind refusal blocks after the
+ * owning test's geometry cases. The caller supplies the same sound/refuses
+ * function objects, preserving fixture construction, assertion order and every
+ * original oracle.
+ */
 export function assertSoftBodyBoundaryRefusals(
   sound: (
     overrides?: Partial<IAutoMovieSoftBodyDomain>,
@@ -301,13 +306,13 @@ export function assertSoftBodyBoundaryRefusals(
     gustAcceleration: 1,
     gustHz: 2,
   };
-  const wind: (
+  function wind(
     patch: Partial<NonNullable<IAutoMovieSoftBodyDomain["wind"]>>,
-  ) => Partial<IAutoMovieSoftBodyDomain> = (
-    patch: Partial<NonNullable<IAutoMovieSoftBodyDomain["wind"]>>,
-  ): Partial<IAutoMovieSoftBodyDomain> => ({
-    wind: { ...still, ...patch },
-  });
+  ): Partial<IAutoMovieSoftBodyDomain> {
+    return {
+      wind: { ...still, ...patch },
+    };
+  }
   TestValidator.equals(
     "the draught is named",
     namedFacts([
@@ -336,8 +341,9 @@ export function assertSoftBodyBoundaryRefusals(
       [
         "absent",
         (): boolean =>
-          AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain: sound({ wind: null }) }).success ===
-          true,
+          AutoMovieEngineSoftBody.validateSoftBodyDomain({
+            domain: sound({ wind: null }),
+          }).success === true,
       ],
     ]),
     {

@@ -1,75 +1,79 @@
-import {
-  type AutoMovieArchetype,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
-import { BallBuild } from "./internal/BallBuild";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
 import { AutoMovieArchetypeOvalBall } from "./AutoMovieArchetypeOvalBall";
 import { AutoMovieArchetypePuck } from "./AutoMovieArchetypePuck";
 import { AutoMovieArchetypeSphericalBall } from "./AutoMovieArchetypeSphericalBall";
-import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
+import { BallBuild } from "./internal/BallBuild";
 
 /** Constructs the ball archetype from its recipe. */
 export namespace AutoMovieArchetypeBall {
-/**
- * Reads a saved ball recipe using its canonical producer.
- *
- * @param params The saved kind, optional identifier and any dimensions or
- *   choices the author supplied.
- * @param seed The seed used by the selected producer.
- * @returns The original model and its contacts.
- * @throws {AutoMovieArchetypeRefusal} When the saved kind, choice or dimension
- *   cannot be realized.
- */
-export function create(
-  params: AutoMovieArchetypeBall.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeBall.Affordance, AutoMovieArchetypeBall.Dimension> {
-  const kind: AutoMovieArchetypeBall.Kind = ArchetypeDraw.choice(
-    "ball",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeBall.KINDS,
-  );
+  /**
+   * Reads a saved ball recipe using its canonical producer.
+   *
+   * @param params The saved kind, optional identifier and any dimensions or
+   *   choices the author supplied.
+   * @param seed The seed used by the selected producer.
+   * @returns The original model and its contacts.
+   * @throws {AutoMovieArchetypeRefusal} When the saved kind, choice or
+   *   dimension cannot be realized.
+   */
+  export function create(
+    params: AutoMovieArchetypeBall.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeBall.Affordance,
+    AutoMovieArchetypeBall.Dimension
+  > {
+    const kind: AutoMovieArchetypeBall.Kind = params.kind;
 
-  // The stored input can carry any former choice. The selected draw admits only its own profile.
-  // Each variant admits the saved parameters with its own draw, so the table
-  // holds its producers as dispatch methods.
-  const variants: Readonly<
-    Record<
-      AutoMovieArchetypeBall.Kind,
-      IArchetypeDispatch<
-        Omit<AutoMovieArchetypeBall.IParams, "kind">,
-        AutoMovieArchetype<AutoMovieArchetypeBall.Affordance, AutoMovieArchetypeBall.Dimension>
+    // The stored input can carry any former choice. The selected draw admits only its own profile.
+    // Each variant admits the saved parameters with its own draw, so the table
+    // holds its producers as dispatch methods.
+    const variants: Readonly<
+      Record<
+        AutoMovieArchetypeBall.Kind,
+        IArchetypeDispatch<
+          Omit<AutoMovieArchetypeBall.IParams, "kind">,
+          AutoMovieArchetype<
+            AutoMovieArchetypeBall.Affordance,
+            AutoMovieArchetypeBall.Dimension
+          >
+        >
       >
-    >
-  > = {
-    football: { build: AutoMovieArchetypeSphericalBall.create },
-    futsal: { build: AutoMovieArchetypeSphericalBall.create },
-    basketball: { build: AutoMovieArchetypeSphericalBall.create },
-    volleyball: { build: AutoMovieArchetypeSphericalBall.create },
-    handball: { build: AutoMovieArchetypeSphericalBall.create },
-    tennis: { build: AutoMovieArchetypeSphericalBall.create },
-    tableTennis: { build: AutoMovieArchetypeSphericalBall.create },
-    padel: { build: AutoMovieArchetypeSphericalBall.create },
-    squash: { build: AutoMovieArchetypeSphericalBall.create },
-    baseball: { build: AutoMovieArchetypeSphericalBall.create },
-    softball: { build: AutoMovieArchetypeSphericalBall.create },
-    golf: { build: AutoMovieArchetypeSphericalBall.create },
-    cricket: { build: AutoMovieArchetypeSphericalBall.create },
-    bowling: { build: AutoMovieArchetypeSphericalBall.create },
-    pool: { build: AutoMovieArchetypeSphericalBall.create },
-    rugby: { build: AutoMovieArchetypeOvalBall.create },
-    americanFootball: { build: AutoMovieArchetypeOvalBall.create },
-    fieldHockey: { build: AutoMovieArchetypeSphericalBall.create },
-    lacrosse: { build: AutoMovieArchetypeSphericalBall.create },
-    puck: { build: AutoMovieArchetypePuck.create },
-  };
-  return variants[kind].build(params, seed);
-}
+    > = {
+      football: { build: AutoMovieArchetypeSphericalBall.create },
+      futsal: { build: AutoMovieArchetypeSphericalBall.create },
+      basketball: { build: AutoMovieArchetypeSphericalBall.create },
+      volleyball: { build: AutoMovieArchetypeSphericalBall.create },
+      handball: { build: AutoMovieArchetypeSphericalBall.create },
+      tennis: { build: AutoMovieArchetypeSphericalBall.create },
+      tableTennis: { build: AutoMovieArchetypeSphericalBall.create },
+      padel: { build: AutoMovieArchetypeSphericalBall.create },
+      squash: { build: AutoMovieArchetypeSphericalBall.create },
+      baseball: { build: AutoMovieArchetypeSphericalBall.create },
+      softball: { build: AutoMovieArchetypeSphericalBall.create },
+      golf: { build: AutoMovieArchetypeSphericalBall.create },
+      cricket: { build: AutoMovieArchetypeSphericalBall.create },
+      bowling: { build: AutoMovieArchetypeSphericalBall.create },
+      pool: { build: AutoMovieArchetypeSphericalBall.create },
+      rugby: { build: AutoMovieArchetypeOvalBall.create },
+      americanFootball: { build: AutoMovieArchetypeOvalBall.create },
+      fieldHockey: { build: AutoMovieArchetypeSphericalBall.create },
+      lacrosse: { build: AutoMovieArchetypeSphericalBall.create },
+      puck: { build: AutoMovieArchetypePuck.create },
+    };
+    return variants[kind].build(params, seed);
+  }
 
-  /** The kinds of ball. */
+  /**
+   * The kinds of ball, by sport, each with its rule's size and mass:
+   * `football`, `futsal`, `basketball`, `volleyball`, `handball`, `tennis`,
+   * `tableTennis`, `padel`, `squash`, `baseball`, `softball`, `golf`,
+   * `cricket`, `bowling`, `pool`, `fieldHockey` and `lacrosse` are spheres
+   * (`AutoMovieArchetypeSphericalBall`); `rugby` and `americanFootball` are
+   * oval (`AutoMovieArchetypeOvalBall`); `puck` is an ice hockey puck
+   * (`AutoMovieArchetypePuck`).
+   */
   export type Kind =
     | "football"
     | "futsal"

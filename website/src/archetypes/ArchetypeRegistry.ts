@@ -1,9 +1,14 @@
 import * as archetypes from "@automovie/archetypes";
+import type { IAutoMovieTransform } from "@automovie/interface";
+
+import { playgroundLeggedMove } from "../playground/package/playgroundLeggedMove";
+import { playgroundVehicleDrive } from "../playground/package/playgroundVehicleDrive";
 import { ARCHETYPE_FAMILY_EXPORTS } from "./ArchetypeFamilyExports.generated";
 
 /** Stable authored IDs whose package owners are namespaces with `.create`. */
 const STABLE_PRODUCER_IDS: Readonly<Record<string, string>> = {
   AutoMovieArchetypeCargoPod: "createCargoPod",
+  AutoMovieArchetypeScenicContainer: "createScenicContainer",
   AutoMovieArchetypeDesktopKeyboard: "createDesktopKeyboard",
   AutoMovieArchetypeLaptop: "createLaptop",
   AutoMovieArchetypeRadio: "createRadio",
@@ -195,12 +200,14 @@ const STABLE_PRODUCER_IDS: Readonly<Record<string, string>> = {
   AutoMovieArchetypePoolWater: "createPoolWater",
   AutoMovieArchetypePuttingGreen: "createPuttingGreen",
   AutoMovieArchetypeSnowboard: "createSnowboard",
+  AutoMovieArchetypeRunnerSled: "createRunnerSled",
   AutoMovieArchetypeSurfboard: "createSurfboard",
   AutoMovieArchetypeBasketballHoop: "createBasketballHoop",
   AutoMovieArchetypeFieldGoal: "createFieldGoal",
   AutoMovieArchetypeLacrosseCrosse: "createLacrosseCrosse",
   AutoMovieArchetypeLariat: "createLariat",
   AutoMovieArchetypeTennisNet: "createTennisNet",
+  AutoMovieArchetypeBowlingPin: "createBowlingPin",
   AutoMovieArchetypeVolleyballNet: "createVolleyballNet",
   AutoMovieArchetypeBugle: "createBugle",
   AutoMovieArchetypeGuitar: "createGuitar",
@@ -398,6 +405,21 @@ const STABLE_PRODUCER_IDS: Readonly<Record<string, string>> = {
   AutoMovieArchetypePaper: "createPaper",
 };
 
+/**
+ * Stable authored IDs of producers an owner publishes beside `.create`, by
+ * owner and member, so saved scenes keep their pre-namespace IDs.
+ */
+const STABLE_MEMBER_IDS: Readonly<
+  Record<string, Readonly<Record<string, string>>>
+> = {
+  AutoMovieArchetypeInstrument: {
+    createCymbal: "createCymbal",
+    createDrumstick: "createDrumstick",
+    createViolinBow: "createViolinBow",
+  },
+  AutoMovieArchetypeRailCarriage: { createPlatform: "createRailPlatform" },
+};
+
 /** The website's local resolver for the installed archetype package. */
 export namespace ArchetypeRegistry {
   /** A model the website can display or place. */
@@ -457,18 +479,24 @@ export namespace ArchetypeRegistry {
       ([id, names]: [string, readonly string[]]): IFamily => ({
         id,
         factories: names.flatMap((name: string): IFactory[] => {
-          const value: unknown = Reflect.get(archetypes, name);
+          // Only the stable ID tables name producers, so renaming an SDK owner cannot change a saved ID.
+          const owner: unknown = Reflect.get(archetypes, name);
+          if (!isRecord(owner)) return [];
+          const factories: IFactory[] = [];
           const stableId: string | undefined = STABLE_PRODUCER_IDS[name];
-          if (stableId !== undefined && isRecord(value)) {
-            const create: unknown = Reflect.get(value, "create");
-            if (isFactory(create))
-              return [
-                record(stableId, `archetypes.${name}.create`, create),
-              ];
+          const create: unknown = Reflect.get(owner, "create");
+          if (stableId !== undefined && isFactory(create))
+            factories.push(
+              record(stableId, `archetypes.${name}.create`, create),
+            );
+          for (const [member, id] of Object.entries(
+            STABLE_MEMBER_IDS[name] ?? {},
+          )) {
+            const made: unknown = Reflect.get(owner, member);
+            if (isFactory(made))
+              factories.push(record(id, `archetypes.${name}.${member}`, made));
           }
-          return /^create[A-Z]/.test(name) && isFactory(value)
-            ? [record(name, `archetypes.${name}`, value)]
-            : [];
+          return factories;
         }),
       }),
     );
@@ -486,10 +514,6 @@ export namespace ArchetypeRegistry {
       }
       return found;
     }
-    const value: unknown = Object.hasOwn(archetypes, id)
-      ? (archetypes as Readonly<Record<string, unknown>>)[id]
-      : undefined;
-    if (isFactory(value)) return record(id, `archetypes.${id}`, value);
     return families()
       .flatMap((family: IFamily) => family.factories)
       .find((factory: IFactory) => factory.id === id);
@@ -497,12 +521,9 @@ export namespace ArchetypeRegistry {
 
   /** Every stable root and nested factory ID in the family table. */
   export function factoryIds(): string[] {
-    const collect: (factory: IFactory) => string[] = (
-      factory: IFactory,
-    ): string[] => [
-      factory.id,
-      ...Object.values(factory.producers).flatMap(collect),
-    ];
+    function collect(factory: IFactory): string[] {
+      return [factory.id, ...Object.values(factory.producers).flatMap(collect)];
+    }
     return families().flatMap((family: IFamily) =>
       family.factories.flatMap(collect),
     );
@@ -510,16 +531,9 @@ export namespace ArchetypeRegistry {
 
   /** Stable top-level producer IDs available through the installed package. */
   export function rootIds(): string[] {
-    const roots: string[] = Object.entries(archetypes)
-      .filter(
-        ([id, value]: [string, unknown]): boolean =>
-          /^create[A-Z]/.test(id) && typeof value === "function",
-      )
-      .map(([id]: [string, unknown]): string => id);
-    for (const family of families())
-      for (const factory of family.factories)
-        if (!roots.includes(factory.id)) roots.push(factory.id);
-    return roots;
+    return families().flatMap((family: IFamily): string[] =>
+      family.factories.map((factory: IFactory): string => factory.id),
+    );
   }
 
   /** Builds through the same lookup used for readiness and gallery rendering. */
@@ -537,80 +551,154 @@ export namespace ArchetypeRegistry {
   }
 
   /**
-   * Resolve a course's displayed expression and matching live constructor.
+   * Resolve a trajectory's displayed expression and matching live constructor.
    *
-   * @throws {Error} When the producer has no native vehicle course.
+   * @throws {Error} When the producer has no native vehicle trajectory.
    */
-  export function course(id: string): ICourse {
-    if (!Object.hasOwn(COURSES, id))
-      throw new Error(`"${id}" does not supply a vehicle course.`);
-    return COURSES[id]!;
+  export function trajectory(id: string): ITrajectory {
+    if (!Object.hasOwn(TRAJECTORIES, id))
+      throw new Error(`"${id}" does not supply a vehicle trajectory.`);
+    return TRAJECTORIES[id]!;
   }
 
-  /** Paired native course dispatch. */
-  export interface ICourse {
+  /** Paired native trajectory dispatch. */
+  export interface ITrajectory {
     /** Expression a scene page shows. */
     expression: string;
     /** The same constructor used by live playback. */
     build: (
       model: object,
-      course: archetypes.AutoMovieArchetypeCourse.ICourse,
-    ) => archetypes.AutoMovieArchetypeRide.IRide<string, string>;
+      trajectory: archetypes.AutoMovieArchetypeTrajectory.ITrajectory,
+    ) => IRide;
+  }
+
+  /**
+   * A ride on the film clock, read the same whether a vehicle law or an
+   * archetype ride plans it.
+   */
+  export interface IRide {
+    /** The ride at a film second. */
+    at: (seconds: number) => ISample;
+
+    /** The ride's named instants: the trajectory's and any its support adds. */
+    instants: readonly IInstant[];
+  }
+
+  /** One film second of a ride. */
+  export interface ISample {
+    /** The vehicle's world frame. */
+    placement: IAutoMovieTransform;
+
+    /** Its articulations' travels, by articulation id. */
+    state: Partial<Record<string, number>>;
+
+    /**
+     * The moved archetype a ride poses beyond its articulations, such as an
+     * animal's stride drawn at its legged plan's pose; absent for a vehicle
+     * law's ride, whose state alone moves the archetype at rest.
+     */
+    archetype?: archetypes.AutoMovieArchetype<string, string>;
+  }
+
+  /** A ride's named instant. */
+  export interface IInstant {
+    /** What happens then. */
+    label: string;
+
+    /** Its film second. */
+    seconds: number;
   }
 
   /** Each expression sits beside the live implementation it describes. */
-  const COURSES: Readonly<Record<string, ICourse>> = {
+  const TRAJECTORIES: Readonly<Record<string, ITrajectory>> = {
     createCar: {
-      expression: "AutoMovieArchetypeCar.drive",
-      build: (model, course) =>
-        archetypes.AutoMovieArchetypeCar.drive(
-          model as Parameters<typeof archetypes.AutoMovieArchetypeCar.drive>[0],
-          course,
-        ),
+      expression: "AutoMovieMotionVehicle.drive",
+      build: (model, trajectory) => {
+        const car = model as Parameters<
+          typeof archetypes.AutoMovieArchetypeCar.vehicle
+        >[0];
+        return playgroundVehicleDrive(
+          car,
+          archetypes.AutoMovieArchetypeCar.vehicle(car),
+          trajectory,
+        );
+      },
     },
     createBicycle: {
-      expression: "AutoMovieArchetypeBicycle.ride",
-      build: (model, course) =>
-        archetypes.AutoMovieArchetypeBicycle.ride(
-          model as Parameters<typeof archetypes.AutoMovieArchetypeBicycle.ride>[0],
-          course,
-        ),
+      expression: "AutoMovieMotionVehicle.drive",
+      build: (model, trajectory) => {
+        const bicycle = model as Parameters<
+          typeof archetypes.AutoMovieArchetypeBicycle.vehicle
+        >[0];
+        return playgroundVehicleDrive(
+          bicycle,
+          archetypes.AutoMovieArchetypeBicycle.vehicle(bicycle),
+          trajectory,
+        );
+      },
     },
     createMotorcycle: {
-      expression: "AutoMovieArchetypeMotorcycle.ride",
-      build: (model, course) =>
-        archetypes.AutoMovieArchetypeMotorcycle.ride(
-          model as Parameters<typeof archetypes.AutoMovieArchetypeMotorcycle.ride>[0],
-          course,
-        ),
+      expression: "AutoMovieMotionVehicle.drive",
+      build: (model, trajectory) => {
+        const machine = model as Parameters<
+          typeof archetypes.AutoMovieArchetypeMotorcycle.vehicle
+        >[0];
+        return playgroundVehicleDrive(
+          machine,
+          archetypes.AutoMovieArchetypeMotorcycle.vehicle(machine),
+          trajectory,
+        );
+      },
     },
     createHorse: {
-      expression: "AutoMovieArchetypeHorseRide.ride",
-      build: (model, course) =>
-        archetypes.AutoMovieArchetypeHorseRide.ride(
-          model as Parameters<typeof archetypes.AutoMovieArchetypeHorseRide.ride>[0],
-          course,
+      expression: "AutoMovieMotionLegged.move",
+      build: (model, trajectory) =>
+        playgroundLeggedMove(
+          model as archetypes.AutoMovieArchetype<string, string>,
+          trajectory,
         ),
     },
     createPony: {
-      expression: "AutoMovieArchetypeQuadruped.ride",
-      build: (model, course) =>
-        archetypes.AutoMovieArchetypeQuadruped.ride(
-          model as Parameters<typeof archetypes.AutoMovieArchetypeQuadruped.ride>[0],
-          course,
+      expression: "AutoMovieMotionLegged.move",
+      build: (model, trajectory) =>
+        playgroundLeggedMove(
+          model as archetypes.AutoMovieArchetype<string, string>,
+          trajectory,
         ),
     },
     createCart: {
       expression: "AutoMovieArchetypeRide.along",
-      build: (model, course) =>
-        archetypes.AutoMovieArchetypeRide.along(
-          model as Parameters<
-            typeof archetypes.AutoMovieArchetypeRide.along
-          >[0],
-          course,
+      build: (model, trajectory) =>
+        archetypeRide(
+          archetypes.AutoMovieArchetypeRide.along(
+            model as Parameters<
+              typeof archetypes.AutoMovieArchetypeRide.along
+            >[0],
+            trajectory,
+          ),
         ),
     },
-};
+  };
+
+  /** An archetype ride as the shared ride reader. */
+  function archetypeRide(
+    ride: archetypes.AutoMovieArchetypeRide.IRide<string, string>,
+  ): IRide {
+    return {
+      at: (seconds: number): ISample => {
+        const sample: archetypes.AutoMovieArchetypeRide.ISample<
+          string,
+          string
+        > = ride.at(seconds);
+        return {
+          placement: sample.placement,
+          state: sample.archetype.state,
+          archetype: sample.archetype,
+        };
+      },
+      instants: ride.instants.map(({ label, time }) => ({ label, seconds: time })),
+    };
+  }
 
   /** Find the namespace metadata by the function used in dispatcher tables. */
   const NAMESPACE_OWNERS: ReadonlyMap<IFactory["call"], string> = new Map(
@@ -631,7 +719,8 @@ export namespace ArchetypeRegistry {
     factory: IFactory["call"],
   ): IFactory {
     const owner: string | undefined = NAMESPACE_OWNERS.get(factory);
-    const table: string = owner === undefined ? expression : `archetypes.${owner}`;
+    const table: string =
+      owner === undefined ? expression : `archetypes.${owner}`;
     const metadata: IFactoryMetadata = factoryMetadata(
       owner === undefined ? factory : Reflect.get(archetypes, owner),
     );

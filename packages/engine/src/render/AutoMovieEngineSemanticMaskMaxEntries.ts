@@ -7,4 +7,4 @@
  * claims in a space of {@link AutoMovieEngineSemanticMaskColors}, a free colour
  * always exists, so the allocator has no failure path to hide a defect in.
  */
-export const AutoMovieEngineSemanticMaskMaxEntries = 65536;
+export const AutoMovieEngineSemanticMaskMaxEntries: number = 65536;

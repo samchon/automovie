@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieViolationAppendShotGateSink } from "../validation/IAutoMovieViolationAppendShotGateSink";
 import type { IAutoMovieCompiledFormation } from "./IAutoMovieCompiledFormation";
 import type { IAutoMoviePerformShotProps } from "./IAutoMoviePerformShotProps";
-import type { IAutoMovieStagedSet } from "./IAutoMovieStagedSet";
+import type { IAutoMovieStagedSetSuccess } from "./IAutoMovieStagedSetSuccess";
 
 /**
  * The staged world and lookups `performShot` builds once and every one of its
@@ -19,7 +19,7 @@ export interface IAutoMovieEnginePerformShotGateContext {
   out: IAutoMovieViolationAppendShotGateSink;
 
   /** The validated stage result the shot performs on. */
-  staged: IAutoMovieStagedSet.ISuccess;
+  staged: IAutoMovieStagedSetSuccess;
 
   /** The beat's performance, whose actions and duration are gated. */
   performance: IAutoMoviePerformance;

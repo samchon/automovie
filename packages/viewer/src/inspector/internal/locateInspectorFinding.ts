@@ -28,5 +28,5 @@ export function locateInspectorFinding(
     }
     if (owner !== undefined && !label.includes(owner)) label.push(owner);
   }
-  return { type: "locate", seconds: observation.time.filmSeconds, label };
+  return { type: "locate", seconds: observation.time.filmTime, label };
 }

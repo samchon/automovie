@@ -10,7 +10,7 @@ Read the full current respondent, required parents and cited sources firsthand. 
 
 Answer only what the item asks from the current body and parents. Check exact quotations and owner addresses. Verify claimed counts, order, causes, places and states across the scope. Cite a shared cause once.
 
-Update affected answers after repairs in an open pass. Apply [closed-pass rules](correction/repair.md#closed-passes) after closure, even if the stage remains enabled. Return the body and answers to the director, who gives the reviewer the annotation-free body first. Narrative rounds govern review records and fingerprints.
+Update affected answers after repairs in an open pass. Return the body and answers to the director. Follow [closed passes](correction/repair.md#closed-passes) once its checks are accepted.
 
 ## Answer placement
 

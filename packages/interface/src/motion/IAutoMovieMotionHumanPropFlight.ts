@@ -1,10 +1,13 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieProjectile } from "../physics/IAutoMovieProjectile";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
-import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
+import type { IAutoMovieProjectileState } from "../physics/IAutoMovieProjectileState";
+import type { IAutoMovieMotionHumanPropFlightStruckGround } from "./IAutoMovieMotionHumanPropFlightStruckGround";
+import type { IAutoMovieMotionHumanPropFlightStruckPerson } from "./IAutoMovieMotionHumanPropFlightStruckPerson";
+import type { IAutoMovieMotionHumanPropFlightStruckProp } from "./IAutoMovieMotionHumanPropFlightStruckProp";
 import type { IAutoMovieMotionHumanPropOutcome } from "./IAutoMovieMotionHumanPropOutcome";
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
+import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
 
 /**
  * Props that fly: every launch an action publishes
@@ -24,16 +27,16 @@ import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegmen
  *
  * The flight carries the quadratic drag its model body declares
  * (`IAutoMovieBody.drag`), drag-free without it. What it meets is the one
- * sweep's (`HumanPropSweep`): every person but the launcher, the props that do
+ * sweep's: every person but the launcher, the props that do
  * not fly and the floor. Flights do not meet each other, and a flying prop is
  * no collider.
  *
- * At its first contact the body's flight data decide what follows
- * (`HumanPropOutcome`): it sticks embedded, passes through, bounces or rolls
- * on; a prop whose data grant none stays where it struck, on the floor, riding
- * a struck prop or a struck person's bone. A bounce or a pass is swept again,
- * contact by contact, until the prop stays, rolls to rest or the film ends. A
- * flight still in the air at the film's end is unended.
+ * At its first contact the body's flight data decide what follows: it sticks
+ * embedded, passes through, bounces or rolls on; a prop whose data grant none
+ * stays where it struck, on the floor, riding a struck prop or a struck
+ * person's bone. A bounce or a pass is swept again, contact by contact, until
+ * the prop stays, rolls to rest or the film ends. A flight still in the air at
+ * the film's end is unended.
  */
 export namespace IAutoMovieMotionHumanPropFlight {
   /** One flight of a prop. */
@@ -55,6 +58,23 @@ export namespace IAutoMovieMotionHumanPropFlight {
 
     /** The flight, its time zero at `launch`. */
     projectile: IAutoMovieProjectile;
+
+    /**
+     * The flight before its first collision, prepared once at its launch.
+     *
+     * @param t Seconds since the launch.
+     * @returns The centre's state.
+     */
+    at: (t: number) => IAutoMovieProjectileState;
+
+    /**
+     * The prop's displayed frame over the whole flight, its legs and contacts
+     * included, prepared once with the flight.
+     *
+     * @param seconds Film seconds.
+     * @returns The frame.
+     */
+    frame: (seconds: number) => IAutoMovieRigidTransform;
 
     /**
      * Film second of its first collision; Infinity when no collision was
@@ -79,7 +99,7 @@ export namespace IAutoMovieMotionHumanPropFlight {
 
     /**
      * What follows the first contact, by the body's flight data: a bounce, a
-     * pass, a roll (`HumanPropOutcome`); none when it stays where it struck.
+     * pass, a roll; none when it stays where it struck.
      */
     legs?: readonly IAutoMovieMotionHumanPropOutcome.ILeg[];
   }
@@ -87,7 +107,7 @@ export namespace IAutoMovieMotionHumanPropFlight {
   /** Where and how a flight struck. */
   export interface IContact {
     /** What it struck. */
-    struck: IAutoMovieMotionHumanPropFlight.Struck;
+    struck: IAutoMovieMotionHumanPropFlight.IStruck;
 
     /** The contact point on the struck surface, world metres. */
     point: IAutoMovieVector3;
@@ -105,30 +125,15 @@ export namespace IAutoMovieMotionHumanPropFlight {
     offset: IAutoMovieRigidTransform;
 
     /**
-     * What the contact does (`HumanPropOutcome.decide`); `stick` where it
+     * What the contact does; `stick` where it
      * stays.
      */
     outcome: "stick" | "bounce" | "roll" | "pass";
   }
 
   /** What a flight struck. */
-  export type Struck =
-    | {
-        /** Impact target discriminant: person, prop or ground. */
-        kind: "person";
-        /** Scene subject id of the struck person or prop. */
-        subject: string;
-        /** Bone of the struck person carrying the impacted collider. */
-        bone: AutoMovieHumanoidBone;
-      }
-    | {
-        /** Impact target discriminant: person, prop or ground. */
-        kind: "prop";
-        /** Scene subject id of the struck person or prop. */
-        subject: string;
-      }
-    | {
-        /** Impact target discriminant: person, prop or ground. */
-        kind: "ground";
-      };
+  export type IStruck =
+    | IAutoMovieMotionHumanPropFlightStruckPerson
+    | IAutoMovieMotionHumanPropFlightStruckProp
+    | IAutoMovieMotionHumanPropFlightStruckGround;
 }

@@ -1,24 +1,21 @@
-import { type IEvidenceConfig } from "@wrtnlabs/evidence";
-
-type EvidenceScope = "functions" | "types";
+import type { ICreateEvidenceConfigProps } from "#config/ICreateEvidenceConfigProps";
+import type { IEvidenceConfig } from "@wrtnlabs/evidence";
 
 /**
- * Builds the package Evidence claims for contracts at the root of `src` and in
- * its topic directories.
+ * Checks declarations in `src/` and its immediate topic directories. Packages
+ * place internal implementation in deeper directories.
  */
 export function createEvidenceConfig(
-  scope: EvidenceScope = "functions",
+  props: ICreateEvidenceConfigProps = {},
 ): IEvidenceConfig {
-  const files: string[] = ["src/*.ts", "src/*/*.ts"];
-  const documentationSymbols: "type" | ["type", "function"] =
-    scope === "types" ? "type" : ["type", "function"];
+  const files: string[] = (props.extensions ?? ["ts"]).flatMap(
+    (extension): string[] => [`src/*.${extension}`, `src/*/*.${extension}`],
+  );
   const claims: IEvidenceConfig["claims"] = [
     {
       name: "documentation",
       type: "typescript",
       files,
-      evidenceFiles: ["predicate/**/*.md"],
-      symbol: documentationSymbols,
       reference: {
         type: "markdown",
         root: "../../.agents/skills",
@@ -31,7 +28,6 @@ export function createEvidenceConfig(
       name: "types",
       type: "typescript",
       files,
-      evidenceFiles: ["predicate/**/*.md"],
       symbol: "type",
       reference: {
         type: "markdown",
@@ -42,12 +38,11 @@ export function createEvidenceConfig(
       },
     },
   ];
-  if (scope === "functions")
+  if ((props.scope ?? "functions") === "functions")
     claims.push({
       name: "functions",
       type: "typescript",
       files,
-      evidenceFiles: ["predicate/**/*.md"],
       symbol: "function",
       reference: {
         type: "markdown",

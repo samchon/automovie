@@ -1,5 +1,5 @@
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBin } from "../AutoMovieArchetypeBin";
-import { AutoMovieArchetypeUnits } from "../../core/index";
 
 export namespace AutoMovieArchetypeBinData {
   /*

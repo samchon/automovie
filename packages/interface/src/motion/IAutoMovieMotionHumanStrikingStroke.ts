@@ -58,16 +58,16 @@ export namespace IAutoMovieMotionHumanStrikingStroke {
   }
 
   /** The via object of {@link IDelivery}. */
-  export type IDeliveryVia = {
+  export interface IDeliveryVia {
     /** Chamber or via point in world metres. */
     point: IAutoMovieVector3;
     /** Start of the motion toward the via point, film seconds. */
-    begin: number;
+    start: number;
     /** Arrival at the via point, film seconds. */
     end: number;
     /** Seconds by which delivery begins before the chamber's end. */
     overlap: number;
-  };
+  }
 
   /** What a stroke evaluates. */
   export interface IInput {
@@ -117,26 +117,26 @@ export namespace IAutoMovieMotionHumanStrikingStroke {
     /**
      * The end joint at a second.
      *
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns World metres.
      */
-    end(seconds: number): IAutoMovieVector3;
+    end(t: number): IAutoMovieVector3;
 
     /**
      * The second the weapon met a surface, when it has by a second.
      *
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns The contact second, or undefined.
      */
-    stop(seconds: number): number | undefined;
+    stop(t: number): number | undefined;
 
     /**
      * The end joint on its free path, as if it met nothing: what a joint
      * contact resolution sweeps.
      *
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns World metres.
      */
-    free(seconds: number): IAutoMovieVector3;
+    free(t: number): IAutoMovieVector3;
   }
 }

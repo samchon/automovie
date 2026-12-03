@@ -5,13 +5,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDive,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { dive } from "./dive";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
  * A foot's roll about its ball, toes down, by an angle: the foot's placement
@@ -27,22 +27,23 @@ export function diveFootRoll(
   const { feet, body, up }: diveFootRoll.IPrepared = prepared;
   return (side: AutoMovieHumanSide): dive.FootRoll => {
     const foot: IAutoMovieMotionHumanFoot.IPlacement = feet[side];
-    const local: IAutoMovieVector3 = HumanFoot.offset(body, side, "ball");
+    const local: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "ball")();
     const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       foot.ankle,
       AutoMovieEngineQuaternion.rotateVector(foot.rotation, local),
     );
     const heading: number =
-      HumanFoot.heading(foot.rotation) * AutoMovieEngineQuaternion.DEG2RAD;
+      humanFootHeading(foot.rotation) * AutoMovieEngineQuaternion.DEG2RAD;
     const along: IAutoMovieVector3 = {
       x: Math.sin(heading),
       y: 0,
       z: Math.cos(heading),
     };
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, along);
+    const turned = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
     return (degrees: number): IAutoMovieMotionHumanFoot.IPlacement => {
       const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(axis, degrees),
+        turned(degrees),
         foot.rotation,
       );
       return {
@@ -70,11 +71,6 @@ export namespace diveFootRoll {
      * The `body` `dive.plan` prepared.
      */
     body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The `entry` `dive.plan` prepared.
-     */
-    entry: IAutoMovieMotionHumanPosture;
 
     /*
      * The `up` `dive.plan` prepared.

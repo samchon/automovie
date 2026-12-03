@@ -94,7 +94,7 @@ export function productionSoundCompiled(): IAutoMovieCompiledShotSource {
           id: "actor-flight",
           name: null,
           duration: 3,
-          loop: false,
+          loop: "none",
           tracks: [
             {
               channel: {

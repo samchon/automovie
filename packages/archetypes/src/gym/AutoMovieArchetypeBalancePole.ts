@@ -1,6 +1,8 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createBalancePole as createBalancePoleImplementation } from "./internal/createBalancePole";
-import { AutoMovieArchetypeDrawSession, type IAutoMovieArchetypeBand, AutoMovieArchetypeBand } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { BalancePoleRecipe } from "./internal/BalancePoleRecipe";
+import { createBalancePole } from "./internal/createBalancePole";
 
 /** Public operations for Auto Movie Archetype Balance Pole. */
 export namespace AutoMovieArchetypeBalancePole {
@@ -17,11 +19,14 @@ export namespace AutoMovieArchetypeBalancePole {
    * @returns The pole.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
-  export function create(params?: AutoMovieArchetypeBalancePole.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeBalancePole.Affordance,
-  AutoMovieArchetypeBalancePole.Dimension
-> {
-    return createBalancePoleImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeBalancePole.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeBalancePole.Affordance,
+    AutoMovieArchetypeBalancePole.Dimension
+  > {
+    return createBalancePole(params, seed);
   }
 
   /** The affordance ids: `leftGrip` and `rightGrip`, `+Y` up, held from above. */
@@ -40,12 +45,7 @@ export namespace AutoMovieArchetypeBalancePole {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    diameter: "m",
-    grip: "m",
-    mass: "kg",
-  };
+  > = BalancePoleRecipe.UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -54,30 +54,6 @@ export namespace AutoMovieArchetypeBalancePole {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      4,
-      10,
-      "an estimate: wire walkers' poles run from a few metres to about ten; no maker's sheet was read",
-      true,
-    ),
-    diameter: AutoMovieArchetypeBand.metres(
-      0.025,
-      0.04,
-      "an estimate; no maker's sheet was read",
-      true,
-    ),
-    grip: AutoMovieArchetypeBand.metres(
-      0.5,
-      0.8,
-      "an estimate: the hands about shoulder width or a little wider; no source was read",
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      5,
-      15,
-      "an estimate; no maker's sheet was read",
-      true,
-    ),
-  };}
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    BalancePoleRecipe.BANDS;
+}

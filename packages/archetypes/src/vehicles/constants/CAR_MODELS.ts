@@ -1,11 +1,8 @@
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCar } from "../AutoMovieArchetypeCar";
 import { CarModelsData } from "./internal/CarModelsData";
-
 
 /*
  * The read car models by class: each model's figures whole, the ranges a single
@@ -26,48 +23,7 @@ import { CarModelsData } from "./internal/CarModelsData";
  * its trims, the range is that model's band; nothing is drawn across two
  * models.
  */
-export const CAR_MODELS: Readonly<{
-  figures: Readonly<
-    Record<
-      AutoMovieArchetypeCar.Kind,
-      Readonly<
-        Partial<
-          Record<
-            AutoMovieArchetypeCar.Model,
-            Readonly<Partial<Record<AutoMovieArchetypeCar.Dimension, number>>>
-          >
-        >
-      >
-    >
-  >;
-  ranges: Readonly<
-    Partial<
-      Record<
-        AutoMovieArchetypeCar.Model,
-        Readonly<
-          Partial<
-            Record<AutoMovieArchetypeCar.Dimension, IAutoMovieArchetypeBand>
-          >
-        >
-      >
-    >
-  >;
-  tyres: Readonly<
-    Partial<
-      Record<
-        AutoMovieArchetypeCar.Model,
-        Readonly<
-          Partial<
-            Record<
-              AutoMovieArchetypeCar.Tyre,
-              Readonly<Partial<Record<AutoMovieArchetypeCar.Dimension, number>>>
-            >
-          >
-        >
-      >
-    >
-  >;
-}> = {
+export const CAR_MODELS: Readonly<ICarModels> = {
   figures: {
     hatchback: {
       jazzElegance: {
@@ -123,7 +79,8 @@ export const CAR_MODELS: Readonly<{
         height: 1.966,
         wheelbase: 3.5,
         loadLength:
-          CarModelsData.TRANSIT_L1.loadLength! + (CarModelsData.TRANSIT_L2_LENGTH - CarModelsData.TRANSIT_L1.length!),
+          CarModelsData.TRANSIT_L1.loadLength! +
+          (CarModelsData.TRANSIT_L2_LENGTH - CarModelsData.TRANSIT_L1.length!),
       },
     },
     pickup: {
@@ -242,3 +199,46 @@ export const CAR_MODELS: Readonly<{
     ranger4x4: CarModelsData.RANGER_TYRES,
   },
 };
+
+interface ICarModels {
+  figures: Readonly<
+    Record<
+      AutoMovieArchetypeCar.Kind,
+      Readonly<
+        Partial<
+          Record<
+            AutoMovieArchetypeCar.Model,
+            Readonly<Partial<Record<AutoMovieArchetypeCar.Dimension, number>>>
+          >
+        >
+      >
+    >
+  >;
+  ranges: Readonly<
+    Partial<
+      Record<
+        AutoMovieArchetypeCar.Model,
+        Readonly<
+          Partial<
+            Record<AutoMovieArchetypeCar.Dimension, IAutoMovieArchetypeBand>
+          >
+        >
+      >
+    >
+  >;
+  tyres: Readonly<
+    Partial<
+      Record<
+        AutoMovieArchetypeCar.Model,
+        Readonly<
+          Partial<
+            Record<
+              AutoMovieArchetypeCar.Tyre,
+              Readonly<Partial<Record<AutoMovieArchetypeCar.Dimension, number>>>
+            >
+          >
+        >
+      >
+    >
+  >;
+}

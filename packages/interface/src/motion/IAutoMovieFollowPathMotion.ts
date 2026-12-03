@@ -9,7 +9,9 @@ export namespace IAutoMovieFollowPathMotion {
    * ignoring waypoint Y and sampling height from optional ground. Whole cycles
    * nearest requested speed determine exact-arrival duration; yaw follows the
    * tangent with a shortest-arc corner blend, and gait root bob/sway rotates
-   * with heading. Pathfinding is outside this operation.
+   * with heading. Pathfinding is outside this operation: plan waypoints that
+   * keep a walker clear through a built environment with
+   * `AutoMovieEngineBuiltRoute.plan`.
    */
   export type IProps = {
     /** Output clip id. */

@@ -68,7 +68,7 @@ export namespace IAutoMovieConstructionSplitSeam {
    * admission failure returns a reason string; source callback throws
    * propagate.
    */
-  export type ICreateInput = {
+  export interface ICreateInput {
     /**
      * Borrowed host surface supplying both fork positions and endpoint tangent
      * planes in world millimetres.
@@ -110,14 +110,14 @@ export namespace IAutoMovieConstructionSplitSeam {
      * projection returns a refusal string.
      */
     heading?: AutoMovieVector3Tuple;
-  };
+  }
 
   /**
    * The straight chord between the seam's forks read as a seam, in the same
    * plane a curved one stands in, for a split into more than two whose seam
    * declares no profile.
    */
-  export type IStraightInput = {
+  export interface IStraightInput {
     /**
      * Borrowed host surface supplying the straight seam's fork positions in
      * world millimetres.
@@ -141,5 +141,5 @@ export namespace IAutoMovieConstructionSplitSeam {
      * chord and oriented by the end normal.
      */
     heading?: AutoMovieVector3Tuple;
-  };
+  }
 }

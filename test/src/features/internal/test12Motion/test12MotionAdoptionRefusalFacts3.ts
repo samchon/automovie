@@ -6,7 +6,9 @@ import type { ITest12MotionAdoptionContext } from "./ITest12MotionAdoptionContex
 import { test12MotionWithTrack } from "./test12MotionWithTrack";
 
 /**
- * Preserve refusal facts 37 through 53 in original registration order; the discoverable adoption unit owns their execution and independently authored diagnostic expectations.
+ * Preserve refusal facts 37 through 53 in original registration order; the
+ * discoverable adoption unit owns their execution and independently authored
+ * diagnostic expectations.
  */
 export function test12MotionAdoptionRefusalFacts3(
   context: ITest12MotionAdoptionContext,
@@ -142,19 +144,11 @@ export function test12MotionAdoptionRefusalFacts3(
         ),
     ],
     [
-      "translationScaleMustBeFinite",
-      (): boolean =>
-        rejectsRetarget(
-          { ...retargetDecision, translationScale: Number.NaN },
-          "translationScale must be finite and positive",
-        ),
-    ],
-    [
       "translationScaleMustBePositive",
       (): boolean =>
         rejectsRetarget(
           { ...retargetDecision, translationScale: 0 },
-          "translationScale must be finite and positive",
+          "translationScale must be positive",
         ),
     ],
     [

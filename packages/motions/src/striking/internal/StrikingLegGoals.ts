@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -9,74 +12,92 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 
 /*
  * Authored stance leg goals and fixed-foot preparation, without a pose solve.
  */
 export namespace StrikingLegGoals {
   /*
-   * The original fresh goals, borrowing each supplied ankle and rotation.
-   */
-  export function read(
-    body: IAutoMovieMotionHumanBody,
-    feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
-    planted: Record<AutoMovieHumanSide, boolean>,
-  ): Pick<IAutoMovieMotionHumanPosture["limbs"], ReadResult> {
-    const out: Pick<IAutoMovieMotionHumanPosture["limbs"], ReadOut> = {};
-    for (const side of ["left", "right"] as const) {
-      const foot: IAutoMovieMotionHumanFoot.IPlacement = feet[side];
-      const hint: IAutoMovieVector3 = bend(body, foot);
-      const bearing: boolean = planted[side];
-      out[side === "left" ? "leftLeg" : "rightLeg"] = goal(
-        foot.ankle,
-        hint,
-        foot.rotation,
-        bearing,
-        bearing ? HumanFoot.offset(body, side, "mtp") : undefined,
-      );
-    }
-    return out;
-  }
-
-  /*
-   * Prepare one unchanged body, pair of feet and planted selection.
+   * Prepare one unchanged body, pair of feet and planted selection: each
+   * foot's ankle, knee hint, attitude and bearing contact are read once.
+   * Parameter body: The unchanged canonical body.
+   * Parameter feet: The unchanged world ankle placements and rotations.
+   * Parameter planted: The unchanged planted selection, both feet by default.
+   * Returns: A reader of the two goals, a fresh record each, over the vectors
+   * the preparation read.
    */
   export function prepare(
     body: IAutoMovieMotionHumanBody,
     feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
-    planted: Record<AutoMovieHumanSide, boolean>,
+    planted: Record<AutoMovieHumanSide, boolean> = { left: true, right: true },
   ): () => Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareResult> {
-    let seeds: readonly ISeed[] | undefined;
-    return (): Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareResult2> => {
-      if (seeds === undefined)
-        seeds = (["left", "right"] as const).map(
-          (side: AutoMovieHumanSide): ISeed => {
-            const foot: IAutoMovieMotionHumanFoot.IPlacement = feet[side];
-            const bearing: boolean = planted[side];
-            return {
-              side,
-              point: { ...foot.ankle },
-              rotation: { ...foot.rotation },
-              bend: bend(body, foot),
-              planted: bearing,
-              contact: bearing
-                ? { ...HumanFoot.offset(body, side, "mtp") }
-                : undefined,
-            };
-          },
+    const left: ISeed = seed(body, "left", feet.left, planted.left);
+    const right: ISeed = seed(body, "right", feet.right, planted.right);
+    // Each goal owns its records, as the goals it replaces did.
+    function own(seed: ISeed): IAutoMovieHumanLimbGoal {
+      return goal(
+        { ...seed.point },
+        { ...seed.bend },
+        { ...seed.rotation },
+        seed.planted,
+        seed.contact === undefined ? undefined : { ...seed.contact },
+      );
+    }
+    return (): Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareResult> => ({
+      leftLeg: own(left),
+      rightLeg: own(right),
+    });
+  }
+
+  /* A pair of goals for feet with a fixed attitude and moving ankle points. */
+  export function prepareLifted(
+    body: IAutoMovieMotionHumanBody,
+    feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
+    sliding?: AutoMovieHumanSide,
+  ): (
+    rises: Record<AutoMovieHumanSide, number>,
+    planted: Record<AutoMovieHumanSide, boolean>,
+    slide?: ISlide,
+  ) => Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareResult> {
+    const left = lift("left");
+    const right = lift("right");
+    const slidesLeft: boolean = sliding === "left";
+    const slidesRight: boolean = sliding === "right";
+    function lift(
+      side: AutoMovieHumanSide,
+    ): (
+      rise: number,
+      planted: boolean,
+      slide: ISlide | undefined,
+    ) => IAutoMovieHumanLimbGoal {
+      const ankle: IAutoMovieVector3 = { ...feet[side].ankle };
+      const rotation: IAutoMovieQuaternion = { ...feet[side].rotation };
+      const offset: IAutoMovieVector3 = bendOffset(body, rotation);
+      const contact: IAutoMovieVector3 = prepareHumanFootOffset(
+        body,
+        side,
+        "mtp",
+      )();
+      return (rise, planted, slide): IAutoMovieHumanLimbGoal => {
+        const point: IAutoMovieVector3 = {
+          x: slide === undefined ? ankle.x : ankle.x + slide.x,
+          y: rise === 0 ? ankle.y : ankle.y + rise,
+          z: slide === undefined ? ankle.z : ankle.z + slide.z,
+        };
+        return goal(
+          point,
+          AutoMovieEngineVector3.add(point, offset),
+          { ...rotation },
+          planted,
+          planted ? { ...contact } : undefined,
         );
-      const out: Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareOut> = {};
-      for (const seed of seeds)
-        out[seed.side === "left" ? "leftLeg" : "rightLeg"] = goal(
-          { ...seed.point },
-          { ...seed.bend },
-          { ...seed.rotation },
-          seed.planted,
-          seed.contact === undefined ? undefined : { ...seed.contact },
-        );
-      return out;
-    };
+      };
+    }
+    return (rises, planted, slide) => ({
+      leftLeg: left(rises.left, planted.left, slidesLeft ? slide : undefined),
+      rightLeg: right(rises.right, planted.right, slidesRight ? slide : undefined),
+    });
   }
 
   /*
@@ -87,21 +108,26 @@ export namespace StrikingLegGoals {
    * Returns: The hint, world metres.
    */
   export function bend(
-    body: { measure: Pick<IAutoMovieMotionHumanBody["measure"], "shank"> },
+    body: IBendBody,
     foot: IAutoMovieMotionHumanFoot.IPlacement,
   ): IAutoMovieVector3 {
-    const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(foot.rotation, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
     return AutoMovieEngineVector3.add(
       foot.ankle,
-      AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(toes, 0.5 * body.measure.shank), {
-        x: 0,
-        y: body.measure.shank,
-        z: 0,
-      }),
+      bendOffset(body, foot.rotation),
+    );
+  }
+
+  function bendOffset(
+    body: IBendBody,
+    rotation: IAutoMovieQuaternion,
+  ): IAutoMovieVector3 {
+    const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      { x: 0, y: 0, z: 1 },
+    );
+    return AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.scale(toes, 0.5 * body.measure.shank),
+      { x: 0, y: body.measure.shank, z: 0 },
     );
   }
 
@@ -130,15 +156,36 @@ export namespace StrikingLegGoals {
     };
   }
 
+  /** The `body` argument of `bend`. */
+  export interface IBendBody {
+    measure: Pick<IAutoMovieMotionHumanBody["measure"], "shank">;
+  }
+
+  /*
+   * One foot's fixed geometric snapshot.
+   */
+  function seed(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+    foot: IAutoMovieMotionHumanFoot.IPlacement,
+    bearing: boolean,
+  ): ISeed {
+    return {
+      point: { ...foot.ankle },
+      rotation: { ...foot.rotation },
+      bend: bend(body, foot),
+      planted: bearing,
+      contact: bearing
+        ? { ...prepareHumanFootOffset(body, side, "mtp")() }
+        : undefined,
+    };
+  }
+
   /*
    * A private fixed-foot geometric snapshot; never a fitted pose or query
    * result.
    */
   interface ISeed {
-    /*
-     * Which original output goal this describes.
-     */
-    side: AutoMovieHumanSide;
     /*
      * Fixed world ankle, metres.
      */
@@ -163,26 +210,11 @@ export namespace StrikingLegGoals {
 }
 
 /*
- * The alternatives of `PrepareOut`'s site.
- */
-type PrepareOut = "leftLeg" | "rightLeg";
-
-/*
- * The alternatives of `PrepareResult2`'s site.
- */
-type PrepareResult2 = "leftLeg" | "rightLeg";
-
-/*
  * The alternatives of `PrepareResult`'s site.
  */
 type PrepareResult = "leftLeg" | "rightLeg";
 
-/*
- * The alternatives of `ReadOut`'s site.
- */
-type ReadOut = "leftLeg" | "rightLeg";
-
-/*
- * The alternatives of `ReadResult`'s site.
- */
-type ReadResult = "leftLeg" | "rightLeg";
+interface ISlide {
+  x: number;
+  z: number;
+}

@@ -1,508 +1,511 @@
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  AutoMovieMotionHumanActionName,
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanArmAngles,
-  IAutoMovieMotionHumanArmTarget,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanBend,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanRest,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanArmCarryCourse } from "../../compose/internal/AutoMovieMotionHumanArmCarryCourse";
-import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { handGoals } from "./handGoals";
-import { restGoals } from "./restGoals";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { restGoal } from "./restGoal";
 
 /*
  * Standing with the hands at rest places: in the front pockets, on the hips,
- * arms crossed, clasped in front or behind, behind the head, or the chin on a
- * fist, each hand moved there and held.
+ * arms crossed, clasped in front or behind, behind the head, the chin on a
+ * fist, or a palm under the other elbow; each hand moved there and held.
  *
- * Every rest place is an effector goal on the body's own surface: a hand
- * surface is laid on a region with the palm facing into it; the palm and fist
- * sockets lie on the hand's own collider surface, so a laid hand touches the
- * region rather than sinking into it (HumanHand). The places, with the
- * surface and region each uses:
+ * Every place is an effector goal on the performer's own body (`restGoal`), so
+ * the place rides the body: breathing and sway carry the hands with it, and
+ * the reaching command keeps each laid hand on the skin rather than in it. The
+ * hands travel together, timed by the farther hand's free-space travel, since
+ * two hands sent at once to targets of unequal distance arrive together
+ * (Kelso, Southard and Goodman 1979, Science 203:1029), then hold for
+ * `hold` seconds. Two moving hands are fitted together (`Reach.both`), which
+ * orders goals that lie on the other arm or hand; one moving hand reaches alone
+ * (`Reach.arm`). Crossed arms, each palm on the other arm, are set together
+ * before either moves (`Bend.crossed`), so neither place waits on the
+ * other arm. Each hand lifts beside its own elbow before it folds inward,
+ * with the right wrist taking a forward route past the left hand's fingers.
+ * The left palm approaches along its finger line while the right palm
+ * approaches diagonally from in front and on its own side. The two lines
+ * keep the right forearm forward as the left elbow folds under it.
+ * The digits open on the reach, close around the arm under them and hold.
+ * Each closure fits at `wrapped` over the prepared base and reaches
+ * (`AutoMovieMotionHumanHand.close`). A hand at `side` stays there. Over a
+ * carrier the rest is an overlay on the carried body.
  *
- * - `side`: no goal; the arm hangs relaxed as the stand law holds it.
- * - `pocket`: the palm on the front pocket region of the same side's thigh,
- *   fingers down, as a hand slipped into a front pocket shows from outside.
- * - `hip`: the palm on the side of the pelvis midway between the hip region and
- *   the waist, fingers forward and down, elbow out (akimbo).
- * - `crossed`: each palm lies on the front of the other upper arm three quarters
- *   of the way to its elbow, fingers round its outside, so the forearms cross
- *   in front of the lower chest. Each arm's pose depends on the other's goal,
- *   so both upper arms are set first: hanging forward at least 20 degrees
- *   (provisional) and enough for the forearms to clear the chest, the elbows
- *   drawn in until each palm lies one forearm from its own elbow; each elbow's
- *   hint is then that elbow, so the solved arms are the arms the palms were
- *   laid on.
- * - `claspedFront`: the left palm lies on the front of the pelvis, at the height
- *   a slightly flexed arm reaches, and the right palm on the back of the left
- *   hand; each hand continues its forearm (`restClasped`).
- * - `claspedBehind`: the back of the left hand rests on the sacrum, palm facing
- *   back, and the back of the right hand lies in the left palm
- *   (`restClasped`).
- * - `behindHead`: each palm on the back of the head beside the midline, elbows
- *   wide.
- * - `chinRest`: the top of the fist under the chin, fingers up and palm facing
- *   in, the elbow low and forward; with both hands, the chin on both fists,
- *   which meet at the midline.
- * - `elbowSupport`: the palm under the other arm's elbow while that hand is at
- *   `chinRest`, the thinking pose.
- *
- * The arms are carried together in joint angles from where the entry left them
- * to their places on one minimum-jerk course (`AutoMovieMotionHumanArm.carry`),
- * the fingers taking the places' shapes on the same course, over the free-space
- * time of the farther hand's distance (`motionHumanTiming.transport`),
- * and hold there: two hands sent at once to targets of unequal distance arrive
- * together (Kelso, Southard and Goodman 1979, Science 203:1029). The places are
- * solved once, on the body as it stands when the last hand arrives, and the
- * arms hold those angles, so the place follows the body the arms hang from:
- * breathing and sway carry the hands with it. A hand at `side` is not moved.
+ * Events: `reach` at the start, `placed` once both hands arrive; crossed arms
+ * add `lifted` at the turn inward, then `wrapped` and `gripClosed` once
+ * the digits have closed round the arms.
  */
-export namespace rest {
-  /*
-   * The action's name.
-   */
-  export const name: AutoMovieMotionHumanActionName = "rest";
+// Holding a rest place has no stroke, so it can be cut anywhere.
+const INTERRUPTS: IAutoMovieMotionHumanPrepared["interrupts"] = {
+  stand: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+  walk: [
+    {
+      window: { start: 0, end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: AutoMovieMotionHumanCut.blend("deliberate"),
+    },
+  ],
+  look: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+  gesture: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+  rest: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+};
 
-  /*
-   * Cancel table: holding a rest place has no stroke, so it can be cut
-   * anywhere.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-    stand: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-    walk: [
-      {
-        window: { start: 0, end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+/*
+ * Places that hold both hands together, so both hands must name them.
+ */
+const PAIRED: readonly IAutoMovieMotionHumanRest.Place[] = [
+  "crossed",
+  "claspedFront",
+  "claspedBehind",
+  "behindHead",
+];
+
+/*
+ * A place a hand moves to.
+ */
+type Moved = Exclude<IAutoMovieMotionHumanRest.Place, "side">;
+
+/*
+ * One hand that moves: its side, its place and its goal.
+ */
+interface IMove {
+  side: AutoMovieHumanSide;
+  place: Moved;
+  goal: IAutoMovieMotionHumanEffectorGoal;
+}
+
+/*
+ * The wrist lifts outside its own elbow and halfway along a forward forearm.
+ * The hand that folds over takes another handbreadth forward so its palm
+ * passes in front of the other hand's knuckles as the wrists cross. The
+ * fingers point forward and the palm faces inward. Both ports ride the chest.
+ */
+function crossingPort(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  elbow: IAutoMovieMotionHumanBend.ICrossedArm["elbow"],
+): IAutoMovieMotionHumanEffectorGoal {
+  const outward: number = side === "left" ? 1 : -1;
+  const ahead: number = side === "right" ? context.body.measure.handBreadth : 0;
+  const wrist: IAutoMovieMotionHumanEffectorGoal = {
+    effector: { type: "hand", side, surface: "wrist" },
+    target: {
+      type: "offset",
+      of: elbow,
+      transform: {
+        position: {
+          x: outward * context.body.measure.forearmRadius,
+          y: 0,
+          z: context.body.measure.forearm / 2 + ahead,
+        },
+        rotation: { x: 0, y: 0, z: outward * Math.SQRT1_2, w: Math.SQRT1_2 },
       },
-    ],
-    look: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-    gesture: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-    rest: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+    },
   };
+  if (side === "right") return wrist;
+  // The left wrist lifts past the same-side thigh as its fingers open. Move
+  // the lower mark half a forearm radius farther out around the lift point,
+  // keeping its depth and the length of the approach.
+  const halfForearm: number = context.body.measure.forearm / 2;
+  const radius: number = context.body.measure.forearmRadius;
+  const lateral: number = (3 * radius) / 4;
+  const setback: number = AutoMovieEngineVector3.length({
+    x: halfForearm,
+    y: lateral,
+    z: radius,
+  });
+  const clearance: number = lateral + radius / 2;
+  const approach: IAutoMovieVector3 = {
+    x: Math.sqrt(halfForearm ** 2 + lateral ** 2 - clearance ** 2),
+    y: clearance,
+    z: radius,
+  };
+  return {
+    ...wrist,
+    approach: AutoMovieEngineVector3.scale(approach, 1 / setback),
+    setback,
+  };
+}
 
-  /*
-   * A rest may be performed over a carrier: it claims the arms it places, with
-   * their hands.
-   */
-  export const overlay: boolean = true;
-
-  /*
-   * Places that hold both hands together, so both hands must name them.
-   */
-  export const PAIRED: readonly IAutoMovieMotionHumanRest.Place[] = [
-    "crossed",
-    "claspedFront",
-    "claspedBehind",
-    "behindHead",
-  ];
-
-  /*
-   * Plan a rest.
-   * Parameter context: The action's context.
-   * Returns: The plan.
-   * When a paired place names one hand only, or the time
-   * is not positive.
-   */
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRest.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    const body: IAutoMovieMotionHumanBody = context.body;
-    const places: Record<AutoMovieHumanSide, IAutoMovieMotionHumanRest.Place> =
-      {
-        left: context.params.left ?? "side",
-        right: context.params.right ?? "side",
-      };
-    for (const place of PAIRED)
-      if ((places.left === place) !== (places.right === place))
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: "rest",
-          value: place,
-          reason: `${place} holds both hands; name it for both`,
-          fix: `name ${place} for both hands`,
-        });
-    for (const side of ["left", "right"] as const)
-      if (
-        places[side] === "elbowSupport" &&
-        places[side === "left" ? "right" : "left"] !== "chinRest"
-      )
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: "rest",
-          value: "elbowSupport",
-          reason: `elbowSupport holds the other arm's elbow; the other hand must be at chinRest`,
-          fix: "put the other hand at chinRest",
-        });
-    const duration: number = context.params.hold ?? 2;
-    HumanBound.above("hold", duration, 0, "s");
-
-    // The body under the rest: the carrier's when the rest is an overlay,
-    // otherwise the stand law's.
-    const base: IAutoMovieMotionHumanActionPlan =
-      context.carrier === undefined
-        ? stand.plan({ ...context, params: { hold: duration } })
-        : AutoMovieMotionHumanBase.under(context, duration);
-    const at0: IAutoMovieMotionHumanPosture = base.posture(0);
-    const frame0: IAutoMovieMotionHumanFrame = {
-      origin: at0.root,
-      yaw: at0.yaw,
-    };
-
-    // Goals, solved once in the performer's frame and carried by the body.
-    const goals: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanRest.IGoal>
-    > = rest.goals(body, at0, places);
-    const sides: readonly AutoMovieHumanSide[] = (
-      ["left", "right"] as const
-    ).filter((side: AutoMovieHumanSide): boolean => goals[side] !== undefined);
-    const requested: Set<AutoMovieHumanoidBone> = new Set();
-    for (const side of sides)
-      for (const bone of HumanHand.frameBones(body, side, goals[side]!.surface))
-        requested.add(bone);
-    const entry:
-      | Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>
-      | undefined =
-      requested.size === 0
-        ? undefined
-        : poseBones(body, context.entry.pose, undefined, requested);
-    const begin: Partial<Record<AutoMovieHumanSide, IBeginEntryItem>> = {};
-    for (const side of sides) {
-      const goal: IAutoMovieMotionHumanRest.IGoal = goals[side]!;
-      const from: IAutoMovieVector3 = HumanHand.frame(
-        body,
-        entry!,
-        side,
-        goal.surface,
-      ).point;
-      begin[side] = {
-        angles: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
-        travel: Math.min(
-          duration,
-          motionHumanTiming.transport(
-            AutoMovieEngineVector3.distance(from, goal.point),
-          ),
-        ),
-      };
-    }
-    const local: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanRest.IGoal>
-    > = {};
-    const reference: HumanFrame.IPrepared | undefined =
-      sides.length === 0 ? undefined : HumanFrame.prepare(frame0);
-    const inverseTurn: IAutoMovieQuaternion | undefined =
-      sides.length === 0 ? undefined : HumanFrame.turn(-frame0.yaw);
-    for (const side of sides) {
-      const goal: IAutoMovieMotionHumanRest.IGoal = goals[side]!;
-      local[side] = {
-        ...goal,
-        point: reference!.local(goal.point),
-        rotation: AutoMovieEngineQuaternion.multiply(inverseTurn!, goal.rotation),
-        elbow: reference!.local(goal.elbow),
-      };
-    }
-    const arrive: number = Math.max(
-      0,
-      ...sides.map((side: AutoMovieHumanSide): number => begin[side]!.travel),
-    );
-    const shapes: Partial<
-      Record<
-        AutoMovieHumanSide,
-        readonly [AutoMovieHumanoidBone, readonly [number, number, number]][]
-      >
-    > = {};
-    for (const side of sides)
-      shapes[side] = Object.entries(
-        HumanHand.shape(side, local[side]!.shape),
-      ) as [AutoMovieHumanoidBone, readonly [number, number, number]][];
-
-    // Each moving hand's goal on a posture: its place in the performer's
-    // frame, carried by the posture's root and heading.
-    const requests: (
-      posture: IAutoMovieMotionHumanPosture,
-    ) => IAutoMovieMotionHumanArmTarget.ISided[] = (
-      posture: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieMotionHumanArmTarget.ISided[] => {
-      const turn: IAutoMovieQuaternion = HumanFrame.turn(posture.yaw);
-      const frame: HumanFrame.IPrepared = HumanFrame.prepare({
-        origin: { x: 0, y: 0, z: 0 },
-        yaw: posture.yaw,
-      });
-      return sides.map(
-        (side: AutoMovieHumanSide): IAutoMovieMotionHumanArmTarget.ISided => {
-          const goal: IAutoMovieMotionHumanRest.IGoal = local[side]!;
-          return {
-            side,
-            surface: goal.surface,
-            shape: goal.shape,
-            point: frame.point(goal.point, posture.root),
-            rotation: AutoMovieEngineQuaternion.multiply(turn, goal.rotation),
-            bend: frame.point(goal.elbow, posture.root),
-          };
-        },
-      );
-    };
-
-    // The arms on their places, solved once, on the body as it stands when
-    // the last hand arrives: the places lie on the body the arms hang from,
-    // so the arms hold these angles through the hold and the body's sway
-    // carries the hands with it, and no displayed second asks the fit again.
-    let arrived: IAutoMovieMotionHumanPosture | undefined =
-      sides.length === 0 ? undefined : base.posture(arrive);
-    if (arrived !== undefined) {
-      const joints: IAutoMovieMotionHumanPosture["joints"] = {
-        ...arrived.joints,
-      };
-      for (const side of sides)
-        for (const [bone, angles] of shapes[side]!) joints[bone] = angles;
-      arrived = { ...arrived, joints };
-    }
-    const settled: ReturnType<typeof resolveHumanPosture> | undefined =
-      arrived === undefined
-        ? undefined
-        : resolveHumanPosture(
-            body,
-            handGoals(body, arrived, requests(arrived)),
-          );
-    const held: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
-    > = {};
-    const from: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
-    > = {};
-    for (const side of sides) {
-      held[side] = AutoMovieMotionHumanArm.angles(settled!, side);
-      from[side] = begin[side]!.angles;
-    }
-    // A posture with the arms on their solved places and their goals gone.
-    const holding: (
-      posture: IAutoMovieMotionHumanPosture,
-    ) => Pick<IAutoMovieMotionHumanPosture, PlanHolding> = (
-      posture: IAutoMovieMotionHumanPosture,
-    ): Pick<IAutoMovieMotionHumanPosture, PlanHoldingResult> => {
-      const joints: IAutoMovieMotionHumanPosture["joints"] = {
-        ...posture.joints,
-      };
-      const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-      for (const side of sides) {
-        const arm: IAutoMovieMotionHumanArmAngles.IAngles = held[side]!;
-        joints[`${side}UpperArm`] = arm.upper;
-        joints[`${side}LowerArm`] = arm.lower;
-        joints[`${side}Hand`] = arm.hand;
-        delete limbs[`${side}Arm`];
-      }
-      return { joints, limbs };
-    };
-    const planned: IAutoMovieMotionHumanPosture | undefined =
-      arrived === undefined ? undefined : { ...arrived, ...holding(arrived) };
-
-    // The carry, solved at knots from the plan's own posture once the
-    // performance is prepared.
-    const carrier: motionHumanArmJointCourse.ICarrier =
-      motionHumanArmJointCourse.carrier(body);
-
-    /*
-     * Write the live base and finger envelope before the selected arm course.
-     */
-    const write = (
-      seconds: number,
-      resolution: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-      prepared?: ReturnType<typeof AutoMovieMotionHumanArmCarryCourse.fixed>,
-    ): IAutoMovieMotionHumanPosture => {
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
-        prepareHumanPoseResolution(resolution);
-      const t: number = Math.min(duration, Math.max(0, seconds));
-      const posture: IAutoMovieMotionHumanPosture = base.posture(
-        t,
-        undefined,
-        read,
-        projection,
-      );
-      if (sides.length === 0)
-        return { ...posture, joints: { ...posture.joints } };
-      const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        t / arrive,
-      );
-      const kept: Pick<IAutoMovieMotionHumanPosture, PlanWriteKept> =
-        holding(posture);
-      const joints: IAutoMovieMotionHumanPosture["joints"] = kept.joints;
-      for (const side of sides) {
-        // The fingers take the place's shape on the arms' course, from what
-        // the body under the rest holds them in.
-        for (const [bone, angles] of shapes[side]!) {
-          const was: readonly [number, number, number] = posture.joints[
-            bone
-          ] ?? [0, 0, 0];
-          joints[bone] = [
-            was[0] + (angles[0] - was[0]) * s,
-            was[1] + (angles[1] - was[1]) * s,
-            was[2] + (angles[2] - was[2]) * s,
-          ];
-        }
-      }
-      // The arms are carried together to their solved places in joint
-      // angles from what the entry held (a free arm movement is smooth in
-      // joint space, Soechting and Lacquaniti 1981), so no instant asks the
-      // fit for a hand part way along a nearly straight arm, where the
-      // elbow's side is ill-conditioned. Their clearing course is planned
-      // against the arrival, a constant of the carry, so each arm reads
-      // the other at the same share and neither steps as the other moves.
-      const placed: IAutoMovieMotionHumanPosture = {
-        ...posture,
-        joints,
-        limbs: kept.limbs,
-      };
-      if (s >= 1) return placed;
-      if (prepared !== undefined && s > 0) return prepared(placed, s);
-      return carrier.carry(
-        t,
-        {
-          posture: placed,
-          sides,
-          held: from,
-          share: s,
-          ...(planned === undefined ? {} : { planned }),
-        },
-        read,
-        projection ?? (s > 0 ? prepareHumanPostureProjection(body) : undefined),
-      );
-    };
-
-    const plan: IAutoMovieMotionHumanActionPlan = {
-      duration,
-      events: [{ name: "placed", share: arrive / duration }],
-      contacts: base.contacts,
-
-      // Over a carrier the rest takes the arms it places, with their hands.
-      ...(context.carrier === undefined
-        ? {}
-        : {
-            channels: HumanChannels.ORDER.filter(
-              (c: AutoMovieMotionHumanChannel): boolean =>
-                sides.some(
-                  (side: AutoMovieHumanSide): boolean =>
-                    c === `${side}Arm` || c === `${side}Hand`,
-                ),
-            ),
-          }),
-      posture: (
-        seconds: number,
-        _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-      ): IAutoMovieMotionHumanPosture => write(seconds, resolution, projection),
-      prepare: (): void => {
-        base.prepare?.();
-        // The arrival, the stretch the arms are carried on.
-        carrier.prepare(
-          [[0, arrive]],
-          (seconds: number): IAutoMovieMotionHumanPosture =>
-            write(seconds, undefined, undefined),
-        );
-      },
-    };
-
-    // The native stand base writes no goal for either carried arm after
-    // holding(). At each second the arm endpoint is the same direct triple,
-    // and each clearance key sees the same arrived trunk and leg pose.
-    // The rest's changing finger shape and base sway stay in write().
-    if (context.carrier === undefined && planned !== undefined && arrive > 0) {
-      const prepared: ReturnType<
-        typeof AutoMovieMotionHumanArmCarryCourse.fixed
-      > = AutoMovieMotionHumanArmCarryCourse.fixed(body, planned, from, sides);
-      HumanPreparedPlayback.attach(plan, body, {
-        mode: "posture",
-        phases: [
-          {
-            from: 0,
-            to: arrive,
-            sample: (
-              seconds,
-              _channels,
-              resolution,
-              projection,
-            ): HumanPreparedPlayback.ISample | undefined =>
-              projection !== undefined && projection !== body.projection
-                ? undefined
-                : { posture: write(seconds, resolution, projection, prepared) },
-          },
-        ],
-      });
-    }
-    return plan;
-  }
-
-  /*
-   * Both hands' rest goals on a posture (restGoals).
-   * Parameter body: The body.
-   * Parameter posture: The standing posture.
-   * Parameter places: Each hand's place.
-   * Returns: The goals of the hands that move.
-   * When the trunk has no surface where a clasp is laid.
-   */
-  export function goals(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    places: Record<AutoMovieHumanSide, IAutoMovieMotionHumanRest.Place>,
-  ): Partial<Record<AutoMovieHumanSide, IAutoMovieMotionHumanRest.IGoal>> {
-    return restGoals(body, posture, places);
+/*
+ * The elbow's bend preset by place (`AutoMovieMotionHumanBend`); crossed arms
+ * bend toward the elbows `restCrossedArms` sets with their palms instead.
+ */
+function elbowOf(
+  place: Exclude<Moved, "crossed">,
+): IAutoMovieMotionHumanBend.Arm {
+  switch (place) {
+    case "pocket":
+      return "tucked";
+    case "hip":
+      return "akimbo";
+    case "claspedFront":
+      return "front";
+    case "claspedBehind":
+      return "behind";
+    case "behindHead":
+      return "raised";
+    case "chinRest":
+      return "forward";
+    case "elbowSupport":
+      return "folded";
   }
 }
 
 /*
- * The alternatives of `PlanWriteKept`'s site.
+ * The hand's shape by place, carried with the arm (`Reach.arm`'s `shape`):
+ * open on a flat place and when stacking the hands behind the back, closed
+ * under the chin and relaxed under an elbow. A crossed hand takes no shape of
+ * its own: it keeps the shape it enters with and its digits close round the
+ * other arm (`act`).
  */
-type PlanWriteKept = "joints" | "limbs";
+function shapeOf(
+  place: Exclude<Moved, "crossed">,
+): IAutoMovieMotionHumanHand.Shape {
+  switch (place) {
+    case "pocket":
+    case "hip":
+    case "claspedFront":
+    case "claspedBehind":
+    case "behindHead":
+      return "flat";
+    case "chinRest":
+      return "fist";
+    case "elbowSupport":
+      return "relaxed";
+  }
+}
 
 /*
- * The alternatives of `PlanHoldingResult`'s site.
+ * A rest's act: the hands' reach to their places and the hold, over a stand or
+ * over the carried body.
+ * Parameter context: The authored places and hold.
+ * Returns: The prepared act.
+ * When a paired place names one hand only, `elbowSupport` lacks the other
+ * hand at `chinRest`, or the hold is not positive.
  */
-type PlanHoldingResult = "joints" | "limbs";
+export function rest(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRest.IParams>,
+): IAutoMovieMotionHumanPrepared {
+  const left: IAutoMovieMotionHumanRest.Place =
+    context.params.left ?? "side";
+  const right: IAutoMovieMotionHumanRest.Place =
+    context.params.right ?? "side";
+  admit(left, right);
+  const hold: number = context.params.hold ?? 2;
+  AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s");
+  // Crossed arms are set together, before either moves, and once for both.
+  const crossed:
+    | Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanBend.ICrossedArm>>
+    | undefined =
+    left === "crossed" ? AutoMovieMotionHumanBend.crossed(context) : undefined;
+  const leftGoal: IAutoMovieMotionHumanEffectorGoal | undefined = restGoal(
+    context,
+    "left",
+    left,
+    right,
+    crossed,
+  );
+  const rightGoal: IAutoMovieMotionHumanEffectorGoal | undefined = restGoal(
+    context,
+    "right",
+    right,
+    left,
+    crossed,
+  );
+  const moving: readonly IMove[] = [
+    ...(leftGoal === undefined
+      ? []
+      : [{ side: "left" as const, place: left as Moved, goal: leftGoal }]),
+    ...(rightGoal === undefined
+      ? []
+      : [{ side: "right" as const, place: right as Moved, goal: rightGoal }]),
+  ];
+  const ports:
+    | Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanEffectorGoal>>
+    | undefined =
+    crossed === undefined
+      ? undefined
+      : {
+          left: crossingPort(context, "left", crossed.left.elbow),
+          right: crossingPort(context, "right", crossed.right.elbow),
+        };
+  // The farther hand's travel times each shared movement. The fold begins
+  // from the prepared lift, with its distance measured between the two marks.
+  let reach: number = 0;
+  let fold: number = 0;
+  for (const { side, goal } of moving) {
+    const port: IAutoMovieMotionHumanEffectorGoal | undefined = ports?.[side];
+    const first: IAutoMovieMotionHumanEffectorGoal = port ?? goal;
+    const measured: IAutoMovieMotionHumanReach.IMeasuredFrame =
+      AutoMovieMotionHumanReach.prepareMeasureFrame(context, {
+        limb: `${side}Arm`,
+        side,
+        target: first.target,
+        effector: first.effector,
+      })(0);
+    reach = Math.max(reach, measured.measured.travel);
+    if (port !== undefined) {
+      const placed: IAutoMovieRigidTransform =
+        AutoMovieMotionHumanFrame.prepareAt(context, { target: goal.target })(0);
+      fold = Math.max(
+        fold,
+        AutoMovieEngineVector3.distance(measured.frame.position, placed.position),
+      );
+    }
+  }
+  // Crossed hands land on the arms at `placed` and wrap them as the hold
+  // begins: their digits close only once the palm lies on the arm, as a grasp
+  // closes after the hand's approach (Miller and Allen 2004), never on the way
+  // past the thigh. The closure takes the defaults key `grip.closure`, or half
+  // a shorter hold, so the hands still hold `hold` seconds from `placed`.
+  const wrap: number =
+    crossed === undefined
+      ? 0
+      : Math.min(
+          AutoMovieMotionHumanDefaults.number(context, { key: "grip.closure" })
+            .value,
+          hold / 2,
+        );
+  const phases: IAutoMovieMotionHumanPhases<RestInstant> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "reach", length: { type: "transport", reach } },
+        ...(ports === undefined
+          ? []
+          : [
+              {
+                name: "lifted" as const,
+                length: { type: "transport" as const, reach: fold },
+              },
+            ]),
+        ...(crossed === undefined
+          ? [{ name: "placed" as const, length: hold, still: true }]
+          : [
+              { name: "placed" as const, length: wrap, still: true },
+              { name: "wrapped" as const, length: hold - wrap, still: true },
+            ]),
+      ],
+    });
+  function armOf({
+    side,
+    place,
+    goal,
+  }: IMove): IAutoMovieMotionHumanReach.IArm<RestInstant> {
+    const port: IAutoMovieMotionHumanEffectorGoal | undefined = ports?.[side];
+    const landing: IAutoMovieMotionHumanEffectorGoal =
+      place !== "crossed"
+        ? goal
+        : {
+            ...goal,
+            // Both marks set the wrists back toward their own sides.
+            // The right wrist also clears the left forearm in depth.
+            approach:
+              side === "right"
+                ? { x: 0, y: -Math.SQRT1_2, z: Math.SQRT1_2 }
+                : { x: 0, y: 0, z: 1 },
+            setback:
+              context.body.measure.forearmRadius +
+              context.body.measure.handBreadth / (side === "right" ? 1 : 2),
+          };
+    const arm: IAutoMovieMotionHumanReach.IArm<RestInstant> = {
+      phases,
+      side,
+      stages: [
+        ...(port === undefined
+          ? []
+          : [{ type: "goal" as const, goal: port, start: "lifted" as const }]),
+        {
+          type: "goal",
+          goal: landing,
+          start: "placed",
+          end: "end",
+        },
+      ],
+    };
+    if (place !== "crossed") {
+      arm.shape = shapeOf(place);
+      arm.elbow = { type: "preset", preset: elbowOf(place) };
+    }
+    // Crossed arms lay the right forearm over the left: that touch, from
+    // either forearm, is the pose. The upper forearm's elbow bends a little
+    // farther forward to leave room for the displayed profiles at the hold.
+    else {
+      const elbow: IAutoMovieMotionHumanBend.ICrossedArm["elbow"] =
+        crossed![side].elbow;
+      arm.elbow = {
+        type: "pole",
+        target:
+          side === "left"
+            ? elbow
+            : {
+                type: "offset",
+                of: elbow,
+                transform: {
+                  position: {
+                    x: 0,
+                    y: 0,
+                    z: context.body.measure.forearmRadius / 3,
+                  },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
+                },
+              },
+      };
+      arm.rests = [
+        {
+          part: "lowerArm",
+          on: side === "right" ? "leftLowerArm" : "rightLowerArm",
+        },
+      ];
+    }
+    return arm;
+  }
+  const arms: readonly IAutoMovieMotionHumanReach.IArm<RestInstant>[] =
+    moving.map(armOf);
+  const reaching: IAutoMovieMotionHumanPreparedPart[] =
+    arms.length === 2
+      ? [
+          AutoMovieMotionHumanReach.both(context, {
+            left: arms[0]!,
+            right: arms[1]!,
+          }),
+        ]
+      : arms.map(
+          (
+            arm: IAutoMovieMotionHumanReach.IArm<RestInstant>,
+          ): IAutoMovieMotionHumanPreparedPart =>
+            AutoMovieMotionHumanReach.arm(context, arm),
+        );
+  const base: IAutoMovieMotionHumanPreparedPart =
+    context.carrier === undefined
+      ? AutoMovieMotionHumanBase.stand(context, { phases })
+      : AutoMovieMotionHumanBase.entered(context, { phases });
+  // Fit both closures against the same base and reaching parts the take plays.
+  // The upper arms have folded by `wrapped`, where the hand and the contacted
+  // arm must be read together to preserve their relative placement.
+  const closing: IAutoMovieMotionHumanActionContext =
+    crossed === undefined
+      ? context
+      : AutoMovieMotionHumanAuthoring.over(context, [base, ...reaching]);
+  // A crossed hand lies round the other upper arm: it opens on the way
+  // (`open`, a reaching hand's aperture, Jeannerod 1984) and its digits then
+  // close on the body until each touches (`AutoMovieMotionHumanHand.close`,
+  // the auto-grasp stopping rule of Miller and Allen 2004), as a hand resting
+  // on a round limb wraps it. A hand that arrived unopened kept its thumb
+  // 12 mm inside the arm. Both close over the same window, so the act
+  // publishes one `gripClosed`, as `AutoMovieMotionHumanGrip.together` does
+  // for two hands on one handle.
+  const wrapping: IAutoMovieMotionHumanPreparedPart[] =
+    crossed === undefined
+      ? []
+      : moving.map(
+          ({ side }: IMove): IAutoMovieMotionHumanPreparedPart => {
+            const peak: IAutoMovieMotionHumanDefault.INumbered | undefined =
+              side === "left"
+                ? AutoMovieMotionHumanDefaults.number(closing, {
+                    key: "grip.preshapePeak",
+                  })
+                : undefined;
+            const part: IAutoMovieMotionHumanPreparedPart =
+              AutoMovieMotionHumanHand.close(
+                closing,
+                {
+                  phases,
+                  side,
+                  target: {
+                    type: "site",
+                    site: side === "left" ? "upperArmRight" : "upperArmLeft",
+                  },
+                  open: peak === undefined ? { start: "start" } : undefined,
+                  start: "wrapped",
+                },
+                peak === undefined
+                  ? undefined
+                  : {
+                      start: phases.time("start"),
+                      peakRatio: peak.value,
+                      joints: {
+                        ...HumanHandShape("left", "flat"),
+                        // Clinical adduction turns the little finger toward
+                        // the ring finger as the right forearm passes. On
+                        // f-small, 12 degrees carries the next joint about
+                        // 7 mm away from the straight finger's line.
+                        leftLittleProximal: [0, -12, 0],
+                      },
+                    },
+              );
+            return peak === undefined
+              ? { ...part, events: [] }
+              : { ...part, defaults: [...part.defaults, peak.use] };
+          },
+        );
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base,
+    decisive: "placed",
+    parts: [...reaching, ...wrapping],
+    interrupts: INTERRUPTS,
+    overlay: true,
+  });
+}
 
 /*
- * The alternatives of `PlanHolding`'s site.
+ * Refuse places that cannot be held together.
+ * Parameter places: Both hands' places.
+ * When a paired place names one hand only, or `elbowSupport` lacks the other
+ * hand at `chinRest`.
  */
-type PlanHolding = "joints" | "limbs";
+function admit(
+  left: IAutoMovieMotionHumanRest.Place,
+  right: IAutoMovieMotionHumanRest.Place,
+): void {
+  for (const place of PAIRED)
+    if ((left === place) !== (right === place))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "rest",
+        value: place,
+        reason: `${place} holds both hands; name it for both`,
+        fix: `name ${place} for both hands`,
+      });
+  if (
+    (left === "elbowSupport" && right !== "chinRest") ||
+    (right === "elbowSupport" && left !== "chinRest")
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "rest",
+      value: "elbowSupport",
+      reason:
+        "elbowSupport holds the other arm's elbow; the other hand must be at chinRest",
+      fix: "put the other hand at chinRest",
+    });
+}
 
 /*
- * The record of `IBeginEntryItem`'s site.
+ * The rest's instants.
  */
-type IBeginEntryItem = {
-  angles: IAutoMovieMotionHumanArmAngles.IAngles;
-  travel: number;
-};
+type RestInstant = "start" | "reach" | "lifted" | "placed" | "wrapped" | "end";

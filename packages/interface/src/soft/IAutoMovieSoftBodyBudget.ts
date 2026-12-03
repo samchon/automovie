@@ -33,8 +33,32 @@ export interface IAutoMovieSoftBodyBudget {
   /** Diagonal distance constraints. */
   shear: number;
 
-  /** Second-neighbour distance constraints. */
+  /**
+   * Second-neighbour distance constraints; zero on a sheet whose dihedral bends
+   * replace them.
+   */
   bend: number;
+
+  /**
+   * Dihedral bend constraints, one per lattice edge two triangles share; zero
+   * unless the sheet declares dihedral compliance.
+   */
+  dihedral: number;
+
+  /**
+   * Tethers a sweep projects at most: every particle but the fewest that can be
+   * held at once, or zero without declared tethers or anchors.
+   */
+  tethers: number;
+
+  /** Skinned particles a sweep projects; zero without a skin. */
+  skinned: number;
+
+  /**
+   * Bone weights a step blends into the skinned positions, and the bone offsets
+   * the bind stores; zero without a skin.
+   */
+  skinWeights: number;
 
   /** Declared colliders. */
   colliders: number;
@@ -48,14 +72,18 @@ export interface IAutoMovieSoftBodyBudget {
   /** Highest absolute step a sample may integrate to. */
   maxSteps: number;
 
-  /** Constraint gathers a worst-case seek costs. */
+  /**
+   * Particle gathers a worst-case seek's constraints cost: two per distance
+   * constraint and tether, four per dihedral bend and one per skinned particle,
+   * once per sweep and step.
+   */
   worstCaseGathers: number;
 
   /**
-   * Segment pairs a worst-case seek checks for a cord's contact with itself:
-   * every pair of segments that share no particle, once per sweep and step;
-   * zero for a body that does not declare it. The grid usually checks far
-   * fewer, but no lower bound holds for a cord coiled on itself.
+   * Upper bound on pairs in the self-contact search, once per sweep and step.
+   * A cord counts nonadjacent segment pairs. A sheet counts disjoint
+   * point–triangle pairs and at most all pairs of distinct edges. Zero without
+   * declared self-contact parameters.
    */
   worstCaseSelfContactPairs?: number;
 

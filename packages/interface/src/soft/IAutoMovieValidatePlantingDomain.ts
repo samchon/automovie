@@ -16,11 +16,11 @@ export namespace IAutoMovieValidatePlantingDomain {
    * owns no animation clock or growth history: growth.stage is the recipe's
    * supplied dimensionless state.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Structurally present recipe to inspect, including its own branch/leaf
      * caps; it remains unchanged even when rejected.
      */
     domain: IAutoMoviePlantingDomain;
-  };
+  }
 }

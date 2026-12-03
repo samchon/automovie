@@ -22,9 +22,9 @@ const RATE: number = 120;
 const DURATION: number = 0.5;
 
 /**
- * `AutoMovieEnginePhysicalSimulation.compute` solves a minimal pin rack, one ball
- * striking one pin head-on in free space, and `AutoMovieEnginePhysicalPlayback`
- * replays the solve from its archive.
+ * `AutoMovieEnginePhysicalSimulation.compute` solves a minimal pin rack, one
+ * ball striking one pin head-on in free space, and
+ * `AutoMovieEnginePhysicalPlayback` replays the solve from its archive.
  *
  * Fixture: no gravity; a 1 kg sphere of radius 0.1 m at the origin moving +z at
  * V = 2 m/s (its first target one interval ahead), and a 1 kg cube of half
@@ -43,6 +43,10 @@ const DURATION: number = 0.5;
  * 4. The archive, decoded under the solve's identity and budgets, reads every body
  *    at the end, the start, the contact and the midpoint (out of time order)
  *    exactly as the live cache does.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Documents first contact and momentum of a free-space ball and pin, and playback archive reads across the solve clock.
+ * @evidence contracts/development/testing.md#behavioral-verification Solves the two-body system, reads positive solver contacts, and decodes its real archive for out-of-order replay against the live cache.
+ * @evidence contracts/development/testing.md#independent-expectations A 0.35 m gap at 2 m/s closes at 0.175 s. No external force fixes total z momentum at 2 kg·m/s and symmetry forbids transverse drift beyond the stated tolerance.
  */
 export async function test_engine_physics_rack_impact(): Promise<void> {
   const material: IAutoMoviePhysicalMaterial = {
@@ -56,42 +60,46 @@ export async function test_engine_physics_rack_impact(): Promise<void> {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   };
-  const profile = (
+  function profile(
     id: string,
     shape: IAutoMoviePhysicalShape,
     inertia: number,
-  ): IAutoMoviePhysicalProfile => ({
-    id,
-    mass: 1,
-    centerOfMass: { x: 0, y: 0, z: 0 },
-    materials: [material],
-    provenance: "Authored unit-mass test body.",
-    joints: [],
-    segments: [
-      {
-        bone: "root",
-        mass: 1,
-        neutral: origin,
-        centerOfMass: { x: 0, y: 0, z: 0 },
-        inertia: { x: inertia, y: inertia, z: inertia },
-        inertiaRotation: origin.rotation,
-        shapes: [shape],
-      },
-    ],
-  });
+  ): IAutoMoviePhysicalProfile {
+    return {
+      id,
+      mass: 1,
+      centerOfMass: { x: 0, y: 0, z: 0 },
+      materials: [material],
+      provenance: "Authored unit-mass test body.",
+      joints: [],
+      segments: [
+        {
+          bone: "root",
+          mass: 1,
+          neutral: origin,
+          centerOfMass: { x: 0, y: 0, z: 0 },
+          inertia: { x: inertia, y: inertia, z: inertia },
+          inertiaRotation: origin.rotation,
+          shapes: [shape],
+        },
+      ],
+    };
+  }
   const steps: number = DURATION * RATE;
-  const body = (
+  function body(
     id: string,
     shape: IAutoMoviePhysicalShape,
     inertia: number,
     at: IAutoMovieVector3,
     speed: number,
-  ): IAutoMoviePhysicalSimulationInput.IBody => {
-    const target = (z: number): IAutoMoviePhysicalSimulationInput.ITarget => ({
-      strength: 0,
-      dynamicSegments: ["root"],
-      segments: { root: { ...origin, position: { ...at, z } } },
-    });
+  ): IAutoMoviePhysicalSimulationInput.IBody {
+    function target(z: number): IAutoMoviePhysicalSimulationInput.ITarget {
+      return {
+        strength: 0,
+        dynamicSegments: ["root"],
+        segments: { root: { ...origin, position: { ...at, z } } },
+      };
+    }
     return {
       id,
       profile: profile(id, shape, inertia),
@@ -104,10 +112,10 @@ export async function test_engine_physics_rack_impact(): Promise<void> {
       rootStiffness: 0,
       rootDamping: 0,
       maximumRootForce: 0,
-      complianceSeconds: 0,
+      complianceDuration: 0,
       complianceStrength: 0,
     };
-  };
+  }
   const V: number = 2;
   const pinAt: IAutoMovieVector3 = { x: 0, y: 0, z: 0.5 };
   const input: IAutoMoviePhysicalSimulationInput.IInput = {
@@ -154,8 +162,9 @@ export async function test_engine_physics_rack_impact(): Promise<void> {
   const solved: IAutoMoviePhysicalSimulation =
     await AutoMovieEnginePhysicalSimulation.compute(input);
   const cache: IAutoMoviePhysicalSimulation["cache"] = solved.cache;
-  const root = (frame: IAutoMoviePhysicalFrame, id: string) =>
-    frame.bodies[id]!.root!;
+  function root(frame: IAutoMoviePhysicalFrame, id: string) {
+    return frame.bodies[id]!.root!;
+  }
 
   // 1.
   TestValidator.predicate(
@@ -182,7 +191,7 @@ export async function test_engine_physics_rack_impact(): Promise<void> {
         [c.a.body, c.b.body].includes("ball") &&
         [c.a.body, c.b.body].includes("pin"),
     )
-    .map((c: (typeof cache.contacts)[number]): number => c.seconds);
+    .map((c: (typeof cache.contacts)[number]): number => c.start);
   const first: number = Math.min(...contacts);
   TestValidator.predicate(
     `first contact ${first} near 0.175`,

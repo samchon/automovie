@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -7,15 +10,15 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanTrunkPoseSunk } from "../../compose/internal/humanTrunkPoseSunk";
 
 /*
  * The stance a sled push (`pushSled`) takes its handles from: how far the trunk
@@ -30,7 +33,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * theirs in proportion; a handle below the hip continues the hip-to-midway
  * slope, up to `RANGE`; above the shoulder keeps the shoulder's; and never less
  * than the push's own `lean`. An incline asked outright (a haul at a declared
- * load, `pushPullLean`) replaces all of it.
+ * load, `AutoMovieMotionHumanCustody.haulLean`) replaces all of it.
  *
  * The body then sinks onto bent knees as far as brings each wrist within the
  * arm's reach from its shoulder at the highest the walk raises it (`rise`), so
@@ -87,7 +90,7 @@ export namespace pushSledStance {
    * Parameter lean: The least incline, degrees from the vertical.
    * Parameter incline: The incline asked outright, degrees from the vertical,
    * negative leaning back, which replaces the measured one and `lean` (a haul
-   * at a declared load, `pushPullLean`); the measured one when absent.
+   * at a declared load, `AutoMovieMotionHumanCustody.haulLean`); the measured one when absent.
    * Returns: The stance.
    */
   export function solved(
@@ -100,20 +103,21 @@ export namespace pushSledStance {
     incline?: number,
   ): IStance {
     const standing: IAutoMovieMotionHumanPosture = walk.posture(settle);
+    const readRoot: IAutoMovieMotionHumanActionPlan.Read =
+      walk.preparePosture?.(["root"]) ?? walk.posture;
 
     // The floor under the entry's lower sole, and how far the walk raises
     // the body above where it takes the handles, read at the display rate.
     const floor: number = pushSledStance.floor(body, feet);
     let rise: number = 0;
-    for (let t: number = settle; t <= walk.duration; t += 1 / RATE)
-      rise = Math.max(
-        rise,
-        walk.posture(t, ROOT_CHANNELS).root.y - standing.root.y,
-      );
+    for (let t: number = settle; t <= walk.end; t += 1 / RATE)
+      rise = Math.max(rise, readRoot(t).root.y - standing.root.y);
     const asked: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: HumanHand.reach(body, "left", "grip", handles.left, "fist").point,
-      right: HumanHand.reach(body, "right", "grip", handles.right, "fist")
+      left: HumanHand.prepareReach(body, "left", "grip", "fist")(handles.left)
         .point,
+      right: HumanHand.prepareReach(body, "right", "grip", "fist")(
+        handles.right,
+      ).point,
     };
 
     // The measured incline at the handles' height.
@@ -122,12 +126,9 @@ export namespace pushSledStance {
     const hip: number = body.measure.hipHeight;
     const shoulder: number = body.measure.shoulderHeight;
     const midway: number = (hip + shoulder) / 2;
-    const between: (a: number, b: number, at: number, to: number) => number = (
-      a: number,
-      b: number,
-      at: number,
-      to: number,
-    ): number => at + ((to - at) * (height - a)) / (b - a);
+    function between(a: number, b: number, at: number, to: number): number {
+      return at + ((to - at) * (height - a)) / (b - a);
+    }
     const measured: number =
       height >= shoulder
         ? INCLINES.shoulder
@@ -139,27 +140,23 @@ export namespace pushSledStance {
 
     // The sink that keeps each wrist within reach of its risen shoulder.
     const reach: number = body.measure.upperArm + body.measure.forearm;
-    const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+    const requested: readonly AutoMovieHumanoidBone[] = [
       "leftUpperArm",
       "rightUpperArm",
-    ]);
-    const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(
+    ];
+    const bones: IAutoMovieResolvedBones = preparePoseBones(
+      body,
+      requested,
+    )(
+      prepareResolveHumanPosture(
         body,
-        resolveHumanPosture.seeded(
-          body,
-          AutoMovieMotionHumanTrunk.sunk(body, standing, 0, inclined, 0),
-          undefined,
-          {},
-          undefined,
-          requested,
-        ).pose,
-        undefined,
         requested,
-      );
+      )(prepareHumanTrunkPoseSunk(body)(standing, 0, inclined, 0)).pose,
+    );
     let sink: number = 0;
     for (const side of ["left", "right"] as const) {
-      const at: IAutoMovieVector3 = bones.get(`${side}UpperArm`)!.worldPosition;
+      const at: IAutoMovieVector3 =
+        bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
       const flat: number = Math.hypot(
         asked[side].x - at.x,
         asked[side].z - at.z,
@@ -190,7 +187,7 @@ export namespace pushSledStance {
           feet[foot].ankle.y +
           AutoMovieEngineQuaternion.rotateVector(
             feet[foot].rotation,
-            HumanFoot.offset(body, foot, "sole"),
+            prepareHumanFootOffset(body, foot, "sole")(),
           ).y,
       ),
     );
@@ -201,9 +198,3 @@ export namespace pushSledStance {
  * The alternatives of `INCLINESEntryItem`'s site.
  */
 type INCLINESEntryItem = "hip" | "midway" | "shoulder";
-
-/*
- * The display-rate rise observes only the current world's authored root
- * position.
- */
-const ROOT_CHANNELS: readonly ["root"] = ["root"];

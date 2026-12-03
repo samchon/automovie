@@ -1,13 +1,18 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanWorkoutKind,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { prepareHumanLegGoal as prepareLegGoal } from "../../compose/internal/humanLegGoal";
+import { prepareHumanLegGoal } from "../../compose/internal/prepareHumanLegGoal";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
  * The feet of a workout that stands: a foot the kind never moves is held by the
@@ -34,34 +39,41 @@ export namespace WorkoutFeet {
     kind: IAutoMovieMotionHumanWorkoutKind,
     yaw: number,
   ): (placed: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
-    const bearing: (
+    function bears(
+      side: AutoMovieHumanSide,
       how: IAutoMovieMotionHumanWorkoutKind.ISupport["kind"],
-    ) => readonly AutoMovieHumanSide[] = (
-      how: IAutoMovieMotionHumanWorkoutKind.ISupport["kind"],
-    ): readonly AutoMovieHumanSide[] =>
-      kind.anchor !== "stance"
-        ? []
-        : (["left", "right"] as const).filter(
-            (side: AutoMovieHumanSide): boolean =>
-              kind.supports.some(
-                (support: IAutoMovieMotionHumanWorkoutKind.ISupport): boolean =>
-                  support.part === `${side}Foot` && support.kind === how,
-              ),
-          );
-    const planted: readonly AutoMovieHumanSide[] =
-      kind.strides === true ? [] : bearing("plant");
-    const pivots: readonly AutoMovieHumanSide[] = bearing("pivot");
+    ): boolean {
+      return (
+        kind.anchor === "stance" &&
+        kind.supports.some(
+          (support: IAutoMovieMotionHumanWorkoutKind.ISupport): boolean =>
+            support.part === (side === "left" ? "leftFoot" : "rightFoot") &&
+            support.kind === how,
+        )
+      );
+    }
+    // A side that bears both ways is planted.
+    const plants: Record<AutoMovieHumanSide, boolean> = {
+      left: kind.strides !== true && bears("left", "plant"),
+      right: kind.strides !== true && bears("right", "plant"),
+    };
+    const planted: readonly AutoMovieHumanSide[] = (
+      ["left", "right"] as const
+    ).filter((side: AutoMovieHumanSide): boolean => plants[side]);
+    const pivots: readonly AutoMovieHumanSide[] = (
+      ["left", "right"] as const
+    ).filter((side: AutoMovieHumanSide): boolean => bears(side, "pivot"));
     const plans: IPlan[] = [...planted, ...pivots].map(
       (side: AutoMovieHumanSide): IPlan => {
         const stance: IAutoMovieMotionHumanFoot.IPlacement = {
           ankle: context.entry.feet[side].ankle,
           rotation: context.entry.feet[side].rotation,
         };
-        return planted.includes(side)
+        return plants[side]
           ? {
               side,
               kind: "plant",
-              goal: AutoMovieMotionHumanLeg.prepareGoal(
+              goal: prepareHumanLegGoal(
                 context.body,
                 side,
                 stance,
@@ -71,8 +83,13 @@ export namespace WorkoutFeet {
           : {
               side,
               kind: "pivot",
-              at: HumanFoot.point(context.body, side, "mtp", stance),
-              heading: HumanFoot.heading(stance.rotation),
+              at: prepareHumanFootPoint(context.body, side, "mtp")()(stance),
+              heading: humanFootHeading(stance.rotation),
+              goal: prepareLegGoal(context.body, side),
+              pivot: prepareHumanFootPivotPlacement(context.body, side, {
+                type: "socket",
+                socket: "mtp",
+              }),
             };
       },
     );
@@ -83,23 +100,16 @@ export namespace WorkoutFeet {
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...placed.limbs };
       for (const plan of plans) {
         const side: AutoMovieHumanSide = plan.side;
-        limbs[`${side}Leg`] =
+        const goal: IAutoMovieHumanLimbGoal =
           plan.kind === "plant"
             ? plan.goal(placed)
-            : AutoMovieMotionHumanLeg.goal(
-                context.body,
+            : plan.goal(
                 placed,
-                side,
-                HumanFoot.pivot(
-                  context.body,
-                  side,
-                  "mtp",
-                  plan.at,
-                  plan.heading + (placed.yaw - yaw),
-                  0,
-                ),
+                plan.pivot(plan.at, plan.heading + (placed.yaw - yaw), 0),
                 true,
               );
+        if (side === "left") limbs.leftLeg = goal;
+        else limbs.rightLeg = goal;
       }
       return { ...placed, limbs };
     };
@@ -119,7 +129,7 @@ type Plan = IPlan3 | IPlan4;
 /*
  * The record of `IPlan4`'s site.
  */
-type IPlan4 = {
+interface IPlan4 {
   /*
    * A turn about the metatarsophalangeal contact.
    */
@@ -127,17 +137,26 @@ type IPlan4 = {
   /*
    * The fixed contact in world metres.
    */
-  at: ReturnType<typeof HumanFoot.point>;
+  at: IAutoMovieVector3;
   /*
    * The entry heading in degrees.
    */
   heading: number;
-};
+  /*
+   * The leg's goal reader, from the posture, the placement and whether the
+   * foot is planted.
+   */
+  goal: ReturnType<typeof prepareLegGoal>;
+  /*
+   * The foot turned about the contact, from its place and heading.
+   */
+  pivot: ReturnType<typeof prepareHumanFootPivotPlacement>;
+}
 
 /*
  * The record of `IPlan3`'s site.
  */
-type IPlan3 = {
+interface IPlan3 {
   /*
    * An unturned plant.
    */
@@ -146,8 +165,8 @@ type IPlan3 = {
    * The fixed entry placement's goal reader, with its current-root knee
    * hint.
    */
-  goal: ReturnType<typeof AutoMovieMotionHumanLeg.prepareGoal>;
-};
+  goal: ReturnType<typeof prepareHumanLegGoal>;
+}
 
 /*
  * The record of `IPlan2`'s site.

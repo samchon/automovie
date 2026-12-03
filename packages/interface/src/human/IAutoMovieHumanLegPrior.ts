@@ -37,7 +37,7 @@ export namespace IAutoMovieHumanLegPrior {
   }
 
   /** Station of a tape measure and its ratio to the prior section's hull there. */
-  export interface ICourse {
+  export interface IPath {
     /** Leg fraction of the tape. */
     station: number;
 
@@ -103,12 +103,12 @@ export namespace IAutoMovieHumanLegPrior {
     shape: readonly (readonly number[])[];
 
     /** Calf tape. */
-    calf: ICourse;
+    calf: IPath;
 
     /** Knee tape. */
-    knee: ICourse;
+    knee: IPath;
 
     /** Thigh tape. */
-    thigh: ICourse;
+    thigh: IPath;
   }
 }

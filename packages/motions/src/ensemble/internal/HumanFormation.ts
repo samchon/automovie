@@ -1,4 +1,7 @@
-import { AutoMovieEngineMath, AutoMovieEnginePopulationFormation } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEnginePopulationFormation,
+} from "@automovie/engine";
 import type {
   IAutoMovieFormationLayout,
   IAutoMovieMotionHumanActionContext,
@@ -8,56 +11,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFormationPath } from "./HumanFormationPath";
-import { formationCourseFrame } from "./formationCourseFrame";
-
-/*
- * A formation checked: every block's count within its layout's capacity, every
- * size finite and positive.
- * Parameter formation: The formation.
- * Returns: The same formation.
- * A `parameter` refusal naming the block and the value
- * at fault.
- */
-export function HumanFormation(
-  formation: IAutoMovieMotionHumanFormation,
-): IAutoMovieMotionHumanFormation {
-  if (formation.blocks.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "blocks",
-      value: 0,
-      reason: "a formation has no block",
-      fix: "give the formation at least one block",
-    });
-  formation.blocks.forEach(
-    (block: IAutoMovieMotionHumanFormation.IBlock, b: number): void => {
-      const capacity: number = HumanFormation.capacity(block.layout);
-      if (
-        !(
-          block.count > 0 &&
-          block.count <= capacity
-        )
-      )
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: `blocks[${b}].count`,
-          value: block.count,
-          feasible: {
-            kind: "range",
-            minimum: 1,
-            maximum: capacity === Infinity ? null : capacity,
-            unit: "",
-          },
-          reason: `block ${b} holds ${block.count} members, which its ${block.layout.kind} layout cannot place`,
-          fix: "give the block a whole number of members its layout holds",
-        });
-    },
-  );
-
-  // A path frame that cannot be laid is refused here, as the formation is checked.
-  if (formation.frame.kind === "path") HumanFormation.prepare(formation);
-  return formation;
-}
+import { prepareFormationTrajectoryFrame } from "./formationTrajectoryFrame";
 
 /*
  * Formations: validating one, and reading where each member's slot stands at a
@@ -73,6 +27,50 @@ export function HumanFormation(
  * speed matching (`walkStation`).
  */
 export namespace HumanFormation {
+  /*
+   * A formation checked: every block's count within its layout's capacity, every
+   * size positive.
+   * Parameter formation: The formation.
+   * Returns: The same formation.
+   * A `parameter` refusal naming the block and the value
+   * at fault.
+   */
+  export function create(
+    formation: IAutoMovieMotionHumanFormation,
+  ): IAutoMovieMotionHumanFormation {
+    if (formation.blocks.length === 0)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "blocks",
+        value: 0,
+        reason: "a formation has no block",
+        fix: "give the formation at least one block",
+      });
+    formation.blocks.forEach(
+      (block: IAutoMovieMotionHumanFormation.IBlock, b: number): void => {
+        const capacity: number = HumanFormation.capacity(block.layout);
+        if (block.count <= 0 || block.count > capacity)
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: `blocks[${b}].count`,
+            value: block.count,
+            feasible: {
+              kind: "range",
+              minimum: 1,
+              maximum: capacity === Infinity ? null : capacity,
+              unit: "",
+            },
+            reason: `block ${b} holds ${block.count} members, which its ${block.layout.kind} layout cannot place`,
+            fix: "give the block a whole number of members its layout holds",
+          });
+      },
+    );
+
+    // A path frame that cannot be laid is refused here, as the formation is checked.
+    if (formation.frame.kind === "path") HumanFormation.prepare(formation);
+    return formation;
+  }
+
   /*
    * A path frame's acceleration and braking when it states none, metres per
    * second squared: a pedestrian's normal desired speed over the relaxation
@@ -141,27 +139,25 @@ export namespace HumanFormation {
       within -= formation.blocks[b]!.count;
       ++b;
     }
-    if (
-      !(index >= 0) ||
-      b === formation.blocks.length
-    )
+    if (index < 0 || b === formation.blocks.length)
       throw new RangeError(
         `Slot ${index} lies outside a formation of ${count(formation)}`,
       );
     const block: IAutoMovieMotionHumanFormation.IBlock = formation.blocks[b]!;
 
     // The block's own point: the engine's x is lateral, and its z, which grows rank by rank, is read as the depth toward the rear, so rank 0 is the front.
-    const point: IAutoMovieVector3 = AutoMovieEnginePopulationFormation.formationSlotPosition(
-      {
-        id: `block${b}`,
-        count: block.count,
-        layout: block.layout,
-        anchor: { x: 0, y: 0, z: 0 },
-        facingDeg: 0,
-        seed: block.seed ?? 0,
-      },
-      within,
-    );
+    const point: IAutoMovieVector3 =
+      AutoMovieEnginePopulationFormation.formationSlotPosition(
+        {
+          id: `block${b}`,
+          count: block.count,
+          layout: block.layout,
+          anchor: { x: 0, y: 0, z: 0 },
+          facingDeg: 0,
+          seed: block.seed ?? 0,
+        },
+        within,
+      );
     const facing: number = block.facing ?? 0;
     const radians: number = (facing * Math.PI) / 180;
     const cosine: number = Math.cos(radians);
@@ -225,73 +221,75 @@ export namespace HumanFormation {
 
     /*
      * The film second the formation's frame comes to rest: a path frame's stop,
-     * a course's last sample; null for a fixed frame, which never moves, and
+     * a trajectory's last sample; null for a fixed frame, which never moves, and
      * for a guide frame, whose guide's rest only the performance knows.
      */
     end: number | null;
 
     /*
      * The formation's frame at a film second: its origin and heading.
-     * Parameter seconds: Film seconds.
+     * Parameter t: Film seconds.
      * Parameter read: Reads the guide's placed root, for a guide frame.
      * Returns: The origin, world metres, and the heading, degrees.
      * When a guide frame is read without a reader.
      */
     frame(
-      seconds: number,
+      t: number,
       read?: IAutoMovieMotionHumanFormation.Reader,
     ): IAutoMovieMotionHumanFormation.IFrameResult;
 
     /*
-     * One slot at a film second: the local place moved into the frame.
+     * One slot's reader: its local place laid once, then moved into the frame at
+     * a film second.
      * Parameter index: The slot.
-     * Parameter seconds: Film seconds.
-     * Parameter read: Reads the guide's placed root, for a guide frame.
-     * Returns: The slot.
+     * Returns: The slot at film seconds `t`; `read` reads the guide's placed
+     * root, for a guide frame.
+     * When the slot lies outside the formation.
      */
     slot(
       index: number,
-      seconds: number,
+    ): (
+      t: number,
       read?: IAutoMovieMotionHumanFormation.Reader,
-    ): IAutoMovieMotionHumanFormation.ISlot;
+    ) => IAutoMovieMotionHumanFormation.ISlot;
 
     /*
-     * A slot's way between two film seconds, sampled every `step` seconds and
-     * at both ends: the samples a march's `via` or a timed course
-     * (`AutoMovieArchetypeCourse.timed`) takes.
+     * A slot's way's reader, between two film seconds, sampled every `step`
+     * seconds and at both ends: the samples a march's `via` or a timed
+     * trajectory (`AutoMovieArchetypeTrajectory.timed`) takes.
      * Parameter index: The slot.
-     * Parameter from: The first film second.
-     * Parameter to: The last film second, after `from`.
-     * Parameter step: Seconds between samples; `SAMPLE` when absent.
-     * Parameter read: Reads the guide's placed root, for a guide frame.
-     * Returns: The samples in time order.
+     * Returns: The samples in time order from the first film second `start` to
+     * the last, `end`, after it; `step` is seconds between samples, `SAMPLE`
+     * when absent; `read` reads the guide's placed root, for a guide frame.
+     * When the slot lies outside the formation.
      */
     path(
       index: number,
-      from: number,
-      to: number,
+    ): (
+      start: number,
+      end: number,
       step?: number,
       read?: IAutoMovieMotionHumanFormation.Reader,
-    ): IAutoMovieMotionHumanFormation.ISample[];
+    ) => IAutoMovieMotionHumanFormation.ISample[];
 
     /*
-     * Which slot each member takes: in member order, or the assignment of least
-     * total distance from where the members stand to the slots at a second
-     * (Kuhn's Hungarian method, the engine's `assignMinimumCost`).
+     * Which slot each member takes, read at a film second: in member order, or
+     * the assignment of least total distance from where the members stand to the
+     * slots (Kuhn's Hungarian method, the engine's `assignMinimumCost`).
      * Parameter members: Where each member stands, world metres.
      * Parameter rule: `order` keeps member order; `nearest` minimises the total
      * distance.
-     * Parameter seconds: The film second the slots are read at.
-     * Parameter read: Reads the guide's placed root, for a guide frame.
-     * Returns: The slot of each member.
+     * Returns: The slot of each member at film seconds `t`; `read` reads the
+     * guide's placed root, for a guide frame.
      * When there are more members than slots.
      */
     assign(
       members: readonly IAutoMovieVector3[],
       rule: AssignRule,
-      seconds: number,
+    ): (
+      t: number,
       read?: IAutoMovieMotionHumanFormation.Reader,
-    ): number[];
+    ) => number[];
   }
 
   /*
@@ -310,7 +308,7 @@ export namespace HumanFormation {
   export function prepare(
     formation: IAutoMovieMotionHumanFormation,
   ): IPrepared {
-    const f: IAutoMovieMotionHumanFormation.Frame = formation.frame;
+    const f: IAutoMovieMotionHumanFormation.IFrame = formation.frame;
     const laid: HumanFormationPath.ILaid | null =
       f.kind === "path"
         ? HumanFormationPath.lay(
@@ -319,81 +317,97 @@ export namespace HumanFormation {
             f.turn ?? TURN,
           )
         : null;
-    const frame: IPrepared["frame"] = (
-      seconds: number,
-      read?: IAutoMovieMotionHumanFormation.Reader,
-    ): IAutoMovieMotionHumanFormation.IFrameResult => {
-      if (f.kind === "fixed") return { at: f.at, heading: f.heading };
-      if (f.kind === "path") return laid!.at(seconds);
-      if (f.kind === "course") return formationCourseFrame(f, seconds);
-      if (read === undefined)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "participant",
-          axis: "frame",
-          value: f.subject,
-          reason: `the formation follows ${f.subject}, whose placed path is read only while the performance places its members`,
-          fix: "read the slot from a law's context, or give the formation a fixed or path frame",
-        });
-      const root: IAutoMovieMotionHumanActionContext.IRoot = read(
-        f.subject,
-        seconds,
-      );
-      return {
-        at: { x: root.position.x, y: 0, z: root.position.z },
-        heading: root.yaw,
-      };
-    };
-    const slot: IPrepared["slot"] = (
-      index: number,
-      seconds: number,
-      read?: IAutoMovieMotionHumanFormation.Reader,
-    ): IAutoMovieMotionHumanFormation.ISlot => {
-      const place: IAutoMovieMotionHumanFormation.ILocal = local(
+    // The frame by its kind, chosen once: a fixed, path or trajectory frame
+    // reads no guide; a guide frame reads the guide's placed root.
+    const frame: IPrepared["frame"] =
+      f.kind === "fixed"
+        ? (): IAutoMovieMotionHumanFormation.IFrameResult => ({
+            at: f.at,
+            heading: f.heading,
+          })
+        : f.kind === "path"
+          ? (t: number): IAutoMovieMotionHumanFormation.IFrameResult =>
+              laid!.at(t)
+          : f.kind === "trajectory"
+            ? prepareFormationTrajectoryFrame(f)
+            : (
+                t: number,
+                read?: IAutoMovieMotionHumanFormation.Reader,
+              ): IAutoMovieMotionHumanFormation.IFrameResult => {
+                if (read === undefined)
+                  throw new AutoMovieMotionHumanRefusal({
+                    kind: "participant",
+                    axis: "frame",
+                    value: f.subject,
+                    reason: `the formation follows ${f.subject}, whose placed path is read only while the performance places its members`,
+                    fix: "read the slot from a law's context, or give the formation a fixed or path frame",
+                  });
+                const root: IAutoMovieMotionHumanActionContext.IRoot = read(
+                  f.subject,
+                  t,
+                );
+                return {
+                  at: { x: root.position.x, y: 0, z: root.position.z },
+                  heading: root.yaw,
+                };
+              };
+    const slot: IPrepared["slot"] = (index: number) => {
+      const spot: IAutoMovieMotionHumanFormation.ILocal = local(
         formation,
         index,
       );
-      const origin: IAutoMovieMotionHumanFormation.IFrameResult = frame(
-        seconds,
-        read,
-      );
-      return {
-        at: place_(origin, place),
-        heading: origin.heading + place.facing,
-        block: place.block,
-        rank: place.rank,
-        file: place.file,
-      };
-    };
-    const path: IPrepared["path"] = (
-      index: number,
-      from: number,
-      to: number,
-      step: number = SAMPLE,
-      read?: IAutoMovieMotionHumanFormation.Reader,
-    ): IAutoMovieMotionHumanFormation.ISample[] => {
-      if (!(to > from && step > 0))
-        throw new RangeError(
-          `A slot's way runs forward in positive steps: ${from} to ${to} by ${step}`,
+      return (
+        t: number,
+        read?: IAutoMovieMotionHumanFormation.Reader,
+      ): IAutoMovieMotionHumanFormation.ISlot => {
+        const origin: IAutoMovieMotionHumanFormation.IFrameResult = frame(
+          t,
+          read,
         );
-      const place: IAutoMovieMotionHumanFormation.ILocal = local(
-        formation,
-        index,
-      );
-      const count: number = Math.ceil((to - from) / step - 1e-9);
-      const samples: IAutoMovieMotionHumanFormation.ISample[] = [];
-      for (let k: number = 0; k <= count; ++k) {
-        const seconds: number = k === count ? to : from + k * step;
-        const at: IAutoMovieVector3 = place_(frame(seconds, read), place);
-        samples.push({ seconds, x: at.x, y: at.y, z: at.z });
+        return {
+          at: place(origin, spot),
+          heading: origin.heading + spot.facing,
+          block: spot.block,
+          rank: spot.rank,
+          file: spot.file,
+        };
+      };
+    };
+    const path: IPrepared["path"] = (index: number) => {
+      // A slot outside the formation is refused after the way's own bounds, as
+      // the way's reader states them first.
+      let spot: IAutoMovieMotionHumanFormation.ILocal | undefined;
+      let outside: unknown;
+      try {
+        spot = local(formation, index);
+      } catch (error) {
+        outside = error;
       }
-      return samples;
+      return (
+        start: number,
+        end: number,
+        step: number = SAMPLE,
+        read?: IAutoMovieMotionHumanFormation.Reader,
+      ): IAutoMovieMotionHumanFormation.ISample[] => {
+        if (end <= start || step <= 0)
+          throw new RangeError(
+            `A slot's way runs forward in positive steps: ${start} to ${end} by ${step}`,
+          );
+        if (spot === undefined) throw outside;
+        const last: number = Math.ceil((end - start) / step - 1e-9);
+        const samples: IAutoMovieMotionHumanFormation.ISample[] = [];
+        for (let k: number = 0; k <= last; ++k) {
+          const t: number = k === last ? end : start + k * step;
+          const at: IAutoMovieVector3 = place(frame(t, read), spot);
+          samples.push({ time: t, x: at.x, y: at.y, z: at.z });
+        }
+        return samples;
+      };
     };
     const assign: IPrepared["assign"] = (
       members: readonly IAutoMovieVector3[],
       rule: AssignRule,
-      seconds: number,
-      read?: IAutoMovieMotionHumanFormation.Reader,
-    ): number[] => {
+    ) => {
       const slots: number = count(formation);
       if (members.length > slots)
         throw new AutoMovieMotionHumanRefusal({
@@ -405,23 +419,32 @@ export namespace HumanFormation {
           fix: "give the formation a slot for every member",
         });
       if (rule === "order")
-        return members.map((_: IAutoMovieVector3, i: number): number => i);
-      const points: IAutoMovieVector3[] = [];
-      for (let s: number = 0; s < slots; ++s)
-        points.push(slot(s, seconds, read).at);
-      return AutoMovieEngineMath.assignMinimumCost(
-        members.map((m: IAutoMovieVector3): number[] =>
-          points.map((p: IAutoMovieVector3): number =>
-            Math.hypot(p.x - m.x, p.z - m.z),
+        return (): number[] =>
+          members.map((_: IAutoMovieVector3, i: number): number => i);
+      const readers: ReturnType<IPrepared["slot"]>[] = [];
+      for (let s: number = 0; s < slots; ++s) readers.push(slot(s));
+      return (
+        t: number,
+        read?: IAutoMovieMotionHumanFormation.Reader,
+      ): number[] => {
+        const points: IAutoMovieVector3[] = readers.map(
+          (at: ReturnType<IPrepared["slot"]>): IAutoMovieVector3 =>
+            at(t, read).at,
+        );
+        return AutoMovieEngineMath.assignMinimumCost(
+          members.map((m: IAutoMovieVector3): number[] =>
+            points.map((p: IAutoMovieVector3): number =>
+              Math.hypot(p.x - m.x, p.z - m.z),
+            ),
           ),
-        ),
-      );
+        );
+      };
     };
     const end: number | null =
       f.kind === "path"
         ? laid!.end
-        : f.kind === "course"
-          ? (f.samples[f.samples.length - 1]?.seconds ?? null)
+        : f.kind === "trajectory"
+          ? (f.samples[f.samples.length - 1]?.time ?? null)
           : null;
     return { formation, end, frame, slot, path, assign };
   }
@@ -437,33 +460,17 @@ export namespace HumanFormation {
     origin: IAutoMovieMotionHumanFormation.IPlaceOrigin,
     place: IAutoMovieMotionHumanFormation.IPlacePlace,
   ): IAutoMovieVector3 {
-    return place_(origin, place);
+    // The frame's lateral axis is its right, `(-cos h, 0, sin h)`, and its
+    // depth runs to the rear, `-(sin h, 0, cos h)`, which is the engine's
+    // `formationSlotPosition` placing the block with its facing turned about,
+    // so a population designed from the same block stands on the same slots.
+    const radians: number = (origin.heading * Math.PI) / 180;
+    const sine: number = Math.sin(radians);
+    const cosine: number = Math.cos(radians);
+    return {
+      x: origin.at.x - place.lateral * cosine - place.depth * sine,
+      y: origin.at.y,
+      z: origin.at.z + place.lateral * sine - place.depth * cosine,
+    };
   }
-}
-/*
- * The record of `IPlacePlace2`'s site.
- */
-type IPlacePlace2 = { lateral: number; depth: number };
-
-/*
- * The record of `IPlaceOrigin2`'s site.
- */
-type IPlaceOrigin2 = { at: IAutoMovieVector3; heading: number };
-
-/*
- * A local place moved into a frame: the frame's lateral axis is its right,
- * `(-cos h, 0, sin h)`, and its depth runs to the rear, `-(sin h, 0, cos h)`,
- * which is the engine's `formationSlotPosition` placing the block with its
- * facing turned about, so a population designed from the same block stands on
- * the same slots.
- */
-function place_(origin: IPlaceOrigin2, place: IPlacePlace2): IAutoMovieVector3 {
-  const radians: number = (origin.heading * Math.PI) / 180;
-  const sine: number = Math.sin(radians);
-  const cosine: number = Math.cos(radians);
-  return {
-    x: origin.at.x - place.lateral * cosine - place.depth * sine,
-    y: origin.at.y,
-    z: origin.at.z + place.lateral * sine - place.depth * cosine,
-  };
 }

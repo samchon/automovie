@@ -1,4 +1,8 @@
-import { AutoMovieEngineAffordanceArticulation, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieAffordanceKind,
   IAutoMovieAffordance,
@@ -9,13 +13,13 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropDrive,
   IAutoMovieMotionTarget,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { HumanPerformanceObject } from "../../perform/internal/HumanPerformanceObject";
 
 /*
  * The part an operation moves on a prop that articulates, and the drive the
@@ -35,12 +39,59 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
  * same travel at the same progress.
  */
 export namespace operateDrive {
+  /* The rigid contact frame used by both a moving drive and a fixed garment. */
+  export function place(
+    frame: IAutoMovieRigidTransform,
+    affordance: IAutoMovieAffordance,
+  ): IAutoMovieMotionHumanOperateDrive.IPlace {
+    return surface(contactFrame(frame, affordance));
+  }
+
+  /** A contact's full world transform, including the frame's tangent turn. */
+  function contactFrame(
+    frame: IAutoMovieRigidTransform,
+    affordance: IAutoMovieAffordance,
+  ): IAutoMovieRigidTransform {
+    return {
+      position: AutoMovieEngineVector3.add(
+        frame.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          frame.rotation,
+          affordance.frame.translation,
+        ),
+      ),
+      rotation: AutoMovieEngineQuaternion.multiply(
+        frame.rotation,
+        affordance.frame.rotation,
+      ),
+    };
+  }
+
+  /** The reduced surface read used by the operate laws. */
+  function surface(
+    frame: IAutoMovieRigidTransform,
+  ): IAutoMovieMotionHumanOperateDrive.IPlace {
+    return {
+      point: frame.position,
+      normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+        x: 0,
+        y: 1,
+        z: 0,
+      }),
+    };
+  }
+
+  /** The operated surface and its full contact frame on the same stroke. */
+  export interface IPart extends IAutoMovieMotionHumanOperateDrive.IPart {
+    frame(ratio: number, t?: number): IAutoMovieRigidTransform;
+  }
+
   /*
    * The placement and starting state of the operated prop.
    */
   export type IContext = Pick<
     IAutoMovieMotionHumanActionContext,
-    "prop" | "start"
+    "prop" | "offset"
   >;
 
   /*
@@ -48,7 +99,7 @@ export namespace operateDrive {
    */
   export type IClock = Pick<
     IAutoMovieMotionClock,
-    "at" | "duration" | "progress"
+    "time" | "end" | "ratio"
   >;
 
   /*
@@ -58,14 +109,14 @@ export namespace operateDrive {
    */
   export const KINDS: Readonly<
     Record<
-      Exclude<IAutoMovieMotionHumanOperate.Mechanism["kind"], "insert">,
-      ReadonlySet<AutoMovieAffordanceKind>
+      Exclude<IAutoMovieMotionHumanOperate.IMechanism["kind"], "insert">,
+      readonly AutoMovieAffordanceKind[]
     >
   > = {
-    hinge: new Set<AutoMovieAffordanceKind>(["hinge"]),
-    knob: new Set<AutoMovieAffordanceKind>(["knob", "crank", "wheel"]),
-    slider: new Set<AutoMovieAffordanceKind>(["slider"]),
-    button: new Set<AutoMovieAffordanceKind>(["button", "trigger", "pedal"]),
+    hinge: ["hinge"],
+    knob: ["knob", "crank", "wheel"],
+    slider: ["slider"],
+    button: ["button", "trigger", "pedal"],
   };
 
   /*
@@ -101,53 +152,58 @@ export namespace operateDrive {
    * Returns: The part, or undefined for a rigid prop or a target that is not,
    * and rides no, articulation of the mechanism's kinds.
    */
-  export function part(
+  export function preparePart(
     context: IContext,
     at: IAutoMovieMotionTarget,
     amount: number,
-    kind: Exclude<IAutoMovieMotionHumanOperate.Mechanism["kind"], "insert">,
-  ): IAutoMovieMotionHumanOperateDrive.IPart | undefined {
+    kind: Exclude<IAutoMovieMotionHumanOperate.IMechanism["kind"], "insert">,
+  ): IPart | undefined {
     if (at.kind !== "prop") return undefined;
-    const held: IAutoMovieMotionHumanPropReader = context.prop(at.subject);
-    const articulate = held.prop.articulate;
-    if (articulate === undefined) return undefined;
-    const contact: IAutoMovieAffordance | undefined = (
-      held.prop.affordances ?? []
-    ).find((a: IAutoMovieAffordance): boolean => a.id === at.point);
+    const subject: string = at.subject;
+    const held: IAutoMovieMotionHumanPropReader = context.prop(subject);
+    if (held.prop.articulate === undefined) return undefined;
+    const articulate: NonNullable<
+      IAutoMovieMotionHumanPropReader["prop"]["articulate"]
+    > = held.prop.articulate;
+    const sites: readonly IAutoMovieAffordance[] = held.prop.affordances ?? [];
+    const contactSite: ReturnType<
+      typeof HumanPerformanceObject.prepareAffordance
+    > = HumanPerformanceObject.prepareAffordance(held.prop, at.point);
+    const contact: IAutoMovieAffordance | undefined = contactSite.rest;
     if (contact === undefined) return undefined;
+    const contactId: string = contact.id;
     // The articulation the mechanism moves: the contact itself or the first
     // one of the mechanism's kinds up the chain it rides, so a door's lever
     // on its latch on its hinge swings the hinge and turns the latch.
-    const kinds: ReadonlySet<AutoMovieAffordanceKind> = KINDS[kind];
-    const byId: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
-      (held.prop.affordances ?? []).map(
-        (a: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [a.id, a],
-      ),
-    );
+    const kinds: readonly AutoMovieAffordanceKind[] = KINDS[kind];
+    function named(id: string): IAutoMovieAffordance | undefined {
+      return [...sites].reverse().find(
+        (a: IAutoMovieAffordance): boolean => a.id === id,
+      );
+    }
     let link: IAutoMovieAffordance | undefined = contact;
     let operated: IAutoMovieAffordance | undefined;
-    const seen: Set<string> = new Set();
-    const dependencies: Set<string> = new Set();
-    while (link !== undefined && !seen.has(link.id)) {
-      seen.add(link.id);
-      const leader: string | null = AutoMovieEngineAffordanceArticulation.leader(
-        byId,
-        link.id,
-      );
-      if (leader !== null) dependencies.add(leader);
-      if (operated === undefined && kinds.has(link.kind)) operated = link;
-      link = link.rides === undefined ? undefined : byId.get(link.rides);
+    const seen: string[] = [];
+    const dependencies: string[] = [];
+    while (link !== undefined && !seen.includes(link.id)) {
+      if (!seen.includes(link.id)) seen.push(link.id);
+      const leader: string | null =
+        AutoMovieEngineAffordanceArticulation.leader(sites, link.id);
+      if (leader !== null && !dependencies.includes(leader))
+        dependencies.push(leader);
+      if (operated === undefined && kinds.includes(link.kind)) operated = link;
+      link = link.rides === undefined ? undefined : named(link.rides);
     }
     if (operated === undefined) return undefined;
     const articulation: string = operated.id;
     const before: Readonly<Record<string, number>> =
-      held.state?.(context.start) ?? {};
-    const base: number | null = AutoMovieEngineAffordanceArticulation.travel(
-      byId,
+      held.state?.(context.offset) ?? {};
+    const initial: number | null = AutoMovieEngineAffordanceArticulation.travel(
+      sites,
       before,
       articulation,
     );
-    if (base === null)
+    if (initial === null)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "kind",
@@ -155,103 +211,104 @@ export namespace operateDrive {
         reason: `the current state of "${at.subject}" does not determine a valid travel of "${articulation}"`,
         fix: "give one valid input per coupled degree of freedom in the prop's current state",
       });
+    const base: number = initial;
     const degree: string =
-      AutoMovieEngineAffordanceArticulation.leader(byId, articulation) ?? articulation;
-    dependencies.delete(degree);
+      AutoMovieEngineAffordanceArticulation.leader(sites, articulation) ??
+      articulation;
+    const moving: readonly string[] = dependencies.filter(
+      (id: string): boolean => id !== degree,
+    );
 
     // A prior writer may name a reversible follower. Resolve its ownership
     // once, retain unrelated opening inputs for legacy full-posing props, and
     // borrow only the current inputs capable of moving this contact.
-    const leaders: ReadonlyMap<string, string | null> = new Map(
-      Array.from(byId.keys(), (id: string): [string, string | null] => [
-        id,
-        AutoMovieEngineAffordanceArticulation.leader(byId, id),
-      ]),
-    );
-    const narrow: typeof held.prop.articulateSite = AutoMovieMotionHumanObject.articulateSite(
-      held.prop,
-    );
-    const unrelated: Readonly<Record<string, number>> = Object.fromEntries(
-      Object.entries(before).filter(([id]: [string, number]): boolean => {
-        const leader: string = leaders.get(id) ?? id;
-        return leader !== degree && !dependencies.has(leader);
-      }),
-    );
-    const site = (
+    function leading(id: string): string {
+      return AutoMovieEngineAffordanceArticulation.leader(sites, id) ?? id;
+    }
+    const narrow: typeof held.prop.articulateSite =
+      AutoMovieMotionHumanObject.articulateSite(held.prop);
+    const unrelated: Record<string, number> = {};
+    for (const [id, travel] of Object.entries(before)) {
+      const leader: string = leading(id);
+      if (leader !== degree && !moving.includes(leader)) unrelated[id] = travel;
+    }
+    // The ids of a state that follow a degree this stroke moves: the declared
+    // contacts and the moving degrees themselves, judged once.
+    const followers: string[] = [];
+    for (const id of [...sites.map((a: IAutoMovieAffordance): string => a.id), ...moving])
+      if (moving.includes(leading(id))) followers.push(id);
+    function prepareSite(
       id: string,
-      state: Readonly<Record<string, number>>,
-    ): IAutoMovieAffordance => {
-      const posed: IAutoMovieAffordance | undefined =
-        narrow?.(id, state) ??
-        articulate({ ...unrelated, ...state }).affordances.find(
-          (a: IAutoMovieAffordance): boolean => a.id === id,
-        );
-      if (posed === undefined)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "affordance",
-          axis: "at",
-          value: id,
-          reason: `the posed ${at.subject} does not expose its declared contact`,
-          fix: "keep this contact in the prop's articulation reader",
-        });
-      return posed;
-    };
-    const frame: IAutoMovieRigidTransform = held.frame(context.start);
+      site: ReturnType<typeof HumanPerformanceObject.prepareAffordance>,
+    ): (state: Readonly<Record<string, number>>) => IAutoMovieAffordance {
+      return (state: Readonly<Record<string, number>>): IAutoMovieAffordance => {
+        const found: IAutoMovieAffordance | undefined =
+          narrow?.(id, state) ??
+          site.posed(articulate({ ...unrelated, ...state }).affordances);
+        if (found === undefined)
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "affordance",
+            axis: "at",
+            value: id,
+            reason: `the posed ${subject} does not expose its declared contact`,
+            fix: "keep this contact in the prop's articulation reader",
+          });
+        return found;
+      };
+    }
+    const contactAt: ReturnType<typeof prepareSite> = prepareSite(
+      contactId,
+      contactSite,
+    );
+    const frame: IAutoMovieRigidTransform = held.frame(context.offset);
 
     // A hinge's own line, read off the prop posed where the stroke starts.
     const line: IAutoMovieMotionHumanOperateDrive.ILine | undefined = (():
       | IAutoMovieMotionHumanOperateDrive.ILine
       | undefined => {
       if (operated.kind !== "hinge") return undefined;
-      const pin: IAutoMovieAffordance = site(articulation, before);
-      return {
-        point: AutoMovieEngineVector3.add(
-          frame.position,
-          AutoMovieEngineQuaternion.rotateVector(frame.rotation, pin.frame.translation),
-        ),
-        axis: AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.multiply(frame.rotation, pin.frame.rotation),
-          { x: 0, y: 1, z: 0 },
-        ),
-      };
+      const hingeAt: ReturnType<typeof prepareSite> =
+        articulation === contactId
+          ? contactAt
+          : prepareSite(
+              articulation,
+              HumanPerformanceObject.prepareAffordance(held.prop, articulation),
+            );
+      const pin: IAutoMovieAffordance = hingeAt(before);
+      const placed: IAutoMovieMotionHumanOperateDrive.IPlace = place(
+        frame,
+        pin,
+      );
+      return { point: placed.point, axis: placed.normal };
     })();
 
+    function read(ratio: number, t?: number): IAutoMovieRigidTransform {
+      const shown: IAutoMovieRigidTransform =
+        t === undefined ? frame : held.frame(t);
+      const state: Record<string, number> = {
+        [articulation]: base + amount * ratio,
+      };
+      if (followers.length !== 0) {
+        const source: Readonly<Record<string, number>> =
+          t === undefined || t === context.offset
+            ? before
+            : (held.state?.(t) ?? before);
+        for (const id of followers) {
+          const travel: number | undefined = source[id];
+          if (travel !== undefined) state[id] = travel;
+        }
+      }
+      return contactFrame(shown, contactAt(state));
+    }
     return {
       prop: at.subject,
-      contact: contact.id,
+      contact: contactId,
       articulation,
       base,
       amount,
       ...(line === undefined ? {} : { line }),
-      place: (
-        progress: number,
-        seconds?: number,
-      ): IAutoMovieMotionHumanOperateDrive.IPlace => {
-        const shown: IAutoMovieRigidTransform =
-          seconds === undefined ? frame : held.frame(seconds);
-        const state: Record<string, number> = {
-          [articulation]: base + amount * progress,
-        };
-        if (dependencies.size !== 0)
-          for (const [id, travel] of Object.entries(
-            seconds === undefined || seconds === context.start
-              ? before
-              : (held.state?.(seconds) ?? before),
-          ))
-            if (dependencies.has(leaders.get(id) ?? id)) state[id] = travel;
-        const moved: IAutoMovieAffordance = site(contact.id, state);
-        const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-          shown.rotation,
-          moved.frame.rotation,
-        );
-        return {
-          point: AutoMovieEngineVector3.add(
-            shown.position,
-            AutoMovieEngineQuaternion.rotateVector(shown.rotation, moved.frame.translation),
-          ),
-          normal: AutoMovieEngineQuaternion.rotateVector(turn, { x: 0, y: 1, z: 0 }),
-        };
-      },
+      frame: read,
+      place: (ratio, t) => surface(read(ratio, t)),
     };
   }
 
@@ -272,7 +329,9 @@ export namespace operateDrive {
     part: IAutoMovieMotionHumanOperateDrive.IPart | undefined,
   ): IAutoMovieMotionHumanOperateDrive.IHinge {
     if (mechanism.hinge !== undefined)
-      return { point: context.aim(mechanism.hinge, context.start).point };
+      return {
+        point: context.prepareAim(mechanism.hinge)(context.offset).point,
+      };
     if (part?.line !== undefined) return part.line;
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -297,9 +356,14 @@ export namespace operateDrive {
   ): number {
     return line.axis === undefined
       ? AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract({ ...point, y: 0 }, { ...line.point, y: 0 }),
+          AutoMovieEngineVector3.subtract(
+            { ...point, y: 0 },
+            { ...line.point, y: 0 },
+          ),
         )
-      : AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(point, foot(line, point)));
+      : AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(point, foot(line, point)),
+        );
   }
 
   /*
@@ -319,7 +383,10 @@ export namespace operateDrive {
       line.point,
       AutoMovieEngineVector3.scale(
         line.axis,
-        AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(point, line.point), line.axis),
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(point, line.point),
+          line.axis,
+        ),
       ),
     );
   }
@@ -336,14 +403,16 @@ export namespace operateDrive {
     part: IAutoMovieMotionHumanOperateDrive.IPart,
     clock: IClock,
   ): IAutoMovieMotionPropDrive {
+    const ratio: (t: number) => number = clock.ratio(
+      "strokeStart",
+      "strokeEnd",
+    );
     return {
       prop: part.prop,
       articulation: part.articulation,
-      from: clock.at("strokeStart") / clock.duration,
-      to: clock.at("strokeEnd") / clock.duration,
-      travel: (seconds: number): number =>
-        part.base +
-        part.amount * clock.progress("strokeStart", "strokeEnd", seconds),
+      start: clock.time("strokeStart") / clock.end,
+      end: clock.time("strokeEnd") / clock.end,
+      travel: (t: number): number => part.base + part.amount * ratio(t),
     };
   }
 }

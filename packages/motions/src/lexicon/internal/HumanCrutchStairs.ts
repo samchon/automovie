@@ -1,7 +1,11 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -11,24 +15,23 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
-  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { support } from "../../actions/internal/support";
-import { supportContact } from "../../actions/internal/supportContact";
-import type { supportCourse } from "../../actions/internal/supportCourse";
 import { crawl } from "../../floor/internal/crawl";
-import { getUp } from "../../floor/internal/getUp";
+import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanCrutchStairsRefuse } from "./HumanCrutchStairsRefuse";
 import { carryCrutchHands } from "./carryCrutchHands";
-import { crutchHeldLeg } from "./crutchHeldLeg";
+import { crutchHeldLeg, prepareCrutchHeldLeg } from "./crutchHeldLeg";
 import { crutchStairsFlight } from "./crutchStairsFlight";
+import { prepareReadCrutchToePositions } from "./readCrutchToePositions";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareSupportContactPoints } from "../../compose/locomotion/supportContact";
+import { prepareSupportContactOnFloors } from "../../compose/locomotion/supportContact";
+import { planSupport } from "../../compose/locomotion/support";
+import type { ISupportTrajectoryTrajectory } from "../../compose/locomotion/supportTrajectory";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
  * Climbing stairs on two crutches: "up with the good, down with the bad"
@@ -46,7 +49,7 @@ import { crutchStairsFlight } from "./crutchStairsFlight";
  * climb bounds them (`climbStairsFlight`: a riser above 0.35 of the hip height,
  * a tread shorter than 0.6 of the foot, refused), since the climb is the sound
  * leg's single step-up or step-down. The crutch props share the climb's clock
- * (`track`), so the scene's crutches and the body read one course: the hands
+ * (`track`), so the scene's crutches and the body read one trajectory: the hands
  * hold their grips where each crutch stands at every support key and ride its
  * move between them (`carryCrutchHands`), and the injured leg is raised by the
  * instant the first step's foot lifts.
@@ -58,15 +61,16 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
   track: (
     start: IAutoMovieRigidTransform,
     params: IAutoMovieMotionHumanCrutchStairs,
-    startsAt: number = 0,
-  ): ((filmSecond: number) => IAutoMovieRigidTransform) => {
+    offset: number = 0,
+  ): ((t: number) => IAutoMovieRigidTransform) => {
     const climb: crutchStairsFlight.IClimb = crutchStairsFlight.resolve(
       params,
       undefined,
       undefined,
     );
-    return (filmSecond: number): IAutoMovieRigidTransform =>
-      crutchStairsFlight.frameAt(climb, start, filmSecond - startsAt);
+    const frameAt: (t: number) => IAutoMovieRigidTransform =
+      crutchStairsFlight.prepareFrameAt(climb, start);
+    return (t: number): IAutoMovieRigidTransform => frameAt(t - offset);
   },
 
   plan: (
@@ -89,70 +93,89 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     // its own sole.
     const standing: IAutoMovieMotionHumanEntryState["feet"][AutoMovieHumanSide] =
       context.entry.feet[sound];
-    const ground: number = HumanFoot.point(body, sound, "sole", {
+    const ground: number = prepareHumanFootPoint(body, sound, "sole")()({
       ankle: standing.ankle,
       rotation: standing.rotation,
     }).y;
     const joint: number =
-      supportContact.points(body, entry, [
+      prepareSupportContactPoints(body, [
         { contact: { part: `${sound}Foot`, kind: "bear" }, at: null },
-      ])[0]!.y - ground;
-    const surface = (
+      ])(entry)[0]!.y - ground;
+    function surface(
       point: IAutoMovieVector3,
       height: number,
-    ): IAutoMovieVector3 => ({
-      ...point,
-      y: height <= HumanFoot.BEARING ? 0 : height + joint,
-    });
-    for (const side of ["left", "right"] as const) {
+    ): IAutoMovieVector3 {
+      return {
+        ...point,
+        y: height <= HUMAN_FOOT_BEARING ? 0 : height + joint,
+      };
+    }
+    const crutches: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof prepareGripAt>
+    > = { left: prepareGripAt("left"), right: prepareGripAt("right") };
+    function prepareGripAt(side: AutoMovieHumanSide): (t: number) => IAutoMovieVector3 {
       const subject: string = side === "left" ? params.left : params.right;
+      const read: ReturnType<typeof context.prop> = context.prop(subject);
       const affordances: readonly IAutoMovieAffordance[] =
-        context.prop(subject).prop.affordances ?? [];
-      if (
-        !["grip", "tip"].every((id: string): boolean =>
-          affordances.some((a: IAutoMovieAffordance): boolean => a.id === id),
-        )
-      )
+        read.prop.affordances ?? [];
+      const tip: IAutoMovieAffordance | undefined =
+        affordances.find((a: IAutoMovieAffordance): boolean => a.id === "tip");
+      const grip: IAutoMovieAffordance | undefined =
+        affordances.find((a: IAutoMovieAffordance): boolean => a.id === "grip");
+      if (tip === undefined || grip === undefined)
         HumanCrutchStairsRefuse(
           side,
           subject,
           "a crutch declares a grip and a tip",
         );
-      if (
-        Math.abs(
-          context.prop(subject).frame(context.start).position.y - ground,
-        ) > 0.01
-      )
+      const staged: IAutoMovieRigidTransform = read.frame(context.offset);
+      const stagedTip: IAutoMovieRigidTransform | undefined =
+        read.prepareSite?.("tip")(context.offset);
+      const tipHeight: number =
+        stagedTip?.position.y ??
+        staged.position.y + AutoMovieEngineQuaternion.rotateVectorY(
+          staged.rotation,
+          tip.frame.translation,
+        );
+      if (Math.abs(tipHeight - ground) > 0.01)
         HumanCrutchStairsRefuse(
           side,
           subject,
           "the crutch does not start on its tip on the floor",
         );
+      const frameAt: (t: number) => IAutoMovieRigidTransform =
+        crutchStairsFlight.prepareFrameAt(climb, staged);
+      const gripOffset: IAutoMovieVector3 =
+        AutoMovieEngineQuaternion.rotateVector(staged.rotation, grip.frame.translation);
+      return (t: number): IAutoMovieVector3 =>
+        AutoMovieEngineVector3.add(frameAt(t).position, gripOffset);
     }
-    const hand = (
+    function hand(
       side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanSupport.IContact => ({
-      part: `${side}Hand`,
-      kind: "grip",
-      target: {
-        kind: "prop",
-        subject: side === "left" ? params.left : params.right,
-        point: "grip",
-      },
-    });
+    ): IAutoMovieMotionHumanSupport.IContact {
+      return {
+        part: `${side}Hand`,
+        kind: "grip",
+        target: {
+          kind: "prop",
+          subject: side === "left" ? params.left : params.right,
+          point: "grip",
+        },
+      };
+    }
     const forward: IAutoMovieVector3 = {
       x: Math.sin((entry.yaw * Math.PI) / 180),
       y: 0,
       z: Math.cos((entry.yaw * Math.PI) / 180),
     };
-    const [left, right]: IAutoMovieVector3[] = supportContact.onFloors(
+    const [left, right]: IAutoMovieVector3[] = prepareSupportContactOnFloors(
       body,
-      entry,
       ["leftFoot", "rightFoot"],
-    );
+    )(entry);
     const floor: IAutoMovieVector3 = sound === "left" ? left! : right!;
     // The sound foot's ball sits a quarter of the foot behind the toes.
-    const ball = (k: number): IAutoMovieMotionHumanSupport.IContact => {
+    function ball(k: number): IAutoMovieMotionHumanSupport.IContact {
       const offset: IAutoMovieVector3 = crutchStairsFlight.level(climb, k);
       const ahead: number =
         k === 0 ? 0 : offset.z + 0.25 * body.measure.footLength;
@@ -163,15 +186,18 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
           kind: "point",
           frame: "world",
           at: surface(
-            AutoMovieEngineVector3.add(floor, AutoMovieEngineVector3.scale(forward, ahead)),
+            AutoMovieEngineVector3.add(
+              floor,
+              AutoMovieEngineVector3.scale(forward, ahead),
+            ),
             ground + offset.y,
           ),
           normal: UP,
         },
       };
-    };
+    }
     const prefer: IAutoMovieMotionHumanSupport.IStance["prefer"] =
-      getUp.quiet(body);
+      standQuietKey(body);
     const stances: IAutoMovieMotionHumanSupport.IStance[] = [
       {
         contacts: [
@@ -198,7 +224,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
           hand("left"),
           hand("right"),
         ],
-        seconds: climb.ready,
+        duration: climb.ready,
         event: "crutchReady",
         prefer,
       },
@@ -207,7 +233,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     for (let i: number = 0; i < climb.moves.length; ++i) {
       const footFirst: IAutoMovieMotionHumanSupport.IStance = {
         contacts: [ball(i + 1), hand("left"), hand("right")],
-        seconds: climb.step / 2,
+        duration: climb.step / 2,
         event: `foot${name}${i + 1}`,
         prefer,
         // Going up, the first step leaves the injured foot with the floor:
@@ -217,14 +243,14 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
           ? { free: [`${injured}Foot` as const] }
           : {}),
       };
-      const crutchFirst = (
-        k: number,
-      ): IAutoMovieMotionHumanSupport.IStance => ({
-        contacts: [ball(k), hand("left"), hand("right")],
-        seconds: climb.step / 2,
-        event: `crutch${name}${i + 1}`,
-        prefer,
-      });
+      function crutchFirst(k: number): IAutoMovieMotionHumanSupport.IStance {
+        return {
+          contacts: [ball(k), hand("left"), hand("right")],
+          duration: climb.step / 2,
+          event: `crutch${name}${i + 1}`,
+          prefer,
+        };
+      }
       if (climb.sign > 0) stances.push(footFirst, crutchFirst(i + 1));
       else stances.push(crutchFirst(i), footFirst);
     }
@@ -234,14 +260,14 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     // the foot already bears flat on its sole.
     // A step between treads lifts the toes' joint straight up a stepping
     // limb's rise (`crawl.LIFT`) above the higher tread, carries it level and
-    // sets it straight down (`supportCourse`'s toe course between the
+    // sets it straight down (`supportTrajectory`'s toe trajectory between the
     // waypoints), so the sole leaves and meets each tread vertically and never
     // travels within its bearing height; a joint-space swing between the keys
     // slid it while the root moved.
-    const toesAt: (point: IAutoMovieVector3) => number = (
-      point: IAutoMovieVector3,
-    ): number => (point.y > HumanFoot.BEARING ? point.y : point.y + joint);
-    const via: NonNullable<supportCourse.ICourse["via"]> = (
+    function toesAt(point: IAutoMovieVector3): number {
+      return point.y > HUMAN_FOOT_BEARING ? point.y : point.y + joint;
+    }
+    const via: NonNullable<ISupportTrajectoryTrajectory["via"]> = (
       previous: IAutoMovieMotionHumanSupport.IContact,
       next: IAutoMovieMotionHumanSupport.IContact,
     ): readonly IAutoMovieVector3[] | undefined => {
@@ -259,14 +285,15 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
       const from: IAutoMovieVector3 = previous.target.at;
       const to: IAutoMovieVector3 = next.target.at;
       // A foot named again where it stands does not step.
-      if (AutoMovieEngineVector3.distance(from, to) <= HumanFoot.BEARING) return undefined;
+      if (AutoMovieEngineVector3.distance(from, to) <= HUMAN_FOOT_BEARING)
+        return undefined;
       const height: number = Math.max(toesAt(from), toesAt(to)) + crawl.LIFT;
       return [
         { ...from, y: height },
         { ...to, y: height },
       ];
     };
-    const plan: IAutoMovieMotionHumanActionPlan = support.plan(
+    const plan: IAutoMovieMotionHumanActionPlan = planSupport(
       { ...context, params: { stances } },
       {
         via,
@@ -275,7 +302,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
           contact.target !== undefined &&
           contact.target !== "on" &&
           contact.target.kind === "point" &&
-          contact.target.at.y > HumanFoot.BEARING,
+          contact.target.at.y > HUMAN_FOOT_BEARING,
       },
     );
 
@@ -283,43 +310,42 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     // that key; between the keys of a crutch move the crutch goes up and over
     // the nosing (or over and down), so each hand is carried by the grip's
     // offset from the support's minimum-jerk chord between the two keys.
-    const gripAt = (
-      side: AutoMovieHumanSide,
-      seconds: number,
-    ): IAutoMovieVector3 => {
-      const read: ReturnType<typeof context.prop> = context.prop(
-        side === "left" ? params.left : params.right,
+    // Where each move's own grips stand at its two ends, which only the climb
+    // fixes, as the chord between them.
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const chords: Record<
+      AutoMovieHumanSide,
+      readonly ((t: number) => IAutoMovieVector3)[]
+    > = { left: prepareChords(crutches.left), right: prepareChords(crutches.right) };
+    function prepareChords(
+      grip: (t: number) => IAutoMovieVector3,
+    ): ((t: number) => IAutoMovieVector3)[] {
+      return climb.moves.map(({ start, end }) => {
+        const span: number = end - start;
+        const chord: (u: number) => IAutoMovieVector3 =
+          AutoMovieEngineVector3.prepareLerp(grip(start), grip(end));
+        return (t: number): IAutoMovieVector3 =>
+          t >= end
+            ? STILL
+            : AutoMovieEngineVector3.subtract(grip(t), chord(share((t - start) / span)));
+      });
+    }
+    const began: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        climb.moves.length,
+        (i: number): number => climb.moves[i]!.start,
       );
-      const frame: IAutoMovieRigidTransform = crutchStairsFlight.frameAt(
-        climb,
-        read.frame(context.start),
-        seconds,
-      );
-      const grip: IAutoMovieAffordance = (read.prop.affordances ?? []).find(
-        (a: IAutoMovieAffordance): boolean => a.id === "grip",
-      )!;
-      return AutoMovieEngineVector3.add(
-        frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, grip.frame.translation),
-      );
-    };
-    const offset =
-      (seconds: number): ((side: AutoMovieHumanSide) => IAutoMovieVector3) =>
-      (side: AutoMovieHumanSide): IAutoMovieVector3 => {
-        const move: crutchStairsFlight.IMove | undefined = climb.moves.find(
-          (m: crutchStairsFlight.IMove): boolean =>
-            seconds > m.from && seconds < m.to,
-        );
-        if (move === undefined) return STILL;
-        return AutoMovieEngineVector3.subtract(
-          gripAt(side, seconds),
-          AutoMovieEngineVector3.lerp(
-            gripAt(side, move.from),
-            gripAt(side, move.to),
-            AutoMovieEngineMotionSampling.minimumJerkShare((seconds - move.from) / (move.to - move.from)),
-          ),
-        );
-      };
+    function offset(t: number, side: AutoMovieHumanSide): IAutoMovieVector3 {
+      // `crutchStairsFlight.resolve` lists the moves in order of `start`, each
+      // ending before the next begins (going up a move's end is a half step
+      // before the next one's start, going down the same), so the last move
+      // that has begun is the only one that can hold `t`. At `start` the
+      // chord's start is the grip itself and the offset is zero, as it was
+      // outside the open move.
+      const index: number = began(t) - 1;
+      return chords[side][index]?.(t) ?? STILL;
+    }
 
     // The injured leg held off the steps once the hands bear, raised by the
     // instant the first step's foot leaves its place: a support step lifts at
@@ -330,9 +356,13 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     // the same timing that raises the held leg.
     const bears: readonly number[] = plan.events
       .filter((e: IAutoMovieMotionEvent): boolean => e.name.startsWith("bear"))
-      .map((e: IAutoMovieMotionEvent): number => e.share * plan.duration)
+      .map((e: IAutoMovieMotionEvent): number => e.time)
       .sort((a: number, b: number): number => a - b);
     const settle: number = climb.step / 2 / 3;
+    // The treads that stood a foot has arrived at, by the second its plant
+    // window opens.
+    const arrived: (t: number) => number =
+      crutchStairsFlight.prepareArrived(climb);
     // The flight's profile along its climb, which the held leg clears and
     // each foot's lock stands on.
     const flight: crutchHeldLeg.IStairs = {
@@ -343,31 +373,30 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
       forward,
       steps: crutchStairsFlight.profile(climb, ground),
     };
-    const hold: ReturnType<typeof crutchHeldLeg> = crutchHeldLeg({
+    const hold: ReturnType<typeof prepareCrutchHeldLeg> = prepareCrutchHeldLeg({
       body,
       side: injured,
       lifted,
       held: lifted + climb.step / 2 / 3,
       hip: HELD.hip,
       knee: HELD.knee,
-      read: (seconds: number): IAutoMovieMotionHumanPosture =>
-        plan.posture(seconds),
+      read: plan.posture,
       stairs: flight,
       knots: bears.flatMap((at: number): number[] => [at, at + settle]),
     });
-    const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-      seconds,
-      channels,
-      resolution,
+    const prepareHeld = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read => (
+      t,
       projection,
+      evaluation,
     ): IAutoMovieMotionHumanPosture =>
       hold(
         carryCrutchHands(
-          plan.posture(seconds, channels, resolution, projection),
-          offset(seconds),
+          read(t, projection, evaluation),
+          (side: AutoMovieHumanSide): IAutoMovieVector3 => offset(t, side),
         ),
-        seconds,
+        t,
       );
+    const posture = prepareHeld(plan.posture);
     // The law's intent: the injured foot bears only until it lifts; the
     // sound foot bears on the tread it stands on.
     const declared: IAutoMovieMotionHumanContactWindow[] =
@@ -376,9 +405,9 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
           w: IAutoMovieMotionHumanContactWindow,
         ): IAutoMovieMotionHumanContactWindow[] =>
           w.part === `${injured}Foot`
-            ? w.from * plan.duration >= lifted
+            ? w.start * plan.end >= lifted
               ? []
-              : [{ ...w, to: Math.min(w.to, lifted / plan.duration) }]
+              : [{ ...w, end: Math.min(w.end, lifted / plan.end) }]
             : w.part === `${sound}Foot`
               ? [
                   {
@@ -389,10 +418,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
                         ground +
                         climb.sign *
                           climb.riser *
-                          crutchStairsFlight.arrived(
-                            climb,
-                            w.from * plan.duration,
-                          ),
+                          arrived(w.start * plan.end),
                     },
                   },
                 ]
@@ -402,11 +428,16 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     // The feet bear where their planned toes stand still on the static
     // treads (`HumanContactWindow.fromPath`), on the support the intent
     // names.
-    const toes: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>(["leftToes", "rightToes"]);
+    const stepAhead: (distance: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        flight.steps.length,
+        (i: number): number => flight.steps[i]!.from,
+      );
+    const toesOf: ReturnType<typeof prepareReadCrutchToePositions> =
+      prepareReadCrutchToePositions(body);
     const feet: HumanContactWindow.IContacts = HumanContactWindow.fromPath({
       windows: declared,
-      duration: plan.duration,
+      end: plan.end,
       // A toe joint stands at least its height above its sole over the
       // flight's level beneath it (`HumanContactWindow.IPath.floor`).
       floor: (_: HumanContactWindow.Foot, toe: IAutoMovieVector3): number => {
@@ -414,41 +445,21 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
           AutoMovieEngineVector3.subtract(toe, flight.origin),
           flight.forward,
         );
-        let height: number = ground;
-        for (const step of flight.steps)
-          if (ahead >= step.from) height = step.height;
-        return height + joint;
+        // The last step the toe has reached, the floor before the first.
+        const reached: number = stepAhead(ahead) - 1;
+        return (reached < 0 ? ground : flight.steps[reached]!.height) + joint;
       },
-      toes: (seconds: number): HumanContactWindow.Toes => {
-        const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-          poseBones(
-            body,
-            resolveHumanPosture(body, posture(seconds)),
-            undefined,
-            toes,
-          );
-        return {
-          leftFoot: placed.get("leftToes")!.worldPosition,
-          rightFoot: placed.get("rightToes")!.worldPosition,
-        };
-      },
+      toes: (t: number): HumanContactWindow.Toes => toesOf(posture(t)),
     });
     // Each foot held where its contact locks it (`HumanContactWindow.locked`).
-    const shown: IAutoMovieMotionHumanActionPlan["posture"] = (
-      seconds: number,
-      channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-    ): IAutoMovieMotionHumanPosture =>
-      HumanContactWindow.locked(
-        posture(seconds, channels, resolution, projection),
-        feet,
-        seconds,
-        plan.duration,
-      );
+    const lock: ReturnType<typeof HumanContactWindow.prepareLocked> =
+      HumanContactWindow.prepareLocked(feet, plan.end);
+    const locked = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read =>
+      (t, projection, evaluation) => lock(read(t, projection, evaluation), t);
     return {
       ...plan,
-      posture: shown,
+      posture: locked(posture),
+      preparePosture: (channels) => locked(prepareHeld(plan.preparePosture?.(channels) ?? plan.posture)),
       yields: ["head"],
       contacts: [
         ...feet.windows,
@@ -456,8 +467,8 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
           (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
             part: `${side}Hand`,
             kind: "grip",
-            from: 0,
-            to: 1,
+            start: 0,
+            end: 1,
             support: {
               kind: "prop",
               subject: side === "left" ? params.left : params.right,
@@ -468,7 +479,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
       ],
       events: [...plan.events].sort(
         (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-          a.share - b.share,
+          a.time - b.time,
       ),
     };
   },
@@ -480,7 +491,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /*
- * No offset: a planted crutch's grip lies on the support course.
+ * No offset: a planted crutch's grip lies on the support trajectory.
  */
 const STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 

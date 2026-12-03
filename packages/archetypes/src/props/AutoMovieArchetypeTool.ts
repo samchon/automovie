@@ -1,10 +1,4 @@
-import {
-  type AutoMovieArchetype,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
-import { HandToolDraw } from "./internal/HandToolDraw";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFork } from "./AutoMovieArchetypeFork";
 import { AutoMovieArchetypeHammer } from "./AutoMovieArchetypeHammer";
 import { AutoMovieArchetypeHandSaw } from "./AutoMovieArchetypeHandSaw";
@@ -13,37 +7,44 @@ import { AutoMovieArchetypeScrewdriver } from "./AutoMovieArchetypeScrewdriver";
 import { AutoMovieArchetypeSpoon } from "./AutoMovieArchetypeSpoon";
 import { AutoMovieArchetypeStagePrimingWire } from "./AutoMovieArchetypeStagePrimingWire";
 import { AutoMovieArchetypeTableKnife } from "./AutoMovieArchetypeTableKnife";
+import { HandToolDraw } from "./internal/HandToolDraw";
 
 /** Constructs the tool archetype from its recipe. */
 export namespace AutoMovieArchetypeTool {
-/**
- * Read a saved tool recipe and call the producer for its kind.
- *
- * @param params The saved kind, fixed values, optional identifier and model
- *   when applicable.
- * @param seed The seed that draws the saved dimensions and model, or undefined
- *   for the original defaults.
- * @returns The selected prop in its original frame.
- * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter lies
- *   outside its admitted recipe.
- */
-export function create(
-  params: AutoMovieArchetypeTool.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeTool.Affordance, AutoMovieArchetypeTool.Dimension> {
-  const kind: AutoMovieArchetypeTool.Kind = ArchetypeDraw.choice(
-    "tool",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeTool.KINDS,
-  );
+  /**
+   * Read a saved tool recipe and call the producer for its kind.
+   *
+   * @param params The saved kind, fixed values, optional identifier and model
+   *   when applicable.
+   * @param seed The seed that draws the saved dimensions and model, or
+   *   undefined for the original defaults.
+   * @returns The selected prop in its original frame.
+   * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter
+   *   lies outside its admitted recipe.
+   */
+  export function create(
+    params: AutoMovieArchetypeTool.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeTool.Affordance,
+    AutoMovieArchetypeTool.Dimension
+  > {
+    const kind: AutoMovieArchetypeTool.Kind = params.kind;
 
-  // The saved input spans every variant. The selected producer checks its original recipe.
-  return AutoMovieArchetypeTool.PRODUCERS[kind](params, seed);
-}
+    // The saved input spans every variant. The selected producer checks its original recipe.
+    return AutoMovieArchetypeTool.PRODUCERS[kind](params, seed);
+  }
 
   /* Compatibility tables and types for saved tool recipes. */
-  /** The original kind for the saved tool recipe. */
+  /**
+   * The kinds, each built by its own producer: `hammer`
+   * (`AutoMovieArchetypeHammer`), `saw`, a hand saw
+   * (`AutoMovieArchetypeHandSaw`), `screwdriver`
+   * (`AutoMovieArchetypeScrewdriver`), `spoon` (`AutoMovieArchetypeSpoon`),
+   * `fork` (`AutoMovieArchetypeFork`), `ladle` (`AutoMovieArchetypeLadle`),
+   * `knife`, a table knife (`AutoMovieArchetypeTableKnife`), and `primingWire`,
+   * a gun crew's priming wire (`AutoMovieArchetypeStagePrimingWire`).
+   */
   export type Kind = HandToolDraw.Kind;
 
   /** The original kinds for the saved tool recipe. */
@@ -66,7 +67,17 @@ export function create(
   /** The original bowl for the saved tool recipe. */
   export const BOWL: typeof HandToolDraw.BOWL = HandToolDraw.BOWL;
 
-  /** The original affordance for the saved tool recipe. */
+  /**
+   * The affordance ids every kind builds; each kind's own producer states its
+   * places:
+   *
+   * - `grip`: where the hand holds the tool: a power grip near a hammer's butt,
+   *   across a saw's heel or round a screwdriver's handle, or a precision grip
+   *   on a spoon's, fork's, ladle's or knife's handle.
+   * - `face`: the working face: a hammer's head, a saw's teeth, a knife's edge, a
+   *   spoon's or ladle's bowl, or the tip of a screwdriver's shank or a fork's
+   *   tines.
+   */
   export type Affordance = HandToolDraw.Affordance;
 
   /** The original dimension for the saved tool recipe. */

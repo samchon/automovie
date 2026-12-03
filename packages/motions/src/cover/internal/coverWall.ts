@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -22,7 +25,7 @@ export namespace coverWall {
    */
   export type IContext = Pick<
     IAutoMovieMotionHumanActionContext,
-    "prop" | "start"
+    "prop" | "offset"
   >;
 
   /*
@@ -73,22 +76,33 @@ export namespace coverWall {
     if (
       reader.prop.motion !== undefined ||
       affordance?.width === undefined ||
-      !(affordance.width > 0)
+      affordance.width <= 0
     )
       throw refusal(
         "face",
         face,
         `${subject} has no fixed face ${face} with a width`,
       );
-    const world: IAutoMovieRigidTransform = reader.frame(context.start);
-    const flat = (v: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.normalize({ x: v.x, y: 0, z: v.z });
+    const world: IAutoMovieRigidTransform = reader.frame(context.offset);
+    function flat(v: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.normalize({ x: v.x, y: 0, z: v.z });
+    }
     return {
       center: { ...world.position, y: 0 },
       normal: flat(
-        AutoMovieEngineQuaternion.rotateVector(world.rotation, { x: 0, y: 0, z: 1 }),
+        AutoMovieEngineQuaternion.rotateVector(world.rotation, {
+          x: 0,
+          y: 0,
+          z: 1,
+        }),
       ),
-      axis: flat(AutoMovieEngineQuaternion.rotateVector(world.rotation, { x: 1, y: 0, z: 0 })),
+      axis: flat(
+        AutoMovieEngineQuaternion.rotateVector(world.rotation, {
+          x: 1,
+          y: 0,
+          z: 0,
+        }),
+      ),
       half: affordance.width / 2,
     };
   }

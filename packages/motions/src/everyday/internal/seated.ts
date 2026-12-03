@@ -1,23 +1,25 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieBodyMeasure,
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSeated,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import type { prepareSeatedPalms } from "./prepareSeatedPalms";
-import { seatedHands } from "./seatedHands";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { seatedHandsThighs } from "./seatedHandsThighs";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The geometry every seat law shares: where on a seat the body's seat socket
@@ -75,29 +77,30 @@ export namespace seated {
    * foot is unplanted or its ankle stands more than half the thigh's radius
    * above its standing height over the floor.
    * Parameter body: The body.
-   * Parameter entry: The seated entry.
-   * Parameter socket: The entry's seat socket, world metres.
-   * Parameter under: The floor's height under the feet, world metres.
-   * Returns: Whether the body is perched, so it gets off rather than rising or
-   * edging over its feet.
+   * Returns: From the seated entry, its seat socket (world metres) and the
+   * floor's height under the feet (world metres), whether the body is perched,
+   * so it gets off rather than rising or edging over its feet.
    */
-  export function perched(
+  export function preparePerched(
     body: IAutoMovieMotionHumanBody,
+  ): (
     entry: IAutoMovieMotionHumanEntryState,
     socket: IAutoMovieVector3,
     under: number,
-  ): boolean {
+  ) => boolean {
+    const height: number = popliteal(body);
+    const ankleHeight: number = body.measure.ankleHeight;
+    const off: number = OFF_FLOOR * body.measure.thighRadius;
     return (
-      (socket.y - under) / popliteal(body) > RATIO[1] &&
-      (["left", "right"] as const).some(
-        (side: AutoMovieHumanSide): boolean =>
-          !entry.feet[side].planted ||
-          entry.feet[side].ankle.y >
-            under +
-              body.measure.ankleHeight +
-              OFF_FLOOR * body.measure.thighRadius,
-      )
-    );
+      entry: IAutoMovieMotionHumanEntryState,
+      socket: IAutoMovieVector3,
+      under: number,
+    ): boolean =>
+      (socket.y - under) / height > RATIO[1] &&
+      (!entry.feet.left.planted ||
+        entry.feet.left.ankle.y > under + ankleHeight + off ||
+        !entry.feet.right.planted ||
+        entry.feet.right.ankle.y > under + ankleHeight + off);
   }
 
   /*
@@ -134,24 +137,6 @@ export namespace seated {
     under: number = 0,
   ): number {
     return (seat.at.y - under) / popliteal(body);
-  }
-
-  /*
-   * The height of the floor the feet stand on at an entry, world metres: a
-   * seat's height is measured from it, since the legs reach from the seat down
-   * to it. On the ground it is the ground's 0; a foot planted on a prop (a
-   * boat's floor, a stage, a deck) stands on that prop's floor, which is read
-   * on its displayed bearing sockets, even with its heel raised. The lowest
-   * such sole is the floor, as the lower foot reaches farthest.
-   * Parameter body: The body.
-   * Parameter entry: The entry state.
-   * Returns: The floor's height, world metres.
-   */
-  export function floor(
-    body: IAutoMovieMotionHumanBody,
-    entry: IAutoMovieMotionHumanEntryState,
-  ): number {
-    return HumanSupportFrame.floor(body, entry);
   }
 
   /*
@@ -213,7 +198,7 @@ export namespace seated {
     seat: IAutoMovieMotionHumanSeated.ISeat,
   ): IAutoMovieVector3 {
     const socket: IAutoMovieVector3 = offset(body);
-    const hipJoint: IAutoMovieVector3 = body.rest.get("leftUpperLeg")!;
+    const hipJoint: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!;
     let back: number = body.measure.thigh - KNEE_CLEAR + hipJoint.z - socket.z;
     if (seat.depth !== undefined)
       back = Math.min(back, seat.depth - DEPTH_CLEAR);
@@ -234,10 +219,11 @@ export namespace seated {
           { x: 0, y: lift, z: -back },
         ),
       );
-    return HumanFrame.point(
-      { origin: seat.at, yaw: seat.yaw },
-      { x: 0, y: lift, z: -back },
-    );
+    return prepareHumanFramePoint({ origin: seat.at, yaw: seat.yaw })({
+      x: 0,
+      y: lift,
+      z: -back,
+    });
   }
 
   /*
@@ -247,7 +233,7 @@ export namespace seated {
    */
   export function offset(body: IRest): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
-      body.rest.get("hips")!,
+      body.rest[AutoMovieEngineBoneIndex.hips]!,
       body.surfaces.sockets.seat.point,
     );
   }
@@ -255,162 +241,67 @@ export namespace seated {
   /*
    * The root that puts the seat socket on a point under a heading and pitch.
    * Parameter body: The body.
-   * Parameter at: Where the socket goes, world metres.
-   * Parameter heading: Yaw, pitch and roll, degrees.
-   * Returns: The root.
+   * Returns: From where the socket goes (world metres) and the heading (yaw,
+   * pitch and roll, degrees), the root.
    */
-  export function root(
+  export function prepareRoot(
     body: IRest,
+  ): (
     at: IAutoMovieVector3,
     heading: Pick<IAutoMovieMotionHumanPosture, RootHeading>,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.subtract(
-      at,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(heading), offset(body)),
-    );
+  ) => IAutoMovieVector3 {
+    const socket: IAutoMovieVector3 = offset(body);
+    return (
+      at: IAutoMovieVector3,
+      heading: Pick<IAutoMovieMotionHumanPosture, RootHeading>,
+    ): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.subtract(
+        at,
+        AutoMovieEngineQuaternion.rotateVector(
+          humanPostureHeading(heading),
+          socket,
+        ),
+      );
   }
 
   /*
    * The world seat socket of a posture.
    * Parameter body: The body.
-   * Parameter posture: The posture.
-   * Returns: World metres.
+   * Returns: From the posture, the socket in world metres.
    */
-  export function socket(
+  export function prepareSocket(
     body: IRest,
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      posture.root,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), offset(body)),
-    );
+  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
+    const socket: IAutoMovieVector3 = offset(body);
+    return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        posture.root,
+        AutoMovieEngineQuaternion.rotateVector(
+          humanPostureHeading(posture),
+          socket,
+        ),
+      );
   }
 
   /*
-   * Goals that lay each palm flat on the front of the same thigh, fingers
-   * toward the knee, on a posture whose legs are solved first.
+   * How far a palm lying on its thigh lies slid along it, metres
+   * (`seatedHandsThighs.prepareEntered`): the rest a previous action left, as the
+   * action that bears on it reads it.
    * Parameter body: The body.
-   * Parameter posture: The posture with its leg goals.
-   * Parameter side: One hand when supplied; both when absent.
-   * Parameter resolution: Optional same-query FK source, released with this
-   * observation.
-   * Parameter projection: Optional genuine same-query ROM source; actual joints
-   * still project.
-   * Parameter palms: The contact geometry prepared for this seated phase.
-   * Returns: Arm goals.
+   * Parameter pose: The resolved pose.
+   * Returns: From the hand, the slide.
    */
-  export function hands(
+  export function prepareEntered(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    side?: AutoMovieHumanSide,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-    palms?: ReturnType<typeof prepareSeatedPalms>,
-  ): IAutoMovieMotionHumanPosture["limbs"] {
-    return seatedHands.hands(
-      body,
-      posture,
-      side,
-      resolution,
-      projection,
-      palms,
-    );
-  }
-
-  /*
-   * A posture whose hands have moved a share of the way from hanging, as the
-   * posture's own joints hold them, to resting on the thighs: each wrist
-   * travels on the straight line between the two placements and the hand turns
-   * by spherical interpolation, so `share` from a minimum-jerk profile gives a
-   * minimum-jerk reach.
-   * Parameter body: The body.
-   * Parameter posture: The posture with its legs placed and no arm goals.
-   * Parameter share: 0 hanging to 1 on the thighs.
-   * Parameter resolution: Optional same-query FK source, released with this
-   * placement.
-   * Parameter projection: Optional genuine same-query ROM source; actual joints
-   * still project.
-   * Parameter palms: The flat palms and the thigh skin prepared once for the law
-   * (`prepareSeatedPalms`), which every read places on the thighs as they
-   * are: the palm's reach is its hand shape's alone and the skin rides its
-   * thigh, so neither is read again per second. Absent, each read measures
-   * them.
-   * Returns: The posture with arm goals, or unchanged at 0.
-   */
-  export function arms(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    share: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-    palms?: ReturnType<typeof prepareSeatedPalms>,
-  ): IAutoMovieMotionHumanPosture {
-    return seatedHands.arms(
-      body,
-      posture,
-      share,
-      resolution,
-      projection,
-      palms,
-    );
-  }
-
-  /*
-   * A seated posture's hands a share of the way from hanging to where they
-   * rest: on the armrests of a seat that has them, on the thighs otherwise. A
-   * body getting up pushes on its armrests until its seat leaves the seat, as
-   * it rests on them sitting down.
-   * Parameter body: The body.
-   * Parameter posture: The posture with its legs placed and no arm goals.
-   * Parameter rests: The seat's armrests, world metres; none when absent.
-   * Parameter yaw: The seat's heading, degrees.
-   * Parameter share: 0 hanging to 1 resting.
-   * Parameter resolution: Optional exact FK source borrowed only for this
-   * synchronous placement.
-   * Parameter projection: Optional genuine same-body ROM metadata from that
-   * placement.
-   * Returns: The posture with arm goals, or unchanged at 0; a hand on an
-   * armrest bears once it is down.
-   */
-  export function rested(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    rests: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> | undefined,
-    yaw: number,
-    share: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ): IAutoMovieMotionHumanPosture {
-    return seatedHands.rested(
-      body,
-      posture,
-      rests,
-      yaw,
-      share,
-      resolution,
-      projection,
-    );
-  }
-
-  /*
-   * The goal that rests a hand on its armrest: the wrist a fifth of a hand's
-   * length above the rest, the palm down and the fingers ahead along the seat's
-   * heading, the hand bearing.
-   * Parameter body: The body.
-   * Parameter posture: The posture with its legs placed.
-   * Parameter side: The hand.
-   * Parameter rest: The armrest's point, world metres.
-   * Parameter yaw: The seat's heading, degrees.
-   * Returns: The arm's goal.
-   */
-  export function armrest(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    side: AutoMovieHumanSide,
-    rest: IAutoMovieVector3,
-    yaw: number,
-  ): IAutoMovieHumanLimbGoal {
-    return seatedHands.armrest(body, posture, side, rest, yaw);
+    pose: IAutoMoviePose,
+  ): (side: AutoMovieHumanSide) => number {
+    const bones: IAutoMovieResolvedBones = preparePoseBones(body)(pose);
+    const left: ReturnType<typeof seatedHandsThighs.prepareEntered> =
+      seatedHandsThighs.prepareEntered(body, "left");
+    const right: ReturnType<typeof seatedHandsThighs.prepareEntered> =
+      seatedHandsThighs.prepareEntered(body, "right");
+    return (side: AutoMovieHumanSide): number =>
+      (side === "left" ? left : right)(bones);
   }
 
   /*

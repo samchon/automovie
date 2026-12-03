@@ -14,8 +14,8 @@ import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
  */
 export namespace IAutoMovieHumanHeadEarRidge {
   /**
-   * Ridge together with the original coordinate sources its course evaluates.
-   * Original coordinate curves and the view retain the same course clock.
+   * Ridge together with the original coordinate sources its path evaluates.
+   * Original coordinate curves and the view retain the same path clock.
    * Extends the existing view with its three coordinate sources. No sampled
    * output surface recovers these coordinates. Coordinates use calibration mm
    * and physical station mm. Data performs no work. The ridge factory owns
@@ -68,7 +68,7 @@ export namespace IAutoMovieHumanHeadEarRidge {
     /** The same original ridge's section plane. */
     frame: IAutoMovieLoftSectionFrame;
     /**
-     * Actual first/second derivatives of the common original course
+     * Actual first/second derivatives of the common original path
      * coordinates, per physical station mm.
      */
     originJet: [[number, number, number], [number, number, number]];

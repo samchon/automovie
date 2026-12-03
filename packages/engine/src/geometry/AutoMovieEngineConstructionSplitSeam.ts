@@ -1,10 +1,12 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitSeam,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
+import { gaussLegendre8 } from "./internal/gaussLegendre8";
 
 /**
  * A split's curved seam (`IAutoMovieConstructionSplit.IProfile`): the curve
@@ -12,7 +14,7 @@ import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
  * holds the chord and the host end's outward normal.
  *
  * The curve is the clamped cubic spline, on chord-length parameters (mm)
- * between its knots, so it is parameterized by its own course and may run out
+ * between its knots, so it is parameterized by its own path and may run out
  * along the host before it turns across the end, through the seam's first end
  * (the host's end ring at phase `a`), the authored knots and its second end
  * (phase `b`). At each end its unit tangent is the line where the host's
@@ -36,7 +38,7 @@ export namespace AutoMovieEngineConstructionSplitSeam {
    */
   export function create(
     input: IAutoMovieConstructionSplitSeam.ICreateInput,
-  ): IAutoMovieConstructionSplitSeam.ISeam | string {
+  ): IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam> {
     const first: IAutoMovieSolidSurface.IJet = input.host.jet(
       input.station,
       input.seam.startPhaseRad,
@@ -47,21 +49,28 @@ export namespace AutoMovieEngineConstructionSplitSeam {
     );
     const A: AutoMovieVector3Tuple = [first.p[0]!, first.p[1]!, first.p[2]!];
     const B: AutoMovieVector3Tuple = [second.p[0]!, second.p[1]!, second.p[2]!];
-    const chord: number = norm(sub(B, A));
-    const e1: AutoMovieVector3Tuple | null = unit(sub(B, A));
-    if (e1 === null) return "the seam's ends coincide";
+    const chord: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(B, A));
+    const axis: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(B, A));
+    if (axis === null)
+      return { success: false, reason: "the seam's ends coincide" };
+    // Bound after the refusal, so the hoisted readers below see a present axis.
+    const e1: AutoMovieVector3Tuple = axis;
     // The plane's second axis: the declared heading, or the end normal, square to the chord and out of the host.
     const toward: AutoMovieVector3Tuple = input.heading ?? input.normal;
-    const square: AutoMovieVector3Tuple | null = unit(
-      sub(toward, scale(e1, dot(toward, e1))),
+    const square: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+      AutoMovieEngineSolidVector.sub(toward, AutoMovieEngineSolidVector.scale(e1, AutoMovieEngineSolidVector.dot(toward, e1))),
     );
     if (square === null)
-      return input.heading === undefined
-        ? "the host end's normal runs along the chord, so no seam plane stands"
-        : "the seam's heading runs along the chord, so no seam plane stands";
+      return {
+        success: false,
+        reason:
+          input.heading === undefined
+            ? "the host end's normal runs along the chord, so no seam plane stands"
+            : "the seam's heading runs along the chord, so no seam plane stands",
+      };
     const e2: AutoMovieVector3Tuple =
-      dot(square, input.normal) < 0 ? scale(square, -1) : square;
-    const normal: AutoMovieVector3Tuple = cross(e1, e2);
+      AutoMovieEngineSolidVector.dot(square, input.normal) < 0 ? AutoMovieEngineSolidVector.scale(square, -1) : square;
+    const normal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(e1, e2);
 
     // Knots in the plane's coordinates: (along e1 from A, along e2), mm. The
     // spline below is parameterized by chord length between knots, so a knot
@@ -70,39 +79,43 @@ export namespace AutoMovieEngineConstructionSplitSeam {
     // chord's span; coincident neighbours are refused with the spans below.
     const points: [number, number][] = [[0, 0]];
     for (const { alongMm: along, depthMm: depth } of input.knots) {
-      if (!(along >= 0 && along <= chord))
-        return `the seam's knot (${along}, ${depth}) mm stands beyond the chord's span [0, ${chord}] mm`;
+      if (along < 0 || along > chord)
+        return {
+          success: false,
+          reason: `the seam's knot (${along}, ${depth}) mm stands beyond the chord's span [0, ${chord}] mm`,
+        };
       points.push([along, depth]);
     }
     points.push([chord, 0]);
 
     // End tangents: the host's tangent plane meets the seam plane along
     // `n_host x n_seam`, oriented along the host's station out of it.
-    const tangent: (
+    function tangent(
       j: IAutoMovieSolidSurface.IJet,
       sign: 1 | -1,
-    ) => [number, number] | null = (
-      j: IAutoMovieSolidSurface.IJet,
-      sign: 1 | -1,
-    ): [number, number] | null => {
+    ): [number, number] | null {
       const u: AutoMovieVector3Tuple = [j.u[0]!, j.u[1]!, j.u[2]!];
       const v: AutoMovieVector3Tuple = [j.v[0]!, j.v[1]!, j.v[2]!];
-      const along: AutoMovieVector3Tuple | null = unit(
-        cross(cross(u, v), normal),
+      const along: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        AutoMovieEngineSolidVector.cross(AutoMovieEngineSolidVector.cross(u, v), normal),
       );
       // A direction square to the station derivative runs along the end
       // ring: it cannot leave the host.
-      if (along === null || !(Math.abs(dot(along, u)) > 0)) return null;
-      const out: AutoMovieVector3Tuple = scale(
+      if (along === null || Math.abs(AutoMovieEngineSolidVector.dot(along, u)) <= 0) return null;
+      const out: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
         along,
-        Math.sign(dot(along, u)) * input.into * sign,
+        Math.sign(AutoMovieEngineSolidVector.dot(along, u)) * input.into * sign,
       );
-      return [dot(out, e1), dot(out, e2)];
-    };
+      return [AutoMovieEngineSolidVector.dot(out, e1), AutoMovieEngineSolidVector.dot(out, e2)];
+    }
     const start: [number, number] | null = tangent(first, 1);
     const finish: [number, number] | null = tangent(second, -1);
     if (start === null || finish === null)
-      return "the host's tangent plane at a fork holds no direction of the seam plane leaving its end";
+      return {
+        success: false,
+        reason:
+          "the host's tangent plane at a fork holds no direction of the seam plane leaving its end",
+      };
 
     // The clamped cubic spline on chord-length parameters: interior
     // derivatives from the C2 condition, ends the unit tangents.
@@ -116,7 +129,7 @@ export namespace AutoMovieEngineConstructionSplitSeam {
         ),
     );
     if (!h.every((x: number): boolean => x > 0))
-      return "two of the seam's knots coincide";
+      return { success: false, reason: "two of the seam's knots coincide" };
     const D: [number, number][] = [
       start,
       ...Array.from({ length: K - 2 }, (): [number, number] => [0, 0]),
@@ -157,13 +170,7 @@ export namespace AutoMovieEngineConstructionSplitSeam {
     }
 
     // One span's cubic Hermite on s in [0, h_i]: value and derivative.
-    const span: (
-      i: number,
-      s: number,
-    ) => { p: [number, number]; d: [number, number] } = (
-      i: number,
-      s: number,
-    ): { p: [number, number]; d: [number, number] } => {
+    function span(i: number, s: number): ICreateSpanResult {
       const H: number = h[i]!;
       const x: number = s / H;
       const [h00, h10, h01, h11]: number[] = [
@@ -178,34 +185,34 @@ export namespace AutoMovieEngineConstructionSplitSeam {
         -6 * x ** 2 + 6 * x,
         3 * x ** 2 - 2 * x,
       ];
-      const out: (c: 0 | 1) => [number, number] = (
-        c: 0 | 1,
-      ): [number, number] => [
-        h00! * points[i]![c] +
-          h10! * H * D[i]![c] +
-          h01! * points[i + 1]![c] +
-          h11! * H * D[i + 1]![c],
-        (g00! * points[i]![c]) / H +
-          g10! * D[i]![c] +
-          (g01! * points[i + 1]![c]) / H +
-          g11! * D[i + 1]![c],
-      ];
+      function out(c: 0 | 1): [number, number] {
+        return [
+          h00! * points[i]![c] +
+            h10! * H * D[i]![c] +
+            h01! * points[i + 1]![c] +
+            h11! * H * D[i + 1]![c],
+          (g00! * points[i]![c]) / H +
+            g10! * D[i]![c] +
+            (g01! * points[i + 1]![c]) / H +
+            g11! * D[i + 1]![c],
+        ];
+      }
       const [px, dx]: [number, number] = out(0);
       const [py, dy]: [number, number] = out(1);
       return { p: [px, py], d: [dx, dy] };
-    };
+    }
     // Arclength of span i from 0 to s: 8-point Gauss-Legendre on the speed.
-    const partial: (i: number, s: number) => number = (
-      i: number,
-      s: number,
-    ): number => {
+    function partial(i: number, s: number): number {
       let total: number = 0;
-      for (let q: number = 0; q < 8; ++q) {
-        const d: [number, number] = span(i, (s * (1 + GAUSS[q]![0])) / 2).d;
-        total += GAUSS[q]![1] * Math.hypot(d[0], d[1]);
+      for (let q: number = 0; q < gaussLegendre8.NODES.length; ++q) {
+        const d: [number, number] = span(
+          i,
+          (s * (1 + gaussLegendre8.NODES[q]!)) / 2,
+        ).d;
+        total += gaussLegendre8.WEIGHTS[q]! * Math.hypot(d[0], d[1]);
       }
       return (total * s) / 2;
-    };
+    }
     const lengths: number[] = h.map((H: number, i: number): number =>
       partial(i, H),
     );
@@ -213,10 +220,10 @@ export namespace AutoMovieEngineConstructionSplitSeam {
       (x: number, y: number): number => x + y,
       0,
     );
-    const world: (p: [number, number]) => AutoMovieVector3Tuple = (
-      p: [number, number],
-    ): AutoMovieVector3Tuple => add(A, add(scale(e1, p[0]), scale(e2, p[1])));
-    return {
+    function world(p: [number, number]): AutoMovieVector3Tuple {
+      return AutoMovieEngineSolidVector.add(A, AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(e1, p[0]), AutoMovieEngineSolidVector.scale(e2, p[1])));
+    }
+    const value: IAutoMovieConstructionSplitSeam.ISeam = {
       ends: [A, B],
       normal,
       length,
@@ -236,8 +243,8 @@ export namespace AutoMovieEngineConstructionSplitSeam {
           i,
           (lo + hi) / 2,
         );
-        const d: AutoMovieVector3Tuple | null = unit(
-          add(scale(e1, at.d[0]), scale(e2, at.d[1])),
+        const d: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+          AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(e1, at.d[0]), AutoMovieEngineSolidVector.scale(e2, at.d[1])),
         );
         // The curvature vector: the span's second derivative less its part along the tangent, over the squared speed.
         const H: number = h[i]!;
@@ -254,14 +261,15 @@ export namespace AutoMovieEngineConstructionSplitSeam {
           speed > 0 ? (dd[0] * at.d[0] + dd[1] * at.d[1]) / speed : 0;
         const bend: AutoMovieVector3Tuple =
           speed > 0
-            ? add(
-                scale(e1, (dd[0] - turn * at.d[0]) / speed),
-                scale(e2, (dd[1] - turn * at.d[1]) / speed),
+            ? AutoMovieEngineSolidVector.add(
+                AutoMovieEngineSolidVector.scale(e1, (dd[0] - turn * at.d[0]) / speed),
+                AutoMovieEngineSolidVector.scale(e2, (dd[1] - turn * at.d[1]) / speed),
               )
             : [0, 0, 0];
         return { point: world(at.p), tangent: d ?? e1, bend };
       },
     };
+    return { success: true, value };
   }
 
   /**
@@ -280,7 +288,7 @@ export namespace AutoMovieEngineConstructionSplitSeam {
    */
   export function straight(
     input: IAutoMovieConstructionSplitSeam.IStraightInput,
-  ): IAutoMovieConstructionSplitSeam.ISeam | string {
+  ): IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam> {
     const pa: readonly number[] = input.host.jet(
       input.station,
       input.seam.startPhaseRad,
@@ -291,45 +299,41 @@ export namespace AutoMovieEngineConstructionSplitSeam {
     ).p;
     const A: AutoMovieVector3Tuple = [pa[0]!, pa[1]!, pa[2]!];
     const B: AutoMovieVector3Tuple = [pb[0]!, pb[1]!, pb[2]!];
-    const e1: AutoMovieVector3Tuple | null = unit(sub(B, A));
-    if (e1 === null) return "the seam's ends coincide";
+    const e1: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(B, A));
+    if (e1 === null)
+      return { success: false, reason: "the seam's ends coincide" };
     // The plane's second axis, as `create` takes it: a composed end's bisector when one is given, else the end normal.
     const toward: AutoMovieVector3Tuple = input.heading ?? input.normal;
-    const square: AutoMovieVector3Tuple | null = unit(
-      sub(toward, scale(e1, dot(toward, e1))),
+    const square: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+      AutoMovieEngineSolidVector.sub(toward, AutoMovieEngineSolidVector.scale(e1, AutoMovieEngineSolidVector.dot(toward, e1))),
     );
     if (square === null)
-      return input.heading === undefined
-        ? "the host end's normal runs along the chord, so no seam plane stands"
-        : "the seam's heading runs along the chord, so no seam plane stands";
+      return {
+        success: false,
+        reason:
+          input.heading === undefined
+            ? "the host end's normal runs along the chord, so no seam plane stands"
+            : "the seam's heading runs along the chord, so no seam plane stands",
+      };
     const e2: AutoMovieVector3Tuple =
-      dot(square, input.normal) < 0 ? scale(square, -1) : square;
-    const length: number = norm(sub(B, A));
-    return {
+      AutoMovieEngineSolidVector.dot(square, input.normal) < 0 ? AutoMovieEngineSolidVector.scale(square, -1) : square;
+    const length: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(B, A));
+    const value: IAutoMovieConstructionSplitSeam.ISeam = {
       ends: [A, B],
-      normal: cross(e1, e2),
+      normal: AutoMovieEngineSolidVector.cross(e1, e2),
       length,
       at: (t: number): IAutoMovieConstructionSplitSeam.IPoint => ({
-        point: add(A, scale(e1, Math.min(1, Math.max(0, t)) * length)),
+        point: AutoMovieEngineSolidVector.add(A, AutoMovieEngineSolidVector.scale(e1, Math.min(1, Math.max(0, t)) * length)),
         tangent: e1,
         bend: [0, 0, 0],
       }),
     };
+    return { success: true, value };
   }
 
-  /*
-   * 8-point Gauss-Legendre nodes and weights on [-1, 1].
-   */
-  const GAUSS: [number, number][] = [
-    [-0.9602898564975363, 0.1012285362903763],
-    [-0.7966664774136267, 0.2223810344533745],
-    [-0.525532409916329, 0.3137066458778873],
-    [-0.1834346424956498, 0.362683783378362],
-    [0.1834346424956498, 0.362683783378362],
-    [0.525532409916329, 0.3137066458778873],
-    [0.7966664774136267, 0.2223810344533745],
-    [0.9602898564975363, 0.1012285362903763],
-  ];
+  interface ICreateSpanResult {
+    p: [number, number];
+    d: [number, number];
+  }
 }
 
-const { add, cross, dot, norm, scale, sub, unit } = AutoMovieEngineSolidVector;

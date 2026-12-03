@@ -1,3 +1,5 @@
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+
 /*
  * Polyphase coefficients of the 4× interpolator that estimates true peak, after
  * ITU-R BS.1770-5 Annex 2.
@@ -16,16 +18,7 @@
 export const AUTOMOVIE_TRUE_PEAK_PHASES: readonly Float64Array[] =
   ((): Float64Array[] => {
     const beta: number = 0.1102 * (80 - 8.7);
-    const bessel: (x: number) => number = (x: number): number => {
-      let sum: number = 1;
-      let term: number = 1;
-      for (let k: number = 1; term > sum * 1e-21; ++k) {
-        term *= (x / (2 * k)) * (x / (2 * k));
-        sum += term;
-      }
-      return sum;
-    };
-    const norm: number = bessel(beta);
+    const norm: number = AutoMovieEngineMath.kaiserBesselI0(beta);
     return [1, 2, 3].map((phase: number): Float64Array => {
       const taps: Float64Array = new Float64Array(24);
       for (let j: number = -11; j <= 12; ++j) {
@@ -33,7 +26,9 @@ export const AUTOMOVIE_TRUE_PEAK_PHASES: readonly Float64Array[] =
         const ratio: number = t / 12;
         taps[j + 11] =
           ((Math.sin(Math.PI * t) / (Math.PI * t)) *
-            bessel(beta * Math.sqrt(Math.max(0, 1 - ratio * ratio)))) /
+            AutoMovieEngineMath.kaiserBesselI0(
+              beta * Math.sqrt(Math.max(0, 1 - ratio * ratio)),
+            )) /
           norm;
       }
       return taps;

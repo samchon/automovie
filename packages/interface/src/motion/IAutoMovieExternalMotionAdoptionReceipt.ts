@@ -1,8 +1,8 @@
 import type { IAutoMovieClip } from "../core/IAutoMovieClip";
 import type { IAutoMovieExternalModelInspection } from "../model/IAutoMovieExternalModelInspection";
 import type { IAutoMovieExternalMotionAdoptionDecision } from "./IAutoMovieExternalMotionAdoptionDecision";
-import type { IAutoMovieExternalMotionNativeHandoff } from "./IAutoMovieExternalMotionNativeHandoff";
-import type { IAutoMovieExternalMotionRetargetHandoff } from "./IAutoMovieExternalMotionRetargetHandoff";
+import type { IAutoMovieExternalMotionAdoptionReceiptNative } from "./IAutoMovieExternalMotionAdoptionReceiptNative";
+import type { IAutoMovieExternalMotionAdoptionReceiptRetarget } from "./IAutoMovieExternalMotionAdoptionReceiptRetarget";
 import type { IAutoMovieExternalMotionSource } from "./IAutoMovieExternalMotionSource";
 
 /**
@@ -10,34 +10,20 @@ import type { IAutoMovieExternalMotionSource } from "./IAutoMovieExternalMotionS
  * retarget pass. It copies everything it holds, so mutating it never changes
  * the inspection or the decision it came from.
  */
-export type IAutoMovieExternalMotionAdoptionReceipt = {
-  /** Copy of the source identity that was checked against the inspection. */
-  source: IAutoMovieExternalMotionSource;
-
-  /** Deep copy of the selected take with its tracks in source order. */
-  take: IAutoMovieClip;
-} & (
-  | {
-      /** The selected take remains on the declared source rig. */
-      mode: "native";
-
-      /**
-       * Copied native binding; conversion to executable motion remains a later
-       * operation.
-       */
-      handoff: IAutoMovieExternalMotionNativeHandoff;
-    }
-  | {
-      /** The selected take requires an explicit later transfer to a target rig. */
-      mode: "retarget";
-
-      /** Copied source binding, validated scale and unresolved target identity. */
-      handoff: IAutoMovieExternalMotionRetargetHandoff;
-    }
-);
+export type IAutoMovieExternalMotionAdoptionReceipt =
+  | IAutoMovieExternalMotionAdoptionReceiptNative
+  | IAutoMovieExternalMotionAdoptionReceiptRetarget;
 
 /** Inputs whose validation produces a motion adoption receipt. */
 export namespace IAutoMovieExternalMotionAdoptionReceipt {
+  /** Copied source identity and selected take shared by both modes. */
+  export interface ISelection {
+    /** Copy of the source identity that was checked against the inspection. */
+    source: IAutoMovieExternalMotionSource;
+
+    /** Deep copy of the selected take with its tracks in source order. */
+    take: IAutoMovieClip;
+  }
   /**
    * One explicit decision against an unmodified resident-byte inspection.
    *

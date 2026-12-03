@@ -5,13 +5,11 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanColliderDistance
-} from "../../../../../packages/motions/src/posture/internal/HumanColliderDistance";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
+import { prepareHumanColliderDistance } from "../../../../../packages/motions/src/posture/internal/prepareHumanColliderDistance";
 
 /** Rounding of one sphere's placement and distance, metres. */
 const ROUNDING: number = 1e-12;
@@ -31,7 +29,11 @@ function sphere(
     bone,
     pose: {
       position,
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, turn),
+      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+        x: 0,
+        y: 0,
+        z: 1,
+      })(turn),
     },
     shapes: [
       {
@@ -68,30 +70,31 @@ function sphere(
  * 5. Prepared readings in either order retain the analytic distances and
  *    first-minimum ownership.
  * 6. A body without colliders has no distance.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines signed collider distance, composed bone placement, stable ties and prepared out-of-order reads.
+ * @evidence contracts/development/testing.md#behavioral-verification Queries two sphere colliders with point and tapered segment probes, then tests a tie, empty body and reversed prepared reads.
+ * @evidence contracts/development/testing.md#independent-expectations The composed chest at x = 0.8 gives 0.15 m from x = 0.45, the interior head yields −0.05 m and adding 0.05 taper reduces 0.3 m to 0.25.
  */
 export function test_motions_posture_collider_distance(): void {
   const body: IAutoMovieMotionHumanColliders.IPlaced[] = [
     sphere("head", { x: 0, y: 0, z: 0 }, 0, { x: 0, y: 0, z: 0 }, 0.1),
     sphere("chest", { x: 1, y: 0, z: 0 }, 90, { x: 0, y: 0.2, z: 0 }, 0.2),
   ];
-  const at = (
+  const read = prepareHumanColliderDistance(body);
+  function at(
     a: IAutoMovieVector3,
     b: IAutoMovieVector3 = a,
     taper?: readonly [number, number],
-  ): IAutoMovieMotionHumanColliders.IDistance =>
-    HumanColliderDistance(
-      body,
-      a,
-      b,
-      taper,
-      taper === undefined ? 0 : Math.max(...taper),
-    );
-  const is = (
+  ): IAutoMovieMotionHumanColliders.IDistance {
+    return read(a, b, taper);
+  }
+  function is(
     found: IAutoMovieMotionHumanColliders.IDistance,
     distance: number,
     bone: AutoMovieHumanoidBone,
-  ): boolean =>
-    nclose(found.distance, distance, ROUNDING) && found.bone === bone;
+  ): boolean {
+    return nclose(found.distance, distance, ROUNDING) && found.bone === bone;
+  }
 
   // 1. The placed chest.
   TestValidator.predicate(
@@ -120,13 +123,11 @@ export function test_motions_posture_collider_distance(): void {
   ];
   TestValidator.equals(
     "the first strict minimum",
-    HumanColliderDistance(twins, b, b, undefined, 0).bone,
+    prepareHumanColliderDistance(twins)(b, b).bone,
     "head",
   );
 
   // 5. The prepared reader.
-  const read: ReturnType<typeof HumanColliderDistance.prepare> =
-    HumanColliderDistance.prepare(body);
   TestValidator.predicate(
     "the prepared reader returns independent distances after a reverse seek",
     is(read(a, b, [0.05, 0.05]), 0.25, "chest") &&
@@ -136,7 +137,7 @@ export function test_motions_posture_collider_distance(): void {
         "head",
       ) &&
       is(read(a, b), 0.3, "chest") &&
-      HumanColliderDistance.prepare(twins)(b, b).bone === "head",
+      prepareHumanColliderDistance(twins)(b, b).bone === "head",
   );
 
   // 6. No colliders.
@@ -144,7 +145,7 @@ export function test_motions_posture_collider_distance(): void {
     "no colliders, no distance",
     throwsError(
       (): IAutoMovieMotionHumanColliders.IDistance =>
-        HumanColliderDistance([], a, b, undefined, 0),
+        prepareHumanColliderDistance([])(a, b),
       "A body without colliders has no distance",
     ),
   );

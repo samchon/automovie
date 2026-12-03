@@ -4,8 +4,8 @@ import type {
   IAutoMovieRenderTextureSource,
 } from "@automovie/interface";
 
+import { AutoMovieRenderSceneTexture } from "../AutoMovieRenderSceneTexture";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
-import { readTextureSource } from "./readTextureSource";
 
 /*
  * Describe every retained, reachable gait table from its actual owned texture.
@@ -16,21 +16,14 @@ import { readTextureSource } from "./readTextureSource";
  * observations empty. Failed release retains that map as conservative potential
  * ownership.
  */
-export const describeFormationTextureSources: (
+export function describeFormationTextureSources(
   formation: string,
   representations: ReadonlyMap<
     IAutoMovieCompiledFormationLod["tier"],
     IFormationTierRepresentation
   >,
   drawableTiers: ReadonlySet<IAutoMovieCompiledFormationLod["tier"]>,
-) => NonNullable<IAutoMovieRenderTextureResidency["runtimeTextures"]> = (
-  formation: string,
-  representations: ReadonlyMap<
-    IAutoMovieCompiledFormationLod["tier"],
-    IFormationTierRepresentation
-  >,
-  drawableTiers: ReadonlySet<IAutoMovieCompiledFormationLod["tier"]>,
-): NonNullable<IAutoMovieRenderTextureResidency["runtimeTextures"]> => {
+): NonNullable<IAutoMovieRenderTextureResidency["runtimeTextures"]> {
   const sources: NonNullable<
     IAutoMovieRenderTextureResidency["runtimeTextures"]
   >[number][] = [];
@@ -39,9 +32,9 @@ export const describeFormationTextureSources: (
     for (const take of representation.cycle.takes.values()) {
       const owner: string = `formation-cycle:${JSON.stringify([formation, tier, take.gait])}`;
       const { asset: _asset, ...texture }: IAutoMovieRenderTextureSource =
-        readTextureSource(owner, take.texture);
+        AutoMovieRenderSceneTexture.readSource(owner, take.texture);
       sources.push({ owner, texture });
     }
   }
   return sources;
-};
+}

@@ -34,7 +34,7 @@ export namespace IAutoMovieMotionHumanSocial {
     winner: "one" | "other";
 
     /** Seconds of struggle; 3 when absent. */
-    seconds?: number;
+    duration?: number;
 
     /**
      * The forearms' angle from upright at the pin, degrees; the law's own when

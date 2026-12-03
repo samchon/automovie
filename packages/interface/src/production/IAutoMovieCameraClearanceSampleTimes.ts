@@ -30,7 +30,7 @@ export namespace IAutoMovieCameraClearanceSampleTimes {
    * representability gate is not a workload budget, and representable
    * populations can still exhaust host resources.
    */
-  export type IProps = {
+  export interface IProps {
     /** Shot length in seconds. */
     duration: number;
 
@@ -42,5 +42,5 @@ export namespace IAutoMovieCameraClearanceSampleTimes {
 
     /** Object clips whose node channels move obstacles. */
     objectMotions: readonly IAutoMovieClip[];
-  };
+  }
 }

@@ -79,8 +79,8 @@ export namespace IAutoMovieConstructionContinuation {
   /**
    * The band that joins two unequal ends.
    *
-   * Engine admission: `rail` positive and finite and inside the part's domain;
-   * `count` a multiple of 4 of at least 8; `rows` a positive integer.
+   * Engine admission: `rail` positive and inside the part's domain; `count` a
+   * multiple of 4 of at least 8; `rows` a positive integer.
    */
   export interface IBand {
     /**

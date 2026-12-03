@@ -129,7 +129,11 @@ export namespace AutoMovieHumanSkeletonLaw {
       bones.push({ bone, parent, position, toward, tip });
     }
     const { occiput, crown }: IAutoMovieHumanHeadLane.ISkeleton = head.skeleton;
-    const atlas: AutoMovieVector3Tuple = lerp(neckBase, occiput, 0.85);
+    const atlas: AutoMovieVector3Tuple = AutoMovieHumanSkeletonChain.lerp(
+      neckBase,
+      occiput,
+      0.85,
+    );
     add("neck", "chest", neckBase, atlas);
     add("atlas", "neck", atlas, occiput);
     add("head", "atlas", occiput, crown, crown);
@@ -219,7 +223,7 @@ export namespace AutoMovieHumanSkeletonLaw {
 
     // Trunk column: hip centres, de Leva trunk boundaries, neck base.
     const hipY: number = HIP * S;
-    const pelvis: AutoMovieVector3Tuple = lerp(
+    const pelvis: AutoMovieVector3Tuple = AutoMovieHumanSkeletonChain.lerp(
       legs.left.hip,
       legs.right.hip,
       0.5,
@@ -298,7 +302,11 @@ export namespace AutoMovieHumanSkeletonLaw {
         (t: AutoMovieVector3Tuple[]): AutoMovieVector3Tuple[] => t.map(moved),
       );
       const ball: AutoMovieVector3Tuple = moved(centres.ball);
-      const midfoot: AutoMovieVector3Tuple = lerp(own.ankle, ball, 0.4);
+      const midfoot: AutoMovieVector3Tuple = AutoMovieHumanSkeletonChain.lerp(
+        own.ankle,
+        ball,
+        0.4,
+      );
       add(`${side}UpperLeg`, "hips", own.hip, own.knee);
       add(`${side}LowerLeg`, `${side}UpperLeg`, own.knee, own.ankle);
       add(`${side}Foot`, `${side}LowerLeg`, own.ankle, ball);
@@ -325,11 +333,6 @@ export namespace AutoMovieHumanSkeletonLaw {
     return { bones, hands };
   }
 }
-/*
- * Fixed-size interpolation of the generating joint references.
- */
-const { lerp }: typeof AutoMovieHumanSkeletonChain =
-  AutoMovieHumanSkeletonChain;
 /*
  * ANSUR II joint-centre stature fractions, sexes averaged
  * (`docs/anatomy/skeleton.md`): the hip, for the trunk column. The leg's own

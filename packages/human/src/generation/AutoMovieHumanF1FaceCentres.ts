@@ -1,5 +1,5 @@
-import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
-import { AutoMovieHumanF1FacePriors as P } from "./AutoMovieHumanF1FacePriors";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanF1FacePriors } from "./AutoMovieHumanF1FacePriors";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -24,7 +24,7 @@ export namespace AutoMovieHumanF1FaceCentres {
     /** The unit normal. */
     normal: AutoMovieVector3Tuple;
 
-    /** The plane's station along the course it is square to, from the course's reference point, mm. */
+    /** The plane's station along the path it is square to, from the path's reference point, mm. */
     station: number;
   }
 
@@ -53,13 +53,13 @@ export namespace AutoMovieHumanF1FaceCentres {
    */
   export function muzzle(stomion: AutoMovieVector3Tuple, cheilion: AutoMovieVector3Tuple, forward: AutoMovieVector3Tuple, lateral: AutoMovieVector3Tuple): IMuzzle {
     const X: AutoMovieVector3Tuple = unit(forward);
-    const frame: IAutoMovieHumanSegmentFrame = fromZX(along(stomion, X, -P.LIP_MARGIN_TISSUE_MM), along(lateral, X, -dot(lateral, X)), X);
+    const frame: IAutoMovieHumanSegmentFrame = fromZX(along(stomion, X, -AutoMovieHumanF1FacePriors.LIP_MARGIN_TISSUE_MM), along(lateral, X, -dot(lateral, X)), X);
     return { frame, half: dot(sub(cheilion, stomion), frame.axes[2]) };
   }
   /**
-   * The ring between the neck and the head: the plane square to the course from the neck's base centre through the head's origin, through
+   * The ring between the neck and the head: the plane square to the path from the neck's base centre through the head's origin, through
    * the cervical point, the corner between the floor under the jaw and the neck's front. Its station is counted from the head's origin
-   * along the course, negative below it.
+   * along the path, negative below it.
    */
   export function ring(neckBase: AutoMovieVector3Tuple, headOrigin: AutoMovieVector3Tuple, cervical: AutoMovieVector3Tuple): IPlane {
     const normal: AutoMovieVector3Tuple = unit(sub(headOrigin, neckBase));
@@ -72,11 +72,11 @@ export namespace AutoMovieHumanF1FaceCentres {
    * plane is never the eye's. The measure is the greater of `(rho - 1) sqrt(a b)`, `rho` the point's elliptic radius, and the distance
    * behind that plane: negative inside, where the skin is the eye's.
    */
-  export function orbit(frame: IAutoMovieHumanSegmentFrame, breadth: number = P.ORBIT_BREADTH_MM, height: number = P.ORBIT_HEIGHT_MM): (p: AutoMovieVector3Tuple) => number {
+  export function orbit(frame: IAutoMovieHumanSegmentFrame, breadth: number = AutoMovieHumanF1FacePriors.ORBIT_BREADTH_MM, height: number = AutoMovieHumanF1FacePriors.ORBIT_HEIGHT_MM): (p: AutoMovieVector3Tuple) => number {
     const a: number = breadth / 2;
     const b: number = height / 2;
     return (p: AutoMovieVector3Tuple): number => {
-      const q: AutoMovieVector3Tuple = F.toLocal(frame, p);
+      const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.toLocal(frame, p);
       return Math.max((Math.hypot(q[2] / a, q[1] / b) - 1) * Math.sqrt(a * b), -q[0]);
     };
   }
@@ -87,7 +87,7 @@ export namespace AutoMovieHumanF1FaceCentres {
    */
   export function wedge(mouth: IMuzzle, sublabiale: AutoMovieVector3Tuple, subnasale: AutoMovieVector3Tuple): (p: AutoMovieVector3Tuple) => number {
     function phase(p: AutoMovieVector3Tuple): [number, number, number] {
-      const q: AutoMovieVector3Tuple = F.toLocal(mouth.frame, p);
+      const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.toLocal(mouth.frame, p);
       return [Math.atan2(q[1], q[0]), Math.hypot(q[0], q[1]), q[2]];
     }
     const low: number = phase(sublabiale)[0];

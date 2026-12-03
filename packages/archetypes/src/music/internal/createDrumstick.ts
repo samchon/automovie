@@ -1,11 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 /*
  * A scenic wooden drumstick along +Y, with its butt at the origin. The overall
@@ -15,13 +13,12 @@ import {
  * estimates. `face` is the bead's tangent point on +Z. The grip frame is offset
  * by the same amount, so the line to the face follows the stick and the shaft
  * clears the head when the bead lands.
- * Parameter params: The model id, supplied as an option or as a positional string.
+ * Parameter params: The scene id.
  * Returns: A rigid wooden stick with `grip` and `face` contacts.
  */
 export function createDrumstick(
-  params: { id?: string } | string = {},
+  params: ICreateDrumstickParams = {},
 ): AutoMovieArchetype<"grip" | "face", never> {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const length: number = 0.4064;
   const shaftRadius: number = 0.014351 / 2;
   const beadRadius: number = 0.009;
@@ -30,7 +27,7 @@ export function createDrumstick(
   const color: string = "#c58b54";
   const builder: AutoMovieArchetypeBuilder<"grip" | "face", never> =
     new AutoMovieArchetypeBuilder({
-      id: typeof params === "string" ? params : params.id,
+      id: params.id,
       name: "drumstick",
       material: "wood",
       draw: new AutoMovieArchetypeDrawSession<never>(
@@ -39,18 +36,32 @@ export function createDrumstick(
         undefined,
       ),
     });
-  builder.rod("shaft", shaftRadius, v(0, 0, 0), v(0, shoulder, 0), { color });
-  builder.rod("neck", shaftRadius * 0.55, v(0, shoulder, 0), v(0, bead, 0), {
+  builder.rod(
+    "shaft",
+    shaftRadius,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieEngineVector3.create(0, shoulder, 0),
+    { color },
+  );
+  builder.rod(
+    "neck",
+    shaftRadius * 0.55,
+    AutoMovieEngineVector3.create(0, shoulder, 0),
+    AutoMovieEngineVector3.create(0, bead, 0),
+    {
+      color,
+    },
+  );
+  builder.ball("bead", beadRadius, AutoMovieEngineVector3.create(0, bead, 0), {
     color,
   });
-  builder.ball("bead", beadRadius, v(0, bead, 0), { color });
   builder.affordance({
     id: "grip",
     kind: "handle",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, 0.105, beadRadius),
-      v(0, 0, -1),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0.105, beadRadius),
+      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -60,11 +71,15 @@ export function createDrumstick(
     id: "face",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, bead, beadRadius),
-      v(0, 0, 1),
-      v(0, 1, 0),
+      AutoMovieEngineVector3.create(0, bead, beadRadius),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
   });
   return builder.build(0.05);
+}
+
+interface ICreateDrumstickParams {
+  id?: string;
 }

@@ -1,168 +1,52 @@
-import { type AutoMovieEnginePhysicsGjkTypes, AutoMovieEngineMotionBound, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
-
+import {
+  type AutoMovieEngineMotionBound,
+  type AutoMovieEnginePhysicsGjkTypes,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMoviePhysicalShapeNearest,
   IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
-import { HumanArmShapes as S } from "./HumanArmShapes";
-import { HumanArmTrajectoryDeepestStep } from "./HumanArmTrajectoryDeepestStep";
+import { HumanArmShapes } from "./HumanArmShapes";
+import {
+  emptyHumanArmTrajectoryBox,
+  humanArmTrajectoryBoxGap,
+  humanArmTrajectoryShapeBox,
+  includeHumanArmTrajectoryBall,
+  prepareHumanArmTrajectoryBoxCandidates,
+  type HumanArmTrajectoryBox,
+} from "./HumanArmTrajectoryBoxes";
+import { prepareHumanArmTrajectoryDeepestStep } from "./HumanArmTrajectoryDeepestStep";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
-import { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectorySweepBound } from "./HumanArmTrajectorySweepBound";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
-import { HumanAuditModel } from "./HumanAuditModel";
+import { prepareHumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { prepareHumanArmSweepBound } from "./prepareHumanArmSweepBound";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
+import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
+import type { IHumanArmTrajectoryLinksStep } from "./IHumanArmTrajectoryLinksStep";
+import { prepareHumanArmLinkShapes } from "./HumanArmTrajectoryLinks";
+import { castHumanArmLink } from "./HumanArmTrajectoryLinks";
+import { prepareHumanLinkCertificateCertify } from "./humanLinkCertificateCertify";
 
 /*
- * An arm's sweeps over one interval between read waypoints: every axis sphere
- * against every shape whose bounding sphere lies within the pairs' reach of the
- * sphere at the interval's first waypoint, its course read through its place at
- * every frame of the interval, carried into the shape's frame at the first,
- * each frame step its chord, as the frame grid's own reading takes it. Every
- * step within the active set is its own sweep, as each of trajopt's subdivided
- * casts is its own contact: the merit counts each step past its allowance and
- * the convex model linearises each, so a miss that spans several steps is moved
- * by all of them at once. A step shorter than the sphere's radius relative to a
- * shape sweeps nothing against it and is left out, as is a step the shape's
- * bounding sphere shows clear of its allowance by more than `T.CHECK`, which no
- * reader uses, and a step the last exact reading of the same course still keeps
- * that clear by conservative advancement (Mirtich 1996): the course's chord
- * travel since that reading (`AutoMovieEngineMotionBound`) is less than its
- * distance's excess over the check.
- * Parameter c: The context.
- * Parameter a: The arm.
- * Parameter k: The interval's first waypoint.
- * Parameter from: The arm placed at `k`.
- * Parameter near: The arm on the way to the interval's last waypoint.
- * Returns: The sweeps, by sphere, then shape, then step.
- */
-export function HumanArmTrajectorySweep(
-  c: M.IContext,
-  a: number,
-  k: number,
-  from: IAutoMovieMotionHumanArmGeometry.IPlaced,
-  near: HumanArmTrajectoryHalfStep.INear,
-): HumanArmTrajectorySweep.ISwept[] {
-  const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-  const out: HumanArmTrajectorySweep.ISwept[] = [];
-  for (let probe: number = 0; probe < G.SURFACE; ++probe) {
-    const [pa, r]: readonly [IAutoMovieVector3, number] = from.probes[probe]!;
-    for (const shape of S.near(
-      frame,
-      pa,
-      r + T.REACH,
-      undefined,
-      c.reachable[a]![k]!,
-    )) {
-      // The hand's spheres on what the hand rests on are the goal's contact.
-      if (probe >= G.WRIST && frame.resting.has(frame.shapes[shape]!.part))
-        continue;
-      // The probe's course relative to the shape, which may move too.
-      const frames: number[] = [k];
-      const course: IAutoMovieVector3[] = [pa];
-      const turns: IAutoMovieQuaternion[] = [AutoMovieEngineQuaternion.identity()];
-      for (const step of near.path) {
-        const moved: IOfMoved = HumanArmTrajectoryHalfStep.carry(
-          c,
-          a,
-          k,
-          step.at,
-          shape,
-          step.placed.probes[probe]![0],
-        );
-        frames.push(step.at);
-        course.push(moved.point);
-        turns.push(moved.turn);
-      }
-      const s: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[shape]!;
-      const bound: AutoMovieEngineMotionBound.IPrepared | undefined =
-        HumanArmTrajectorySweepBound.chords(c, k, frames, course);
-
-      // The last exact reading of this course: its step and its distance.
-      let read: number = -1;
-      let gap: number = 0;
-      for (let i: number = 0; i + 1 < course.length; ++i) {
-        // A step shorter than the sphere's radius relative to the shape
-        // passes through nothing its two places do not already touch: the
-        // sweep guards the course between frames against passing through a
-        // shape, and what a place itself touches is the pairs' reading, at
-        // the read waypoints and over their courses through every frame.
-        if (AutoMovieEngineVector3.distance(course[i]!, course[i + 1]!) < r) continue;
-        const lower: number = Math.min(
-          c.allowed(a, frames[i]!, probe, shape),
-          c.allowed(a, frames[i + 1]!, probe, shape),
-        );
-
-        // Conservative advancement (Mirtich 1996, ch. 3): each end of this
-        // step's chord lies within the course's travel since the last
-        // exact reading of that reading's chord ends, and a segment's
-        // distance to a convex shape changes no more than its ends move, so
-        // a step that reading still keeps past the check distance has no
-        // reader and its shape is not read.
-        if (
-          bound !== undefined &&
-          read >= 0 &&
-          1000 *
-            (gap -
-              bound.travel(bound.times[read]!, bound.times[i + 1]!) -
-              r -
-              lower) >
-            T.CHECK
-        )
-          continue;
-
-        // A step its shape's bounding sphere shows clear of its allowance
-        // by more than the active set's check distance has no reader: the
-        // merit counts only a sweep past its allowance and the convex model
-        // only one within `T.CHECK` of it (TrajOpt's d_check, Schulman et
-        // al. 2014, section IV), so its exact distance is not read.
-        if (
-          1000 *
-            (HumanArmTrajectoryHalfStep.sphere(s, course[i]!, course[i + 1]!) -
-              r -
-              lower) >
-          T.CHECK
-        )
-          continue;
-        const reading: IAutoMoviePhysicalShapeNearest.IResult =
-          AutoMovieEnginePhysics.physicalShapeNearest(s.pose, s.shape, course[i]!, course[i + 1]!);
-        read = i;
-        gap = reading.distance;
-        if (1000 * (reading.distance - r - lower) > T.CHECK) continue;
-        out.push({
-          probe,
-          shape,
-          from: frames[i]!,
-          start: course[i]!,
-          first: turns[i]!,
-          other: frames[i + 1]!,
-          to: course[i + 1]!,
-          turn: turns[i + 1]!,
-          clear: reading.distance - r,
-          lower,
-          near: reading,
-        });
-      }
-    }
-  }
-  return out;
-}
-
-/*
- * The arm's probes swept between two read waypoints of its trajectory
- * (`HumanArmTrajectoryModel`): each probe's course from one to the next is read
+ * The arm's collider probes swept between two read waypoints of its trajectory
+ * (`HumanArmTrajectoryModel`): each part's trajectory from one to the next is read
  * through its place at every frame between, each frame step its chord, against
  * every shape near it (TrajOpt's continuous-time check, Schulman et al. 2013,
  * section V, its long steps subdivided into several casts as trajopt's
- * `longest_valid_segment_length` does). The axis spheres sweep as capsules
- * (`of`); the audit's collider probes sweep part by part, certified first by
- * the parts' cast hulls (`links`). Every frame step is its own reading, one
- * contact as each of trajopt's subdivided casts is, and one reading serves the
- * merit and the convex model of the same iterate.
+ * `longest_valid_segment_length` does), certified first by the parts' cast
+ * hulls (`links`). The trajectory is read with the waypoints' own collision model,
+ * the arm's colliders, as TrajOpt's continuous term casts the same active
+ * links' geometry its discrete term reads (`CastCollisionEvaluator`,
+ * tesseract-robotics/trajopt trajopt/src/collision_terms.cpp lines 976-1000
+ * and 1050-1136 at commit 23335de0a6828163cebdd165dd440403a96d2dd7,
+ * Apache-2.0). Every frame step is its own reading, one contact as each of
+ * trajopt's subdivided casts is, and one reading serves the merit and the
+ * convex model of the same iterate.
  */
 export namespace HumanArmTrajectorySweep {
   /*
@@ -170,8 +54,8 @@ export namespace HumanArmTrajectorySweep {
    */
   export interface ISwept {
     /*
-     * The probe, by index among the placed arm's probes: an axis sphere below
-     * `HumanArmGeometry.SURFACE`, an audit collider probe from it.
+     * The probe, by index among the placed arm's probes: one of its collider
+     * probes (from `HUMAN_ARM_SURFACE_PROBE`).
      */
     probe: number;
 
@@ -221,7 +105,7 @@ export namespace HumanArmTrajectorySweep {
     clear: number;
 
     /*
-     * The least distance the sphere may keep to the shape over the step,
+     * The least distance the probe may keep to the shape over the step,
      * metres: the lesser of its allowances at the step's two waypoints.
      */
     lower: number;
@@ -236,19 +120,20 @@ export namespace HumanArmTrajectorySweep {
 
   /*
    * An arm's audit collider probes swept over one interval between read
-   * waypoints: the course between the waypoints the pairs read
+   * waypoints: the trajectory between the waypoints the pairs read
    * (`HumanArmTrajectoryPairs.deepest`). Each audit part is read against each
-   * shape near it first as one link pair over the whole interval, the cast hull
+   * shape near it first by its swept probe box. A candidate is read as one
+   * link pair over the whole interval, the cast hull
    * of its solids through every frame of the interval, TrajOpt's hull of the
    * consecutive poses (Schulman et al. 2014, section IV-B;
    * `HumanArmTrajectoryLinks.cast`, `HumanAuditModel.certify`); where that cast
    * does not keep the shape clear, as one cast per frame step, a step an
    * earlier step's certified clearance still covers by conservative advancement
    * (Mirtich 1996: the part's solids' points have moved less than it since,
-   * `HumanArmTrajectorySweepBound.solids`) left uncast; and only on a step
+   * `prepareHumanArmSweepBound`) left uncast; and only on a step
    * whose cast fails, probe by probe. A probe's step is its chord, carried into
    * the shape's frame at the interval's first waypoint, with no correction for
-   * the course between the two poses, as TrajOpt's cast has none. Each step a
+   * the trajectory between the two poses, as TrajOpt's cast has none. Each step a
    * part passes its allowance on is one sweep, its deepest probe's, as each of
    * trajopt's subdivided casts is one contact (Schulman et al. 2014, section
    * IV-C): the merit counts each and the convex model linearises each at both
@@ -256,157 +141,209 @@ export namespace HumanArmTrajectorySweep {
    * them.
    *
    * Every allowance is no more than zero, so a cast certified clear of the
-   * shape lets no probe of it pass its allowance anywhere it covers. At a
-   * boundary of an authored hold, a violating synthetic tip sphere can be
-   * replaced by complete certificates of the actual hand's solids. Their
-   * endpoint casts include their shortest relative rotations' chord error;
-   * any missing part or unproved allowance keeps the original axis row.
+   * shape lets no probe of it pass its allowance anywhere it covers.
    * Parameter c: The context.
    * Parameter a: The arm.
-   * Parameter k: The interval's first waypoint.
-   * Parameter placed: The arm placed at every waypoint, with its collider probes.
-   * Parameter near: The arm on the way to the interval's last waypoint.
-   * Parameter axes: The axis-sphere readings of this same interval.
-   * Returns: The axis rows still needed, then the sweeps of the physical parts.
+   * Returns: The preparation by the interval's first waypoint and the waypoints
+   * on the way to its last, whose reader gives the sweeps of the physical parts,
+   * at the arm placed at every waypoint, with its collider probes, and the arm
+   * on the way to the interval's last waypoint.
    */
-  export function links(
-    c: M.IContext,
+  export function prepareLinks(
+    c: HumanArmTrajectoryModel.IContext,
     a: number,
+  ): (
     k: number,
+    path: readonly number[],
+  ) => (
     placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
     near: HumanArmTrajectoryHalfStep.INear,
-    axes: readonly ISwept[],
-  ): ISwept[] {
+    colliders?: (at: number) => HumanArmShapes.IPlacedColliders,
+  ) => ISwept[] {
+    return (
+      k: number,
+      path: readonly number[],
+    ): ((
+      placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
+      near: HumanArmTrajectoryHalfStep.INear,
+      colliders?: (at: number) => HumanArmShapes.IPlacedColliders,
+    ) => ISwept[]) => {
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
+    const frames: readonly number[] = [k, ...path];
+    const points: readonly ReturnType<typeof HumanArmTrajectoryHalfStep.preparePoint>[] =
+      frames.map((at: number) =>
+        HumanArmTrajectoryHalfStep.preparePoint(c.frames[a]![at]!),
+      );
+    const travel: ReturnType<typeof HumanArmTrajectoryHalfStep.prepareTravel> =
+      HumanArmTrajectoryHalfStep.prepareTravel(c, a, k, path);
+    const linked: ReturnType<typeof prepareHumanArmTrajectoryLinks> =
+      prepareHumanArmTrajectoryLinks(c, a, k);
+    const shaped: readonly ReturnType<typeof prepareHumanArmLinkShapes>[] =
+      path.map((g: number) => prepareHumanArmLinkShapes(c.frames[a]![g]!));
+    // The audit parts, in the order the links are read.
+    const audited: readonly number[] = frame.surface
+      .map(
+        ({ segment }: IAutoMovieMotionHumanArmGeometry.IFrameProbe): number =>
+          segment,
+      )
+      .filter(
+        (part: number, i: number, parts: readonly number[]): boolean =>
+          i === 0 || parts[i - 1] !== part,
+      );
+    const clock: readonly number[] = frames.map(
+      (at: number): number => Math.abs(c.times[at]! - c.times[k]!),
+    );
+    const certify = audited.map(
+      (part: number) => prepareHumanLinkCertificateCertify(c.setups[a]!.body.tangle.parts[part]!.offset),
+    );
+    // Where each part of the model lies among the audited ones, -1 for none.
+    const places: number[] = c.setups[a]!.body.tangle.parts.map(
+      (): number => -1,
+    );
+    audited.forEach((part: number, p: number): void => {
+      places[part] = p;
+    });
+    const stationary: HumanArmTrajectoryBox[] = [];
+    const reachable: readonly IReachable[] = c.reachable[a]![k]!.map(
+      (shape: number): IReachable => {
+        const s: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[shape]!;
+        const carries = frames.map((at: number) =>
+          HumanArmTrajectoryHalfStep.prepareCarry(c, a, k, at, shape),
+        );
+        const readStep = prepareHumanArmTrajectoryDeepestStep(c, a, k, shape);
+        const box: HumanArmTrajectoryBox = humanArmTrajectoryShapeBox(s);
+        const fixed: boolean = path.every((at: number): boolean => {
+          const then: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
+            c.frames[a]![at]!.shapes[shape];
+          return (
+            then === undefined ||
+            then.part !== s.part ||
+            then.bone !== s.bone ||
+            samePose(s.pose, then.pose)
+          );
+        });
+        const slot: number = fixed ? stationary.length : -1;
+        if (fixed) stationary.push(box);
+        return {
+          box,
+          slot,
+          carries,
+          bound: prepareHumanArmSweepBound(clock, carries),
+          steps: path.map((end, i) =>
+            readStep(frames[i]!, end, carries[i]!, carries[i + 1]!),
+          ),
+          index: shape,
+          shape: s,
+          fixedSolid: HumanArmShapes.prepareFixedSolid(frame, shape),
+          related: audited.map(
+            (part: number): boolean => frame.related[part]?.[s.part] === true,
+          ),
+        };
+      },
+    );
+    const candidates: ReturnType<typeof prepareHumanArmTrajectoryBoxCandidates> =
+      prepareHumanArmTrajectoryBoxCandidates(stationary);
+    return (
+      placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
+      near: HumanArmTrajectoryHalfStep.INear,
+      colliders?: (at: number) => HumanArmShapes.IPlacedColliders,
+    ): ISwept[] => {
     const from: IAutoMovieMotionHumanArmGeometry.IPlaced = placed[k]!;
     const out: ISwept[] = [];
-    const frames: number[] = [
-      k,
-      ...near.path.map(
-        (step: HumanArmTrajectoryHalfStep.IStep): number => step.at,
-      ),
-    ];
-    const moving: HumanArmTrajectoryHalfStep.ITravel =
-      HumanArmTrajectoryHalfStep.travel(c, a, k, from, near);
-    const parts: HumanArmTrajectoryLinks.ILink[] = HumanArmTrajectoryLinks(
-      c,
-      a,
-      k,
-      from,
-    );
-    let hand: Set<number> | undefined;
-    let tip: Map<number, Map<number, ITipStep>> | undefined;
-    const sites: M.IContext["sites"][number] = c.sites[a]!;
-    for (const sweep of axes) {
-      if (
-        sweep.probe !== G.TIP ||
-        1000 * (sweep.lower - sweep.clear) <= T.TOLERANCE ||
-        (sites[sweep.from] === undefined) === (sites[sweep.other] === undefined)
-      )
-        continue;
-      hand ??= new Set(
-        frame.colliders
-          .filter((collider) => collider.owner === "hand")
-          .map((collider) => collider.part),
-      );
-      if (
-        hand.size === 0 ||
-        [sweep.from, sweep.other].some((at: number): boolean =>
-          c.frames[a]![at]!.colliders.some(
-            (collider): boolean =>
-              collider.owner === "hand" && !hand!.has(collider.part),
-          ),
-        )
-      )
-        continue;
-      tip ??= new Map();
-      let steps: Map<number, ITipStep> | undefined = tip.get(sweep.shape);
-      if (steps === undefined) tip.set(sweep.shape, (steps = new Map()));
-      steps.set(sweep.from, { sweep, remaining: hand.size });
-    }
+    const moving: HumanArmTrajectoryHalfStep.ITravel = travel(from, near);
+    const parts: IHumanArmTrajectoryLinksLink[] = linked(from, colliders?.(k));
 
     // The part's sphere screens the shape's over what either travels on the
     // way. Prepare the solids once only when there is a cast to certify.
-    const close: number[][] = parts.map((link): number[] => {
+    const close: IReachable[][] = parts.map((link, p): IReachable[] => {
       let travelled: number = 0;
       for (const probe of link.probes)
         travelled = Math.max(travelled, moving.probes[probe]!);
-      return c.reachable[a]![k]!.filter((shape: number): boolean => {
-        const s: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[shape]!;
-        return (
-          frame.related[link.part]?.[s.part] !== true &&
-          ((link.owner === "hand" && tip?.has(shape) === true) ||
-            AutoMovieEngineVector3.distance(link.centre, s.centre) - link.radius - s.radius <
-              T.REACH + travelled + moving.shapes[shape]!)
-        );
+      let fixed: ReadonlySet<number> | undefined;
+      return reachable.filter((shape: IReachable): boolean => {
+        const { index, shape: s, related, slot, box, carries }: IReachable =
+          shape;
+        if (
+          related[p] ||
+          AutoMovieEngineVector3.distance(link.centre, s.centre) -
+            link.radius -
+            s.radius >=
+            HUMAN_ARM_TRAJECTORY_REACH + travelled + moving.shapes[index]!
+        )
+          return false;
+        if (slot >= 0)
+          return (fixed ??= candidates(swept(), 0)).has(slot);
+        return humanArmTrajectoryBoxGap(swept(carries, box), box) <= 0;
       });
+
+      // Each TrajOpt step is a chord in this shape's frame. Its two endpoints
+      // are its Bernstein controls, so their radius-inflated box encloses the
+      // swept probe (Drake a09e193, AddPositionBounds' convex-hull bound).
+      function swept(
+        carry?: IReachable["carries"],
+        target?: HumanArmTrajectoryBox,
+      ): HumanArmTrajectoryBox {
+        const box: HumanArmTrajectoryBox = emptyHumanArmTrajectoryBox();
+        for (let i: number = 0; i < frames.length; ++i) {
+          const arm: IAutoMovieMotionHumanArmGeometry.IPlaced =
+            placed[frames[i]!]!;
+          for (const probe of link.probes) {
+            const point: IAutoMovieVector3 = points[i]!(arm, probe);
+            includeHumanArmTrajectoryBall(
+              box,
+              carry?.[i]!(point).point ?? point,
+              from.probes[probe]![1],
+            );
+          }
+          if (target !== undefined && humanArmTrajectoryBoxGap(box, target) <= 0)
+            break;
+        }
+        return box;
+      }
     });
     const casts: boolean = parts.some(
       (link, i) =>
         link.solids.length !== 0 &&
         close[i]!.some(
-          (shape) =>
-            !c.rested(a, k, link.probes[0]!, frame.shapes[shape]!.bone),
+          ({ shape }) => !c.rested(a, k, link.probes[0]!, shape.bone),
         ),
     );
 
     // The first cast frame uses the same part solids that screened the cast.
-    const steps: HumanArmTrajectoryLinks.IStep[] = casts
+    const steps: IHumanArmTrajectoryLinksStep[] = casts
       ? frames.map(
-          (at: number, i: number): HumanArmTrajectoryLinks.IStep => ({
+          (at: number, i: number): IHumanArmTrajectoryLinksStep => ({
             at,
             solids:
               i === 0
-                ? new Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]>(
-                    parts.map(
-                      (
-                        link: HumanArmTrajectoryLinks.ILink,
-                      ): [number, AutoMovieEnginePhysicsGjkTypes.ISolid[]] => [
-                        link.part,
-                        link.solids,
-                      ],
-                    ),
-                  )
-                : HumanArmTrajectoryLinks.shapes(
-                    c.frames[a]![at]!,
-                    placed[at]!,
-                  ),
+                ? places.map((p: number) => parts[p]?.solids)
+                : shaped[i - 1]!(placed[at]!, colliders?.(at)),
           }),
         )
       : [];
     for (let p: number = 0; p < parts.length; ++p) {
-      const link: HumanArmTrajectoryLinks.ILink = parts[p]!;
+      const link: IHumanArmTrajectoryLinksLink = parts[p]!;
       for (const shape of close[p]!) {
-        const s: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[shape]!;
-        const tipSteps: Map<number, ITipStep> | undefined =
-          link.owner === "hand" ? tip?.get(shape) : undefined;
         // A declared rest touches its shape by design: no cast certifies it,
         // and its probes are read on every step.
-        const rested: boolean = c.rested(a, k, link.probes[0]!, s.bone);
+        const rested: boolean = c.rested(a, k, link.probes[0]!, shape.shape.bone);
         const solid: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined =
           rested || link.solids.length === 0
             ? undefined
-            : AutoMovieEnginePhysics.physicalShapeGjkSolid(s.pose, s.shape);
+            : shape.fixedSolid();
 
         // The cast's certified clearance, metres; negative infinity where
         // no cast is read.
-        const certified = (
-          over: readonly HumanArmTrajectoryLinks.IStep[],
-        ): number =>
-          solid === undefined
+        function certified(from: number, through: number): number {
+          return solid === undefined
             ? -Infinity
-            : HumanAuditModel.certify(
-                HumanArmTrajectoryLinks.cast(c, a, k, link.part, over, shape),
-                link.offset,
+            : certify[p]!(
+                castHumanArmLink(shape.carries, steps, link.part, from, through),
                 solid,
                 0,
               );
-        if (
-          tipSteps === undefined &&
-          frames.length > 2 &&
-          certified(steps) > 0
-        )
-          continue;
+        }
+        if (frames.length > 2 && certified(0, frames.length - 1) > 0) continue;
 
         // Conservative advancement over the steps (Mirtich 1996, ch. 3): a
         // step's cast is the hull of the part's solids' points at its two
@@ -414,189 +351,62 @@ export namespace HumanArmTrajectorySweep {
         // step of that step's, and a hull's distance to a convex shape
         // changes no more than its points move, so a step that clearance
         // still covers is clear and its cast is not read.
-        const bound: AutoMovieEngineMotionBound.IPrepared | undefined =
+        const bound: AutoMovieEngineMotionBound.IWindow | undefined =
           solid === undefined || frames.length <= 2
             ? undefined
-            : HumanArmTrajectorySweepBound.solids(
-                c,
-                a,
-                k,
-                link.part,
-                steps,
-                shape,
-              );
+            : shape.bound(steps, link.part);
         let anchor: number = -1;
         let margin: number = 0;
         for (let i: number = 0; i + 1 < frames.length; ++i) {
-          const refined: ITipStep | undefined = tipSteps?.get(frames[i]!);
-          const remaining: number | undefined = refined?.remaining;
-          if (
-            remaining === undefined &&
-            bound !== undefined &&
-            anchor >= 0 &&
-            margin > bound.travel(bound.times[anchor]!, bound.times[i + 1]!)
-          )
-            continue;
-          if (refined !== undefined && remaining !== undefined) {
-            if (
-              solid !== undefined &&
-              certifiesTip(
-                c,
-                a,
-                k,
-                placed,
-                link,
-                refined.sweep,
-                steps[i]!,
-                steps[i + 1]!,
-                solid,
-              )
-            ) {
-              refined.remaining = remaining - 1;
-              continue;
-            }
-            refined.remaining = undefined;
-          }
+          const travelled: number | undefined =
+            anchor >= 0 ? bound?.travel(clock[anchor]!, clock[i + 1]!) : undefined;
+          if (travelled !== undefined && margin > travelled) continue;
           const clearance: number =
-            solid === undefined || remaining !== undefined
+            solid === undefined
               ? -Infinity
-              : certified([steps[i]!, steps[i + 1]!]);
+              : certified(i, i + 1);
           if (clearance > 0) {
             anchor = i;
             margin = clearance;
             continue;
           }
-          const sweep: ISwept | undefined = HumanArmTrajectoryDeepestStep(
-            c,
-            a,
-            k,
-            placed,
-            link,
-            shape,
-            frames[i]!,
-            frames[i + 1]!,
-          );
+          const sweep: ISwept | undefined =
+            shape.steps[i]!(placed, link);
           if (sweep !== undefined) out.push(sweep);
         }
       }
     }
-    return [
-      ...(tip === undefined
-        ? axes
-        : axes.filter(
-            (sweep: ISwept): boolean =>
-              sweep.probe !== G.TIP ||
-              tip!.get(sweep.shape)?.get(sweep.from)?.remaining !== 0,
-          )),
-      ...out,
-    ];
+    return out;
+    };
+    };
   }
 }
 
 /*
- * Certify one actual hand part over the axis row's relative frame step.
+ * A shape in reach over an interval, and whether the audit leaves it unread
+ * against each audit part.
  */
-function certifiesTip(
-  c: M.IContext,
-  a: number,
-  k: number,
-  placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
-  link: HumanArmTrajectoryLinks.ILink,
-  sweep: HumanArmTrajectorySweep.ISwept,
-  start: HumanArmTrajectoryLinks.IStep,
-  end: HumanArmTrajectoryLinks.IStep,
-  obstacle: AutoMovieEnginePhysicsGjkTypes.ISolid,
-): boolean {
-  const frames: M.IContext["frames"][number] = c.frames[a]!;
-  const shape: IAutoMovieMotionHumanArmGeometry.IShape =
-    frames[k]!.shapes[sweep.shape]!;
-  const before: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
-    frames[start.at]!.shapes[sweep.shape];
-  const after: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
-    frames[end.at]!.shapes[sweep.shape];
-  if (
-    start.at !== sweep.from ||
-    end.at !== sweep.other ||
-    before?.part !== shape.part ||
-    after?.part !== shape.part ||
-    before.bone !== shape.bone ||
-    after.bone !== shape.bone ||
-    before.shape !== shape.shape ||
-    after.shape !== shape.shape
-  )
-    return false;
-  const own = frames[start.at]!.colliders.find((part) => part.part === link.part);
-  const next = frames[end.at]!.colliders.find((part) => part.part === link.part);
-  if (
-    own?.owner !== "hand" ||
-    next?.owner !== "hand" ||
-    own.bone !== next.bone ||
-    own.shapes.length !== next.shapes.length ||
-    own.shapes.some((shape, i) => shape !== next.shapes[i])
-  )
-    return false;
-  const first: AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined =
-    start.solids.get(link.part);
-  const last: AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined = end.solids.get(link.part);
-  if (
-    first?.length !== own.shapes.length ||
-    last?.length !== next.shapes.length
-  )
-    return false;
-  const initial: IAutoMovieMotionHumanArmGeometry.IPlaced = placed[start.at]!;
-  const final: IAutoMovieMotionHumanArmGeometry.IPlaced = placed[end.at]!;
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    initial.wrist,
-    AutoMovieEngineQuaternion.rotateVector(initial.hand, own.pose.position),
-  );
-  const angle: number = AutoMovieEngineQuaternion.angle(
-    AutoMovieEngineQuaternion.multiply(
-      sweep.first,
-      AutoMovieEngineQuaternion.multiply(initial.hand, own.pose.rotation),
-    ),
-    AutoMovieEngineQuaternion.multiply(
-      sweep.turn,
-      AutoMovieEngineQuaternion.multiply(final.hand, next.pose.rotation),
-    ),
-  );
-  let floor: number = -Infinity;
-  for (const probe of link.probes)
-    floor = Math.max(
-      floor,
-      Math.min(
-        c.allowed(a, start.at, probe, sweep.shape),
-        c.allowed(a, end.at, probe, sweep.shape),
-      ),
-    );
-  return HumanArmTrajectoryLinks.certifiesTurn(
-    first,
-    HumanArmTrajectoryLinks.cast(c, a, k, link.part, [start, end], sweep.shape),
-    pivot,
-    angle,
-    obstacle,
-    link.offset,
-    floor,
-  );
+interface IReachable {
+  index: number;
+  box: HumanArmTrajectoryBox;
+  slot: number;
+  shape: IAutoMovieMotionHumanArmGeometry.IShape;
+  fixedSolid: ReturnType<typeof HumanArmShapes.prepareFixedSolid>;
+  carries: readonly ReturnType<typeof HumanArmTrajectoryHalfStep.prepareCarry>[];
+  bound: ReturnType<typeof prepareHumanArmSweepBound>;
+  steps: readonly ReturnType<ReturnType<typeof prepareHumanArmTrajectoryDeepestStep>>[];
+  related: readonly boolean[];
 }
 
-/*
- * The record of `IOfMoved`'s site.
- */
-type IOfMoved = {
-  point: IAutoMovieVector3;
-  turn: IAutoMovieQuaternion;
-};
-
-/*
- * An obstructed tip sweep whose native hand parts still need certification.
- */
-interface ITipStep {
-  /*
-   * The original axis-sphere reading, kept if any real part is unproved.
-   */
-  sweep: HumanArmTrajectorySweep.ISwept;
-  /*
-   * The hand parts not yet certified, absent after the first failed proof.
-   */
-  remaining: number | undefined;
+/** Whether a shape can share the window's world-frame box sweep. */
+function samePose(a: IAutoMovieRigidTransform, b: IAutoMovieRigidTransform): boolean {
+  return (
+    a.position.x === b.position.x &&
+    a.position.y === b.position.y &&
+    a.position.z === b.position.z &&
+    a.rotation.x === b.rotation.x &&
+    a.rotation.y === b.rotation.y &&
+    a.rotation.z === b.rotation.z &&
+    a.rotation.w === b.rotation.w
+  );
 }

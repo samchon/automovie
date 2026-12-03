@@ -4,9 +4,9 @@ Inspect the capability in its scene interval. Use a separate case for a standalo
 
 ## Capture and review
 
-Play the complete case with the relevant body, load, support, surface and partner. When the action can miss, test that its contact-dependent effects occur only on contact. Capture with the README command and use joint marks where available. Apply [motion judgment](judgment.md) against the subject record and, for skilled practice, the observed exchange.
+Play the complete case with the relevant body, load, support, surface and partner. When the action can miss, test that its contact-dependent effects occur only on contact. Capture with the capture command and use joint marks where available. Apply [motion judgment](judgment.md) against the subject record and, for skilled practice, the observed exchange.
 
-Resolve a case once on load. Audit it separately from loading, playback and capture. Reuse its report with the same inputs and package versions.
+Resolve a case once on load. Audit it separately from loading, playback and capture, and again only when its inputs or package versions change.
 
 ## What each case owes
 

@@ -5,10 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternionNlerpDotThreshold } from "./AutoMovieEngineQuaternionNlerpDotThreshold";
-import { quaternionNormalizationDivisor as normalizationDivisor } from "./internal/quaternionNormalizationDivisor";
+import { quaternionNormalizationDivisor } from "./internal/quaternionNormalizationDivisor";
 import { readNormalizedQuaternion } from "./internal/readNormalizedQuaternion";
+import { readNormalizedQuaternionScalars } from "./internal/readNormalizedQuaternionScalars";
 import { readQuaternionAngle } from "./internal/readQuaternionAngle";
+import { readQuaternionAngleAfterNormalization } from "./internal/readQuaternionAngleAfterNormalization";
 import { readRotatedVector } from "./internal/readRotatedVector";
+import { AutoMovieEngineVector3 } from "./AutoMovieEngineVector3";
 
 /**
  * Pure quaternion math over {@link IAutoMovieQuaternion}, components `(x, y, z,
@@ -17,108 +20,117 @@ import { readRotatedVector } from "./internal/readRotatedVector";
  * Quaternions are the engine's internal rotation representation: the model
  * writes joint angles in degrees, `jointToQuaternion` turns them into
  * quaternions, and the renderer consumes those. Unless a function says
- * otherwise, a rotation argument must be a unit quaternion. Every function
- * leaves its inputs unchanged and returns a new value.
+ * otherwise, a rotation argument must be a unit quaternion. Functions that
+ * write into caller-owned records identify those records in their contracts.
  */
 export namespace AutoMovieEngineQuaternion {
-  /** A new quaternion of the identity rotation, `(0, 0, 0, 1)`. */
-  export const identity: () => IAutoMovieQuaternion =
-    (): IAutoMovieQuaternion => ({
-      x: 0,
-      y: 0,
-      z: 0,
-      w: 1,
-    });
+  /**
+   * Create a quaternion for the identity rotation, with zero vector part and
+   * scalar part one.
+   */
+  export function identity(): IAutoMovieQuaternion {
+    return { x: 0, y: 0, z: 0, w: 1 };
+  }
 
   /** Radians per degree, `π / 180`. */
   export const DEG2RAD: number = Math.PI / 180;
 
   /**
-   * The Hamilton product `a * b`, the rotation that applies `b` first and then
-   * `a`.
+   * Create a quaternion from its components, stored as given without
+   * normalization.
    *
-   * @param a Outer (later) rotation.
-   * @param b Inner (earlier) rotation.
-   * @returns A new quaternion; its length is the product of the two lengths, so
-   *   unit inputs give a unit result up to rounding.
+   * @param x The X component of the vector part.
+   * @param y The Y component of the vector part.
+   * @param z The Z component of the vector part.
+   * @param w The scalar part.
+   * @returns A fresh record.
    */
-  export const multiply: (
-    a: IAutoMovieQuaternion,
-    b: IAutoMovieQuaternion,
-  ) => IAutoMovieQuaternion = (
-    a: IAutoMovieQuaternion,
-    b: IAutoMovieQuaternion,
-  ): IAutoMovieQuaternion => ({
-    x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
-    y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
-    z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
-    w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
-  });
+  export function create(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+  ): IAutoMovieQuaternion {
+    return { x, y, z, w };
+  }
 
   /**
-   * A unit-length copy of `q`, or the identity when `q` has length zero.
+   * Copy a quaternion's components into a fresh record, so a later edit of the
+   * source leaves the copy unchanged.
    *
-   * Extreme finite components are rescaled by their largest magnitude before
-   * squaring, preserving direction even when the original norm is
-   * unrepresentable. Ordinary near-unit inputs keep the direct summed-square
-   * arithmetic. A non-finite component makes the result non-finite.
-   *
-   * @param q Quaternion of any finite length.
-   * @returns A new unit quaternion representing the same rotation.
+   * @param q The quaternion.
+   * @returns The copy, without the source's further members.
    */
-  export const normalize: (q: IAutoMovieQuaternion) => IAutoMovieQuaternion = (
-    q: IAutoMovieQuaternion,
-  ): IAutoMovieQuaternion =>
-    readNormalizedQuaternion(q, normalizedRecord, undefined);
+  export function copy(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
+    return { x: q.x, y: q.y, z: q.z, w: q.w };
+  }
+
   /**
-   * The inverse rotation of `q`, its conjugate normalized.
+   * Return the four-component dot product. For unit quaternions it is the
+   * cosine of half the rotation between them, negative when they lie on
+   * opposite hemispheres.
    *
-   * For a unit quaternion this is the exact inverse, so multiply(q,inverse(q))
-   * is identity; for a near-unit one normalization keeps a valid rotation.
-   * Camera projection, frustum tests, IK and seat solving use it to bring world
-   * vectors into a local frame.
-   *
-   * @param q Rotation to invert.
-   * @returns A new unit quaternion.
+   * @param a The first quaternion.
+   * @param b The second quaternion.
+   * @returns The sum of the component products.
    */
-  export const inverse: (q: IAutoMovieQuaternion) => IAutoMovieQuaternion = (
-    q: IAutoMovieQuaternion,
-  ): IAutoMovieQuaternion =>
-    readNormalizedQuaternion.fromScalars(
+  export function dot(
+    a: IAutoMovieQuaternion,
+    b: IAutoMovieQuaternion,
+  ): number {
+    return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+  }
+
+  /**
+   * Return the Hamilton product of two quaternions.
+   *
+   * For rotations, the right operand acts first. Unit inputs produce a unit
+   * rotation to rounding, and the result is fresh.
+   */
+  export function multiply(
+    a: IAutoMovieQuaternion,
+    b: IAutoMovieQuaternion,
+  ): IAutoMovieQuaternion {
+    return {
+      x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+      y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+      z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+      w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+    };
+  }
+
+  /**
+   * Return a unit copy of a quaternion. An all-zero input yields identity.
+   *
+   * Extreme finite magnitudes are scaled before taking the norm. Nonfinite
+   * components can propagate.
+   */
+  export function normalize(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
+    return readNormalizedQuaternion(q, create, undefined);
+  }
+  /**
+   * Return the conjugate normalized to a unit quaternion.
+   *
+   * This is the reverse rotation for a unit input. A zero input yields
+   * identity. The result is a fresh quaternion.
+   */
+  export function inverse(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
+    return readNormalizedQuaternionScalars(
       -q.x,
       -q.y,
       -q.z,
       q.w,
-      normalizedRecord,
+      create,
       undefined,
     );
+  }
   /**
-   * The rotation of `angleDeg` degrees about `axis`, positive by the right-hand
-   * rule.
+   * Snapshot an axis and return a function that builds its right-handed rotation
+   * for each angle in degrees.
    *
-   * @param axis Rotation axis of any nonzero length; a zero axis returns
-   *   identity.
-   * @param angleDeg Angle in degrees.
-   * @returns A new unit quaternion.
-   */
-  export const fromAxisAngle: (
-    axis: IAutoMovieVector3,
-    angleDeg: number,
-  ) => IAutoMovieQuaternion = (
-    axis: IAutoMovieVector3,
-    angleDeg: number,
-  ): IAutoMovieQuaternion => {
-    return axisAngle(axis, angleDeg);
-  };
-
-  /**
-   * Build fresh axis-angle rotations from a fixed snapshot of the supplied
-   * axis. Preparation scales the direction and reads its length once. Each
-   * angle uses the direct formula without reading the original axis.
-   *
-   * @param axis Fixed direction, with the direct entry's zero/nonfinite
-   *   semantics.
-   * @returns A reader producing a fresh quaternion for every angle.
+   * The axis may have any finite nonzero magnitude. Later changes to the axis
+   * do not change the reader. A zero axis yields identity and every sample is a
+   * fresh quaternion.
    */
   export function prepareAxisAngle(
     axis: IAutoMovieVector3,
@@ -126,67 +138,117 @@ export namespace AutoMovieEngineQuaternion {
     const x: number = axis.x;
     const y: number = axis.y;
     const z: number = axis.z;
-    const divisor: number = normalizationDivisor(x, y, z);
+    const divisor: number = quaternionNormalizationDivisor(x, y, z);
     const direction: IAutoMovieVector3 = {
       x: x / divisor,
       y: y / divisor,
       z: z / divisor,
     };
     const length: number = axisLength(direction);
-    return (angleDeg: number): IAutoMovieQuaternion =>
-      angleOnAxis(direction, length, angleDeg);
+    if (length === 0) return identity;
+    return (angleDeg: number): IAutoMovieQuaternion => {
+      const half: number = (angleDeg * DEG2RAD) / 2;
+      const s: number = Math.sin(half) / length;
+      return {
+        x: direction.x * s,
+        y: direction.y * s,
+        z: direction.z * s,
+        w: Math.cos(half),
+      };
+    };
   }
 
   /**
-   * The rotation of intrinsic Euler angles in degrees, applying the axes in
-   * `euler.order`, the convention `three.js` uses, so order `"XYZ"` equals `qx
-   * · qy · qz`.
+   * Prepare the three axis readers of intrinsic Euler angles and return a
+   * function that builds a quaternion from each Euler angle record in degrees.
    *
-   * @param euler Angles in degrees and their application order.
-   * @returns A new unit quaternion.
+   * Each read multiplies the axis rotations in the record's order. For XYZ this
+   * forms qX times qY times qZ. An order letter naming no axis throws a
+   * `TypeError` at the read. Every read is a fresh quaternion.
    */
-  export const fromEuler: (euler: IAutoMovieEuler) => IAutoMovieQuaternion = (
+  export function prepareFromEuler(): (
     euler: IAutoMovieEuler,
-  ): IAutoMovieQuaternion => {
-    let result: IAutoMovieQuaternion = identity();
-    for (const letter of euler.order) {
-      const angle: number =
-        letter === "X" ? euler.x : letter === "Y" ? euler.y : euler.z;
-      const factor: IAutoMovieQuaternion =
-        letter === "X"
-          ? eulerX(angle)
-          : letter === "Y"
-            ? eulerY(angle)
-            : letter === "Z"
-              ? eulerZ(angle)
-              : fromAxisAngle(EULER_AXES[letter]!, angle);
-      result = multiply(result, factor);
-    }
-    return result;
-  };
+  ) => IAutoMovieQuaternion {
+    const aboutX: (angleDeg: number) => IAutoMovieQuaternion = prepareAxisAngle({
+      x: 1,
+      y: 0,
+      z: 0,
+    });
+    const aboutY: (angleDeg: number) => IAutoMovieQuaternion = prepareAxisAngle({
+      x: 0,
+      y: 1,
+      z: 0,
+    });
+    const aboutZ: (angleDeg: number) => IAutoMovieQuaternion = prepareAxisAngle({
+      x: 0,
+      y: 0,
+      z: 1,
+    });
+    return (euler: IAutoMovieEuler): IAutoMovieQuaternion => {
+      let result: IAutoMovieQuaternion = identity();
+      for (const letter of euler.order) {
+        if (letter !== "X" && letter !== "Y" && letter !== "Z")
+          throw new TypeError(
+            `Euler order ${euler.order} names no axis ${letter}`,
+          );
+        const factor: IAutoMovieQuaternion =
+          letter === "X"
+            ? aboutX(euler.x)
+            : letter === "Y"
+              ? aboutY(euler.y)
+              : aboutZ(euler.z);
+        result = multiply(result, factor);
+      }
+      return result;
+    };
+  }
 
   /**
-   * The vector `v` rotated by the unit quaternion `q`, `q · v · q⁻¹`.
+   * Rotate a vector by a unit quaternion and return a fresh vector.
    *
-   * A non-unit q also scales and distorts the result, so normalize first when
-   * its length is not known to be one.
-   *
-   * @param q Unit rotation.
-   * @param v Vector to rotate.
-   * @returns A new rotated vector.
+   * Normalize the quaternion first if its unit length is unknown. The direct
+   * formula is retained for representable components even when a separate
+   * component needs overflow recovery.
    */
-  export const rotateVector: (
+  export function rotateVector(
     q: IAutoMovieQuaternion,
     v: IAutoMovieVector3,
-  ) => IAutoMovieVector3 = (
-    q: IAutoMovieQuaternion,
-    v: IAutoMovieVector3,
-  ): IAutoMovieVector3 => readRotatedVector(q, v, rotatedRecord, undefined);
+  ): IAutoMovieVector3 {
+    return readRotatedVector(q, v, AutoMovieEngineVector3.create, undefined);
+  }
 
   /**
-   * The Y component of rotateVector(q,v). The ordinary read skips the vector
-   * record and unused X/Z output expressions.
+   * Rotate a vector into a caller-owned record.
+   *
+   * The unit quaternion applies the active right-handed rotation `q (v, 0) q⁻¹`.
+   * For a source-to-destination rotation, supply `v` in the source frame.
+   * The result is in the destination frame, in the same units as `v`.
+   * For example, a positive quarter turn about +Z takes +X to +Y.
+   *
+   * Normalize `q` before calling if its unit length is unknown. The direct
+   * path allocates no objects. Overflow recovery may use temporary vectors.
+   * Both paths share {@link rotateVector}'s arithmetic and IEEE 754 behavior.
+   *
+   * The output ownership follows ozz-animation's MIT-licensed
+   * {@link https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/include/ozz/animation/runtime/local_to_model_job.h#L115 | LocalToModelJob.output}.
+   *
+   * @param q The unit quaternion mapping the source frame to the destination.
+   * @param v The vector in the source frame.
+   * @param out A writable record owned by this caller. It may be `v` itself.
+   *   The function reads the inputs before overwriting only `out.x`, `out.y`
+   *   and `out.z`. Keep it separate from `q` and any value you need to retain.
+   * @returns The same `out` record, with each component `Object.is`-equal to
+   *   {@link rotateVector} on the original inputs, including after recovery.
    */
+  export function rotateVectorInto(
+    q: IAutoMovieQuaternion,
+    v: IAutoMovieVector3,
+    out: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    return readRotatedVector(q, v, writeRotated, out);
+  }
+
+  /** Read only the Y coordinate of a vector rotated by a unit quaternion. */
   export function rotateVectorY(
     q: IAutoMovieQuaternion,
     v: IAutoMovieVector3,
@@ -201,40 +263,17 @@ export namespace AutoMovieEngineQuaternion {
   }
 
   /**
-   * Spherical linear interpolation from `a` (at `t = 0`) to `b` (at `t = 1`)
-   * along the shorter arc.
+   * Snapshot two unit rotations for interpolation along their shorter arc.
    *
-   * When the quaternions' dot product `cos θ` exceeds `0.9995`, so the two
-   * rotations differ by less than about 3.6 degrees, it returns normalized
-   * linear interpolation to avoid dividing by a vanishing `sin θ`. A `t`
-   * outside `[0, 1]` extrapolates along the same arc.
-   *
-   * @param a Unit rotation at `t = 0`.
-   * @param b Unit rotation at `t = 1`.
-   * @param t Interpolation parameter.
-   * @returns A new unit quaternion; both branches normalize because arccosine
-   *   near the switch threshold leaves spherical weights inexact.
-   */
-  export const slerp: (
-    a: IAutoMovieQuaternion,
-    b: IAutoMovieQuaternion,
-    t: number,
-  ) => IAutoMovieQuaternion = (
-    a: IAutoMovieQuaternion,
-    b: IAutoMovieQuaternion,
-    t: number,
-  ): IAutoMovieQuaternion => interpolateSlerp(a, b, t);
-
-  /**
-   * Prepare repeated progress reads between snapshots of two unit rotations.
-   * Preparation fixes the shorter arc and its angular weight denominator. Each
-   * returned rotation depends only on progress, including extrapolation outside
-   * [0, 1].
+   * The reader depends on the ratio and the stored endpoints. Later endpoint
+   * edits do not affect it. A ratio outside zero through one extrapolates.
+   * Near-coincident endpoints use normalized linear interpolation. Each read
+   * returns a fresh unit rotation.
    */
   export function prepareSlerp(
     a: IAutoMovieQuaternion,
     b: IAutoMovieQuaternion,
-  ): (t: number) => IAutoMovieQuaternion {
+  ): (ratio: number) => IAutoMovieQuaternion {
     const first: IAutoMovieQuaternion = { x: a.x, y: a.y, z: a.z, w: a.w };
     const bx: number = b.x;
     const by: number = b.y;
@@ -248,105 +287,65 @@ export namespace AutoMovieEngineQuaternion {
     const z: number = bz * sign;
     const w: number = bw * sign;
     const shortestCosine: number = cosine * sign;
-    if (shortestCosine > AutoMovieEngineQuaternionNlerpDotThreshold)
-      return (t: number): IAutoMovieQuaternion =>
-        slerpLinear(first, x, y, z, w, t);
+    if (shortestCosine > AutoMovieEngineQuaternionNlerpDotThreshold) {
+      // The chord, normalized where the shorter arc is nearly parallel.
+      const dx: number = x - first.x;
+      const dy: number = y - first.y;
+      const dz: number = z - first.z;
+      const dw: number = w - first.w;
+      return (ratio: number): IAutoMovieQuaternion =>
+        readNormalizedQuaternionScalars(
+          first.x + dx * ratio,
+          first.y + dy * ratio,
+          first.z + dz * ratio,
+          first.w + dw * ratio,
+          create,
+          undefined,
+        );
+    }
     const theta: number = Math.acos(shortestCosine);
     const sine: number = Math.sin(theta);
-    return (t: number): IAutoMovieQuaternion =>
-      slerpAngular(first, x, y, z, w, t, theta, sine);
+    return (ratio: number): IAutoMovieQuaternion => {
+      const wa: number = Math.sin((1 - ratio) * theta) / sine;
+      const wb: number = Math.sin(ratio * theta) / sine;
+      // acos loses relative accuracy as cos approaches the switch threshold, so
+      // the weights alone leave a norm error near 1e-13; normalize like nlerp.
+      return readNormalizedQuaternionScalars(
+        first.x * wa + x * wb,
+        first.y * wa + y * wb,
+        first.z * wa + z * wb,
+        first.w * wa + w * wb,
+        create,
+        undefined,
+      );
+    };
   }
 
   /**
-   * The angle of the rotation that takes `a` to `b`, in radians within `[0,
-   * π]`: the geodesic distance between the two rotations. `q` and `-q` are the
-   * same rotation, so negating either argument changes nothing.
+   * Measure the shortest angle between two unit rotations in radians.
    *
-   * The angle is `2 atan2(|v|, |w|)` of `inverse(a) * b`. The shorter `2 acos
-   *
-   * |a · b|` reads an angle from a cosine's deficit from 1, which binary64
-   *
-   * Resolves only to about 1.1e-16: angles below about 3e-8 radian collapse to
-   * 0 or a few steps that size. The relative vector part keeps full relative
-   * precision, which candidate ranking needs for mirrored inputs.
-   *
-   * @param a Unit rotation.
-   * @param b Unit rotation.
-   * @returns The angle in radians.
+   * The result is from zero through pi. Negating either quaternion leaves its
+   * geometric rotation and separation unchanged.
    */
-  export const angle: (
+  export function angle(
     a: IAutoMovieQuaternion,
     b: IAutoMovieQuaternion,
-  ) => number = (a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number => {
+  ): number {
     return readQuaternionAngle(a, b);
-  };
+  }
 
   /**
-   * Read angle(normalize(a), b), in radians, without a normalized output
-   * record. Both the initial normalize and inverse's conjugate normalization
-   * execute exactly as in that expression; zero/nonfinite behavior remains
-   * arithmetic.
+   * Measure the shortest angle after independently normalizing the first
+   * quaternion.
+   *
+   * This performs the first normalization and then the angle calculation,
+   * retaining their separate rounding and zero/nonfinite behavior.
    */
   export function angleAfterNormalize(
     a: IAutoMovieQuaternion,
     b: IAutoMovieQuaternion,
   ): number {
-    return readQuaternionAngle.afterNormalization(a, b);
-  }
-
-  /*
-   * The canonical axes `fromEuler` turns about, keyed by order letter.
-   */
-  const EULER_AXES: Readonly<Record<string, IAutoMovieVector3>> = {
-    X: { x: 1, y: 0, z: 0 },
-    Y: { x: 0, y: 1, z: 0 },
-    Z: { x: 0, y: 0, z: 1 },
-  };
-
-  /*
-   * Private unchanged axes share their prepared direction and length.
-   */
-  const eulerX: (angle: number) => IAutoMovieQuaternion = prepareAxisAngle(
-    EULER_AXES.X!,
-  );
-
-  const eulerY: (angle: number) => IAutoMovieQuaternion = prepareAxisAngle(
-    EULER_AXES.Y!,
-  );
-
-  const eulerZ: (angle: number) => IAutoMovieQuaternion = prepareAxisAngle(
-    EULER_AXES.Z!,
-  );
-
-  /*
-   * Fresh public normalization output from the completed scalar computation.
-   */
-  function normalizedRecord(
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-  ): IAutoMovieQuaternion {
-    return { x, y, z, w };
-  }
-
-  /*
-   * Scale before squaring so finite extreme coordinates retain their direction.
-   */
-  function axisAngle(
-    axis: IAutoMovieVector3,
-    angleDeg: number,
-  ): IAutoMovieQuaternion {
-    const divisor: number = normalizationDivisor(axis.x, axis.y, axis.z);
-    const value: IAutoMovieVector3 =
-      divisor === 1
-        ? axis
-        : {
-            x: axis.x / divisor,
-            y: axis.y / divisor,
-            z: axis.z / divisor,
-          };
-    return angleOnAxis(value, axisLength(value), angleDeg);
+    return readQuaternionAngleAfterNormalization(a, b);
   }
 
   /*
@@ -357,29 +356,18 @@ export namespace AutoMovieEngineQuaternion {
   }
 
   /*
-   * Original half-angle formula after fixed direction/length preparation.
+   * Write a completed rotation into the caller's record.
    */
-  function angleOnAxis(
-    value: IAutoMovieVector3,
-    len: number,
-    angleDeg: number,
-  ): IAutoMovieQuaternion {
-    if (len === 0) return identity();
-    const half: number = (angleDeg * DEG2RAD) / 2;
-    const s: number = Math.sin(half) / len;
-    return {
-      x: value.x * s,
-      y: value.y * s,
-      z: value.z * s,
-      w: Math.cos(half),
-    };
-  }
-
-  /*
-   * Fresh public vector after the original completed rotation expressions.
-   */
-  function rotatedRecord(x: number, y: number, z: number): IAutoMovieVector3 {
-    return { x, y, z };
+  function writeRotated(
+    x: number,
+    y: number,
+    z: number,
+    out: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    out.x = x;
+    out.y = y;
+    out.z = z;
+    return out;
   }
 
   /*
@@ -387,80 +375,5 @@ export namespace AutoMovieEngineQuaternion {
    */
   function rotatedY(_x: number, y: number): number {
     return y;
-  }
-
-  /*
-   * Choose the direct arc without retaining endpoint data between calls.
-   */
-  function interpolateSlerp(
-    a: IAutoMovieQuaternion,
-    b: IAutoMovieQuaternion,
-    t: number,
-  ): IAutoMovieQuaternion {
-    let cos: number = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
-    let bx: number = b.x;
-    let by: number = b.y;
-    let bz: number = b.z;
-    let bw: number = b.w;
-    if (cos < 0) {
-      // Take the shorter arc.
-      cos = -cos;
-      bx = -bx;
-      by = -by;
-      bz = -bz;
-      bw = -bw;
-    }
-    if (cos > AutoMovieEngineQuaternionNlerpDotThreshold)
-      return slerpLinear(a, bx, by, bz, bw, t);
-    const theta: number = Math.acos(cos);
-    return slerpAngular(a, bx, by, bz, bw, t, theta, Math.sin(theta));
-  }
-
-  /*
-   * Normalize the chord when the shorter arc is nearly parallel.
-   */
-  function slerpLinear(
-    a: IAutoMovieQuaternion,
-    bx: number,
-    by: number,
-    bz: number,
-    bw: number,
-    t: number,
-  ): IAutoMovieQuaternion {
-    return readNormalizedQuaternion.fromScalars(
-      a.x + (bx - a.x) * t,
-      a.y + (by - a.y) * t,
-      a.z + (bz - a.z) * t,
-      a.w + (bw - a.w) * t,
-      normalizedRecord,
-      undefined,
-    );
-  }
-
-  /*
-   * Read spherical weights from the fixed angular span and denominator.
-   */
-  function slerpAngular(
-    a: IAutoMovieQuaternion,
-    bx: number,
-    by: number,
-    bz: number,
-    bw: number,
-    t: number,
-    theta: number,
-    sine: number,
-  ): IAutoMovieQuaternion {
-    const wa: number = Math.sin((1 - t) * theta) / sine;
-    const wb: number = Math.sin(t * theta) / sine;
-    // acos loses relative accuracy as cos approaches the switch threshold, so
-    // the weights alone leave a norm error near 1e-13; normalize like nlerp.
-    return readNormalizedQuaternion.fromScalars(
-      a.x * wa + bx * wb,
-      a.y * wa + by * wb,
-      a.z * wa + bz * wb,
-      a.w * wa + bw * wb,
-      normalizedRecord,
-      undefined,
-    );
   }
 }

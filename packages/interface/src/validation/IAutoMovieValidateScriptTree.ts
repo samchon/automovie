@@ -30,7 +30,7 @@ export namespace IAutoMovieValidateScriptTree {
    * The cross-edge semantics (feedback propagation up the refinement chain) are
    * consumed later; this validator only guarantees the graph is well-formed.
    */
-  export type IProps = {
+  export interface IProps {
     /** The refinement tree to validate. */
     tree: IAutoMovieScriptNode[];
 
@@ -42,5 +42,5 @@ export namespace IAutoMovieValidateScriptTree {
 
     /** Flat script theme the intent root must preserve verbatim. */
     theme: string;
-  };
+  }
 }

@@ -13,11 +13,10 @@ import type { IAutoMovieMotionHumanStrikingQuality } from "./IAutoMovieMotionHum
  * lands at 0.78 of its peak speed (Liu et al. 2022); the wrist goal is the fist
  * point less the hand-rotated socket offset, the elbow bend hint and the
  * shoulder carried by the trunk turn shape the arm, and the engine's limb fit
- * solves the joints. The target is tracked online with the visuomotor latency
- * (`StrikingAim`); the fist stops on the first surface of the struck body it
- * meets (`StrikingStroke`), so a guard on the line is struck instead of the
- * face it covers, and two punches thrown at once meet whichever arm or head is
- * in the way.
+ * solves the joints. The target is tracked online with the visuomotor latency;
+ * the fist stops on the first surface of the struck body it meets, so a guard
+ * on the line is struck instead of the face it covers, and two punches thrown
+ * at once meet whichever arm or head is in the way.
  *
  * Techniques (IBA coaching manual pp. 42 to 45 and the kickboxing research of
  * the research): `straight` lands nearly extended (elbow 5 to 25 degrees) along
@@ -36,7 +35,7 @@ import type { IAutoMovieMotionHumanStrikingQuality } from "./IAutoMovieMotionHum
  * through to bring the rear shoulder forward and pivots the rear foot on its
  * ball; a lead hook turns the other way. A body punch lowers the root through
  * the knees. When the arm's band falls short, the lead foot steps in by up to
- * one stance length, never past the room in front of the arms (`StrikingRoom`)
+ * one stance length, never past the room in front of the arms
  * and never toward a target that no place on the line brings within the band,
  * and the rear foot drags from mid-delivery to mid-return (the IBA stepping
  * jab), so no planted foot is left behind a travelling hip; the trunk's turn is
@@ -44,7 +43,7 @@ import type { IAutoMovieMotionHumanStrikingQuality } from "./IAutoMovieMotionHum
  * extends along the line at the band's reach and falls short, the declared
  * miss-at-maximum-reach rule.
  *
- * Timing, from launch to contact (`StrikingSkill.lone`): a lone rear straight
+ * Timing, from launch to contact: a lone rear straight
  * takes 0.310 s at elite skill (Cheraghi et al. 2014), and another lone punch
  * that time scaled by its own path to the target over the rear hand's, so a jab
  * is faster (derived, provisional); a punch that follows another punch's
@@ -55,18 +54,17 @@ import type { IAutoMovieMotionHumanStrikingQuality } from "./IAutoMovieMotionHum
  * elite skill. The performer's `speed` skill multiplies the lone delivery and
  * both intervals by 1.06 at novice, 1.04 at amateur, 1.02 at trained and 1.0 at
  * elite, so a lone rear straight takes 0.33, 0.32, 0.315 and 0.31 s and the
- * intervals are 0.37 and 0.48 s at novice (`StrikingSkill.strike`, the novice
+ * intervals are 0.37 and 0.48 s at novice (the novice
  * ratio from Vagner et al. 2023, the levels between on a smoothstep,
  * `HumanSkill.LEVELS`; the intervals' scaling is derived and provisional, as
- * their study split no skill levels, `StrikingSkill.interval`), and its
- * `recovery` skill the return by 1.4, 1.3, 1.1 and 1.0
- * (`StrikingSkill.recovery`). A seeded timing variability, 7 % of the time and
- * 25 ms at novice to 2.5 % and 10 ms at elite, is added (`HumanSkill.jitter`),
- * and a seeded guard drop may hold the returning glove low before it reaches
- * the guard. A feint shows a share of the delivery without contact and returns
- * in the same time. The fist peaks at 3.2 m/s at novice to 7.16 m/s at elite
- * (Liu et al. 2022; the novice end provisional) and meets the target at 0.78 of
- * that (`StrikingSkill.PUNCH_PEAK_SPEED`). The performer's skill is its
+ * their study split no skill levels), and its
+ * `recovery` skill the return by 1.4, 1.3, 1.1 and 1.0. A seeded timing
+ * variability, 7 % of the time and 25 ms at novice to 2.5 % and 10 ms at elite,
+ * is added, and a seeded guard drop may hold the returning glove low before it
+ * reaches the guard. A feint shows a share of the delivery without contact and
+ * returns in the same time. The fist peaks at 3.2 m/s at novice to 7.16 m/s at
+ * elite (Liu et al. 2022; the novice end provisional) and meets the target at
+ * 0.78 of that. The performer's skill is its
  * `proficiency` ({@link IAutoMovieMotionHumanPerformer}); `manner` does not
  * change these times.
  */

@@ -1,18 +1,41 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidSocket, IAutoMovieAffordance, IAutoMovieHumanLimbGoal, IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBicycleEffort, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanProp, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidSocket,
+  IAutoMovieAffordance,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBicycleEffort,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { HumanBicycleEffortData } from "./HumanBicycleEffortData";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanRide } from "./HumanRide";
 import type { WorkingSeatRidePlan } from "./WorkingSeatRidePlan";
 import { humanBicycleEffortTimeline } from "./humanBicycleEffortTimeline";
-import { HumanBicycleEffortData } from "./HumanBicycleEffortData";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
 
 /*
  * Rise from the saddle while both feet follow their pedals and both hands
@@ -56,7 +79,7 @@ function planHumanBicycleEffort(
     seat,
     feet,
     hands,
-    duration: seconds,
+    duration,
     seatOff,
     up,
     lower,
@@ -73,10 +96,13 @@ function planHumanBicycleEffort(
     hands.left,
     hands.right,
   ];
-  const point = (
+  const state: Readonly<Record<string, number>> =
+    bicycle.state?.(context.offset) ?? {};
+  function point(
     id: string,
-  ): IAutoMovieMotionHumanProp.IPlacedPoint | undefined =>
-    bicycle.prop.point?.(id, context.start);
+  ): IAutoMovieMotionHumanProp.IPlacedPoint | undefined {
+    return bicycle.prop.point?.(id)?.(context.offset, state);
+  }
   const saddle: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
     point(seat);
   const leftPedal: IAutoMovieMotionHumanProp.IPlacedPoint | undefined = point(
@@ -86,15 +112,14 @@ function planHumanBicycleEffort(
     feet.right,
   );
   if (
-    new Set(points).size !== points.length ||
+    !distinct(points) ||
     saddle === undefined ||
     leftPedal === undefined ||
     rightPedal === undefined ||
     point(hands.left) === undefined ||
     point(hands.right) === undefined ||
-    HumanBicycleEffortData.SIDES.some(
-      (side: AutoMovieHumanSide): boolean => !entry.feet[side].planted,
-    ) ||
+    !entry.feet.left.planted ||
+    !entry.feet.right.planted ||
     entry.supports.some(
       (support): boolean =>
         support.part === "seat" &&
@@ -137,7 +162,7 @@ function planHumanBicycleEffort(
     const saddleRotation: IAutoMovieQuaternion =
       saddle.rotation ??
       AutoMovieEngineQuaternion.multiply(
-        bicycle.frame(context.start).rotation,
+        bicycle.frame(context.offset).rotation,
         seatGeometry?.frame.rotation ?? AutoMovieEngineQuaternion.identity(),
       );
     const expectedSeat: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -145,36 +170,38 @@ function planHumanBicycleEffort(
       AutoMovieEngineQuaternion.rotateVector(saddleRotation, saddleOffset),
     );
     const sockets: typeof body.surfaces.sockets = body.surfaces.sockets;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      entry.pose,
-      undefined,
-      new Set<AutoMovieHumanoidBone>([
-        sockets.seat.bone,
-        sockets.ballLeft.bone,
-        sockets.ballRight.bone,
-      ]),
-    );
-    const align = (
+    const bones: IAutoMovieResolvedBones = preparePoseBones(body, [
+      sockets.seat.bone,
+      sockets.ballLeft.bone,
+      sockets.ballRight.bone,
+    ])(entry.pose);
+    function align(
       axis: string,
       name: AutoMovieHumanoidSocket,
       expected: IAutoMovieVector3,
-    ): void => {
+    ): void {
       const socket: (typeof sockets)[AutoMovieHumanoidSocket] = sockets[name];
       const displayed: IAutoMovieVector3 =
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(socket, bones.get(socket.bone)!);
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+          socket,
+        )(bones[AutoMovieEngineBoneIndex[socket.bone]]!);
       const gap: number = AutoMovieEngineVector3.distance(displayed, expected);
       if (gap <= HumanBicycleEffortData.FIT) return;
       throw new AutoMovieMotionHumanRefusal({
         kind: "base",
         axis,
         value: gap,
-        feasible: { kind: "range", minimum: 0, maximum: HumanBicycleEffortData.FIT, unit: "m" },
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: HumanBicycleEffortData.FIT,
+          unit: "m",
+        },
         reason:
           "the entered rider's contact is out of alignment with the named bicycle point",
         fix: "seat the rider on the named saddle and both pedals before beginning the effort",
       });
-    };
+    }
     align("seat", "seat", expectedSeat);
     align("feet.left", "ballLeft", leftPedal.point);
     align("feet.right", "ballRight", rightPedal.point);
@@ -182,96 +209,120 @@ function planHumanBicycleEffort(
   const { postureWithFrame, ...ride }: WorkingSeatRidePlan.IPlan =
     HumanRide.ride.plan({
       ...context,
-      params: { on, seat, feet, hands, duration: seconds },
+      params: { on, seat, feet, hands, duration },
     });
+  const rise: number = up - seatOff;
+  const settle: number = seatOn - lower;
+  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> =
+    prepareHumanTrunkPoseIncline();
+  const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
+  const ankling: Readonly<
+    Record<AutoMovieHumanSide, ReturnType<typeof HumanMountRider.prepareAnkled>>
+  > = {
+    left: HumanMountRider.prepareAnkled(body, "left"),
+    right: HumanMountRider.prepareAnkled(body, "right"),
+  };
 
   /*
    * Move the pelvis relative to the bicycle while retaining the ridden grip and
    * pedal targets.
    */
-  const posture = (at: number): IAutoMovieMotionHumanPosture => {
-    if (at <= seatOff || at >= seatOn) return ride.posture(at);
-    const { posture: seated, frame }: WorkingSeatRidePlan.IWritten =
-      postureWithFrame(at);
+  function posture(t: number): IAutoMovieMotionHumanPosture {
+    if (t < seatOff || t >= seatOn) return ride.posture(t);
+    const { posture: riding, frame }: WorkingSeatRidePlan.IWritten =
+      postureWithFrame(t);
 
-    const share: number =
-      AutoMovieEngineMotionSampling.minimumJerkShare((at - seatOff) / (up - seatOff)) *
-      (1 - AutoMovieEngineMotionSampling.minimumJerkShare((at - lower) / (seatOn - lower)));
-    const height: number = share * lift;
-    const incline: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
-      seated.joints,
-      HumanBicycleEffortData.INCLINE * share,
+    const weight: number =
+      share((t - seatOff) / rise) * (1 - share((t - lower) / settle));
+    const height: number = weight * lift;
+    const inclined: ReturnType<typeof incline> = incline(
+      riding.joints,
+      HumanBicycleEffortData.INCLINE * weight,
       0,
     );
     const out: IAutoMovieMotionHumanPosture = {
-      ...seated,
+      ...riding,
       root: AutoMovieEngineVector3.add(
-        seated.root,
+        riding.root,
         AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
           x: 0,
           y: height,
           z: HumanBicycleEffortData.FORWARD * height,
         }),
       ),
-      joints: incline.joints,
-      limbs: { ...seated.limbs },
+      joints: inclined.joints,
+      limbs: { ...riding.limbs },
     };
     const heading: IAutoMovieQuaternion = humanPostureHeading(out);
-    const hips: ReturnType<typeof hipJoints> = hipJoints(
-      body,
+    const hips: ReturnType<typeof hipsOf> = hipsOf(
       out.root,
       heading,
       out.joints.hips,
     );
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(heading, {
-      x: 0,
-      y: 0,
-      z: body.measure.thigh,
-    });
+    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      heading,
+      {
+        x: 0,
+        y: 0,
+        z: body.measure.thigh,
+      },
+    );
     for (const side of HumanBicycleEffortData.SIDES) {
-      const goal: IAutoMovieHumanLimbGoal = seated.limbs[`${side}Leg`]!;
-      out.limbs[`${side}Leg`] = HumanMountRider.ankled(
-        body,
-        side,
+      const goal: IAutoMovieHumanLimbGoal = (
+        side === "left" ? riding.limbs.leftLeg : riding.limbs.rightLeg
+      )!;
+      const ankled: IAutoMovieHumanLimbGoal = ankling[side](
         { ...goal, bend: AutoMovieEngineVector3.add(hips[side], forward) },
         hips[side],
         heading,
       );
+      if (side === "left") out.limbs.leftLeg = ankled;
+      else out.limbs.rightLeg = ankled;
     }
     return out;
-  };
+  }
 
   // Check achievable displayed joints before declaring a supported effort.
-  const phases: readonly (readonly [number, number])[] = [
-    [seatOff, up],
-    [up, lower],
-    [lower, seatOn],
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const phases: readonly { start: number; end: number }[] = [
+    { start: seatOff, end: up },
+    { start: up, end: lower },
+    { start: lower, end: seatOn },
   ];
-  for (const [from, to] of phases) {
-    for (let index: number = 0; index <= HumanBicycleEffortData.INTERVALS; ++index) {
-      const at: number = from + ((to - from) * index) / HumanBicycleEffortData.INTERVALS;
-      const sample: IAutoMovieMotionHumanPosture = posture(at);
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(body, resolveHumanPosture(body, sample));
+  for (const { start, end } of phases) {
+    for (
+      let index: number = 0;
+      index <= HumanBicycleEffortData.INTERVALS;
+      ++index
+    ) {
+      const t: number =
+        start + ((end - start) * index) / HumanBicycleEffortData.INTERVALS;
+      const sample: IAutoMovieMotionHumanPosture = posture(t);
+      const bones: IAutoMovieResolvedBones = posed(resolve(sample).pose);
       for (const side of HumanBicycleEffortData.SIDES) {
         for (const [bone, limb] of [
           [`${side}Hand`, `${side}Arm`],
           [`${side}Foot`, `${side}Leg`],
         ] as const) {
           const goal: IAutoMovieHumanLimbGoal | undefined = sample.limbs[limb];
-          const joint: IAutoMovieResolvedBone = bones.get(bone)!;
+          const joint: IAutoMovieResolvedBone =
+            bones[AutoMovieEngineBoneIndex[bone]]!;
           if (
             goal !== undefined &&
-            AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(joint.worldPosition, goal.point)) <=
-              HumanBicycleEffortData.FIT
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(joint.worldPosition, goal.point),
+            ) <= HumanBicycleEffortData.FIT
           )
             continue;
           throw new AutoMovieMotionHumanRefusal({
             kind: "reach",
             axis: limb,
-            value: at,
+            value: t,
             feasible: null,
-            reason: `the cyclist loses the ${bone} contact at ${at.toFixed(3)} s`,
+            reason: `the cyclist loses the ${bone} contact at ${t.toFixed(3)} s`,
             fix: "lower the effort clearance or fit the saddle, pedals and grips to the rider",
           });
         }
@@ -283,15 +334,16 @@ function planHumanBicycleEffort(
     (window: IAutoMovieMotionHumanContactWindow): boolean =>
       window.part === "seat",
   )!;
-  const barContacts: IAutoMovieMotionHumanContactWindow[] = HumanBicycleEffortData.SIDES.map(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
-      part: `${side}Hand`,
-      kind: "grip",
-      from: HumanRide.TAKE / seconds,
-      to: 1,
-      support: { kind: "prop", subject: on },
-    }),
-  );
+  const barContacts: IAutoMovieMotionHumanContactWindow[] =
+    HumanBicycleEffortData.SIDES.map(
+      (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
+        part: `${side}Hand`,
+        kind: "grip",
+        start: HumanRide.TAKE / duration,
+        end: 1,
+        support: { kind: "prop", subject: on },
+      }),
+    );
   return {
     ...ride,
     events,
@@ -300,10 +352,20 @@ function planHumanBicycleEffort(
         (window: IAutoMovieMotionHumanContactWindow): boolean =>
           window.part !== "seat",
       ),
-      { ...seatContact, to: seatOff / seconds },
-      { ...seatContact, from: seatOn / seconds },
+      { ...seatContact, end: seatOff / duration },
+      { ...seatContact, start: seatOn / duration },
       ...barContacts,
     ],
     posture,
   };
+}
+
+/*
+ * Whether no two of the named points are the same.
+ */
+function distinct(points: readonly string[]): boolean {
+  for (let i: number = 0; i < points.length; ++i)
+    for (let j: number = i + 1; j < points.length; ++j)
+      if (points[i] === points[j]) return false;
+  return true;
 }

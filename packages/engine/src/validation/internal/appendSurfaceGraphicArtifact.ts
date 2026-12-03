@@ -1,16 +1,18 @@
 import type {
   IAutoMovieSurfaceGraphic,
   IAutoMovieSurfaceGraphicLayer,
+  IAutoMovieSurfaceGraphicLayerFeed,
+  IAutoMovieSurfaceGraphicLayerText,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { validateColor } from "./validateColor";
+import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
 
 /*
  * Append the findings of one surface graphic at `path`: its emission, its
  * background and every layer with its face-fraction box.
  *
- * An emissive luminance must be finite and nonnegative; a background is `null`
+ * An emissive luminance must be nonnegative; a background is `null`
  * or a valid linear colour. A layer box needs finite `x` and `y` of at least
  * zero, positive `width` and `height`, and `x + width` and `y + height` of at
  * most one, so every layer stays on its face. A `rect` needs a valid colour; a
@@ -24,22 +26,7 @@ export function appendSurfaceGraphicArtifact(
   graphic: IAutoMovieSurfaceGraphic,
   path: string,
   collector: IAutoMovieViolationCollector,
-  context: {
-    /*
-     * Ids of the shot's font sources; absent, the font id is not resolved.
-     */
-    fonts?: ReadonlySet<string>;
-
-    /*
-     * Ids of the scene's cameras; absent, the feed camera is not resolved.
-     */
-    cameras?: ReadonlySet<string>;
-
-    /*
-     * The shot's own camera, which no feed may show.
-     */
-    camera?: string;
-  } = {},
+  context: IAppendSurfaceGraphicArtifactContext = {},
 ): void {
   if (graphic.emission.kind === "emissive")
     collector.range(
@@ -51,14 +38,14 @@ export function appendSurfaceGraphicArtifact(
     );
 
   if (graphic.background !== null)
-    validateColor(graphic.background, `${path}.background`, collector);
+    AutoMovieEngineValidation.validateColor(graphic.background, `${path}.background`, collector);
 
   graphic.layers.forEach(
     (layer: IAutoMovieSurfaceGraphicLayer, index: number): void => {
       const layerPath: string = `${path}.layers[${index}]`;
       appendBox(layer, layerPath, collector);
       if (layer.kind === "rect")
-        validateColor(layer.color, `${layerPath}.color`, collector);
+        AutoMovieEngineValidation.validateColor(layer.color, `${layerPath}.color`, collector);
       else if (layer.kind === "text")
         appendTextLayer(layer, layerPath, context.fonts, collector);
       else if (layer.kind === "feed")
@@ -75,7 +62,7 @@ export function appendSurfaceGraphicArtifact(
  * knows.
  */
 function appendTextLayer(
-  layer: IAutoMovieSurfaceGraphicLayer.IText,
+  layer: IAutoMovieSurfaceGraphicLayerText,
   path: string,
   fonts: ReadonlySet<string> | undefined,
   collector: IAutoMovieViolationCollector,
@@ -108,7 +95,7 @@ function appendTextLayer(
     layer.size,
     "text layer size (face heights)",
   );
-  validateColor(layer.color, `${path}.color`, collector);
+  AutoMovieEngineValidation.validateColor(layer.color, `${path}.color`, collector);
   if (layer.lineHeight !== undefined)
     collector.positive(
       `${path}.lineHeight`,
@@ -160,9 +147,9 @@ function appendBox(
  * and an integer height in pixels from 1 to 2048.
  */
 function appendFeedLayer(
-  layer: IAutoMovieSurfaceGraphicLayer.IFeed,
+  layer: IAutoMovieSurfaceGraphicLayerFeed,
   path: string,
-  context: { cameras?: ReadonlySet<string>; camera?: string },
+  context: IAppendFeedLayerContext,
   collector: IAutoMovieViolationCollector,
 ): void {
   if (context.cameras !== undefined && !context.cameras.has(layer.camera))
@@ -186,4 +173,26 @@ function appendFeedLayer(
       "feed pixels must be an integer from 1 to 2048",
       layer.pixels,
     );
+}
+
+interface IAppendSurfaceGraphicArtifactContext {
+  /*
+   * Ids of the shot's font sources; absent, the font id is not resolved.
+   */
+  fonts?: ReadonlySet<string>;
+
+  /*
+   * Ids of the scene's cameras; absent, the feed camera is not resolved.
+   */
+  cameras?: ReadonlySet<string>;
+
+  /*
+   * The shot's own camera, which no feed may show.
+   */
+  camera?: string;
+}
+
+interface IAppendFeedLayerContext {
+  cameras?: ReadonlySet<string>;
+  camera?: string;
 }

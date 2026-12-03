@@ -1,5 +1,8 @@
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
-import { HumanArmSeedSpace as Space } from "./HumanArmSeedSpace";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
+import type { IHumanArmSeedSpace } from "./IHumanArmSeedSpace";
+import { readHumanArmSeedSpace } from "./readHumanArmSeedSpace";
+import { splitHumanArmCoordinates } from "./splitHumanArmCoordinates";
 
 /*
  * The restarts of a hold instant's inverse kinematics, tried after the caller's
@@ -25,65 +28,115 @@ import { HumanArmSeedSpace as Space } from "./HumanArmSeedSpace";
  * whose basin is narrower than any restart's reach is the continuation's
  * (`HumanArmSeedContinuation`).
  * Parameter context: The instant's context.
- * Returns: Each restart, each arm's coordinates.
+ * Returns: The reader of a restart, each arm's coordinates, at its place from
+ * zero, of `HUMAN_ARM_SEED_RESTARTS_RESTARTS` of them.
  */
-export function* HumanArmSeedRestarts(
-  context: Space.Chart,
-): IterableIterator<number[][]> {
-  const space: Space.ISpace = Space.sampler(context);
-  const arms: number = context.rest.length;
-  for (let i: number = 1; i <= HumanArmSeedRestarts.RESTARTS; ++i) {
-      const q: number[] = [...space.low];
-      for (let a: number = 0; a < arms; ++a)
-        for (let d: number = 0; d < G.DIMENSIONS; ++d) {
-          const at: number = a * G.DIMENSIONS + d;
-          q[at] =
-            space.low[at]! +
-            radical(i, PRIMES[a * (G.DIMENSIONS + 2) + d]!) *
-              (space.high[at]! - space.low[at]!);
-        }
-      for (const disc of space.discs) {
-        const a: number = Math.floor(disc.x / G.DIMENSIONS);
-        const r: number =
-          disc.radius *
-          Math.sqrt(
-            radical(i, PRIMES[a * (G.DIMENSIONS + 2) + G.DIMENSIONS]!),
-          );
-        const theta: number =
-          2 *
-          Math.PI *
-          radical(i, PRIMES[a * (G.DIMENSIONS + 2) + G.DIMENSIONS + 1]!);
-        q[disc.x] = r * Math.cos(theta);
-        q[disc.y] = r * Math.sin(theta);
-      }
-      yield Space.split(q);
-  }
-}
-/*
- * Coverage parameters for the deterministic inverse-kinematics starts.
- */
-export namespace HumanArmSeedRestarts {
-  /*
-   * The measured basin radius, a share of each coordinate's range.
-   */
-  export const BASIN: number = 0.5;
-
-  /*
-   * The probability the restarts reach a basin.
-   */
-  export const SUCCESS: number = 0.95;
-
-  /*
-   * The restarts' count: `⌈ln(1 − SUCCESS) / ln(1 − v)⌉`, `v` the volume of the
-   * 7-dimensional ball of radius `BASIN`, `π^3.5 / Γ(4.5) · BASIN^7`.
-   */
-  export const RESTARTS: number = Math.ceil(
-    Math.log(1 - SUCCESS) /
-      Math.log(
-        1 - (Math.PI ** 3.5 / ((105 / 16) * Math.sqrt(Math.PI))) * BASIN ** 7,
-      ),
+export function prepareHumanArmSeedRestarts(
+  context: Pick<
+    HumanArmTrajectoryModel.IContext,
+    "rest" | "back" | "free" | "bounds"
+  >,
+): (restart: number) => number[][] {
+  const space: IHumanArmSeedSpace = readHumanArmSeedSpace(context);
+  // The arms are drawn apart, each on its own primes: one per coordinate and
+  // two for its disc.
+  const stride: number = HUMAN_ARM_DIMENSIONS + 2;
+  const coordinates: readonly IDrawn[] = context.rest.flatMap(
+    (_: number[], a: number): IDrawn[] =>
+      Array.from({ length: HUMAN_ARM_DIMENSIONS }, (_d: unknown, d: number) => {
+        const low: number = space.low[a * HUMAN_ARM_DIMENSIONS + d]!;
+        return {
+          low,
+          span: space.high[a * HUMAN_ARM_DIMENSIONS + d]! - low,
+          radical: prepareRadical(PRIMES[a * stride + d]!),
+        };
+      }),
   );
+  const discs: readonly IDrawnDisc[] = space.discs.map(
+    (disc: IHumanArmSeedSpace["discs"][number]): IDrawnDisc => {
+      const a: number = Math.floor(disc.x / HUMAN_ARM_DIMENSIONS);
+      return {
+        disc,
+        reach: prepareRadical(PRIMES[a * stride + HUMAN_ARM_DIMENSIONS]!),
+        turn: prepareRadical(PRIMES[a * stride + HUMAN_ARM_DIMENSIONS + 1]!),
+      };
+    },
+  );
+  return (restart: number): number[][] => {
+    const i: number = restart + 1;
+    const q: number[] = coordinates.map(
+      ({ low, span, radical }: IDrawn): number => low + radical(i) * span,
+    );
+    for (const { disc, reach, turn } of discs) {
+      const r: number = disc.radius * Math.sqrt(reach(i));
+      const theta: number = 2 * Math.PI * turn(i);
+      q[disc.x] = r * Math.cos(theta);
+      q[disc.y] = r * Math.sin(theta);
+    }
+    return splitHumanArmCoordinates(q);
+  };
 }
+
+/*
+ * A coordinate of the space as the restarts draw it.
+ */
+interface IDrawn {
+  /*
+   * Its least value.
+   */
+  low: number;
+
+  /*
+   * Its range.
+   */
+  span: number;
+
+  /*
+   * The radical inverse in its prime.
+   */
+  radical: (index: number) => number;
+}
+
+/*
+ * A disc of the space as the restarts draw it.
+ */
+interface IDrawnDisc {
+  /*
+   * The disc.
+   */
+  disc: IHumanArmSeedSpace["discs"][number];
+
+  /*
+   * The radical inverse its radius is drawn by.
+   */
+  reach: (index: number) => number;
+
+  /*
+   * The radical inverse its angle is drawn by.
+   */
+  turn: (index: number) => number;
+}
+
+/*
+ * The measured basin radius, a share of each coordinate's range.
+ */
+export const HUMAN_ARM_SEED_RESTARTS_BASIN: number = 0.5;
+
+/*
+ * The probability the restarts reach a basin.
+ */
+export const HUMAN_ARM_SEED_RESTARTS_SUCCESS: number = 0.95;
+
+/*
+ * The restarts' count: `⌈ln(1 − SUCCESS) / ln(1 − v)⌉`, `v` the volume of the
+ * 7-dimensional ball of radius `BASIN`, `π^3.5 / Γ(4.5) · BASIN^7`.
+ */
+export const HUMAN_ARM_SEED_RESTARTS_RESTARTS: number = Math.ceil(
+  Math.log(1 - HUMAN_ARM_SEED_RESTARTS_SUCCESS) /
+    Math.log(
+      1 - (Math.PI ** 3.5 / ((105 / 16) * Math.sqrt(Math.PI))) * HUMAN_ARM_SEED_RESTARTS_BASIN ** 7,
+    ),
+);
 
 /*
  * The first primes: each arm its own, one base per coordinate and two for its
@@ -98,12 +151,14 @@ const PRIMES: readonly number[] = [
  * The radical inverse of an index in a base: its digits mirrored about the
  * point.
  */
-function radical(index: number, base: number): number {
-  let out: number = 0;
-  let f: number = 1 / base;
-  for (let i: number = index; i > 0; i = Math.floor(i / base)) {
-    out += f * (i % base);
-    f /= base;
-  }
-  return out;
+function prepareRadical(base: number): (index: number) => number {
+  return (index: number): number => {
+    let out: number = 0;
+    let f: number = 1 / base;
+    for (let i: number = index; i > 0; i = Math.floor(i / base)) {
+      out += f * (i % base);
+      f /= base;
+    }
+    return out;
+  };
 }

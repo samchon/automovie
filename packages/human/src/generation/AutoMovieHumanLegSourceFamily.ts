@@ -11,9 +11,9 @@ import type {
 
 import { AutoMovieHumanFootSource } from "./AutoMovieHumanFootSource";
 import { AutoMovieHumanSiteRegionControls } from "./AutoMovieHumanSiteRegionControls";
-import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 import { AutoMovieHumanLegRegion } from "./AutoMovieHumanLegRegion";
 import { AutoMovieHumanLegWalk } from "./AutoMovieHumanLegWalk";
+import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
 
 /**
  * One leg family authors its local calf/ankle law before the full proximal
@@ -78,7 +78,7 @@ export namespace AutoMovieHumanLegSourceFamily {
       if (initial !== undefined) return initial;
       const region: ILocal = regional();
       initial = {
-        ...AutoMovieHumanSiteViewPart.fromControls(
+        ...AutoMovieHumanSiteDefinition.publish(
           region.controls.prepare(region.chart.input),
         ),
         ankleStation: region.chart.station(2, 1),

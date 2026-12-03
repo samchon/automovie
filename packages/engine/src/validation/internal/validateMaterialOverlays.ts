@@ -1,16 +1,15 @@
-import type {
-  IAutoMovieMaterialOverlay,
-  IAutoMovieViolationCollector,
-} from "@automovie/interface";
+import { IAutoMovieMaterialOverlay } from "@automovie/interface";
+import type { IAutoMovieViolationAppendRangeSink } from "@automovie/interface";
+import { MAXIMUM_OVERLAYS } from "./MAXIMUM_OVERLAYS";
 
-/*
+/**
  * Admit optional overlay lists: their count, strength and optional numeric
  * factors.
  */
 export function validateMaterialOverlays(
   overlays: readonly IAutoMovieMaterialOverlay[] | undefined,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendRangeSink,
 ): void {
   if (overlays === undefined) return;
   if (overlays.length > MAXIMUM_OVERLAYS)
@@ -58,8 +57,3 @@ export function validateMaterialOverlays(
     },
   );
 }
-
-/*
- * The most overlays one material may carry: each samples up to two images.
- */
-const MAXIMUM_OVERLAYS: number = 4;

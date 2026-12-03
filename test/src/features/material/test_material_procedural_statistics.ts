@@ -2,6 +2,7 @@ import { AutoMovieEngineMaterial } from "@automovie/engine";
 import type {
   IAutoMovieColor,
   IAutoMovieProceduralSurface,
+  IAutoMovieSampleProceduralSurface,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -28,19 +29,21 @@ import { nclose } from "../internal/nclose";
  *    corner of a crossing, where both thread profiles vanish, the value is 0.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Samples every kind and the noise directly; a pattern that saturated, a noise that was not zero on its lattice, a fade that broke continuity or a weave whose top thread did not alternate fails.
- * @evidence contracts/development/testing.md#independent-expectations Zero at lattice corners and continuity follow from Perlin's construction; the weave's top-thread heights follow from the squared-sine profile and the 0.8 to 1 jitter the contract defines; the value-spread bounds only require a non-degenerate pattern and are far from any tuned value.
- * @evidence contracts/development/testing.md#distinguishing-cases Even and odd crossings and the gap between threads distinguish the over-under rule; determinism and seed sensitivity are owned by `test_material_procedural_sample`.
- * @evidence contracts/development/testing.md#execution-ownership A portable unit discovered as `test_material_procedural_statistics`, with in-memory inputs only.
+ * @evidence contracts/development/testing.md#independent-expectations Zero at lattice corners and continuity follow from Perlin's construction; the weave's top-thread heights follow from the squared-sine profile and the 0.8 to 1 jitter the contract defines; the value-spread bounds only require a non-degenerate pattern and are far from any tuned value. The even and odd crossings and the gap sample separately check thread order and background.
  * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each naming the input and the behavior it pins.
  */
 export function test_material_procedural_statistics(): void {
   // 1. Spread of every kind.
   for (const kind of KINDS) {
-    const surface: IAutoMovieProceduralSurface = make(kind, 0.03);
+    const surface: IAutoMovieSampleProceduralSurface.IObjectSurface = make(
+      kind,
+      0.03,
+    );
     const values: number[] = Array.from(
       { length: 4096 },
       (_: unknown, index: number): number =>
         AutoMovieEngineMaterial.sampleProceduralSurface({
+          type: "object",
           surface,
           point: {
             x: ((index * 0.6180339887) % 1) * 1.7,
@@ -65,12 +68,16 @@ export function test_material_procedural_statistics(): void {
   }
 
   // 2. Zero noise on the lattice.
-  const plaster: IAutoMovieProceduralSurface = make("plaster", 0.25);
+  const plaster: IAutoMovieSampleProceduralSurface.IObjectSurface = make(
+    "plaster",
+    0.25,
+  );
   let lattice: boolean = true;
   for (let i: number = -4; i <= 4; ++i)
     for (let j: number = -4; j <= 4; ++j)
       lattice &&=
         AutoMovieEngineMaterial.sampleProceduralSurface({
+          type: "object",
           surface: plaster,
           point: { x: i * 0.25, y: j * 0.25, z: (i - j) * 0.25 },
         }).value === 0.5;
@@ -98,12 +105,17 @@ export function test_material_procedural_statistics(): void {
   TestValidator.predicate("the fractal sum stays within [-1, 1]", bounded);
 
   // 4. Fabric over and under; axis Y, so along = y and across = normalize(Y × Z) = X.
-  const fabric: IAutoMovieProceduralSurface = make("fabric", 0.01);
-  const at: (b: number, a: number) => number = (b: number, a: number): number =>
-    AutoMovieEngineMaterial.sampleProceduralSurface({
+  const fabric: IAutoMovieSampleProceduralSurface.IObjectSurface = make(
+    "fabric",
+    0.01,
+  );
+  function at(b: number, a: number): number {
+    return AutoMovieEngineMaterial.sampleProceduralSurface({
+      type: "object",
       surface: fabric,
       point: { x: b * 0.01, y: a * 0.01, z: 0 },
     }).value;
+  }
   TestValidator.predicate(
     "the top thread alternates by crossing parity and both vanish between threads",
     at(2.5, 4.5) >= 0.8 && at(3.5, 4.5) >= 0.8 && nclose(at(3, 4), 0, 1e-12),
@@ -124,16 +136,16 @@ const KINDS: readonly IAutoMovieProceduralSurface["kind"][] = [
 function make(
   kind: IAutoMovieProceduralSurface["kind"],
   scale: number,
-): IAutoMovieProceduralSurface {
-  const color: (value: number) => IAutoMovieColor = (
-    value: number,
-  ): IAutoMovieColor => ({
-    r: value,
-    g: value,
-    b: value,
-    a: 1,
-    hex: null,
-  });
+): IAutoMovieSampleProceduralSurface.IObjectSurface {
+  function color(value: number): IAutoMovieColor {
+    return {
+      r: value,
+      g: value,
+      b: value,
+      a: 1,
+      hex: null,
+    };
+  }
   return {
     kind,
     seed: 21,

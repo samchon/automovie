@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRide } from "../core";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 
 /**
  * The authored cues of an equid's expression layer: where it looks and puts its
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeEquineExpressionCue {
 
   /** A fixed world point, metres. */
   export interface IPoint {
-    /** Discriminator. */
+    /** Selects a fixed point. */
     kind: "point";
 
     /** The point in the world, metres. */
@@ -36,7 +36,7 @@ export namespace AutoMovieArchetypeEquineExpressionCue {
 
   /** A world point that moves with film seconds. */
   export interface ITrack {
-    /** Discriminator. */
+    /** Selects a moving point. */
     kind: "track";
 
     /** The point in the world at a film second, metres. */
@@ -57,7 +57,7 @@ export namespace AutoMovieArchetypeEquineExpressionCue {
 
   /** Turn the head and neck to face a target, keeping their carriage. */
   export interface IAttend extends IWindow {
-    /** Discriminator. */
+    /** Selects this cue: the head and neck turned to a target. */
     kind: "attend";
 
     /** What the horse turns to. */
@@ -66,7 +66,7 @@ export namespace AutoMovieArchetypeEquineExpressionCue {
 
   /**
    * What a muzzle reach is: sniffing keeps a clearance; greeting, grazing,
-   * eating hay, drinking, rubbing and grooming touch.
+   * eating hay, drinking, rubbing, grooming, biting and suckling touch.
    */
   export type Act =
     | "sniff"
@@ -81,10 +81,10 @@ export namespace AutoMovieArchetypeEquineExpressionCue {
 
   /** Bring the muzzle to a target and hold it there. */
   export interface IReach extends IWindow {
-    /** Discriminator. */
+    /** Selects this cue: the muzzle brought to a target. */
     kind: "reach";
 
-    /** What the reach is. */
+    /** What the muzzle does at the target. */
     act: Act;
 
     /** The point on the target's surface the muzzle goes to. */
@@ -96,14 +96,14 @@ export namespace AutoMovieArchetypeEquineExpressionCue {
      */
     gap: number;
     /**
-     * The other body the neck and head course around on the way in and out, if
+     * The other body the neck and head trajectory around on the way in and out, if
      * any.
      */
     around?: IAround;
   }
 
   /**
-   * Another body a reach plans its course around: its displayed pose by film
+   * Another body a reach plans its trajectory around: its displayed pose by film
    * second.
    */
   export interface IAround {
@@ -111,7 +111,7 @@ export namespace AutoMovieArchetypeEquineExpressionCue {
     at(seconds: number): AutoMovieArchetypeRide.IPose<string, string>;
   }
 
-  /** One side. */
+  /** A side of the horse's body, as the horse itself has them. */
   export type Side = "left" | "right";
 
   /**
@@ -123,7 +123,7 @@ export namespace AutoMovieArchetypeEquineExpressionCue {
 
   /** Carry one ear, independently of the other. */
   export interface IEar extends IWindow {
-    /** Discriminator. */
+    /** Selects this cue: one ear's carriage. */
     kind: "ear";
 
     /** Which ear. */
@@ -138,7 +138,7 @@ export namespace AutoMovieArchetypeEquineExpressionCue {
 
   /** Carry the tail. */
   export interface ITail extends IWindow {
-    /** Discriminator. */
+    /** Selects this cue: the tail's carriage. */
     kind: "tail";
 
     /** How it is carried. */
@@ -150,7 +150,7 @@ export namespace AutoMovieArchetypeEquineExpressionCue {
 
   /** Move the jaw, independently of the head's carriage. */
   export interface IJaw extends IWindow {
-    /** Discriminator. */
+    /** Selects this cue: a jaw movement. */
     kind: "jaw";
 
     /** What the jaw does. */
@@ -162,10 +162,10 @@ export namespace AutoMovieArchetypeEquineExpressionCue {
 
   /** One authored call: exactly one audio synchronization mark at its onset. */
   export interface IVocalize {
-    /** Discriminator. */
+    /** Selects this cue: a call. */
     kind: "vocalize";
 
-    /** Which call. */
+    /** Which call: a snort or a neigh. */
     call: Call;
 
     /** Film second the call's sound begins. */
@@ -180,10 +180,10 @@ export namespace AutoMovieArchetypeEquineExpressionCue {
 
   /** Carry the neck and head in a held carriage, on the head channel. */
   export interface ICarriage extends IWindow {
-    /** Discriminator. */
+    /** Selects this cue: a held neck and head carriage. */
     kind: "carriage";
 
-    /** The carriage. */
+    /** Which held carriage. */
     carriage: HeadCarriage;
   }
 
@@ -195,7 +195,7 @@ export namespace AutoMovieArchetypeEquineExpressionCue {
 
   /** Move the lips. */
   export interface ILip extends IWindow {
-    /** Discriminator. */
+    /** Selects this cue: a lip movement. */
     kind: "lip";
 
     /** What the lips do. */
@@ -207,7 +207,7 @@ export namespace AutoMovieArchetypeEquineExpressionCue {
    * shake.
    */
   export interface IShake extends IWindow {
-    /** Discriminator. */
+    /** Selects this cue: the neck and head shaken. */
     kind: "shake";
   }
 
@@ -219,7 +219,7 @@ export namespace AutoMovieArchetypeEquineExpressionCue {
    * onset, `twitch:<region>`.
    */
   export interface ITwitch {
-    /** Discriminator. */
+    /** Selects this cue: a skin twitch. */
     kind: "twitch";
 
     /** Where the skin twitches. */
@@ -229,7 +229,7 @@ export namespace AutoMovieArchetypeEquineExpressionCue {
     at: number;
   }
 
-  /** Any cue. * */
+  /** Any expression cue, told apart by its `kind`. */
   export type Cue =
     | IAttend
     | IReach
@@ -244,11 +244,11 @@ export namespace AutoMovieArchetypeEquineExpressionCue {
 
   /** An audio synchronization mark. */
   export interface IMark {
-    /** The call. */
+    /** The call the mark is laid for. */
     call: Call;
 
     /** Film second of its onset. */
-    seconds: number;
+    time: number;
 
     /** The instant label, `vocal:<call>`. */
     label: string;

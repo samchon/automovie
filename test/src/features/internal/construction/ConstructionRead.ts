@@ -85,13 +85,9 @@ export namespace ConstructionRead {
       ...surface,
       jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => {
         const j: IAutoMovieSolidSurface.IJet = surface.jet(1000 * u, v);
-        const k: (
-          a: readonly number[],
-          f: number,
-        ) => [number, number, number] = (
-          a: readonly number[],
-          f: number,
-        ): [number, number, number] => [a[0]! * f, a[1]! * f, a[2]! * f];
+        function k(a: readonly number[], f: number): [number, number, number] {
+          return [a[0]! * f, a[1]! * f, a[2]! * f];
+        }
         return {
           p: k(j.p, 1e-3),
           u: k(j.u, 1),

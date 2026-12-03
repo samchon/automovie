@@ -5,9 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Capture cases of the crouch, squat and kneel family, each performed alone
@@ -41,11 +43,15 @@ export function crouchCases(
 
     for (const depth of ["partial", "full"] as const) {
       const params: IAutoMovieMotionHumanCrouch.IParams = { depth };
-      const performance: IAutoMovieMotionHumanPerformance =
+      const performance: IAutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "crouch",
           [{ subject: "a", body: who.body }],
-          AutoMovieMotionHumanChain.subject("a").act("crouch", params).node,
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "crouch",
+            template: AutoMovieMotionHumanEveryday.crouch,
+            params,
+          }).node,
         );
       const lowest: number = FamilyCaseKit.event(performance, "lowest");
       const knee: number = Math.max(
@@ -57,7 +63,7 @@ export function crouchCases(
         "a",
         who.body,
         0,
-        performance.duration,
+        performance.end,
       );
       out.push({
         name: `crouch-${depth}${suffix}`,
@@ -77,7 +83,7 @@ export function crouchCases(
           {
             name: "margin of stability through the crouch",
             passed: margin.value >= 0,
-            detail: `${(margin.value * 1000).toFixed(1)} mm at ${margin.at.toFixed(2)} s`,
+            detail: `${(margin.value * 1000).toFixed(1)} mm at ${margin.time.toFixed(2)} s`,
           },
         ],
       });
@@ -88,24 +94,31 @@ export function crouchCases(
         kind,
         knee: "right",
       };
-      const performance: IAutoMovieMotionHumanPerformance =
+      const performance: IAutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "kneel",
           [{ subject: "a", body: who.body }],
-          AutoMovieMotionHumanChain.subject("a").act("kneel", params).node,
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "kneel",
+            template: AutoMovieMotionHumanEveryday.kneel,
+            params,
+          }).node,
         );
       const contact: number = FamilyCaseKit.event(performance, "kneeContact");
       const settled: number = FamilyCaseKit.event(performance, "settled");
-      const bones = performance.bones("a", contact);
-      const kneeAt = bones.get("rightLowerLeg")!.worldPosition;
-      const hipAt = bones.get("rightUpperLeg")!.worldPosition;
-      const shank = (b: string): boolean => b === "rightLowerLeg";
+      const bones = performance.bones("a")(contact);
+      const kneeAt =
+        bones[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition;
+      const hipAt =
+        bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition;
+      function shank(b: string): boolean {
+        return b === "rightLowerLeg";
+      }
+      const lowestShank: ReturnType<typeof FamilyCaseKit.prepareLowest> =
+        FamilyCaseKit.prepareLowest(performance, who.body, "a", shank);
       let deepest: number = Infinity;
-      for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 24)
-        deepest = Math.min(
-          deepest,
-          FamilyCaseKit.lowest(performance, who.body, "a", t, shank),
-        );
+      for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
+        deepest = Math.min(deepest, lowestShank(t));
       const margin = FamilyCaseKit.stability(
         performance,
         "a",
@@ -121,7 +134,7 @@ export function crouchCases(
         ...common(performance, who),
         FamilyCaseKit.band(
           "kneeling shank's lowest point at kneeContact",
-          FamilyCaseKit.lowest(performance, who.body, "a", contact, shank),
+          lowestShank(contact),
           -0.01,
           0.015,
           "mm",
@@ -141,7 +154,7 @@ export function crouchCases(
         {
           name: "margin of stability through the step back",
           passed: margin.value >= 0,
-          detail: `${(margin.value * 1000).toFixed(1)} mm at ${margin.at.toFixed(2)} s`,
+          detail: `${(margin.value * 1000).toFixed(1)} mm at ${margin.time.toFixed(2)} s`,
         },
       ];
       if (kind === "sitBack") {
@@ -172,7 +185,7 @@ export function crouchCases(
  * Slip, ROM and the planted feet's height off the floor.
  */
 function common(
-  performance: IAutoMovieMotionHumanPerformance,
+  performance: IAutoMovieMotionHumanPerformance.IView,
   who: FamilyCaseKit.IBody,
 ): IMotionCaptureCase.IVerdict[] {
   const off = everydayVerdicts.grounded(performance, "a", who.body);

@@ -1,12 +1,13 @@
+import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeSanitary } from "../../AutoMovieArchetypeSanitary";
-import type { IAutoMovieArchetypeBand } from "../../../core";
 import { AutoMovieArchetypeTap } from "../../AutoMovieArchetypeTap";
 
 export namespace SanitaryBandsData {
   /*
    * The accessibility standard, read.
    */
-  export const ADA: string = "2010 ADA Standards (https://www.access-board.gov/ada/)";
+  export const ADA: string =
+    "2010 ADA Standards (https://www.access-board.gov/ada/)";
 
   /*
    * The basin read.
@@ -36,7 +37,9 @@ export namespace SanitaryBandsData {
    * The bands of a basin's mixer: the basin mixer `createTap` cites.
    */
   export const TAP: Readonly<
-    Partial<Record<AutoMovieArchetypeSanitary.Dimension, IAutoMovieArchetypeBand>>
+    Partial<
+      Record<AutoMovieArchetypeSanitary.Dimension, IAutoMovieArchetypeBand>
+    >
   > = {
     tapHeight: AutoMovieArchetypeTap.BANDS.height,
     tapReach: AutoMovieArchetypeTap.BANDS.reach,

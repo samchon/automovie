@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -6,14 +11,17 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrip,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { HumanGrip } from "./HumanGrip";
+import { HUMAN_GRIP_CLOSING } from "../../compose/internal/HUMAN_GRIP_CLOSING";
+import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
+import { prepareHumanGripChain } from "../../compose/internal/humanGripChain";
+import { prepareHumanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
- * The geometry of the clasp's clearance test (`HumanClasp.choose`): each
+ * The geometry of the clasp's clearance test (`HumanClasp.prepareChoose`): each
  * candidate hand's phalanx capsules and the partner candidate's forearm
  * collider, placed once per candidate, and the least signed gap between them,
  * queried per pair.
@@ -49,29 +57,16 @@ export namespace HumanClaspClearance {
   export function prepareDigits(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-  ): (
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  ) => readonly IPhalanx[] {
-    const chains: Map<
-      IAutoMovieMotionHumanGrip.Digit,
-      IAutoMovieCurlChainUntilContact.IChain
-    > = new Map();
-    const chain: (
-      digit: IAutoMovieMotionHumanGrip.Digit,
-    ) => IAutoMovieCurlChainUntilContact.IChain = (
-      digit: IAutoMovieMotionHumanGrip.Digit,
-    ): IAutoMovieCurlChainUntilContact.IChain => {
-      let current: IAutoMovieCurlChainUntilContact.IChain | undefined =
-        chains.get(digit);
-      if (current === undefined) {
-        current = HumanGrip.chain(body, side, digit);
-        chains.set(digit, current);
-      }
-      return current;
-    };
-    return (
-      bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    ): readonly IPhalanx[] => placedDigits(bones, chain);
+  ): (bones: IAutoMovieResolvedBones) => readonly IPhalanx[] {
+    const chainOf: ReturnType<typeof prepareHumanGripChain> =
+      prepareHumanGripChain(body, side);
+    return preparePlacedDigits(
+      HUMAN_GRIP_CLOSING.power.map(
+        (
+          digit: IAutoMovieMotionHumanGrip.Digit,
+        ): IAutoMovieCurlChainUntilContact.IChain => chainOf(digit),
+      ),
+    );
   }
 
   /*
@@ -82,31 +77,41 @@ export namespace HumanClaspClearance {
    */
   export function bones(
     side: AutoMovieHumanSide,
-  ): ReadonlySet<AutoMovieHumanoidBone> {
-    return new Set<AutoMovieHumanoidBone>([
+  ): readonly AutoMovieHumanoidBone[] {
+    // No bone twice: `humanGripBones` names a digit's three bones by that
+    // digit's own name, and no digit is the forearm or the hand.
+    const bonesOf: ReturnType<typeof prepareHumanGripBones> =
+      prepareHumanGripBones(side);
+    return [
       `${side}LowerArm`,
       `${side}Hand`,
-      ...HumanGrip.CLOSING.power.flatMap(
+      ...HUMAN_GRIP_CLOSING.power.flatMap(
         (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
-          HumanGrip.bones(side, digit),
+          bonesOf(digit),
       ),
-    ]);
+    ];
   }
 
   /*
    * A candidate's forearm collider, placed for the pair search.
    * Parameter body: The forearm's owner.
-   * Parameter bones: That person's displayed bones, world frame.
    * Parameter side: The forearm.
-   * Returns: The placed collider's distance reader.
+   * Returns: From that person's displayed bones, world frame, the placed
+   * collider's distance reader.
    */
-  export function forearm(
+  export function prepareForearm(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     side: AutoMovieHumanSide,
-  ): ReturnType<typeof HumanColliders.reading> {
-    const bone: AutoMovieHumanoidBone = `${side}LowerArm`;
-    return HumanColliders.reading(body, new Map([[bone, bones.get(bone)!]]));
+  ): (
+    bones: IAutoMovieResolvedBones,
+  ) => ReturnType<ReturnType<typeof prepareHumanCollidersReading>> {
+    const index: number = AutoMovieEngineBoneIndex[`${side}LowerArm`];
+    const reading: ReturnType<typeof prepareHumanCollidersReading> =
+      prepareHumanCollidersReading(body);
+    return (
+      bones: IAutoMovieResolvedBones,
+    ): ReturnType<ReturnType<typeof prepareHumanCollidersReading>> =>
+      reading(listResolvedBones([bones[index]!]));
   }
 
   /*
@@ -117,7 +122,7 @@ export namespace HumanClaspClearance {
    */
   export function between(
     phalanges: readonly IPhalanx[],
-    geometry: ReturnType<typeof HumanColliders.reading>,
+    geometry: ReturnType<ReturnType<typeof prepareHumanCollidersReading>>,
   ): number {
     let least: number = Infinity;
     for (const phalanx of phalanges)
@@ -133,32 +138,54 @@ export namespace HumanClaspClearance {
  * Place every phalanx capsule of the power-grip digits from a candidate's
  * frames, in closing order.
  */
-function placedDigits(
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  chainAt: (
-    digit: IAutoMovieMotionHumanGrip.Digit,
-  ) => IAutoMovieCurlChainUntilContact.IChain,
-): readonly HumanClaspClearance.IPhalanx[] {
-  const out: HumanClaspClearance.IPhalanx[] = [];
-  for (const digit of HumanGrip.CLOSING.power) {
-    const chain: IAutoMovieCurlChainUntilContact.IChain = chainAt(digit);
-    const count: number = chain.bones.length;
-    for (let index: number = 0; index < count; ++index) {
-      const bone: AutoMovieHumanoidBone = chain.bones[index]!;
-      const from: IAutoMovieResolvedBone = bones.get(bone)!;
-      const next: AutoMovieHumanoidBone | undefined = chain.bones[index + 1];
-      out.push({
+function preparePlacedDigits(
+  chains: readonly IAutoMovieCurlChainUntilContact.IChain[],
+): (bones: IAutoMovieResolvedBones) => readonly HumanClaspClearance.IPhalanx[] {
+  // Each phalanx's bone, the bone it points at (none for a digit's last,
+  // which points along its tip), the tip and the radius.
+  const segments: ISegment[] = chains.flatMap(
+    (chain: IAutoMovieCurlChainUntilContact.IChain): ISegment[] =>
+      chain.bones.map(
+        (bone: AutoMovieHumanoidBone, index: number): ISegment => {
+          const next: AutoMovieHumanoidBone | undefined =
+            chain.bones[index + 1];
+          return {
+            from: AutoMovieEngineBoneIndex[bone],
+            next: next === undefined ? undefined : AutoMovieEngineBoneIndex[next],
+            tip: chain.tip,
+            radius: chain.radii[index]!,
+          };
+        },
+      ),
+  );
+  return (
+    bones: IAutoMovieResolvedBones,
+  ): readonly HumanClaspClearance.IPhalanx[] =>
+    segments.map((segment: ISegment): HumanClaspClearance.IPhalanx => {
+      const from: IAutoMovieResolvedBone = bones[segment.from]!;
+      return {
         from: from.worldPosition,
         to:
-          next === undefined
+          segment.next === undefined
             ? AutoMovieEngineVector3.add(
                 from.worldPosition,
-                AutoMovieEngineQuaternion.rotateVector(from.worldRotation, chain.tip),
+                AutoMovieEngineQuaternion.rotateVector(
+                  from.worldRotation,
+                  segment.tip,
+                ),
               )
-            : bones.get(next)!.worldPosition,
-        radius: chain.radii[index]!,
-      });
-    }
-  }
-  return out;
+            : bones[segment.next]!.worldPosition,
+        radius: segment.radius,
+      };
+    });
+}
+
+/*
+ * A phalanx's bones by index, tip and radius.
+ */
+interface ISegment {
+  from: number;
+  next: number | undefined;
+  tip: IAutoMovieVector3;
+  radius: number;
 }

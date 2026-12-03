@@ -14,7 +14,16 @@ export interface IAutoMovieIrradianceVolume {
   spacing: number;
 
   /** Probes along each axis, each at least one. */
-  counts: {
+  counts: IAutoMovieIrradianceVolume.ICounts;
+
+  /** Every probe, X fastest, then Y, then Z. */
+  probes: IAutoMovieIrradianceProbe[];
+}
+
+/** Named shapes of `IAutoMovieIrradianceVolume`. */
+export namespace IAutoMovieIrradianceVolume {
+  /** The `counts` of `IAutoMovieIrradianceVolume`. */
+  export interface ICounts {
     /** Probes along X. */
     x: number;
 
@@ -23,8 +32,5 @@ export interface IAutoMovieIrradianceVolume {
 
     /** Probes along Z. */
     z: number;
-  };
-
-  /** Every probe, X fastest, then Y, then Z. */
-  probes: IAutoMovieIrradianceProbe[];
+  }
 }

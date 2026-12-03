@@ -5,7 +5,7 @@
  * Speed and step are given for any body: the speed as a Froude number, `v² / (g
  * l)` with `l` the hip height (Alexander 1984), and every length in hip
  * heights. A walk, a run and a named style of either are each one of these,
- * read by `walk.locomote`.
+ * read by `AutoMovieMotionHumanStep.gait`.
  */
 export interface IAutoMovieMotionHumanWalkGait {
   /** Froude number, `v² / (g l)`. */
@@ -27,12 +27,7 @@ export interface IAutoMovieMotionHumanWalkGait {
    * absent. A gait with a flight rides its spring-mass stance's instead
    * (`runStance`).
    */
-  bob?: {
-    /** Mean pelvis displacement in hip-height units. */
-    mean: number;
-    /** Vertical oscillation amplitude in hip-height units. */
-    amplitude: number;
-  };
+  bob?: IAutoMovieMotionHumanWalkGait.IBob;
 
   /** Mid-swing ankle lift, hip heights. */
   lift: number;
@@ -57,19 +52,12 @@ export interface IAutoMovieMotionHumanWalkGait {
   turn?: number;
 
   /** Shoulder swing amplitude, elbow flexion and its swing, degrees. */
-  arms: {
-    /** Shoulder swing amplitude in clinical degrees. */
-    shoulder: number;
-    /** Mean elbow flexion in clinical degrees. */
-    elbow: number;
-    /** Elbow flexion swing amplitude in clinical degrees. */
-    swing: number;
-  };
+  arms: IAutoMovieMotionHumanWalkGait.IArms;
 
   /**
    * The trunk's forward inclination from the upright alignment, degrees, shared
-   * between the pelvis and the spine by the lumbopelvic rhythm
-   * (`HumanTrunk.incline`) and tipped about the hips.
+   * between the pelvis and the spine by the lumbopelvic rhythm and tipped about
+   * the hips.
    */
   lean: number;
 
@@ -80,9 +68,10 @@ export interface IAutoMovieMotionHumanWalkGait {
   unevenness?: number;
 
   /**
-   * Whether the cadence is called from outside, as a drill's count is: the
-   * take's step period is then the planned one, with no draw of its own.
-   * Absent, a take's tempo is drawn about the planned one.
+   * Whether the cadence is called from outside, as a drill's count is: the take
+   * keeps the planned step times when there is no locked cue track. A locked
+   * track supplies its own phase correction. When absent or false, a take whose
+   * timing is free varies its steps about the planned period.
    */
   called?: boolean;
 
@@ -106,7 +95,31 @@ export interface IAutoMovieMotionHumanWalkGait {
    * is stood on briefly (the antalgic gait of Perry and Burnfield's Gait
    * Analysis).
    */
-  limp?: {
+  limp?: IAutoMovieMotionHumanWalkGait.ILimp;
+}
+
+/** Named shapes of `IAutoMovieMotionHumanWalkGait`. */
+export namespace IAutoMovieMotionHumanWalkGait {
+  /** The `bob` of `IAutoMovieMotionHumanWalkGait`. */
+  export interface IBob {
+    /** Mean pelvis displacement in hip-height units. */
+    mean: number;
+    /** Vertical oscillation amplitude in hip-height units. */
+    amplitude: number;
+  }
+
+  /** The `arms` of `IAutoMovieMotionHumanWalkGait`. */
+  export interface IArms {
+    /** Shoulder swing amplitude in clinical degrees. */
+    shoulder: number;
+    /** Mean elbow flexion in clinical degrees. */
+    elbow: number;
+    /** Elbow flexion swing amplitude in clinical degrees. */
+    swing: number;
+  }
+
+  /** The `limp` of `IAutoMovieMotionHumanWalkGait`. */
+  export interface ILimp {
     /** Leg whose stance is shortened to spare it. */
     side: "left" | "right";
     /**
@@ -114,5 +127,5 @@ export interface IAutoMovieMotionHumanWalkGait {
      * stance on the other leg.
      */
     share: number;
-  };
+  }
 }

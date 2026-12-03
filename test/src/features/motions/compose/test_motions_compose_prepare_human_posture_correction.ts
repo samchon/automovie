@@ -1,12 +1,10 @@
 import type {
-  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBalanceWindow,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  prepareHumanPostureCorrection
-} from "../../../../../packages/motions/src/compose/internal/prepareHumanPostureCorrection";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanPostureCorrection, prepareHumanPostureCorrectionMarks } from "../../../../../packages/motions/src/compose/internal/prepareHumanPostureCorrection";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a quintic's evaluation, metres and degrees. */
@@ -16,7 +14,7 @@ const ROUNDING: number = 1e-9;
  * A balance correction's requirement: half a millimetre, a hundredth of a
  * degree, a frame.
  */
-const REQUIREMENT: prepareHumanPostureCorrection.IRequirement = {
+const REQUIREMENT: Parameters<typeof prepareHumanPostureCorrection>[4] = {
   root: 5e-4,
   angle: 0.01,
   step: 1 / 30,
@@ -24,9 +22,9 @@ const REQUIREMENT: prepareHumanPostureCorrection.IRequirement = {
 
 /**
  * `prepareHumanPostureCorrection` solves a balance correction only at the knots
- * AutoKnots places to the caller's requirement and courses what it changes:
+ * AutoKnots places to the caller's requirement and trajectories what it changes:
  * `marks`, the window's ramps' ends, its phase's bounds and each event inside
- * it, are forced knots; a read adds the course's change to the posture it is
+ * it, are forced knots; a read adds the trajectory's change to the posture it is
  * given inside the window and leaves it outside.
  *
  * Scenarios, a window from 1 to 3 s with 0.5 s ramps and an event at 2.2 s, on
@@ -42,18 +40,22 @@ const REQUIREMENT: prepareHumanPostureCorrection.IRequirement = {
  *    window's ends, is exact at the forced knots and within the requirement's
  *    half millimetre on a 1/120 s grid; it is solved at fewer seconds than that
  *    grid has.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names forced knots, constant and smooth corrections, range identity, retained joints and the bounded adaptive solve count.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares direct correction callbacks on a small posture, reads them on a fixed 120 Hz grid and records the callback's solve seconds.
+ * @evidence contracts/development/testing.md#independent-expectations The constant input fixes a 0.1 m translation and 5-degree spine value. The smooth input's sine-squared formula fixes its values at the forced marks and throughout the grid, within the prescribed half-millimetre bound.
  */
 export function test_motions_compose_prepare_human_posture_correction(): void {
-  const window: IAutoMovieMotionHumanBalance.IWindow = {
+  const window: IAutoMovieMotionHumanBalanceWindow = {
     by: "hips",
     weight: 1,
-    from: 1,
-    to: 3,
+    start: 1,
+    end: 3,
     ramp: { in: 0.5, out: 0.5 },
   };
   TestValidator.equals(
     "the forced knots",
-    prepareHumanPostureCorrection.marks(window, [2.2, 0.5]),
+    prepareHumanPostureCorrectionMarks(window, [2.2, 0.5]),
     [1.5, 2.2, 2.5],
   );
 
@@ -110,8 +112,9 @@ export function test_motions_compose_prepare_human_posture_correction(): void {
   );
 
   // 5. A smooth shift, to the requirement.
-  const shift = (t: number): number =>
-    0.1 * Math.sin((Math.PI * (t - 1)) / 2) ** 2;
+  function shift(t: number): number {
+    return 0.1 * Math.sin((Math.PI * (t - 1)) / 2) ** 2;
+  }
   const solved: number[] = [];
   const smooth: ReturnType<typeof prepareHumanPostureCorrection> =
     prepareHumanPostureCorrection(

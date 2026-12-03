@@ -1,8 +1,12 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -14,8 +18,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { poseBones } from "../../posture/internal/poseBones";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * A one-handed handling plan performed over a carrier: the hand's work of a
@@ -48,84 +53,103 @@ export namespace HumanCarriedHand {
     const at: IAutoMovieResolvedBone | undefined =
       frame === undefined
         ? undefined
-        : poseBones(
-            context.body,
-            context.entry.pose,
-            undefined,
-            new Set<AutoMovieHumanoidBone>([frame]),
-          ).get(frame);
+        : preparePoseBones(context.body, [frame])(context.entry.pose)[
+            AutoMovieEngineBoneIndex[frame]
+          ];
     const inverse: IAutoMovieQuaternion =
       at === undefined
         ? AutoMovieEngineQuaternion.identity()
         : AutoMovieEngineQuaternion.inverse(at.worldRotation);
-    const local: (p: IAutoMovieVector3) => IAutoMovieVector3 = (
-      p: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      at === undefined
+    function local(p: IAutoMovieVector3): IAutoMovieVector3 {
+      return at === undefined
         ? p
         : AutoMovieEngineQuaternion.rotateVector(
             inverse,
             AutoMovieEngineVector3.subtract(p, at.worldPosition),
           );
-    const base: IAutoMovieMotionHumanActionPlan =
-      AutoMovieMotionHumanBase.under(context, plan.duration);
-    return {
-      ...plan,
-      contacts: [
-        ...base.contacts,
-        ...plan.contacts.filter(
-          (c: IAutoMovieMotionHumanContactWindow): boolean =>
-            c.part !== "leftFoot" && c.part !== "rightFoot",
-        ),
-      ],
-      channels: [limb, `${side}Hand`],
-      posture: (
-        seconds: number,
-        channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-      ): IAutoMovieMotionHumanPosture => {
-        const standing: IAutoMovieMotionHumanPosture = plan.posture(seconds);
-        const carried: IAutoMovieMotionHumanPosture = base.posture(
-          seconds,
-          channels,
-          resolution,
-          projection,
-        );
-        const goal: IAutoMovieHumanLimbGoal | undefined = standing.limbs[limb];
+    }
+    const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
+      context,
+      plan.end,
+    );
+    // The hand's finger bones: no bone twice, as `humanGripBones` names a
+    // digit's three bones by that digit's own name.
+    const bonesOf: ReturnType<typeof prepareHumanGripBones> =
+      prepareHumanGripBones(side);
+    const fingers: AutoMovieHumanoidBone[] = (
+      ["Thumb", "Index", "Middle", "Ring", "Little"] as const
+    ).flatMap((digit): AutoMovieHumanoidBone[] => bonesOf(digit));
+    function prepareRead(
+      standingAt: IAutoMovieMotionHumanActionPlan.Read,
+      carriedAt: IAutoMovieMotionHumanActionPlan.Read,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      return (t, projection, evaluation) => {
+        const standing: IAutoMovieMotionHumanPosture = standingAt(t);
+        const carried: IAutoMovieMotionHumanPosture =
+          carriedAt(t, projection, evaluation);
+        const goal: IAutoMovieHumanLimbGoal | undefined =
+          side === "left" ? standing.limbs.leftArm : standing.limbs.rightArm;
         const digits: IAutoMovieMotionHumanPosture["joints"] = {};
-        for (const [bone, angles] of Object.entries(standing.joints))
-          if (bone.startsWith(side) && DIGITS.test(bone))
-            digits[bone as keyof IAutoMovieMotionHumanPosture["joints"]] =
-              angles;
+        for (const bone of fingers) {
+          const angles: readonly [number, number, number] | undefined =
+            standing.joints[bone];
+          if (angles !== undefined) digits[bone] = angles;
+        }
+        const carriedGoal: IAutoMovieHumanLimbGoal | undefined =
+          goal === undefined
+            ? undefined
+            : at === undefined || goal.on !== undefined
+              ? goal
+              : {
+                  ...goal,
+                  point: local(goal.point),
+                  bend: local(goal.bend),
+                  ...(goal.rotation === undefined
+                    ? {}
+                    : {
+                        rotation: AutoMovieEngineQuaternion.normalize(
+                          AutoMovieEngineQuaternion.multiply(
+                            inverse,
+                            goal.rotation,
+                          ),
+                        ),
+                      }),
+                  on: frame,
+                };
         return {
           ...carried,
           joints: { ...carried.joints, ...digits },
-          limbs: {
-            ...carried.limbs,
-            ...(goal === undefined
-              ? {}
-              : {
-                  [limb]:
-                    at === undefined || goal.on !== undefined
-                      ? goal
-                      : {
-                          ...goal,
-                          point: local(goal.point),
-                          bend: local(goal.bend),
-                          ...(goal.rotation === undefined
-                            ? {}
-                            : {
-                                rotation: AutoMovieEngineQuaternion.normalize(
-                                  AutoMovieEngineQuaternion.multiply(inverse, goal.rotation),
-                                ),
-                              }),
-                          on: frame,
-                        },
-                }),
-          },
+          limbs:
+            carriedGoal === undefined
+              ? { ...carried.limbs }
+              : side === "left"
+                ? { ...carried.limbs, leftArm: carriedGoal }
+                : { ...carried.limbs, rightArm: carriedGoal },
         };
-      },
+      };
+    }
+    function wrap(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
+      const { prepare: _prepare, ...prepared } = source;
+      return {
+        ...prepared,
+        contacts: [
+          ...base.contacts,
+          ...source.contacts.filter(
+            (c: IAutoMovieMotionHumanContactWindow): boolean =>
+              c.part !== "leftFoot" && c.part !== "rightFoot",
+          ),
+        ],
+        channels: [limb, `${side}Hand`],
+        posture: prepareRead(source.posture, base.posture),
+        preparePosture: (channels) =>
+          prepareRead(source.posture, base.preparePosture?.(channels) ?? base.posture),
+      };
+    }
+    return {
+      ...wrap(plan),
+      ...(plan.prepare === undefined
+        ? {}
+        : { prepare: () => wrap(plan.prepare!()) }),
     };
   }
 
@@ -151,8 +175,3 @@ export namespace HumanCarriedHand {
       : undefined;
   }
 }
-
-/*
- * The finger bones' names, as they follow a side in a joint's name.
- */
-const DIGITS: RegExp = /(Thumb|Index|Middle|Ring|Little)/;

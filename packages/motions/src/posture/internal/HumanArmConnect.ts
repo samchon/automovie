@@ -1,6 +1,13 @@
-import { HumanArmPathSimplify as Simplify } from "./HumanArmPathSimplify";
-import { HumanMersenneTwister as MT } from "./HumanMersenneTwister";
-import { HumanRandomSeeds } from "./HumanRandomSeeds";
+import { HumanArmPathSimplify } from "./HumanArmPathSimplify";
+import { HUMAN_RANDOM_SEEDS_DEFAULT_SEED } from "./HUMAN_RANDOM_SEEDS_DEFAULT_SEED";
+import type { IHumanRandomSeedsState } from "./IHumanRandomSeedsState";
+import { createHumanRandomSeeds } from "./createHumanRandomSeeds";
+import { nextHumanRandomSeed } from "./nextHumanRandomSeed";
+import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
+import { prepareHumanMersenneTwisterUniformReal } from "./humanMersenneTwisterUniformReal";
+import type { IHumanMersenneTwisterDrawn } from "./humanMersenneTwisterNext";
+import { humanMersenneTwisterCreate } from "./humanMersenneTwisterCreate";
+import { humanMersenneTwisterUniform01 } from "./humanMersenneTwisterUniform01";
 
 /*
  * A valid path between two configurations of a time-indexed joint space:
@@ -29,7 +36,7 @@ import { HumanRandomSeeds } from "./HumanRandomSeeds";
  * condition fires (`IterationTerminationCondition`, its count `ITERATIONS`),
  * asked as OMPL's planner asks it; its draws are OMPL's generators'
  * (`HumanMersenneTwister`), each seeded by OMPL's seed generator
- * (`HumanRandomSeeds`) from its engine's default first seed. The path found is
+ * (`createHumanRandomSeeds`) from its engine's default first seed. The path found is
  * smoothed as EXOTica smooths it (`HumanArmPathSimplify`).
  *
  * An invalid start is repaired as MoveIt's start-state adapter repairs it
@@ -60,7 +67,7 @@ export namespace HumanArmConnect {
   /*
    * A query.
    */
-  export interface IQuery {
+  export interface IQuery<State = unknown> {
     /*
      * The configuration the path leaves, its time coordinate last.
      */
@@ -93,9 +100,16 @@ export namespace HumanArmConnect {
     valid: (q: readonly number[]) => boolean;
 
     /*
+     * The same validity read with the margin it leaves, for conservative
+     * advancement along a motion (`HumanArmMotionBound`). Absent, every state of
+     * a motion is read.
+     */
+    reading?: IReading<State>;
+
+    /*
      * The seconds one unit of the time coordinate spans.
      */
-    seconds: number;
+    scale: number;
 
     /*
      * Each joint coordinate's velocity limit, coordinate units per second
@@ -105,26 +119,65 @@ export namespace HumanArmConnect {
   }
 
   /*
+   * A configuration's validity with the margin it leaves.
+   */
+  export interface IReading<State> {
+    /*
+     * Null where the configuration is invalid, exactly where the query's `valid`
+     * is false; otherwise whether another configuration is valid by this reading
+     * alone, true only where it is (false asks for its own reading).
+     */
+    cover: (q: readonly number[]) => Cover<State> | null;
+
+    /*
+     * What a reading of another compares of a configuration.
+     */
+    state: (q: readonly number[]) => State;
+  }
+
+  /*
+   * Whether a configuration is valid by a reading of another alone.
+   */
+  export type Cover<State> = (other: State) => boolean;
+
+  /*
    * The path from the start to the goal.
    * Parameter query: The query.
    * Returns: The path's states from the start to the goal, or `null` when the
    * goal is invalid, the start is invalid and no draw repairs it, or the
    * trees did not meet before the iteration condition fired.
    */
-  export function connect(query: IQuery): number[][] | null {
-    const space: ISpace = spaceOf(query);
+  export function connect<State>(query: IQuery<State>): number[][] | null {
+    const space: ISpace = prepareSpace(query);
+    const grow: ReturnType<typeof prepareGrow> = prepareGrow(space);
 
     // Each generator draws its own local seed from OMPL's seed generator,
     // in the order a MoveIt request creates them: the simplifier with the
     // planning context, the start repair before planning, the planner's
     // sampler when it solves (`RNG::RNG`, `RNGSeedGenerator::nextSeed`).
-    const seeds: HumanRandomSeeds.IState = HumanRandomSeeds.create(
-      HumanRandomSeeds.DEFAULT_SEED,
+    const seeds: IHumanRandomSeedsState = createHumanRandomSeeds(
+      HUMAN_RANDOM_SEEDS_DEFAULT_SEED,
     );
-    const simplifying: MT.IState = MT.create(HumanRandomSeeds.next(seeds));
-    const repairing: MT.IState = MT.create(HumanRandomSeeds.next(seeds));
-    const sampling: MT.IState = MT.create(HumanRandomSeeds.next(seeds));
-    const ptc: Simplify.ITermination = { calls: 0, max: ITERATIONS };
+    const first: ReturnType<typeof nextHumanRandomSeed> =
+      nextHumanRandomSeed(seeds);
+    const second: ReturnType<typeof nextHumanRandomSeed> =
+      nextHumanRandomSeed(first.state);
+    const third: ReturnType<typeof nextHumanRandomSeed> =
+      nextHumanRandomSeed(second.state);
+    const simplifying: IHumanMersenneTwisterState = humanMersenneTwisterCreate(
+      first.value,
+    );
+    const repairing: IHumanMersenneTwisterState = humanMersenneTwisterCreate(
+      second.value,
+    );
+    let sampling: IHumanMersenneTwisterState = humanMersenneTwisterCreate(
+      third.value,
+    );
+    const fired: ReturnType<typeof HumanArmPathSimplify.prepareFired> =
+      HumanArmPathSimplify.prepareFired(ITERATIONS);
+    const smooth: ReturnType<typeof HumanArmPathSimplify.prepareSmooth> =
+      HumanArmPathSimplify.prepareSmooth(space, fired);
+    let calls: number = 0;
     if (!query.valid(query.goal)) return null;
     const repaired: boolean = !query.valid(query.start);
     const root: number[] | null = repaired
@@ -132,78 +185,82 @@ export namespace HumanArmConnect {
       : [...query.start];
     if (root === null) return null;
 
-    const start: ITree = { nodes: [root], parent: [-1], forward: true };
-    const goal: ITree = { nodes: [], parent: [], forward: false };
+    const start: ITree = { nodes: [{ q: root, parent: -1 }], forward: true };
+    const goal: ITree = { nodes: [], forward: false };
     let startTree: boolean = true;
-    while (!Simplify.fired(ptc)) {
+    while (!fired(++calls)) {
       const tree: ITree = startTree ? start : goal;
       startTree = !startTree;
       const other: ITree = startTree ? start : goal;
 
       // The goal state joins its tree at the first iteration, a valid goal
       // sampled without asking the condition (`PlannerInputStates::nextGoal`).
-      if (goal.nodes.length === 0) {
-        goal.nodes.push([...query.goal]);
-        goal.parent.push(-1);
-      }
+      if (goal.nodes.length === 0)
+        goal.nodes.push({ q: [...query.goal], parent: -1 });
 
       // Grow toward a uniform sample, then connect the other tree toward the
       // state added.
-      const sample: number[] = space.sample(sampling);
-      const grown: IGrowth = grow(tree, sample, space, false);
-      if (grown.state === "trapped") continue;
-      const target: number[] = [...tree.nodes[grown.added]!];
-      let connected: IGrowth = { state: "advanced", added: -1 };
-      while (!Simplify.fired(ptc) && connected.state === "advanced")
-        connected = grow(other, target, space, true);
+      const drawn: ISampled = space.sample(sampling);
+      sampling = drawn.state;
+      const sample: number[] = drawn.sample;
+      const grown: IGrowth = grow(tree, sample, false);
+      if (grown.node === undefined) continue;
+      tree.nodes.push(grown.node);
+      const target: number[] = [...grown.node.q];
+      let connected: IGrowth = { state: "advanced" };
+      while (!fired(++calls) && connected.state === "advanced") {
+        connected = grow(other, target, true);
+        if (connected.node !== undefined) other.nodes.push(connected.node);
+      }
       if (connected.state !== "reached") continue;
 
       // The path: the start tree's branch, then the goal tree's, the joined
       // state once (the reaching tree's own copy dropped).
-      let startEnd: number = tree.forward ? grown.added : connected.added;
-      let goalEnd: number = tree.forward ? connected.added : grown.added;
-      if (start.parent[startEnd]! >= 0) startEnd = start.parent[startEnd]!;
-      else goalEnd = goal.parent[goalEnd]!;
-      const path: number[][] = [
-        ...branch(start, startEnd).reverse(),
-        ...branch(goal, goalEnd),
-      ];
-      Simplify.smooth(path, space, simplifying, ptc);
+      const startEnd: number = start.nodes.length - 1;
+      const goalEnd: number = goal.nodes.length - 1;
+      const before: number = start.nodes[startEnd]!.parent;
+      const path: number[][] = smooth(
+        [
+          ...branch(start, before >= 0 ? before : startEnd).reverse(),
+          ...branch(goal, before >= 0 ? goalEnd : goal.nodes[goalEnd]!.parent),
+        ],
+        simplifying,
+        calls,
+      );
       return repaired ? [[...query.start], ...path] : path;
     }
     return null;
   }
 
   /*
-   * The configuration a share of the way from one to another
+   * The configuration a ratio of the way from one to another
    * (`StateSpace::interpolate`, component by component).
-   * Parameter a: The configuration at share 0.
-   * Parameter b: The configuration at share 1.
-   * Parameter u: The share.
-   * Returns: The configuration.
+   * Parameter a: The configuration at 0.
+   * Parameter b: The configuration at 1.
+   * Returns: The reader of the configuration.
    */
-  export function lerp(
+  export function prepareLerp(
     a: readonly number[],
     b: readonly number[],
-    u: number,
-  ): number[] {
-    return a.map((v: number, i: number): number => v + (b[i]! - v) * u);
+  ): (u: number) => number[] {
+    return (u: number): number[] =>
+      a.map((v: number, i: number): number => v + (b[i]! - v) * u);
   }
 
   /*
-   * A seeded generator of numbers in [0, 1) (mulberry32), kept for its caller
+   * A seeded sequence of numbers in [0, 1) (mulberry32), kept for its caller
    * outside the planner (`floor/sleep.ts`).
    * Parameter seed: The seed.
-   * Returns: The generator; each call returns the next number.
+   * Returns: The reader of the sequence's number at its place, from zero.
    */
-  export function generator(seed: number): () => number {
-    let s: number = seed >>> 0;
-    return (): number => {
-      s = (s + 0x6d2b79f5) >>> 0;
-      let t: number = s;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  export function prepareGenerator(seed: number): (place: number) => number {
+    const first: number = seed >>> 0;
+    return (place: number): number => {
+      const s: number = (first + Math.imul(place + 1, 0x6d2b79f5)) >>> 0;
+      const once: number = Math.imul(s ^ (s >>> 15), s | 1);
+      const twice: number =
+        once ^ (once + Math.imul(once ^ (once >>> 7), once | 61));
+      return ((twice ^ (twice >>> 14)) >>> 0) / 4294967296;
     };
   }
 
@@ -211,15 +268,27 @@ export namespace HumanArmConnect {
    * OMPL's compound space of the query: its metric, its uniform sampler, its
    * motion validator and a tree's step.
    */
-  function spaceOf(query: IQuery): ISpace {
+  function prepareSpace<State>(query: IQuery<State>): ISpace {
     const dims: number = query.low.length;
-    // Each coordinate's disc, read once when the space is prepared.
-    const owner: (IDisc | undefined)[] = new Array<IDisc | undefined>(dims);
+    // What each coordinate draws of a sample: a disc's first coordinate both,
+    // its second none, every other its own uniform draw, prepared once here.
+    const draws: IDraw[] = query.low.map(
+      (low: number, i: number): IDraw => ({
+        real: prepareHumanMersenneTwisterUniformReal(low, query.high[i]!),
+      }),
+    );
     for (const disc of query.discs) {
-      owner[disc.x] = disc;
-      owner[disc.y] = disc;
+      draws[disc.x] = { disc };
+      draws[disc.y] = { disc };
     }
     const time: [number, number] = [query.start[dims]!, query.goal[dims]!];
+    // The uniform draw of the time, fixed with the space.
+    const clock: (
+      state: IHumanMersenneTwisterState,
+    ) => IHumanMersenneTwisterDrawn = prepareHumanMersenneTwisterUniformReal(
+      time[0],
+      time[1],
+    );
     const joints: number = Math.hypot(
       ...query.low.map(
         (low: number, i: number): number => query.high[i]! - low,
@@ -234,7 +303,7 @@ export namespace HumanArmConnect {
         Math.hypot(
           ...a.slice(0, dims).map((v: number, i: number): number => v - b[i]!),
         ) +
-      query.seconds * Math.abs(a[dims]! - b[dims]!);
+      query.scale * Math.abs(a[dims]! - b[dims]!);
 
     // `CompoundStateSpace::validSegmentCount`: the larger of the components'
     // counts, each its distance over a hundredth of its extent.
@@ -253,52 +322,128 @@ export namespace HumanArmConnect {
         ),
         Math.ceil(Math.abs(a[dims]! - b[dims]!) / (LONGEST_VALID * span)),
       );
+    const reading: IReading<State> | undefined = query.reading;
     const checkMotion: Motion = (
       a: readonly number[],
       b: readonly number[],
     ): boolean => {
-      if (!query.valid(b)) return false;
+      if (reading === undefined) {
+        if (!query.valid(b)) return false;
+        const nd: number = segments(a, b);
+        if (nd < 2) return true;
+        const along: ReturnType<typeof prepareLerp> = prepareLerp(a, b);
+        const queue: [number, number][] = [[1, nd - 1]];
+        for (let next: number = 0; next < queue.length; ++next) {
+          const [first, second]: [number, number] = queue[next]!;
+          const mid: number = Math.floor((first + second) / 2);
+          if (!query.valid(along(mid / nd))) return false;
+          if (first < mid) queue.push([first, mid - 1]);
+          if (second > mid) queue.push([mid + 1, second]);
+        }
+        return true;
+      }
+
+      // The same states in the same order, each interval carrying the
+      // nearest states read on either side of it: a midpoint either of them
+      // certifies by its margin (conservative advancement) is valid unread,
+      // and the motion is valid exactly where every state is.
+      const end: Cover<State> | null = reading.cover(b);
+      if (end === null) return false;
       const nd: number = segments(a, b);
       if (nd < 2) return true;
-      const queue: [number, number][] = [[1, nd - 1]];
+      const along: ReturnType<typeof prepareLerp> = prepareLerp(a, b);
+      const queue: IInterval<State>[] = [
+        {
+          first: 1,
+          second: nd - 1,
+          before: reading.cover(a) ?? undefined,
+          from: 0,
+          after: end,
+          to: nd,
+        },
+      ];
       for (let next: number = 0; next < queue.length; ++next) {
-        const [first, second]: [number, number] = queue[next]!;
+        const { first, second, before, from, after, to }: IInterval<State> =
+          queue[next]!;
         const mid: number = Math.floor((first + second) / 2);
-        if (!query.valid(lerp(a, b, mid / nd))) return false;
-        if (first < mid) queue.push([first, mid - 1]);
-        if (second > mid) queue.push([mid + 1, second]);
+        const q: number[] = along(mid / nd);
+        const [near, far]: [
+          Cover<State> | undefined,
+          Cover<State> | undefined,
+        ] = mid - from <= to - mid ? [before, after] : [after, before];
+        // The state is made at the first comparison, where a neighbour has a
+        // cover to compare it with.
+        const state: State | undefined =
+          near === undefined && far === undefined
+            ? undefined
+            : reading.state(q);
+        let cover: Cover<State> | null | undefined;
+        if (near?.(state!) !== true && far?.(state!) !== true) {
+          cover = reading.cover(q);
+          if (cover === null) return false;
+        }
+        if (first < mid)
+          queue.push({
+            first,
+            second: mid - 1,
+            before,
+            from,
+            after: cover ?? after,
+            to: cover === undefined ? to : mid,
+          });
+        if (second > mid)
+          queue.push({
+            first: mid + 1,
+            second,
+            before: cover ?? before,
+            from: cover === undefined ? from : mid,
+            after,
+            to,
+          });
       }
       return true;
     };
     return {
       distance,
-      interpolate: lerp,
+      interpolate: prepareLerp,
       checkMotion,
-      valid: query.valid,
+      valid:
+        reading === undefined
+          ? query.valid
+          : (q: readonly number[]): boolean => reading.cover(q) !== null,
       // `sampleUniform` within the space's own bounds: a disc's pair
       // uniformly within the disc (r = R sqrt(u), theta = 2 pi v), every other
       // coordinate within its range, then the time.
-      sample: (rng: MT.IState): number[] => {
+      sample: (rng: IHumanMersenneTwisterState): ISampled => {
         const q: number[] = new Array<number>(dims + 1).fill(0);
+        let state: IHumanMersenneTwisterState = rng;
         for (let i: number = 0; i < dims; ++i) {
-          const disc: IDisc | undefined = owner[i];
-          if (disc === undefined)
-            q[i] = MT.uniformReal(rng, query.low[i]!, query.high[i]!);
-          else if (disc.x === i) {
-            const r: number = disc.radius * Math.sqrt(MT.uniform01(rng));
-            const theta: number = 2 * Math.PI * MT.uniform01(rng);
+          const { disc, real: draw }: IDraw = draws[i]!;
+          if (disc === undefined) {
+            const real: IHumanMersenneTwisterDrawn = draw!(state);
+            q[i] = real.value;
+            state = real.state;
+          } else if (disc.x === i) {
+            const radial: IHumanMersenneTwisterDrawn =
+              humanMersenneTwisterUniform01(state);
+            const turn: IHumanMersenneTwisterDrawn =
+              humanMersenneTwisterUniform01(radial.state);
+            state = turn.state;
+            const r: number = disc.radius * Math.sqrt(radial.value);
+            const theta: number = 2 * Math.PI * turn.value;
             q[disc.x] = r * Math.cos(theta);
             q[disc.y] = r * Math.sin(theta);
           }
         }
-        q[dims] = MT.uniformReal(rng, time[0], time[1]);
-        return q;
+        const last: IHumanMersenneTwisterDrawn = clock(state);
+        q[dims] = last.value;
+        return { sample: q, state: last.state };
       },
       range: RANGE,
       time,
       dims,
       velocities: query.velocities.map(
-        (v: number): number => v * query.seconds,
+        (v: number): number => v * query.scale,
       ),
     };
   }
@@ -307,70 +452,69 @@ export namespace HumanArmConnect {
    * EXOTica's `growTree`: the tree's nearest state that the time order admits,
    * the sample's time corrected (`correctTime`), a step of the tree's range
    * toward it, kept where its motion is valid.
-   * Parameter check: EXOTica's `reverse_check_`: while the other tree connects, a
-   * sample too near in time is refused rather than moved.
+   * Parameter space: The compound space.
+   * Returns: The reader of what growing a tree gives, at the tree, the sample
+   * and EXOTica's `reverse_check_`: while the other tree connects, a sample too
+   * near in time is refused rather than moved.
    */
-  function grow(
-    tree: ITree,
-    sample: number[],
+  function prepareGrow(
     space: ISpace,
-    check: boolean,
-  ): IGrowth {
-    // The nearest by the time-ordered distance: a state the time order
-    // refuses is 1e10 away (`reverseTimeDistance`, `forwardTimeDistance`).
-    let near: number = 0;
-    let least: number = Infinity;
-    tree.nodes.forEach((node: readonly number[], i: number): void => {
-      const late: boolean = tree.forward
-        ? node[space.dims]! > sample[space.dims]!
-        : node[space.dims]! < sample[space.dims]!;
-      const d: number = late ? REFUSED : space.distance(sample, node);
-      if (d < least) {
-        least = d;
-        near = i;
-      }
-    });
-    const from: readonly number[] = tree.nodes[near]!;
+  ): (tree: ITree, sample: readonly number[], check: boolean) => IGrowth {
+    const [start, end]: [number, number] = space.time;
+    return (
+      tree: ITree,
+      sample: readonly number[],
+      check: boolean,
+    ): IGrowth => {
+      const t: number = sample[space.dims]!;
+      // The nearest by the time-ordered distance: a state the time order
+      // refuses is 1e10 away (`reverseTimeDistance`, `forwardTimeDistance`).
+      let near: number = 0;
+      let least: number = Infinity;
+      tree.nodes.forEach(({ q }: INode, i: number): void => {
+        const late: boolean = tree.forward
+          ? q[space.dims]! > t
+          : q[space.dims]! < t;
+        const d: number = late ? REFUSED : space.distance(sample, q);
+        if (d < least) {
+          least = d;
+          near = i;
+        }
+      });
+      const from: readonly number[] = tree.nodes[near]!.q;
+      const time: number = from[space.dims]!;
 
-    // correctTime (time_indexed_rrt_connect.h): the least time between the
-    // two states is the slowest coordinate's, its change over its velocity
-    // limit; a sample nearer in time is moved to it, forward from the start
-    // tree and backward from the goal tree, in place, or refused while the
-    // other tree connects; a time outside the query's is refused.
-    let shortest: number = 0;
-    for (let i: number = 0; i < space.dims; ++i)
-      shortest = Math.max(
-        shortest,
-        Math.abs(sample[i]! - from[i]!) / space.velocities[i]!,
-      );
-    let changed: boolean = false;
-    if (Math.abs(sample[space.dims]! - from[space.dims]!) < shortest) {
-      if (check) return { state: "trapped", added: -1 };
-      sample[space.dims] =
-        from[space.dims]! + (tree.forward ? shortest : -shortest);
-      changed = true;
-    }
-    if (
-      sample[space.dims]! < space.time[0] ||
-      sample[space.dims]! > space.time[1]
-    )
-      return { state: "trapped", added: -1 };
-    let reach: boolean = !changed;
-    let state: number[] = [...sample];
-    const d: number = space.distance(from, sample);
-    if (d > space.range) {
-      state = lerp(from, sample, space.range / d);
-      reach = false;
-    }
-    const valid: boolean = tree.forward
-      ? space.checkMotion(from, state)
-      : space.valid(state) && space.checkMotion(state, from);
-    if (!valid) return { state: "trapped", added: -1 };
-    tree.nodes.push(state);
-    tree.parent.push(near);
-    return {
-      state: reach ? "reached" : "advanced",
-      added: tree.nodes.length - 1,
+      // correctTime (time_indexed_rrt_connect.h): the least time between the
+      // two states is the slowest coordinate's, its change over its velocity
+      // limit; a sample nearer in time is moved to it, forward from the start
+      // tree and backward from the goal tree, or refused while the other tree
+      // connects; a time outside the query's is refused.
+      let shortest: number = 0;
+      for (let i: number = 0; i < space.dims; ++i)
+        shortest = Math.max(
+          shortest,
+          Math.abs(sample[i]! - from[i]!) / space.velocities[i]!,
+        );
+      const changed: boolean = Math.abs(t - time) < shortest;
+      if (changed && check) return { state: "trapped" };
+      const corrected: number = changed
+        ? time + (tree.forward ? shortest : -shortest)
+        : t;
+      if (corrected < start || corrected > end) return { state: "trapped" };
+      const target: number[] = [...sample.slice(0, space.dims), corrected];
+      const d: number = space.distance(from, target);
+      const far: boolean = d > space.range;
+      const state: number[] = far
+        ? prepareLerp(from, target)(space.range / d)
+        : target;
+      const valid: boolean = tree.forward
+        ? space.checkMotion(from, state)
+        : space.valid(state) && space.checkMotion(state, from);
+      if (!valid) return { state: "trapped" };
+      return {
+        state: changed || far ? "advanced" : "reached",
+        node: { q: state, parent: near },
+      };
     };
   }
 
@@ -379,8 +523,8 @@ export namespace HumanArmConnect {
    */
   function branch(tree: ITree, from: number): number[][] {
     const out: number[][] = [];
-    for (let i: number = from; i >= 0; i = tree.parent[i]!)
-      out.push(tree.nodes[i]!);
+    for (let i: number = from; i >= 0; i = tree.nodes[i]!.parent)
+      out.push(tree.nodes[i]!.q);
     return out;
   }
 
@@ -395,23 +539,33 @@ export namespace HumanArmConnect {
    * (`getVariableRandomPositionsNearBy`), keeps it in the state, and stops at
    * the first valid state; the time is kept.
    */
-  function repair(query: IQuery, rng: MT.IState): number[] | null {
+  function repair<State>(
+    query: IQuery<State>,
+    rng: IHumanMersenneTwisterState,
+  ): number[] | null {
     const dims: number = query.low.length;
-    // Each coordinate's disc, read once when the space is prepared.
-    const owner: (IDisc | undefined)[] = new Array<IDisc | undefined>(dims);
-    for (const disc of query.discs) {
-      owner[disc.x] = disc;
-      owner[disc.y] = disc;
-    }
     const state: number[] = [...query.start];
-    for (let c: number = 0; c < ATTEMPTS; ++c)
-      for (let i: number = 0; i < dims; ++i) {
-        const reach: number = JIGGLE * (query.high[i]! - query.low[i]!);
-        state[i] = MT.uniformReal(
-          rng,
-          Math.max(query.low[i]!, query.start[i]! - reach),
+    let drawing: IHumanMersenneTwisterState = rng;
+    // Each coordinate's draw, within `JIGGLE` of its range about its start.
+    const nearby: ((
+      state: IHumanMersenneTwisterState,
+    ) => IHumanMersenneTwisterDrawn)[] = query.low.map(
+      (
+        low: number,
+        i: number,
+      ): ((state: IHumanMersenneTwisterState) => IHumanMersenneTwisterDrawn) => {
+        const reach: number = JIGGLE * (query.high[i]! - low);
+        return prepareHumanMersenneTwisterUniformReal(
+          Math.max(low, query.start[i]! - reach),
           Math.min(query.high[i]!, query.start[i]! + reach),
         );
+      },
+    );
+    for (let c: number = 0; c < ATTEMPTS; ++c)
+      for (let i: number = 0; i < dims; ++i) {
+        const drawn: IHumanMersenneTwisterDrawn = nearby[i]!(drawing);
+        state[i] = drawn.value;
+        drawing = drawn.state;
         if (query.valid(state)) return state;
       }
     return null;
@@ -419,11 +573,11 @@ export namespace HumanArmConnect {
   /*
    * The compound space as the planner reads it.
    */
-  interface ISpace extends Simplify.ISpace {
+  interface ISpace extends HumanArmPathSimplify.ISpace {
     /*
      * A uniform sample (`CompoundStateSampler::sampleUniform`).
      */
-    sample: (rng: MT.IState) => number[];
+    sample: (rng: IHumanMersenneTwisterState) => ISampled;
 
     /*
      * Whether a state is valid (`StateValidityChecker::isValid`).
@@ -452,19 +606,90 @@ export namespace HumanArmConnect {
     velocities: number[];
   }
 
+
   /*
-   * A tree: its states and each one's parent, -1 at its root.
+   * A uniform sample and the generator advanced past its draws.
+   */
+  interface ISampled {
+    sample: number[];
+    state: IHumanMersenneTwisterState;
+  }
+
+  /*
+   * What a coordinate draws of a uniform sample.
+   */
+  interface IDraw {
+    /*
+     * Its uniform draw within its range; none for a coordinate of a disc.
+     */
+    real?: (state: IHumanMersenneTwisterState) => IHumanMersenneTwisterDrawn;
+
+    /*
+     * The disc it is one of two coordinates of; none for a coordinate of its
+     * own.
+     */
+    disc?: IDisc;
+  }
+
+  /*
+   * An interval of a motion's states still to check, by index, and the
+   * nearest states read on either side of it.
+   */
+  interface IInterval<State> {
+    /*
+     * Its first state.
+     */
+    first: number;
+
+    /*
+     * Its last state.
+     */
+    second: number;
+
+    /*
+     * The reading of the nearest state read before it, if any.
+     */
+    before: Cover<State> | undefined;
+
+    /*
+     * That state's index.
+     */
+    from: number;
+
+    /*
+     * The reading of the nearest state read after it.
+     */
+    after: Cover<State> | undefined;
+
+    /*
+     * That state's index.
+     */
+    to: number;
+  }
+
+  /*
+   * A state of a tree.
+   */
+  interface INode {
+    /*
+     * The configuration.
+     */
+    q: number[];
+
+    /*
+     * Its parent's index; -1 at the tree's root.
+     */
+    parent: number;
+  }
+
+  /*
+   * A tree.
    */
   interface ITree {
     /*
-     * The states.
+     * Its states.
      */
-    nodes: number[][];
-
-    /*
-     * Each state's parent's index.
-     */
-    parent: number[];
+    nodes: INode[];
 
     /*
      * Whether the tree grows from the start, forward in time.
@@ -473,7 +698,7 @@ export namespace HumanArmConnect {
   }
 
   /*
-   * What growing a tree did, and the index of the state it added.
+   * What growing a tree did, and the state it adds.
    */
   interface IGrowth {
     /*
@@ -482,9 +707,9 @@ export namespace HumanArmConnect {
     state: GrowState;
 
     /*
-     * The added state's index; -1 when trapped.
+     * The added state; none when trapped.
      */
-    added: number;
+    node?: INode;
   }
 
   /*

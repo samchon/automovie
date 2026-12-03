@@ -7,13 +7,12 @@ import type { IAutoMovieEnvironmentContext } from "./IAutoMovieEnvironmentContex
 /**
  * Everything one daylight or artificial-light study is configured with.
  *
- * `analyzeDaylight` throws on a blank id, subject, revision or sky
- * name, an invalid environment context, an instant the context does not
- * declare, a malformed workplane, luminaire or shading solid, a sky sample
- * count that is not a positive safe integer, or a malformed target. A null
- * instant makes the run an `artificial-light` run, otherwise it is `daylight`.
- * The settings digest covers the context's id, ground, north and occluders, the
- * resolved instant record, and every other field except `id`, `subject` and
+ * `analyzeDaylight` throws on a blank id, subject, revision or sky name, an
+ * invalid environment context, an undeclared instant, a malformed workplane,
+ * luminaire or shading solid, a sky sample count that is not a positive safe
+ * integer, or a malformed target. A null instant makes an `artificial-light`
+ * run, otherwise `daylight`. The settings digest covers the context, the
+ * resolved instant and every other field except `id`, `subject` and
  * `inputRevision`.
  */
 export interface IAutoMovieDaylightRequest {
@@ -26,14 +25,11 @@ export interface IAutoMovieDaylightRequest {
   /** Design revision being read; non-blank. */
   inputRevision: string;
 
-  /**
-   * Read-only external world, validated in full on every study; its occluders
-   * block rays alongside {@link shades}.
-   */
+  /** Read-only external world, validated in full on every study. */
   context: IAutoMovieEnvironmentContext;
 
   /**
-   * Instant id of {@link context} to study, or null for an artificial-light-only
+   * Id of the context instant to study, or `null` for an artificial-light-only
    * study.
    */
   instant: string | null;
@@ -41,25 +37,19 @@ export interface IAutoMovieDaylightRequest {
   /** Measurement grid. */
   workplane: IAutoMovieAnalysisWorkplane;
 
-  /**
-   * Building-owned convex shading solids such as a canopy or a fin; ids unique
-   * within this list.
-   */
+  /** Building-owned convex shading solids; ids unique within this list. */
   shades: readonly IAutoMovieAnalysisSolid[];
 
   /** Artificial sources contributing to the same plane; ids unique. */
   luminaires: readonly IAutoMovieAnalysisLuminaire[];
 
   /**
-   * Sky luminance distribution requested; only `isotropic` is implemented, and
-   * any other non-blank name yields an `unsupported` run.
+   * Sky luminance distribution requested. Only `isotropic` is implemented; any
+   * other non-blank name yields an `unsupported` run.
    */
   sky: string;
 
-  /**
-   * Sky-vault sample count per measurement point; a positive safe integer with
-   * no upper bound.
-   */
+  /** Sky-vault sample count per measurement point; a positive safe integer. */
   diffuseSamples: number;
 
   /** Targets the production declares for this study. */

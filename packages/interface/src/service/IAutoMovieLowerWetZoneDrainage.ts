@@ -43,7 +43,7 @@ export namespace IAutoMovieLowerWetZoneDrainage {
    * arrays and derived entries are new. There is currently no production caller
    * for this composition, only service drainage tests.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed previously admitted graph. Selected plumbing inlet system/port
      * units are checked for cubic-meter-per-second; admitted waste-water
@@ -64,5 +64,5 @@ export namespace IAutoMovieLowerWetZoneDrainage {
      * authored entries.
      */
     domain: IAutoMovieFluidDomain;
-  };
+  }
 }

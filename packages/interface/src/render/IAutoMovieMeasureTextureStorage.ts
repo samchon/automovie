@@ -8,7 +8,7 @@ export namespace IAutoMovieMeasureTextureStorage {
    * Unknown formats, invalid dimensions and unsafe integer totals have no
    * bound. Driver allocation overhead is outside this texel-storage quantity.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Base-level width in pixels; must be a positive safe integer or result is
      * null.
@@ -29,5 +29,5 @@ export namespace IAutoMovieMeasureTextureStorage {
      * level.
      */
     mipmapped: boolean;
-  };
+  }
 }

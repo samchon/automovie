@@ -16,8 +16,8 @@ export function stickBallClock(
   duration: number,
 ): IAutoMovieMotionClock {
   return motionClock(taken + duration, [
-    { name: "gripped", seconds: taken },
-    { name: "stroke", seconds: taken + duration * 0.55 },
-    { name: "strokeEnd", seconds: taken + duration * 0.85 },
+    { name: "gripped", time: taken },
+    { name: "stroke", time: taken + duration * 0.55 },
+    { name: "strokeEnd", time: taken + duration * 0.85 },
   ]);
 }

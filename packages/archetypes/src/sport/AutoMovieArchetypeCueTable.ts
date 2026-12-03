@@ -1,14 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeCueTableData } from "./internal/AutoMovieArchetypeCueTableData";
 
 /** Canonical producer and authoring contract for CueTable. */
@@ -21,8 +19,8 @@ export namespace AutoMovieArchetypeCueTable {
    * width along `X`. `bed` is the playing surface and the four named rail sites
    * lie on the cushion noses. The left and right sites mark their head-side
    * sections. The four corner and two side pockets have open mouths in the rail
-   * and bed and a named target at each mouth. Pocket shelves, liners and returns
-   * use a coarse open recess.
+   * and bed and a named target at each mouth. Pocket shelves, liners and
+   * returns use a coarse open recess.
    *
    * @param params Any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -33,7 +31,10 @@ export namespace AutoMovieArchetypeCueTable {
   export function create(
     params: AutoMovieArchetypeCueTable.IParams = {},
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypeCueTable.Affordance, AutoMovieArchetypeCueTable.Dimension> {
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeCueTable.Affordance,
+    AutoMovieArchetypeCueTable.Dimension
+  > {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCueTable.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCueTable.Dimension>(
         "cueTable",
@@ -41,65 +42,79 @@ export namespace AutoMovieArchetypeCueTable {
         seed,
         params,
       );
-    const d: Record<AutoMovieArchetypeCueTable.Dimension, number> = draw.dimensions(
-      AutoMovieArchetypeCueTable.BANDS,
-    );
+    const d: Record<AutoMovieArchetypeCueTable.Dimension, number> =
+      draw.dimensions(AutoMovieArchetypeCueTable.BANDS);
     const builder: AutoMovieArchetypeBuilder<
       AutoMovieArchetypeCueTable.Affordance,
       AutoMovieArchetypeCueTable.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "wood",
       id: params.id,
       name: "pool table",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
     const width: number = d.width;
     const length: number = d.length;
     const bed: number = d.height;
     const nose: number = bed + d.nose * AutoMovieArchetypeCueTableData.BALL;
     const rail: number = d.rail;
-    const corner: number = AutoMovieArchetypeCueTableData.MOUTH.corner / Math.SQRT2;
+    const corner: number =
+      AutoMovieArchetypeCueTableData.MOUTH.corner / Math.SQRT2;
 
     // The cabinet's top 9 cm below the bed is authored; no rule states it.
     const drop: number = 0.09;
     const tray: number = bed - drop;
     const edge: number = length / 2 - corner;
-    const sideSpan: number = edge - AutoMovieArchetypeCueTableData.MOUTH.side / 2;
-    const sideCenter: number = (edge + AutoMovieArchetypeCueTableData.MOUTH.side / 2) / 2;
+    const sideSpan: number =
+      edge - AutoMovieArchetypeCueTableData.MOUTH.side / 2;
+    const sideCenter: number =
+      (edge + AutoMovieArchetypeCueTableData.MOUTH.side / 2) / 2;
     builder.box(
       "cabinet",
-      v(width + 2 * rail, tray, length + 2 * rail),
-      v(0, tray / 2, 0),
+      AutoMovieEngineVector3.create(width + 2 * rail, tray, length + 2 * rail),
+      AutoMovieEngineVector3.create(0, tray / 2, 0),
       { color: "#28352b" },
     );
     builder.box(
       "bed-center",
-      v(width - 2 * corner, drop, length),
-      v(0, bed - drop / 2, 0),
+      AutoMovieEngineVector3.create(width - 2 * corner, drop, length),
+      AutoMovieEngineVector3.create(0, bed - drop / 2, 0),
       { color: "#3b6e3b" },
     );
     for (const sx of [-1, 1])
       for (const sz of [-1, 1]) {
         builder.box(
           `bed-side-${sx}-${sz}`,
-          v(corner, drop, sideSpan),
-          v((sx * (width - corner)) / 2, bed - drop / 2, sz * sideCenter),
+          AutoMovieEngineVector3.create(corner, drop, sideSpan),
+          AutoMovieEngineVector3.create(
+            (sx * (width - corner)) / 2,
+            bed - drop / 2,
+            sz * sideCenter,
+          ),
           { color: "#3b6e3b" },
         );
         const railId: string = sx === 1 ? "rail-left" : "rail-right";
         builder.box(
           sz === -1 ? railId : `${railId}-foot`,
-          v(rail, nose - tray, sideSpan),
-          v((sx * (width + rail)) / 2, (nose + tray) / 2, sz * sideCenter),
+          AutoMovieEngineVector3.create(rail, nose - tray, sideSpan),
+          AutoMovieEngineVector3.create(
+            (sx * (width + rail)) / 2,
+            (nose + tray) / 2,
+            sz * sideCenter,
+          ),
           { color: "#5a3a22" },
         );
       }
     for (const sz of [-1, 1])
       builder.box(
         sz === -1 ? "rail-head" : "rail-foot",
-        v(width - 2 * corner, nose - tray, rail),
-        v(0, (nose + tray) / 2, (sz * (length + rail)) / 2),
+        AutoMovieEngineVector3.create(width - 2 * corner, nose - tray, rail),
+        AutoMovieEngineVector3.create(
+          0,
+          (nose + tray) / 2,
+          (sz * (length + rail)) / 2,
+        ),
         { color: "#5a3a22" },
       );
 
@@ -114,13 +129,17 @@ export namespace AutoMovieArchetypeCueTable {
       builder.affordance({
         id,
         kind: "socket",
-        frame: AutoMovieArchetypeFrame.upright(v(x, bed, z)),
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(x, bed, z),
+        ),
         extent: null,
       });
     builder.affordance({
       id: "bed",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, bed, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, bed, 0),
+      ),
       extent: null,
       width,
       depth: length,
@@ -135,9 +154,9 @@ export namespace AutoMovieArchetypeCueTable {
         id,
         kind: "ledge",
         frame: AutoMovieArchetypeFrame.facing(
-          v((x * width) / 2, nose, center),
-          v(0, 1, 0),
-          v(z, 0, -x),
+          AutoMovieEngineVector3.create((x * width) / 2, nose, center),
+          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieEngineVector3.create(z, 0, -x),
         ),
         extent: null,
         length: span,
@@ -147,11 +166,24 @@ export namespace AutoMovieArchetypeCueTable {
   /**
    * The affordance ids:
    *
-   * - `bed`: the playing surface.
+   * - `bed`: the playing surface at `height` above the floor, an unrotated frame
+   *   at its centre with `+Y` up; it is `width` along `X` and `length` along
+   *   `Z`.
    * - `headRail`, `footRail`, `leftRail`, `rightRail`: the cushions' nose lines
-   *   on `-Z`, `+Z`, `+X` and `-X`, ledges, each `+Z` out from the bed. The
-   *   side sites cover the sections nearest the head rail.
-   * - The six `Pocket` points are the open mouth centres at the bed's height.
+   *   on `-Z`, `+Z`, `+X` and `-X`, at the nose's height above the bed. Each is
+   *   a ledge with `+Y` up, `+X` along the cushion and `+Z` out from the bed,
+   *   where a hand bridges or a player leans. The head and foot sites run the
+   *   cushion between the corner pockets; the side sites run only the section
+   *   between the head's corner pocket and the side pocket.
+   * - `headLeftPocket`, `headRightPocket`: the corner pockets' mouth centres at
+   *   the head end on `+X` and `-X`.
+   * - `leftPocket`, `rightPocket`: the side pockets' mouth centres at the long
+   *   cushions' middles on `+X` and `-X`.
+   * - `footLeftPocket`, `footRightPocket`: the corner pockets' mouth centres at
+   *   the foot end on `+X` and `-X`.
+   *
+   * Every pocket is an unrotated socket frame at the bed's height, the target a
+   * shot sends a ball to.
    */
   export type Affordance =
     | "bed"
@@ -219,7 +251,12 @@ export namespace AutoMovieArchetypeCueTable {
       31 * AutoMovieArchetypeUnits.INCH,
       AutoMovieArchetypeCueTableData.WPA,
     ),
-    nose: AutoMovieArchetypeBand.of("", 0.625, 0.645, AutoMovieArchetypeCueTableData.WPA),
+    nose: AutoMovieArchetypeBand.of(
+      "",
+      0.625,
+      0.645,
+      AutoMovieArchetypeCueTableData.WPA,
+    ),
     rail: AutoMovieArchetypeBand.metres(
       4 * AutoMovieArchetypeUnits.INCH,
       7.5 * AutoMovieArchetypeUnits.INCH,

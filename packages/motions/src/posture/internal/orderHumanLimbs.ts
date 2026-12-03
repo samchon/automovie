@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -21,47 +22,85 @@ import type {
  */
 export function orderHumanLimbs(
   limbs: IAutoMovieMotionHumanPosture["limbs"],
+  ownerOf: (bone: AutoMovieHumanoidBone) => number = owner,
 ): AutoMovieHumanLimb[] {
-  const all: readonly AutoMovieHumanLimb[] = [
-    "leftLeg",
-    "rightLeg",
-    "leftArm",
-    "rightArm",
-  ];
-  // The limb a bone belongs to, when it belongs to one.
-  const owner = (bone: AutoMovieHumanoidBone): AutoMovieHumanLimb | undefined =>
-    all.find((limb: AutoMovieHumanLimb): boolean => {
-      const side: string = limb.startsWith("left") ? "left" : "right";
-      return limb.endsWith("Arm")
-        ? bone.startsWith(side) &&
-            /(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/.test(bone)
-        : bone.startsWith(side) &&
-            /(UpperLeg|LowerLeg|Foot|Toes|Hallux)/.test(bone);
-    });
-  const after = (limb: AutoMovieHumanLimb): AutoMovieHumanLimb | undefined => {
+  // The limb each limb's goal rides, by the limbs' order.
+  const after: number[] = OWNERS.map(({ limb }, k): number => {
     const on: AutoMovieHumanoidBone | undefined = limbs[limb]?.on;
-    const first: AutoMovieHumanLimb | undefined =
-      on === undefined ? undefined : owner(on);
-    return first === limb ? undefined : first;
-  };
-  for (const limb of all) {
-    const first: AutoMovieHumanLimb | undefined = after(limb);
-    if (first !== undefined && after(first) === limb)
+    const first: number = on === undefined ? -1 : ownerOf(on);
+    return first === k ? -1 : first;
+  });
+  after.forEach((first: number, k: number): void => {
+    if (first !== -1 && after[first] === k)
       throw new Error(
-        `The ${limb} and ${first} goals are attached to each other and cannot be ordered`,
+        `The ${OWNERS[k]!.limb} and ${OWNERS[first]!.limb} goals are attached to each other and cannot be ordered`,
       );
-  }
+  });
   // With at most one dependency per limb and no two-cycle, placing each limb
   // after its dependency in one pass is a topological order of four nodes.
-  const out: AutoMovieHumanLimb[] = [];
-  const visit = (limb: AutoMovieHumanLimb, depth: number): void => {
-    if (out.includes(limb)) return;
-    if (depth > all.length)
-      throw new Error("Limb goal attachments form a cycle");
-    const first: AutoMovieHumanLimb | undefined = after(limb);
-    if (first !== undefined) visit(first, depth + 1);
-    out.push(limb);
-  };
-  for (const limb of all) visit(limb, 0);
-  return out;
+  return OWNERS.reduce(
+    (out: readonly number[], _, k): readonly number[] =>
+      visited(after, out, k, 0),
+    [],
+  ).map((k: number): AutoMovieHumanLimb => OWNERS[k]!.limb);
 }
+
+/*
+ * Prepare the fixed humanoid attachment groups before fitting current goals.
+ */
+export function prepareOrderHumanLimbs(): (
+  limbs: IAutoMovieMotionHumanPosture["limbs"],
+) => AutoMovieHumanLimb[] {
+  const owners: number[] = [];
+  for (const [bone, index] of Object.entries(AutoMovieEngineBoneIndex))
+    owners[index] = owner(bone as AutoMovieHumanoidBone);
+  function ownerOf(bone: AutoMovieHumanoidBone): number {
+    return owners[AutoMovieEngineBoneIndex[bone]] ?? owner(bone);
+  }
+  return (limbs) => orderHumanLimbs(limbs, ownerOf);
+}
+
+/*
+ * The order with a limb placed after the limb its goal rides.
+ */
+function visited(
+  after: readonly number[],
+  out: readonly number[],
+  k: number,
+  depth: number,
+): readonly number[] {
+  if (out.includes(k)) return out;
+  if (depth > OWNERS.length)
+    throw new Error("Limb goal attachments form a cycle");
+  const first: number = after[k]!;
+  return [...(first === -1 ? out : visited(after, out, first, depth + 1)), k];
+}
+
+/*
+ * The limb a bone belongs to, by the limbs' order; -1 when it belongs to none.
+ */
+function owner(bone: AutoMovieHumanoidBone): number {
+  return OWNERS.findIndex(({ bones }): boolean => bones.test(bone));
+}
+
+/*
+ * The limbs, legs then arms, each with the names of its bones.
+ */
+const OWNERS: readonly { limb: AutoMovieHumanLimb; bones: RegExp }[] = [
+  {
+    limb: "leftLeg",
+    bones: /^left.*(UpperLeg|LowerLeg|Foot|Toes|Hallux)/,
+  },
+  {
+    limb: "rightLeg",
+    bones: /^right.*(UpperLeg|LowerLeg|Foot|Toes|Hallux)/,
+  },
+  {
+    limb: "leftArm",
+    bones: /^left.*(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/,
+  },
+  {
+    limb: "rightArm",
+    bones: /^right.*(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/,
+  },
+];

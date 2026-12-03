@@ -15,48 +15,38 @@ import type { IAutoMovieMotionHumanPlanMotionCaptureInstants } from "@automovie/
 export function planMotionCaptureInstants(
   times: IAutoMovieMotionHumanPlanMotionCaptureInstants.ITimes,
 ): IAutoMovieMotionHumanPlanMotionCaptureInstants.IResult {
-  const instants: Map<string, IPlanMotionCaptureInstantsInstantsEntry> =
-    new Map();
-  for (const time of times) {
-    const key: string = time.seconds.toFixed(3);
-    const known: IPlanMotionCaptureInstantsKnown | undefined =
-      instants.get(key);
-    if (known === undefined)
-      instants.set(key, { seconds: time.seconds, labels: [time.label] });
-    else if (!known.labels.includes(time.label)) known.labels.push(time.label);
+  const instants: IPlanMotionCaptureInstantsInstant[] = [];
+  const byMillisecond: Record<string, IPlanMotionCaptureInstantsInstant> = {};
+  // The one scan of the case's list, where it enters: each instant's
+  // millisecond text is written once, when the instant is first listed.
+  for (const item of times) {
+    const millisecond: string = item.time.toFixed(3);
+    const known: IPlanMotionCaptureInstantsInstant | undefined =
+      byMillisecond[millisecond];
+    if (known === undefined) {
+      const instant: IPlanMotionCaptureInstantsInstant = {
+        time: item.time,
+        labels: [item.label],
+      };
+      byMillisecond[millisecond] = instant;
+      instants.push(instant);
+    } else if (!known.labels.includes(item.label))
+      known.labels.push(item.label);
   }
-  return [...instants.values()].map(
+  return instants.map(
     (
       instant: IPlanMotionCaptureInstantsInstant,
-    ): IPlanMotionCaptureInstantsResult => ({
-      seconds: instant.seconds,
+    ): IAutoMovieMotionHumanPlanMotionCaptureInstants.IResultItem => ({
+      time: instant.time,
       label: instant.labels.join(" / "),
     }),
   );
 }
 
 /*
- * The record of `IPlanMotionCaptureInstantsResult`'s site.
- */
-type IPlanMotionCaptureInstantsResult = { seconds: number; label: string };
-
-/*
  * The record of `IPlanMotionCaptureInstantsInstant`'s site.
  */
 type IPlanMotionCaptureInstantsInstant = {
-  seconds: number;
-  labels: string[];
-};
-
-/*
- * The record of `IPlanMotionCaptureInstantsKnown`'s site.
- */
-type IPlanMotionCaptureInstantsKnown = { seconds: number; labels: string[] };
-
-/*
- * The record of `IPlanMotionCaptureInstantsInstantsEntry`'s site.
- */
-type IPlanMotionCaptureInstantsInstantsEntry = {
-  seconds: number;
+  time: number;
   labels: string[];
 };

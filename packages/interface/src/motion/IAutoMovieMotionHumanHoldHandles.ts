@@ -4,7 +4,7 @@
  *
  * The walk underneath owns the steps and the root. The implement prop owns
  * where its handles are at every film second, so the scene stages the
- * implement's course and the walk together; the action refuses a sample whose
+ * implement's trajectory and the walk together; the action refuses a sample whose
  * displayed hand cannot reach its handle.
  */
 export interface IAutoMovieMotionHumanHoldHandles {

@@ -12,7 +12,7 @@ export namespace IAutoMovieHumanReferenceOutlines {
    * medial edge toward the cleft. The down edge's spread is near its mean in
    * women (the fold reads at varying depth on the leg's sections).
    */
-  export type IGlutealFootprint = {
+  export interface IGlutealFootprint {
     /**
      * Observed gluteal-footprint summary for the retained female reference
      * group.
@@ -20,5 +20,5 @@ export namespace IAutoMovieHumanReferenceOutlines {
     readonly female: IAutoMovieHumanReferenceOutlineTypes.IFootprint;
     /** Observed gluteal-footprint summary for the retained male reference group. */
     readonly male: IAutoMovieHumanReferenceOutlineTypes.IFootprint;
-  };
+  }
 }

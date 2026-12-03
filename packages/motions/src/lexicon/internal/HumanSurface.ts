@@ -1,12 +1,14 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanMedium,
   IAutoMovieMotionHumanPlayground,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSurface,
+  IAutoMovieMotionHumanSurfaceSnowGlide,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { HumanIceGlide } from "../../carrier/internal/HumanIceGlide";
 import { HumanMediumWalk } from "../../carrier/internal/HumanMediumWalk";
 import { HumanRoundaboutPush } from "../../carrier/internal/HumanRoundaboutPush";
@@ -15,22 +17,23 @@ import { HumanSupportStep } from "../../carrier/internal/HumanSupportStep";
 import { HumanSurfaceBoard } from "../../carrier/internal/HumanSurfaceBoard";
 import { HumanSwingLeap } from "../../carrier/internal/HumanSwingLeap";
 import { HumanSwingPump } from "../../carrier/internal/HumanSwingPump";
-import { measureSurfaceGlide } from "../../carrier/internal/measureSurfaceGlide";
+import { prepareSwungArms } from "../../carrier/internal/swungArms";
+import { normalizeSnowGlide } from "../../carrier/snow/internal/normalizeSnowGlide";
 import { planSnowGlide } from "../../carrier/snow/internal/planSnowGlide";
-import { swungArms } from "../../carrier/internal/swungArms";
 import { HumanSurfaceData } from "./HumanSurfaceData";
 
 /*
  * Surface travel under the performer. The ice and snow laws own their paths. A
  * board ride reads an animated prop and keeps the entered stance on it.
  * Upper-body overlays can work during any of the three actions.
+ *
+ * Owner to implementation: the public `AutoMovieMotionHumanRide.Surface` binds
+ * these law records; each plans through `carrier/internal` (ice, medium, board,
+ * swing and seesaw planners) or `carrier/snow/internal` (snow glide admission
+ * and plan). The planners compose only lower laws: the rider hold, the ride
+ * and the mount push.
  */
 export namespace HumanSurface {
-  /*
-   * Read a pair of displayed equipment samples against the authored surface.
-   */
-  export const measureGlide: typeof measureSurfaceGlide = measureSurfaceGlide;
-
   /*
    * Glide, transfer blade supports, turn or ease to rest on level ice.
    */
@@ -40,7 +43,7 @@ export namespace HumanSurface {
       interrupts: HumanSurfaceData.AT_END,
       yields: HumanSurfaceData.YIELDS,
       plan: (context: Parameters<typeof HumanIceGlide.skate>[0]) =>
-        swungArms(HumanIceGlide.skate(context), context.body),
+        prepareSwungArms(HumanIceGlide.skate(context), context.body),
     };
 
   /*
@@ -58,24 +61,18 @@ export namespace HumanSurface {
   /*
    * Traverse a snow plane through an edge change or a Nordic pole stroke.
    */
-  export const snowGlide: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSurface.ISnowGlideParams> =
-    {
-      name: "snowGlide",
+  export function snowGlide(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISnowGlideParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const params: IAutoMovieMotionHumanSurfaceSnowGlide = normalizeSnowGlide(
+      context.params,
+    );
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      ...planSnowGlide({ ...context, params }),
       interrupts: HumanSurfaceData.AT_END,
       yields: HumanSurfaceData.YIELDS,
-      // The pole hand is the stroke's planned arm; only the other hangs.
-      plan: (
-        context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISnowGlideParams>,
-      ) =>
-        swungArms(
-          planSnowGlide(context),
-          context.body,
-          (["left", "right"] as const).filter(
-            (side: AutoMovieHumanSide): boolean =>
-              context.params.nordic?.hand !== side,
-          ),
-        ),
-    };
+    });
+  }
 
   /*
    * Carry the acquired stance on a moving deck.
@@ -86,7 +83,7 @@ export namespace HumanSurface {
       interrupts: HumanSurfaceData.AT_END,
       yields: HumanSurfaceData.YIELDS,
       plan: (context: Parameters<typeof HumanSurfaceBoard>[0]) =>
-        swungArms(HumanSurfaceBoard(context), context.body),
+        prepareSwungArms(HumanSurfaceBoard(context), context.body),
     };
 
   /*
@@ -110,7 +107,10 @@ export namespace HumanSurface {
     plan: (
       context: Parameters<typeof HumanSurfaceBoard.skateboardPhrase.plan>[0],
     ) =>
-      swungArms(HumanSurfaceBoard.skateboardPhrase.plan(context), context.body),
+      prepareSwungArms(
+        HumanSurfaceBoard.skateboardPhrase.plan(context),
+        context.body,
+      ),
   };
 
   /*
@@ -145,13 +145,15 @@ export namespace HumanSurface {
   /*
    * Run alongside a roundabout with a hand on its moving grab bar.
    */
-  export const roundaboutPush: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPlayground.IRoundaboutPushParams> =
-    {
-      name: "roundaboutPush",
+  export function roundaboutPush(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlayground.IRoundaboutPushParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      ...HumanRoundaboutPush(context),
       interrupts: HumanSurfaceData.AT_END,
       yields: HumanSurfaceData.YIELDS,
-      plan: HumanRoundaboutPush,
-    };
+    });
+  }
 
   /*
    * Leap off a moving swing seat on its velocity and land standing.

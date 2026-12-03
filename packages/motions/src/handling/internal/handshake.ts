@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -7,6 +10,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
@@ -17,25 +21,26 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolveMutualGoal,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../actions/internal/stand";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
-import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanClasp } from "./HumanClasp";
-import { HumanGrasp } from "./HumanGrasp";
-import { HumanGrip } from "./HumanGrip";
+import { prepareHumanGraspReachStanding } from "../../compose/internal/humanGraspReachStanding";
+import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
+import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { HumanPrehension } from "./HumanPrehension";
 import { handshakeMeeting } from "./handshakeMeeting";
 import { handshakeOffer } from "./handshakeOffer";
 import { handshakePlayback } from "./handshakePlayback";
 import { handshakeStance } from "./handshakeStance";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { planStand } from "../../compose/locomotion/stand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Shaking hands with a partner: both bring the same hand's palm to one shared
@@ -53,7 +58,7 @@ import { handshakeStance } from "./handshakeStance";
  * hands then turn in their palms' planes together, the palms' contact
  * unchanged, to the pair of turns whose open hands keep every phalanx off the
  * other's forearm and which both arms reach best at the clasp and at the pump's
- * top and bottom alike (`HumanClasp.choose`), so each hand's fingers close
+ * top and bottom alike (`HumanClasp.prepareChoose`), so each hand's fingers close
  * round the other's hand rather than lie along its wrist. Inverse kinematics
  * solves each arm (`HumanHand.place`, the Final IK and Unreal Control Rig
  * practice of an effector socket on a world target), and through the clasp and
@@ -93,17 +98,30 @@ import { handshakeStance } from "./handshakeStance";
  * the pump starts and stops at rest; then the fingers open and the hand returns
  * to where it hung over another reach time.
  *
- * Events: `clasp` and `gripClosed` when the palms meet and the fingers close,
- * `shakeEnd` when the pump ends, `release` as the hand opens. The hand grips
- * the partner's palm region from `clasp` to `release`. A handshake cut into a
- * stand before `clasp` is a declined reach: the hand returns under the
- * transition's inertialization, continuous in velocity, with no offset left
- * once the blend ends.
+ * Outcomes (`outcome`, stated for both partners): `shake` as above; `offer`,
+ * the hand reaches the point open and waits there unpumped through the shake's
+ * time before it returns, while the partner `refuse`s: it does not reach, and
+ * stands, or holds its seat, over the same clock.
+ *
+ * Events: `ready` when the hands meet, or would, and `relax` as they start
+ * back, from every outcome; a shake adds `clasp` and `gripClosed` at `ready`,
+ * as the palms meet and the fingers close, and `shakeEnd` and `release` at
+ * `relax`, as the pump ends and the hand opens. Only a shake grips the
+ * partner's palm region, from `clasp` to `release`, so a declined handshake
+ * signals no clasp. A handshake cut into a stand before `ready` is a withdrawn
+ * reach: the hand returns under the transition's inertialization, continuous
+ * in velocity, with no offset left once the blend ends.
  *
  * Both partners must stand, or sit leaning, within reach when the handshake
  * starts; the mutual goal refuses a gap neither arm can close. The partner's
  * shoulder is read at the start, so the partner's earlier actions must be
  * placed first, which `AutoMovieMotionHumanChain.pair` arranges.
+ *
+ * Pace and skill. The clasp, the pump and the release are shared instants of
+ * both partners' hands on one palm, so neither partner's pace or skill may
+ * retime them alone: a faster or a more practiced hand would leave the
+ * other's grip. The meeting's timing is the pair's, and a skill difference
+ * between the two partners changes neither.
  */
 export namespace handshake {
   /*
@@ -112,29 +130,31 @@ export namespace handshake {
   export const name: AutoMovieMotionHumanActionName = "handshake";
 
   /*
-   * Cancel table: declined before the clasp, or ended after the release.
+   * Cancel table: withdrawn before the hands meet, or ended once they start
+   * back. Every outcome publishes `ready` and `relax`, a shake's `clasp` and
+   * `release` at the same instants.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
     stand: [
       {
-        window: { start: 0, end: "clasp" },
+        window: { start: 0, end: "ready" },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
       {
-        window: { start: "release", end: 1 },
+        window: { start: "relax", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
     walk: [
       {
-        window: { start: "release", end: 1 },
+        window: { start: "relax", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
   };
@@ -160,7 +180,12 @@ export namespace handshake {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandshake.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
     const side: AutoMovieHumanSide = context.params.hand ?? "right";
-    const pumps: number = HumanBound.whole("count", context.params.count ?? 2);
+    const pumps: number = AutoMovieMotionHumanRefusal.Bound.whole(
+      "count",
+      context.params.count ?? 2,
+    );
+    const outcome: IAutoMovieMotionHumanHandshake.Outcome =
+      context.params.outcome ?? "shake";
     const body: IAutoMovieMotionHumanBody = context.body;
     const other: IAutoMovieMotionHumanPerformerReader = context.performer(
       context.params.partner,
@@ -169,25 +194,22 @@ export namespace handshake {
 
     // The meeting point from both acting shoulders at the start, read from
     // the one record both partners share (`handshakeMeeting`).
-    const observed: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([
-        "hips",
-        "leftFoot",
-        "rightFoot",
-        `${side}UpperArm`,
-        `${side}Hand`,
-      ]);
-    const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(body, context.entry.pose, undefined, observed);
-    const mine: IAutoMovieVector3 = entered.get(
+    const observed: readonly AutoMovieHumanoidBone[] = [
+      "hips",
+      "leftFoot",
+      "rightFoot",
       `${side}UpperArm`,
-    )!.worldPosition;
-    const otherBones: ReturnType<
-      IAutoMovieMotionHumanPerformerReader["bones"]
-    > = other.bones(context.start, observed);
-    const theirs: IAutoMovieVector3 = otherBones.get(
-      `${side}UpperArm`,
-    )!.worldPosition;
+      `${side}Hand`,
+    ];
+    const upperArm: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
+    const handBone: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+    const entered: IAutoMovieResolvedBones = preparePoseBones(
+      body,
+      observed,
+    )(context.entry.pose);
+    const mine: IAutoMovieVector3 = entered[upperArm]!.worldPosition;
+    const otherBones = other.prepareBones(observed)(context.offset);
+    const theirs: IAutoMovieVector3 = otherBones[upperArm]!.worldPosition;
     const shake: number = pumps / FREQUENCY;
     const { meeting, lean }: handshakeMeeting.IRead = handshakeMeeting.read(
       context,
@@ -195,15 +217,16 @@ export namespace handshake {
       { pump: AMPLITUDE, shake },
       (
         b: IAutoMovieMotionHumanBody,
-        shoulder: IAutoMovieVector3,
-      ): IAutoMovieResolveMutualGoal.ISide => arm(b, side, shoulder),
+      ): ReturnType<typeof prepareArm> => prepareArm(b, side),
     );
     const meet: IAutoMovieVector3 = meeting.point;
 
     // Shared timing: the slower partner's reach, then the pump, then the return.
+    const aimed: ReturnType<typeof prepareHumanTimingAimed> =
+      prepareHumanTimingAimed(0);
     const reach: number = Math.max(
-      HumanPrehension.nominal(arm(body, side, mine).reach, 0),
-      HumanPrehension.nominal(arm(partner, side, theirs).reach, 0),
+      aimed(prepareArm(body, side)(mine).reach),
+      aimed(prepareArm(partner, side)(theirs).reach),
     );
     const back: number = reach;
     const duration: number = reach + shake + back;
@@ -214,18 +237,33 @@ export namespace handshake {
       (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
         s.kind === "seat",
     );
+    const standing: IAutoMovieMotionHumanActionPlan = seated
+      ? humanBaseUnder(context, duration)
+      : planStand({ ...context, params: { hold: duration } }, side);
+    // The pair's one clock, published by every outcome: the hands meet, or
+    // would, at `ready`, and start back at `relax`.
+    const clock: IAutoMovieMotionHumanActionPlan["events"] = [
+      { name: "ready", time: reach },
+      { name: "relax", time: (reach + shake) },
+    ];
+    // A refusing partner does not reach: it stands, or holds its seat, over
+    // the pair's clock, its trunk unleaned, and signals no clasp.
+    if (outcome === "refuse")
+      return {
+        ...standing,
+        end: duration,
+        events: [...standing.events, ...clock],
+      };
     const base: IAutoMovieMotionHumanActionPlan = handshakeMeeting.leaned(
       body,
-      seated
-        ? AutoMovieMotionHumanBase.under(context, duration)
-        : stand.plan({ ...context, params: { hold: duration } }, side),
+      standing,
       lean,
       { reach, shake, back },
     );
 
     // The hand's grasp frame: palm toward the partner's palm, fingers at the
     // partner along the line that halves the two forearms' angle, then both
-    // hands turned in their palms' planes together (`HumanClasp.choose`),
+    // hands turned in their palms' planes together (`HumanClasp.prepareChoose`),
     // from both standing postures, so both partners agree on the clasp.
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
       x: theirs.x - mine.x,
@@ -239,38 +277,35 @@ export namespace handshake {
       {
         subject: context.subject,
         body,
-        posture: HumanGrasp.standing(body, entered),
+        posture: prepareHumanGraspReachStanding(body)(entered),
         palm,
         fingers: meeting.fingers,
       },
       {
         subject: context.params.partner,
         body: partner,
-        posture: HumanGrasp.standing(partner, otherBones),
+        posture: prepareHumanGraspReachStanding(partner)(otherBones),
         palm: AutoMovieEngineVector3.scale(palm, -1),
         fingers: AutoMovieEngineVector3.scale(meeting.fingers, -1),
       },
     ];
-    const choice: HumanClasp.IChoice = HumanClasp.choose(
+    const choice: HumanClasp.IChoice = HumanClasp.prepareChoose(
       side,
-      meet,
-      AMPLITUDE,
       ...hands,
-    );
+    )(meet, AMPLITUDE);
     const own: IAutoMovieMotionHumanGrasp.IReach = choice.mine;
     const clasp: IAutoMovieMotionHumanHand.IWrist = own.wrist;
     const turn: IAutoMovieQuaternion = clasp.rotation;
 
     // Where the hand starts and where it returns to.
-    const entry: IAutoMovieResolvedBone = entered.get(`${side}Hand`)!;
-    const rest: IAutoMovieResolvedBone = poseBones(
-      body,
-      resolveHumanPosture(body, base.posture(duration)),
-      undefined,
-      new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
-    ).get(`${side}Hand`)!;
+    const entry: IAutoMovieResolvedBone = entered[handBone]!;
+    const rest: IAutoMovieResolvedBone = preparePoseBones(body, [
+      `${side}Hand`,
+    ])(prepareResolveHumanPosture(body)(base.posture(duration)).pose)[
+      handBone
+    ]!;
     const out: IAutoMovieMotionHumanPrehension.ITransport =
-      HumanPrehension.transport(
+      HumanPrehension.prepareTransport(
         entry.worldPosition,
         clasp.point,
         palm,
@@ -279,7 +314,7 @@ export namespace handshake {
         reach,
       );
     const home: IAutoMovieMotionHumanPrehension.ITransport =
-      HumanPrehension.transport(
+      HumanPrehension.prepareTransport(
         clasp.point,
         rest.worldPosition,
         AutoMovieEngineVector3.scale(palm, -1),
@@ -290,25 +325,26 @@ export namespace handshake {
     const peak: number = HumanPrehension.peak(context.random("peak"));
 
     // The fingers close from the offered hand round the partner's hand as it
-    // will lie at the clasp, posed as the partner's arm will be.
+    // will lie at the clasp, posed as the partner's arm will be. An offer the
+    // partner refuses stays open at the meeting point: nothing is there to
+    // close on.
+    const shakes: boolean = outcome === "shake";
     const offered: IAutoMovieMotionHumanPosture["joints"] = HumanClasp.open(
       body,
       side,
     );
-    const fingers: IAutoMovieMotionHumanPosture["joints"] = HumanClasp.close(
-      side,
-      choice,
-      ...hands,
-    );
-    const shapes: Parameters<typeof HumanPrehension.shape>[0] = {
-      entry: HumanGrip.fingers(context.entry.pose, side),
+    const fingers: IAutoMovieMotionHumanPosture["joints"] = shakes
+      ? HumanClasp.prepareClose(side, ...hands)(choice)
+      : offered;
+    const shapes: Parameters<typeof HumanPrehension.prepareShape>[0] = {
+      entry: prepareHumanGripFingers(side)(context.entry.pose),
       open: offered,
       closed: fingers,
     };
-    const open: Parameters<typeof HumanPrehension.shape>[0] = {
+    const open: Parameters<typeof HumanPrehension.prepareShape>[0] = {
       entry: fingers,
       open: offered,
-      closed: HumanHand.shape(side, "relaxed"),
+      closed: HumanHandShape(side, "relaxed"),
     };
     const shapeAt: ReturnType<typeof HumanPrehension.prepareShape> =
       HumanPrehension.prepareShape(shapes, peak);
@@ -331,60 +367,52 @@ export namespace handshake {
       home,
       shapeAt,
       returnShape,
-      amplitude: AMPLITUDE,
+      // An offered hand waits at the point, unpumped.
+      amplitude: shakes ? AMPLITUDE : 0,
       frequency: FREQUENCY,
     });
+    // Custody of the partner's palm, its grip and its signals agree: only a
+    // shake clasps, so a refused offer publishes no clasp, no closure and no
+    // grip, as a handover's withdrawn offer signals no transfer.
+    const gripped: IAutoMovieMotionHumanContactWindow = {
+      part: side === "left" ? "leftHand" : "rightHand",
+      kind: "grip",
+      start: reach / duration,
+      end: release / duration,
+      support: {
+        kind: "person",
+        subject: context.params.partner,
+        region: side === "left" ? "palmLeft" : "palmRight",
+      },
+    };
     const goals: IAutoMovieMotionHumanActionPlan = {
-      duration,
+      end: duration,
       events: [
-        { name: "clasp", share: reach / duration },
-        { name: "gripClosed", share: reach / duration },
-        { name: "shakeEnd", share: release / duration },
-        { name: "release", share: release / duration },
+        ...clock,
+        ...(shakes
+          ? [
+              { name: "clasp", time: reach },
+              { name: "gripClosed", time: reach },
+              { name: "shakeEnd", time: release },
+              { name: "release", time: release },
+            ]
+          : []),
       ],
-      contacts: [
-        ...base.contacts,
-        {
-          part: side === "left" ? "leftHand" : "rightHand",
-          kind: "grip",
-          from: reach / duration,
-          to: release / duration,
-          support: {
-            kind: "person",
-            subject: context.params.partner,
-            region: side === "left" ? "palmLeft" : "palmRight",
-          },
-        },
-      ],
-      contact: reach,
+      contacts: [...base.contacts, ...(shakes ? [gripped] : [])],
+      contact: shakes ? "gripClosed" : "ready",
       posture: playback.posture,
     };
 
     // The hand's goal moves through the reach, the pump and the return, so
-    // the arm is planned as one admitted course (`courseArmGoal`) instead of
+    // the arm is planned as one admitted trajectory (`trajectoryArmGoal`) instead of
     // fitted afresh at each second, where two nearly tied arm solutions let
     // one instant take the other branch.
-    return courseArmGoal({
+    return trajectoryArmGoal({
       context,
       plan: goals,
       side,
       span: { start: 0, ready: reach, relax: release, end: duration },
     });
-  }
-
-  /*
-   * A body's chest and shoulder offsets in the stand law's own posture, read on
-   * the body itself and not estimated from its measures, so a case or an
-   * approach places partners by the geometry the handshake will meet.
-   * Parameter body: The body.
-   * Parameter side: The acting arm; `right` when absent.
-   * Returns: The offsets.
-   */
-  export function stance(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide = "right",
-  ): IAutoMovieMotionHumanHandshake.IStance {
-    return handshakeStance(body, side);
   }
 
   /*
@@ -412,13 +440,15 @@ export namespace handshake {
     b: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide = "right",
   ): number {
-    const sa: IAutoMovieMotionHumanHandshake.IStance = stance(a, side);
-    const sb: IAutoMovieMotionHumanHandshake.IStance = stance(b, side);
+    const sa: IAutoMovieMotionHumanHandshake.IStance = handshakeStance(a, side);
+    const sb: IAutoMovieMotionHumanHandshake.IStance = handshakeStance(b, side);
     const s: number = (handshakeOffer.SHOULDER * Math.PI) / 180;
-    const elbow = (
+    function elbow(
       body: IAutoMovieMotionHumanBody,
       stood: IAutoMovieMotionHumanHandshake.IStance,
-    ): number => stood.height - body.measure.upperArm * Math.cos(s);
+    ): number {
+      return stood.height - body.measure.upperArm * Math.cos(s);
+    }
     const drop: number = elbow(a, sa) - elbow(b, sb);
     const [higher, lower]: [
       IAutoMovieMotionHumanBody,
@@ -431,19 +461,22 @@ export namespace handshake {
       Math.abs(drop),
       AMPLITUDE,
     );
-    const ahead = (
+    function ahead(
       body: IAutoMovieMotionHumanBody,
       lowered: number,
       down: number,
-    ): number =>
-      body.measure.upperArm *
-        Math.sin(((handshakeOffer.SHOULDER - lowered) * Math.PI) / 180) +
-      handshakeOffer.forearm(body, side) *
-        Math.cos(
-          ((90 - handshakeOffer.SHOULDER - handshakeOffer.ELBOW + down) *
-            Math.PI) /
-            180,
-        );
+    ): number {
+      return (
+        body.measure.upperArm *
+          Math.sin(((handshakeOffer.SHOULDER - lowered) * Math.PI) / 180) +
+        handshakeOffer.forearm(body, side) *
+          Math.cos(
+            ((90 - handshakeOffer.SHOULDER - handshakeOffer.ELBOW + down) *
+              Math.PI) /
+              180,
+          )
+      );
+    }
     const shoulders: number =
       ahead(higher, shaped.lowered, shaped.turn) +
       ahead(lower, 0, -shaped.turn);
@@ -461,23 +494,23 @@ export namespace handshake {
    * reach less the pump's amplitude.
    * Parameter body: The body.
    * Parameter side: The arm.
-   * Parameter shoulder: The shoulder joint, world metres.
-   * Returns: The side.
+   * Returns: For the shoulder joint, world metres, the side.
    */
-  export function arm(
+  export function prepareArm(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-    shoulder: IAutoMovieVector3,
-  ): IAutoMovieResolveMutualGoal.ISide {
+  ): (shoulder: IAutoMovieVector3) => IAutoMovieResolveMutualGoal.ISide {
     const upper: number = body.measure.upperArm;
     const lower: number = handshakeOffer.forearm(body, side);
     const flexion: number = (handshakeOffer.ELBOW * Math.PI) / 180;
-    return {
+    const reach: number = Math.sqrt(
+      upper * upper + lower * lower + 2 * upper * lower * Math.cos(flexion),
+    );
+    const limit: number = upper + lower - AMPLITUDE;
+    return (shoulder: IAutoMovieVector3): IAutoMovieResolveMutualGoal.ISide => ({
       shoulder,
-      reach: Math.sqrt(
-        upper * upper + lower * lower + 2 * upper * lower * Math.cos(flexion),
-      ),
-      limit: upper + lower - AMPLITUDE,
-    };
+      reach,
+      limit,
+    });
   }
 }

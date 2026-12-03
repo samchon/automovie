@@ -4,8 +4,8 @@ import {
   AutoMovieEngineConstructionSplitSeam,
   AutoMovieEngineConstructionViews,
   AutoMovieEngineSolidChain,
-  AutoMovieEngineSolidVector as V,
   AutoMovieEngineViewLoft,
+  AutoMovieEngineSolidVector as V,
 } from "@automovie/engine";
 import {
   AutoMovieHumanSegmentFrame as F,
@@ -22,22 +22,24 @@ import type {
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
   IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 /**
- * Five explicitly supplied hip-support perturbations, not population percentiles.
- * This preflight reads actual full source factories (including reliefs), their
- * world jets and the actual shared crotch seam/SplitBand operators. It never
- * draws a whole skin or accepts anatomy from a finite grid. Other sources are
- * reused only after their parameters and complete sampled jets show the exact
- * predicted rigid translation/identity. Run an esbuild CJS bundle from test
- * with --out=<absolute directory under packages/human/.shots>.
+ * Five explicitly supplied hip-support perturbations, not population
+ * percentiles. This preflight reads actual full source factories (including
+ * reliefs), their world jets and the actual shared crotch seam/SplitBand
+ * operators. It never draws a whole skin or accepts anatomy from a finite grid.
+ * Other sources are reused only after their parameters and complete sampled
+ * jets show the exact predicted rigid translation/identity. Run an esbuild CJS
+ * bundle from test with --out=<absolute directory under
+ * packages/human/.shots>.
  */
 namespace FamilyConicHipSupport {
   /** One actual source material address. */
@@ -77,7 +79,10 @@ namespace FamilyConicHipSupport {
   function hash(value: unknown): string {
     return createHash("sha256").update(JSON.stringify(value)).digest("hex");
   }
-  /** Every original non-axis parameter, including actual caps, grids and reliefs. */
+  /**
+   * Every original non-axis parameter, including actual caps, grids and
+   * reliefs.
+   */
   function parameters(part: IAutoMovieViewPart): unknown {
     return {
       name: part.name,
@@ -112,25 +117,26 @@ namespace FamilyConicHipSupport {
       };
     }
   }
-  /** Expected movement from the actual course datum bindings and chain ancestry. */
+  /** Expected movement from the actual path datum bindings and chain ancestry. */
   function translation(name: string, delta: number): number | null {
     const canonical: string = name.replace(/\.mirror$/, "");
-    const course: string[] | undefined = T.COURSES[canonical];
-    if (course === undefined) return null;
+    const path: string[] | undefined = T.PATHS[canonical];
+    if (path === undefined) return null;
     function descends(frame: string): boolean {
       let current: string | null = frame;
       while (current !== null) {
         if (current === "femur") return true;
         const entry: IAutoMovieHumanSegmentJoint | undefined = T.CHAIN.find(
-          (joint: IAutoMovieHumanSegmentJoint): boolean => joint.name === current,
+          (joint: IAutoMovieHumanSegmentJoint): boolean =>
+            joint.name === current,
         );
         if (entry === undefined)
-          throw new Error("Missing declared course frame " + current);
+          throw new Error("Missing declared path frame " + current);
         current = entry.parent;
       }
       return false;
     }
-    const carried: boolean[] = course.map((datum: string): boolean =>
+    const carried: boolean[] = path.map((datum: string): boolean =>
       descends(T.POINTS[datum]!.frame),
     );
     if (carried.every((yes: boolean): boolean => !yes)) return 0;
@@ -167,7 +173,9 @@ namespace FamilyConicHipSupport {
     if (normal === null)
       return { unavailable: "Actual host end plane degenerate" };
     const scale: number = AutoMovieEngineConstructionViews.SCALE;
-    const curve: IAutoMovieConstructionSplitSeam.ISeam | string | undefined =
+    const seam:
+      | IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam>
+      | undefined =
       split.profile === undefined
         ? undefined
         : AutoMovieEngineConstructionSplitSeam.create({
@@ -185,8 +193,10 @@ namespace FamilyConicHipSupport {
               : { heading: split.profile.heading }),
           });
     // A split without a profile has no seam to refuse.
-    if (typeof curve === "string")
-      return { unavailable: "Actual seam: " + curve };
+    if (seam !== undefined && !seam.success)
+      return { unavailable: "Actual seam: " + seam.reason };
+    const curve: IAutoMovieConstructionSplitSeam.ISeam | undefined =
+      seam?.value;
     return {
       host: {
         name: split.hostFace,
@@ -222,14 +232,17 @@ namespace FamilyConicHipSupport {
               domain,
               unavailable: "Actual child rail leaves its open owned domain",
             };
-          const band: IAutoMovieConstructionSplitBand.IBand | string =
+          const made: IAutoMovieResult<IAutoMovieConstructionSplitBand.IBand> =
             AutoMovieEngineConstructionSplitBand.create({
               name: child.band,
               host: { surface: host.surface, station: layer.y, into: hostInto },
               arc:
                 index === 0
                   ? [split.seam.startPhaseRad, split.seam.endPhaseRad]
-                  : [split.seam.endPhaseRad, split.seam.startPhaseRad + 2 * Math.PI],
+                  : [
+                      split.seam.endPhaseRad,
+                      split.seam.startPhaseRad + 2 * Math.PI,
+                    ],
               normal,
               child: { surface: source.surface, station: rail, into },
               count: split.count,
@@ -241,13 +254,14 @@ namespace FamilyConicHipSupport {
                 ? {}
                 : { seam: { curve, corner: split.profile.corner } }),
             });
-          if (typeof band === "string")
+          if (!made.success)
             return {
               name: child.partFace,
               rail,
               domain,
-              unavailable: "Actual SplitBand: " + band,
+              unavailable: "Actual SplitBand: " + made.reason,
             };
+          const band: IAutoMovieConstructionSplitBand.IBand = made.value;
           return {
             name: child.partFace,
             rail,
@@ -289,11 +303,16 @@ namespace FamilyConicHipSupport {
   function inspect(
     breadth: number,
     baseline: Baseline,
-  ): { report: unknown; sources: Map<string, Source>; assembly: IAutoMovieHumanF1.IAssembly } {
+  ): {
+    report: unknown;
+    sources: Map<string, Source>;
+    assembly: IAutoMovieHumanF1.IAssembly;
+  } {
     const assembly: IAutoMovieHumanF1.IAssembly = H.assembleBody({
       hipJointCentreBreadth: breadth,
     });
-    const declared: IAutoMovieHumanF1.IConstruction = H.constructionFrom(assembly);
+    const declared: IAutoMovieHumanF1.IConstruction =
+      H.constructionFrom(assembly);
     const failures: { owner: string; detail: string }[] = [];
     try {
       AutoMovieEngineConstructionAdmission.admit(declared.root);
@@ -307,7 +326,8 @@ namespace FamilyConicHipSupport {
     const rows: unknown[] = [];
     for (const [name, part] of declared.sources) {
       try {
-        const raw: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(part);
+        const raw: IAutoMovieViewLoft.IResult =
+          AutoMovieEngineViewLoft.create(part);
         if (raw.chain === null) {
           failures.push({
             owner: name,
@@ -426,7 +446,8 @@ namespace FamilyConicHipSupport {
     }
     const frames: unknown[] = [...assembly.frames].map(
       ([name, frame]): unknown => {
-        const old: IAutoMovieHumanSegmentFrame | undefined = baseline.assembly.frames.get(name);
+        const old: IAutoMovieHumanSegmentFrame | undefined =
+          baseline.assembly.frames.get(name);
         return {
           name,
           origin: frame.origin,
@@ -464,26 +485,29 @@ namespace FamilyConicHipSupport {
       },
     };
   }
-  /** Run one complete five-case source/column inspection round without final skin. */
+  /**
+   * Run one complete five-case source/column inspection round without final
+   * skin.
+   */
   export async function main(): Promise<void> {
     const output: string | undefined = process.argv
       .find((argument: string): boolean => argument.startsWith("--out="))
       ?.slice(6);
-    if (output === undefined || !path.isAbsolute(output))
+    if (output === undefined || !nodePath.isAbsolute(output))
       throw new Error("--out needs an absolute directory");
-    const root: string = path.resolve(
+    const root: string = nodePath.resolve(
       process.cwd(),
       process.cwd().endsWith("test") ? ".." : ".",
     );
     if (
-      !path
+      !nodePath
         .resolve(output)
-        .startsWith(path.join(root, "packages/human/.shots") + path.sep)
+        .startsWith(nodePath.join(root, "packages/human/.shots") + nodePath.sep)
     )
       throw new Error("Output must be under packages/human/.shots");
     const receipt: { payload: string } = JSON.parse(
       await fs.readFile(
-        path.join(root, "packages/human/.shots/ownership-20261116/before.json"),
+        nodePath.join(root, "packages/human/.shots/ownership-20261116/before.json"),
         "utf8",
       ),
     ) as { payload: string };
@@ -498,7 +522,7 @@ namespace FamilyConicHipSupport {
     await fs.mkdir(output, { recursive: true });
     for (const breadth of CASES) {
       const result: ReturnType<typeof inspect> = inspect(breadth, baseline);
-      const file: string = path.join(output, "case-" + breadth + ".json");
+      const file: string = nodePath.join(output, "case-" + breadth + ".json");
       await fs.writeFile(file, JSON.stringify(result.report), { flag: "wx" });
       if (breadth === CASES[0])
         baseline = {

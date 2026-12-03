@@ -2,10 +2,10 @@ import {
   AutoMovieEngineDefaultHumanoidRom,
   AutoMovieEngineHumanoidJointAxes,
   AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineMath,
   AutoMovieEngineKinematicsJointRotation,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
   IAutoMovieJointRotationDomain,
@@ -53,30 +53,43 @@ export namespace WorkoutGym {
     key: IAutoMovieMotionHumanExerciseKey.IKey,
   ) => IAutoMovieMotionHumanExerciseKey.IKey {
     const snatch: boolean = kind === "snatch";
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const arms = (["left", "right"] as const).map((side) => {
-      const bone = `${side}UpperArm` as const;
+      const bone: "leftUpperArm" | "rightUpperArm" =
+        side === "left" ? "leftUpperArm" : "rightUpperArm";
       const axes = AutoMovieEngineHumanoidJointAxes[bone]!;
       const frame = AutoMovieEngineHumanoidRestFrame[bone];
       const direction = { x: side === "left" ? 1 : -1, y: 0, z: 0 };
-      const compose = AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(axes, frame);
-      const domain: IAutoMovieJointRotationDomain = body.chains[`${side}Arm`]
-        ?.upperDomain ?? {
+      const compose =
+        AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+          axes,
+          frame,
+        );
+      const domain: IAutoMovieJointRotationDomain = (side === "left"
+        ? body.chains.leftArm
+        : body.chains.rightArm
+      )?.upperDomain ?? {
         bone,
         constraint: AutoMovieEngineDefaultHumanoidRom[bone] ?? null,
       };
-      return { bone, axes, frame, direction, compose, domain };
+      const decompose =
+        AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
+          axes,
+          frame,
+          domain,
+        );
+      return { bone, direction, compose, decompose };
     });
     return (key) => {
       const joints: IAutoMovieMotionHumanExerciseKey.IKey["joints"] = {
         ...key.joints,
       };
-      for (const { bone, axes, frame, direction, compose, domain } of arms) {
+      for (const { bone, direction, compose, decompose } of arms) {
         const [flexion, spread, twist] = key.joints[bone]!;
         // Keep the clean's rack. Bring its modest outboard grip in over the jerk drive.
-        const share: number = snatch
-          ? 1
-          : AutoMovieEngineMotionSampling.minimumJerkShare((flexion - 85) / 45);
-        if (share === 0) continue;
+        const weight: number = snatch ? 1 : share((flexion - 85) / 45);
+        if (weight === 0) continue;
         const f: number = (flexion * Math.PI) / 180;
         const a: number = (spread * Math.PI) / 180;
         const width: number =
@@ -89,21 +102,16 @@ export namespace WorkoutGym {
           {
             x:
               direction.x *
-              ((1 - share) * Math.max(0, Math.sin(a) * Math.cos(f)) +
-                share * Math.sin(width)),
+              ((1 - weight) * Math.max(0, Math.sin(a) * Math.cos(f)) +
+                weight * Math.sin(width)),
             y:
               -Math.cos(f) *
-              ((1 - share) * Math.cos(a) + share * Math.cos(width)),
-            z: Math.sin(f) * (1 - share + share * Math.cos(width)),
+              ((1 - weight) * Math.cos(a) + weight * Math.cos(width)),
+            z: Math.sin(f) * (1 - weight + weight * Math.cos(width)),
           },
         );
         // Retain the keyed arm's axial rotation so the elbow does not flip at turnover.
-        const angles = AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
-          AutoMovieEngineQuaternion.multiply(aimed, turn),
-          axes,
-          frame,
-          domain,
-        );
+        const angles = decompose(AutoMovieEngineQuaternion.multiply(aimed, turn));
         joints[bone] = [angles.flexion, angles.abduction, angles.twist];
       }
       return { ...key, joints };
@@ -132,7 +140,11 @@ export namespace WorkoutGym {
         "hang",
       ],
       [
-        WorkoutGymData.squat(60, 20, 8, { shoulder: 15, raise: 10, elbow: 110 }),
+        WorkoutGymData.squat(60, 20, 8, {
+          shoulder: 15,
+          raise: 10,
+          elbow: 110,
+        }),
         0.9,
         "row",
         "top",
@@ -144,7 +156,12 @@ export namespace WorkoutGym {
      */
     curl: WorkoutGymData.pair(
       5,
-      [WorkoutGymData.key({}, { raise: 5, elbow: 5, twist: 0 }), 1.2, "lower", "down"],
+      [
+        WorkoutGymData.key({}, { raise: 5, elbow: 5, twist: 0 }),
+        1.2,
+        "lower",
+        "down",
+      ],
       [WorkoutGymData.key({}, { raise: 5, elbow: 140 }), 0.9, "curl", "top"],
     ),
 
@@ -183,7 +200,12 @@ export namespace WorkoutGym {
     frontRaise: WorkoutGymData.pair(
       5,
       [WorkoutGymData.key({}, { raise: 3, elbow: 5 }), 1.2, "lower", "down"],
-      [WorkoutGymData.key({}, { shoulder: 88, raise: 3, elbow: 5 }), 0.9, "raise", "top"],
+      [
+        WorkoutGymData.key({}, { shoulder: 88, raise: 3, elbow: 5 }),
+        0.9,
+        "raise",
+        "top",
+      ],
     ),
 
     /*
@@ -199,7 +221,7 @@ export namespace WorkoutGym {
     /*
      * A calf raise: both heels lifted over the toes' joints, which stay.
      */
-    calfRaise: WorkoutStance(
+    calfRaise: WorkoutStance.kind(
       ["leftToes", "rightToes"],
       WorkoutStance.FEET,
       0,
@@ -207,7 +229,7 @@ export namespace WorkoutGym {
       (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        WorkoutStance.rest(body, 0.8),
+        WorkoutStance.prepareRest(body)(0.8),
         WorkoutKind.step(
           WorkoutGymData.key({}, { ankle: -30, toes: 30 })(body),
           0.6,
@@ -226,9 +248,18 @@ export namespace WorkoutGym {
      */
     frontSquat: WorkoutGymData.pair(
       5,
-      [WorkoutGymData.key({}, { shoulder: 85, raise: 5, elbow: 145 }), 1.2, "rise", "top"],
       [
-        WorkoutGymData.squat(20, 120, 35, { shoulder: 85, raise: 5, elbow: 145 }),
+        WorkoutGymData.key({}, { shoulder: 85, raise: 5, elbow: 145 }),
+        1.2,
+        "rise",
+        "top",
+      ],
+      [
+        WorkoutGymData.squat(20, 120, 35, {
+          shoulder: 85,
+          raise: 5,
+          elbow: 145,
+        }),
         1.8,
         "lower",
         "bottom",
@@ -240,9 +271,18 @@ export namespace WorkoutGym {
      */
     gobletSquat: WorkoutGymData.pair(
       5,
-      [WorkoutGymData.key({}, { shoulder: 35, raise: 5, elbow: 135 }), 1.2, "rise", "top"],
       [
-        WorkoutGymData.squat(25, 120, 33, { shoulder: 35, raise: 5, elbow: 135 }),
+        WorkoutGymData.key({}, { shoulder: 35, raise: 5, elbow: 135 }),
+        1.2,
+        "rise",
+        "top",
+      ],
+      [
+        WorkoutGymData.squat(25, 120, 33, {
+          shoulder: 35,
+          raise: 5,
+          elbow: 135,
+        }),
         1.8,
         "lower",
         "bottom",
@@ -253,7 +293,7 @@ export namespace WorkoutGym {
      * A split squat: a split stance lowered and raised, the feet where the
      * stance put them.
      */
-    splitSquat: WorkoutStance(
+    splitSquat: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       1.2,
@@ -282,7 +322,7 @@ export namespace WorkoutGym {
      * A wall sit: the thighs level over upright shanks, the trunk upright, held
      * 30 s.
      */
-    wallSit: WorkoutStance(
+    wallSit: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       1.5,
@@ -290,7 +330,11 @@ export namespace WorkoutGym {
       (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        WorkoutKind.pose(WorkoutGymData.squat(0, 90, 0, { elbow: 10 })(body), 0, 30),
+        WorkoutKind.pose(
+          WorkoutGymData.squat(0, 90, 0, { elbow: 10 })(body),
+          0,
+          30,
+        ),
       ],
     ),
 
@@ -317,9 +361,18 @@ export namespace WorkoutGym {
      */
     goodMorning: WorkoutGymData.pair(
       5,
-      [WorkoutGymData.key({}, { shoulder: 20, raise: 80, elbow: 140 }), 1.2, "rise", "top"],
       [
-        WorkoutGymData.squat(65, 15, 5, { shoulder: 20, raise: 80, elbow: 140 }),
+        WorkoutGymData.key({}, { shoulder: 20, raise: 80, elbow: 140 }),
+        1.2,
+        "rise",
+        "top",
+      ],
+      [
+        WorkoutGymData.squat(65, 15, 5, {
+          shoulder: 20,
+          raise: 80,
+          elbow: 140,
+        }),
         1.8,
         "lower",
         "bottom",
@@ -329,7 +382,7 @@ export namespace WorkoutGym {
     /*
      * A power clean with the pull, catch and standing rack on separate events.
      */
-    powerClean: WorkoutStance(
+    powerClean: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       1,
@@ -343,7 +396,7 @@ export namespace WorkoutGym {
      * follows the shape compared with the lunge-style jerk in PMID 39337870.
      * The transition durations are authored staging values.
      */
-    cleanAndJerk: WorkoutStance(
+    cleanAndJerk: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       1,
@@ -353,7 +406,11 @@ export namespace WorkoutGym {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         ...clean(body),
         WorkoutKind.step(
-          WorkoutGymData.squat(5, 32, 13, { shoulder: 85, raise: 5, elbow: 145 })(body),
+          WorkoutGymData.squat(5, 32, 13, {
+            shoulder: 85,
+            raise: 5,
+            elbow: 145,
+          })(body),
           0.3,
           "dip",
           "jerkDip",
@@ -365,7 +422,11 @@ export namespace WorkoutGym {
           "jerkDrive",
         ),
         WorkoutKind.step(
-          WorkoutGymData.squat(10, 100, 28, { shoulder: 167, raise: 15, elbow: 3 })(body),
+          WorkoutGymData.squat(10, 100, 28, {
+            shoulder: 167,
+            raise: 15,
+            elbow: 3,
+          })(body),
           0.28,
           "receive",
           "jerkCatch",
@@ -391,7 +452,7 @@ export namespace WorkoutGym {
      * A snatch as its positions: the wide start, the full extension, the catch
      * in an overhead squat, and standing up under the locked arms.
      */
-    snatch: WorkoutStance(
+    snatch: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       1,
@@ -400,7 +461,11 @@ export namespace WorkoutGym {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          WorkoutGymData.squat(60, 85, 28, { shoulder: 60, raise: 30, elbow: 3 })(body),
+          WorkoutGymData.squat(60, 85, 28, {
+            shoulder: 60,
+            raise: 30,
+            elbow: 3,
+          })(body),
           1,
           "set",
           "start",
@@ -416,7 +481,11 @@ export namespace WorkoutGym {
           "extension",
         ),
         WorkoutKind.step(
-          WorkoutGymData.squat(15, 115, 32, { shoulder: 165, raise: 30, elbow: 3 })(body),
+          WorkoutGymData.squat(15, 115, 32, {
+            shoulder: 165,
+            raise: 30,
+            elbow: 3,
+          })(body),
           0.35,
           "turnOver",
           "catch",
@@ -441,20 +510,29 @@ export namespace WorkoutGym {
   ): IAutoMovieMotionHumanWorkoutKind.IStep[] {
     return [
       WorkoutKind.step(
-        WorkoutGymData.squat(65, 75, 25, { shoulder: 65, raise: 0, elbow: 3 })(body),
+        WorkoutGymData.squat(65, 75, 25, { shoulder: 65, raise: 0, elbow: 3 })(
+          body,
+        ),
         1,
         "set",
         "start",
         0.3,
       ),
       WorkoutKind.step(
-        WorkoutGymData.key({ pitch: -5 }, { hip: -5, ankle: -15, elbow: 3 })(body),
+        WorkoutGymData.key(
+          { pitch: -5 },
+          { hip: -5, ankle: -15, elbow: 3 },
+        )(body),
         0.45,
         "pull",
         "extension",
       ),
       WorkoutKind.step(
-        WorkoutGymData.squat(10, 55, 18, { shoulder: 85, raise: 5, elbow: 145 })(body),
+        WorkoutGymData.squat(10, 55, 18, {
+          shoulder: 85,
+          raise: 5,
+          elbow: 145,
+        })(body),
         0.3,
         "turnOver",
         "catch",

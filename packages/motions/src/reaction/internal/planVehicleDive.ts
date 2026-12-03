@@ -1,36 +1,46 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDive,
+  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanVehicleHit,
+  IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { dive } from "../../floor/internal/dive";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { vehicleFront } from "./vehicleFront";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Plan a near-miss dive clear of a moving car: the pedestrian stands while the
- * car comes on its course, then dives to the side (`dive`), timed so that every
+ * car comes on its trajectory, then dives to the side (`dive`), timed so that every
  * collider of the body has left the car's width when the car's leading face
  * reaches where the legs stood (`vehicleFront.contact`), and stays out of it to
  * the dive's end. The side defaults to the one whose lateral points away from
  * the car's centre line, the nearer edge of its path.
- * Parameter context: The action's context, standing in the car's course.
+ * Parameter context: The action's context, standing in the car's trajectory.
  * Returns: The plan.
  * When the car never arrives within the horizon, the
  * dive never clears its width, or it arrives before the dive could clear it.
@@ -41,10 +51,10 @@ export function planVehicleDive(
   const p: IAutoMovieMotionHumanVehicleHit.IDive = context.params;
   const body: IAutoMovieMotionHumanBody = context.body;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.vehicle);
-  const front: vehicleFront.IFront = vehicleFront.read(context, p.vehicle);
-  const hips: IAutoMovieVector3 = poseBones(body, context.entry.pose).get(
-    "hips",
-  )!.worldPosition;
+  const front: vehicleFront.IFront = vehicleFront.read(reader, p.vehicle);
+  const hips: IAutoMovieVector3 = preparePoseBones(body)(context.entry.pose)[
+    AutoMovieEngineBoneIndex.hips
+  ]!.worldPosition;
   const arrival: number | undefined = vehicleFront.contact(
     reader,
     front,
@@ -53,29 +63,33 @@ export function planVehicleDive(
       depth: body.measure.thighRadius,
       spread: body.measure.hipHalfWidth,
     },
-    context.start,
-    context.start + (p.horizon ?? 6),
+    context.offset,
+    context.offset + (p.horizon ?? 6),
   );
   if (arrival === undefined)
     throw vehicleFront.refusal(
       p.vehicle,
-      `${p.vehicle}'s course does not reach the pedestrian within the horizon`,
+      `${p.vehicle}'s trajectory does not reach the pedestrian within the horizon`,
     );
   const frame: IAutoMovieRigidTransform = reader.frame(arrival);
-  const at: IAutoMovieVector3 = vehicleFront.local(frame, hips);
+  const at: IAutoMovieVector3 = vehicleFront.prepareLocal(frame)(hips);
   // Away from the car's centre line, toward the nearer edge of its path.
   const out: number = at.x >= 0 ? 1 : -1;
-  const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-    x: out,
-    y: 0,
-    z: 0,
-  });
-  const left: IAutoMovieVector3 = HumanFrame.point(
-    { origin: { x: 0, y: 0, z: 0 }, yaw: context.entry.posture.yaw },
-    { x: 1, y: 0, z: 0 },
+  const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    frame.rotation,
+    {
+      x: out,
+      y: 0,
+      z: 0,
+    },
   );
+  const left: IAutoMovieVector3 = prepareHumanFramePoint({
+    origin: { x: 0, y: 0, z: 0 },
+    yaw: context.entry.posture.yaw,
+  })({ x: 1, y: 0, z: 0 });
   const side: AutoMovieHumanSide =
-    p.side ?? (AutoMovieEngineVector3.dot(left, outward) >= 0 ? "left" : "right");
+    p.side ??
+    (AutoMovieEngineVector3.dot(left, outward) >= 0 ? "left" : "right");
   const params: IAutoMovieMotionHumanDive.IParams = { kind: "dive", side };
   const leap: IAutoMovieMotionHumanActionPlan = dive.plan({
     ...context,
@@ -84,37 +98,20 @@ export function planVehicleDive(
 
   // The body is clear while every collider lies outside the car's width,
   // on the side it dives to, in the car's frame at the arrival.
-  const clear: (seconds: number) => boolean = (seconds: number): boolean => {
-    const posed: IAutoMovieMotionHumanPosture = leap.posture(seconds);
-    const bones: ReturnType<typeof poseBones> = poseBones(
-      body,
-      resolveHumanPosture.seeded(body, posed).pose,
-    );
-    for (const { pose, shapes } of HumanColliders.placed(body, bones))
-      for (const shape of shapes) {
-        const box: IAutoMoviePhysicalShapeBounds.IResult = AutoMovieEnginePhysics.physicalShapeBounds(
-          pose,
-          shape,
-        );
-        for (const x of [box.min.x, box.max.x])
-          for (const z of [box.min.z, box.max.z]) {
-            const corner: IAutoMovieVector3 = vehicleFront.local(frame, {
-              x,
-              y: box.min.y,
-              z,
-            });
-            if (out * corner.x <= front.half) return false;
-          }
-      }
-    return true;
-  };
+  const clear: (t: number) => boolean = prepareClear(
+    body,
+    leap,
+    frame,
+    out,
+    front.half,
+  );
   let clearing: number | undefined;
   for (
-    let k: number = Math.ceil(leap.duration / vehicleFront.STEP);
+    let k: number = Math.ceil(leap.end / vehicleFront.STEP);
     k >= 0;
     k--
   ) {
-    const t: number = Math.min(leap.duration, k * vehicleFront.STEP);
+    const t: number = Math.min(leap.end, k * vehicleFront.STEP);
     if (!clear(t)) break;
     clearing = t;
   }
@@ -126,7 +123,7 @@ export function planVehicleDive(
       reason: `a dive to the ${side} never leaves ${p.vehicle}'s width`,
       fix: "dive to the other side, or stand nearer the edge of the car's path",
     });
-  const delay: number = arrival - context.start - clearing;
+  const delay: number = arrival - context.offset - clearing;
   if (delay < 0)
     throw vehicleFront.refusal(
       p.vehicle,
@@ -134,48 +131,147 @@ export function planVehicleDive(
     );
 
   // The dive, shifted to start `delay` after the action's start.
-  const duration: number = delay + leap.duration;
-  const shift: (share: number) => number = (share: number): number =>
-    (delay + share * leap.duration) / duration;
-  const contacts: IAutoMovieMotionHumanContactWindow[] = leap.contacts.map(
-    (
-      window: IAutoMovieMotionHumanContactWindow,
-    ): IAutoMovieMotionHumanContactWindow => ({
-      ...window,
-      from: window.from === 0 ? 0 : shift(window.from),
-      to: shift(window.to),
-    }),
+  const total: number = delay + leap.end;
+  const arrivalTime: number = arrival - context.offset;
+  const shift: (ratio: number) => number = prepareShift(
+    delay,
+    leap.end,
+    total,
   );
-  return {
-    ...leap,
-    duration,
-    events: [
-      ...leap.events.map(
-        (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
-          ...event,
-          share: shift(event.share),
-        }),
-      ),
-      { name: "arrival", share: (arrival - context.start) / duration },
-    ],
-    contacts,
-    ...(leap.physicalWindow === undefined || leap.physicalWindow === null
-      ? {}
-      : {
-          physicalWindow: {
-            from: delay + leap.physicalWindow.from,
-            to: delay + leap.physicalWindow.to,
-          },
-        }),
-    base: { kind: "lying" },
-    posture: (
-      seconds: number,
-      channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+  function prepareDelayed(
+    source: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan {
+    const { prepare, preparePosture, ...plan } = source;
+    const contacts: IAutoMovieMotionHumanContactWindow[] = source.contacts.map(
+      (
+        window: IAutoMovieMotionHumanContactWindow,
+      ): IAutoMovieMotionHumanContactWindow => ({
+        ...window,
+        start: window.start === 0 ? 0 : shift(window.start),
+        end: shift(window.end),
+      }),
+    );
+    return {
+      ...plan,
+      end: total,
+      events: [
+        ...source.events.map(
+          (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
+            ...event,
+            time: delay + event.time,
+          }),
+        ),
+        { name: "arrival", time: arrivalTime },
+      ],
+      contacts,
+      ...(source.physicalWindow === undefined || source.physicalWindow === null
+        ? {}
+        : {
+            physicalWindow: {
+              start: delay + source.physicalWindow.start,
+              end: delay + source.physicalWindow.end,
+            },
+          }),
+      base: { kind: "lying" },
+      posture: prepareRead(source.posture),
+      ...(preparePosture === undefined
+        ? {}
+        : {
+            preparePosture: (
+              channels: readonly AutoMovieMotionHumanChannel[],
+            ): IAutoMovieMotionHumanActionPlan.Read =>
+              prepareRead(preparePosture.call(source, channels)),
+          }),
+      ...(prepare === undefined
+        ? {}
+        : {
+            prepare: (): IAutoMovieMotionHumanActionPlan =>
+              prepareDelayed(prepare.call(source)),
+          }),
+    };
+  }
+  function prepareRead(
+    read: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return (
+      t: number,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
+      evaluation?: IAutoMovieMotionHumanEvaluation,
     ): IAutoMovieMotionHumanPosture =>
-      seconds < delay
-        ? leap.posture(0, channels, resolution, projection)
-        : leap.posture(seconds - delay, channels, resolution, projection),
+      read(t < delay ? 0 : t - delay, projection, evaluation);
+  }
+  return prepareDelayed(leap);
+}
+
+/*
+ * Prepare the body's clearance of the car's width over the dive.
+ * Parameter body: The body.
+ * Parameter leap: The dive's plan.
+ * Parameter frame: The car's frame at the arrival.
+ * Parameter out: The side the dive goes to in the car's frame, 1 or -1.
+ * Parameter half: The car's half width, metres.
+ * Returns: The reader of whether every collider lies outside the car's width,
+ * by a second of the dive.
+ */
+function prepareClear(
+  body: IAutoMovieMotionHumanBody,
+  leap: IAutoMovieMotionHumanActionPlan,
+  frame: IAutoMovieRigidTransform,
+  out: number,
+  half: number,
+): (t: number) => boolean {
+  const local: ReturnType<typeof vehicleFront.prepareLocal> =
+    vehicleFront.prepareLocal(frame);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const poseOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const place: ReturnType<
+    typeof prepareHumanColliderPlacementPlace<
+      ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>[]
+    >
+  > = prepareHumanColliderPlacementPlace(
+    body.colliders.segments,
+    (
+      segment: IAutoMovieMotionHumanColliders.ISegment,
+    ): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>[] =>
+      segment.shapes.map(
+        (
+          shape: IAutoMoviePhysicalShape,
+        ): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds> =>
+          AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
+      ),
+  );
+  return (t: number): boolean => {
+    const posed: IAutoMovieMotionHumanPosture = leap.posture(t);
+    const bones: IAutoMovieResolvedBones = poseOf(resolve(posed).pose);
+    for (const { pose, prepared } of place(bones))
+      for (const bounds of prepared) {
+        const box: IAutoMoviePhysicalShapeBounds.IResult = bounds(pose);
+        for (const x of [box.min.x, box.max.x])
+          for (const z of [box.min.z, box.max.z]) {
+            const corner: IAutoMovieVector3 = local({
+              x,
+              y: box.min.y,
+              z,
+            });
+            if (out * corner.x <= half) return false;
+          }
+      }
+    return true;
   };
+}
+
+/*
+ * Prepare the dive's shares on the delayed plan.
+ * Parameter delay: The dive's start after the action's start, seconds.
+ * Parameter length: The dive's own duration, seconds.
+ * Parameter duration: The delayed plan's duration, seconds.
+ * Returns: The reader of the delayed plan's share by the dive's share.
+ */
+function prepareShift(
+  delay: number,
+  length: number,
+  total: number,
+): (ratio: number) => number {
+  return (ratio: number): number => (delay + ratio * length) / total;
 }

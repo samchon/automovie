@@ -10,32 +10,42 @@ import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanMartialArt,
   IAutoMovieMotionHumanPlaced,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionManner,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { AutoMovieMotionHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
-import { motionManner } from "../../compose/internal/motionManner";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
+import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { prepareHumanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
+import { HUMAN_TARGET_GRID_DISTANCES } from "../../compose/internal/HUMAN_TARGET_GRID_DISTANCES";
+import { HUMAN_TARGET_GRID_LATERALS } from "../../compose/internal/HUMAN_TARGET_GRID_LATERALS";
+import { prepareHumanTargetGridHeight } from "../../compose/internal/humanTargetGridHeight";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanPerformanceTempo } from "../../perform/internal/HumanPerformanceTempo";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import type { prepareHumanKnotCourse } from "../../posture/internal/prepareHumanKnotCourse";
+import { motionManner } from "../../compose/internal/motionManner";
 import { MartialArtStancePhrase } from "./MartialArtStancePhrase";
 import { prepareChokuZukiPath } from "./prepareChokuZukiPath";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
+import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 
 /*
  * Martial-art forms other than kickboxing: the karate horse stance
@@ -74,9 +84,11 @@ export namespace martialArt {
    * Cancel table.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      stand: ["fromRelax", "smooth"],
-      martialArt: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "stand", window: "fromRelax", blend: "smooth" },
+        { target: "martialArt", window: "fromRelax", blend: "smooth" },
+      ],
     });
 
   /*
@@ -97,16 +109,35 @@ export namespace martialArt {
    * When the count is not a positive whole number or the
    * hold is negative.
    */
-  export function plan(
+  export function template(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanMartialArt.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const motion: IAutoMovieMotionHumanActionPlan = plan(context);
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "form", length: motion.end, fixed: true, event: false }],
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: { ...phases, events: () => [] },
+      base: prepareHumanPlan(planHumanAction(motion, context)),
+      parts: [],
+      interrupts,
+      family: "martialArt",
+    });
+  }
+
+  function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanMartialArt.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
     const p: IAutoMovieMotionHumanMartialArt.IParams = context.params;
     const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
     const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
       body.measure;
-    const count: number = HumanBound.whole("count", p.count ?? 4);
+    const count: number = AutoMovieMotionHumanRefusal.Bound.whole(
+      "count",
+      p.count ?? 4,
+    );
     const hold: number = p.hold ?? 1;
-    HumanBound.least("hold", hold, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
     if (
       p.kind === "karateStanceTransfer" ||
       p.kind === "taiChiTransfer" ||
@@ -116,7 +147,12 @@ export namespace martialArt {
       p.kind === "sumoShiko" ||
       p.kind === "wingChunStance"
     )
-      return stancePhrase(context, p.kind, hold);
+      return MartialArtStancePhrase(
+        context,
+        p.kind,
+        hold,
+        motionManner(context, p.manner),
+      );
 
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
@@ -124,16 +160,16 @@ export namespace martialArt {
     );
 
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const axes: IAutoMovieMotionHumanFrame = {
+    const axes: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame({
       origin: { x: 0, y: 0, z: 0 },
       yaw: entry.yaw,
-    };
-    const forward: IAutoMovieVector3 = HumanFrame.point(axes, {
+    });
+    const forward: IAutoMovieVector3 = axes.direction({
       x: 0,
       y: 0,
       z: 1,
     });
-    const leftward: IAutoMovieVector3 = HumanFrame.point(axes, {
+    const leftward: IAutoMovieVector3 = axes.direction({
       x: 1,
       y: 0,
       z: 0,
@@ -155,8 +191,8 @@ export namespace martialArt {
     const step: number = p.kind === "taiChiPush" ? PUSH : 0.6;
     const middle: number =
       p.kind === "chokuZuki" ? count * 2 * PUNCH + PUNCH : hold;
-    const clock: IAutoMovieMotionClock = motionManner.time(
-      motionClock.phrase({
+    const clock: IAutoMovieMotionClock = motionMannerTime(
+      motionClockPhrase({
         prepare: step,
         attack: p.kind === "taiChiPush" ? PUSH : middle,
         follow: p.kind === "taiChiPush" ? PUSH : 0,
@@ -164,75 +200,74 @@ export namespace martialArt {
       }),
       modifiers,
     );
-    const into: (s: number) => number = (s: number): number =>
-      clock.envelope(["start", "ready"], ["relax", "end"], s);
+    const into: (t: number) => number = clock.envelope(
+      ["start", "ready"],
+      ["relax", "end"],
+    );
     // The span the arms are planned over: the reach to the place, the hold and the return.
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
-      start: clock.at("start"),
-      ready: clock.at("ready"),
-      relax: clock.at("relax"),
-      end: clock.at("end"),
+      start: clock.time("start"),
+      ready: clock.time("ready"),
+      relax: clock.time("relax"),
+      end: clock.time("end"),
     };
-    const root: (
-      offset: (s: number) => IAutoMovieVector3,
-    ) => IAutoMovieMotionHumanPrimitive = (
-      offset: (s: number) => IAutoMovieVector3,
-    ): IAutoMovieMotionHumanPrimitive => ({
-      channels: ["root"],
-      from: 0,
-      to: clock.duration,
-      write: (
-        posture: IAutoMovieMotionHumanPosture,
-        s: number,
-      ): IAutoMovieMotionHumanPosture => ({
-        ...posture,
-        root: AutoMovieEngineVector3.add(posture.root, offset(s)),
-      }),
-    });
-    const lead: (
+    function root(
+      offset: (t: number) => IAutoMovieVector3,
+    ): IAutoMovieMotionHumanPrimitive {
+      return {
+        channels: ["root"],
+        start: 0,
+        end: clock.end,
+        write: (
+          posture: IAutoMovieMotionHumanPosture,
+          t: number,
+        ): IAutoMovieMotionHumanPosture => ({
+          ...posture,
+          root: AutoMovieEngineVector3.add(posture.root, offset(t)),
+        }),
+      };
+    }
+    function prepareLead(
       side: AutoMovieHumanSide,
       by: IAutoMovieVector3,
-      s: number,
-    ) => IAutoMovieMotionHumanFoot.IPlacement = (
-      side: AutoMovieHumanSide,
-      by: IAutoMovieVector3,
-      s: number,
-    ): IAutoMovieMotionHumanFoot.IPlacement =>
-      AutoMovieMotionHumanLeg.arc(
+    ): (t: number) => IAutoMovieMotionHumanFoot.IPlacement {
+      const out: IAutoMovieMotionHumanFoot.IPlacement = {
+        ankle: AutoMovieEngineVector3.add(stance[side].ankle, by),
+        rotation: stance[side].rotation,
+      };
+      const clearance: number = 0.03 * m.stature;
+      const move: ReturnType<typeof prepareHumanLegArc> = prepareHumanLegArc(
         stance[side],
-        {
-          ankle: AutoMovieEngineVector3.add(stance[side].ankle, by),
-          rotation: stance[side].rotation,
-        },
-        0.03 * m.stature,
-        into(s),
+        out,
+        clearance,
       );
-    const bearing: (s: number) => boolean = (s: number): boolean =>
-      into(s) <= 0 || into(s) >= 1;
-    const stepped: (
+      return (t: number): IAutoMovieMotionHumanFoot.IPlacement => move(into(t));
+    }
+    function bearing(t: number): boolean {
+      const ratio: number = into(t);
+      return ratio <= 0 || ratio >= 1;
+    }
+    function stepped(
       side: AutoMovieHumanSide,
-      by: IAutoMovieVector3,
-    ) => IAutoMovieMotionHumanPrimitive = (
-      side: AutoMovieHumanSide,
-      by: IAutoMovieVector3,
-    ): IAutoMovieMotionHumanPrimitive =>
-      AutoMovieMotionHumanLeg.place({
+      lead: (t: number) => IAutoMovieMotionHumanFoot.IPlacement,
+    ): IAutoMovieMotionHumanPrimitive {
+      return placeHumanLeg({
         body,
         side,
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         placement: (
           _: IAutoMovieMotionHumanPosture,
-          s: number,
-        ): IAutoMovieMotionHumanFoot.IPlacement => lead(side, by, s),
+          t: number,
+        ): IAutoMovieMotionHumanFoot.IPlacement => lead(t),
         planted: bearing,
       });
-    const rest: (
+    }
+    function rest(
       side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanArmAngles.IAngles = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanArmAngles.IAngles =>
-      AutoMovieMotionHumanArm.angles(context.entry.pose, side);
+    ): IAutoMovieMotionHumanArmAngles.IAngles {
+      return prepareHumanArmAnglesAngles(side)(context.entry.pose);
+    }
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
     // The right foot stands throughout; the left steps out over the way into
     // the stance and back over the way out of it, and bears between.
@@ -240,15 +275,15 @@ export namespace martialArt {
       {
         part: "rightFoot",
         kind: "plant",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: { kind: "ground" },
       },
       {
         part: "leftFoot",
         kind: "plant",
-        from: clock.at("ready") / clock.duration,
-        to: clock.at("relax") / clock.duration,
+        start: clock.time("ready") / clock.end,
+        end: clock.time("relax") / clock.end,
         support: { kind: "ground" },
       },
     ];
@@ -264,41 +299,53 @@ export namespace martialArt {
       );
       const sink: number = 0.2 * m.thigh * modifiers.extent;
       primitives.push(
-        stepped("left", AutoMovieEngineVector3.scale(leftward, out)),
+        stepped(
+          "left",
+          prepareLead("left", AutoMovieEngineVector3.scale(leftward, out)),
+        ),
         root(
-          (s: number): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(leftward, (out / 2) * into(s)), {
-              x: 0,
-              y: -sink * into(s),
-              z: 0,
-            }),
+          (t: number): IAutoMovieVector3 =>
+            AutoMovieEngineVector3.add(
+              AutoMovieEngineVector3.scale(leftward, (out / 2) * into(t)),
+              {
+                x: 0,
+                y: -sink * into(t),
+                z: 0,
+              },
+            ),
         ),
       );
     }
     if (p.kind === "chokuZuki") {
       // Punch i starts at `ready + 2 i PUNCH`, by the right hand first.
-      const ready: number = clock.at("ready");
+      const ready: number = clock.time("ready");
       const len: number = PUNCH * modifiers.tempo;
-      const start: (i: number) => number = (i: number): number =>
-        ready + 2 * i * PUNCH * modifiers.tempo;
-      const extended: (side: AutoMovieHumanSide, s: number) => number = (
+      function start(i: number): number {
+        return ready + 2 * i * PUNCH * modifiers.tempo;
+      }
+      function prepareExtended(
         side: AutoMovieHumanSide,
-        s: number,
-      ): number => {
+      ): (t: number) => number {
         const first: number = side === "right" ? 0 : 1;
-        if (s < start(first)) return 0;
+        const opening: number = start(first);
+        return (t: number): number => {
+          if (t < opening) return 0;
 
-        // Each arm's three-unit pulse fits inside its four-unit period.
-        // Check the next authored start to preserve the exact phase if
-        // floating-point division rounds the estimated cycle down.
-        let i: number = first + 2 * Math.floor((s - start(first)) / (4 * len));
-        if (s >= start(i + 2)) i += 2;
-        if (i >= count) return 0;
-        const a: number = start(i);
-        const rise: number = Math.min(1, Math.max(0, (s - a) / len));
-        const fall: number = Math.min(1, Math.max(0, (s - a - 2 * len) / len));
-        return Math.max(0, rise - fall);
-      };
+          // Each arm's three-unit pulse fits inside its four-unit period.
+          // Check the next authored start to preserve the exact phase if
+          // floating-point division rounds the estimated cycle down.
+          let i: number = first + 2 * Math.floor((t - opening) / (4 * len));
+          if (t >= start(i + 2)) i += 2;
+          if (i >= count) return 0;
+          const a: number = start(i);
+          const rise: number = Math.min(1, Math.max(0, (t - a) / len));
+          const fall: number = Math.min(
+            1,
+            Math.max(0, (t - a - 2 * len) / len),
+          );
+          return Math.max(0, rise - fall);
+        };
+      }
       // The chamber stands outside both the shoulder's line and the flank,
       // the chest's half breadth, by a forearm diameter, at waist height.
       const chamber: IAutoMovieVector3 = {
@@ -308,86 +355,71 @@ export namespace martialArt {
         ),
         y: m.waistHeight - m.shoulderHeight,
         z:
-          AutoMovieMotionHumanTargetGrid.DISTANCES.close *
-            (m.upperArm + m.forearm) +
+          HUMAN_TARGET_GRID_DISTANCES.close * (m.upperArm + m.forearm) +
           m.forearmRadius / 2,
       };
-      const path: prepareHumanKnotCourse.ICourse = prepareChokuZukiPath(
+      const path: IPrepareHumanKnotTrajectoryTrajectory = prepareChokuZukiPath(
         body,
         chamber,
       );
+      // The aim's place in the root's frame: the chest's height and an arm's
+      // length ahead.
+      const aimAhead: IAutoMovieVector3 = {
+        x: 0,
+        y: prepareHumanTargetGridHeight(body)("chest") * m.stature,
+        z: m.upperArm + m.forearm,
+      };
+      const forwardAxis: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
       for (const side of ["left", "right"] as const) {
         const outward: number = side === "left" ? 1 : -1;
         const chamberOffset: IAutoMovieVector3 = {
           ...chamber,
           x: outward * chamber.x,
         };
+        const extended: (t: number) => number = prepareExtended(side);
+        const shoulder: ReturnType<typeof prepareHumanPlacedJoint> =
+          prepareHumanPlacedJoint(body, `${side}UpperArm`);
         primitives.push(
-          ...AutoMovieMotionHumanPlaced.arm({
+          ...humanPlacedArm({
             body,
             side,
-            from: 0,
-            to: clock.duration,
+            start: 0,
+            end: clock.end,
             rest: rest(side),
             weight: into,
             span,
             // The clock is the law's own, lengthened by a slower tempo.
-            together: AutoMovieMotionHumanArm.together(
+            together: humanArmPlannedTogether(
               context.handover,
               true,
               context.tempo,
             ),
             surface: "fist",
             shape: "fist",
-            place: (
-              posture: IAutoMovieMotionHumanPosture,
-              s: number,
-              resolution?: Parameters<
-                IAutoMovieMotionHumanActionPlan["posture"]
-              >[2],
-            ) => {
-              const axes: IAutoMovieMotionHumanFrame = {
-                origin: { x: 0, y: 0, z: 0 },
-                yaw: posture.yaw,
-              };
-              const shoulder: IAutoMovieVector3 =
-                AutoMovieMotionHumanPlaced.joint(
-                  body,
-                  posture,
-                  `${side}UpperArm`,
-                  resolution,
-                );
-              const local: IAutoMovieMotionHumanFrame = {
-                ...axes,
-                origin: shoulder,
-              };
-              const aim: IAutoMovieVector3 = HumanFrame.point(
-                {
-                  origin: { x: posture.root.x, y: 0, z: posture.root.z },
+            place: (posture: IAutoMovieMotionHumanPosture, t: number) => {
+              const local: ReturnType<typeof prepareHumanFrame> =
+                prepareHumanFrame({
+                  origin: shoulder(posture),
                   yaw: posture.yaw,
-                },
-                {
-                  x: 0,
-                  y:
-                    AutoMovieMotionHumanTargetGrid.height(body, "chest") *
-                    m.stature,
-                  z: m.upperArm + m.forearm,
-                },
-              );
-              const phase: number = extended(side, s);
+                });
+              const aim: IAutoMovieVector3 = local.point(aimAhead, {
+                x: posture.root.x,
+                y: 0,
+                z: posture.root.z,
+              });
 
-              // The fist's shares of the way from chamber to aim, inward and
+              // The fist's ratios of the way from chamber to aim, inward and
               // ahead, on the punch's prepared path (`prepareChokuZukiPath`).
               const from: IAutoMovieVector3 = chamberOffset;
-              const to: IAutoMovieVector3 = HumanFrame.local(local, aim);
-              const share: readonly number[] = path.position(phase);
+              const to: IAutoMovieVector3 = local.local(aim);
+              const ratio: readonly number[] = path.position(extended(t));
               return {
-                point: HumanFrame.point(local, {
-                  x: from.x + (to.x - from.x) * share[0]!,
-                  y: from.y + (to.y - from.y) * share[1]!,
-                  z: from.z + (to.z - from.z) * share[1]!,
+                point: local.point({
+                  x: from.x + (to.x - from.x) * ratio[0]!,
+                  y: from.y + (to.y - from.y) * ratio[1]!,
+                  z: from.z + (to.z - from.z) * ratio[1]!,
                 }),
-                facing: HumanFrame.point(axes, { x: 0, y: 0, z: 1 }),
+                facing: local.direction(forwardAxis),
               };
             },
             bend: "tucked",
@@ -398,119 +430,92 @@ export namespace martialArt {
     if (p.kind === "taiChiPush") {
       const stride: number = 0.35 * m.stature * modifiers.extent;
       const arm: number = m.upperArm + m.forearm;
-      const near: number = AutoMovieMotionHumanTargetGrid.DISTANCES.near * arm;
-      const far: number = AutoMovieMotionHumanTargetGrid.DISTANCES.far * arm;
+      const near: number = HUMAN_TARGET_GRID_DISTANCES.near * arm;
+      const far: number = HUMAN_TARGET_GRID_DISTANCES.far * arm;
       const inside: number =
-        (1 - AutoMovieMotionHumanTargetGrid.LATERALS.inside) *
-        m.shoulderHalfWidth;
+        (1 - HUMAN_TARGET_GRID_LATERALS.inside) * m.shoulderHalfWidth;
       const below: number = m.chestHeight - m.shoulderHeight;
-      const shift: (s: number) => number = (s: number): number =>
-        clock.envelope(["strokeStart", "stroke"], ["stroke", "strokeEnd"], s);
+      const shift: (t: number) => number = clock.envelope(
+        ["strokeStart", "stroke"],
+        ["stroke", "strokeEnd"],
+      );
+      const advance: (t: number) => IAutoMovieMotionHumanFoot.IPlacement =
+        prepareLead("left", AutoMovieEngineVector3.scale(forward, stride));
+      const planted: ReturnType<ReturnType<typeof prepareHumanLegGoal>> =
+        prepareHumanLegGoal(body, "right")(entry, stance.right, true);
+      const leadGoal: ReturnType<typeof prepareHumanLegGoal> =
+        prepareHumanLegGoal(body, "left");
       // The hips travel between the feet and sink until each bearing leg
       // reaches its foot: the bow stance's depth follows from the stride.
       primitives.push(
-        AutoMovieMotionHumanLean.sway({
+        humanTrunkPoseSway({
           body,
-          from: 0,
-          to: clock.duration,
+          start: 0,
+          end: clock.end,
           angles: (): IAutoMovieMotionHumanLean.IAngles => ({
             pitch: 0,
             roll: 0,
           }),
-          shift: (s: number): IAutoMovieVector3 => ({
+          shift: (t: number): IAutoMovieVector3 => ({
             x: 0,
             y: 0,
-            z: stride * (0.5 * into(s) + 0.1 * shift(s)),
+            z: stride * (0.5 * into(t) + 0.1 * shift(t)),
           }),
-          legs: (s: number) => ({
-            leftLeg: AutoMovieMotionHumanLeg.goal(
-              body,
-              entry,
-              "left",
-              lead("left", AutoMovieEngineVector3.scale(forward, stride), s),
-              bearing(s),
-            ),
-            rightLeg: AutoMovieMotionHumanLeg.goal(
-              body,
-              entry,
-              "right",
-              stance.right,
-              true,
-            ),
+          legs: (t: number) => ({
+            leftLeg: leadGoal(entry, advance(t), bearing(t)),
+            rightLeg: planted,
           }),
         }),
-        stepped("left", AutoMovieEngineVector3.scale(forward, stride)),
+        stepped("left", advance),
       );
-      for (const side of ["left", "right"] as const)
+      const open: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+      const upward: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+      for (const side of ["left", "right"] as const) {
+        const lateral: number = side === "left" ? -inside : inside;
+        const shoulder: ReturnType<typeof prepareHumanPlacedJoint> =
+          prepareHumanPlacedJoint(body, `${side}UpperArm`);
         primitives.push(
-          ...AutoMovieMotionHumanPlaced.arm({
+          ...humanPlacedArm({
             body,
             side,
-            from: 0,
-            to: clock.duration,
+            start: 0,
+            end: clock.end,
             rest: rest(side),
             weight: into,
             span,
-            together: AutoMovieMotionHumanArm.together(
+            together: humanArmPlannedTogether(
               context.handover,
               true,
               context.tempo,
             ),
             place: (
               posture: IAutoMovieMotionHumanPosture,
-              s: number,
-              resolution?: Parameters<
-                IAutoMovieMotionHumanActionPlan["posture"]
-              >[2],
-            ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => ({
-              point: AutoMovieEngineVector3.add(
-                AutoMovieMotionHumanPlaced.joint(
-                  body,
-                  posture,
-                  `${side}UpperArm`,
-                  resolution,
-                ),
-                HumanFrame.point(
-                  { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-                  {
-                    x: side === "left" ? -inside : inside,
-                    y: below,
-                    z: near + (far - near) * shift(s),
-                  },
-                ),
-              ),
-              facing: HumanFrame.point(
-                { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-                { x: 0, y: 0, z: 1 },
-              ),
-              forward: { x: 0, y: 1, z: 0 },
-            }),
+              t: number,
+            ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => {
+              const frame: ReturnType<typeof prepareHumanFrame> =
+                prepareHumanFrame({
+                  origin: shoulder(posture),
+                  yaw: posture.yaw,
+                });
+              return {
+                point: frame.point({
+                  x: lateral,
+                  y: below,
+                  z: near + (far - near) * shift(t),
+                }),
+                facing: frame.direction(open),
+                forward: upward,
+              };
+            },
             bend: "front",
           }),
         );
+      }
     }
     return composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(clock.duration, entry, contacts),
+      base: humanBaseStill(clock.end, entry, contacts),
       clock,
       primitives,
     });
   }
-}
-
-/*
- * Prepare the shared arm and support clock before exposing the phrase.
- */
-function stancePhrase(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanMartialArt.IParams>,
-  kind: Parameters<typeof MartialArtStancePhrase>[1],
-  hold: number,
-): IAutoMovieMotionHumanActionPlan {
-  return HumanPerformanceTempo.paced(context, (at) =>
-    MartialArtStancePhrase(
-      at,
-      kind,
-      hold,
-      motionManner(at, at.params.manner),
-    ),
-  );
 }

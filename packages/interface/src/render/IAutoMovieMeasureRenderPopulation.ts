@@ -16,7 +16,7 @@ export namespace IAutoMovieMeasureRenderPopulation {
    * Account for staged and compact populations before simulation and frame
    * passes.
    */
-  export type IProps = {
+  export interface IProps {
     /** Borrowed scene and compact populations; this phase does not mutate them. */
     subject: IAutoMovieRenderSubject;
     /** Borrowed node-id lookup used to attribute lowered building elements. */
@@ -51,13 +51,13 @@ export namespace IAutoMovieMeasureRenderPopulation {
       cost: number,
       kind?: NonNullable<IAutoMovieRenderOwnerCost["kind"]>,
     ) => void;
-  };
+  }
 
   /**
    * Account for staged and compact populations before simulation and frame
    * passes.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Scene/ground triangles plus independent worst-tier compact-population
      * bounds.
@@ -92,5 +92,5 @@ export namespace IAutoMovieMeasureRenderPopulation {
     instanceChunks: number;
     /** Formation count contributed to the later simulated-node accumulator. */
     simulatedNodes: number;
-  };
+  }
 }

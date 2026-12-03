@@ -1,8 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetypeFrame } from "../../core/index";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeProjectile } from "../AutoMovieArchetypeProjectile";
 import type { StageTokenConstruction } from "./StageTokenConstruction";
-import { AutoMovieArchetypeProjectile } from "../AutoMovieArchetypeProjectile";
+import { projectileFlight } from "./projectileFlight";
 
 /*
  * Record the round screen-prop body.
@@ -23,10 +24,9 @@ export function stageTokenSphere(
   kind: StageTokenSphereKind,
   model: AutoMovieArchetypeProjectile.Model | undefined,
 ): ReturnType<StageTokenConstruction.Build> {
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const r: number = d.diameter! / 2;
   const stone: boolean = kind === "stone";
-  builder.ball(kind, r, v(0, r, 0), {
+  builder.ball(kind, r, AutoMovieEngineVector3.create(0, r, 0), {
     color: stone ? "#8a8580" : "#6f6f72",
     ...(kind === "ball"
       ? {}
@@ -36,7 +36,11 @@ export function stageTokenSphere(
     id: "body",
     kind: "handle",
     symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(v(0, r, 0), v(-1, 0, 0), v(0, 1, 0)),
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, r, 0),
+      AutoMovieEngineVector3.create(-1, 0, 0),
+      AutoMovieEngineVector3.create(0, 1, 0),
+    ),
     extent: null,
     grip:
       kind === "ball"
@@ -51,7 +55,7 @@ export function stageTokenSphere(
     ...(kind === "ball"
       ? {}
       : { rests: stone ? ("stone" as const) : ("steel" as const) }),
-    ...AutoMovieArchetypeProjectile.flight(kind, model, r),
+    ...projectileFlight(kind, model, r),
   });
 }
 

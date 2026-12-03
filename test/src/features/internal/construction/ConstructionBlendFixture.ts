@@ -1,4 +1,10 @@
-import { AutoMovieEngineConstructionContinuation, AutoMovieEngineConstructionRing, AutoMovieEngineSolidBody, AutoMovieEngineSolidChain, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineConstructionContinuation,
+  AutoMovieEngineConstructionRing,
+  AutoMovieEngineSolidBody,
+  AutoMovieEngineSolidChain,
+} from "@automovie/engine";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionRealization,
@@ -112,19 +118,21 @@ export namespace ConstructionBlendFixture {
         { chord: 1e-2, skin: false },
       );
     const joined: IAutoMovieConstructionRealization.IJoin = real.joins[0]!;
-    const face = (
+    function face(
       chain: IAutoMovieLoftChain,
       surface: IAutoMovieSolidSurface,
-    ): IAutoMovieSolidBody.IFaceInput => ({
-      surface,
-      stations: chain.layers.map(
-        (layer: IAutoMovieLoftChain.ILayer): number => layer.y,
-      ),
-      phases: Array.from(
-        { length: chain.samples },
-        (_: unknown, k: number): number => (2 * Math.PI * k) / chain.samples,
-      ),
-    });
+    ): IAutoMovieSolidBody.IFaceInput {
+      return {
+        surface,
+        stations: chain.layers.map(
+          (layer: IAutoMovieLoftChain.ILayer): number => layer.y,
+        ),
+        phases: Array.from(
+          { length: chain.samples },
+          (_: unknown, k: number): number => (2 * Math.PI * k) / chain.samples,
+        ),
+      };
+    }
     const faces: IAutoMovieSolidBody.IFaceInput[] = real.chains.map(
       (chain: IAutoMovieLoftChain, k: number): IAutoMovieSolidBody.IFaceInput =>
         face(chain, real.surfaces[k]!),

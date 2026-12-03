@@ -33,4 +33,11 @@ export interface IAutoMoviePose {
    * duplicates, while direct ungated resolvePose uses the last entry.
    */
   joints: IAutoMovieJointPose[];
+
+  /**
+   * The chest wall's compression, metres along the chest's inward normal, as
+   * a chest yields under CPR compressions; 0 when absent. It moves no bone:
+   * a drawing deforms the chest by it.
+   */
+  compression?: number;
 }

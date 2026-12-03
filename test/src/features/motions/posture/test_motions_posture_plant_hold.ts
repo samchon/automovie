@@ -1,24 +1,21 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 
 /**
  * How near a planted end joint stays to its goal, metres: a millimetre, the
- * goal tolerance a limb is solved to (`HumanArmTrajectoryTerms.TOLERANCE`).
+ * goal tolerance a limb is solved to (`HUMAN_ARM_TRAJECTORY_TOLERANCE`).
  */
 const SLIP: number = 1e-3;
 
@@ -45,9 +42,15 @@ const SWAY: readonly IAutoMovieVector3[] = [
  * 1. At every sway of the root (up to 8 cm down and 5 cm aside) the left foot's
  *    joint lies within a millimetre of its planted point.
  * 2. So does the left hand's, on its held point.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines world stationarity for held hand and planted foot endpoints while the root sways.
+ * @evidence contracts/development/testing.md#behavioral-verification Resolves a fully built rig across the set of imposed pelvis sway positions and reads its ankle and wrist endpoints.
+ * @evidence contracts/development/testing.md#independent-expectations The independently authored world points are fixed throughout the sway; both endpoints must remain within 1 mm of their respective targets.
  */
 export async function test_motions_posture_plant_hold(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const poseBones = preparePoseBones(body);
+  const resolve = prepareResolveHumanPosture(body);
   const standing: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: body.measure.hipHeight, z: 0 },
     yaw: 0,
@@ -56,12 +59,10 @@ export async function test_motions_posture_plant_hold(): Promise<void> {
     joints: {},
     limbs: {},
   };
-  const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, standing),
-  );
-  const at = (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-    rest.get(bone)!.worldPosition;
+  const rest: IAutoMovieResolvedBones = poseBones(resolve(standing).pose);
+  function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+    return rest[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+  }
   const foot: IAutoMovieVector3 = at("leftFoot");
   const knee: IAutoMovieVector3 = at("leftLowerLeg");
   const wrist: IAutoMovieVector3 = at("leftHand");
@@ -71,13 +72,10 @@ export async function test_motions_posture_plant_hold(): Promise<void> {
     y: wrist.y + 0.1,
     z: wrist.z + 0.2,
   };
-  const swayed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>[] = SWAY.map(
-    (
-      d: IAutoMovieVector3,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+  const swayed: IAutoMovieResolvedBones[] = SWAY.map(
+    (d: IAutoMovieVector3): IAutoMovieResolvedBones =>
       poseBones(
-        body,
-        resolveHumanPosture(body, {
+        resolve({
           ...standing,
           root: {
             x: standing.root.x + d.x,
@@ -96,25 +94,31 @@ export async function test_motions_posture_plant_hold(): Promise<void> {
               planted: true,
             },
           },
-        }),
+        }).pose,
       ),
   );
 
   // 1. The planted foot.
   TestValidator.predicate(
     "the planted foot does not slip",
-    swayed.every(
-      (bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>): boolean =>
-        vclose(bones.get("leftFoot")!.worldPosition, foot, SLIP),
+    swayed.every((bones: IAutoMovieResolvedBones): boolean =>
+      vclose(
+        bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+        foot,
+        SLIP,
+      ),
     ),
   );
 
   // 2. The held hand.
   TestValidator.predicate(
     "the held hand does not slip",
-    swayed.every(
-      (bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>): boolean =>
-        vclose(bones.get("leftHand")!.worldPosition, held, SLIP),
+    swayed.every((bones: IAutoMovieResolvedBones): boolean =>
+      vclose(
+        bones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+        held,
+        SLIP,
+      ),
     ),
   );
 }

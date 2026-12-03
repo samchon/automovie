@@ -18,11 +18,9 @@ import type {
  * preserving the render-target invariant without claiming a live shadow
  * allocation.
  */
-export const renderTargetSettingsOfShot: (
+export function renderTargetSettingsOfShot(
   props: IAutoMovieRenderTargetSettingsOfShotProps,
-) => IAutoMovieRenderTargetSettings = (
-  props: IAutoMovieRenderTargetSettingsOfShotProps,
-): IAutoMovieRenderTargetSettings => {
+): IAutoMovieRenderTargetSettings {
   const environment:
     | IAutoMovieCompiledShotSource["scene"]["environment"]
     | null = props.compiled.scene.environment ?? null;
@@ -43,4 +41,4 @@ export const renderTargetSettingsOfShot: (
     toneMapping: environment?.toneMapping ?? props.delivery,
     exposure: environment?.exposure ?? 1,
   };
-};
+}

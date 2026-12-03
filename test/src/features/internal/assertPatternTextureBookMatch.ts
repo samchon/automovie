@@ -1,4 +1,7 @@
-import { AutoMovieEngineArchitecture, AutoMovieEngineSurfaceMaterial } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineSurfaceMaterial,
+} from "@automovie/engine";
 import type {
   IAutoMoviePatternPlacement,
   IAutoMoviePatternPoint,
@@ -13,10 +16,8 @@ import { pattern, rectangle, zone } from "./patternFixtures";
 import { namedFacts, nclose } from "./predicates";
 
 /** One slab per lattice column, flipped on the odd ones: a book match. */
-const slabs: (flipOdd: boolean) => IAutoMovieSurfacePatternZone = (
-  flipOdd: boolean,
-): IAutoMovieSurfacePatternZone =>
-  zone({
+function slabs(flipOdd: boolean): IAutoMovieSurfacePatternZone {
+  return zone({
     id: "slab",
     region: rectangle(0, 0, 1.2, 1),
     origin: { u: 0, v: 0 },
@@ -53,6 +54,7 @@ const slabs: (flipOdd: boolean) => IAutoMovieSurfacePatternZone = (
             },
           ],
   });
+}
 
 /** Original texture scenarios 6 and 7, using the caller's independent UV oracle. */
 export function assertPatternTextureBookMatch(
@@ -76,24 +78,26 @@ export function assertPatternTextureBookMatch(
         adjacency: 0.01,
       }),
     });
-  const book: IAutoMoviePatternTexturing = AutoMovieEngineArchitecture.patternTextureTransforms({
-    result: matched,
-    tile: { u: 0.6, v: 1 },
-    sheet: { kind: "module" },
-  });
-  const plain: IAutoMoviePatternTexturing = AutoMovieEngineArchitecture.patternTextureTransforms({
-    result: AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
-      pattern: pattern({
-        id: "unmatched",
-        zones: [slabs(false)],
-        minimumPiece: 1,
-        grainToleranceDeg: 0,
-        adjacency: 0.01,
+  const book: IAutoMoviePatternTexturing =
+    AutoMovieEngineArchitecture.patternTextureTransforms({
+      result: matched,
+      tile: { u: 0.6, v: 1 },
+      sheet: { kind: "module" },
+    });
+  const plain: IAutoMoviePatternTexturing =
+    AutoMovieEngineArchitecture.patternTextureTransforms({
+      result: AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
+        pattern: pattern({
+          id: "unmatched",
+          zones: [slabs(false)],
+          minimumPiece: 1,
+          grainToleranceDeg: 0,
+          adjacency: 0.01,
+        }),
       }),
-    }),
-    tile: { u: 0.6, v: 1 },
-    sheet: { kind: "module" },
-  });
+      tile: { u: 0.6, v: 1 },
+      sheet: { kind: "module" },
+    });
   TestValidator.equals(
     "a book-matched slab reverses its own U axis and its twin does not",
     namedFacts([

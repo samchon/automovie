@@ -1,4 +1,7 @@
-import { AutoMovieEngineBernstein64 as B } from "@automovie/engine";
+import {
+  AutoMovieEngineBernsteinAlgebra64,
+  AutoMovieEngineBernsteinSubdivision64,
+} from "@automovie/engine";
 import type {
   AutoMovieBernsteinPolynomial64,
   AutoMovieCubicBezierControls3,
@@ -6,7 +9,7 @@ import type {
   IAutoMovieRecoveryEventCurvePiece,
 } from "@automovie/interface";
 
-import { readRecoveryEventCurveParent } from "./readRecoveryEventCurveParent";
+import { AutoMovieRecoveryEventCurve } from "../AutoMovieRecoveryEventCurve";
 
 /*
  * Derive oriented occurrence controls directly from their sole native curve.
@@ -18,7 +21,7 @@ export function readRecoveryEventCurveControls(
   piece: IAutoMovieRecoveryEventCurvePiece,
   nativeEndpoints: boolean = false,
 ): AutoMovieCubicBezierControls3 {
-  const parent: AutoMovieCubicBezierControls3 = readRecoveryEventCurveParent(
+  const parent: AutoMovieCubicBezierControls3 = AutoMovieRecoveryEventCurve.fullparentControls(
     piece.source,
   );
   const start: number = piece.source.start,
@@ -29,7 +32,7 @@ export function readRecoveryEventCurveControls(
     end < 0 ||
     end > 1 ||
     start === end ||
-    !(piece.width > 0)
+    piece.width <= 0
   )
     throw new Error(
       "An occurrence requires a positive chart width and nonempty oriented normalized native interval",
@@ -39,13 +42,14 @@ export function readRecoveryEventCurveControls(
   if (Math.min(start, end) === 0 && Math.max(start, end) === 1)
     controls = parent;
   else {
-    const restricted: AutoMovieBernsteinPolynomial64 = B.restrict(
-      parent.map(
-        (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => [...p],
-      ),
-      Math.min(start, end),
-      Math.max(start, end),
-    );
+    const restricted: AutoMovieBernsteinPolynomial64 =
+      AutoMovieEngineBernsteinSubdivision64.restrict(
+        parent.map(
+          (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => [...p],
+        ),
+        Math.min(start, end),
+        Math.max(start, end),
+      );
     if (restricted.length !== 4)
       throw new Error("Cubic restriction changed coefficient cardinality");
     controls = [restricted[0]!, restricted[1]!, restricted[2]!, restricted[3]!];
@@ -56,10 +60,10 @@ export function readRecoveryEventCurveControls(
       (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => [...p],
     );
     controls = [
-      B.value(net, start),
+      AutoMovieEngineBernsteinAlgebra64.value(net, start),
       controls[1],
       controls[2],
-      B.value(net, end),
+      AutoMovieEngineBernsteinAlgebra64.value(net, end),
     ];
   }
   return controls;

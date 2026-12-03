@@ -7,75 +7,211 @@
 // vehicles' seats, controls and treads, and the playground's cue tracks. No
 // browser is involved, so this runs anywhere the packages build; CI runs it
 // after the smoke test.
-import { SCENES_ASSISTANCE } from "../src/scenes/data/SCENES_ASSISTANCE";
-import { SCENES_HOUSEHOLD } from "../src/scenes/data/SCENES_HOUSEHOLD";
-import { SCENES_VEHICLES } from "../src/scenes/data/SCENES_VEHICLES";
-import { SCENES_WARDROBE } from "../src/scenes/data/SCENES_WARDROBE";
-import type { IScene } from "../src/scenes/structures/IScene";
-import { checkDrivingScrew } from "./checkDrivingScrew";
-import { checkEverydayScenes } from "./checkEverydayScenes";
-import { checkFarewellScene } from "./checkFarewellScene";
-import { checkPlaygroundCues } from "./checkPlaygroundCues";
-import { checkPlaygroundScheduleCuts } from "./checkPlaygroundScheduleCuts";
+//
+// Every take, with the named checks' readings of it, and every check's probe
+// is one job of the gallery bake's bounded worker queue (`runBakeWorkers`), so
+// no take is planned twice: the jobs share the machine's cores, a job
+// that stalls past its budget is reported by name, and the queue stops before
+// the CI step's limit so the report still reaches the log.
+//
+// A scene's first take is also a gallery take. When the bake already played it
+// from the same inputs, it judged it with these same checks and kept the
+// verdict under a key of the take's composition, the sources it ran and the
+// checks' sources, so that take is read from the bake instead of played again.
+// Any take without such a verdict plays here.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+import { bakeCache } from "./bakeCache";
+import { type IBakeCheck, readBakeCheck } from "./bakeResults";
+import {
+  type BakeWorkerMessage,
+  type IBakeWorkerFailure,
+  type IBakeWorkerJob,
+  runBakeWorkers,
+} from "./bakeWorkerPool";
 import { checkSceneTakes } from "./checkSceneTakes";
-import { checkTourists } from "./checkTourists";
-import { checkVehicleScenes } from "./checkVehicleScenes";
-import { checkVictoryLap } from "./checkVictoryLap";
+import { sceneChecks } from "./sceneChecks";
 
-/** The scenes whose every take must play: the families these takes added and the scenes they repaired or restored. */
-const PLAYED: readonly string[] = [
-  ...[
-    ...SCENES_ASSISTANCE,
-    ...SCENES_WARDROBE,
-    ...SCENES_HOUSEHOLD,
-    ...SCENES_VEHICLES,
-  ].map((scene: IScene): string => scene.id),
-  "office",
-  "fall-and-rise",
-  "farewell",
-  "tourists",
-  "charades",
-  "driving-a-screw",
-  "walk-and-talk",
-  "snap-and-flinch",
-  "schoolyard-games",
-  "toasts",
-  "victory-lap",
-  "victory-lap-low-five",
-];
+/** One job: a take of a played scene or a named check. */
+type ISceneJob = ISceneJob.ITake | ISceneJob.ICheck;
+namespace ISceneJob {
+  /** A take of a played scene. */
+  export interface ITake extends IBakeWorkerJob {
+    kind: "take";
+    take: checkSceneTakes.ITakeJob;
+  }
 
-/** One named check that throws on failure. */
-interface ISceneCheck {
-  /** What it checks, for the report. */
-  name: string;
-
-  /** Runs the check. */
-  run: () => void;
-}
-
-/** Each check; all run, so one failure does not hide another. */
-const CHECKS: readonly ISceneCheck[] = [
-  { name: "every take", run: (): void => checkSceneTakes(PLAYED) },
-  { name: "office and Fall and Rise", run: checkEverydayScenes },
-  { name: "Farewell", run: checkFarewellScene },
-  { name: "Tourists", run: checkTourists },
-  { name: "Driving a Screw", run: checkDrivingScrew },
-  { name: "Victory lap with a low five", run: checkVictoryLap },
-  { name: "vehicles", run: checkVehicleScenes },
-  { name: "playground cue tracks", run: checkPlaygroundCues },
-  { name: "playground schedule cuts", run: checkPlaygroundScheduleCuts },
-];
-
-let failed: number = 0;
-for (const { name, run } of CHECKS) {
-  try {
-    run();
-    console.log(`pass ${name}`);
-  } catch (error: unknown) {
-    ++failed;
-    console.error(`FAIL ${name}`);
-    console.error(error);
+  /** A named check's probe, by the check's place in `CHECKS`. */
+  export interface ICheck extends IBakeWorkerJob {
+    kind: "check";
+    index: number;
   }
 }
-if (failed !== 0) process.exit(1);
-console.log(`${PLAYED.length} scenes play every take; their contacts hold.`);
+
+/*
+ * A worker acknowledges each job before its synchronous run. A take or probe
+ * that fails is still a completed job: its reason goes to a note in the run's
+ * directory, and the worker stays for the next job, so only a worker fault
+ * costs a fresh process.
+ */
+function child(notes: string): void {
+  function send(message: BakeWorkerMessage): Promise<void> {
+    return new Promise((resolve, reject): void => {
+      process.send!(message, (error: Error | null): void => {
+        if (error === null) resolve();
+        else reject(error);
+      });
+    });
+  }
+  async function run(job: ISceneJob): Promise<void> {
+    await send({ type: "stage", key: job.key, stage: "computing" });
+    let failure: string | null;
+    try {
+      if (job.kind === "take")
+        failure = sceneChecks.judge(job.take, checkSceneTakes.play(job.take));
+      else {
+        sceneChecks.CHECKS[job.index]!.probe!();
+        failure = null;
+      }
+    } catch (error: unknown) {
+      failure = sceneChecks.reason(error);
+    }
+    await send({ type: "stage", key: job.key, stage: "encoding" });
+    if (failure !== null) fs.writeFileSync(note(notes, job.key), failure);
+    await send({ type: "complete", key: job.key });
+  }
+  process.on("message", (job: ISceneJob): void => {
+    void run(job).catch((error: unknown): void => {
+      // An IPC failure leaves the parent to observe the process closure.
+      console.error(error);
+      process.exitCode = 1;
+      process.disconnect?.();
+    });
+  });
+}
+
+/* A failed job's note, by its key. */
+function note(notes: string, key: string): string {
+  return path.join(notes, `${key.replaceAll(" ", "-")}.txt`);
+}
+
+async function main(): Promise<void> {
+  if (process.argv[2] === "--child") return child(process.argv[3]!);
+  // `--jobs <n>` sets the worker count; one per core by default, since the
+  // parent only waits on its workers.
+  const at: number = process.argv.indexOf("--jobs");
+  const asked: string = at === -1 ? "" : (process.argv[at + 1] ?? "");
+  if (at !== -1 && /^[1-9][0-9]*$/.test(asked) === false)
+    throw new Error("--jobs requires a whole number of workers");
+  const started: number = performance.now();
+  const dependencies = sceneChecks.dependencies();
+  const held: string[] = sceneChecks.PLAYED.filter((id) => dependencies.has(id));
+  for (const id of held)
+    console.log(`WAIT ${id}: ${dependencies.get(id)!.join(", ")}`);
+  const playing: string[] = sceneChecks.PLAYED.filter((id) => !dependencies.has(id));
+  const takes: ISceneJob.ITake[] = checkSceneTakes
+    .list(playing)
+    .map(
+      (take: checkSceneTakes.ITakeJob): ISceneJob.ITake => ({
+        kind: "take",
+        key: `take ${take.id} ${take.index}`,
+        id: `${take.id} "${take.label}"`,
+        take,
+      }),
+    );
+  // A reading of a take no job plays would pass without running.
+  for (const { name, readers } of sceneChecks.CHECKS)
+    for (const { scene, takes: read } of readers)
+      for (const index of read)
+        if (
+          !dependencies.has(scene) &&
+          takes.some(
+            ({ take }: ISceneJob.ITake): boolean =>
+              take.id === scene && take.index === index,
+          ) === false
+        )
+          throw new Error(`${name} reads ${scene} take ${index}, never played`);
+
+  // The bake's verdicts, each found only under the key of this very take,
+  // these sources and these checks.
+  const sources: string = bakeCache.fingerprint();
+  const checks: string = bakeCache.checks();
+  const failed: string[] = [];
+  const remaining: ISceneJob.ITake[] = [];
+  let judged: number = 0;
+  for (const job of takes) {
+    const key: string = bakeCache.check(
+      bakeCache.take(sources, checkSceneTakes.compose(job.take)),
+      checks,
+      job.take,
+    );
+    const verdict: IBakeCheck | null = readBakeCheck(
+      bakeCache.checkPath(bakeCache.RESULTS, key),
+      key,
+    );
+    if (verdict === null) {
+      remaining.push(job);
+      continue;
+    }
+    ++judged;
+    console.log(`  judged ${job.id} by the bake`);
+    if (verdict.failure !== null)
+      failed.push(`FAIL ${job.id}: ${verdict.failure}`);
+  }
+  const jobs: ISceneJob[] = [
+    ...sceneChecks.CHECKS.flatMap(
+      (
+        { name, probe, probeScene }: sceneChecks.ICheck,
+        index: number,
+      ): ISceneJob.ICheck[] =>
+        probe === null || (probeScene !== undefined && dependencies.has(probeScene))
+          ? []
+          : [{ kind: "check", key: `check ${index}`, id: name, index }],
+    ),
+    ...remaining,
+  ];
+  console.log(
+    `${takes.length} takes: ${judged} judged by the bake, ${remaining.length} to play`,
+  );
+  const notes: string = fs.mkdtempSync(path.join(os.tmpdir(), "scene-checks-"));
+  const failures: IBakeWorkerFailure[] = await runBakeWorkers({
+    args: [__filename, "--child", notes],
+    jobs,
+    parallel: at === -1 ? os.availableParallelism() : Number(asked),
+    startupTimeout: 2 * 60_000,
+    // The slowest job played locally, one take of Victory Lap with a low five
+    // and its readings, took about 90 s; five minutes leave room for a slower
+    // runner. The queue ends two
+    // minutes inside the CI step's ten-minute limit, which also loads this
+    // program, so the failures below still print.
+    takeTimeout: 5 * 60_000,
+    totalTimeout: 8 * 60_000,
+    accept: ({ key, id }: ISceneJob): "baked" | "refused" => {
+      const file: string = note(notes, key);
+      if (!fs.existsSync(file)) return "baked";
+      failed.push(`FAIL ${id}: ${fs.readFileSync(file, "utf8")}`);
+      return "refused";
+    },
+    report: (line: string): void => console.log(line),
+  }).finally((): void => fs.rmSync(notes, { recursive: true, force: true }));
+  for (const line of failed) console.error(line);
+  for (const { job, type, stage, message } of failures)
+    console.error(`FAIL ${job.id} (${type} at ${stage}): ${message}`);
+  const total: number = jobs.length + judged;
+  const passed: number = total - failed.length - failures.length;
+  console.log(
+    `${passed} of ${total} jobs passed in ${Math.round((performance.now() - started) / 1000)} s`,
+  );
+  if (passed !== total) process.exitCode = 1;
+  else
+    console.log(
+      `${playing.length} scenes played every take. ${held.length} scenes await package dependencies.`,
+    );
+}
+
+main().catch((error: unknown): void => {
+  console.error(error);
+  process.exitCode = 1;
+});

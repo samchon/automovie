@@ -1,101 +1,83 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../core";
-import { KeyboardHardware } from "./internal/KeyboardHardware";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { createLaptop } from "./internal/createLaptop";
 
 /** A laptop from the measured Air models and their input contacts. */
 export namespace AutoMovieArchetypeLaptop {
   /**
- * An open laptop with a key field, screen and lid grasp.
- *
- * The base rests centered at the origin with its typing edge toward `+Z`.
- *
- * @param params The manufacturer's model and optional model identifier.
- * @param seed The seed used to select a model when omitted.
- * @returns The input device and its named contacts.
- * @throws {AutoMovieArchetypeRefusal} When the requested input is inadmissible.
- */
+   * Build a laptop with a fixed keyboard and a moving display.
+   *
+   * The base is centred with its typing edge toward +Z. The display starts open
+   * at 110 degrees to the deck. The hinge turns up to 110 degrees about the
+   * rear pivot to close. The screen and lid grasp follow it.
+   *
+   * @param params The manufacturer's model and optional model identifier.
+   * @param seed The seed used to select a model when omitted.
+   * @returns The input device and its named contacts.
+   * @throws {AutoMovieArchetypeRefusal} When the requested input is
+   *   inadmissible.
+   */
   export function create(
-  params: AutoMovieArchetypeLaptop.IParams = {},
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeLaptop.Affordance, AutoMovieArchetypeLaptop.Dimension> {
-  const {
-    builder,
-    d,
-  }: ReturnType<typeof KeyboardHardware.draw<AutoMovieArchetypeLaptop.Display>> =
-    KeyboardHardware.draw<AutoMovieArchetypeLaptop.Display>("laptop", params, seed);
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const tilt: number = KeyboardHardware.LID;
-  const thick: number = KeyboardHardware.LID_THICKNESS;
-  const rad: number = tilt * AutoMovieArchetypeUnits.DEGREE;
-  // The lid's bottom edge on the base's back edge, turned up from the base's forward line by the tilt, so its top leans back.
-  const up: IAutoMovieVector3 = v(0, Math.sin(rad), Math.cos(rad));
-  const out: IAutoMovieVector3 = v(0, -Math.cos(rad), Math.sin(rad));
-  const hinge: IAutoMovieVector3 = v(0, d.height, -d.depth / 2);
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.add(hinge, AutoMovieEngineVector3.scale(up, d.depth / 2)),
-    AutoMovieEngineVector3.scale(out, -thick / 2),
-  );
-  builder.box("lid", v(d.width, d.depth, thick), centre, {
-    color: "#8a8d91",
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle(v(1, 0, 0), 90 - tilt),
-  });
-  builder.affordance({
-    id: "screen",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.add(hinge, AutoMovieEngineVector3.scale(up, d.depth / 2)),
-      out,
-      v(1, 0, 0),
-    ),
-    extent: null,
-    width: d.width,
-    depth: d.depth,
-  });
-  const top: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.add(hinge, AutoMovieEngineVector3.scale(up, d.depth)),
-    AutoMovieEngineVector3.scale(out, -thick / 2),
-  );
-  builder.affordance({
-    id: "lid",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(top, out, v(1, 0, 0)),
-    extent: null,
-    grip: "precision",
-    aperture: thick,
-    length: d.width / 3,
-  });
-  return builder.build(d.mass);
+    params: AutoMovieArchetypeLaptop.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeLaptop.Affordance,
+    AutoMovieArchetypeLaptop.Dimension
+  > {
+    return createLaptop<"hinge">(params, seed, (builder, pivot, tilt) => {
+      builder.affordance({
+        id: "hinge",
+        kind: "hinge",
+        frame: AutoMovieArchetypeFrame.facing(pivot, { x: 1, y: 0, z: 0 }),
+        extent: null,
+        travel: tilt,
+        parts: ["lid"],
+      });
+      return "hinge";
+    });
   }
 
-  /* The parameters and contact identifiers of {@link AutoMovieArchetypeLaptop}. */
-  /** The `model` choices this producer admits. */
+  /**
+   * Apple's MacBook Air models read:
+   *
+   * - `air13`: the 13-inch, 30.41 by 21.5 cm and 1.24 kg; the default.
+   * - `air15`: the 15-inch, 34.04 by 23.76 cm and 1.51 kg.
+   */
   export type Model = "air13" | "air15";
 
-  /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
-   */
+  /** The model's lengths in metres and mass in kilograms. */
   export type Dimension = "depth" | "height" | "mass" | "width";
 
-  /** The identifiers of contacts this producer builds. */
-  export type Affordance = "homeRow" | "keys" | Display;
+  /**
+   * The affordance ids. The deck lies flat with its typing edge toward `+Z`:
+   *
+   * - `keys`: the key field on the deck's top, five 19.05 mm key rows deep from 1
+   *   cm behind the front edge and the deck's width less 1 cm a side across, an
+   *   unrotated surface frame at its centre with `+Y` up.
+   * - `homeRow`: the home row, the third row from the front, ten keys wide and
+   *   one key deep, framed like `keys`, where the fingers rest to type.
+   * - `hinge`: the display's hinge along the deck's rear top edge, its `+Y` axis
+   *   along `X`. The display stands open at 110 degrees to the deck, and a
+   *   travel of up to 110 degrees closes it onto the keys.
+   * - `screen`, `lid`: the display's sites, which ride `hinge` (see `Display`).
+   */
+  export type Affordance = "homeRow" | "keys" | "hinge" | Display;
 
   /**
-   * The display contacts the laptop adds to the shared keyboard deck: its
-   * screen and its lid hinge.
+   * The display's affordance ids, both riding `hinge`:
+   *
+   * - `screen`: the display's face at its centre, a surface whose `+Y` points out
+   *   of the screen toward the user, the deck's width across and the deck's
+   *   depth tall, read with its `+X` along the model's `+X`.
+   * - `lid`: the display's top edge, a handle the fingers pinch in a precision
+   *   grip across the lid's thickness to open or close it, a third of the width
+   *   long; the grasp exists at one turn only.
    */
   export type Display = "screen" | "lid";
 
-  /** The constructor input. */
+  /** The scene identity and hardware selector. */
   export interface IParams {
-    /** The identifier the scene uses. */
+    /** Optional model identifier used by the scene. */
     id?: string;
 
     /** The manufacturer model, selected with the seed when omitted. */

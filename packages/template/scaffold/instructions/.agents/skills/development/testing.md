@@ -1,29 +1,32 @@
 # Testing
 
-Test each production module's own logic in milliseconds under the [testing checklist](../contracts/development/testing.md). Use independent settings, brief, screenplay or study expectations. Verify scripted outcomes across seeds and stable state hashes across repeated runs.
+Test the production logic the change adds or affects under the [testing checklist](../contracts/development/testing.md). Keep isolated logic checks fast.
 
-Test a rule or table on its own input domain.
-
-Test geometry operators on made inputs under [construction](../3d-modeling/crafting/construction.md#tests). Reuse installed validators for authored data.
+- Check scripted outcomes across seeds, and state hashes across repeated runs.
+- Test a rule or table on its own input domain.
+- Test geometry operators on made inputs under [construction](../3d-modeling/crafting/construction.md#tests).
+- Check authored data with the installed validators.
 
 ## Motion checks
 
-A production law takes the bounded checks [motion verification](../motion/laws/verification.md) lists: evaluate the resolved plan at its event times and assert each bound on the result, across the bodies the [relational goals](../contracts/development/behaviors.md#relational-goals) item requires.
+Give unit tests of a custom action or row a stored or synthetic prepared body. Assert its timing, contacts and outcome under the testing checklist.
 
-Use a stored or synthetic prepared body as the input to motion unit tests.
+Test the production's choices with the installed vocabulary. Inspect their coordination in the commissioned scene or its catalog case.
 
-The installed vocabulary tests each action's mechanics. Test the production's choices and coordination, then inspect them in the catalog case.
+## Real code
 
-## What a test is not
+Exercise real code at the boundary named in the test. Keep internals intact. Use recordings as inputs only where the boundary accepts them.
 
-Exercise real code without monkey-patching globals or internals or replaying recorded fixtures. Verify visible results in catalog stills and record media inspection and user observations in the [acceptance record](../review/delivery-review.md#acceptance-record).
+Judge visible results from the played case. Record media inspection and user observations in the acceptance record.
 
 ## Files and runs
 
-Write cases where and as the README's test section sets, with the assertion helpers it names, and keep helpers outside the test files or unexported. Each exported test function answers the testing checklist.
+Write each case as an exported `test_*` function in a `test_*.ts` file under `test/features/`. Assert with `TestValidator` from `@nestia/e2e`. Keep helpers in other files, such as under `test/helpers/`.
 
-Run the suite, or a selection of it, with the README's test command. An empty suite, an invalid or unmatched selection, or an import or test failure leaves the run unsuccessful; report the executed cases and totals.
+Run `pnpm test`, or select files by name with `pnpm test --include <term>` or `--exclude <term>`. A run with no matched case fails, as does an import or test failure. Report the executed cases and totals.
 
 ## Finishing a change
 
-Read compile errors from the README's single running checker. Finish source work with the README's lint, Evidence and test commands. Verify preserved and changed behavior in its actual consumer. Use affected stills and user observations where needed.
+Finish source work with the production's lint, Evidence and test commands.
+
+Verify preserved and changed behavior in its actual consumer. Inspect the affected stills when a change alters a picture.

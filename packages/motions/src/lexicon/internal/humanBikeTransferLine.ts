@@ -6,31 +6,32 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * The race line a bicycle transfer meets (World Triathlon Competition Rules
  * §7.1(h, j)): a mount counts a sole wholly on the floor, within `FLOOR`, past
  * the mount line along its heading; a dismount one wholly on the floor short of
  * the dismount line.
- * Parameter line: The line's place and heading on the course.
+ * Parameter line: The line's place and heading on the trajectory.
  * Parameter mount: Whether the transfer mounts.
  * Returns: Whether a sole's points qualify.
  */
-export function humanBikeTransferLine(
+export function prepareHumanBikeTransferLine(
   line: IAutoMovieMotionHumanBikeTransfer["line"],
   mount: boolean,
 ): (sole: readonly IAutoMovieVector3[]) => boolean {
   const onward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    HumanFrame.turn(line.heading),
+    humanFrameTurn(line.heading),
     { x: 0, y: 0, z: 1 },
   );
   const origin: IAutoMovieVector3 = { x: line.x, y: 0, z: line.z };
+  const sign: number = mount ? 1 : -1;
   return (sole: readonly IAutoMovieVector3[]): boolean =>
     sole.every(
       (point: IAutoMovieVector3): boolean =>
         Math.abs(point.y) <= humanBikeTransferLine.FLOOR &&
-        (mount ? 1 : -1) *
+        sign *
           AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(point, origin), onward) >
           0,
     );
@@ -60,41 +61,57 @@ export namespace humanBikeTransferLine {
   ];
 
   /*
-   * Whether the bicycle still stands as it stopped: its frame's place and two
-   * axes, and both pedals, within `STILL` of the stop.
+   * Prepare whether the bicycle still stands as it stopped: its frame's place
+   * and two axes, and both pedals, within `STILL` of the stop.
    * Parameter stopped: The frame at the stop.
-   * Parameter frame: The frame now.
    * Parameter from: The pedals at the stop.
-   * Parameter now: The pedals now; a missing pedal is not still.
-   * Returns: Whether nothing has moved.
+   * Returns: The reader of whether nothing has moved, from the frame now and
+   * the pedals now; a missing pedal is not still.
    */
-  export function still(
+  export function prepareStill(
     stopped: IAutoMovieRigidTransform,
-    frame: IAutoMovieRigidTransform,
     from: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
+  ): (
+    frame: IAutoMovieRigidTransform,
     now: Readonly<Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>>,
-  ): boolean {
+  ) => boolean {
+    const axes: readonly IAxis[] = AXES.map(
+      (axis: IAutoMovieVector3): IAxis => ({
+        axis,
+        stopped: AutoMovieEngineQuaternion.rotateVector(stopped.rotation, axis),
+      }),
+    );
+    const near = (
+      pedal: IAutoMovieVector3 | undefined,
+      at: IAutoMovieVector3,
+    ): boolean =>
+      pedal !== undefined &&
+      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(pedal, at)) <=
+        STILL;
     return (
+      frame: IAutoMovieRigidTransform,
+      now: Readonly<Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>>,
+    ): boolean =>
       AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(frame.position, stopped.position)) <=
         STILL &&
-      AXES.every(
-        (axis: IAutoMovieVector3): boolean =>
+      axes.every(
+        ({ axis, stopped: held }: IAxis): boolean =>
           AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
               AutoMovieEngineQuaternion.rotateVector(frame.rotation, axis),
-              AutoMovieEngineQuaternion.rotateVector(stopped.rotation, axis),
+              held,
             ),
           ) <= STILL,
       ) &&
-      (["left", "right"] as const).every(
-        (side: AutoMovieHumanSide): boolean => {
-          const pedal: IAutoMovieVector3 | undefined = now[side];
-          return (
-            pedal !== undefined &&
-            AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(pedal, from[side])) <= STILL
-          );
-        },
-      )
-    );
+      near(now.left, from.left) &&
+      near(now.right, from.right);
+  }
+
+  /*
+   * An axis of the frame and where the stopped frame turns it.
+   */
+  interface IAxis {
+    axis: IAutoMovieVector3;
+    stopped: IAutoMovieVector3;
   }
 }

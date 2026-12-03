@@ -19,7 +19,7 @@ export namespace IAutoMoviePlanPhysicalContactTargets {
    * Unreachable intent remains a residual, rather than becoming a claimed
    * successful contact.
    */
-  export type IInput = {
+  export interface IInput {
     /** Source scene identity. */ body: string;
     /** Exact source and receiver profiles. */ profiles: Readonly<
       Record<string, IAutoMoviePhysicalProfile>
@@ -37,10 +37,10 @@ export namespace IAutoMoviePlanPhysicalContactTargets {
     /** Original XYZ endpoints and optional provider-owned support patches. */ supports?: readonly IAutoMoviePhysicalContactSupportRows.ISupport[];
     /** Initialized no-dynamics convex queries. */ geometry: IAutoMoviePreparePhysicalGeometry.IQueries;
     /** World floor lower bound in metres. */ floor: number;
-  };
+  }
 
   /** The selfAvoidance object of {@link IInput}. */
-  export type IInputSelfAvoidance = {
+  export interface IInputSelfAvoidance {
     /**
      * Update budget combined by maximum with relationship budgets; solver
      * admits integer 1..64.
@@ -51,7 +51,7 @@ export namespace IAutoMoviePlanPhysicalContactTargets {
      * relationship thresholds.
      */
     tolerance: number;
-  };
+  }
 
   /**
    * Fit relationships in one bounded articulation solve. Actual receiver
@@ -61,7 +61,7 @@ export namespace IAutoMoviePlanPhysicalContactTargets {
    * Unreachable intent remains a residual, rather than becoming a claimed
    * successful contact.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Coherent fitted world motor poses with the root at its actual pose; no
      * physical teleport.
@@ -73,5 +73,5 @@ export namespace IAutoMoviePlanPhysicalContactTargets {
      * joints are selected.
      */
     residuals: Record<string, number>;
-  };
+  }
 }

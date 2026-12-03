@@ -1,4 +1,4 @@
-import type { IAutoMovieSurfaceGraphicLayer } from "@automovie/interface";
+import type { IAutoMovieSurfaceGraphicLayerText } from "@automovie/interface";
 import * as THREE from "three";
 
 /*
@@ -18,7 +18,7 @@ import * as THREE from "three";
 export function createSystemTextTexture(
   faceWidth: number,
   faceDepth: number,
-  layer: IAutoMovieSurfaceGraphicLayer.IText,
+  layer: IAutoMovieSurfaceGraphicLayerText,
 ): THREE.CanvasTexture<OffscreenCanvas> {
   const em: number = layer.size * faceDepth;
   const width: number = (layer.width * faceWidth * EM) / em;
@@ -26,7 +26,7 @@ export function createSystemTextTexture(
   const lineHeight: number = layer.lineHeight ?? 1;
   if (
     [width, height, lineHeight].some(
-      (value: number): boolean => !(value > 0 && value <= MAX_BOX),
+      (value: number): boolean => value <= 0 || value > MAX_BOX,
     )
   )
     throw new Error(

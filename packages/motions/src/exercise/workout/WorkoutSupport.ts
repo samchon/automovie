@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -56,10 +59,8 @@ export namespace WorkoutSupport {
     const affordances: readonly IAutoMovieAffordance[] =
       read.prop.affordances ?? [];
     const frame: ReturnType<IAutoMovieMotionHumanPropReader["frame"]> =
-      read.frame(context.start);
-    const find: (id: string) => IAutoMovieAffordance = (
-      id: string,
-    ): IAutoMovieAffordance => {
+      read.frame(context.offset);
+    function find(id: string): IAutoMovieAffordance {
       const found: IAutoMovieAffordance | undefined = affordances.find(
         (a: IAutoMovieAffordance): boolean => a.id === id,
       );
@@ -72,21 +73,25 @@ export namespace WorkoutSupport {
           fix: "name one of the prop's own affordances",
         });
       return found;
-    };
-    const point: (affordance: IAutoMovieAffordance) => IAutoMovieVector3 = (
-      affordance: IAutoMovieAffordance,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    }
+    function point(affordance: IAutoMovieAffordance): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, affordance.frame.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          frame.rotation,
+          affordance.frame.translation,
+        ),
       );
+    }
     const single: boolean = on.other === undefined;
     const affordance: IAutoMovieAffordance = find(on.affordance);
     const first: IAutoMovieVector3 = point(affordance);
 
     // Two affordances, as a dip station's two bars, bear at their middle.
     return {
-      point: single ? first : AutoMovieEngineVector3.lerp(first, point(find(on.other!)), 0.5),
+      point: single
+        ? first
+        : AutoMovieEngineVector3.prepareLerp(first, point(find(on.other!)))(0.5),
       frame,
       affordance,
     };
@@ -105,9 +110,9 @@ type IPlacedResult = {
 /*
  * The alternatives of `PlacedContext`'s site.
  */
-type PlacedContext = "prop" | "start";
+type PlacedContext = "prop" | "offset";
 
 /*
  * The alternatives of `AtContext`'s site.
  */
-type AtContext = "prop" | "start";
+type AtContext = "prop" | "offset";

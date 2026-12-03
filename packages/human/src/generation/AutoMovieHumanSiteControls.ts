@@ -106,7 +106,7 @@ export namespace AutoMovieHumanSiteControls {
     // A tape solve remains owned by the shared section factory, once per site.
     const shoulders: number[] = [];
     for (const site of sites) {
-      const fullness: IAutoMovieHumanSectionSite.Fullness = site.fullness;
+      const fullness: IAutoMovieHumanSectionSite.IFullness = site.fullness;
       if (fullness.type === "shoulder") {
         shoulders.push(fullness.shoulder);
         continue;

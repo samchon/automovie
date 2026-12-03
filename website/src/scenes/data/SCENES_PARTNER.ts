@@ -15,7 +15,10 @@ interface ITrooper {
   z: number;
 }
 
-/** Two ranks of three files, knee to knee: 1.8 m between files and 4 m between ranks, an authored staging choice. */
+/**
+ * Two ranks of three files, knee to knee: 1.8 m between files and 4 m between
+ * ranks, an authored staging choice.
+ */
 const SQUADRON: readonly ITrooper[] = [0, 1].flatMap(
   (rank: number): ITrooper[] =>
     [-1, 0, 1].map(
@@ -26,10 +29,13 @@ const SQUADRON: readonly ITrooper[] = [0, 1].flatMap(
 /** Seconds the troopers take to mount before the squadron moves off. */
 const CHARGE_MOUNT: number = 5;
 
-/** Seconds each trooper rides: the course's walk, trot, canter and gallop. */
+/** Seconds each trooper rides: the trajectory's walk, trot, canter and gallop. */
 const CHARGE_RIDE: number = 30;
 
-/** The trumpet's charge, a film second inside the gallop leg, when each trooper brings the sabre from the slope to the engage. */
+/**
+ * The trumpet's charge, a film second inside the gallop leg, when each trooper
+ * brings the sabre from the slope to the engage.
+ */
 const CHARGE_CUE: number = 31;
 /**
  * A work point on a bench top, just behind its front edge.
@@ -37,17 +43,19 @@ const CHARGE_CUE: number = 31;
  * @param x Along the bench, metres.
  * @returns The target.
  */
-const work = (x: number): SceneBuild.PointTarget => ({
-  kind: "point",
-  at: { x, y: SceneBuild.COUNTER_TOP, z: 0.4 },
-  frame: "world",
-});
+function work(x: number): SceneBuild.PointTarget {
+  return {
+    kind: "point",
+    at: { x, y: SceneBuild.COUNTER_TOP, z: 0.4 },
+    frame: "world",
+  };
+}
 
 /**
  * A one-hand tool lying level on the workshop's bench with its working end
- * toward the far side, where a pick-up takes it by its grip. Each tool
- * stands along +Y from the butt of its handle, so it is turned a
- * quarter turn about +X, its butt at the bench top.
+ * toward the far side, where a pick-up takes it by its grip. Each tool stands
+ * along +Y from the butt of its handle, so it is turned a quarter turn about
+ * +X, its butt at the bench top.
  *
  * @param subject The tool's id.
  * @param producer The named tool producer.
@@ -55,28 +63,32 @@ const work = (x: number): SceneBuild.PointTarget => ({
  * @param z The butt's floor point, metres.
  * @returns The tool.
  */
-const tool = (
+function tool(
   subject: string,
   producer: string,
   x: number,
   z: number,
-): ReturnType<typeof object> => ({
-  ...object(subject, producer, undefined, x, z, 0, SceneBuild.COUNTER_TOP),
-  rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
-});
+): ReturnType<typeof object> {
+  return {
+    ...object(subject, producer, undefined, x, z, 0, SceneBuild.COUNTER_TOP),
+    rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+  };
+}
 
 /**
  * How a one-hand tool is taken up for its work, as the package's tool cases
- * take it: its `face` the working point, a hammer's line square to the
- * forearm, a saw's and a screwdriver's along it.
+ * take it: its `face` the working point, a hammer's line square to the forearm,
+ * a saw's and a screwdriver's along it.
  *
  * @param kind The tool's kind.
  * @returns The use.
  */
-const use = (kind: string): IAutoMovieMotionHumanGraspUse.IUse => ({
-  tip: "face",
-  line: kind === "hammer" ? "square" : "forearm",
-});
+function use(kind: string): IAutoMovieMotionHumanGraspUse.IUse {
+  return {
+    tip: "face",
+    line: kind === "hammer" ? "square" : "forearm",
+  };
+}
 
 /**
  * Taking up a tool lying on the bench by its grip for its work.
@@ -85,16 +97,26 @@ const use = (kind: string): IAutoMovieMotionHumanGraspUse.IUse => ({
  * @param kind The tool's kind.
  * @returns The pick-up.
  */
-const taken = (subject: string, kind: string): ReturnType<typeof act> =>
-  act("pickUp", { prop: subject, handle: "grip", use: use(kind) });
+function taken(subject: string, kind: string): ReturnType<typeof act> {
+  return act("pickUp", { prop: subject, handle: "grip", use: use(kind) });
+}
 
-/** Where the first carpenter's hammer lies on the bench and is put back, floor metres. */
+/**
+ * Where the first carpenter's hammer lies on the bench and is put back, floor
+ * metres.
+ */
 const HAMMER_A: { x: number; z: number } = { x: -1.13, z: 0.42 };
 
-/** Where the first carpenter's saw lies on the bench and is put back, floor metres. */
+/**
+ * Where the first carpenter's saw lies on the bench and is put back, floor
+ * metres.
+ */
 const SAW_A: { x: number; z: number } = { x: -1.03, z: 0.42 };
 
-/** Where the second carpenter's hammer lies on the bench and is put back, floor metres. */
+/**
+ * Where the second carpenter's hammer lies on the bench and is put back, floor
+ * metres.
+ */
 const HAMMER_B: { x: number; z: number } = { x: -0.23, z: 0.42 };
 
 /** The residential rise and tread of `createKerb`'s step, in metres. */
@@ -310,7 +332,9 @@ export const SCENES_PARTNER: readonly IScene[] = [
           { to: to(0, -5.5) },
           {
             anchor: "carry",
-            over: [act("bearing", { carry: "overShoulder", hold: 6.5 })],
+            over: [
+              act("bearing", { carry: "overShoulder", of: "gst", hold: 6.5 }),
+            ],
           },
         ),
       ]),
@@ -455,7 +479,9 @@ export const SCENES_PARTNER: readonly IScene[] = [
           { to: to(0, -4.3) },
           {
             anchor: "carry",
-            over: [act("bearing", { carry: "overShoulder", hold: 5.8 })],
+            over: [
+              act("bearing", { carry: "overShoulder", of: "hur", hold: 5.8 }),
+            ],
           },
         ),
       ]),
@@ -466,7 +492,10 @@ export const SCENES_PARTNER: readonly IScene[] = [
           kind: "hold",
           hold: 1,
         }),
-        act("gesture", { kind: "wave", count: 4 }),
+        // Three waves leave the hurt time to let go of her hip before the
+        // fastest rescuer the takes cast reaches her: `borne` starts on the
+        // rescuer's clock, and a hold cannot be cut into it.
+        act("gesture", { kind: "wave", count: 3 }),
         act("wince"),
         act("touch", {
           target: { kind: "self", region: "hipRight" },
@@ -533,7 +562,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
       id: "cavalry-charge",
       title: "Cavalry squadron, walk to charge",
       summary:
-        "A squadron of two ranks advances knee to knee from the walk through the trot and canter to the gallop, each horse taking its gait on the course's marks.",
+        "A squadron of two ranks advances knee to knee from the walk through the trot and canter to the gallop, each horse taking its gait on the trajectory's marks.",
       setting: "ride",
       roles: Object.fromEntries(
         SQUADRON.map((_: ITrooper, k: number): [string, string] => [
@@ -589,7 +618,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
       ),
       ...SQUADRON.map((trooper: ITrooper, k: number) => ({
         ...object(`h${k}`, "createHorse", undefined, trooper.x, trooper.z, 0),
-        course: {
+        trajectory: {
           at: CHARGE_MOUNT,
           legs: [
             { kind: "straight" as const, length: 12, gait: "walk" },
@@ -666,7 +695,10 @@ export const SCENES_PARTNER: readonly IScene[] = [
     },
     "workshop",
     [
-      person("w1", "m2", -0.95, 0.12, 0, [
+      // A step back from the bench's front edge: at 0.12 m the hips stood at
+      // it, and a hand opening on a tool it lays back there swept a finger
+      // into them.
+      person("w1", "m2", -0.95, 0, 0, [
         taken("hammerA", "hammer"),
         act("hammer", { prop: "hammerA", on: work(-1.05) }),
         act("putDown", {

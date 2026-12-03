@@ -21,7 +21,7 @@ export namespace IAutoMovieVerifyProductionFilmEffectPopulation {
    * `film-effect-input-invalid`; every population mismatch throws
    * `film-effect-runtime-invalid`.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Current film timeline; its effect cues, input fingerprint, edit and
      * reduced frame rate define the expected runtime population. The verifier
@@ -35,5 +35,5 @@ export namespace IAutoMovieVerifyProductionFilmEffectPopulation {
      * The verifier does not sort or mutate this borrowed array.
      */
     effects: readonly IAutoMovieCompiledFilmEffect[];
-  };
+  }
 }

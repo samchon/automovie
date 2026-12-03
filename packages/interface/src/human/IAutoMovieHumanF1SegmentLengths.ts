@@ -37,7 +37,7 @@ export namespace IAutoMovieHumanF1SegmentLengths {
     thoraxToHead: number;
     /**
      * The head above the bitragion midpoint: its height to the vertex along
-     * the trunk's course (the crown datum's offset in the head), the stature's
+     * the trunk's path (the crown datum's offset in the head), the stature's
      * part ANSUR II reads as tragion to top of head.
      */
     headHeight: number;
@@ -52,7 +52,7 @@ export namespace IAutoMovieHumanF1SegmentLengths {
      */
     handBreadth: number;
     /**
-     * The foot along its axis: ankle centre to the foot's course end, square to
+     * The foot along its axis: ankle centre to the foot's path end, square to
      * the sole's normal.
      */
     footLength: number;

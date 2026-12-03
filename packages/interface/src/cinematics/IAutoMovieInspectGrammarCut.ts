@@ -5,12 +5,11 @@ export namespace IAutoMovieInspectGrammarCut {
    * incoming-start observations of the same primary subject.
    *
    * ReadFilmGrammar supplies defaults of 30 degrees and 10 metres and rejects
-   * non-finite or non-positive values. inspectGrammarCut accepts this record
-   * directly without repeating admission. These thresholds classify
-   * observations; they establish neither audience perception nor rendered
-   * continuity.
+   * non-positive values. inspectGrammarCut accepts this record directly without
+   * repeating admission. These thresholds classify observations; they establish
+   * neither audience perception nor rendered continuity.
    */
-  export type IThresholds = {
+  export interface IThresholds {
     /**
      * Positive finite degrees: a same-size cut warns only when its bearing
      * change is strictly less than this value. No 180-degree ceiling is
@@ -24,5 +23,5 @@ export namespace IAutoMovieInspectGrammarCut {
      * null nor wide.
      */
     reestablishDistance: number;
-  };
+  }
 }

@@ -11,7 +11,7 @@ export namespace IAutoMovieCreateBoneMotion {
    * in model space, the rigid transform `skinMesh` applies per joint.
    * Directions take the rotation `Q_b R_b^-1` alone.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Resolved rest origins in metres and rotations in the shared model frame.
      * Indexed by bone identity, not array position; duplicate identities use
@@ -26,5 +26,5 @@ export namespace IAutoMovieCreateBoneMotion {
      * reads retained origins.
      */
     posed: readonly IAutoMovieResolvedBone[];
-  };
+  }
 }

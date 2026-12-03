@@ -6,7 +6,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { createInteriorAcousticTestInputs } from "../internal/audio/createInteriorAcousticTestInputs";
-import { throwsError } from "../internal/predicates";
+import { failureType, throwsError } from "../internal/predicates";
 
 /**
  * Unavailable analysis, revision mismatch and malformed room inputs are refused
@@ -21,9 +21,7 @@ import { throwsError } from "../internal/predicates";
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls actual room-response derivation and PCM application, observing unavailable/not-run/unsupported outcomes and named revision/subject/coincidence refusals before an unavailable response can mix.
  * @evidence contracts/development/testing.md#independent-expectations Authored room/endpoint presence and fixed profile/revision syntax determine expected states and literal refusal fragments. The fixture's revision is declared metadata rather than a recomputed physical-geometry digest; no measured room or audio-device observation is claimed.
- * @evidence contracts/development/testing.md#distinguishing-cases Preserves unavailable consumption, revision mismatch, malformed digest, mixed outdoor binding, absent analysis/source/receiver/partitions, subject mismatch and coincident endpoints without claiming all analyzer-domain branches.
- * @evidence contracts/development/testing.md#execution-ownership This named synchronous unit owns fresh room requests, a two-sample CPU buffer and local callbacks through the existing canonical fixture; it opens no file, solver process, audio device, renderer, browser or GPU and replaces no foreign method.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 2 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: An unavailable response and a mismatched revision are refused by their own boundaries.).
+ * @evidence contracts/development/common.md#meaningful-documentation Unavailable or stale responses, malformed digests and invalid source, receiver or space data exercise separate derivation refusals.
  */
 export function test_engine_interior_acoustic_derivation_admission(): void {
   const {
@@ -108,19 +106,20 @@ export function test_engine_interior_acoustic_derivation_admission(): void {
         "SHA-256",
       ),
       otherOutdoorEndpoint:
-        derive({ sourceSpace: null, listenerSpace: "room-a", request: null })
-          .status === "unsupported",
-      missingAnalysis: derive({ request: null }).status === "not-run",
+        failureType(
+          derive({ sourceSpace: null, listenerSpace: "room-a", request: null }),
+        ) === "unsupported",
+      missingAnalysis: failureType(derive({ request: null })) === "not-run",
       subjectMismatch: throwsError(
         (): ReturnType<typeof derive> =>
           derive({ request: { ...request(), subject: "room-b" } }),
         "does not match source space",
       ),
       missingSource:
-        derive({ request: { ...request(), sources: [] } }).status ===
+        failureType(derive({ request: { ...request(), sources: [] } })) ===
         "unsupported",
       missingReceiver:
-        derive({ request: { ...request(), receivers: [] } }).status ===
+        failureType(derive({ request: { ...request(), receivers: [] } })) ===
         "unsupported",
       coincident: throwsError(
         (): ReturnType<typeof derive> =>
@@ -133,10 +132,12 @@ export function test_engine_interior_acoustic_derivation_admission(): void {
         "inverse square law has no value",
       ),
       noPartition:
-        derive({
-          listenerSpace: "room-b",
-          request: { ...request(), partitions: [] },
-        }).status === "unsupported",
+        failureType(
+          derive({
+            listenerSpace: "room-b",
+            request: { ...request(), partitions: [] },
+          }),
+        ) === "unsupported",
     },
     {
       badRevision: true,

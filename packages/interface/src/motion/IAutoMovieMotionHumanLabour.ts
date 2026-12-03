@@ -1,27 +1,3 @@
-import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
-import type { IAutoMovieMotionHumanOperate } from "./IAutoMovieMotionHumanOperate";
-import type { IAutoMovieMotionHumanThrowCatch } from "./IAutoMovieMotionHumanThrowCatch";
-
-/**
- * Work with the hands and with loads: carrying a box, a bag or a load on the
- * hip, hauling, pushing a cart, hammering, sawing, stirring, screwing,
- * scrubbing, digging, raking and chopping, tossing and hurling, and holding an
- * infant. It is a behaviour, not a mechanism: it adds no method of its own, and
- * each act is a row of a law its families own (carry of Gait, the tools of
- * Operate, the throw of ThrowCatch). The rows that fix values the law's
- * parameters leave open are data on `AutoMovieMotionHumanLabour` (`HAUL`,
- * `HAMMER` and `SCRUB`); the rows that only choose a kind or a tool are plain
- * rows.
- *
- * @template Chain The chain every method returns; the chain implements this
- *   interface.
- */
-export interface IAutoMovieMotionHumanLabour<Chain>
-  extends
-    IAutoMovieMotionHumanGait<Chain>,
-    IAutoMovieMotionHumanOperate<Chain>,
-    IAutoMovieMotionHumanThrowCatch<Chain> {}
-
 /** The parameter values the presets of the Labour behaviour fix. */
 export namespace IAutoMovieMotionHumanLabour {
   /** The haul: both hands carry a heavy load at the slow walk. */

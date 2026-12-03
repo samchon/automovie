@@ -3,26 +3,28 @@ import type { IAutoMovieRecoveryScalarIndex } from "@automovie/interface";
 /** Immutable face-height interval queries for one admitted observation mesh. */
 export namespace AutoMovieRecoveryScalarIndex {
   /**
-   * Prepare height intervals once; the caller keeps source arrays unchanged
-   * until queries finish. Results contain original face IDs in ascending order.
-   * Plane queries include both endpoints; slab queries require positive overlap
-   * with the open interval, retaining internal components.
+   * Index each source triangle's height interval. Supply finite vertex heights
+   * and three in-range integer addresses per face. Queries return original face
+   * IDs in ascending order. A cut includes its interval endpoints. A slab
+   * requires a face maximum above its lower bound and a minimum below its upper
+   * bound, so it also retains a flat face strictly inside the slab.
+   *
+   * @throws If no source height exists, an address leaves the height chart, or
+   *   a slab is unordered.
    */
   export function create(
-    triangles: Parameters<IAutoMovieRecoveryScalarIndex.Create>[0],
-    heights: Parameters<IAutoMovieRecoveryScalarIndex.Create>[1],
-  ): ReturnType<IAutoMovieRecoveryScalarIndex.Create> {
-    if (!heights.length) throw new Error("Finite scalar heights are required");
+    triangles: readonly (readonly [number, number, number])[],
+    heights: readonly number[],
+  ): IAutoMovieRecoveryScalarIndex.ICreateResult {
+    if (heights.length === 0) throw new Error("Scalar heights are required");
     const minimum: Float64Array = new Float64Array(triangles.length);
     const maximum: Float64Array = new Float64Array(triangles.length);
     const order: number[] = [];
     for (let ti: number = 0; ti < triangles.length; ti++) {
       const triangle: readonly [number, number, number] = triangles[ti]!;
-      if (
-        triangle.length !== 3 ||
-        triangle.some((i: number): boolean => i < 0 || i >= heights.length)
-      )
-        throw new Error("Face addresses do not align with scalar heights");
+      for (const address of triangle)
+        if (address < 0 || address >= heights.length)
+          throw new Error("Face addresses do not align with scalar heights");
       const a: number = heights[triangle[0]]!,
         b: number = heights[triangle[1]]!,
         c: number = heights[triangle[2]]!;
@@ -45,17 +47,13 @@ export namespace AutoMovieRecoveryScalarIndex {
       maxima[i] = Math.max(maxima[i * 2]!, maxima[i * 2 + 1]!);
       minima[i] = Math.min(minima[i * 2]!, minima[i * 2 + 1]!);
     }
-    const query: (
+    function query(
       low: number,
       high: number,
       strict: boolean,
-    ) => readonly number[] = (
-      low: number,
-      high: number,
-      strict: boolean,
-    ): readonly number[] => {
-      if (strict && !(low < high))
-        throw new Error("Finite ordered scalar query required");
+    ): readonly number[] {
+      if (strict && low >= high)
+        throw new Error("Ordered scalar query required");
       const result: number[] = [],
         stack: number[] = [1];
       while (stack.length) {
@@ -76,7 +74,7 @@ export namespace AutoMovieRecoveryScalarIndex {
       }
       result.sort((a: number, b: number): number => a - b);
       return result;
-    };
+    }
     return {
       cut: (level: number): readonly number[] => query(level, level, false),
       slab: (before: number, after: number): readonly number[] =>

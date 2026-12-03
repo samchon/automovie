@@ -4,7 +4,8 @@ import type {
   IAutoMovieRealizeConvexSupportLoft,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBernsteinAlgebra64 as B } from "../../AutoMovieEngineBernsteinAlgebra64";
+import { AutoMovieEngineText } from "../../../text/AutoMovieEngineText";
+import { AutoMovieEngineBernsteinAlgebra64 } from "../../AutoMovieEngineBernsteinAlgebra64";
 import type { IAutoMovieSupportLoftPlan64 } from "./IAutoMovieSupportLoftPlan64";
 
 /*
@@ -39,13 +40,14 @@ export function emitSupportLoft64(
     const offsetScale: number = Math.max(
       ...span.field.offsets.flat().map(Math.abs),
     );
-    const stationKey = (ordinal: number): string =>
-      ordinal === 0
+    function stationKey(ordinal: number): string {
+      return ordinal === 0
         ? `boundary.${spanIndex}`
         : ordinal + 1 === span.stations.length
           ? `boundary.${spanIndex + 1}`
           : `span.${spanIndex}.event.${ordinal}`;
-    const stationUnion = (ordinal: number): Map<string, string> => {
+    }
+    function stationUnion(ordinal: number): Map<string, string> {
       const key: string = stationKey(ordinal);
       const previous: Map<string, string> | undefined = stations.get(key);
       if (previous) return previous;
@@ -81,32 +83,32 @@ export function emitSupportLoft64(
         ].filter((pair: string): boolean => span.curves.has(pair));
         const roots: string[] = keys
           .map((pair: string): string => incidenceRepresentative(map, pair))
-          .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0));
+          .sort(AutoMovieEngineText.compareCodeUnits);
         for (const root of roots) map.set(root, roots[0]);
       }
       stations.set(key, map);
       return map;
-    };
-    const point = (
+    }
+    function point(
       pair: string,
       phase: number,
       station: string,
       union?: Map<string, string>,
-    ): IEmittedSupportLoftVertex => {
+    ): IEmittedSupportLoftVertex {
       const representative: string = union
         ? incidenceRepresentative(union, pair)
         : pair;
       const key: string = `${station}/${representative}`;
       const curve: IAutoMovieSupportLoftPlan64.ICurve = span.curves.get(pair)!;
       const own: [number, number, number] = [
-        B.scalar(curve.x, phase),
+        AutoMovieEngineBernsteinAlgebra64.scalar(curve.x, phase),
         phase === 0
           ? span.field.interval.lowerY
           : phase === 1
             ? span.field.interval.upperY
             : span.field.interval.lowerY +
               phase * (span.field.interval.upperY - span.field.interval.lowerY),
-        B.scalar(curve.z, phase),
+        AutoMovieEngineBernsteinAlgebra64.scalar(curve.z, phase),
       ];
       const sine: number = Math.abs(curve.determinant);
       const roundoff: number =
@@ -134,7 +136,7 @@ export function emitSupportLoft64(
       const result: IEmittedSupportLoftVertex = { point: own, id, roundoff };
       points.set(key, result);
       return result;
-    };
+    }
     for (let ordinal: number = 0; ordinal < span.intervals.length; ordinal++) {
       const interval: IAutoMovieSupportLoftPlan64.IInterval =
         span.intervals[ordinal];
@@ -178,7 +180,7 @@ export function emitSupportLoft64(
           throw new Error(
             "unsupported-support-collapse: complete section degenerates at a boundary event",
           );
-        if (rows.length && !(rows.at(-1)![0].point[1] < ring[0].point[1]))
+        if (rows.length && rows.at(-1)![0].point[1] >= ring[0].point[1])
           throw new Error(
             "unresolved-support-stations: physical Y increments are unrepresentable",
           );
@@ -187,7 +189,7 @@ export function emitSupportLoft64(
       for (let edge: number = 0; edge < interval.pairs.length; edge++) {
         const face: number = interval.faces[edge];
         const normal: readonly [number, number] = plan.normals[face];
-        const derivative: number[] = B.dScalar(
+        const derivative: number[] = AutoMovieEngineBernsteinAlgebra64.dScalar(
           span.field.offsets[face],
           1 / (span.field.interval.upperY - span.field.interval.lowerY),
         );
@@ -199,9 +201,9 @@ export function emitSupportLoft64(
               : row === interval.segments
                 ? after
                 : before + ((after - before) * row) / interval.segments;
-          const dy: number = B.scalar(derivative, phase);
+          const dy: number = AutoMovieEngineBernsteinAlgebra64.scalar(derivative, phase);
           const length: number = Math.hypot(normal[0], dy, normal[1]);
-          if (!(length > 0)) throw new Error("nonfinite-support-normal");
+          if (length <= 0) throw new Error("zero-support-normal");
           for (const vertex of [
             rows[row][edge],
             rows[row][(edge + 1) % interval.pairs.length],

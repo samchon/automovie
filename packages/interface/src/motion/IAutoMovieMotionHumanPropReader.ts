@@ -15,48 +15,72 @@ export interface IAutoMovieMotionHumanPropReader {
   /**
    * Its displayed world frame at a film second.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns The frame.
    */
-  frame(seconds: number): IAutoMovieRigidTransform;
+  frame(t: number): IAutoMovieRigidTransform;
 
   /**
-   * The displayed frame and prop-local geometry at one film second. Read
-   * during preparation only when a law needs the posed material geometry.
+   * The displayed frame and prop-local geometry at one film second. Read during
+   * preparation only when a law needs the posed material geometry.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns The displayed frame and the posed affordances and colliders.
    */
-  snapshot?(seconds: number): IAutoMovieMotionHumanPropReader.ISnapshot;
+  snapshot?(t: number): IAutoMovieMotionHumanPropReader.ISnapshot;
 
   /**
-   * A named contact's displayed world frame, including its placed articulation.
+   * Prepare a named contact's displayed world frame, including articulation.
    * Uses the same prop placement as {@link frame}.
    *
    * @param id The prop's point or affordance name.
-   * @param seconds Film seconds.
-   * @returns The named frame.
+   * @returns The named frame's reader at a film second.
    */
-  site?(id: string, seconds: number): IAutoMovieRigidTransform;
+  prepareSite?(id: string): (t: number) => IAutoMovieRigidTransform;
+
+  /**
+   * Whether the prop provably stays as placed until a film second: its
+   * {@link frame} and every {@link prepareSite} reader give the same values at every second up
+   * to and including it.
+   *
+   * `true` is a certificate a law may use to read the prop once instead of
+   * sampling it. `false` means rest is not proven, and the prop is read at
+   * every sample as before. A reader without this method proves nothing.
+   *
+   * @param t Film seconds.
+   * @returns Whether rest is proven through the second.
+   */
+  restsThrough?(t: number): boolean;
 
   /**
    * The original launch publication displaying the prop at a film second, if
    * the reader tracks flights and one still owns the prop.
    */
-  launchAt?(seconds: number): IAutoMovieMotionPropLaunch | undefined;
+  launchAt?(t: number): IAutoMovieMotionPropLaunch | undefined;
 
   /**
    * The selected launch and two displayed frames from one collision search
    * bounded by the later film second.
    *
-   * @param seconds The later film second, at interception.
+   * The flight is read with the hands the reading action declares it takes
+   * the prop with (`IAutoMovieMotionHumanActionLaw.catches`) left out of what
+   * the prop meets: those hands are this action's to place, so the pose they
+   * have before it (a carrier's) is no obstacle to the ball they reach for.
+   * They are left out from the launch through `seconds`, wider than the
+   * admitted capture's own window (its fitted approach, from the reception's
+   * start to the capture), because that start is the plan's output and does
+   * not exist while the plan reads its flight. The admission sweeps the flight
+   * again over the planned hands, so nothing the wider window leaves out goes
+   * unread.
+   *
+   * @param t The later film second, at interception.
    * @param before An earlier film second on the same launch to read for its
    *   approach.
    * @returns The launch identity and both world frames, if this flight owns
    *   both samples.
    */
   flightApproach?(
-    seconds: number,
+    t: number,
     before: number,
   ): IAutoMovieMotionHumanPropReader.IFlightApproach | undefined;
 
@@ -65,7 +89,7 @@ export interface IAutoMovieMotionHumanPropReader {
    * carrier at these film seconds.
    */
   mountAt?(
-    seconds: number,
+    t: number,
   ): Pick<IAutoMovieMotionHumanProp.IMounted, "prop" | "point"> | undefined;
 
   /**
@@ -73,24 +97,33 @@ export interface IAutoMovieMotionHumanPropReader {
    * displayed carrier then: the same grip custody the frame is read by, so a
    * law can ask who is armed instead of guessing from distances.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns The holding performer and hand, or none when no hand holds it.
    */
   holderAt?(
-    seconds: number,
+    t: number,
   ): IAutoMovieMotionHumanPropReader.IHolder | undefined;
 
   /**
+   * The performer and bone carrying this prop as worn at a film second.
+   * Reads the displayed custody history, including wear from earlier actions.
+   * At a hand's capture second the outgoing wear still supplies the frame.
+   */
+  wearerAt?(
+    t: number,
+  ): Pick<IAutoMovieMotionHumanProp.IWorn, "subject" | "bone"> | undefined;
+
+  /**
    * The travel of each of its articulations an act or its own track has moved
-   * by a film second (`AutoMovieMotionHumanPerformance.state`); an articulation absent from
-   * the record is at rest. Read at plan time like `frame`, so an act that
-   * operates a part starts from where the part is. Absent from a context that
-   * tracks no state, where every articulation is at rest.
+   * by a film second (`AutoMovieMotionHumanPerformance.state`); an articulation
+   * absent from the record is at rest. Read at plan time like `frame`, so an
+   * act that operates a part starts from where the part is. Absent from a
+   * context that tracks no state, where every articulation is at rest.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns Travel by articulation id.
    */
-  state?(seconds: number): Readonly<Record<string, number>>;
+  state?(t: number): Readonly<Record<string, number>>;
 }
 
 /** Observations a prop reader can return. */
@@ -112,6 +145,16 @@ export namespace IAutoMovieMotionHumanPropReader {
     frame: IAutoMovieRigidTransform;
     /** The prop's displayed world frame at the earlier time. */
     before: IAutoMovieRigidTransform;
+
+    /**
+     * The prop's world frame on this same flight at another film second, from
+     * the same collision search: the trajectory a catch reaches along before the
+     * later time.
+     *
+     * @param t A film second from the launch through the later time.
+     * @returns The world frame.
+     */
+    sample(t: number): IAutoMovieRigidTransform;
   }
 
   /** The hand that holds a prop at a film second. */

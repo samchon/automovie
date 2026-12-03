@@ -19,10 +19,12 @@ export namespace IAutoMovieHumanHandHeel {
     map: (q: readonly [number, number, number]) => AutoMovieVector3Tuple;
 
     /**
-     * The bone tube's point at a station `a` of the hand's axis and a phase `t`
-     * of the arm's section, left frame, mm: the arm's cut, or the wrist span's
-     * end section copied (the heel starts from it).
+     * Prepare the bone tube's cut through the given anchor point in the left
+     * frame. The reader takes the section phase and returns millimetres.
      */
-    bone: (a: number, t: number) => AutoMovieVector3Tuple;
+    prepareBone: (
+      a: number,
+      anchor: AutoMovieVector3Tuple,
+    ) => (t: number) => AutoMovieVector3Tuple;
   }
 }

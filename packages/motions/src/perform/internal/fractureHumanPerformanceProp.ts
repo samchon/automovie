@@ -2,11 +2,10 @@ import type {
   IAutoMovieInteractionEvent,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPropFracture,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanPerformance } from "../AutoMovieMotionHumanPerformance";
-import { HumanPropFracture } from "./HumanPropFracture";
+import { prepareHumanPropFracture } from "./HumanPropFracture";
 
 /*
  * Stage a model's replacement at a recorded hit on a placed prop
@@ -36,10 +35,9 @@ export function fractureHumanPerformanceProp<
     );
   return hit === undefined
     ? null
-    : HumanPropFracture(
+    : prepareHumanPropFracture(
         request,
         hit,
-        (seconds: number): IAutoMovieRigidTransform =>
-          performance.prop(subject, seconds),
+        performance.prop(subject),
       );
 }

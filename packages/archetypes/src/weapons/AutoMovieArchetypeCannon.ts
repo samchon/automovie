@@ -1,107 +1,118 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionProp,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
-import { CannonPieces } from "./internal/CannonPieces";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import type { ArchetypeTowing } from "../core/internal/ArchetypeTowing";
 import { FIELD_GUN } from "./constants/FIELD_GUN";
+import { AutoMovieArchetypeCannonData } from "./internal/AutoMovieArchetypeCannonData";
+import { CannonPieces } from "./internal/CannonPieces";
 import { buildFieldGun } from "./internal/buildFieldGun";
-import { cannonLaunch } from "./internal/cannonLaunch";
 import { cannonRecoil } from "./internal/cannonRecoil";
 import { cannonTowing } from "./internal/cannonTowing";
-import { AutoMovieArchetypeCannonData } from "./internal/AutoMovieArchetypeCannonData";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieTransform } from "@automovie/interface";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 
 /** Constructs the cannon archetype from its recipe. */
 export namespace AutoMovieArchetypeCannon {
-/**
- * A cannon on its carriage: the 6-pdr bronze field gun, Model 1839-1844, on its
- * M1841 carriage, as the 1862 Ordnance Manual gives them.
- *
- * The gun stands on level ground, its axle across `X` at the origin's `Z`, its
- * muzzle toward `+Z`. `muzzle` is the muzzle's face, `+Y` along the bore;
- * `vent` is the vent's outer orifice on the breech, `+Y` out along the vent,
- * which leans to the rear; both ride `elevation`, a hinge on the trunnions'
- * axis whose positive travel raises the muzzle up to the manual's 12 degrees
- * and whose reverse lowers it its 8 degrees below level.
- *
- * The elevating `screw` is the driver. Turning its handle sinks its head by the
- * pitch times its turns; `screwRise` translates it in its brass box, and
- * `elevation` follows the base ring's reference height through a table at every
- * whole degree. The pitch is borrowed from the mountain howitzer's screw,
- * provisional (`FIELD_GUN.SCREW`). The table models vertical coupling; the
- * ring's breadth and the screw head's full contact geometry remain unread. The
- * elevation coupling is reversible, so an author may name either the screw or
- * the desired elevation in a state, but never both; existing elevation-based
- * launches use the same relation. The handle rides the translated head.
- *
- * `trail` is the top of the trail's end, where the trail handspike bears to
- * traverse the piece; where the pointing rings sit on it is unread. The
- * friction `primer` stands in the vent and the `lanyard`'s toggle 12 ft behind
- * it fires it when drawn by the wire's length; the `handspike`, the `limber`'s
- * pintle seat, the `axle` and each wheel's top (`leftWheel`, `rightWheel`) are
- * the crew's other contacts. `muzzleVelocity`, `recoil` and `ball` are the
- * manual's and Gibbon's. `leftSpin` and `rightSpin` turn the wheels on the
- * axle, a positive turn rolling them forward. The gun rests on its iron tires
- * and its wooden trail, two materials, so its body carries no friction.
- *
- * @param params The kind and any dimension the author fixes.
- * @param seed The seed that draws every dimension left free inside its band;
- *   absent, each takes the middle of its band.
- * @returns The cannon.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
- */
-export function create(
-  params: AutoMovieArchetypeCannon.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeCannon.Affordance, AutoMovieArchetypeCannon.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCannon.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCannon.Dimension>(
-      "cannon",
-      AutoMovieArchetypeCannon.UNITS,
-      seed,
-      params,
-    );
-  const kind: AutoMovieArchetypeCannon.Kind = ArchetypeDraw.choice(
-    "cannon",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeCannon.KINDS,
-  );
-  // A mortar is one of the manual's two whole; the guns have one read gun each, their bands.
-  draw.model<AutoMovieArchetypeCannon.Model>(
-    "model",
-    params.model,
-    AutoMovieArchetypeCannon.MODELS[kind],
-  );
-  draw.dimensions(AutoMovieArchetypeCannon.BANDS[kind], AutoMovieArchetypeCannon.BANDS);
-  const d: Partial<Record<AutoMovieArchetypeCannon.Dimension, number>> = { ...draw.values };
-  const builder: AutoMovieArchetypeBuilder<
+  /**
+   * A cannon on its carriage: the 6-pdr bronze field gun, Model 1839-1844, on
+   * its M1841 carriage, as the 1862 Ordnance Manual gives them.
+   *
+   * The gun stands on level ground, its axle across `X` at the origin's `Z`,
+   * its muzzle toward `+Z`. `muzzle` is the muzzle's face, `+Y` along the bore;
+   * `vent` is the vent's outer orifice on the breech, `+Y` out along the vent,
+   * which leans to the rear; both ride `elevation`, a hinge on the trunnions'
+   * axis whose positive travel raises the muzzle up to the manual's 12 degrees
+   * and whose reverse lowers it its 8 degrees below level.
+   *
+   * The elevating `screw` is the driver. Turning its handle sinks its head by
+   * the pitch times its turns; `screwRise` translates it in its brass box, and
+   * `elevation` follows the base ring's reference height through a table at
+   * every whole degree. The pitch is borrowed from the mountain howitzer's
+   * screw, provisional (`FIELD_GUN.SCREW`). The table models vertical coupling;
+   * the ring's breadth and the screw head's full contact geometry remain
+   * unread. The elevation coupling is reversible, so an author may name either
+   * the screw or the desired elevation in a state, but never both; existing
+   * elevation-based launches use the same relation. The handle rides the
+   * translated head.
+   *
+   * `trail` is the top of the trail's end, where the trail handspike bears to
+   * traverse the piece; where the pointing rings sit on it is unread. The
+   * friction `primer` stands in the vent and the `lanyard`'s toggle 12 ft
+   * behind it fires it when drawn by the wire's length; the `handspike`, the
+   * `limber`'s pintle seat, the `axle` and each wheel's top (`leftWheel`,
+   * `rightWheel`) are the crew's other contacts. `muzzleVelocity`, `recoil` and
+   * `ball` are the manual's and Gibbon's. `leftSpin` and `rightSpin` turn the
+   * wheels on the axle, a positive turn rolling them forward. The gun rests on
+   * its iron tires and its wooden trail, two materials, so its body carries no
+   * friction.
+   *
+   * @param params The kind and any dimension the author fixes.
+   * @param seed The seed that draws every dimension left free inside its band;
+   *   absent, each takes the middle of its band.
+   * @returns The cannon.
+   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+   */
+  export function create(
+    params: AutoMovieArchetypeCannon.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeCannon.Affordance,
     AutoMovieArchetypeCannon.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    id: params.id,
-    name: kind,
-    draw,
-  });
-  if (kind === "fieldGun") buildFieldGun(builder, d.recoil!);
-  else if (kind === "navalGun") CannonPieces.naval(builder, d);
-  else if (kind === "mortar") CannonPieces.mortar(builder, d);
-  else CannonPieces.swivel(builder, d);
-  return builder.build(d.mass!);
-}
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCannon.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCannon.Dimension>(
+        "cannon",
+        AutoMovieArchetypeCannon.UNITS,
+        seed,
+        params,
+      );
+    const kind: AutoMovieArchetypeCannon.Kind = params.kind;
+    // A mortar is one of the manual's two whole; the guns have one read gun each, their bands.
+    draw.model<AutoMovieArchetypeCannon.Model>(
+      "model",
+      params.model,
+      AutoMovieArchetypeCannon.MODELS[kind],
+    );
+    draw.dimensions(
+      AutoMovieArchetypeCannon.BANDS[kind],
+      AutoMovieArchetypeCannon.BANDS,
+    );
+    const d: Partial<Record<AutoMovieArchetypeCannon.Dimension, number>> = {
+      ...draw.values,
+    };
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeCannon.Affordance,
+      AutoMovieArchetypeCannon.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "composite",
+      acoustic: "metal",
+      id: params.id,
+      name: kind,
+      draw,
+    });
+    if (kind === "fieldGun") buildFieldGun(builder, d.recoil!);
+    else if (kind === "navalGun") CannonPieces.naval(builder, d);
+    else if (kind === "mortar") CannonPieces.mortar(builder, d);
+    else CannonPieces.swivel(builder, d);
+    return builder.build(d.mass!);
+  }
 
   /**
-   * The kinds of cannon: the 6-pdr field gun, a 32-pounder naval gun on its
-   * truck carriage, a mortar on its bed, and a swivel gun on its yoke.
+   * The kinds of cannon:
+   *
+   * - `fieldGun`: the 6-pdr field gun.
+   * - `navalGun`: a 32-pounder naval gun on its truck carriage.
+   * - `mortar`: a mortar on its bed.
+   * - `swivelGun`: a swivel gun on its yoke.
    */
   export type Kind = "fieldGun" | "navalGun" | "mortar" | "swivelGun";
 
@@ -114,10 +125,28 @@ export function create(
   ];
 
   /**
+   * The read model names each kind selects from in `MODELS`, `never` for a kind
+   * without read models.
+   */
+  export interface IKindModels {
+    /** None: a field gun has no read models. */
+    fieldGun: never;
+
+    /** None: a naval gun has no read models. */
+    navalGun: never;
+
+    /** The US 10-inch siege mortar and the 24-pounder Coehorn, model 1841. */
+    mortar: "siege10" | "coehorn24";
+
+    /** None: a swivel gun has no read models. */
+    swivelGun: never;
+  }
+
+  /**
    * The read mortars: the US 10-inch siege mortar and the 24-pounder Coehorn,
    * model 1841.
    */
-  export type Model = "siege10" | "coehorn24";
+  export type Model = IKindModels[Kind];
 
   /**
    * Each kind's models whole: the 10-inch siege mortar's 10 in bore, 28 in
@@ -128,16 +157,11 @@ export function create(
    * https://archive.org/details/cu31924031187887; each mass the mortar's with
    * its bed's). The guns have none.
    */
-  export const MODELS: Readonly<
-    Partial<
-      Record<
-        Kind,
-        Readonly<
-          Partial<Record<Model, Readonly<Partial<Record<Dimension, number>>>>>
-        >
-      >
-    >
-  > = {
+  export const MODELS: Readonly<{
+    [K in Kind]?: Readonly<
+      Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
+    >;
+  }> = {
     mortar: {
       siege10: {
         bore: 10 * AutoMovieArchetypeUnits.INCH,
@@ -181,7 +205,7 @@ export function create(
    *   tilts it; it rides `elevation`.
    * - `recoil`: a field gun's whole carriage running back along the ground by its
    *   `recoil`, a slider every other part and contact rides;
-   *   `createCannon.recoil` drives it after a shot.
+   *   `AutoMovieArchetypeCannon.recoil` drives it after a shot.
    * - `elevation`: the tube's hinge on the trunnions' axis, raising the muzzle
    *   and, in reverse, lowering it.
    * - `screwRise`: the elevating screw rising and sinking in its box with the
@@ -262,12 +286,19 @@ export function create(
   };
 
   /** The parameters: the kind, and any dimension fixed to its value. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type IParams = {
+    [K in Kind]: IKindParams<K>;
+  }[Kind];
+
+  /** One kind's parameters, offering only the models that kind reads. */
+  export interface IKindParams<K extends Kind> extends Partial<
+    Record<Dimension, number>
+  > {
     /** Which cannon. */
-    kind: Kind;
+    kind: K;
 
     /** Which read mortar; drawn from the seed when absent. The guns have none. */
-    model?: Model;
+    model?: IKindModels[K];
 
     /** The model's id, unique in a scene; `cannon` when absent. */
     id?: string;
@@ -430,14 +461,79 @@ export function create(
    * along the bore at its muzzle velocity: `cannonLaunch`, which refuses a kind
    * that publishes no muzzle velocity.
    */
-  export const launch: typeof cannonLaunch = cannonLaunch;
+  export function launch(
+    gun: AutoMovieArchetype<Affordance, Dimension>,
+    state: Readonly<Partial<Record<Affordance, number>>> = {},
+  ): ILaunch {
+    const speed: number | undefined = gun.dimensions.muzzleVelocity;
+    if (speed === undefined)
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype: "cannon",
+        axis: "kind",
+        value: gun.name,
+        feasible: { kind: "alternatives", values: ["fieldGun", "navalGun"] },
+        reason: `the ${gun.name} publishes no muzzle velocity`,
+        fix: "launch from a field gun or a naval gun",
+      });
+    if (speed <= 0)
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype: "cannon",
+        axis: "muzzleVelocity",
+        value: speed,
+        feasible: null,
+        reason: "launch velocity must be positive",
+        fix: "supply a recorded positive muzzle velocity in metres per second",
+      });
+    const calibre: number | undefined = gun.dimensions.ball;
+    const bore: number | undefined = gun.dimensions.bore;
+    if (calibre === undefined || calibre <= 0)
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype: "cannon",
+        axis: "ball",
+        value: calibre,
+        feasible: null,
+        reason:
+          "launch needs a known positive shot diameter, not a bore diameter",
+        fix: "supply the recorded shot diameter in metres",
+      });
+    if (bore !== undefined && bore <= calibre)
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype: "cannon",
+        axis: "bore",
+        value: bore,
+        feasible: null,
+        reason: "the declared bore must be wider than the shot",
+        fix: "use a shot and bore with their recorded positive windage",
+      });
+    const posed: AutoMovieArchetype<
+      AutoMovieArchetypeCannon.Affordance,
+      AutoMovieArchetypeCannon.Dimension
+    > = Object.keys(state).length === 0 ? gun : gun.articulate(state);
+    const muzzle: IAutoMovieTransform = posed.affordance("muzzle").frame;
+    return {
+      origin: { ...muzzle.translation },
+      direction: AutoMovieArchetypeFrame.axis(muzzle, "y"),
+      speed,
+      calibre,
+    };
+  }
 
   /**
-   * A field gun's recoil after a shot, run back from rest by its read recoil
-   * and slowed evenly to rest: `cannonRecoil`, which refuses a gun without a
+   * A field gun's recoil after a shot as the track a prop law plays
+   * (`AutoMovieMotionProp.articulate`), run back from rest by its read recoil
+   * and braked evenly to rest: `cannonRecoil`, which refuses a gun without a
    * `recoil` slider.
    */
-  export const recoil: typeof cannonRecoil = cannonRecoil;
+  export function recoil(
+    gun: AutoMovieArchetype<Affordance, Dimension>,
+    start: number,
+  ): IAutoMovieMotionProp.ITrack<Affordance> {
+    return cannonRecoil(gun, start);
+  }
 
   /**
    * Field-gun axle support for generic towing; cannonTowing admits its kind.
@@ -452,5 +548,9 @@ export function create(
    * @throws {AutoMovieArchetypeRefusal} If a required wheel-spin affordance is
    *   absent.
    */
-  export const towing: typeof cannonTowing = cannonTowing;
+  export function towing(
+    gun: AutoMovieArchetype<Affordance, Dimension>,
+  ): ArchetypeTowing.Support<Affordance> {
+    return cannonTowing(gun);
+  }
 }

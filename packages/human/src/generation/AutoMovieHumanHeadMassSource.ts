@@ -1,4 +1,8 @@
-import { AutoMovieEngineViewOutline, AutoMovieEngineViewSection } from "@automovie/engine";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadBackProfile,
   IAutoMovieHumanHeadLandmarks,
@@ -52,19 +56,13 @@ export namespace AutoMovieHumanHeadMassSource {
     const SPACING: number = density.spacing;
     const ORDER: number = density.order;
     const SAMPLES: number = density.samples;
-    const {
-      centreAt,
-      shoulder,
-      smooth,
-    }: Pick<
-      typeof AutoMovieHumanHeadMassProfile,
-      "centreAt" | "shoulder" | "smooth"
-    > = AutoMovieHumanHeadMassProfile;
     const m: IAutoMovieHumanHeadLandmarks = plan.landmarks;
     const g: number = m.glabella[1];
     const neck: typeof plan.neck.curves = plan.neck.curves;
     const preparedRadius: IAutoMovieViewOutline.IResult | null =
-      neck === undefined ? null : AutoMovieEngineViewOutline.create(neck.radius);
+      neck === undefined
+        ? null
+        : AutoMovieEngineViewOutline.create(neck.radius);
     if (preparedRadius !== null && !preparedRadius.success)
       throw new Error(`Head neck radius: ${preparedRadius.detail}`);
     const radius: IAutoMovieViewOutline.IOutline | null =
@@ -137,10 +135,7 @@ export namespace AutoMovieHumanHeadMassSource {
       for (let k: number = 0; k < n; k++) stations.push(a + ((b - a) * k) / n);
     }
     stations.push(last);
-    if (
-      bottom !== undefined &&
-      (bottom < first || bottom >= last)
-    )
+    if (bottom !== undefined && (bottom < first || bottom >= last))
       throw new Error(
         "Head mass needs a regular lower boundary inside its unchanged original source domain",
       );
@@ -153,7 +148,7 @@ export namespace AutoMovieHumanHeadMassSource {
             station,
             value:
               component === 0
-                ? centreAt(plan, station)
+                ? AutoMovieHumanHeadMassProfile.centreAt(plan, station)
                 : component === 1
                   ? station
                   : 0,
@@ -197,12 +192,10 @@ export namespace AutoMovieHumanHeadMassSource {
       });
     if (!preparedFrontResult.success)
       throw new Error(`Head front declaration: ${preparedFrontResult.detail}`);
-    const preparedFront: IAutoMovieViewOutline.IOutline = preparedFrontResult.value;
+    const preparedFront: IAutoMovieViewOutline.IOutline =
+      preparedFrontResult.value;
     function readFront(y: number): number {
-      const valueResult = AutoMovieEngineViewOutline.value(
-        preparedFront,
-        y,
-      );
+      const valueResult = AutoMovieEngineViewOutlineRead.value(preparedFront, y);
       if (!valueResult.success)
         throw new Error(`Head front declaration: ${valueResult.reason}`);
       return valueResult.value;
@@ -210,8 +203,8 @@ export namespace AutoMovieHumanHeadMassSource {
 
     // Named caliper points constrain the actual section at their own X/Y.
     // A lateral maximum at the axis is not that point's breadth.
-    const vault: number = shoulder(plan.vault);
-    const face: number = shoulder(
+    const vault: number = AutoMovieHumanHeadMassProfile.shoulder(plan.vault);
+    const face: number = AutoMovieHumanHeadMassProfile.shoulder(
       faceExponent ?? AutoMovieHumanHeadPrior.PRIOR.frame.plan,
     );
     function extentsAt(y: number): [number, number, number, number] {
@@ -241,19 +234,25 @@ export namespace AutoMovieHumanHeadMassSource {
         return (
           widths[1]! +
           (plan.breadth / 2 - widths[1]!) *
-            smooth((y - m.zygion[1]) / (g - m.zygion[1]))
+            AutoMovieHumanHeadMassProfile.smooth(
+              (y - m.zygion[1]) / (g - m.zygion[1]),
+            )
         );
       if (y >= m.gonion[1])
         return (
           widths[0]! +
           (widths[1]! - widths[0]!) *
-            smooth((y - m.gonion[1]) / (m.zygion[1] - m.gonion[1]))
+            AutoMovieHumanHeadMassProfile.smooth(
+              (y - m.gonion[1]) / (m.zygion[1] - m.gonion[1]),
+            )
         );
       const lower: number = neck?.band[1] ?? plan.y0;
       return (
         plan.neck.radius +
         (widths[0]! - plan.neck.radius) *
-          smooth((y - lower) / (m.gonion[1] - lower))
+          AutoMovieHumanHeadMassProfile.smooth(
+            (y - lower) / (m.gonion[1] - lower),
+          )
       );
     }
 
@@ -272,7 +271,7 @@ export namespace AutoMovieHumanHeadMassSource {
       // Null above the neck's band or without a neck: the back profile reads.
       const radialResult: IAutoMovieResult<IAutoMovieViewOutline.IReading> | null =
         radius !== null && station <= neck!.band[1]
-          ? AutoMovieEngineViewOutline.at(radius, station)
+          ? AutoMovieEngineViewOutlineRead.at(radius, station)
           : null;
       if (radialResult !== null && !radialResult.success)
         throw new Error(`Head neck radial source: ${radialResult.reason}`);
@@ -347,7 +346,9 @@ export namespace AutoMovieHumanHeadMassSource {
 
     // Every candidate borrows the exact same lower controls and section solves.
     return (cranialTapePower?: number): IAutoMovieViewPart => {
-      const cranial: number = shoulder(cranialTapePower ?? plan.vault);
+      const cranial: number = AutoMovieHumanHeadMassProfile.shoulder(
+        cranialTapePower ?? plan.vault,
+      );
       const frontal: number = AutoMovieHumanHeadSectionConstraints.frontal(
         extentsAt(g),
         cranial,
@@ -437,7 +438,9 @@ export namespace AutoMovieHumanHeadMassSource {
                   knots: [
                     [
                       first,
-                      neck === undefined ? vault : AutoMovieEngineViewSection.ELLIPSE,
+                      neck === undefined
+                        ? vault
+                        : AutoMovieEngineViewSection.ELLIPSE,
                     ],
                     ...(neck === undefined
                       ? []

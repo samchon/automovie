@@ -1,19 +1,17 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAudit,
   IAutoMovieMotionHumanAuditContinuity,
-  IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditTangle,
   IAutoMovieMotionHumanBody,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditBalance } from "./AutoMovieMotionHumanAuditBalance";
 import { AutoMovieMotionHumanAuditContinuity } from "./AutoMovieMotionHumanAuditContinuity";
 import { AutoMovieMotionHumanAuditGround } from "./AutoMovieMotionHumanAuditGround";
 import { AutoMovieMotionHumanAuditLimits } from "./AutoMovieMotionHumanAuditLimits";
-import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 import { AutoMovieMotionHumanAuditTangle } from "./AutoMovieMotionHumanAuditTangle";
 
 /*
@@ -36,13 +34,6 @@ import { AutoMovieMotionHumanAuditTangle } from "./AutoMovieMotionHumanAuditTang
  * action's own tests.
  */
 export namespace AutoMovieMotionHumanAudit {
-  /*
-   * The default limits (`AutoMovieMotionHumanAuditLimits`).
-   */
-  export const LIMITS: Readonly<
-    Record<IAutoMovieMotionHumanAudit.Check, number>
-  > = AutoMovieMotionHumanAuditLimits;
-
   /*
    * The checks in report order.
    */
@@ -81,7 +72,7 @@ export namespace AutoMovieMotionHumanAudit {
       rate,
     );
     const limits: IAutoMovieMotionHumanAudit.ILimits = {
-      ...LIMITS,
+      ...AutoMovieMotionHumanAuditLimits,
       ...options.limits,
     };
     const measures: IAutoMovieMotionHumanAudit.IReport["measures"] = {};
@@ -123,8 +114,8 @@ export namespace AutoMovieMotionHumanAudit {
           motion,
           subject,
           rate,
-          limits.jump ?? LIMITS.jump,
-          limits.reversal ?? LIMITS.reversal,
+          limits.jump ?? AutoMovieMotionHumanAuditLimits.jump,
+          limits.reversal ?? AutoMovieMotionHumanAuditLimits.reversal,
         );
       if (limits.jump !== null) measures.jump = continuity.jump;
       if (limits.reversal !== null) measures.reversal = continuity.reversal;
@@ -138,17 +129,22 @@ export namespace AutoMovieMotionHumanAudit {
         rate,
       );
     const findings: IAutoMovieMotionHumanAudit.IFinding[] = [];
-    for (const check of CHECKS) {
-      const measure: IAutoMovieMotionHumanAuditMeasure | undefined =
-        measures[check];
-      const limit: number | null = limits[check];
+    for (const [check, measure, limit] of [
+      ["tangle", measures.tangle, limits.tangle],
+      ["floor", measures.floor, limits.floor],
+      ["slip", measures.slip, limits.slip],
+      ["lift", measures.lift, limits.lift],
+      ["jump", measures.jump, limits.jump],
+      ["reversal", measures.reversal, limits.reversal],
+      ["speed", measures.speed, limits.speed],
+      ["balance", measures.balance, limits.balance],
+    ] as const)
       if (
         measure !== undefined &&
         limit !== null &&
         measure.value > limit + 1e-9
       )
         findings.push({ check, limit, ...measure });
-    }
     return { measures, pairs, findings };
   }
 
@@ -163,8 +159,8 @@ export namespace AutoMovieMotionHumanAudit {
     return report.findings
       .map((f: IAutoMovieMotionHumanAudit.IFinding): string =>
         f.check === "speed"
-          ? `speed ${f.value.toFixed(2)} m/s > ${f.limit} at ${f.seconds.toFixed(3)} s (${f.where})`
-          : `${f.check} ${(f.value * 1000).toFixed(1)} mm > ${(f.limit * 1000).toFixed(1)} at ${f.seconds.toFixed(3)} s (${f.where})`,
+          ? `speed ${f.value.toFixed(2)} m/s > ${f.limit} at ${f.time.toFixed(3)} s (${f.where})`
+          : `${f.check} ${(f.value * 1000).toFixed(1)} mm > ${(f.limit * 1000).toFixed(1)} at ${f.time.toFixed(3)} s (${f.where})`,
       )
       .join("; ");
   }
@@ -175,36 +171,34 @@ export namespace AutoMovieMotionHumanAudit {
  * checks' shared grid evaluated once, before any check reads them, and passed
  * to each; any other read evaluates the source directly.
  */
-const prepareFrames = (
+function prepareFrames(
   source: IAutoMovieMotionHumanAuditMotion,
   subject: string,
   rate: number,
-): IAutoMovieMotionHumanAuditMotion => {
-  const frames: Map<
-    number,
-    Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>
-  > = new Map(
-    HumanAuditMotion.grid(0, source.duration, rate).map(
-      (
-        seconds: number,
-      ): [number, Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>] => [
-        seconds,
-        source.bones(subject, seconds),
-      ],
-    ),
+): IAutoMovieMotionHumanAuditMotion {
+  const times: readonly number[] = AutoMovieMotionHumanAuditMotion.grid(
+    0,
+    source.end,
+    rate,
+  );
+  const own: (t: number) => IAutoMovieResolvedBones = source.bones(subject);
+  const frames: readonly IAutoMovieResolvedBones[] = times.map(
+    (t: number): IAutoMovieResolvedBones => own(t),
   );
   return {
-    duration: source.duration,
-    segments: (who: string) => source.segments(who),
+    end: source.end,
+    segments: source.segments.bind(source),
     ...(source.support === undefined
       ? {}
       : { support: source.support.bind(source) }),
     ...(source.water === undefined ? {} : { water: source.water.bind(source) }),
-    bones: (
-      who: string,
-      seconds: number,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-      (who === subject ? frames.get(seconds) : undefined) ??
-      source.bones(who, seconds),
+    bones: (who: string): ((t: number) => IAutoMovieResolvedBones) => {
+      if (who !== subject) return source.bones(who);
+      return (t: number): IAutoMovieResolvedBones => {
+        // An instant of the grid is its place in it.
+        const place: number = t === source.end ? times.length - 1 : Math.round(t * rate);
+        return times[place] === t ? frames[place]! : own(t);
+      };
+    },
   };
-};
+}

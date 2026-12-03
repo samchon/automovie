@@ -1,6 +1,9 @@
-import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
 
-import type { staggerRecover } from "./staggerRecover";
+import { staggerRecover } from "./staggerRecover";
 
 /*
  * The feet's contact windows of a stagger: each foot is planted on the ground
@@ -15,28 +18,29 @@ export function staggerContacts(
   recovery: staggerRecover.IRecovery,
   duration: number,
 ): IAutoMovieMotionHumanContactWindow[] {
-  const out: IAutoMovieMotionHumanContactWindow[] = [];
-  for (const side of ["left", "right"] as const) {
-    let from: number = 0;
-    for (const step of recovery.steps) {
-      if (step.side !== side) continue;
-      if (step.start > from)
-        out.push({
-          part: `${side}Foot`,
-          kind: "plant",
-          from: from / duration,
-          to: step.start / duration,
-          support: { kind: "ground" },
-        });
-      from = step.land;
-    }
-    out.push({
-      part: `${side}Foot`,
-      kind: "plant",
-      from: Math.min(1, from / duration),
-      to: 1,
-      support: { kind: "ground" },
-    });
-  }
-  return out;
+  return (["left", "right"] as const).flatMap(
+    (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] => {
+      const out: IAutoMovieMotionHumanContactWindow[] = [];
+      let landed: number = 0;
+      for (const step of staggerRecover.prepareFoot(recovery.steps, side).steps) {
+        if (step.start > landed)
+          out.push({
+            part: `${side}Foot`,
+            kind: "plant",
+            start: landed / duration,
+            end: step.start / duration,
+            support: { kind: "ground" },
+          });
+        landed = step.land;
+      }
+      out.push({
+        part: `${side}Foot`,
+        kind: "plant",
+        start: Math.min(1, landed / duration),
+        end: 1,
+        support: { kind: "ground" },
+      });
+      return out;
+    },
+  );
 }

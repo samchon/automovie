@@ -9,21 +9,28 @@
  * which the series share too little shape to name a lag; it is this
  * measurement's chosen default, not a value from the recommendation.
  */
-export const AutoMovieEngineLipSync: Readonly<{
-  /** Earliest accepted lag, sound ahead of the picture, in milliseconds. */
-  leadMilliseconds: number;
+export const AutoMovieEngineLipSync: Readonly<AutoMovieEngineLipSync.ITolerance> =
+  {
+    leadMilliseconds: -45,
+    lagMilliseconds: 125,
+    windowSeconds: 0.25,
+    minimumCorrelation: 0.3,
+  };
 
-  /** Latest accepted lag, sound behind the picture, in milliseconds. */
-  lagMilliseconds: number;
+/** Named shapes of `AutoMovieEngineLipSync`. */
+export namespace AutoMovieEngineLipSync {
+  /** The accepted lip-sync lag range and its measurement window. */
+  export interface ITolerance {
+    /** Earliest accepted lag, sound ahead of the picture, in milliseconds. */
+    leadMilliseconds: number;
 
-  /** Window widening on each side of the speech span, in seconds. */
-  windowSeconds: number;
+    /** Latest accepted lag, sound behind the picture, in milliseconds. */
+    lagMilliseconds: number;
 
-  /** Peak correlation below which the measurement is inconclusive. */
-  minimumCorrelation: number;
-}> = {
-  leadMilliseconds: -45,
-  lagMilliseconds: 125,
-  windowSeconds: 0.25,
-  minimumCorrelation: 0.3,
-};
+    /** Window widening on each side of the speech span, in seconds. */
+    windowSeconds: number;
+
+    /** Peak correlation below which the measurement is inconclusive. */
+    minimumCorrelation: number;
+  }
+}

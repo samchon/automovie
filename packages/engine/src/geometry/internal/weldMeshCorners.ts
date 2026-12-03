@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMeshWeldGrid } from "../../constants/AutoMovieEngineMeshWeldGrid";
-import { resolveMeshPhysicalVertices } from "../../math/internal/resolveMeshPhysicalVertices";
-import { triangleIndicesOf } from "./triangleIndicesOf";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { AutoMovieEngineGeometry } from "../AutoMovieEngineGeometry";
 
 /*
  * Weld a mesh's triangle corners into the identities its topology is measured
@@ -25,25 +25,25 @@ import { triangleIndicesOf } from "./triangleIndicesOf";
  * The `triangleIndicesOf` refusal for a malformed index buffer, and the
  * physical correspondence refusals.
  */
-export const weldMeshCorners: (
+export function weldMeshCorners(
   mesh: IAutoMovieMesh,
   label: string,
-) => weldMeshCorners.IResult = (
-  mesh: IAutoMovieMesh,
-  label: string,
-): weldMeshCorners.IResult => {
-  const indices: number[] = triangleIndicesOf(mesh, label);
+): weldMeshCorners.IResult {
+  const indices: number[] = AutoMovieEngineGeometry.triangleIndicesOf(mesh, label);
   const physical: IAutoMovieResolvedPhysicalVertices | undefined =
     mesh.physicalVertices === undefined
       ? undefined
-      : resolveMeshPhysicalVertices(mesh);
+      : AutoMovieEngineMath.resolveMeshPhysicalVertices(mesh);
   const cells: Map<string, number> = new Map();
-  const key: (at: number) => string = (at: number): string =>
-    [0, 1, 2]
+  function key(at: number): string {
+    return [0, 1, 2]
       .map((axis: number): number =>
-        Math.round(mesh.positions[at * 3 + axis]! * AutoMovieEngineMeshWeldGrid),
+        Math.round(
+          mesh.positions[at * 3 + axis]! * AutoMovieEngineMeshWeldGrid,
+        ),
       )
       .join(",");
+  }
   const corners: number[] = [];
   const degenerate: number[] = [];
   for (let at: number = 0; at < indices.length; at += 3) {
@@ -74,7 +74,7 @@ export const weldMeshCorners: (
     degenerate,
     identities: physical === undefined ? cells.size : physical.labels.length,
   };
-};
+}
 
 /*
  * The result of welding one mesh's triangle corners.

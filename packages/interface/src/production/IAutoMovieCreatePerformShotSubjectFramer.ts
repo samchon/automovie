@@ -29,7 +29,7 @@ export namespace IAutoMovieCreatePerformShotSubjectFramer {
    * full box. Actor translations under a staged facing and live bone positions
    * move their framed base by the same offset. A camera subject holds still.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed compiled model registry, retained by the returned closure.
      * Undefined or an unresolved model uses the node's rig span, then the
@@ -61,5 +61,5 @@ export namespace IAutoMovieCreatePerformShotSubjectFramer {
      * node facing.
      */
     rotations: ReadonlyMap<string, IAutoMovieQuaternion>;
-  };
+  }
 }

@@ -34,11 +34,9 @@ import type { IAutoMovieRenderApplySectionPlanesProps } from "../IAutoMovieRende
  * changes, so one version update does not measure a compile count or a
  * cost-free render.
  */
-export const applySectionPlanes: (
+export function applySectionPlanes(
   props: IAutoMovieRenderApplySectionPlanesProps,
-) => THREE.Plane[] = (
-  props: IAutoMovieRenderApplySectionPlanesProps,
-): THREE.Plane[] => {
+): THREE.Plane[] {
   const built: THREE.Plane[] = props.planes.map(
     (plane: IAutoMovieSectionPlane): THREE.Plane =>
       new THREE.Plane().setFromNormalAndCoplanarPoint(
@@ -64,4 +62,4 @@ export const applySectionPlanes: (
     },
   );
   return built;
-};
+}

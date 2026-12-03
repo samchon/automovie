@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
 /*
  * The included joint angles of one horse limb at a phase of its swimming
@@ -31,19 +29,25 @@ import {
  * 1).
  * Returns: The three included angles of that end's measured joints and the
  * slope of its upper bone, degrees.
- * For a nonfinite phase.
  */
-export function EquineSwimStroke(
+export function prepareEquineSwimStroke(
   end: EquineSwimStroke.End,
-  phase: number,
-): EquineSwimStroke.IAngles {
-  const at: number = phase - Math.floor(phase);
+): (phase: number) => EquineSwimStroke.IAngles {
   const events: EquineSwimStroke.IEnd = EquineSwimStroke.EVENTS[end];
-  return {
-    swing: cycle(events.swing, at),
-    upper: cycle(events.upper, at),
-    middle: cycle(events.middle, at),
-    lower: cycle(events.lower, at),
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const swing: (since: number) => number = prepareCycle(events.swing, share);
+  const upper: (since: number) => number = prepareCycle(events.upper, share);
+  const middle: (since: number) => number = prepareCycle(events.middle, share);
+  const lower: (since: number) => number = prepareCycle(events.lower, share);
+  return (phase: number): EquineSwimStroke.IAngles => {
+    const u: number = phase - Math.floor(phase);
+    return {
+      swing: swing(u),
+      upper: upper(u),
+      middle: middle(u),
+      lower: lower(u),
+    };
   };
 }
 
@@ -200,16 +204,21 @@ export namespace EquineSwimStroke {
 /*
  * One joint's angle on its two minimum-jerk segments between its extremes.
  */
-function cycle(joint: EquineSwimStroke.IJoint, phase: number): number {
+function prepareCycle(
+  joint: EquineSwimStroke.IJoint,
+  share: (u: number) => number,
+): (phase: number) => number {
   const { flexion, extension, flexed, extended } = joint;
   const toFlexion: number = wrap(flexed - extended);
-  const since: number = wrap(phase - extended);
-  if (since <= toFlexion)
-    return extension + (flexion - extension) * AutoMovieEngineMotionSampling.minimumJerk(since / toFlexion).s;
-  return (
-    flexion +
-    (extension - flexion) * AutoMovieEngineMotionSampling.minimumJerk((since - toFlexion) / (1 - toFlexion)).s
-  );
+  return (phase: number): number => {
+    const since: number = wrap(phase - extended);
+    if (since <= toFlexion)
+      return extension + (flexion - extension) * share(since / toFlexion);
+    return (
+      flexion +
+      (extension - flexion) * share((since - toFlexion) / (1 - toFlexion))
+    );
+  };
 }
 
 /*

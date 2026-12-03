@@ -1,6 +1,5 @@
 import type { IAutoMovieMark } from "@automovie/interface";
 import type {
-  AutoMovieRenderDrawSubjects,
   IAutoMovieRenderDrawScene,
   IAutoMovieRenderDrawSubject,
 } from "@automovie/render";
@@ -18,10 +17,10 @@ import { AutoMovieHumanCaptureSubjects } from "../capture/AutoMovieHumanCaptureS
  * pnpm capture --views "front@ortho;right@ortho;three-quarter" --marks curve/*
  * ```
  */
-export const subjects: AutoMovieRenderDrawSubjects = (): Readonly<
+export function subjects(): Readonly<
   Record<string, IAutoMovieRenderDrawSubject>
-> =>
-  Object.fromEntries(
+> {
+  return Object.fromEntries(
     AutoMovieHumanCaptureSubjects.list().map(
       (name: string): [string, IAutoMovieRenderDrawSubject] => [
         name,
@@ -29,6 +28,7 @@ export const subjects: AutoMovieRenderDrawSubjects = (): Readonly<
       ],
     ),
   );
+}
 
 /*
  * Width and height of every picture drawn, pixels: square, because a standing figure is read from all sides.

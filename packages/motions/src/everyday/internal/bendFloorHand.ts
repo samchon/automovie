@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
-import { bendFloorThumb } from "./bendFloorThumb";
+import { humanHandShape } from "../../compose/internal/humanHandShape";
+import { prepareBendFloorThumb } from "./bendFloorThumb";
 
 /*
  * Open the working hand against its palmar plane as it arrives at the floor:
@@ -16,43 +16,37 @@ import { bendFloorThumb } from "./bendFloorThumb";
  * Parameter body: The body.
  * Parameter shape: The posture whose root and heading the thumb is read in.
  * Parameter side: The hand.
- * Parameter to: The film second the hand is flat by.
+ * Parameter end: The film second the hand is flat by.
  * Parameter weight: The share of the flat hand at a film second, 0 to 1.
  * Returns: The hand's writer.
  */
-export function bendFloorHand(
+export function prepareBendFloorHand(
   body: IAutoMovieMotionHumanBody,
   shape: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
-  to: number,
-  weight: (seconds: number) => number,
+  end: number,
+  weight: (t: number) => number,
 ): IAutoMovieMotionHumanPrimitive {
-  const flat: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanHand.shape({
+  const flat: IAutoMovieMotionHumanPrimitive = humanHandShape({
     side,
     shape: "flat",
-    from: 0,
-    to,
+    start: 0,
+    end: end,
     weight,
   });
-  const turn: number = bendFloorThumb(body, shape, side);
+  const turn: number = prepareBendFloorThumb(body, side)(shape);
   if (turn === 0) return flat;
   const thumb: AutoMovieHumanoidBone = `${side}ThumbMetacarpal`;
   return {
     ...flat,
-    write: (posture, seconds, previous, resolution, projection) => {
-      const shown = flat.write(
-        posture,
-        seconds,
-        previous,
-        resolution,
-        projection,
-      );
+    write: (posture, t, previous, projection) => {
+      const shown = flat.write(posture, t, previous, projection);
       const angle = shown.joints[thumb]!;
       return {
         ...shown,
         joints: {
           ...shown.joints,
-          [thumb]: [angle[0], angle[1], angle[2] + turn * weight(seconds)],
+          [thumb]: [angle[0], angle[1], angle[2] + turn * weight(t)],
         },
       };
     },

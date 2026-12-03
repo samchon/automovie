@@ -8,14 +8,21 @@ import { TestValidator } from "@nestia/e2e";
 
 import { hasViolation, namedFacts } from "./predicates";
 
-/** Execute the next ordered assertions of test_analysis_run_contract.
+/**
+ * Execute the next ordered assertions of test_analysis_run_contract.
  *
  * Scenarios:
- * 1. an absent measurement must stay visibly absent.
- * 2. a measurement must agree with its own verdict.
  *
- * Absence requires an unsupported/not-run status, reason/remedy and no target/comparison; a finite measurement requires no gap and must agree with inclusive at-most/at-least bounds. The authored scalar comparisons and field paths determine verdicts without running a scientific solver.
- * Complete gaps contrast with claimed verdicts, missing/blank remedies and forbidden targets; measured values contrast with inconsistent statuses, attached gaps and missing target/direction. Samples/warnings belong to Part4.
+ * 1. An absent measurement must stay visibly absent.
+ * 2. A measurement must agree with its own verdict.
+ *
+ * Absence requires an unsupported/not-run status, reason/remedy and no
+ * target/comparison; a finite measurement requires no gap and must agree with
+ * inclusive at-most/at-least bounds. The authored scalar comparisons and field
+ * paths determine verdicts without running a scientific solver. Complete gaps
+ * contrast with claimed verdicts, missing/blank remedies and forbidden targets;
+ * measured values contrast with inconsistent statuses, attached gaps and
+ * missing target/direction. Samples/warnings belong to Part4.
  */
 export function assertAnalysisRunContractPart3(
   measured: (
@@ -216,19 +223,17 @@ export function assertAnalysisRunContractPart3(
     },
   );
 
-  const at: (
-    id: string,
-    key: string,
-    value?: number,
-  ) => IAutoMovieAnalysisSample = (
+  function at(
     id: string,
     key: string,
     value: number = 1,
-  ): IAutoMovieAnalysisSample => ({
-    id,
-    key,
-    position: { x: 0, y: 0, z: 0 },
-    value,
-  });
+  ): IAutoMovieAnalysisSample {
+    return {
+      id,
+      key,
+      position: { x: 0, y: 0, z: 0 },
+      value,
+    };
+  }
   return { at };
 }

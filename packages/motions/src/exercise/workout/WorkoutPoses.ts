@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { ExerciseKey } from "../internal/ExerciseKey";
+import { karateBlockChamber } from "../internal/karateBlockChamber";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutStance } from "./WorkoutStance";
-import { karateBlockChamber } from "../internal/karateBlockChamber";
 import { workoutTurn } from "./workoutTurn";
 
 /*
@@ -41,7 +41,7 @@ export namespace WorkoutPoses {
      * A standing calf stretch: the left leg back and straight with its heel
      * down, the hands forward, held 20 s.
      */
-    calfStretch: WorkoutStance(
+    calfStretch: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       1.5,
@@ -68,7 +68,7 @@ export namespace WorkoutPoses {
      * A chest stretch: both straight arms opened behind the line of the
      * shoulders, held 20 s.
      */
-    chestStretch: WorkoutStance(
+    chestStretch: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       1.5,
@@ -77,8 +77,7 @@ export namespace WorkoutPoses {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.pose(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { chest: [-10, 0, 0] },
             { shoulder: -15, raise: 90, elbow: 3 },
           ),
@@ -92,7 +91,7 @@ export namespace WorkoutPoses {
      * A triceps stretch: the right elbow overhead and bent, the left hand
      * brought to it, held 20 s.
      */
-    tricepsStretch: WorkoutStance(
+    tricepsStretch: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       1.5,
@@ -101,8 +100,7 @@ export namespace WorkoutPoses {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.pose(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             {},
             {},
             { shoulder: 150, raise: 0, elbow: 100 },
@@ -118,7 +116,7 @@ export namespace WorkoutPoses {
      * A lunge with a twist, in place: a split stance with the trunk turned over
      * the front leg, alternating.
      */
-    lungeTwist: WorkoutStance(
+    lungeTwist: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0,
@@ -126,7 +124,7 @@ export namespace WorkoutPoses {
       (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        WorkoutStance.rest(body, 1),
+        WorkoutStance.prepareRest(body)(1),
         WorkoutKind.step(
           WorkoutStance.stride(
             body,
@@ -147,7 +145,7 @@ export namespace WorkoutPoses {
     /*
      * Warrior I of yoga: a split stance with the arms overhead, held 15 s.
      */
-    warriorOne: WorkoutStance(
+    warriorOne: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       2,
@@ -169,7 +167,7 @@ export namespace WorkoutPoses {
      * The triangle of yoga: a straddle with the trunk bent to the side and the
      * arms in one line, held 15 s.
      */
-    triangle: WorkoutStance(
+    triangle: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       2,
@@ -178,8 +176,7 @@ export namespace WorkoutPoses {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.pose(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { spine: [0, 25, 0], chest: [0, 20, 0] },
             { spread: 30, raise: 90, elbow: 3 },
           ),
@@ -196,7 +193,7 @@ export namespace WorkoutPoses {
      * 60 degrees over an upright shank, the arms level to the sides, held 15 s;
      * the straight leg's spread is solved so both feet stand.
      */
-    warriorTwo: WorkoutStance(
+    warriorTwo: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       2,
@@ -205,8 +202,7 @@ export namespace WorkoutPoses {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.pose(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             {},
             { raise: 90, elbow: 3 },
             { spread: WorkoutStance.straight(body, 60) },
@@ -226,7 +222,7 @@ export namespace WorkoutPoses {
      * the plank, the cobra and the dog that complete the flow are their own
      * rows.
      */
-    sunSalutation: WorkoutStance(
+    sunSalutation: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0,
@@ -234,10 +230,9 @@ export namespace WorkoutPoses {
       (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        WorkoutStance.rest(body, 1.5),
+        WorkoutStance.prepareRest(body)(1.5),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { neck: -15 },
             { shoulder: 175, raise: 0, elbow: 3 },
           ),
@@ -247,8 +242,7 @@ export namespace WorkoutPoses {
           0.5,
         ),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: 100, neck: 20 },
             { hip: 100, shoulder: 100, raise: 0, elbow: 3 },
           ),
@@ -258,8 +252,7 @@ export namespace WorkoutPoses {
           1,
         ),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: 70, neck: -20 },
             { hip: 70, shoulder: 45, raise: 0, elbow: 3 },
           ),
@@ -269,8 +262,7 @@ export namespace WorkoutPoses {
           0.5,
         ),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: 100, neck: 20 },
             { hip: 100, shoulder: 100, raise: 0, elbow: 3 },
           ),
@@ -286,7 +278,7 @@ export namespace WorkoutPoses {
      * Karate's front stance (zenkutsu-dachi): a split stance with the fists at
      * the hips, held 3 s.
      */
-    frontStance: WorkoutStance(
+    frontStance: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       1,
@@ -307,7 +299,7 @@ export namespace WorkoutPoses {
     /*
      * Karate's low block (gedan-barai) with the right arm.
      */
-    lowBlock: WorkoutStance(
+    lowBlock: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0.4,
@@ -317,8 +309,7 @@ export namespace WorkoutPoses {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(karateBlockChamber(body), 0.3, "chamber", "chambered"),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             {},
             { shoulder: -10, elbow: 90 },
             {},
@@ -335,7 +326,7 @@ export namespace WorkoutPoses {
     /*
      * Karate's rising block (age-uke) with the right arm.
      */
-    risingBlock: WorkoutStance(
+    risingBlock: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0.4,
@@ -345,8 +336,7 @@ export namespace WorkoutPoses {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(karateBlockChamber(body), 0.3, "chamber", "chambered"),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             {},
             { shoulder: -10, elbow: 90 },
             {},
@@ -364,7 +354,7 @@ export namespace WorkoutPoses {
      * A football header: the trunk drawn back and snapped forward through the
      * ball.
      */
-    header: WorkoutStance(
+    header: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0,
@@ -372,10 +362,9 @@ export namespace WorkoutPoses {
       (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        WorkoutStance.rest(body, 0.3),
+        WorkoutStance.prepareRest(body)(0.3),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: -12, neck: -10 },
             { hip: -12, raise: 25, elbow: 40 },
           ),
@@ -384,8 +373,7 @@ export namespace WorkoutPoses {
           "loaded",
         ),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: 15, neck: 15 },
             { hip: 15, raise: 25, elbow: 40 },
           ),
@@ -399,7 +387,7 @@ export namespace WorkoutPoses {
     /*
      * A chest trap: the trunk leaned back under the ball with the arms out.
      */
-    chestTrap: WorkoutStance(
+    chestTrap: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0,
@@ -407,10 +395,9 @@ export namespace WorkoutPoses {
       (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        WorkoutStance.rest(body, 0.4),
+        WorkoutStance.prepareRest(body)(0.4),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: -12, chest: [-8, 0, 0] },
             { hip: -12, raise: 50, elbow: 30 },
           ),
@@ -426,7 +413,7 @@ export namespace WorkoutPoses {
      * A thigh trap: the right thigh raised under the ball over the standing
      * left foot.
      */
-    thighTrap: WorkoutStance(
+    thighTrap: WorkoutStance.kind(
       ["leftFoot"],
       WorkoutStance.LEFT,
       0,
@@ -434,9 +421,9 @@ export namespace WorkoutPoses {
       (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        WorkoutStance.rest(body, 0.4),
+        WorkoutStance.prepareRest(body)(0.4),
         WorkoutKind.step(
-          ExerciseKey.from(body, {}, { raise: 30 }, {}, { hip: 70, knee: 80 }),
+          ExerciseKey.prepareFrom(body)({}, { raise: 30 }, {}, { hip: 70, knee: 80 }),
           0.3,
           "lift",
           "contact",
@@ -465,7 +452,7 @@ export namespace WorkoutPoses {
      * A ballroom closed hold: the left hand out at the shoulder's height, the
      * right arm round the partner, held 5 s.
      */
-    closedHold: WorkoutStance(
+    closedHold: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       1,
@@ -474,8 +461,7 @@ export namespace WorkoutPoses {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.pose(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             {},
             {},
             { shoulder: 60, raise: 70, elbow: 80 },

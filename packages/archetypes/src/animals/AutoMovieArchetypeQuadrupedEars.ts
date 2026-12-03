@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBuilder } from "../core";
+import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { ArchetypeMassPrimitive } from "../core/internal/ArchetypeMassPrimitive";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedHeadAttachment } from "./AutoMovieArchetypeQuadrupedHeadAttachment";
@@ -98,14 +98,14 @@ export namespace AutoMovieArchetypeQuadrupedEars {
     const direction: IAutoMovieVector3 = profile.direction;
     const norm: number = Math.hypot(direction.x, direction.y, direction.z);
     const left: IAutoMovieVector3 =
-      norm > 0 && norm <= Number.MAX_VALUE
+      norm > 0 && Math.abs(norm) !== Infinity
         ? {
             x: direction.x / norm,
             y: direction.y / norm,
             z: direction.z / norm,
           }
         : AutoMovieEngineVector3.normalize(direction);
-    if (!(AutoMovieEngineVector3.length(left) > 0))
+    if (AutoMovieEngineVector3.length(left) === 0)
       throw new RangeError("Ear plates require a nonzero authored direction");
     const solid: ReturnType<typeof ArchetypeMassPrimitive> =
       ArchetypeMassPrimitive({
@@ -116,7 +116,8 @@ export namespace AutoMovieArchetypeQuadrupedEars {
       });
     if (
       solid === null ||
-      !(solid.volume > 0 && solid.volume <= Number.MAX_VALUE / 2)
+      solid.volume <= 0 ||
+      solid.volume > Number.MAX_VALUE / 2
     )
       throw new RangeError(
         "The complete ear pair must have representable positive solid volume",
@@ -163,7 +164,10 @@ export namespace AutoMovieArchetypeQuadrupedEars {
         color: string,
         totalShare?: number,
       ): void {
-        if (totalShare !== undefined && !(totalShare > 0 && totalShare / 2 > 0))
+        if (
+          totalShare !== undefined &&
+          (totalShare <= 0 || totalShare / 2 <= 0)
+        )
           throw new RangeError(
             "Actual ear weights must be representably positive",
           );
@@ -185,10 +189,10 @@ export namespace AutoMovieArchetypeQuadrupedEars {
      * Convert a positive profile ratio to a representable solid extent.
      */
     function metres(ratio: number): number {
-      if (!(withers > 0 && ratio > 0 && ratio <= maximum))
+      if (withers <= 0 || ratio <= 0 || ratio > maximum)
         throw new RangeError("Ear plate dimensions must fit in metres");
       const extent: number = ratio * withers;
-      if (!(extent > 0 && extent <= Number.MAX_VALUE))
+      if (extent <= 0 || Math.abs(extent) === Infinity)
         throw new RangeError("Ear plate dimensions must fit in metres");
       return extent;
     }

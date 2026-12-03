@@ -13,7 +13,7 @@ export namespace IAutoMovieSeedPhysicalChainTarget {
    * Seed a straight-chain singularity with the shared triangle solver, through
    * bounded coordinates only.
    */
-  export type IInput = {
+  export interface IInput {
     /** Admitted tree and coordinate bounds. */ profile: IAutoMoviePhysicalProfile;
     /** Declared proximal-to-distal chain. */ chain: readonly string[];
     /** Working motor goals, mutated only through rotate. */ targets: Record<
@@ -35,5 +35,5 @@ export namespace IAutoMovieSeedPhysicalChainTarget {
       axis: IAutoMoviePhysicalJointAxis,
       request: number,
     ) => void;
-  };
+  }
 }

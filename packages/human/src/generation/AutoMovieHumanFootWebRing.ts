@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 
 /**
  * The web ring: the body's first section, in the oblique plane along the
@@ -25,17 +25,15 @@ export namespace AutoMovieHumanFootWebRing {
     k: IAutoMovieHumanFootFrame.IFrame,
     body: IAutoMovieHumanFootBody.IBody,
   ): IAutoMovieHumanFootWebRing.IWebRing {
-    const prior: IAutoMovieHumanFootPrior.IPrior =
-      AutoMovieHumanFootPrior.PRIOR;
     const ring: IAutoMovieHumanFootBody.ISection = body.section(0);
-    const pinches: IOfPinch[] = prior.clefts.map(
+    const pinches: IOfPinch[] = AutoMovieHumanFootPrior.PRIOR.clefts.map(
       (c: readonly [number, number]): { dorsal: number; plantar: number } =>
         ring.pinches(
-          G.dot(G.sub(k.at(c[0], c[1], 0), ring.frame.origin), ring.frame.v),
+          AutoMovieHumanFootGeometry.dot(AutoMovieHumanFootGeometry.sub(k.at(c[0], c[1], 0), ring.frame.origin), ring.frame.v),
         ),
     );
-    const count: number = prior.toes.length;
-    const arcs: [number, number][][] = prior.toes.map(
+    const count: number = AutoMovieHumanFootPrior.PRIOR.toes.length;
+    const arcs: [number, number][][] = AutoMovieHumanFootPrior.PRIOR.toes.map(
       (_: IAutoMovieHumanFootPrior.IToe, i: number): [number, number][] => {
         if (i === 0) return [[pinches[0]!.plantar, pinches[0]!.dorsal]];
         if (i === count - 1)
@@ -51,5 +49,8 @@ export namespace AutoMovieHumanFootWebRing {
     return { arcs };
   }
 
-  interface IOfPinch { dorsal: number; plantar: number }
+  interface IOfPinch {
+    dorsal: number;
+    plantar: number;
+  }
 }

@@ -7,5 +7,5 @@ export interface IAutoMovieScheduleCue {
    * Absolute film seconds, not an offset from the current intent. Numeric
    * validity is the law's responsibility.
    */
-  seconds: number;
+  time: number;
 }

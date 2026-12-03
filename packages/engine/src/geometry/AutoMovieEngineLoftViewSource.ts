@@ -6,6 +6,8 @@ import type {
   IAutoMovieLoftViewSourceFullness,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
+  IAutoMovieViewPartShoulder,
+  IAutoMovieViewPartTop,
 } from "@automovie/interface";
 
 import { AutoMovieEngineViewOutline } from "./AutoMovieEngineViewOutline";
@@ -71,7 +73,7 @@ export namespace AutoMovieEngineLoftViewSource {
       lateral === null || medial === null || ahead === null || behind === null
         ? null
         : [lateral, ahead, medial, behind];
-    const fullness: IAutoMovieViewPart.IShoulder | IAutoMovieViewPart.ITop =
+    const fullness: IAutoMovieViewPartShoulder | IAutoMovieViewPartTop =
       part.fullness;
     let admitted: IAutoMovieLoftViewSourceFullness | null;
     if (fullness.kind === "top") {

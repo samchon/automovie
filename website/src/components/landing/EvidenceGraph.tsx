@@ -38,10 +38,12 @@ export function EvidenceGraph(props: { film: ILandingFilm }): ReactElement {
 
   // Columns of rows, each row's middle at an even spacing.
   const rows: number = Math.max(film.beats.length, film.decisions.length);
-  const middle: (index: number, count: number) => number = (
+  function middle(
     index: number,
     count: number,
-  ): number => (rows - 1) / 2 + index - (count - 1) / 2;
+  ): number {
+    return (rows - 1) / 2 + index - (count - 1) / 2;
+  }
   const nodes: INode[] = [
     ...film.decisions.map(
       (label: string, i: number): INode => ({
@@ -95,11 +97,15 @@ export function EvidenceGraph(props: { film: ILandingFilm }): ReactElement {
   ];
   const lit: Set<string> =
     focus === null ? new Set<string>() : reach(focus, edges);
-  const x: (column: number) => number = (column: number): number =>
-    24 + column * 196;
-  const y: (row: number) => number = (row: number): number => 48 + row * 56;
-  const find: (id: string) => INode = (id: string): INode =>
-    nodes.find((n: INode): boolean => n.id === id)!;
+  function x(column: number): number {
+    return 24 + column * 196;
+  }
+  function y(row: number): number {
+    return 48 + row * 56;
+  }
+  function find(id: string): INode {
+    return nodes.find((n: INode): boolean => n.id === id)!;
+  }
 
   return (
     <div className="am-graph">

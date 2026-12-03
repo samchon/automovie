@@ -1,17 +1,28 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMath, AutoMovieEngineFilm } from "@automovie/engine";
-import type { IAutoMovieComputeModelRestExtent, IAutoMovieCrowdAgent, IAutoMovieModel, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeCourse } from "./AutoMovieArchetypeCourse";
+import {
+  AutoMovieEngineFraming,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  IAutoMovieComputeModelRestExtent,
+  IAutoMovieCrowdAgent,
+  IAutoMovieModel,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "./AutoMovieArchetypeRide";
 import { AutoMovieArchetypePassageSearch } from "./internal/AutoMovieArchetypePassageSearch";
 
 /**
- * Clearance between bodies that pass one another on planned courses: ridden or
- * driven supports, walkers given a timed course, and fixed set pieces.
+ * Clearance between bodies that pass one another on planned trajectories: ridden or
+ * driven supports, walkers given a timed trajectory, and fixed set pieces.
  *
  * Each body is a footprint on the floor: the convex hull of an outline, grown
  * by a radius, so a rest-extent box, a disc and a capsule are one form. A
- * participant's footprint is carried by its course plan's placement at every
+ * participant's footprint is carried by its trajectory plan's placement at every
  * second; an obstacle's stands in the world. Each body keeps its own margin
  * from any other, and a pair keeps the larger of its two.
  */
@@ -32,13 +43,13 @@ export namespace AutoMovieArchetypePassage {
     radius: number;
   }
 
-  /** A body that moves on a planned course. */
+  /** A body that moves on a planned trajectory. */
   export interface IParticipant {
     /** Its name, unique among the participants and obstacles; conflicts name it. */
     id: string;
 
-    /** Its course; the footprint rides the plan's placement. */
-    plan: AutoMovieArchetypeCourse.IPlan;
+    /** Its trajectory; the footprint rides the plan's placement. */
+    plan: AutoMovieArchetypeTrajectory.IPlan;
 
     /** Its footprint in its root's frame. */
     footprint: IFootprint;
@@ -124,7 +135,7 @@ export namespace AutoMovieArchetypePassage {
    */
   export function footprint(model: IAutoMovieModel): IFootprint {
     const extent: IAutoMovieComputeModelRestExtent.IResult =
-      AutoMovieEngineFilm.computeModelRestExtent(model);
+      AutoMovieEngineFraming.computeModelRestExtent(model);
     if (extent === null)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
@@ -173,21 +184,18 @@ export namespace AutoMovieArchetypePassage {
   ): IFootprint {
     const low: IAutoMovieVector3 = { x: Infinity, y: 0, z: Infinity };
     const high: IAutoMovieVector3 = { x: -Infinity, y: 0, z: -Infinity };
-    const grow: (x: number, z: number) => void = (
-      x: number,
-      z: number,
-    ): void => {
+    function grow(x: number, z: number): void {
       low.x = Math.min(low.x, x);
       low.z = Math.min(low.z, z);
       high.x = Math.max(high.x, x);
       high.z = Math.max(high.z, z);
-    };
+    }
     for (let k: number = 0; from + k * step <= to; ++k) {
       const seconds: number = from + k * step;
       const sample: AutoMovieArchetypeRide.ISample<string, string> =
         ride.at(seconds);
       const posed: IAutoMovieComputeModelRestExtent.IResult =
-        AutoMovieEngineFilm.computeModelRestExtent(sample.archetype);
+        AutoMovieEngineFraming.computeModelRestExtent(sample.archetype);
       if (posed !== null) {
         grow(posed.min.x, posed.min.z);
         grow(posed.max.x, posed.max.z);
@@ -198,11 +206,14 @@ export namespace AutoMovieArchetypePassage {
         sample.placement.rotation,
       );
       for (const point of carried(seconds)) {
-        const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(inverse, {
-          x: point.x - sample.placement.translation.x,
-          y: point.y - sample.placement.translation.y,
-          z: point.z - sample.placement.translation.z,
-        });
+        const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          inverse,
+          {
+            x: point.x - sample.placement.translation.x,
+            y: point.y - sample.placement.translation.y,
+            z: point.z - sample.placement.translation.z,
+          },
+        );
         grow(local.x, local.z);
       }
     }
@@ -236,9 +247,8 @@ export namespace AutoMovieArchetypePassage {
    *   admitted passage and for one without participants, since obstacles are
    *   measured only against them.
    * @throws {AutoMovieArchetypeRefusal} When a name is empty or repeated, a
-   *   footprint is empty, nonfinite or has a negative radius, a margin is
-   *   negative or nonfinite, the window does not run forward, or the step is
-   *   not positive.
+   *   footprint is empty or has a negative radius, a margin is negative, the
+   *   window does not run forward, or the step is not positive.
    */
   export function conflicts(archetype: string, props: IProps): IConflict[] {
     const participants: readonly IParticipant[] = props.participants;
@@ -250,18 +260,33 @@ export namespace AutoMovieArchetypePassage {
       Math.max(
         from,
         ...participants.map(
-          (participant: IParticipant): number => participant.plan.duration,
+          (participant: IParticipant): number => participant.plan.end,
         ),
       );
-    admitWindow(archetype, from, to, props.step);
+    AutoMovieArchetypePassageSearch.admitWindow(
+      archetype,
+      from,
+      to,
+      props.step,
+    );
     const names: Set<string> = new Set();
     const moving: IHull[] = participants.map(
       (participant: IParticipant, index: number): IHull =>
-        admitBody(archetype, `participants[${index}]`, participant, names),
+        AutoMovieArchetypePassageSearch.admitBody(
+          archetype,
+          `participants[${index}]`,
+          participant,
+          names,
+        ),
     );
     const fixed: IHull[] = obstacles.map(
       (obstacle: IObstacle, index: number): IHull =>
-        admitBody(archetype, `obstacles[${index}]`, obstacle, names),
+        AutoMovieArchetypePassageSearch.admitBody(
+          archetype,
+          `obstacles[${index}]`,
+          obstacle,
+          names,
+        ),
     );
 
     // The instants: every step from the first second, and the last.
@@ -273,7 +298,11 @@ export namespace AutoMovieArchetypePassage {
       (seconds: number): IAutoMovieVector3[][] =>
         participants.map(
           (participant: IParticipant, index: number): IAutoMovieVector3[] =>
-            place(participant.plan, moving[index]!.points, seconds),
+            AutoMovieArchetypePassageSearch.place(
+              participant.plan,
+              moving[index]!.points,
+              seconds,
+            ),
         ),
     );
 
@@ -286,14 +315,25 @@ export namespace AutoMovieArchetypePassage {
           other: participants[j]!.id,
           required: Math.max(moving[i]!.margin, moving[j]!.margin),
           at: (seconds: number): number =>
-            separation(
-              place(subject.plan, moving[i]!.points, seconds),
-              place(participants[j]!.plan, moving[j]!.points, seconds),
+            AutoMovieArchetypePassageSearch.separation(
+              AutoMovieArchetypePassageSearch.place(
+                subject.plan,
+                moving[i]!.points,
+                seconds,
+              ),
+              AutoMovieArchetypePassageSearch.place(
+                participants[j]!.plan,
+                moving[j]!.points,
+                seconds,
+              ),
             ) -
             moving[i]!.radius -
             moving[j]!.radius,
           sampled: (k: number): number =>
-            separation(placed[k]![i]!, placed[k]![j]!) -
+            AutoMovieArchetypePassageSearch.separation(
+              placed[k]![i]!,
+              placed[k]![j]!,
+            ) -
             moving[i]!.radius -
             moving[j]!.radius,
         });
@@ -303,21 +343,30 @@ export namespace AutoMovieArchetypePassage {
           other: obstacles[o]!.id,
           required: Math.max(moving[i]!.margin, obstacle.margin),
           at: (seconds: number): number =>
-            separation(
-              place(subject.plan, moving[i]!.points, seconds),
+            AutoMovieArchetypePassageSearch.separation(
+              AutoMovieArchetypePassageSearch.place(
+                subject.plan,
+                moving[i]!.points,
+                seconds,
+              ),
               obstacle.points,
             ) -
             moving[i]!.radius -
             obstacle.radius,
           sampled: (k: number): number =>
-            separation(placed[k]![i]!, obstacle.points) -
+            AutoMovieArchetypePassageSearch.separation(
+              placed[k]![i]!,
+              obstacle.points,
+            ) -
             moving[i]!.radius -
             obstacle.radius,
         });
       });
     });
     return pairs
-      .flatMap((pair: IPair): IConflict[] => scan(pair, times))
+      .flatMap((pair: IPair): IConflict[] =>
+        AutoMovieArchetypePassageSearch.scan(pair, times),
+      )
       .sort((a: IConflict, b: IConflict): number => a.from - b.from);
   }
 
@@ -347,8 +396,8 @@ export namespace AutoMovieArchetypePassage {
         fix: "give the participant an outline that already holds its rounding",
       });
     return {
-      footprint: mitre(
-        AutoMovieEngineMath.convexHull2D(
+      footprint: AutoMovieArchetypePassageSearch.mitre(
+        AutoMovieEngineMath.prepareConvexHull2D()(
           participant.footprint.outline.map(
             (p: IAutoMovieVector3): IAutoMovieVector3 => ({
               x: p.x,
@@ -360,7 +409,7 @@ export namespace AutoMovieArchetypePassage {
         participant.margin,
       ),
       motion: (seconds: number): IObstaclePlacement => {
-        const state: AutoMovieArchetypeCourse.IState =
+        const state: AutoMovieArchetypeTrajectory.IState =
           participant.plan.at(seconds);
         const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           state.placement.rotation,
@@ -411,8 +460,6 @@ export namespace AutoMovieArchetypePassage {
     });
   }
 }
-
-const { admitWindow, admitBody, place, separation, scan, mitre } = AutoMovieArchetypePassageSearch;
 type IObstaclePlacement = AutoMovieArchetypePassageSearch.IObstaclePlacement;
 type IHull = AutoMovieArchetypePassageSearch.IHull;
 

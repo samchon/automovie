@@ -2,27 +2,6 @@ import {
   AutoMovieEvidenceConfig,
   type IAutoMovieEvidenceConfigProps,
 } from "@automovie/evidence";
-import type {
-  IProductionConfigProps
-} from "../../../../packages/evidence/src/narrative/IProductionConfigProps";
-import {
-  createDevelopmentContractClaims
-} from "../../../../packages/evidence/src/development/claims/createDevelopmentContractClaims";
-import {
-  createEngineeringClaims
-} from "../../../../packages/evidence/src/config/claims/createEngineeringClaims";
-import {
-  createPackageChecklistClaim
-} from "../../../../packages/evidence/src/narrative/internal/createPackageChecklistClaim";
-import {
-  createPackagePopulationContract
-} from "../../../../packages/evidence/src/narrative/internal/createPackagePopulationContract";
-import {
-  createProductionConfig
-} from "../../../../packages/evidence/src/narrative/internal/createProductionConfig";
-import {
-  createResearchClaims
-} from "../../../../packages/evidence/src/config/claims/createResearchClaims";
 import { TestValidator } from "@nestia/e2e";
 import type {
   IEvidenceClaim,
@@ -32,6 +11,14 @@ import type {
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+
+import { createEngineeringClaims } from "../../../../packages/evidence/src/config/claims/createEngineeringClaims";
+import { createResearchClaims } from "../../../../packages/evidence/src/config/claims/createResearchClaims";
+import { createDevelopmentContractClaims } from "../../../../packages/evidence/src/development/claims/createDevelopmentContractClaims";
+import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
+import { createGraphConfig } from "../../../../packages/evidence/src/narrative/internal/createGraphConfig";
+import { createPackageChecklistClaim } from "../../../../packages/evidence/src/narrative/internal/createPackageChecklistClaim";
+import { createPackagePopulationContract } from "../../../../packages/evidence/src/narrative/internal/createPackagePopulationContract";
 
 /**
  * A workspace's shared skills tree roots the bundled contracts, the production
@@ -66,8 +53,6 @@ import path from "node:path";
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public createEvidenceConfig, createProductionConfig and claim helpers and reads the reference roots, selected documents and refusal messages they produce, so a shared contract rooted in the production, a work or language contract rooted anywhere but `docs/contracts`, a probe in the wrong tree, or a silently accepted legacy layout fails.
  * @evidence contracts/development/testing.md#independent-expectations The expected roots are the literal relative paths of the temporary layout `movies/shorts/demo` with its workspace `.agents/skills` and its own `docs/contracts`; the selected documents follow from which tree each fixture file was written to, and the refusal text is the documented legacy-to-new mapping, not output of the factories' path helpers.
- * @evidence contracts/development/testing.md#distinguishing-cases Contrasts a workspace and a standalone configuration of the same production, decoy shared and language documents installed only in the non-owning tree, an omitted and an explicit default `skills`, relative and absolute values, default and supplied helper roots, and one against two legacy families across all three refusing entries.
- * @evidence contracts/development/testing.md#execution-ownership A pure in-process unit: it writes a few Markdown files in its own temporary directory, removes it in finally, and starts no process or Evidence evaluation.
  * @evidence contracts/development/common.md#meaningful-documentation The comment states the ownership rule under test and numbers each scenario with the property it pins.
  */
 export function test_evidence_shared_skills_root(): void {
@@ -78,14 +63,16 @@ export function test_evidence_shared_skills_root(): void {
     const skills: string = path.join(workspace, ".agents", "skills");
     const location: string = path.join(workspace, "movies", "shorts", "demo");
     const local: string = path.join(location, ".agents", "skills");
-    const write = (file: string): void => {
+    function write(file: string): void {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, "# Contract\n\n## Item\n\nState it.\n");
-    };
-    const story = (root: string, file: string): string =>
-      path.join(root, "contracts", "story", file);
-    const own = (file: string): string =>
-      path.join(location, "docs", "contracts", file);
+    }
+    function story(root: string, file: string): string {
+      return path.join(root, "contracts", "story", file);
+    }
+    function own(file: string): string {
+      return path.join(location, "docs", "contracts", file);
+    }
     write(story(skills, "principles/realized.md"));
     write(story(skills, "obligations/screenplay.md"));
     write(story(skills, "language/principles/common.md"));
@@ -210,8 +197,8 @@ export function test_evidence_shared_skills_root(): void {
     );
     TestValidator.equals(
       "createProductionConfig resolves a relative skills against location",
-      createProductionConfig({ ...production, skills: ".agents/skills" }),
-      createProductionConfig({ ...production, skills: local }),
+      createGraphConfig({ ...production, skills: ".agents/skills" }),
+      createGraphConfig({ ...production, skills: local }),
     );
 
     // 5. Public helpers.
@@ -297,7 +284,7 @@ export function test_evidence_shared_skills_root(): void {
     );
     TestValidator.equals(
       "createProductionConfig refuses the same layout",
-      refusal((): IEvidenceConfig => createProductionConfig(production)),
+      refusal((): IEvidenceConfig => createGraphConfig(production)),
       workOnly,
     );
     write(story(local, "language/principles/screenplay.md"));

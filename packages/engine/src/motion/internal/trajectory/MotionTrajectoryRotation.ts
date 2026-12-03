@@ -13,75 +13,66 @@ export namespace MotionTrajectoryRotation {
   /*
    * Read a dense rotation vector from four or five polynomial coefficients.
    */
-  export function curve(
+  export function prepareCurve(
     terms: readonly IAutoMovieVector3[],
-    u: number,
-  ): IAutoMovieVector3 {
-    return {
-      x: MotionTrajectoryPolynomial.value(
-        u,
-        terms[0]!.x,
-        terms[1]!.x,
-        terms[2]!.x,
-        terms[3]!.x,
-        terms[4]?.x,
-      ),
-      y: MotionTrajectoryPolynomial.value(
-        u,
-        terms[0]!.y,
-        terms[1]!.y,
-        terms[2]!.y,
-        terms[3]!.y,
-        terms[4]?.y,
-      ),
-      z: MotionTrajectoryPolynomial.value(
-        u,
-        terms[0]!.z,
-        terms[1]!.z,
-        terms[2]!.z,
-        terms[3]!.z,
-        terms[4]?.z,
-      ),
-    };
+  ): (u: number) => IAutoMovieVector3 {
+    const x: (u: number) => number = MotionTrajectoryPolynomial.prepareValue(
+      terms[0]!.x,
+      terms[1]!.x,
+      terms[2]!.x,
+      terms[3]!.x,
+      terms[4]?.x,
+    );
+    const y: (u: number) => number = MotionTrajectoryPolynomial.prepareValue(
+      terms[0]!.y,
+      terms[1]!.y,
+      terms[2]!.y,
+      terms[3]!.y,
+      terms[4]?.y,
+    );
+    const z: (u: number) => number = MotionTrajectoryPolynomial.prepareValue(
+      terms[0]!.z,
+      terms[1]!.z,
+      terms[2]!.z,
+      terms[3]!.z,
+      terms[4]?.z,
+    );
+    return (u: number): IAutoMovieVector3 => ({ x: x(u), y: y(u), z: z(u) });
   }
 
   /*
    * Differentiate the same rotation-vector curve with respect to seconds.
    */
-  export function curveDerivative(
+  export function prepareCurveDerivative(
     terms: readonly IAutoMovieVector3[],
-    u: number,
     h: number,
-  ): IAutoMovieVector3 {
-    return {
-      x:
-        MotionTrajectoryPolynomial.slope(
-          u,
-          terms[0]!.x,
-          terms[1]!.x,
-          terms[2]!.x,
-          terms[3]!.x,
-          terms[4]?.x,
-        ) / h,
-      y:
-        MotionTrajectoryPolynomial.slope(
-          u,
-          terms[0]!.y,
-          terms[1]!.y,
-          terms[2]!.y,
-          terms[3]!.y,
-          terms[4]?.y,
-        ) / h,
-      z:
-        MotionTrajectoryPolynomial.slope(
-          u,
-          terms[0]!.z,
-          terms[1]!.z,
-          terms[2]!.z,
-          terms[3]!.z,
-          terms[4]?.z,
-        ) / h,
-    };
+  ): (u: number) => IAutoMovieVector3 {
+    const x: (u: number) => number = MotionTrajectoryPolynomial.prepareSlope(
+      terms[0]!.x,
+      terms[1]!.x,
+      terms[2]!.x,
+      terms[3]!.x,
+      terms[4]?.x,
+    );
+    const y: (u: number) => number = MotionTrajectoryPolynomial.prepareSlope(
+      terms[0]!.y,
+      terms[1]!.y,
+      terms[2]!.y,
+      terms[3]!.y,
+      terms[4]?.y,
+    );
+    const z: (u: number) => number = MotionTrajectoryPolynomial.prepareSlope(
+      terms[0]!.z,
+      terms[1]!.z,
+      terms[2]!.z,
+      terms[3]!.z,
+      terms[4]?.z,
+    );
+    return (u: number): IAutoMovieVector3 => ({
+      x: x(u) / h,
+      y: y(u) / h,
+      z: z(u) / h,
+    });
   }
 
   /*

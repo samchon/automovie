@@ -1,13 +1,11 @@
-import {
-  type AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRefusal,
-} from "../../core";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
-import type { AutoMovieArchetypeQuadrupedJoints } from "../AutoMovieArchetypeQuadrupedJoints";
 import { QuadrupedChange } from "./QuadrupedChange";
-import { QuadrupedRideClock } from "./QuadrupedRideClock";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
+import type { QuadrupedJoints } from "./QuadrupedJoints";
+import { collectedQuadrupedSpeed } from "./collectedQuadrupedSpeed";
 
 /*
  * Admission of a quadruped ride's requested gaits and speeds before any stride
@@ -35,7 +33,7 @@ export namespace QuadrupedRideAdmission {
   /*
    * Refuse a requested gait or speed that no declared table row covers.
    * Parameter species: The ride's species and selected table.
-   * Parameter course: The authored course.
+   * Parameter trajectory: The authored trajectory.
    * Parameter plan: Its admitted plan.
    * Parameter gait: The ride's fixed gait, if any.
    * Parameter tempo: The animal's timing-spread coordinate.
@@ -48,14 +46,40 @@ export namespace QuadrupedRideAdmission {
    */
   export function admit(
     species: AutoMovieArchetypeQuadruped.ISpecies,
-    course: AutoMovieArchetypeQuadruped.IRideCourse,
-    plan: AutoMovieArchetypeCourse.IPlan,
+    trajectory: AutoMovieArchetypeQuadruped.IRideTrajectory,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     gait: AutoMovieArchetypeQuadrupedGait.Gait | undefined,
     tempo: number,
     withers: number,
-    rig: ReturnType<typeof AutoMovieArchetypeQuadrupedJoints.read>,
+    rig: ReturnType<typeof QuadrupedJoints.read>,
     dimensions: Readonly<Partial<Record<string, number>>>,
   ): void {
+    // The table's backward gait is taken only where the footwork backs a leg.
+    const backward: AutoMovieArchetypeQuadrupedGait.Gait | undefined =
+      species.table.backward;
+    if (backward !== undefined)
+      for (const [axis, which] of [
+        ["gait", gait],
+        ...trajectory.legs.map(
+          (
+            leg: AutoMovieArchetypeQuadruped.IRideLeg,
+            k: number,
+          ): [string, AutoMovieArchetypeQuadrupedGait.Gait | undefined] => [
+            `legs[${k}].gait`,
+            leg.gait,
+          ],
+        ),
+      ] as const)
+        if (which === backward)
+          throw new AutoMovieArchetypeRefusal({
+            kind: "parameter",
+            archetype: species.archetype,
+            axis,
+            value: which,
+            feasible: null,
+            reason: `the ${backward} is the backward gait, taken only where the footwork backs a leg`,
+            fix: "name a forward gait, and back the leg through the footwork",
+          });
     const domains: readonly IDomain[] = species.table.order.map(
       (which: AutoMovieArchetypeQuadrupedGait.Gait): IDomain => ({
         gait: which,
@@ -66,44 +90,47 @@ export namespace QuadrupedRideAdmission {
       AutoMovieArchetypeQuadrupedGait.timing(
         species,
         gait,
-        course.cruise,
+        trajectory.cruise,
         tempo,
         withers,
       );
     if (
       gait === undefined &&
-      course.legs.some(
-        (leg: AutoMovieArchetypeQuadruped.IRideLeg): boolean => leg.gait === undefined,
+      trajectory.legs.some(
+        (leg: AutoMovieArchetypeQuadruped.IRideLeg): boolean =>
+          leg.gait === undefined,
       )
     )
-      speed(undefined, course.cruise);
-    course.legs.forEach((leg: AutoMovieArchetypeQuadruped.IRideLeg, k: number): void => {
-      const fastest: number = plan.legSpans[k]!.fastest;
-      const which: AutoMovieArchetypeQuadrupedGait.Gait =
-        leg.gait ??
-        gait ??
-        QuadrupedChange.called(
-          species,
-          fastest,
-          species.table.order[0]!,
-          dimensions,
-          rig.limbs.leftHind[0]!.y,
-        );
-      if (
-        fastest >=
-        AutoMovieArchetypeQuadrupedGait.range(species, which, withers).minimum
-      )
-        speed(leg.gait ?? gait, fastest);
-    });
-    course.speeds?.forEach((value: number, index: number): void => {
-      if (value > 0) speed(course.legs[index]!.gait ?? gait, value);
+      speed(undefined, trajectory.cruise);
+    trajectory.legs.forEach(
+      (leg: AutoMovieArchetypeQuadruped.IRideLeg, k: number): void => {
+        const fastest: number = plan.legSpans[k]!.fastest;
+        const which: AutoMovieArchetypeQuadrupedGait.Gait =
+          leg.gait ??
+          gait ??
+          QuadrupedChange.called(
+            species,
+            fastest,
+            species.table.order[0]!,
+            dimensions,
+            rig.limbs.leftHind[0]!.y,
+          );
+        if (
+          fastest >=
+          AutoMovieArchetypeQuadrupedGait.range(species, which, withers).minimum
+        )
+          speed(leg.gait ?? gait, fastest);
+      },
+    );
+    trajectory.speeds?.forEach((value: number, index: number): void => {
+      if (value > 0) speed(trajectory.legs[index]!.gait ?? gait, value);
     });
     for (const [value, distance] of [
-      [course.startSpeed ?? 0, 0],
-      [course.endSpeed ?? 0, plan.length],
+      [trajectory.startSpeed ?? 0, 0],
+      [trajectory.endSpeed ?? 0, plan.length],
     ] as const)
       if (value > 0)
-        speed(course.legs[legIndex(plan, distance)]!.gait ?? gait, value);
+        speed(trajectory.legs[legIndex(plan, distance)]!.gait ?? gait, value);
 
     // A hoof sunk deeper than its carpus or hock stands above it cannot be lifted clear of the footing.
     const clear: number = Math.min(
@@ -112,7 +139,7 @@ export namespace QuadrupedRideAdmission {
           rig.limbs[limb][2]!.y - rig.limbs[limb][4]!.y,
       ),
     );
-    for (const plane of course.footing?.planes ?? [])
+    for (const plane of trajectory.footing?.planes ?? [])
       if ((plane.yield?.depth ?? 0) >= clear)
         throw new AutoMovieArchetypeRefusal({
           kind: "parameter",
@@ -143,7 +170,7 @@ export namespace QuadrupedRideAdmission {
         AutoMovieArchetypeQuadrupedGait.timing(
           species,
           which,
-          QuadrupedRideClock.collectedSpeed(species, which, value, withers),
+          collectedQuadrupedSpeed(species, which, value, withers),
           tempo,
           withers,
         );
@@ -169,13 +196,13 @@ export namespace QuadrupedRideAdmission {
   }
 
   /*
-   * The planned leg that owns a distance along the course.
+   * The planned leg that owns a distance along the trajectory.
    * Parameter plan: The admitted plan.
    * Parameter distance: Metres along the path.
    * Returns: The zero-based leg index; the last leg past the end.
    */
   export function legIndex(
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     distance: number,
   ): number {
     let k: number = 0;

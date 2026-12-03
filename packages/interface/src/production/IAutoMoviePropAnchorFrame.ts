@@ -42,7 +42,7 @@ export namespace IAutoMoviePropAnchorFrame {
    * affine arithmetic cannot produce a finite frame; null covers the stated
    * missing/cyclic/absent-face cases, not every numerical failure.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed discriminated placement target. A space always has no anchor;
      * opening requires a fill and boundary uses its first realizing element.
@@ -64,5 +64,5 @@ export namespace IAutoMoviePropAnchorFrame {
      * affordance frame.
      */
     set?: readonly IAutoMovieStageSetPiece[];
-  };
+  }
 }

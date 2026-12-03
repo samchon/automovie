@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -6,14 +10,15 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { seatedPairDepth } from "./seatedPairDepth";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareSeatedPairDepth } from "./seatedPairDepth";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * At seat-off, let a loaded palm turn in its tangent plane where its forearm
@@ -26,29 +31,28 @@ export function prepareRisePalmRoll(
   sides: readonly AutoMovieHumanSide[],
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  share: number,
+  ratio: number,
 ) => IAutoMovieMotionHumanPosture {
   const rolls: IRoll[] = [];
   if (sides.length > 0) {
-    const bones: ReturnType<typeof poseBones> = poseBones(
-      body,
-      resolveHumanPosture(body, peak),
+    const bones: IAutoMovieResolvedBones = preparePoseBones(body)(
+      prepareResolveHumanPosture(body)(peak).pose,
     );
-    const placed: ReturnType<typeof HumanColliders.placed> =
-      HumanColliders.placed(body, bones);
+    const placed: ReturnType<ReturnType<typeof prepareHumanColliderPlacement>> =
+      prepareHumanColliderPlacement(body)(bones);
     for (const side of sides) {
-      if (seatedPairDepth(body, `${side}LowerArm`, "spine")(placed) <= 0)
-        continue;
-      const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.frame(
+      const depth: ReturnType<typeof prepareSeatedPairDepth> =
+        prepareSeatedPairDepth(body, `${side}LowerArm`, "spine");
+      if (depth(placed) <= 0) continue;
+      const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareFrame(
         body,
-        bones,
         side,
         "palm",
         "flat",
-      );
+      )(bones);
       const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        bones.get(`${side}Hand`)!.worldPosition,
-        bones.get(`${side}LowerArm`)!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
       );
       const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
         along,
@@ -62,31 +66,34 @@ export function prepareRisePalmRoll(
         ) *
           180) /
         Math.PI;
+      const palmFrame: IAutoMovieMotionHumanHand.IFrame =
+        HumanHand.prepareOffset(body, side, "palm", "flat")();
       rolls.push({
-        side,
+        limb: `${side}Arm`,
         angle,
-        palm: HumanHand.offset(body, side, "palm", "flat"),
+        palm: palmFrame,
+        turn: AutoMovieEngineQuaternion.prepareAxisAngle(palmFrame.normal),
       });
     }
   }
   return (
     posture: IAutoMovieMotionHumanPosture,
-    share: number,
+    ratio: number,
   ): IAutoMovieMotionHumanPosture => {
-    if (rolls.length === 0 || share <= 0) return posture;
+    if (rolls.length === 0 || ratio <= 0) return posture;
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    for (const { side, angle, palm } of rolls) {
-      const goal: IAutoMovieHumanLimbGoal | undefined = limbs[`${side}Arm`];
+    for (const { limb, angle, palm, turn } of rolls) {
+      const goal: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
       if (goal?.rotation === undefined) continue;
       const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         goal.rotation,
-        AutoMovieEngineQuaternion.prepareAxisAngle(palm.normal)(angle * share),
+        turn(angle * ratio),
       );
       const site: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         goal.point,
         AutoMovieEngineQuaternion.rotateVector(goal.rotation, palm.point),
       );
-      limbs[`${side}Arm`] = {
+      limbs[limb] = {
         ...goal,
         point: AutoMovieEngineVector3.subtract(
           site,
@@ -104,9 +111,9 @@ export function prepareRisePalmRoll(
  */
 interface IRoll {
   /*
-   * The side that needs forearm clearance.
+   * The arm that needs forearm clearance.
    */
-  side: AutoMovieHumanSide;
+  limb: `${AutoMovieHumanSide}Arm`;
   /*
    * The tangent-plane rotation from fingers toward the projected forearm,
    * degrees.
@@ -116,4 +123,8 @@ interface IRoll {
    * The material frame that stays on its site when the wrist turns.
    */
   palm: IAutoMovieMotionHumanHand.IFrame;
+  /*
+   * The turn about the palm's normal by an angle, degrees.
+   */
+  turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle>;
 }

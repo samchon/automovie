@@ -1,6 +1,7 @@
 import type { IAutoMovieColor } from "../color/IAutoMovieColor";
 import type { IAutoMovieHeightRule } from "../geometry/IAutoMovieHeightRule";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
 import type { AutoMovieSurfaceKind } from "./AutoMovieSurfaceKind";
 
 /**
@@ -97,12 +98,19 @@ export interface IAutoMovieSurface {
   color?: IAutoMovieColor;
 
   /**
+   * The class this patch sounds as when a foot or a body strikes it: a parquet
+   * floor is `"wood"`, a paved yard `"stone"`. Omitted, the production mixer
+   * plays it as `"soft"`, a damped thud.
+   */
+  acoustic?: AutoMovieAcousticMaterial;
+
+  /**
    * Inclusive shot-local second at which this patch becomes eligible for a
    * scoped performer crossing. A generated doorway sets this from its open leaf
    * clearance. Omission leaves a scoped patch eligible throughout. Timeless
    * height and rendering queries continue to read the geometry.
    */
-  availableFrom?: number;
+  availableStart?: number;
 
   /**
    * Height anchor: standing at this point's `(x, z)`, the surface height is its

@@ -17,7 +17,7 @@ export namespace IAutoMovieProjectToNdc {
    * 1]` rectangle to decide. A malformed crop throws the `RangeError` of
    * {@link deliveryCropNdc}.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Horizontal delivered-frame coordinate: -1 left and +1 right. Unclamped
      * and possibly non-finite.
@@ -35,5 +35,5 @@ export namespace IAutoMovieProjectToNdc {
      * zero is on the lens plane. Near/far clipping is not applied.
      */
     depth: number;
-  };
+  }
 }

@@ -1,5 +1,5 @@
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
-import { AutoMovieEngineLoftChain, AutoMovieEngineViewLoft } from "@automovie/engine";
+import { AutoMovieEngineLoftPoint, AutoMovieEngineViewLoft } from "@automovie/engine";
 import type {
   IAutoMovieHumanF1,
   IAutoMovieSolidSurface,
@@ -42,9 +42,9 @@ export namespace FamilyConicCaptureCatalog {
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One bounded line sampler serves source factories and retained operator fields, with each failure retained by identity.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No mesh reconstruction, compatibility fallback, finite difference, epsilon allowance, clamping or invented missing point enters the catalog; actual point readers and owned-domain guards remain unchanged.
    * @evidence contracts/development/common.md#meaningful-documentation Source station uses mm, source clock radians and display points metres; operator clocks retain their producer's units.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Fixed display grids bound work and storage per declared source and retained periodic operator.
+   * @evidence contracts/development/implementation.md#efficient-algorithms Fixed display grids bound work and storage per declared source and retained periodic operator. Native lines share the sampler for each exact station.
    * @evidence contracts/development/implementation.md#reuse-equivalent-work One catalog is borrowed by every pass, camera and both capture consumers for the case.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Only sampled lines and provenance survive; temporary factory chains are released after each source and no global cache is added.
+   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Only sampled lines and provenance survive; each factory chain and its station samplers are released after its source is sampled.
    */
   export function create(
     declared: IAutoMovieHumanF1.IConstruction,
@@ -150,12 +150,24 @@ export namespace FamilyConicCaptureCatalog {
           authority:
             "direct native scalar/clock factory; Point0 only, not an original 2D control polygon or physical2 certificate",
         });
+        const samplers: Map<
+          number | "-0",
+          ReturnType<typeof AutoMovieEngineLoftPoint.sampler>
+        > = new Map();
         lines(
           "source." + name,
           domain,
           2 * Math.PI,
-          (s: number, c: number): readonly number[] =>
-            AutoMovieEngineLoftChain.point(chain, s, c),
+          (s: number, c: number): readonly number[] => {
+            const key: number | "-0" = Object.is(s, -0) ? "-0" : s;
+            let read = samplers.get(key);
+            if (read === undefined) {
+              // Prepare inside the curve's error handler so a refusal keeps its curve ID.
+              read = AutoMovieEngineLoftPoint.sampler(chain, s);
+              samplers.set(key, read);
+            }
+            return read(c);
+          },
           cutter ? "dc3264" : "284b78",
           9,
         );

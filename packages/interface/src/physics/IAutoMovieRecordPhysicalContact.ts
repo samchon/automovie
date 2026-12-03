@@ -19,7 +19,7 @@ export namespace IAutoMovieRecordPhysicalContact {
    * not validate them. Multiple contributions at the same instant merge and use
    * an impulse-weighted point.
    */
-  export type IInput = {
+  export interface IInput {
     /** First mapped shape. */
     a: IAutoMovieContactReceipt["a"];
 
@@ -30,7 +30,7 @@ export namespace IAutoMovieRecordPhysicalContact {
      * Completed native-step local second, shared by core and compliant
      * contributions being merged.
      */
-    seconds: number;
+    time: number;
 
     /**
      * Positive native integration duration represented by this sample, seconds;
@@ -75,21 +75,21 @@ export namespace IAutoMovieRecordPhysicalContact {
     contacts: IAutoMovieContactReceipt[];
 
     /**
-     * Mutable canonical-pair episode Map; new and returned receipts share
+     * Mutable canonical-pair episode list; new and returned receipts share
      * identity with contacts entries.
      */
-    active: Map<string, IAutoMovieContactReceipt>;
+    active: IAutoMovieContactReceipt[];
 
     /**
-     * Mutable set of pair keys touched in the caller's collection window;
+     * Mutable list of the pair keys touched in the caller's collection window;
      * simulation accumulates all native substeps of one cached interval before
      * retiring absent episodes.
      */
-    found: Set<string>;
-  };
+    found: IAutoMovieContactReceipt[];
+  }
 
   /** The appliedImpulse object of {@link IInput}. */
-  export type IInputAppliedImpulse = {
+  export interface IInputAppliedImpulse {
     /**
      * Actual normal impulse transferred to input a, N s, after response gain
      * and native rounding; may be zero for a nondynamic side.
@@ -101,5 +101,5 @@ export namespace IAutoMovieRecordPhysicalContact {
      * and native rounding; may differ from a.
      */
     b: number;
-  };
+  }
 }

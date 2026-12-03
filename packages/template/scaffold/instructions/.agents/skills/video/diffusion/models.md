@@ -1,49 +1,49 @@
 # Video models
 
-These current models show how differently a model takes the motion hint, sets [adherence](../requests.md#adherence) and continues a take; the user may choose any other. Read the chosen model's values from its own documentation.
+## Choose an endpoint
 
-The chosen endpoint decides which channels reach the model: some services accept only RGB video and estimate controls internally, while others accept rendered depth, edge or pose videos.
+Choose an available endpoint that accepts the inputs needed to convey the required cues. Check which input roles can be combined and whether the endpoint edits, extends or generates from them.
 
-Read each model's terms and usage policy before adopting it: territory limits, rejected reference content such as real faces or minors, [billing and suspension for refused jobs](https://docs.dev.runwayml.com/api-details/moderation/), revenue thresholds and labeling duties for open weights, and the price per second.
+Check the input format, reference limits, output duration, raster, aspect ratio and frame rate. Confirm audio input and sound generation separately. Check whether the endpoint exposes a seed, prompt rewriting or control strengths. Record the provider, model and endpoint in [project context](../../production/project-context.md#tools-and-operating-constraints).
+
+Check the endpoint's media permissions, content policy and cost for the planned requests. For local models and adapters, check compatibility and the terms for the code and weights. If the model's output format differs from delivery, identify a conform before generation. Refer reserved choices and changes to scope or budget to the user.
+
+The examples below illustrate different controls. Read the schema and guide for the endpoint you use. When a service offers the same model through several interfaces, verify the fields and available modes of the one you will submit to.
 
 ## Hint video and channels
 
 ### Video editing and reference generation
 
-<!-- @reference [Ray 3.2 video-to-video guide](https://lumalabs.ai/learning-center/articles/ray-3-2-video-to-video) documents its motion and structure controls. -->
+[Runway Aleph 2.0](https://docs.dev.runwayml.com/guides/models/) edits a source video using [targeted instructions](https://help.runwayml.com/hc/en-us/articles/52150503729171-Aleph-2-0-Prompting-Guide) and timed keyframes. Use an edit keyframe to show a change at a particular instant. Read the API's [input requirements](https://docs.dev.runwayml.com/assets/inputs/) before rendering the source and placing the keyframe.
 
-[Runway Aleph 2.0](https://docs.dev.runwayml.com/guides/models.md) edits or restyles one video with timed keyframe images. It has no adherence setting; its [prompt](https://help.runwayml.com/hc/en-us/articles/52150503729171-Aleph-2-0-Prompting-Guide) names what changes. Continue from a chain frame used as the first keyframe.
+[Seedance 2.5 on ModelArk](https://docs.byteplus.com/en/docs/ModelArk/seedance-2-5) distinguishes generation from a reference, editing and extension through the task type and prompt. Select the mode for the desired operation. Identify the edited or extended video separately from a video reference. ModelArk's [prompt guide](https://docs.byteplus.com/en/docs/ModelArk/seedance-2-5-prompt-guide) uses numbered references by media type in request order. Check the separate [audio switch](https://docs.byteplus.com/en/docs/ModelArk/create-video-generation-task-api) against the soundtrack plan.
 
-[Seedance](https://docs.byteplus.com/docs/en/modelark/seedance-2-5.md) takes a video to edit or extend, or several reference videos. Its task type and [prompt](https://docs.byteplus.com/docs/en/modelark/seedance-2-5-prompt-guide.md) distinguish those roles and say what each reference supplies. It can extend one video while another remains a reference.
+[Kling 4.0 Omni](https://kling.ai/document-api/api/usage-guide/kling-4-0) gives the video to edit its own input type. Other references can supply a character, camera path or action. The dedicated image-to-video endpoint uses frame anchors. Its stand-alone keyframe mode takes images without the extra media roles of Omni Reference.
 
-[Kling Omni](https://kling.ai/document-api/api/video/4-0/video-omni) edits a base video beside reference videos and images. Input type and wording decide whether the base is edited or referenced; continuation beside the hint is not documented. Its [guide](https://kling.ai/quickstart/kling-4-model-user-guide) and [elements](https://kling.ai/document-api/api/video/4-0/elements.md) describe reference binding.
+[Gemini Omni](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/video/edit-videos) edits a source video from a prompt. Select a version that accepts any image references your edit needs. For [extension](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/video/extend-videos), check how much of the source appears in the returned clip.
 
-[Gemini Omni](https://aistudio.google.com/docs/omni) edits video with reference images and a first or last frame. Wording sets adherence, and further turns extend the take.
-
-[Luma Ray](https://docs.agents.lumalabs.ai/guides/videos/editing) edits one video with keyframes, strength presets and per-signal controls for pose, depth, normals, trajectory and face. Continue from a chain frame used as the first keyframe.
+[Luma Ray 3.2](https://docs.agents.lumalabs.ai/api/agents/operations/start-run/) derives edit controls from the source clip. For manual overrides, depth blur and pose strength are different settings. For example, the schema exposes coarse or precise pose, a depth blur value and a face-identity toggle. These signals can independently affect pose, proportions and identity.
 
 ### Layout and structural control
 
-[LTX](https://docs.ltx.io/open-source-model/vfx-post-production/layout-to-render.md) uses a gray RGB layout and an art-directed first frame. [IC-LoRA](https://docs.ltx.io/open-source-model/usage-guides/ic-lo-ra.md) accepts depth, edges, pose or tracks with masked strength. [Character LoRA](https://ltx.io/blog/how-to-train-a-character-lora) guides appearance. Guided extension is undocumented.
+[LTX Layout to Render](https://docs.ltx.io/open-source-model/vfx-post-production/layout-to-render) takes a gray RGB layout and an art-directed first frame. Other [IC-LoRA adapters](https://docs.ltx.io/open-source-model/usage-guides/ic-lo-ra/) guide the result with depth, edges, pose or tracks. Supported workflows adjust influence with `attention_strength` and spatial or spatiotemporal masks. Audio differs by workflow. The documented layout graph for ComfyUI is silent, while the native pipeline generates new audio.
 
-[fal H3 Max](https://fal.ai/models/minimax/h3-max/3d-to-video/llms.txt) takes up to 15 seconds, 32 shots and eight appearance references, with no first frame. It follows camera, paths, timing and cuts approximately. No adherence setting or documented continuation. End at a cut.
+[MiniMax H3 Max 3D-to-video on fal](https://fal.ai/models/minimax/h3-max/3d-to-video/api) takes a previs video, with optional appearance references. The source supplies shot layout, camera and timing. Use the prompt to identify proxies or explain their movement. The documented schema takes no separate frame anchor or continuation clip.
 
-[Wan VACE (open weights)](https://github.com/ali-vilab/VACE) takes depth, pose, scribble, flow, layout or mask channels, with channel strengths and masks. The [Wan2.1 implementation](https://github.com/Wan-Video/Wan2.1) extends from a previous clip's first or last frames.
+[Wan VACE](https://github.com/ali-vilab/VACE/blob/main/UserGuide.md) offers control tasks such as depth, pose, scribble and layout guidance. Select the task that accepts the rendered representation. Its frame extension recipe uses selected frames and a temporal mask.
 
-[Cosmos Transfer 2.5](https://github.com/nvidia-cosmos/cosmos-transfer2.5), superseded by [Cosmos 3](https://github.com/NVIDIA/Cosmos), combines segmentation, depth, edge and blur. Weighting by frame and region depends on backend. Continue from the previous output's frame.
-
-A compatible image checkpoint and [AnimateDiff SDXL](https://github.com/guoyww/AnimateDiff/blob/sdxl/README.md) can use a matching character LoRA. Run locally or through [ComfyUI](https://docs.comfydeploy.com/docs/api/inputs). Verify under [first path](../generation.md#first-path).
+[Cosmos Transfer](https://github.com/nvidia-cosmos/cosmos-transfer2.5/blob/main/docs/inference.md) gives each supported signal its own weight and optional region mask. Check the checkpoint and backend before combining signals. [AnimateDiff SDXL](https://github.com/guoyww/AnimateDiff/blob/sdxl/README.md) can use a compatible image checkpoint and LoRA for appearance.
 
 ### Geometry and material channels
 
-[DiffusionRenderer (open weights)](https://github.com/nv-tlabs/diffusion-renderer) takes base color, normal, depth, roughness and metallic channels, with an HDR environment map for light. It keeps those channels and computes lighting, with no adherence setting or documented continuation.
+[DiffusionRenderer](https://github.com/nv-tlabs/diffusion-renderer) takes geometry and material channels plus environment lighting. Check the full channel contract before choosing it.
 
 ## Still-frame generation
 
-[Veo](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate) takes a first frame, or first and last frames, with asset images for identity. It keeps those frames rather than the motion hint, as its [best practices](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/video/best-practice) describe. Its [extension](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/video/extend-a-veo-video) uses a prompt alone and returns the input joined to the new footage.
+[Veo 3.1](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate) supports first-frame and first-and-last-frame generation. Check which variant accepts asset images. Use each frame as an anchor only when it occupies the corresponding input field. An asset reference supplies identity or appearance without serving as a timed frame. Its [extension endpoint](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/video/extend-videos) takes a prior clip for continuation.
 
 ## Other roles
 
-[Kling Motion Control](https://kling.ai/quickstart/motion-control-user-guide) transfers the largest person, or none for similarly sized people. Match video orientation to preserve camera and facing and bind an element. Image orientation takes camera from the prompt. Continue with a chain frame as character image.
+[Kling Motion Control](https://kling.ai/quickstart/motion-control-user-guide) transfers motion to one person. Choose the documented orientation mode based on whether the motion video or image supplies orientation. Use an isolated subject when a scene has several people.
 
-[Wan2.2](https://github.com/Wan-Video/Wan2.2) provides S2V from audio and pose video and Animate from a performer video. [InfiniteTalk](https://github.com/MeiGen-AI/InfiniteTalk) resyncs one face. [MultiTalk](https://github.com/MeiGen-AI/MultiTalk) binds several speakers to separate audio tracks.
+[Wan2.2](https://github.com/Wan-Video/Wan2.2) has separate speech-to-video and character animation workflows. [InfiniteTalk](https://github.com/MeiGen-AI/InfiniteTalk) takes one speaker. [MultiTalk](https://github.com/MeiGen-AI/MultiTalk) can bind separate audio tracks to different speakers.

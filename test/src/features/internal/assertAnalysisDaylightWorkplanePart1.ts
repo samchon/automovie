@@ -15,19 +15,29 @@ import { TestValidator } from "@nestia/e2e";
 import { analysisContext, boxSolid } from "./analysisFixtures";
 import { nclose } from "./predicates";
 
-/** Execute the next ordered assertions of test_analysis_daylight_workplane.
+/**
+ * Execute the next ordered assertions of test_analysis_daylight_workplane.
  *
  * Scenarios:
- * 1. noon on an unobstructed horizontal plane is the whole beam plus the whole vault.
- * 2. a sun at 45 degrees delivers exactly its own cosine of the declared beam.
- * 3. a dark instant leaves the plane at zero, with every ratio it makes undefined.
- * 4. a canopy removes the vault, and a downward plane never had one.
- * 5. a read-only neighbouring mass shades the plane exactly as a building shade does.
- * 6. a vertical plane sees the analytic half of the isotropic vault.
- * 7. a vertical plane receives no beam from a sun directly overhead.
  *
- * Cosine projection gives 1000+200lx at noon and 800/sqrt(2)lx for the oblique beam; a vertical plane receives half an isotropic vault within the stated sampling tolerance. Authored box half-spaces independently determine complete occlusion. These are simplified model expectations, not measured daylight certification.
- * Noon/afternoon/night, overhead shade/neighbour, downward/vertical workplanes and zero beam distinguish cosine, visibility and undefined ratios. Later parts own luminaires, target warnings and request refusals.
+ * 1. Noon on an unobstructed horizontal plane is the whole beam plus the whole
+ *    vault.
+ * 2. A sun at 45 degrees delivers exactly its own cosine of the declared beam.
+ * 3. A dark instant leaves the plane at zero, with every ratio it makes undefined.
+ * 4. A canopy removes the vault, and a downward plane never had one.
+ * 5. A read-only neighbouring mass shades the plane exactly as a building shade
+ *    does.
+ * 6. A vertical plane sees the analytic half of the isotropic vault.
+ * 7. A vertical plane receives no beam from a sun directly overhead.
+ *
+ * Cosine projection gives 1000+200lx at noon and 800/sqrt(2)lx for the oblique
+ * beam; a vertical plane receives half an isotropic vault within the stated
+ * sampling tolerance. Authored box half-spaces independently determine complete
+ * occlusion. These are simplified model expectations, not measured daylight
+ * certification. Noon/afternoon/night, overhead shade/neighbour,
+ * downward/vertical workplanes and zero beam distinguish cosine, visibility and
+ * undefined ratios. Later parts own luminaires, target warnings and request
+ * refusals.
  */
 export function assertAnalysisDaylightWorkplanePart1(): {
   upward: IAutoMovieAnalysisWorkplane;
@@ -51,48 +61,46 @@ export function assertAnalysisDaylightWorkplanePart1(): {
     countU: 1,
     countV: 1,
   };
-  const request: (
-    overrides?: Partial<IAutoMovieDaylightRequest>,
-  ) => IAutoMovieDaylightRequest = (
+  function request(
     overrides: Partial<IAutoMovieDaylightRequest> = {},
-  ): IAutoMovieDaylightRequest => ({
-    id: "hall-daylight",
-    subject: "space:hall",
-    inputRevision: "r7",
-    context,
-    instant: "noon",
-    workplane: upward,
-    shades: [],
-    luminaires: [],
-    sky: "isotropic",
-    diffuseSamples: 64,
-    targets: [],
-    ...overrides,
-  });
-  const study: (
-    overrides?: Partial<IAutoMovieDaylightRequest>,
-  ) => IAutoMovieAnalysisRun = (
+  ): IAutoMovieDaylightRequest {
+    return {
+      id: "hall-daylight",
+      subject: "space:hall",
+      inputRevision: "r7",
+      context,
+      instant: "noon",
+      workplane: upward,
+      shades: [],
+      luminaires: [],
+      sky: "isotropic",
+      diffuseSamples: 64,
+      targets: [],
+      ...overrides,
+    };
+  }
+  function study(
     overrides: Partial<IAutoMovieDaylightRequest> = {},
-  ): IAutoMovieAnalysisRun =>
-    AutoMovieEngineAnalysis.daylight({ request: request(overrides) });
-  const metrics: (run: IAutoMovieAnalysisRun) => IAutoMovieAnalysisMetric[] = (
-    run: IAutoMovieAnalysisRun,
-  ): IAutoMovieAnalysisMetric[] =>
-    run.outcome.status === "solved" ? run.outcome.metrics : [];
-  const of: (run: IAutoMovieAnalysisRun, key: string) => number | null = (
-    run: IAutoMovieAnalysisRun,
-    key: string,
-  ): number | null =>
-    metrics(run).find(
-      (metric: IAutoMovieAnalysisMetric): boolean => metric.key === key,
-    )?.value ?? null;
-  const statusOf: (run: IAutoMovieAnalysisRun, key: string) => string = (
-    run: IAutoMovieAnalysisRun,
-    key: string,
-  ): string =>
-    metrics(run).find(
-      (metric: IAutoMovieAnalysisMetric): boolean => metric.key === key,
-    )?.status ?? "absent";
+  ): IAutoMovieAnalysisRun {
+    return AutoMovieEngineAnalysis.daylight({ request: request(overrides) });
+  }
+  function metrics(run: IAutoMovieAnalysisRun): IAutoMovieAnalysisMetric[] {
+    return run.outcome.success ? run.outcome.metrics : [];
+  }
+  function of(run: IAutoMovieAnalysisRun, key: string): number | null {
+    return (
+      metrics(run).find(
+        (metric: IAutoMovieAnalysisMetric): boolean => metric.key === key,
+      )?.value ?? null
+    );
+  }
+  function statusOf(run: IAutoMovieAnalysisRun, key: string): string {
+    return (
+      metrics(run).find(
+        (metric: IAutoMovieAnalysisMetric): boolean => metric.key === key,
+      )?.status ?? "absent"
+    );
+  }
 
   const noon: IAutoMovieAnalysisRun = study();
   TestValidator.predicate(
@@ -116,7 +124,7 @@ export function assertAnalysisDaylightWorkplanePart1(): {
         samples: (string | number | IAutoMovieVector3)[][];
       } = {
         domain: noon.domain,
-        status: noon.outcome.status,
+        status: noon.outcome.success ? "solved" : noon.outcome.type,
         direct: of(noon, "workplane.direct.illuminance"),
         sky: of(noon, "workplane.skyDiffuse.illuminance"),
         daylight: of(noon, "workplane.daylight.illuminance"),
@@ -129,19 +137,18 @@ export function assertAnalysisDaylightWorkplanePart1(): {
         daylightFactor: of(noon, "workplane.daylightFactor"),
         groundReflected: of(noon, "workplane.groundReflected.illuminance"),
         groundStatus: statusOf(noon, "workplane.groundReflected.illuminance"),
-        samples:
-          noon.outcome.status === "solved"
-            ? noon.outcome.samples.map(
-                (
-                  sample: IAutoMovieAnalysisSample,
-                ): (string | number | IAutoMovieVector3)[] => [
-                  sample.id,
-                  sample.key,
-                  sample.position,
-                  sample.value,
-                ],
-              )
-            : [],
+        samples: noon.outcome.success
+          ? noon.outcome.samples.map(
+              (
+                sample: IAutoMovieAnalysisSample,
+              ): (string | number | IAutoMovieVector3)[] => [
+                sample.id,
+                sample.key,
+                sample.position,
+                sample.value,
+              ],
+            )
+          : [],
       };
       return (
         typeof observed === "object" &&

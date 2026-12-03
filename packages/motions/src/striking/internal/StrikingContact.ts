@@ -1,4 +1,8 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanStrikingContact,
   IAutoMovieVector3,
@@ -28,90 +32,109 @@ import type {
 export namespace StrikingContact {
   /*
    * The closest point of a segment to a point.
-   * Parameter p: The point.
    * Parameter a: The segment's start.
    * Parameter b: The segment's end.
-   * Returns: The closest point of the segment.
+   * Returns: The closest point of the segment to a point.
    */
-  export function closest(
-    p: IAutoMovieVector3,
+  export function prepareClosest(
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
+  ): (p: IAutoMovieVector3) => IAutoMovieVector3 {
     const ab: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
     const len2: number = AutoMovieEngineVector3.dot(ab, ab);
-    if (len2 < 1e-18) return a;
-    const t: number = Math.min(
-      1,
-      Math.max(0, AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(p, a), ab) / len2),
-    );
-    return AutoMovieEngineVector3.add(a, AutoMovieEngineVector3.scale(ab, t));
+    if (len2 < 1e-18) return (): IAutoMovieVector3 => a;
+    return (p: IAutoMovieVector3): IAutoMovieVector3 => {
+      const ratio: number = Math.min(
+        1,
+        Math.max(
+          0,
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(p, a),
+            ab,
+          ) / len2,
+        ),
+      );
+      return AutoMovieEngineVector3.add(
+        a,
+        AutoMovieEngineVector3.scale(ab, ratio),
+      );
+    };
   }
 
   /*
    * The signed distance from a point to a shape's surface: positive outside,
    * zero on it, negative inside by the depth to the nearest face.
-   * Parameter p: The point, world metres.
    * Parameter shape: The shape.
-   * Returns: Metres.
+   * Returns: The distance of a point, world metres, in metres.
    */
-  export function distance(
-    p: IAutoMovieVector3,
+  export function prepareDistance(
     shape: IAutoMovieMotionHumanStrikingContact.ICollider,
-  ): number {
-    return AutoMovieEnginePhysics.physicalShapeNearest(shape.pose, shape.shape, p, p).distance;
+  ): (p: IAutoMovieVector3) => number {
+    const nearest: ReturnType<
+      typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
+    > = AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape.shape);
+    return (p: IAutoMovieVector3): number => nearest(shape.pose, p, p).distance;
   }
 
   /*
    * The nearest shape to a point and its signed distance.
-   * Parameter p: The point.
    * Parameter shapes: The shapes.
-   * Returns: The nearest shape's name and distance, or undefined without
-   * shapes.
+   * Returns: The nearest shape's name and distance to a point, or undefined
+   * without shapes.
    */
-  export function nearest(
-    p: IAutoMovieVector3,
+  export function prepareNearest(
     shapes: readonly IAutoMovieMotionHumanStrikingContact.ICollider[],
-  ): IAutoMovieMotionHumanStrikingContact.INearestResult {
-    let best: INearestBest | undefined;
-    for (const s of shapes) {
-      const d: number = distance(p, s);
-      if (best === undefined || d < best.distance)
-        best = { name: s.name, distance: d };
-    }
-    return best;
+  ): (
+    p: IAutoMovieVector3,
+  ) => IAutoMovieMotionHumanStrikingContact.INearestResult {
+    const reads: ((p: IAutoMovieVector3) => number)[] = shapes.map(
+      (
+        shape: IAutoMovieMotionHumanStrikingContact.ICollider,
+      ): ((p: IAutoMovieVector3) => number) => prepareDistance(shape),
+    );
+    return (
+      p: IAutoMovieVector3,
+    ): IAutoMovieMotionHumanStrikingContact.INearestResult => {
+      let best: INearestBest | undefined;
+      for (let i: number = 0; i < shapes.length; ++i) {
+        const d: number = reads[i]!(p);
+        if (best === undefined || d < best.distance)
+          best = { name: shapes[i]!.name, distance: d };
+      }
+      return best;
+    };
   }
 
   /*
    * The first instant in a span at which a gap function reaches zero: scanned
    * at `step`, the first bracketed crossing bisected 24 times.
    * Parameter gap: Signed gap at a second; non-positive in contact.
-   * Parameter from: Span start, seconds.
-   * Parameter to: Span end, seconds.
+   * Parameter start: Span start, seconds.
+   * Parameter end: Span end, seconds.
    * Parameter step: Scan step, seconds; positive.
    * Returns: The first contact second, or undefined when the gap stays
    * positive.
    * When the step is not positive.
    */
   export function first(
-    gap: (seconds: number) => number,
-    from: number,
-    to: number,
+    gap: (t: number) => number,
+    start: number,
+    end: number,
     step: number,
   ): number | undefined {
-    if (!(step > 0)) throw new Error("A contact scan step is positive");
-    if (gap(from) <= 0) return from;
-    let previous: number = from;
+    if (step <= 0) throw new Error("A contact scan step is positive");
+    if (gap(start) <= 0) return start;
+    let previous: number = start;
     for (let k: number = 1; ; k++) {
-      const t: number = Math.min(to, from + k * step);
+      const t: number = Math.min(end, start + k * step);
       if (gap(t) <= 0)
         return AutoMovieEngineMath.bracketedBisection(
-          (seconds: number): boolean => gap(seconds) > 0,
+          (t: number): boolean => gap(t) > 0,
           previous,
           t,
           (t - previous) / 2 ** 24,
         );
-      if (t >= to) return undefined;
+      if (t >= end) return undefined;
       previous = t;
     }
   }

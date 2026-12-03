@@ -1,27 +1,33 @@
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieRandom } from "../core/IAutoMovieRandom";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMoviePoseResolution } from "../pose/IAutoMoviePoseResolution";
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
-import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
-import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
-import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
-import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
-import type { IAutoMovieMotionMeetingKind } from "./IAutoMovieMotionMeetingKind";
-import type { IAutoMovieMotionHumanAttribute } from "./IAutoMovieMotionHumanAttribute";
-import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
-import type { IAutoMovieMotionHumanObstacle } from "./IAutoMovieMotionHumanObstacle";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
 import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
+import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
-import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
+import type { IAutoMovieMotionHumanAttribute } from "./IAutoMovieMotionHumanAttribute";
+import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionHumanEntryState } from "./IAutoMovieMotionHumanEntryState";
+import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
+import type { IAutoMovieMotionHumanObstacle } from "./IAutoMovieMotionHumanObstacle";
+import type { IAutoMovieMotionHumanPerformanceAim } from "./IAutoMovieMotionHumanPerformanceAim";
+import type { IAutoMovieMotionFrameSample } from "./IAutoMovieMotionFrameSample";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPerformerReader } from "./IAutoMovieMotionHumanPerformerReader";
 import type { IAutoMovieMotionHumanPlacedAction } from "./IAutoMovieMotionHumanPlacedAction";
+import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanPropReader } from "./IAutoMovieMotionHumanPropReader";
+import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
+import type { IAutoMovieMotionHumanWork } from "./IAutoMovieMotionHumanWork";
+import type { IAutoMovieMotionJointTiming } from "./IAutoMovieMotionJointTiming";
+import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
+import type { IAutoMovieMotionMeetingKind } from "./IAutoMovieMotionMeetingKind";
+import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
+import type { IAutoMovieMotionWeaponContact } from "./IAutoMovieMotionWeaponContact";
+import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
 
 /**
  * Everything one action instance plans from: whose body, with which parameters
@@ -50,6 +56,15 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   skill: IAutoMovieMotionHumanSkill;
 
   /**
+   * The character's movement-trait seed, from their persistent style
+   * (`IAutoMovieMotionHumanStyle.seed`). `AutoMovieMotionHumanVariation` uses
+   * it for the character share of a range's scatter. Absent, those traits use
+   * the take seed and subject id. The action's `random` and `series` readers
+   * always use the take seed.
+   */
+  styleSeed?: string;
+
+  /**
    * The performer's group attributes
    * (`IAutoMovieMotionHumanPerformer.attributes`), each in [0, 1]; an attribute
    * absent, or the whole record absent, reads as its neutral value.
@@ -62,60 +77,23 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   entry: IAutoMovieMotionHumanEntryState;
 
   /** Film second of the action's time zero. */
-  start: number;
+  offset: number;
 
   /**
    * The film second of an earlier anchor or cue, when planning in a
    * performance.
    */
-  instant?: IAutoMovieMotionHumanActionContext.Instant;
-
-  /**
-   * A factor on every span of the action that physics does not fix, over its
-   * manner's own tempo (`motionManner.of`): 1 when absent, and more
-   * where the action is replanned to take the time its planned motion needs
-   * within the speed bound (Hollerbach 1984's time scaling, applied where the
-   * action is placed).
-   */
-  tempo?: number;
-
-  /**
-   * The action this one is performed over, when it is an overlay: a wave during
-   * a walk. The carrier keeps the root and the legs and whatever else it does
-   * not yield; this action writes only the channels it claims, on the carrier's
-   * posture of the same instant. Absent for an action that carries the body
-   * itself.
-   */
-  carrier?: IAutoMovieMotionHumanActionContext.ICarrier;
-
-  /**
-   * The arm solutions handed between the plans of this one action: the
-   * solutions the last plan of the same action in the same performance reached
-   * (an alignment trial's, a replan's over another span), by the arms solved
-   * together, and the map this plan's solutions are written into for the next.
-   * A plan's arm groups read and write it
-   * (`AutoMovieMotionHumanArmPlanned.together`); a solution handed on is only
-   * the start of the next solve, which admits its own result. Absent, every
-   * solve starts from its course.
-   */
-  handover?: IAutoMovieMotionHumanActionContext.IHandover;
+  time?: IAutoMovieMotionHumanActionContext.Instant;
 
   /**
    * A target's world point and outward unit normal at a film second.
    *
    * @param target The target.
-   * @param seconds Film seconds.
-   * @returns The aim.
+   * @returns The reader of the aim at film seconds `t`.
    */
-  aim(
+  prepareAim(
     target: IAutoMovieMotionTarget,
-    seconds: number,
-  ): {
-    /** Resolved target point in world metres. */
-    point: IAutoMovieVector3;
-    /** Resolved target's outward surface normal in world coordinates. */
-    normal: IAutoMovieVector3;
-  };
+  ): (t: number) => IAutoMovieMotionHumanPerformanceAim.IResult;
 
   /**
    * Another action already placed in the performance, by its anchor: a defence
@@ -153,6 +131,28 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   prop(subject: string): IAutoMovieMotionHumanPropReader;
 
   /**
+   * Any entity of the performance as every law reads it: its root, links and
+   * sites at film seconds, the cycles its plan publishes (a horse's stride, a
+   * crank, an oar stroke) and the claims on it. A phrase phase-locks to an
+   * entity's cycle through it (`IAutoMovieMotionHumanPhases.ICycleSpan`). Like
+   * `prop`, it may be read at plan time. The performance fills it; a context
+   * built outside a performance has none, and a law that needs an entity then
+   * refuses with `participant`.
+   *
+   * @param id The entity: a performer's or a prop's subject.
+   * @returns Its reader.
+   * @throws {Error} When no such entity exists.
+   */
+  entity?(id: string): IAutoMovieMotionEntityReader;
+
+  /**
+   * The discipline supplied by `IAutoMovieMotionHumanPlaying.discipline`.
+   * `AutoMovieMotionHumanVariation` reads its cited skill differences and
+   * uses the generic ranges when absent.
+   */
+  discipline?: IAutoMovieMotionHumanVariation.IDiscipline;
+
+  /**
    * The meeting of an action this performer does with others: the one record
    * every role reads, computed from where all stand at this action's start by
    * whichever role is planned first, and the same whichever that is. With no
@@ -169,8 +169,8 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    *   when absent.
    * @returns The meeting.
    * @throws {Error} When no such performer exists, or the kind lacks a role.
-   * @throws {AutoMovieMotionHumanRefusal} When the window closes before the contact can be
-   *   made.
+   * @throws {AutoMovieMotionHumanRefusal} When the window closes before the
+   *   contact can be made.
    */
   meeting(
     kind: IAutoMovieMotionMeetingKind,
@@ -182,6 +182,48 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   ): IAutoMovieMotionMeeting;
 
   /**
+   * The agreed timing of the named phases of a mutual act this performer does
+   * with others (`IAutoMovieMotionJointTiming`): this role states the least
+   * length its own law needs for each phase, from this action's start, and
+   * every role of the act reads back the same agreed seconds, each phase as
+   * long as its slowest role needs. The partners' earlier actions are placed
+   * first, so each role's set-out second is known; a partner whose own part
+   * waits on this one is agreed without its needs and checked when it plans.
+   * Absent outside a performance, where a law times its phases alone.
+   *
+   * @example
+   *   const agreed = context.timing?.(
+   *     "assistedTransfer",
+   *     "helper",
+   *     { role: "helped", subject: "ann" },
+   *     [
+   *       { name: "clasped", least: 0.9 },
+   *       { name: "standing", least: 0.4 },
+   *     ],
+   *   );
+   *
+   * @param act The mutual act's name, the same for every role; with the cast it
+   *   keys the record, as a meeting's kind does.
+   * @param role This performer's role in it.
+   * @param partner The other performer and their role, or every other one.
+   * @param needs This role's least length of each phase, seconds, in the act's
+   *   one phase order.
+   * @returns The agreed timing.
+   * @throws {AutoMovieMotionHumanRefusal} A `parameter` refusal on `needs` for
+   *   a negative need or phases two roles list in different orders; a
+   *   `participant` refusal on `roles` when this role needs longer for a phase
+   *   than the timing its partner already agreed gives it.
+   */
+  timing?(
+    act: string,
+    role: string,
+    partner:
+      | IAutoMovieMotionHumanActionContext.IPartner
+      | readonly IAutoMovieMotionHumanActionContext.IPartner[],
+    needs: readonly IAutoMovieMotionJointTiming.INeed[],
+  ): IAutoMovieMotionJointTiming;
+
+  /**
    * One of the film's cue tracks
    * (`IAutoMovieMotionHumanPerformance.IInput.cues`): its named instants in
    * film seconds, in the track's order, so a law can place its own beats on a
@@ -191,8 +233,8 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    *
    * @param track The track's name.
    * @returns The track's instants, each with its event name and film second.
-   * @throws {AutoMovieMotionHumanRefusal} A `participant` refusal when the performance has no
-   *   such track.
+   * @throws {AutoMovieMotionHumanRefusal} A `participant` refusal when the
+   *   performance has no such track.
    */
   cue(track: string): readonly IAutoMovieScheduleCue[];
 
@@ -211,29 +253,31 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * (`IAutoMovieMotionHumanPerformance.IInput.forces`): impulses and sustained
    * forces, known before the action plans because they are inputs. A reaction
    * reads them to size its response; none acts by itself. Absent on a context
-   * built outside a performance.
+   * built outside a performance. A span includes its start and excludes its
+   * end. Equal endpoints read the sustained forces active at that second.
    *
-   * @param from Seconds since the action's start.
-   * @param to Seconds since the action's start, at least `from`.
+   * @param start Seconds since the action's start.
+   * @param end Seconds since the action's start, at least `start`.
    * @returns The forces, in the order the performance was given them.
    */
-  forces?(from: number, to: number): readonly IAutoMovieMotionHumanForce[];
+  forces?(start: number, end: number): readonly IAutoMovieMotionHumanForce[];
 
   /**
-   * What the performer's next action on a prop demands of a grip this action is
-   * choosing (`IAutoMovieMotionHumanActionLaw.demands`): the poses that action
-   * will hold the prop in, so a grasp is chosen for them as well as for its own
-   * reach. The action asked is the first later one of the performer that names
-   * the prop among its parameters; an action that asks nothing, or none, gives
-   * none. Absent on an overlay and on a context built outside a performance.
+   * What the performer's next action on a prop demands of a grasp this action
+   * is choosing (`IAutoMovieMotionHumanPlaying.demands`), so a grasp is
+   * chosen for them as well as for its own reach. The action asked is the first
+   * later one of the performer that names the prop among its parameters; an
+   * action that asks nothing, or none, gives none. Absent on an overlay and on
+   * a context built outside a performance.
    *
-   * @param grip The grip being weighed, with the posture this action leaves the
-   *   body in with it.
-   * @returns The poses demanded of it.
+   * @param prop The prop being grasped.
+   * @param side The hand choosing the grasp.
+   * @returns The prepared reader of a candidate grip's required poses, if any.
    */
-  demands?(
-    grip: IAutoMovieMotionHumanActionLaw.IGrip,
-  ): readonly IAutoMovieMotionHumanActionLaw.IDemand[];
+  prepareDemands?(
+    prop: string,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanActionContext.Demands | undefined;
 
   /**
    * How the composition cuts this action into the performer's next one, when it
@@ -264,12 +308,62 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * @returns The stream and this instance's index.
    */
   series(channel: string): IAutoMovieMotionHumanActionContext.ISeries;
+
+  /**
+   * The parts already prepared beneath, bottom first, which a command reads the
+   * body from; the entry state alone when absent
+   * (`AutoMovieMotionHumanAuthoring.over`).
+   */
+  beneath?: readonly IAutoMovieMotionHumanPreparedPart[];
+
+  /**
+   * The action that carries the body under this one, whose motion is the first
+   * of `beneath`; absent unless it is performed over another action.
+   */
+  carrier?: IAutoMovieMotionHumanActionContext.ICarrier;
+
+  /**
+   * The action's time scale, which every span physics does not fix takes
+   * (`motionManner`): above 1 while the action is prepared again slower than
+   * its hands can move; 1 when absent.
+   */
+  tempo?: number;
+
+  /** Arm solutions exchanged between preparations of this same action. */
+  handover?: IAutoMovieMotionHumanActionContext.IHandover;
+
+  /** Final preparation after the performance places every action and fixes its prop readers. */
+  settled?: true;
+
+  /** Contacts that stop this motion's strikes; none when absent. */
+  stops?: readonly IAutoMovieMotionWeaponContact[];
+
+  /**
+   * Told of each solve, fit or search a command makes while it prepares, so a
+   * test can count them; untold when absent.
+   */
+  work?: (work: IAutoMovieMotionHumanWork) => void;
 }
 
-/** Contracts used by jump.plan, run.plan, stand.plan, support.plan. */
+/** Contracts of the context a template prepares from. */
 export namespace IAutoMovieMotionHumanActionContext {
+  /** Inputs and outputs owned by one synchronous preparation of an action. */
+  export interface IHandover {
+    /** Solutions reached by the preceding preparation. */
+    warm: readonly IAutoMovieMotionHumanArmPlanned.IWarm[];
+
+    /** Solutions produced for the next preparation. */
+    last: IAutoMovieMotionHumanArmPlanned.IWarm[];
+
+    /** Assign the next group its ordinal in preparation order. */
+    next(): number;
+
+    /** Identify the group that raised a refusal without replacing its error. */
+    refuse?(group: string, error: unknown): void;
+  }
+
   /** Resolve an event of an earlier action or a cue track into film seconds. */
-  export type Instant = (at: AutoMovieMotionHumanScheduledInstant) => number;
+  export type Instant = (event: AutoMovieMotionHumanScheduledInstant) => number;
 
   /** The action an overlay is performed over. */
   export interface ICarrier {
@@ -277,31 +371,36 @@ export namespace IAutoMovieMotionHumanActionContext {
     name: AutoMovieMotionHumanActionKey;
 
     /**
-     * Its posture under the overlay.
-     *
-     * @param seconds Seconds of the overlay's own clock.
-     * @param channels Optional requested channels; omitted for a whole-posture
-     *   read.
-     * @param resolution Optional same-body exact FK source borrowed only by
-     *   this synchronous posture call, never retained by the carrier or
-     *   returned posture.
-     * @returns The carrier's posture at that instant; its last posture once it
-     *   has ended. Only requested channels are valid when supplied.
+     * Its posture at a second of the overlay, held at its ends, with the goals
+     * its motion leaves open.
      */
-    posture(
-      seconds: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
-      resolution?: IAutoMoviePoseResolution.ISource,
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-    ): IAutoMovieMotionHumanPosture;
+    posture: (t: number) => IAutoMovieMotionHumanPosture;
+
+    /** Its root's frame and motion at a second of the overlay. */
+    frame: (t: number) => IAutoMovieMotionFrameSample;
 
     /**
-     * What the carrier stands on when it is not the ground: the first prop its
-     * plan plants a foot on (a stance on a cart's bed), so an overlay that
-     * begins with it is carried by that prop (`HumanSupportFrame`). Absent on
-     * the ground.
+     * The first prop it plants a foot on, which carries an overlay that begins
+     * with it; absent on the ground.
      */
-    support?: IAutoMovieMotionHumanContactWindow.Support;
+    support?: IAutoMovieMotionHumanContactWindow.ISupport;
+  }
+
+  /** Read the demanded poses of a candidate grip. */
+  export type Demands = (
+    grip: IAutoMovieMotionHumanActionLaw.IGrip,
+  ) => readonly IAutoMovieMotionHumanActionLaw.IDemand[];
+
+  /** A held prop's end set on a surface. */
+  export interface IPlant {
+    /** The prop. */
+    prop: string;
+
+    /** Its planted site. */
+    end: string;
+
+    /** Its lean from upright, degrees. */
+    lean: number;
   }
 
   /** A person's root on the floor plan: where it is and which way it faces. */
@@ -353,31 +452,13 @@ export namespace IAutoMovieMotionHumanActionContext {
      * The share of this action's uncut duration the cut falls at, in [0, 1];
      * absent when the cut is at an event.
      */
-    share?: number;
+    ratio?: number;
 
     /**
      * What the next action plants on the floor ahead as it is entered
-     * (`IAutoMovieMotionHumanActionLaw.plants`); absent when it plants
+     * (`IAutoMovieMotionHumanPlaying.plant`); absent when it plants
      * nothing.
      */
-    plant?: IAutoMovieMotionHumanActionLaw.IPlant;
-  }
-
-  /**
-   * The arm solutions handed from one plan of an action to the next
-   * (`IHumanActionContext.handover`).
-   */
-  export interface IHandover {
-    /**
-     * The solutions the last plan of this action reached; absent for its first
-     * plan.
-     */
-    warm?: ReadonlyMap<string, IAutoMovieMotionHumanArmPlanned.IWarm>;
-
-    /**
-     * Where this plan's solutions are written, for the next plan of this
-     * action.
-     */
-    last: Map<string, IAutoMovieMotionHumanArmPlanned.IWarm>;
+    plant?: IAutoMovieMotionHumanActionContext.IPlant;
   }
 }

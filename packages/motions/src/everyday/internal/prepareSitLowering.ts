@@ -7,11 +7,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { HumanTrunk } from "./HumanTrunk";
 import { seated } from "./seated";
-import { seatedLumbarTransfer } from "./seatedLumbarTransfer";
+import { prepareSeatedLumbarTransfer } from "./seatedLumbarTransfer";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
+import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/humanTrunkPosePelvisLimit";
 
 /*
  * Prepare a sit's descent: the seat socket travels back on the caller's
@@ -29,9 +29,8 @@ import { seatedLumbarTransfer } from "./seatedLumbarTransfer";
 export function prepareSitLowering(
   props: IProps,
 ): (
-  seconds: number,
+  t: number,
   back: number,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
 ) => IAutoMovieMotionHumanPosture {
   const {
     body,
@@ -46,11 +45,23 @@ export function prepareSitLowering(
     final,
     feet,
   }: IProps = props;
-  const finish: [AutoMovieHumanoidBone, readonly [number, number, number]][] =
+  // Each bone the final back adds to, with the angles the standing posture
+  // gives it and the angles added, all fixed.
+  const finish: IFinish[] = (
     Object.entries(final.joints) as [
       AutoMovieHumanoidBone,
       readonly [number, number, number],
-    ][];
+    ][]
+  ).map(
+    ([bone, added]: [
+      AutoMovieHumanoidBone,
+      readonly [number, number, number],
+    ]): IFinish => ({
+      bone,
+      was: props.joints[bone] ?? [0, 0, 0],
+      added,
+    }),
+  );
   const delta: IAutoMovieVector3 = {
     x: goal.x - start.x,
     y: goal.y - start.y,
@@ -58,16 +69,28 @@ export function prepareSitLowering(
   };
   const downDuration: number = contact - down;
   const settleDuration: number = descent - contact;
-  const lower: ReturnType<typeof lowerHumanPosture.prepare> =
-    lowerHumanPosture.prepare(body);
-  let transfer: number = 0;
-  const read = (
+  const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+    prepareLowerHumanPosture(body)();
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> =
+    prepareHumanTrunkPoseIncline();
+  const pelvisLimit: ReturnType<typeof prepareHumanTrunkPosePelvisLimit> =
+    prepareHumanTrunkPosePelvisLimit(body);
+  const lumbar: ReturnType<typeof prepareSeatedLumbarTransfer> =
+    prepareSeatedLumbarTransfer(body);
+  const rootOf: ReturnType<typeof seated.prepareRoot> =
+    seated.prepareRoot(body);
+  // The posture at a time and a back share, the chest giving `transfer` of
+  // flexion back to the spine as the thighs come under the leaning trunk.
+  function posed(
     t: number,
     back: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  ): IAutoMovieMotionHumanPosture => {
-    const turned: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / across);
-    const lowered: number = AutoMovieEngineMotionSampling.minimumJerkShare((t - down) / downDuration);
+    transfer: number,
+  ): IAutoMovieMotionHumanPosture {
+    const turned: number = share(t / across);
+    const lowered: number = share((t - down) / downDuration);
     const socket: IAutoMovieVector3 = {
       x: start.x + delta.x * back,
       y: start.y + delta.y * lowered,
@@ -76,32 +99,26 @@ export function prepareSitLowering(
 
     // The trunk flexes to its peak and holds it until the seat takes the
     // weight, then settles into the seated back (Kralj, Jaeger and Munih 1990).
-    const settle: number = AutoMovieEngineMotionSampling.minimumJerkShare((t - contact) / settleDuration);
+    const settle: number = share((t - contact) / settleDuration);
     const pitch: number =
       t < contact
-        ? peak * AutoMovieEngineMotionSampling.minimumJerkShare(t / flexed)
+        ? peak * share(t / flexed)
         : peak + (final.pitch - peak) * settle;
     const yaw: number = props.yaw + props.turn * turned;
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...props.joints };
-    for (const [bone, a] of finish) {
-      const was: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
+    for (const { bone, was, added } of finish)
       joints[bone] = [
-        was[0] + a[0] * settle,
-        was[1] + a[1] * settle,
-        was[2] + a[2] * settle,
+        was[0] + added[0] * settle,
+        was[1] + added[1] * settle,
+        was[2] + added[2] * settle,
       ];
-    }
-    const tilt: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
-      joints,
-      pitch,
-      HumanTrunk.pelvisLimit(
-        body,
-        seated.root(body, socket, { yaw, pitch: 0, roll: 0 }),
-        yaw,
-        feet,
-      ),
-    );
-    const root: IAutoMovieVector3 = seated.root(body, socket, {
+    const tilt: ReturnType<ReturnType<typeof prepareHumanTrunkPoseIncline>> =
+      incline(
+        joints,
+        pitch,
+        pelvisLimit(rootOf(socket, { yaw, pitch: 0, roll: 0 }), yaw, feet),
+      );
+    const root: IAutoMovieVector3 = rootOf(socket, {
       yaw,
       pitch: tilt.pitch,
       roll: 0,
@@ -129,11 +146,21 @@ export function prepareSitLowering(
         joints: tilt.joints,
         limbs: props.legs(root, yaw, t),
       },
-      resolution,
     );
-  };
-  transfer = seatedLumbarTransfer(body, read(contact, 1));
-  return read;
+  }
+  // The transfer is read off the posture at contact, before any is given.
+  const transfer: number = lumbar(posed(contact, 1, 0));
+  return (t: number, back: number): IAutoMovieMotionHumanPosture =>
+    posed(t, back, transfer);
+}
+
+/*
+ * One bone the final back adds to.
+ */
+interface IFinish {
+  bone: AutoMovieHumanoidBone;
+  was: readonly [number, number, number];
+  added: readonly [number, number, number];
 }
 
 /*
@@ -221,11 +248,11 @@ interface IProps {
   feet: Record<AutoMovieHumanSide, IAutoMovieVector3>;
 
   /*
-   * Actual current leg goals, including the sitting law's crossed-foot course.
+   * Actual current leg goals, including the sitting law's crossed-foot trajectory.
    */
   legs(
     root: IAutoMovieVector3,
     yaw: number,
-    seconds: number,
+    t: number,
   ): IAutoMovieMotionHumanPosture["limbs"];
 }

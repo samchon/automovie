@@ -14,8 +14,9 @@ export function SceneTimeline(props: {
   roles: Record<string, string>;
 }): ReactElement {
   const { timeline }: typeof props = props;
-  const share: (seconds: number) => string = (seconds: number): string =>
-    `${((100 * seconds) / Math.max(1e-9, timeline.duration)).toFixed(3)}%`;
+  function share(seconds: number): string {
+    return `${((100 * seconds) / Math.max(1e-9, timeline.duration)).toFixed(3)}%`;
+  }
   return (
     <figure className="am-scene-timeline">
       <div className="am-scene-timeline-tracks" aria-hidden="true">

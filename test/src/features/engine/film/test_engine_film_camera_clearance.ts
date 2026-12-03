@@ -1,4 +1,7 @@
-import { AutoMovieEngineViolationCollector, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineCameraClearance,
+  AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
 import {
   IAutoMovieCamera,
   IAutoMovieCameraClearanceEnvelope,
@@ -6,15 +9,14 @@ import {
   IAutoMovieClip,
   IAutoMovieConstraintViolation,
   IAutoMovieModel,
-  IAutoMoviePerformedShot,
+  type IAutoMoviePerformedShotSuccess,
   IAutoMovieSceneNode,
-  IAutoMovieStagedSet,
+  type IAutoMovieStagedSetSuccess,
   IAutoMovieTransform,
   IAutoMovieVector3,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import type { IFilmCameraClearanceAdapterOverrides } from "../../internal/IFilmCameraClearanceAdapterOverrides";
 import type { IFilmCameraClearanceAdapterResult } from "../../internal/IFilmCameraClearanceAdapterResult";
 import type { IFilmCameraClearanceBox } from "../../internal/IFilmCameraClearanceBox";
@@ -26,44 +28,42 @@ import { assertFilmCameraClearanceEvaluation } from "../../internal/assertFilmCa
 import { createModel, createValidMotion } from "../../internal/fixtures";
 import { throwsError as throws } from "../../internal/throwsError";
 
-const identity: (x?: number, y?: number, z?: number) => IAutoMovieTransform = (
+function identity(
   x: number = 0,
   y: number = 0,
   z: number = 0,
-): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
-const box: (
-  center: IAutoMovieVector3,
-  half?: number,
-) => IFilmCameraClearanceBox = (
+function box(
   center: IAutoMovieVector3,
   half: number = 0.1,
-): IFilmCameraClearanceBox => ({
-  min: { x: center.x - half, y: center.y - half, z: center.z - half },
-  max: { x: center.x + half, y: center.y + half, z: center.z + half },
-});
+): IFilmCameraClearanceBox {
+  return {
+    min: { x: center.x - half, y: center.y - half, z: center.z - half },
+    max: { x: center.x + half, y: center.y + half, z: center.z + half },
+  };
+}
 
-const envelope: (
-  body?: IAutoMovieCameraClearanceEnvelope["body"],
-  parentRig?: IAutoMovieCameraClearanceEnvelope["parentRig"],
-) => IAutoMovieCameraClearanceEnvelope = (
+function envelope(
   body: IAutoMovieCameraClearanceEnvelope["body"] = {
     center: { x: 0, y: 0, z: 0 },
     radius: 0.1,
   },
   parentRig: IAutoMovieCameraClearanceEnvelope["parentRig"] = null,
-): IAutoMovieCameraClearanceEnvelope => ({ body, parentRig });
+): IAutoMovieCameraClearanceEnvelope {
+  return { body, parentRig };
+}
 
-const evaluate: (
-  over?: IFilmCameraClearanceEvaluationOverrides,
-) => ReturnType<typeof AutoMovieEngineFilm.evaluateCameraClearance> = (
+function evaluate(
   over: IFilmCameraClearanceEvaluationOverrides = {},
-): ReturnType<typeof AutoMovieEngineFilm.evaluateCameraClearance> =>
-  AutoMovieEngineFilm.evaluateCameraClearance({
+): ReturnType<typeof AutoMovieEngineCameraClearance.evaluateCameraClearance> {
+  return AutoMovieEngineCameraClearance.evaluateCameraClearance({
     camera: "camera-main",
     envelope: over.envelope ?? envelope(),
     revision: over.revision ?? "revision-7",
@@ -80,11 +80,14 @@ const evaluate: (
         }),
       ),
   });
+}
 
-const runtimeModels: () => IAutoMovieModel[] = (): IAutoMovieModel[] => [
-  { ...createModel(), id: "stickman" },
-  { ...createModel(), id: "knightB" },
-];
+function runtimeModels(): IAutoMovieModel[] {
+  return [
+    { ...createModel(), id: "stickman" },
+    { ...createModel(), id: "knightB" },
+  ];
+}
 
 /**
  * Camera body and parent-rig clearance use sampled interval bounds and a
@@ -112,6 +115,10 @@ const runtimeModels: () => IAutoMovieModel[] = (): IAutoMovieModel[] => [
  *     diagnostic string coercion.
  * 12. Overshooting interpolation and open loop seams are refused rather than
  *     trusted as endpoint-bounded motion.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify static, moving and parent-envelope contacts, clearance reporting, revision gates, malformed inputs and the limits on interpolation.
+ * @evidence contracts/development/testing.md#behavioral-verification The test evaluates clearance over the supplied camera and obstacle motions. It observes contact intervals, addressed failures and publishability, and runs the compiled report and artifact checks against those represented inputs.
+ * @evidence contracts/development/testing.md#independent-expectations The tangency, midpoint wall and rotated offset positions are fixed by the fixture geometry. Matching revision stamps and fixed-clock samples determine report admission independently. The stale and zero-duration cases change only their clock or revision premise.
  */
 export function test_engine_film_camera_clearance(): void {
   assertFilmCameraClearanceEvaluation({
@@ -131,7 +138,7 @@ export function test_engine_film_camera_clearance(): void {
     depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 1 },
     clearance: envelope({ center: { x: 0, y: 0, z: 0 }, radius: 0.01 }),
   };
-  const clearStage: IAutoMovieStagedSet.ISuccess = {
+  const clearStage: IAutoMovieStagedSetSuccess = {
     success: true,
     mounts: [],
     scene: {
@@ -161,7 +168,7 @@ export function test_engine_film_camera_clearance(): void {
     id: "camera-placement",
     name: null,
     duration: 2,
-    loop: false,
+    loop: "none",
     tracks: [
       {
         channel: { kind: "node", node: heroCamera.id, path: "translation" },
@@ -172,11 +179,13 @@ export function test_engine_film_camera_clearance(): void {
     ],
   };
   const baseAdapterProps: Omit<
-    Parameters<typeof AutoMovieEngineFilm.compileCameraClearanceReports>[0],
+    Parameters<typeof AutoMovieEngineCameraClearance.compileCameraClearanceReports>[0],
     "out" | "runtime"
   > & {
     runtime: NonNullable<
-      Parameters<typeof AutoMovieEngineFilm.compileCameraClearanceReports>[0]["runtime"]
+      Parameters<
+        typeof AutoMovieEngineCameraClearance.compileCameraClearanceReports
+      >[0]["runtime"]
     >;
   } = {
     scene: clearStage.scene,
@@ -202,7 +211,7 @@ export function test_engine_film_camera_clearance(): void {
       accepted.reports[0].intervals === 48 &&
       accepted.reports[0].sampleTimes.length === 49,
   );
-  const performed: IAutoMoviePerformedShot.ISuccess = {
+  const performed: IAutoMoviePerformedShotSuccess = {
     success: true,
     plants: [],
     motions: { actor: createValidMotion() },
@@ -222,13 +231,15 @@ export function test_engine_film_camera_clearance(): void {
   function inspectAdapter(
     over: IFilmCameraClearanceAdapterOverrides = {},
   ): IFilmCameraClearanceAdapterResult {
-    const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
-    const reports: ReturnType<typeof AutoMovieEngineFilm.compileCameraClearanceReports> =
-      AutoMovieEngineFilm.compileCameraClearanceReports({
-        ...baseAdapterProps,
-        ...over,
-        out,
-      });
+    const out: IAutoMovieViolationCollector =
+      new AutoMovieEngineViolationCollector();
+    const reports: ReturnType<
+      typeof AutoMovieEngineCameraClearance.compileCameraClearanceReports
+    > = AutoMovieEngineCameraClearance.compileCameraClearanceReports({
+      ...baseAdapterProps,
+      ...over,
+      out,
+    });
     return { reports, out };
   }
 
@@ -301,7 +312,7 @@ export function test_engine_film_camera_clearance(): void {
         id: "moving-prop-transform",
         name: null,
         duration: 2,
-        loop: false,
+        loop: "none",
         tracks: [
           {
             channel: {
@@ -352,7 +363,7 @@ export function test_engine_film_camera_clearance(): void {
     id: "off-clock-camera-contact",
     name: null,
     duration: 2,
-    loop: true,
+    loop: "repeat",
     tracks: [
       {
         channel: {

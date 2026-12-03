@@ -4,11 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
-import {
-  HumanPropDynamics
-} from "../../../../../packages/motions/src/perform/internal/HumanPropDynamics";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPropDynamics } from "../../../../../packages/motions/src/perform/internal/HumanPropDynamics";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
 /**
@@ -40,6 +38,10 @@ const G: number = 9.80665;
  *    holds its last place after it.
  * 4. Refused slides: a prop that moves by itself, one without both frictions, a
  *    push with a vertical part or none, and a negative force.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names an appended hinge track, authored travel and shape refusals, an XZ slide and its clamped reads, and invalid slide inputs.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls `hingeProp` and `slideProp` on typed object records. It reads the returned tracks and motion callbacks, checks the preserved track and W rotation component, then exercises malformed drive records.
+ * @evidence contracts/development/testing.md#independent-expectations Torque 2 divided by inertia 4 gives 0.5 rad/s², so one second turns 0.25 rad. The slide direction (3, 0, 4) normalizes to (0.6, 0, 0.8), and the displacement follows constant acceleration (60 - 0.3·10g)/10 over the authored one-second window.
  */
 export function test_motions_perform_prop_dynamics_drives(): void {
   // 1. A hinge.
@@ -52,7 +54,10 @@ export function test_motions_perform_prop_dynamics_drives(): void {
     ],
   };
   const door: IAutoMovieMotionHumanProp = {
-    ...AutoMovieMotionHumanObject.prop("door", model, { at: { x: 0, y: 0, z: 0 }, yaw: 0 }),
+    ...AutoMovieMotionHumanObject.prop("door", model, {
+      at: { x: 0, y: 0, z: 0 },
+      yaw: 0,
+    }),
     articulate: () => ({ affordances: model.affordances ?? [] }),
     tracks: [
       {
@@ -124,18 +129,18 @@ export function test_motions_perform_prop_dynamics_drives(): void {
   const push = {
     direction: { x: 3, y: 0, z: 4 },
     force: (): number => 60,
-    from: 1,
-    to: 2,
+    start: 1,
+    end: 2,
   };
   const slid: IAutoMovieMotionHumanProp = HumanPropDynamics.slideProp(
     crate,
     push,
   );
   const a: number = (60 - 0.3 * 10 * G) / 10;
-  const along = (seconds: number): IAutoMovieVector3 => {
+  function along(seconds: number): IAutoMovieVector3 {
     const d: number = (a * seconds * seconds) / 2;
     return { x: 1 + 0.6 * d, y: 0, z: 2 + 0.8 * d };
-  };
+  }
   TestValidator.predicate(
     "a pushed slide",
     near(slid.motion!(1.5).position, along(0.5)) &&
@@ -168,7 +173,10 @@ export function test_motions_perform_prop_dynamics_drives(): void {
         }),
       ) &&
       throws(() =>
-        HumanPropDynamics.slideProp(crate, { ...push, force: (): number => -1 }),
+        HumanPropDynamics.slideProp(crate, {
+          ...push,
+          force: (): number => -1,
+        }),
       ),
   );
 }

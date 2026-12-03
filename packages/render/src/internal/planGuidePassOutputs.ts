@@ -4,7 +4,7 @@ import type {
   IAutoMoviePlanGuidePassOutputsProps,
 } from "@automovie/interface";
 
-import { guidePassFrameName } from "./guidePassFrameName";
+import { AutoMovieRenderMedia } from "../capture/AutoMovieRenderMedia";
 import { guidePassFramePattern } from "./guidePassFramePattern";
 import { normalizeGuidePasses } from "./normalizeGuidePasses";
 
@@ -17,11 +17,9 @@ import { normalizeGuidePasses } from "./normalizeGuidePasses";
  * `frameCount` is not a positive integer. Paths use the default `png` extension
  * and five-digit numbering.
  */
-export const planGuidePassOutputs: (
+export function planGuidePassOutputs(
   props: IAutoMoviePlanGuidePassOutputsProps,
-) => IAutoMovieGuidePassOutput[] = (
-  props: IAutoMoviePlanGuidePassOutputsProps,
-): IAutoMovieGuidePassOutput[] => {
+): IAutoMovieGuidePassOutput[] {
   if (props.frameCount <= 0)
     throw new Error(
       `guide pass frameCount must be a positive integer, but was ${props.frameCount}`,
@@ -29,9 +27,9 @@ export const planGuidePassOutputs: (
   return normalizeGuidePasses(props.passes).map(
     (pass: AutoMovieGuidePass): IAutoMovieGuidePassOutput => ({
       pass,
-      firstFrame: `${props.frameDir}/${guidePassFrameName(0, pass)}`,
-      lastFrame: `${props.frameDir}/${guidePassFrameName(props.frameCount - 1, pass)}`,
+      firstFrame: `${props.frameDir}/${AutoMovieRenderMedia.guidePassFrameName(0, pass)}`,
+      lastFrame: `${props.frameDir}/${AutoMovieRenderMedia.guidePassFrameName(props.frameCount - 1, pass)}`,
       inputPattern: `${props.frameDir}/${guidePassFramePattern(pass)}`,
     }),
   );
-};
+}

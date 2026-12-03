@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateDrive,
@@ -7,13 +11,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { operateState } from "../../affordance/internal/operateState";
+import { AutoMovieMotionHumanAffordance } from "../../affordance/AutoMovieMotionHumanAffordance";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { operate } from "../../affordance/internal/operate";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { motionCaseSocket } from "./internal/motionCaseSocket";
+import { prepareMotionCaseSocket } from "./internal/motionCaseSocket";
 
 /*
  * Capture cases of the articulated affordances family, each from quiet standing
@@ -47,16 +52,18 @@ export function affordanceCases(
   for (const id of bodies) {
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    const at = (x: number, y: number, z: number) => ({
-      kind: "point" as const,
-      at: { x, y, z },
-      frame: "world" as const,
-      normal: towardPerformer,
-    });
+    function at(x: number, y: number, z: number) {
+      return {
+        kind: "point" as const,
+        at: { x, y, z },
+        frame: "world" as const,
+        normal: towardPerformer,
+      };
+    }
     const mechanisms: [
       string,
       Exclude<
-        IAutoMovieMotionHumanOperate.Mechanism,
+        IAutoMovieMotionHumanOperate.IMechanism,
         IAffordanceCasesMechanismsItem
       >,
     ][] = [
@@ -78,11 +85,15 @@ export function affordanceCases(
       ],
     ];
     for (const [label, mechanism] of mechanisms) {
-      const performance: IAutoMovieMotionHumanPerformance =
+      const performance: IAutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "affordance",
           [{ subject: "a", body: who.body }],
-          AutoMovieMotionHumanChain.subject("a").act("operate", { kind: mechanism }).node,
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "operate",
+            template: AutoMovieMotionHumanAffordance.operate,
+            params: { kind: mechanism },
+          }).node,
         );
       const ready: number = FamilyCaseKit.event(performance, "ready");
       const start: number = FamilyCaseKit.event(performance, "strokeStart");
@@ -97,42 +108,40 @@ export function affordanceCases(
         mechanism.kind === "hinge" && mechanism.hinge?.kind === "point"
           ? { point: mechanism.hinge.at }
           : undefined;
-      const progress = (t: number): number =>
-        t <= start ? 0 : t >= end ? 1 : (t - start) / (end - start);
-      const surfaceAt = (t: number): IAutoMovieVector3 =>
-        mechanism.kind === "button"
-          ? HumanHand.frame(
-              who.body,
-              performance.bones("a", t),
-              "right",
-              "indexTip",
-              "point",
-            ).point
-          : motionCaseSocket(who.body, performance, "a", t, "gripRight");
+      function progress(t: number): number {
+        return t <= start ? 0 : t >= end ? 1 : (t - start) / (end - start);
+      }
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
+      // The hand's surface by film second, prepared for the mechanism.
+      const tip: ReturnType<typeof HumanHand.prepareFrame> =
+        HumanHand.prepareFrame(who.body, "right", "indexTip", "point");
+      const grip: ReturnType<typeof prepareMotionCaseSocket> =
+        prepareMotionCaseSocket(who.body, performance, "a", "gripRight");
+      function surfaceAt(t: number): IAutoMovieVector3 {
+        return mechanism.kind === "button" ? tip(bonesOf(t)).point : grip(t);
+      }
+      const stateAt: ReturnType<typeof operateState.prepare> =
+        operateState.prepare(mechanism, rest, hinge);
       // The plan moves the part on the clock's minimum-jerk progress.
-      const smooth = (t: number): number => {
+      function smooth(t: number): number {
         const u: number = progress(t);
         return u * u * u * (10 - 15 * u + 6 * u * u);
-      };
-      let worst: IAffordanceCasesWorst = { value: 0, at: ready };
+      }
+      let worst: IAffordanceCasesWorst = { value: 0, time: ready };
       for (let t: number = ready; t <= relax + 1e-9; t += 1 / 24) {
-        const want: IAutoMovieVector3 = operate.state(
-          mechanism,
-          rest,
-          hinge,
-          smooth(t),
-        ).point;
+        const want: IAutoMovieVector3 = stateAt(smooth(t)).point;
         const gap: number = AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(surfaceAt(t), want),
         );
-        if (gap > worst.value) worst = { value: gap, at: t };
+        if (gap > worst.value) worst = { value: gap, time: t };
       }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", who.body),
         {
           name: "hand on the moving part within 10 mm",
           passed: worst.value <= 0.01,
-          detail: `${(worst.value * 1000).toFixed(1)} mm, worst at ${worst.at.toFixed(2)} s`,
+          detail: `${(worst.value * 1000).toFixed(1)} mm, worst at ${worst.time.toFixed(2)} s`,
         },
       ];
       if (mechanism.kind === "button") {
@@ -148,11 +157,14 @@ export function affordanceCases(
                   -1,
                   Math.min(
                     1,
-                    AutoMovieEngineVector3.dot(AutoMovieEngineVector3.normalize(travel), {
-                      x: 0,
-                      y: 0,
-                      z: 1,
-                    }),
+                    AutoMovieEngineVector3.dot(
+                      AutoMovieEngineVector3.normalize(travel),
+                      {
+                        x: 0,
+                        y: 0,
+                        z: 1,
+                      },
+                    ),
                   ),
                 ),
               ) *
@@ -168,8 +180,9 @@ export function affordanceCases(
         );
       }
       if (mechanism.kind === "knob") {
-        const turn = (t: number) =>
-          performance.bones("a", t).get("rightHand")!.worldRotation;
+        function turn(t: number) {
+          return bonesOf(t)[AutoMovieEngineBoneIndex.rightHand]!.worldRotation;
+        }
         // The shorter of the two quaternions of one rotation (w >= 0), so a
         // turn reads within a half circle either way and not as its
         // complement past it.
@@ -218,7 +231,7 @@ export function affordanceCases(
 /*
  * The record of `IAffordanceCasesWorst`'s site.
  */
-type IAffordanceCasesWorst = { value: number; at: number };
+type IAffordanceCasesWorst = { value: number; time: number };
 
 /*
  * The record of `IAffordanceCasesMechanismsItem`'s site.

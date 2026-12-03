@@ -24,7 +24,7 @@ export namespace IAutoMovieCreateDynamicActorPoseClip {
      * Resolve an admitted clinical pose at local seconds; null refuses the
      * complete bake and thrown errors propagate.
      */
-    poseAt: (time: number) => IAutoMoviePose | null;
+    poseAt: (t: number) => IAutoMoviePose | null;
 
     /**
      * Additional finite in-span seconds that must be sampled exactly;

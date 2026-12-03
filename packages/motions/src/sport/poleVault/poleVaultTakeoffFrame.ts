@@ -1,18 +1,17 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGymnasticsTakeoff,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { walkPoleFrame } from "../../actions/internal/walkPoleFrame";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import type { IWalkPoleFramePole } from "../../compose/locomotion/walkPoleFrame";
+import type { IWalkPoleFrameHand } from "../../compose/locomotion/walkPoleFrame";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The plant's shoulders and root on the take-off's trunk (`poleVault.plan`):
@@ -26,42 +25,37 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 export function poleVaultTakeoffFrame(
   body: IAutoMovieMotionHumanBody,
   takeoff: IAutoMovieMotionHumanGymnasticsTakeoff.ITakeoff,
-  pole: walkPoleFrame.IPole,
+  pole: IWalkPoleFramePole,
 ): poleVaultTakeoffFrame.IFrame {
-  const shoulderBones: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>(
-      pole.hands.map(
-        (hand: walkPoleFrame.IHand): AutoMovieHumanoidBone =>
-          `${hand.side}UpperArm`,
-      ),
+  const shoulderBones: readonly AutoMovieHumanoidBone[] = pole.hands
+    .map(
+      (hand: IWalkPoleFrameHand): AutoMovieHumanoidBone =>
+        hand.side === "left" ? "leftUpperArm" : "rightUpperArm",
+    )
+    .filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
     );
-  const resolution: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> =
-    AutoMovieEngineKinematics.preparePoseResolution();
-  const projection: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(body);
+  const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const raw: IAutoMovieMotionHumanPosture = takeoff.plan.posture(
-    takeoff.seconds,
-    undefined,
-    resolution,
+    takeoff.end,
     projection,
   );
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = preparePoseBones(
     body,
-    resolveHumanPosture.seeded(
-      body,
-      raw,
-      undefined,
-      undefined,
-      resolution,
-      shoulderBones,
-      projection,
-    ).pose,
-    resolution,
     shoulderBones,
-  );
+  )(prepareResolveHumanPosture(body, shoulderBones)(raw).pose);
   const shoulders: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
   for (const hand of pole.hands)
-    shoulders[hand.side] = bones.get(`${hand.side}UpperArm`)!.worldPosition;
+    shoulders[hand.side] =
+      bones[
+        hand.side === "left"
+          ? AutoMovieEngineBoneIndex.leftUpperArm
+          : AutoMovieEngineBoneIndex.rightUpperArm
+      ]!.worldPosition;
   return { shoulders, root: raw.root };
 }
 

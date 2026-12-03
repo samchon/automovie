@@ -49,6 +49,6 @@ export namespace IAutoMovieMotionHumanReaction {
      */
     point: IAutoMovieVector3;
     /** Shot instant in performance seconds. */
-    seconds: number;
+    time: number;
   }
 }

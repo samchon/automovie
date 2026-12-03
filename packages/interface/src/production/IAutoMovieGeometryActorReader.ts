@@ -1,7 +1,6 @@
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
-import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieCompiledShotSource } from "./IAutoMovieCompiledShotSource";
 import type { IAutoMovieGeometrySelector } from "./IAutoMovieGeometrySelector";
 import type { IAutoMovieWorldDesign } from "./IAutoMovieWorldDesign";
@@ -12,37 +11,32 @@ import type { IAutoMovieWorldDesign } from "./IAutoMovieWorldDesign";
  *
  * Actor IDs resolve scene-node IDs. With no shot ID, an actor must occur in
  * exactly one compiled shot; missing actors/models and ambiguous actors throw.
- * Actor sampling requires finite shot-local seconds in [0, shot.duration].
- * Performance motion starts at max(0, time - startOffset); node object channels
- * use shot time. Samples are recomputed from current records and no pose cache
- * is retained. Returned borrowed records and vectors must be treated as
- * read-only even where the structural types permit mutation.
+ * Actor sampling requires shot-local seconds in [0, shot.duration]. Performance
+ * motion starts at max(0, time - startOffset); node object channels use shot
+ * time. Samples are recomputed from current records and no pose cache is
+ * retained. Returned borrowed records and vectors must be treated as read-only
+ * even where the structural types permit mutation.
  */
-export type IAutoMovieGeometryActorReader = {
+export interface IAutoMovieGeometryActorReader {
   /**
    * Resolve a world-space point in metres. Point and landmark selectors return
    * borrowed vectors and ignore sampling options; a missing landmark throws.
    * Actor/bone results are sampled, and an absent rig or unresolved bone
    * throws. Actor-root results may also alias a node translation.
    */
-  selector: (
+  prepareSelector: (
     selector: IAutoMovieGeometrySelector,
     world: Pick<IAutoMovieWorldDesign, "landmarks"> | null,
-    options?: {
-      /**
-       * Compiled shot ID restricting actor lookup; absent searches all shots
-       * and requires a unique match. Does not affect point or landmark
-       * selectors.
-       */
-      shot?: string;
+    shot?: string,
+  ) => (t: number) => IAutoMovieVector3;
 
-      /**
-       * Actor sample time in shot-local seconds; absent uses zero. Must be
-       * finite and within the shot's inclusive duration for actor selectors.
-       */
-      time?: number;
-    },
-  ) => IAutoMovieVector3;
+  /** Read both selectors in order, sharing object channels for one shot. */
+  prepareSelectorPair: (
+    from: IAutoMovieGeometrySelector,
+    to: IAutoMovieGeometrySelector,
+    world: Pick<IAutoMovieWorldDesign, "landmarks"> | null,
+    shot?: string,
+  ) => (t: number) => [IAutoMovieVector3, IAutoMovieVector3];
 
   /**
    * Return a fresh wrapper borrowing the matching shot, node and resident
@@ -61,12 +55,9 @@ export type IAutoMovieGeometryActorReader = {
    * this entry does not validate node membership. Missing referenced motion
    * throws. Returns a shallow sample with borrowed nested records.
    */
-  spatial: (
-    compiled: IAutoMovieCompiledShotSource,
-    actor: string,
-    time: number,
-    skeleton: IAutoMovieSkeleton | null,
-  ) => IAutoMovieGeometryActorReader.ISpatialSample;
+  prepareSpatial: (
+    actor: IAutoMovieGeometryActorReader.ICompiledActor,
+  ) => (t: number) => IAutoMovieGeometryActorReader.ISpatialSample;
 
   /**
    * Resolve the actor and model within this compiled shot, then return its
@@ -74,11 +65,10 @@ export type IAutoMovieGeometryActorReader = {
    * transforms pose-root translation; the result can alias node translation
    * when no pose root is present.
    */
-  position: (
+  preparePositions: (
     compiled: IAutoMovieCompiledShotSource,
-    actor: string,
-    time: number,
-  ) => IAutoMovieVector3;
+    actors: readonly string[],
+  ) => (t: number) => IAutoMovieVector3[];
 
   /**
    * Return a fresh scalar summary at finite shot-local seconds in [0,
@@ -87,12 +77,11 @@ export type IAutoMovieGeometryActorReader = {
    * omitted shot requires a unique actor across the map; missing motion
    * throws.
    */
-  pose: (
+  preparePose: (
     actor: string,
     shot: string | undefined,
-    time: number,
-  ) => Record<string, number | string | boolean>;
-};
+  ) => (t: number) => Record<string, number | string | boolean>;
+}
 
 /**
  * Borrowed lookup records and sampled affine stages produced by actor geometry
@@ -158,4 +147,5 @@ export namespace IAutoMovieGeometryActorReader {
      */
     poseRoot: IAutoMovieTransform | null;
   }
+
 }

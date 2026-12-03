@@ -42,7 +42,7 @@ export namespace IAutoMovieMotionHumanPour {
   }
 
   /** The timing object of {@link IParams}. */
-  export type IParamsTiming = {
+  export interface IParamsTiming {
     /** Transport the source upright to the mouth. */
     approach: number;
     /** Rotate about the source's lip to the maximum tilt. */
@@ -53,7 +53,7 @@ export namespace IAutoMovieMotionHumanPour {
     right: number;
     /** Bring the upright source back to its entry pose. */
     retreat: number;
-  };
+  }
 
   /** Authored balance at a second of the pour, in millilitres. */
   export interface ILiquid {

@@ -1,8 +1,7 @@
 import type { IAutoMovieMotionHumanAuditMotion } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditMotion
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
 import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieMotionHumanAuditMotion } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
 
 /**
  * `AutoMovieMotionHumanAuditMotion.windows` turns each declared contact's
@@ -23,36 +22,40 @@ import { TestValidator } from "@nestia/e2e";
  * 4. The nod's plant to share 1 holds to the film's end, 5 s; its plant to share
  *    0.5 ends at 2.5 s.
  * 5. A motion with no actions has no windows.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Distinguishes entry clipping, a retained earlier contact, discarded pre-entry contact, final holds and an empty motion.
+ * @evidence contracts/development/testing.md#behavioral-verification Passes authored spans and contact shares to AuditMotion.windows and checks action, body part and film seconds for every returned window.
+ * @evidence contracts/development/testing.md#independent-expectations The 2 s wave converts 0.9 to 1.8 s and clips the earlier right-foot plant to start at 0.5 s. The last action starts at 2 s and converts half-share to 2.5 s. Only its full terminal hold extends to the 5 s film end.
  */
 export function test_motions_audit_auto_movie_motion_human_audit_motion_windows(): void {
   const spans: IAutoMovieMotionHumanAuditMotion.ISpan[] = [
     {
       name: "wave",
-      start: 0,
+      offset: 0,
       entryTime: 0.5,
       end: 2,
       plan: {
-        duration: 2,
+        end: 2,
         contacts: [
           {
             part: "rightFoot",
             kind: "plant",
-            from: 0,
-            to: 0.5,
+            start: 0,
+            end: 0.5,
             support: { kind: "ground" },
           },
           {
             part: "leftHand",
             kind: "grip",
-            from: 0.9,
-            to: 1,
+            start: 0.9,
+            end: 1,
             support: { kind: "prop", subject: "cup" },
           },
           {
             part: "leftFoot",
             kind: "plant",
-            from: 0,
-            to: 0.1,
+            start: 0,
+            end: 0.1,
             support: { kind: "ground" },
           },
         ],
@@ -60,45 +63,47 @@ export function test_motions_audit_auto_movie_motion_human_audit_motion_windows(
     },
     {
       name: "nod",
-      start: 2,
+      offset: 2,
       entryTime: 2,
       end: 3,
       plan: {
-        duration: 1,
+        end: 1,
         contacts: [
           {
             part: "leftFoot",
             kind: "plant",
-            from: 0.5,
-            to: 1,
+            start: 0.5,
+            end: 1,
             support: { kind: "ground" },
           },
           {
             part: "rightFoot",
             kind: "plant",
-            from: 0,
-            to: 0.5,
+            start: 0,
+            end: 0.5,
             support: { kind: "ground" },
           },
         ],
       },
     },
   ];
-  const motion = (
+  function motion(
     of: readonly IAutoMovieMotionHumanAuditMotion.ISpan[],
-  ): IAutoMovieMotionHumanAuditMotion => ({
-    duration: 5,
-    bones: () => new Map(),
-    segments: () => of,
-  });
+  ): IAutoMovieMotionHumanAuditMotion {
+    return {
+      end: 5,
+      bones: () => () => [],
+      segments: () => of,
+    };
+  }
   TestValidator.equals(
     "the windows in film seconds",
     AutoMovieMotionHumanAuditMotion.windows(motion(spans), "a").map(
       (w: IAutoMovieMotionHumanAuditMotion.IWindow) => [
         w.action,
         w.contact.part,
-        w.from,
-        w.to,
+        w.start,
+        w.end,
       ],
     ),
     [

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -25,35 +28,36 @@ const FIT_ROUNDING: number = 8 * 24 * 6 * 32 * Number.EPSILON;
  * 5. Tiny and large coordinate units retain the same analytic rotation.
  * 6. A large translation of integer points leaves the centered covariance and
  *    recovered quarter turn unchanged.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers proper rigid fits across coordinate scales, rank deficiency, translation, ownership and reflection or scale limits.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls fitRigidMeshTransform on corresponding point buffers and applies the returned centered rigid transformation. It compares snapshots and probes isotropic scaling and a large translated target.
+ * @evidence contracts/development/testing.md#independent-expectations Coordinate permutations and signs are analytic rotations. Centered symmetric axes expose prohibited scale, and a reflection cannot match a proper rotation. Explicit translations and a known quarter-turn quaternion remain references under rank deficiency and rescaling.
  */
 export function test_engine_math_rigid_mesh_transform(): void {
   const source: number[] = [0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3];
-  const apply: (reference: number[], target: number[]) => number[] = (
-    reference: number[],
-    target: number[],
-  ): number[] => {
-    const result: ReturnType<typeof AutoMovieEngineMath.fitRigidMeshTransform> =
-      AutoMovieEngineMath.fitRigidMeshTransform({
-        reference,
-        target,
-        vertices: reference
-          .filter((_: number, i: number): boolean => i % 3 === 0)
-          .map((_: number, i: number): number => i),
-      });
-    const {
-      referenceCenter: a,
-      targetCenter: b,
-    }: ReturnType<typeof AutoMovieEngineMath.fitRigidMeshTransform> = result;
+  function apply(reference: number[], target: number[]): number[] {
+    const vertices: number[] = Array.from(
+      { length: reference.length / 3 },
+      (_: unknown, i: number): number => i,
+    );
+    const result = AutoMovieEngineMath.prepareFitRigidMeshTransform(
+      reference,
+      vertices,
+    )(target);
+    const { referenceCenter: a, targetCenter: b } = result;
     return reference.flatMap((_: number, i: number): number[] => {
       if (i % 3 !== 0) return [];
-      const p: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(result.rotation, {
-        x: reference[i] - a.x,
-        y: reference[i + 1] - a.y,
-        z: reference[i + 2] - a.z,
-      });
+      const p: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        result.rotation,
+        {
+          x: reference[i] - a.x,
+          y: reference[i + 1] - a.y,
+          z: reference[i + 2] - a.z,
+        },
+      );
       return [p.x + b.x, p.y + b.y, p.z + b.z];
     });
-  };
+  }
   const snapshot: number[] = source.slice();
   const turns: ((x: number, y: number, z: number) => number[])[] = [
     (x: number, y: number, z: number): number[] => [x, y, z],
@@ -162,11 +166,9 @@ export function test_engine_math_rigid_mesh_transform(): void {
   TestValidator.predicate(
     "centering suppresses translation before covariance products",
     qclose(
-      AutoMovieEngineMath.fitRigidMeshTransform({
-        reference: source,
-        target: far,
-        vertices: [0, 1, 2, 3],
-      }).rotation,
+      AutoMovieEngineMath.prepareFitRigidMeshTransform(source, [0, 1, 2, 3])(
+        far,
+      ).rotation,
       { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
       FIT_ROUNDING,
     ),

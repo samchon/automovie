@@ -8,7 +8,7 @@ import type { IAutoMovieMotionClock } from "./IAutoMovieMotionClock";
  * leading foot steps or lunges under it.
  *
  * The action states only tool poses (hand frames built by
- * {@link StrikingHeld.hand}); this owns the time course and the body. The clock
+ * {@link StrikingHeld.prepareHand}); this owns the time trajectory and the body. The clock
  * is a phrase with the standard instants: the tool leaves the entry hold for
  * the ready pose by `ready`, runs its path from `strokeStart`, is at its
  * decisive pose at `stroke`, follows through to `strokeEnd`, stays until
@@ -18,7 +18,7 @@ import type { IAutoMovieMotionClock } from "./IAutoMovieMotionClock";
  * An advance carries the body with the stroke: the leading foot leaves the
  * floor at `strokeStart` and lands at `stroke`, the pelvis travels a share of
  * the foot's travel and sinks until both legs reach their feet, and the foot
- * and the pelvis come back from `relax` to `end` (`StrikingAdvance`).
+ * and the pelvis come back from `relax` to `end`.
  */
 export namespace IAutoMovieMotionHumanStrikingAdvance {
   /** How the body goes with a stroke. */
@@ -28,9 +28,9 @@ export namespace IAutoMovieMotionHumanStrikingAdvance {
    * The base of a stroke on a phrase clock: the entry's posture, or the advance
    * of the leading foot from `strokeStart` to `stroke` (its `travel`, metres,
    * the advance's full travel when absent) and, unless the stroke stays, its
-   * recovery from `relax` to the end. Input stroke of StrikingAdvance.base.
+   * recovery from `relax` to the end. Input stroke of StrikingAdvance.prepareBase.
    */
-  export type IBaseStroke = {
+  export interface IBaseStroke {
     /** Strike action's relative event clock. */
     clock: IAutoMovieMotionClock;
     /** Stepping mode used to approach the target. */
@@ -49,11 +49,11 @@ export namespace IAutoMovieMotionHumanStrikingAdvance {
     stay: boolean;
     /** Acting side of the striking tool. */
     tool: IBaseStrokeTool;
-  };
+  }
 
   /** The tool object of {@link IBaseStroke}. */
-  export type IBaseStrokeTool = {
+  export interface IBaseStrokeTool {
     /** Left or right acting side. */
     side: "left" | "right";
-  };
+  }
 }

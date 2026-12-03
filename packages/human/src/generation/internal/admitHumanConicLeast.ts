@@ -8,7 +8,7 @@ import type { IAutoMovieHumanConicSection } from "@automovie/interface";
  */
 export function admitHumanConicLeast(
   input: IAutoMovieHumanConicSection.ILayout["least"],
-): IAutoMovieHumanConicSection.Least | undefined {
+): IAutoMovieHumanConicSection.ILeast | undefined {
   if (input === undefined) return undefined;
   if (typeof input === "number") return { type: "uniform", shoulder: input };
   if ("type" in input) return input;

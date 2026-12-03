@@ -1,10 +1,9 @@
-import type * as THREE from "three";
+import * as THREE from "three";
+
+import { AutoMovieRenderDetailNormalTarget } from "./AutoMovieRenderDetailNormalTarget";
+import { AutoMovieRenderMaterial } from "./AutoMovieRenderMaterial";
 import type { IAutoMovieRenderMaterialShaderSource } from "./IAutoMovieRenderMaterialShaderSource";
-import { applyDetailNormal as applyDetailNormalImplementation } from "./detailNormalShading/internal/applyDetailNormal";
-import { detailNormalVertex as detailNormalVertexImplementation } from "./detailNormalShading/internal/detailNormalVertex";
-import { detailNormalFragment as detailNormalFragmentImplementation } from "./detailNormalShading/internal/detailNormalFragment";
-import { spliceTangentNormal as spliceTangentNormalImplementation } from "./detailNormalShading/internal/spliceTangentNormal";
-import { createDetailNormalShaderPatch as createDetailNormalShaderPatchImplementation } from "./detailNormalShading/internal/createDetailNormalShaderPatch";
+import { createDetailNormalShaderPatch } from "./detailNormalShading/internal/createDetailNormalShaderPatch";
 
 /** Public operations for Auto Movie Render Detail Normal Shading. */
 export namespace AutoMovieRenderDetailNormalShading {
@@ -16,47 +15,37 @@ export namespace AutoMovieRenderDetailNormalShading {
    * tiled over a coarser one keeps both. The material must already carry a
    * tangent-space `normalMap`.
    */
-  export function apply(material: THREE.MeshPhysicalMaterial, texture: THREE.Texture, scale: number): void {
-    applyDetailNormalImplementation(material, texture, scale);
+  export function apply(
+    material: THREE.MeshPhysicalMaterial,
+    texture: THREE.Texture,
+    scale: number,
+  ): void {
+    const patch: IApplyDetailNormalPatch =
+      AutoMovieRenderDetailNormalShading.createShaderPatch(texture, scale);
+    material.userData.detailNormal = { texture, scale };
+    AutoMovieRenderMaterial.addShaderPatch(material, patch);
   }
 
-  /**
-   * One captured detail-normal compile operation.
-   */
+  /** One captured detail-normal compile operation. */
   export type IShaderPatch = {
     /** Stable program-cache contribution for this operation. */
     key: string;
     /** Edits source and uniforms using the captured texture transform and scale. */
     apply: (
       /** The source and uniform cells this patch mutates in place. */
-      shader: Pick<IAutoMovieRenderMaterialShaderSource, "vertexShader" | "fragmentShader" | "uniforms">,
+      shader: Pick<
+        IAutoMovieRenderMaterialShaderSource,
+        "vertexShader" | "fragmentShader" | "uniforms"
+      >,
     ) => void;
   };
 
   /** Capture one texture transform and scale for registration on a material. */
-  export const createShaderPatch: (
+  export function createShaderPatch(
     texture: THREE.Texture,
     scale: number,
-  ) => IShaderPatch = (
-    texture: THREE.Texture,
-    scale: number,
-  ): IShaderPatch => createDetailNormalShaderPatchImplementation(texture, scale);
-
-  /**
-   * Pass the detail map's own transformed first UV set to the fragment stage. The
-   * caller supplies the native shader chunks and retains the input string.
-   */
-  export function vertex(vertexShader: string): string {
-    return detailNormalVertexImplementation(vertexShader);
-  }
-
-  /**
-   * Blend detail slopes into the base tangent-space normal by whiteout blending.
-   * The shared splice owner expands the native chunk once and refuses a shader
-   * with no supported tangent-space projection boundary.
-   */
-  export function fragment(fragmentShader: string): string {
-    return detailNormalFragmentImplementation(fragmentShader);
+  ): IShaderPatch {
+    return createDetailNormalShaderPatch(texture, scale);
   }
 
   /**
@@ -65,7 +54,35 @@ export namespace AutoMovieRenderDetailNormalShading {
    * unless an earlier patch already did, so patches that bend the tangent-space
    * normal compose in the order they run.
    */
-  export function spliceTangentNormal(fragmentShader: string, code: string): string {
-    return spliceTangentNormalImplementation(fragmentShader, code);
+  export function spliceTangentNormal(
+    fragmentShader: string,
+    code: string,
+  ): string {
+    const expanded: string = fragmentShader.includes(
+      "#include <normal_fragment_maps>",
+    )
+      ? fragmentShader.replace(
+          "#include <normal_fragment_maps>",
+          THREE.ShaderChunk.normal_fragment_maps,
+        )
+      : fragmentShader;
+    if (!expanded.includes(AutoMovieRenderDetailNormalTarget))
+      throw new Error(
+        "The normal-map chunk no longer has the tangent-space line normal blends splice into.",
+      );
+    return expanded.replace(
+      AutoMovieRenderDetailNormalTarget,
+      `${code}\n\t${AutoMovieRenderDetailNormalTarget}`,
+    );
   }
+}
+
+interface IApplyDetailNormalPatch {
+  key: string;
+  apply: (
+    shader: Pick<
+      IAutoMovieRenderMaterialShaderSource,
+      "vertexShader" | "fragmentShader" | "uniforms"
+    >,
+  ) => void;
 }

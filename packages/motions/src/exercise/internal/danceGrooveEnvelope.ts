@@ -1,25 +1,38 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieMotionHumanDanceBeats } from "@automovie/interface";
+
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 
 /*
  * A groove's envelope over a dance: rising on a minimum-jerk share (Flash and
  * Hogan 1985) from the start to the first beat, full between the first and the
  * last beat, and falling the same way from the last beat to the end.
- * Parameter t: The second.
- * Parameter beats: The dance's beats.
- * Parameter end: The dance's last second.
- * Returns: The envelope, 0 to 1.
  */
-export function danceGrooveEnvelope(
-  t: number,
-  beats: Pick<IAutoMovieMotionHumanDanceBeats, "at" | "count">,
-  end: number,
-): number {
-  const first: number = beats.at(1);
-  const last: number = beats.at(beats.count);
-  if (t <= first)
-    return AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, t) / Math.max(1e-9, first));
-  if (t >= last)
-    return 1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - last) / Math.max(1e-9, end - last));
-  return 1;
+export namespace danceGrooveEnvelope {
+  /* At a cue on the entry instant, use the next half-beat to establish the groove. */
+  export function setupEnd(beats: IBeats): number {
+    const first: number = beats.at(1);
+    return first > 0 ? first : beats.at(1.5);
+  }
+
+  /*
+   * Prepare the two phase boundaries once for all posture reads.
+   * Parameter beats: The dance's beats.
+   * Parameter end: The dance's last second.
+   * Returns: The envelope at a second `t`, 0 to 1.
+   */
+  export function prepare(beats: IBeats, end: number): (t: number) => number {
+    const rise: number = setupEnd(beats);
+    const fall: number = Math.max(rise, beats.at(beats.count));
+    const rising: (value: number) => number =
+      AutoMovieMotionHumanPhases.prepareProgress({ from: 0, to: rise });
+    const falling: (value: number) => number =
+      AutoMovieMotionHumanPhases.prepareProgress({ from: fall, to: end });
+    return (t: number): number => {
+      if (t <= rise) return rising(t);
+      if (t >= fall) return 1 - falling(t);
+      return 1;
+    };
+  }
 }
+
+type IBeats = Pick<IAutoMovieMotionHumanDanceBeats, "at" | "count">;

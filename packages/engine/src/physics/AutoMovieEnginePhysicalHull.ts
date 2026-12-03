@@ -5,8 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { createPhysicalHullShape } from "./internal/createPhysicalHullShape";
-import { readPhysicalHullPoint } from "./internal/readPhysicalHullPoint";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysicalHullFaces } from "./AutoMovieEnginePhysicalHullFaces";
+import { prepareReadPhysicalHullPoint } from "./internal/readPhysicalHullPoint";
 
 /** Queries a convex hull in its shape-local frame. */
 export namespace AutoMovieEnginePhysicalHull {
@@ -15,20 +17,18 @@ export namespace AutoMovieEnginePhysicalHull {
    * first-winner comparison and volume refusal still runs; only unobserved final
    * contact records are omitted. The implementation below owns both modes.
    */
-  export function nearest(
+  export function prepareNearest(
     points: readonly IAutoMovieVector3[],
-    p: IAutoMovieVector3,
     details: false,
-  ): number;
+  ): (p: IAutoMovieVector3) => number;
 
   /**
-   * Preserve the original two-argument full-contact signature and its result
-   * type. It remains the last overload for Parameters/ReturnType consumers.
+   * Read the full contact. It remains the last overload for
+   * Parameters/ReturnType consumers.
    */
-  export function nearest(
+  export function prepareNearest(
     points: readonly IAutoMovieVector3[],
-    p: IAutoMovieVector3,
-  ): IAutoMoviePhysicalHullNearest.IResult;
+  ): (p: IAutoMovieVector3) => IAutoMoviePhysicalHullNearest.IResult;
 
   /**
    * The nearest surface point of a convex hull to a point in the hull's own
@@ -48,24 +48,52 @@ export namespace AutoMovieEnginePhysicalHull {
    * projection differ along the normal only.
    *
    * @param points The hull's shape-local points, metres, spanning a volume.
-   * @param p The query point in the same frame.
    * @param details False for the distance alone; omitted for the original full
    *   contact.
-   * @returns Signed metres in scalar mode; otherwise that distance with the
-   *   original surface point and outward unit normal in the points' frame.
-   * @throws {Error} When the points span no volume.
+   * @returns A reader of points in the hull's frame. It reports signed metres
+   *   alone in scalar mode and includes the surface point and outward unit
+   *   normal in full mode. The read throws when the points span no volume.
    */
-  export function nearest(
+  export function prepareNearest(
     points: readonly IAutoMovieVector3[],
-    p: IAutoMovieVector3,
     details: boolean = true,
-  ): IAutoMoviePhysicalHullNearest.IResult | number {
-    return readPhysicalHullPoint(points, p, details);
+  ): (
+    p: IAutoMovieVector3,
+  ) => IAutoMoviePhysicalHullNearest.IResult | number {
+    return prepareReadPhysicalHullPoint(points, details);
   }
 
   /** Opens a group of hulls with a shared identity rotation. */
-  export function createShapeFactory(): IShapeFactory {
-    return createPhysicalHullShape();
+  export function createShapeFactory(): AutoMovieEnginePhysicalHull.IShapeFactory {
+    /*
+     * Open one hull constructor group with the same shared identity rotation.
+     * Returns: The group's rotation, offset and shape constructors.
+     */
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+    return {
+      rotation,
+      offset(
+        a: () => IAutoMovieVector3,
+        b: () => IAutoMovieVector3,
+      ): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.subtract(a(), b());
+      },
+      shape(
+        id: string,
+        material: string,
+        position: IAutoMovieVector3,
+        points: IAutoMovieVector3[],
+      ): IAutoMoviePhysicalShape {
+        return {
+          id,
+          material,
+          transform: { position, rotation },
+          kind: "hull",
+          points,
+          hull: AutoMovieEnginePhysicalHullFaces.build(points),
+        };
+      },
+    };
   }
 
   /** One profile construction owns a shared rotation and its placed hulls. */

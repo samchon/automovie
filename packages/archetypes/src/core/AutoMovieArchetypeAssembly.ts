@@ -1,4 +1,5 @@
 import type {
+  AutoMovieAcousticMaterial,
   IAutoMovieAffordance,
   IAutoMovieAffordanceCoupling,
   IAutoMovieMaterial,
@@ -6,7 +7,6 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { ArchetypeMassArithmetic } from "./internal/ArchetypeMassArithmetic";
 import { AutoMovieArchetype } from "./AutoMovieArchetype";
 import { AutoMovieArchetypeArticulation } from "./AutoMovieArchetypeArticulation";
 import type { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
@@ -16,7 +16,10 @@ import { AutoMovieArchetypeMass } from "./AutoMovieArchetypeMass";
 import type { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
+import { ArchetypeMassArithmetic } from "./internal/ArchetypeMassArithmetic";
+import type { ArchetypeShapes } from "./internal/ArchetypeShapes";
 import { ownArchetypeRecordKeys } from "./internal/ownArchetypeRecordKeys";
+import type { preparePoseArchetype } from "./internal/poseArchetype";
 
 /**
  * Several archetypes as one placed and ridden object: a chariot of a platform,
@@ -28,7 +31,7 @@ import { ownArchetypeRecordKeys } from "./internal/ownArchetypeRecordKeys";
  * members', their ids prefixed `<key>/`, so a seat inside it is named as
  * `bench2/seat`; its materials are the union of theirs; its mass properties are
  * theirs combined. It goes wherever an archetype goes: a ride moves it along a
- * course, a prop or a seat of a performance reads its affordances, and it
+ * trajectory, a prop or a seat of a performance reads its affordances, and it
  * serialises as one model. Its `articulate` takes prefixed ids, and an
  * articulation follows one of another member only through the assembly's own
  * couplings (`couple`), so no member's own model is changed. `member(key)`
@@ -58,6 +61,8 @@ export class AutoMovieArchetypeAssembly<
    * Parameter members: The members by key.
    * Parameter props: The merged model at rest.
    * Parameter state: The travel of each leader articulation, by prefixed id.
+   * Parameter readShapes: The fixed local shapes from the preceding assembly.
+   * Parameter pose: The prepared reader for the same merged rest model.
    * As `AutoMovieArchetype`'s constructor
    * does.
    */
@@ -65,8 +70,10 @@ export class AutoMovieArchetypeAssembly<
     members: M,
     props: AutoMovieArchetype.IProps<AutoMovieArchetypeAssembly.Ids<M>, never>,
     state: Partial<Record<AutoMovieArchetypeAssembly.Ids<M>, number>>,
+    readShapes?: ArchetypeShapes.Reader,
+    pose?: ReturnType<typeof preparePoseArchetype<AutoMovieArchetypeAssembly.Ids<M>>>,
   ) {
-    super(props, state);
+    super(props, state, readShapes, pose);
     this.#members = members;
     this.#props = props;
   }
@@ -87,12 +94,12 @@ export class AutoMovieArchetypeAssembly<
     M extends Readonly<Record<string, AutoMovieArchetypeAssembly.IMember>>,
   >(id: string, name: string, members: M): AutoMovieArchetypeAssembly<M> {
     const keys: (keyof M & string)[] = ownArchetypeRecordKeys(members);
-    const refuse = (
+    function refuse(
       axis: string,
       value: unknown,
       reason: string,
       fix: string,
-    ): never => {
+    ): never {
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: AutoMovieArchetypeAssembly.ARCHETYPE,
@@ -102,7 +109,7 @@ export class AutoMovieArchetypeAssembly<
         reason,
         fix,
       });
-    };
+    }
     if (keys.length === 0)
       refuse("members", 0, "an assembly needs a member", "give it a member");
 
@@ -120,10 +127,14 @@ export class AutoMovieArchetypeAssembly<
     let kinetic: number[] | null = [];
     let material: AutoMovieArchetypeMaterial.Kind | null | undefined;
     let restitution: number | null | undefined;
+    const heaviest: IAssemblyAcoustic = {
+      mass: -Infinity,
+      acoustic: undefined,
+    };
     const surfaces: Record<string, AutoMovieArchetypeFriction.Material> = {};
     // One member at a time, through its own key, so the key and its ids stay
     // correlated in `Ids<M>`.
-    const absorb = <K extends keyof M & string>(key: K): void => {
+    function absorb<K extends keyof M & string>(key: K): void {
       const member: M[K] = members[key];
       const placement: IAutoMovieTransform = member.placement;
       if (key.length === 0 || key.includes("/"))
@@ -148,14 +159,16 @@ export class AutoMovieArchetypeAssembly<
       // The member at rest, every id prefixed and every frame placed.
       const rest: AutoMovieArchetype = member.archetype.articulate({});
       const memberCells: AutoMovieArchetypeConvexCell.Table = rest.convexCells;
-      const prefix = <Own extends string>(own: Own): `${K}/${Own}` =>
-        `${key}/${own}`;
-      const end = (
+      function prefix<Own extends string>(own: Own): `${K}/${Own}` {
+        return `${key}/${own}`;
+      }
+      function end(
         e: AutoMovieArchetypeSpan.IEnd,
-      ): AutoMovieArchetypeSpan.IEnd =>
-        e.affordance !== undefined
+      ): AutoMovieArchetypeSpan.IEnd {
+        return e.affordance !== undefined
           ? { type: "affordance", affordance: prefix(e.affordance) }
           : { type: "part", part: prefix(e.part), at: e.at };
+      }
       for (const part of rest.parts) {
         const cell: AutoMovieArchetypeConvexCell.ICell | undefined =
           memberCells.get(part.id);
@@ -212,6 +225,12 @@ export class AutoMovieArchetypeAssembly<
       else friction?.push(rest.body.friction);
       if (rest.body.kineticFriction === undefined) kinetic = null;
       else kinetic?.push(rest.body.kineticFriction);
+      // The heaviest member is what a contact against the whole mostly
+      // strikes and what rings longest, so its class speaks for the assembly.
+      if (rest.acoustic !== undefined && rest.properties.mass > heaviest.mass) {
+        heaviest.mass = rest.properties.mass;
+        heaviest.acoustic = rest.acoustic;
+      }
       if (material === undefined) {
         material = rest.physicalMaterial;
         restitution = rest.body.restitution ?? null;
@@ -232,7 +251,7 @@ export class AutoMovieArchetypeAssembly<
         const travel: number | undefined = member.archetype.state[named.id];
         if (travel !== undefined) state[prefix(named.id)] = travel;
       }
-    };
+    }
     for (const key of keys) absorb(key);
     const properties: AutoMovieArchetypeMass.IProperties =
       AutoMovieArchetypeMass.combine(placed);
@@ -271,6 +290,9 @@ export class AutoMovieArchetypeAssembly<
         kineticFriction: kineticValue,
         surfaces,
         material: material ?? null,
+        ...(heaviest.acoustic === undefined
+          ? {}
+          : { acoustic: heaviest.acoustic }),
         restitution: restitution ?? null,
         // An assembly is no launched body: no member's flight data speaks for the whole.
         drag: null,
@@ -313,7 +335,7 @@ export class AutoMovieArchetypeAssembly<
       );
     if (
       found === undefined ||
-      !AutoMovieArchetypeArticulation.KINDS.has(found.kind)
+      !AutoMovieArchetypeArticulation.KINDS.includes(found.kind)
     )
       throw new AutoMovieArchetypeRefusal({
         kind: "articulation",
@@ -324,7 +346,7 @@ export class AutoMovieArchetypeAssembly<
           kind: "alternatives",
           values: this.#props.affordances
             .filter((a: IAutoMovieAffordance): boolean =>
-              AutoMovieArchetypeArticulation.KINDS.has(a.kind),
+              AutoMovieArchetypeArticulation.KINDS.includes(a.kind),
             )
             .map((a: IAutoMovieAffordance): string => a.id),
         },
@@ -354,6 +376,7 @@ export class AutoMovieArchetypeAssembly<
         ),
       },
       this.state,
+      this.preparedShapes,
     );
   }
 
@@ -393,7 +416,7 @@ export class AutoMovieArchetypeAssembly<
     > = {};
     for (const affordance of archetype.affordances) {
       if (
-        !AutoMovieArchetypeArticulation.KINDS.has(affordance.kind) ||
+        !AutoMovieArchetypeArticulation.KINDS.includes(affordance.kind) ||
         affordance.follows !== undefined
       )
         continue;
@@ -415,7 +438,13 @@ export class AutoMovieArchetypeAssembly<
   public override articulate(
     state: Partial<Record<AutoMovieArchetypeAssembly.Ids<M>, number>>,
   ): AutoMovieArchetypeAssembly<M> {
-    return new AutoMovieArchetypeAssembly<M>(this.#members, this.#props, state);
+    return new AutoMovieArchetypeAssembly<M>(
+      this.#members,
+      this.#props,
+      state,
+      this.preparedShapes,
+      this.preparedPose,
+    );
   }
 }
 
@@ -464,4 +493,19 @@ export namespace AutoMovieArchetypeAssembly {
   export type Ids<M extends Readonly<Record<string, IMember>>> = {
     [K in keyof M & string]: `${K}/${MemberId<M[K]>}`;
   }[keyof M & string];
+}
+
+/*
+ * The heaviest member that declares an acoustic class, found while absorbing.
+ */
+interface IAssemblyAcoustic {
+  /*
+   * Its rest mass in kilograms; -Infinity before any member declares a class.
+   */
+  mass: number;
+
+  /*
+   * Its class, undefined before any member declares one.
+   */
+  acoustic: AutoMovieAcousticMaterial | undefined;
 }

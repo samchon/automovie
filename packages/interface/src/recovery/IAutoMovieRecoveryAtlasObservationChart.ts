@@ -12,18 +12,17 @@ import type { IAutoMovieRecoverySourceComponent } from "./IAutoMovieRecoverySour
 
 export namespace IAutoMovieRecoveryAtlasObservationChart {
   /**
-   * Prepare an annular, natural-side or general disk chart without changing its
-   * declared correspondence.
+   * Input `context` of the operation: Prepare an annular, natural-side or
+   * general disk chart without changing its declared correspondence.
    */
-
-  export type Operation = (context: {
+  export interface IContext {
     /**
      * Directed halfedge occurrences retained in actual source-cell traversal
      * order.
      */
     occurrences: Map<
       string,
-      IAutoMovieRecoveryEventRegion.Result["occurrences"][number]
+      IAutoMovieRecoveryEventRegion.IResult["occurrences"][number]
     >;
 
     /**
@@ -114,17 +113,20 @@ export namespace IAutoMovieRecoveryAtlasObservationChart {
      * Boundary runs in observed traversal order, with before/after/physical
      * roles kept distinct.
      */
-    ordered: {
-      /**
-       * Source-boundary role: before or after scalar plane, or an actual
-       * physical source boundary.
-       */
-      side: "before" | "after" | "physical";
-      /**
-       * Observed boundary-node identities in traversal order; repeated physical
-       * positions retain separate incidence when declared.
-       */
-      nodes: string[];
-    }[];
-  }) => void;
+    ordered: IContextOrderedItem[];
+  }
+
+  /** One element of `ordered` of `IContext`. */
+  export interface IContextOrderedItem {
+    /**
+     * Source-boundary role: before or after scalar plane, or an actual physical
+     * source boundary.
+     */
+    side: "before" | "after" | "physical";
+    /**
+     * Observed boundary-node identities in traversal order; repeated physical
+     * positions retain separate incidence when declared.
+     */
+    nodes: string[];
+  }
 }

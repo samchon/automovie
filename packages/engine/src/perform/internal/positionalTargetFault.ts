@@ -27,6 +27,6 @@ export function positionalTargetFault(target: IAutoMovieActionTarget): string {
       : `one or more group members are not placed in the staged scene: ${members.join(", ")}`;
   }
   if (target.kind === "point")
-    return "a point target must carry finite x/y/z coordinates";
+    return "a point target must carry x/y/z coordinates";
   return `a target of kind "${target.kind}" is relative (a heading or a frame edge), so it names no place`;
 }

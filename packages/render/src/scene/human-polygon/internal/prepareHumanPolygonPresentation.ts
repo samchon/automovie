@@ -17,8 +17,11 @@ export function prepareHumanPolygonPresentation(
   bones: ReadonlyMap<string, IAutoMovieHumanBindBone>,
   emitted: ReadonlySet<string>,
 ): (seconds: number) => AutoMoviePolygonPose {
-  const { subject, poseAt, actorFrameAt }: AutoMovieRenderHumanPolygon.IPresentation =
-    presentation;
+  const {
+    subject,
+    poseAt,
+    actorFrameAt,
+  }: AutoMovieRenderHumanPolygon.IPresentation = presentation;
   const children: Map<string, string[]> = new Map();
   for (const { bone, parent } of bones.values()) {
     if (parent === null) continue;
@@ -246,19 +249,30 @@ interface IAutoMoviePolygonCueTiming {
 /*
  * A live bend or a frozen shot-world release with its authored displacement.
  */
-type AutoMoviePreparedPolygonCue = IAutoMoviePolygonCueTiming &
-  (
-    | { kind: "bend"; bone: string }
-    | {
-        kind: "detach";
-        pivot: Vector3;
-        released: ReadonlyMap<string, IAutoMoviePolygonFrame>;
-        translation: Vector3;
-      }
-  );
+type AutoMoviePreparedPolygonCue =
+  | IAutoMoviePreparedPolygonBend
+  | IAutoMoviePreparedPolygonDetach;
 
 /*
- * Admit a finite quaternion with the same squared-norm tolerance as a polygon
+ * A live bend about the current bone.
+ */
+interface IAutoMoviePreparedPolygonBend extends IAutoMoviePolygonCueTiming {
+  kind: "bend";
+  bone: string;
+}
+
+/*
+ * A frozen shot-world release with its authored displacement.
+ */
+interface IAutoMoviePreparedPolygonDetach extends IAutoMoviePolygonCueTiming {
+  kind: "detach";
+  pivot: Vector3;
+  released: ReadonlyMap<string, IAutoMoviePolygonFrame>;
+  translation: Vector3;
+}
+
+/*
+ * Admit a quaternion with the same squared-norm tolerance as a polygon
  * pose.
  */
 function unitRotation(

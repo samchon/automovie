@@ -1,3 +1,6 @@
+import type { IAutoMovieAcousticResponseProfileAdoptedResponse } from "./IAutoMovieAcousticResponseProfileAdoptedResponse";
+import type { IAutoMovieAcousticResponseProfileDerivedRoomAnalysis } from "./IAutoMovieAcousticResponseProfileDerivedRoomAnalysis";
+
 /**
  * Production-selected source of room-response data.
  *
@@ -8,53 +11,38 @@
  * and mapped by a consumer.
  */
 export type IAutoMovieAcousticResponseProfile =
-  | {
-      /** Use the shared bounded room analysis. */
-      kind: "derived-room-analysis";
+  | IAutoMovieAcousticResponseProfileDerivedRoomAnalysis
+  | IAutoMovieAcousticResponseProfileAdoptedResponse;
 
-      /** Stable profile identity within the production. */
-      id: string;
+/** Named shapes of `IAutoMovieAcousticResponseProfile`. */
+export namespace IAutoMovieAcousticResponseProfile {
+  /**
+   * The `roomMappings` of the `kind: "adopted-response"` variant of
+   * `IAutoMovieAcousticResponseProfile`.
+   */
+  export interface IAdoptedResponseRoomMapping {
+    /** Source interior-space id. */
+    source: string;
 
-      /** Closed calculation tier shared with architectural analysis. */
-      solver: "sabine-broadband-v1";
-    }
-  | {
-      /** Use a response artifact the production adopted. */
-      kind: "adopted-response";
+    /** Listener interior-space id. */
+    listener: string;
 
-      /** Stable profile identity within the production. */
-      id: string;
+    /** Stable response member inside the adopted asset. */
+    response: string;
+  }
 
-      /** Manifest-owned response asset path. */
-      asset: string;
+  /**
+   * The `provider` of the `kind: "adopted-response"` variant of
+   * `IAutoMovieAcousticResponseProfile`.
+   */
+  export interface IAdoptedResponseProvider {
+    /** External provider name retained from the adoption receipt. */
+    name: string;
 
-      /** Digest of the exact adopted bytes. */
-      digest: string;
+    /** Optional provider model identity. */
+    model?: string;
 
-      /** Positive sample rate of an impulse-response asset. */
-      sampleRate: number;
-
-      /** Explicit source-room and listener-room mapping identities. */
-      roomMappings: Array<{
-        /** Source interior-space id. */
-        source: string;
-
-        /** Listener interior-space id. */
-        listener: string;
-
-        /** Stable response member inside the adopted asset. */
-        response: string;
-      }>;
-
-      /** Optional provider metadata retained as provenance, never authority. */
-      provider?: {
-        /** External provider name retained from the adoption receipt. */
-        name: string;
-
-        /** Optional provider model identity. */
-        model?: string;
-
-        /** Optional provider model or service revision. */
-        version?: string;
-      };
-    };
+    /** Optional provider model or service revision. */
+    version?: string;
+  }
+}

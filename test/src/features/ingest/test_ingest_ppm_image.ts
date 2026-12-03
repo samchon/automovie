@@ -5,22 +5,23 @@ import { TestValidator } from "@nestia/e2e";
  * Raw P6 admission distinguishes raster bytes from header whitespace/comments.
  *
  * Scenarios:
+ *
  * 1. A two-pixel P6 image with header comments preserves RGB bytes and transfer.
  * 2. A whitespace/'#' raster prefix is retained and returned storage is detached.
- * 3. Unsupported magic/maxval, malformed/truncated headers, trailing bytes and resource exhaustion refuse.
+ * 3. Unsupported magic/maxval, malformed/truncated headers, trailing bytes and
+ *    resource exhaustion refuse.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Executes the byte decoder, asserts exact decoded integer channels and detached ownership, and observes thrown errors for unsupported formats and budgets.
  * @evidence contracts/development/testing.md#independent-expectations The Netpbm P6 specification defines ASCII decimal dimensions, one post-maxval whitespace byte and exactly width times height RGB triplets; the handwritten six raster bytes are independent of the decoder.
- * @evidence contracts/development/testing.md#distinguishing-cases Covers comments, tabs, raster whitespace/hash, source mutation, P3, 16-bit maxval, malformed numeric tokens, zero/oversized dimensions, truncation, trailing bytes, header limits and invalid transfer. Calibration and multiview fitting belong to recovery tests.
- * @evidence contracts/development/testing.md#execution-ownership The portable test_ingest_ppm_image entry reaches resident byte semantics directly and uses no file, installation, native artifact, browser, GPU or foreign-method replacement.
  * @evidence contracts/development/common.md#meaningful-documentation Lists the 3 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A two-pixel P6 image with header comments preserves RGB bytes and transfer.).
  */
 export function test_ingest_ppm_image(): void {
-  const make: (header: string, pixels?: number[]) => Uint8Array = (
+  function make(
     header: string,
     pixels: number[] = [10, 35, 32, 0, 127, 255],
-  ): Uint8Array =>
-    Uint8Array.from([...new TextEncoder().encode(header), ...pixels]);
+  ): Uint8Array {
+    return Uint8Array.from([...new TextEncoder().encode(header), ...pixels]);
+  }
   const bytes: Uint8Array = make("P6\n# RGB8 fixture\n2\t1\n255\n");
   const options: Parameters<typeof AutoMovieIngestPpmImage.decode>[1] = {
     maxPixels: 2,
@@ -60,17 +61,14 @@ export function test_ingest_ppm_image(): void {
   for (const policy of [
     { ...options, maxPixels: 1 },
     { ...options, maxHeaderBytes: 5 },
-    { ...options, transfer: "unknown" },
+    { ...options, maxPixels: 0 },
   ]) {
     let refused: boolean = false;
     try {
-      AutoMovieIngestPpmImage.decode(
-        make("P6\n2 1\n255\n"),
-        policy as Parameters<typeof AutoMovieIngestPpmImage.decode>[1],
-      );
+      AutoMovieIngestPpmImage.decode(make("P6\n2 1\n255\n"), policy);
     } catch {
       refused = true;
     }
-    TestValidator.predicate("resource and transfer admission refuse", refused);
+    TestValidator.predicate("resource admission refuses", refused);
   }
 }

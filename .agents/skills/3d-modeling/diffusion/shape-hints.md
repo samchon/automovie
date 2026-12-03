@@ -18,11 +18,11 @@ Geometry conditioning guides a new mesh's layout and proportions. Supply appeara
 
 ### Texture on the given mesh
 
-A texturing model paints the given mesh from a prompt or a reference image and keeps its geometry exactly, so use it once the shape is final; on a coarse form it only paints the primitives.
+A texturing model paints the given mesh from a prompt or a reference image and keeps its geometry exactly. Use it once the shape is final: on a coarse form it only paints the primitives.
 
 ### Refinement of the given mesh
 
-A refiner adds geometric detail to a mesh from a reference image, anchored to its voxels, and expects a mesh already near the final shape, far finer than a few primitives.
+A refiner adds geometric detail to a mesh from a reference image, anchored to its voxels. It expects a mesh already near the final shape, far finer than a few primitives.
 
 ### Views rendered from the shape
 

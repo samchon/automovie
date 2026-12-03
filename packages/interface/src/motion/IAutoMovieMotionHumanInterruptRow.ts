@@ -21,16 +21,22 @@ export interface IAutoMovieMotionHumanInterruptRow {
   window: IAutoMovieMotionHumanInterruptRow.IWindow;
 
   /** How the transition runs. */
-  kind: (readonly ["inertialize", "redirect", "phase"])[number];
+  kind: "inertialize" | "redirect" | "phase";
 
   /** Where the target is entered, a share or a target event name. */
   entry: number | string;
 
   /** What the transition carries unchanged. */
-  keep?: readonly (readonly ["stanceFoot", "guard", "grip"])[number][];
+  keep?: readonly ("stanceFoot" | "guard" | "grip")[];
 
   /** Offset decay time of an inertialized transition, seconds. */
   blend?: number;
+
+  /**
+   * The event a `phase` cut waits for in the source and enters the target at,
+   * without its count; `entry` decides when absent.
+   */
+  marker?: string;
 }
 
 export namespace IAutoMovieMotionHumanInterruptRow {

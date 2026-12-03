@@ -26,11 +26,9 @@ import { writeDeliveryMp4Header } from "../internal/writeDeliveryMp4Header";
  * 6. A one-tick frame at 1 fps uses the exact native time base. An unsafe ratio
  *    that would round to one second per tick leaves the video uncovered.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Lists the native evidence and clock behaviors checked by each case.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the real delivery entry with a process runner fixture and feeds it split text and PCM exactly as the process owner does.
- * @evidence contracts/development/testing.md#independent-expectations Exact expected ticks follow from five literal 1001-tick frames at 1/30000 and six literal interleaved stereo sample frames at 8 kHz.
- * @evidence contracts/development/testing.md#distinguishing-cases Exercises native EOF, missing or ambiguous timing evidence, split float boundaries, a nonquiet second channel, and incomplete audio coverage.
- * @evidence contracts/development/testing.md#execution-ownership Uses synthetic FFmpeg text and PCM fixtures and starts no process or device. The audio pass reads a movie header written to its own temporary folder, presenting all six decoded sample frames, and the folder is removed afterwards.
+ * @evidence contracts/development/common.md#meaningful-documentation Names detector and output arguments, exact video clocks and EOF, stereo silence, and incomplete decoder evidence.
+ * @evidence contracts/development/testing.md#behavioral-verification Runs the delivery decode with a recording process boundary. Checks the planned video and PCM outputs, then feeds split logs and stereo f32le data to exercise timing, silence, malformed evidence and decoder failure.
+ * @evidence contracts/development/testing.md#independent-expectations Derives expected frame boundaries from five 1001-tick inputs at 1/30000 and expected audio intervals from six stereo frames at 8 kHz. The fixture supplies independent incomplete and unsafe-clock cases.
  */
 export async function test_cli_delivery_decode(): Promise<void> {
   const folder = await fs.mkdtemp(
@@ -80,28 +78,33 @@ async function decodeDelivery(path: string): Promise<void> {
     "  Stream #0:0 -> #0:0 (h264 (native) -> wrapped_avframe (native))",
     "[Parsed_showinfo_0 @ abc] config in time_base: 1/30000, frame_rate: 30000/1001",
   ];
-  const picture = (index: number, pts: number, time: string): string =>
-    "[Parsed_showinfo_0 @ abc] n: " +
-    index +
-    " pts: " +
-    pts +
-    " pts_time:" +
-    time +
-    " duration: 1001 duration_time:0.0333667 fmt:yuv420p";
-  const tag = (
+  function picture(index: number, pts: number, time: string): string {
+    return (
+      "[Parsed_showinfo_0 @ abc] n: " +
+      index +
+      " pts: " +
+      pts +
+      " pts_time:" +
+      time +
+      " duration: 1001 duration_time:0.0333667 fmt:yuv420p"
+    );
+  }
+  function tag(
     index: number,
     pts: number,
     time: string,
     value: string,
-  ): string[] => [
-    "[Parsed_metadata_3 @ def] frame:" +
-      index +
-      " pts:" +
-      pts +
-      " pts_time:" +
-      time,
-    "[Parsed_metadata_3 @ def] " + value,
-  ];
+  ): string[] {
+    return [
+      "[Parsed_metadata_3 @ def] frame:" +
+        index +
+        " pts:" +
+        pts +
+        " pts_time:" +
+        time,
+      "[Parsed_metadata_3 @ def] " + value,
+    ];
+  }
   const log = [
     ...headers,
     picture(0, 0, "0"),
@@ -114,10 +117,12 @@ async function decodeDelivery(path: string): Promise<void> {
     ...tag(4, 4004, "0.133467", "lavfi.freezedetect.freeze_start=0.0667333"),
     "[blackdetect @ abc] black_start:0.0333667 black_end:0.1001 black_duration:0.0667333",
   ].join("\n");
-  const video = (ticks: number): IAutoMovieDeliveryContentAudit.ITimestamp => ({
-    ticks,
-    timeBase: [1, 30000],
-  });
+  function video(ticks: number): IAutoMovieDeliveryContentAudit.ITimestamp {
+    return {
+      ticks,
+      timeBase: [1, 30000],
+    };
+  }
   const invocations: (readonly string[])[] = [];
   const pcm = Buffer.alloc(48);
   [0.1, 0.5, 0, 0, 0.01, -0.04, 0, -0.5, 0, 0, 0, 0].forEach((sample, index) =>
@@ -127,12 +132,12 @@ async function decodeDelivery(path: string): Promise<void> {
     "[Parsed_ashowinfo_1 @ abc] n:0 pts:0 pts_time:0 fmt:flt channels:2 chlayout:stereo rate:8000 nb_samples:3 checksum:00",
     "[Parsed_ashowinfo_1 @ abc] n:1 pts:3 pts_time:0.000375 fmt:flt channels:2 chlayout:stereo rate:8000 nb_samples:3 checksum:00",
   ];
-  const decode = (
+  function decode(
     videoLog: string,
     lastFrame: string = sampleLines[1] ?? "",
     finalByte: number = pcm.length,
-  ) =>
-    AutoMovieCliDelivery.decode(
+  ) {
+    return AutoMovieCliDelivery.decode(
       "fixture-ffmpeg",
       path,
       expected,
@@ -155,6 +160,7 @@ async function decodeDelivery(path: string): Promise<void> {
         return "";
       },
     );
+  }
   const decoded = await decode(log);
   TestValidator.equals("video-only uses one decode", invocations.length, 1);
   TestValidator.equals(
@@ -162,7 +168,7 @@ async function decodeDelivery(path: string): Promise<void> {
     decoded,
     {
       video: {
-        status: "decoded",
+        success: true,
         index: 0,
         start: video(0),
         end: video(5005),
@@ -172,7 +178,7 @@ async function decodeDelivery(path: string): Promise<void> {
           { detector: "frozen", start: video(2002), end: null },
         ],
       },
-      audio: { status: "missing" },
+      audio: { success: false, type: "missing" },
     },
   );
 
@@ -180,10 +186,12 @@ async function decodeDelivery(path: string): Promise<void> {
     "\nStream mapping:",
     "\n  Stream #0:1[0x2](und): Audio: aac (LC), 48000 Hz, stereo\nStream mapping:",
   );
-  const audio = (ticks: number): IAutoMovieDeliveryContentAudit.ITimestamp => ({
-    ticks,
-    timeBase: [1, 8000],
-  });
+  function audio(ticks: number): IAutoMovieDeliveryContentAudit.ITimestamp {
+    return {
+      ticks,
+      timeBase: [1, 8000],
+    };
+  }
   const withAudio = await decode(audioListed);
   TestValidator.equals(
     "one extra pass only when audio was listed",
@@ -230,7 +238,7 @@ async function decodeDelivery(path: string): Promise<void> {
     "actual decoded stereo silence keeps the sample clock",
     withAudio.audio,
     {
-      status: "decoded",
+      success: true,
       index: 1,
       sampleRate: 8000,
       start: audio(0),
@@ -248,7 +256,7 @@ async function decodeDelivery(path: string): Promise<void> {
   );
   TestValidator.equals(
     "missing duration cannot be inferred from commissioned fps",
-    invalidVideo.video.status,
+    invalidVideo.video.success ? "decoded" : invalidVideo.video.type,
     "uncovered",
   );
   const ambiguousVideo = await decode(
@@ -256,14 +264,14 @@ async function decodeDelivery(path: string): Promise<void> {
   );
   TestValidator.equals(
     "ambiguous native freeze timestamp marks coverage",
-    ambiguousVideo.video.status,
+    ambiguousVideo.video.success ? "decoded" : ambiguousVideo.video.type,
     "uncovered",
   );
 
   const truncated = await decode(audioListed, sampleLines[1], pcm.length - 1);
   TestValidator.equals(
     "partial PCM cannot cover audio",
-    truncated.audio.status,
+    truncated.audio.success ? "decoded" : truncated.audio.type,
     "uncovered",
   );
   const gap = await decode(
@@ -271,7 +279,7 @@ async function decodeDelivery(path: string): Promise<void> {
     sampleLines[1]?.replace("pts:3 ", "pts:4 "),
   );
   TestValidator.equals("native PTS gap is retained", gap.audio, {
-    status: "decoded",
+    success: true,
     index: 1,
     sampleRate: 8000,
     start: audio(0),
@@ -289,14 +297,15 @@ async function decodeDelivery(path: string): Promise<void> {
     },
   );
   TestValidator.equals("decode failure keeps its cause", refused.video, {
-    status: "uncovered",
+    success: false,
+    type: "uncovered",
     reason: "Decoder exited before EOF",
   });
 
-  const decodeOneFrame = (
+  function decodeOneFrame(
     timeBase: string,
-  ): Promise<IAutoMovieDeliveryContentAudit.IProps["streams"]> =>
-    AutoMovieCliDelivery.decode(
+  ): Promise<IAutoMovieDeliveryContentAudit.IProps["streams"]> {
+    return AutoMovieCliDelivery.decode(
       "fixture-ffmpeg",
       path,
       { frameRate: [1, 1], frameCount: 1 },
@@ -308,11 +317,12 @@ async function decodeDelivery(path: string): Promise<void> {
           "[Parsed_showinfo_0 @ abc] n: 0 pts: 0 pts_time:0 duration: 1 duration_time:1 fmt:yuv420p",
         ].join("\n"),
     );
+  }
   TestValidator.equals(
     "one frame covers one exact tick",
     (await decodeOneFrame("1/1")).video,
     {
-      status: "decoded",
+      success: true,
       index: 0,
       start: { ticks: 0, timeBase: [1, 1] },
       end: { ticks: 1, timeBase: [1, 1] },
@@ -324,7 +334,8 @@ async function decodeDelivery(path: string): Promise<void> {
     "an unsafe time base leaves the frame uncovered",
     (await decodeOneFrame("9007199254740993/9007199254740992")).video,
     {
-      status: "uncovered",
+      success: false,
+      type: "uncovered",
       reason: "Incomplete or invalid decoder frame evidence",
     },
   );

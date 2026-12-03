@@ -27,13 +27,20 @@ import { nclose } from "../../internal/nclose";
  * 7. The square's rows hold its centre and exclude (3, 0); a point's rows hold
  *    only it.
  * 8. A frame facing world +z has its left along world +x, and maps back.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Identifies polygon orientation, centroid, containment, projection, intersection, safe shrink and world/local frame behavior.
+ * @evidence contracts/development/testing.md#behavioral-verification Exercises typed rectangle, trapezoid, point and empty sets, including duplicate vertices and contact on a boundary.
+ * @evidence contracts/development/testing.md#independent-expectations Shoelace sign and areas, analytic centroid and hand-measured distances distinguish the operations. The square's distances are -1 at center and 2 outside, and its shrunk area is 1.
  */
 export function test_engine_physics_physical_planar_polygon(): void {
-  const signed = (polygon: readonly Polygon.IPoint[]): number =>
-    polygon.reduce((sum: number, p: Polygon.IPoint, i: number): number => {
-      const q: Polygon.IPoint = polygon[(i + 1) % polygon.length]!;
-      return sum + p.x * q.y - q.x * p.y;
-    }, 0) / 2;
+  function signed(polygon: readonly Polygon.IPoint[]): number {
+    return (
+      polygon.reduce((sum: number, p: Polygon.IPoint, i: number): number => {
+        const q: Polygon.IPoint = polygon[(i + 1) % polygon.length]!;
+        return sum + p.x * q.y - q.x * p.y;
+      }, 0) / 2
+    );
+  }
 
   // 1. The hull, clockwise.
   const rectangle: Polygon.IPoint[] = Polygon.hull([
@@ -78,45 +85,53 @@ export function test_engine_physics_physical_planar_polygon(): void {
     { x: 1, y: 1 },
     { x: -1, y: 1 },
   ]);
-  TestValidator.equals("visible", Polygon.visible(square, { x: 3, y: 0 }), [
-    { x: 1, y: -1 },
-    { x: 1, y: 1 },
-  ]);
+  TestValidator.equals(
+    "visible",
+    Polygon.prepareVisible(square)({ x: 3, y: 0 }),
+    [
+      { x: 1, y: -1 },
+      { x: 1, y: 1 },
+    ],
+  );
   TestValidator.equals(
     "none visible",
-    Polygon.visible(square, { x: 0, y: 0 }),
+    Polygon.prepareVisible(square)({ x: 0, y: 0 }),
     undefined,
   );
 
   // 4. Inside, signed distance and projection.
   TestValidator.predicate(
     "boundary inside",
-    Polygon.inside(square, { x: 1, y: 0.5 }),
+    Polygon.prepareInside(square)({ x: 1, y: 0.5 }),
   );
   TestValidator.predicate(
     "outside",
-    !Polygon.inside(square, { x: 1.01, y: 0 }),
+    !Polygon.prepareInside(square)({ x: 1.01, y: 0 }),
   );
   TestValidator.predicate(
     "signed distances",
     nclose(
-      Polygon.signedDistance(square, { x: 0, y: 0 }),
+      Polygon.prepareSignedDistance(square)({ x: 0, y: 0 }),
       -1,
       PhysicalTolerance.ROUNDING,
     ) &&
       nclose(
-        Polygon.signedDistance(square, { x: 3, y: 0 }),
+        Polygon.prepareSignedDistance(square)({ x: 3, y: 0 }),
         2,
         PhysicalTolerance.ROUNDING,
       ),
   );
-  TestValidator.equals("projection", Polygon.project(square, { x: 3, y: 0 }), {
-    x: 1,
-    y: 0,
-  });
+  TestValidator.equals(
+    "projection",
+    Polygon.prepareProject(square)({ x: 3, y: 0 }),
+    {
+      x: 1,
+      y: 0,
+    },
+  );
   TestValidator.equals(
     "projection inside",
-    Polygon.project(square, { x: 0.5, y: 0 }),
+    Polygon.prepareProject(square)({ x: 0.5, y: 0 }),
     {
       x: 0.5,
       y: 0,
@@ -124,13 +139,14 @@ export function test_engine_physics_physical_planar_polygon(): void {
   );
 
   // 5. Intersection.
-  const unit = (x: number, y: number): Polygon.IPoint[] =>
-    Polygon.hull([
+  function unit(x: number, y: number): Polygon.IPoint[] {
+    return Polygon.hull([
       { x, y },
       { x: x + 1, y },
       { x: x + 1, y: y + 1 },
       { x, y: y + 1 },
     ]);
+  }
   TestValidator.predicate(
     "overlap",
     nclose(
@@ -169,14 +185,15 @@ export function test_engine_physics_physical_planar_polygon(): void {
   );
 
   // 7. Rows.
-  const holds = (
+  function holds(
     rows: { a: [number, number]; b: number }[],
     p: Polygon.IPoint,
-  ): boolean =>
-    rows.every(
+  ): boolean {
+    return rows.every(
       (row: { a: [number, number]; b: number }): boolean =>
         row.a[0] * p.x + row.a[1] * p.y <= row.b + PhysicalTolerance.ROUNDING,
     );
+  }
   TestValidator.predicate(
     "rows hold centre",
     holds(Polygon.rows(square), { x: 0, y: 0 }),
@@ -198,13 +215,12 @@ export function test_engine_physics_physical_planar_polygon(): void {
     origin: { x: 0, z: 0 },
     forward: { x: 0, z: 1 },
   };
-  TestValidator.equals("left", Polygon.local(frame, { x: 1, z: 0 }), {
+  TestValidator.equals("left", Polygon.prepareLocal(frame)({ x: 1, z: 0 }), {
     x: 0,
     y: 1,
   });
-  const back: { x: number; z: number } = Polygon.world(
-    frame,
-    Polygon.local(frame, { x: 0.3, z: -0.7 }),
+  const back: { x: number; z: number } = Polygon.prepareWorld(frame)(
+    Polygon.prepareLocal(frame)({ x: 0.3, z: -0.7 }),
   );
   TestValidator.predicate(
     "round trip",

@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -10,14 +13,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionManner } from "../../compose/internal/motionManner";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
 import { StrikingSkill } from "../../striking/internal/StrikingSkill";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
 /*
  * The clock of a blade's attack, shared by the cut and the thrust: every
@@ -40,7 +45,7 @@ export namespace HumanSwordTiming {
    * `back` are the tool's ways (`travel`) from the entry hold to the path's
    * start and from the follow-through's end back to the entry hold, metres.
    */
-  export const timed = (
+  export function timed(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSword.IAttack>,
     length: number,
     speed: number,
@@ -48,15 +53,14 @@ export namespace HumanSwordTiming {
     carried: number,
     ready: number,
     back: number,
-  ): IAutoMovieMotionClock => {
-    const attack: number = HumanSkill.jitter(
-      context.skill,
+  ): IAutoMovieMotionClock {
+    const attack: number = HumanSkill.prepareJitter(context.skill)(
       context.random("attack"),
       HumanSwordTiming.peak(length, carried) / speed,
     );
     const recovery: number = StrikingSkill.recovery(context.skill);
-    return motionManner.time(
-      motionClock.phrase({
+    return motionMannerTime(
+      motionClockPhrase({
         prepare: (recovery * UNIT * ready) / speed,
         attack,
         follow: follow * attack,
@@ -65,7 +69,7 @@ export namespace HumanSwordTiming {
       }),
       motionManner(context, context.params.manner),
     );
-  };
+  }
 
   /*
    * How far a held tool goes between two hand frames, metres: the greater
@@ -73,11 +77,13 @@ export namespace HumanSwordTiming {
    * (`StrikingHeld.strayed`), the chord a phase's minimum-jerk unit is timed
    * on, as the attack is timed on its chord.
    */
-  export const travel = (
+  export function travel(
     tool: IAutoMovieMotionHumanStrikingHeld.ITool,
     from: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     to: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
-  ): number => StrikingHeld.strayed(tool, from, to, 0);
+  ): number {
+    return StrikingHeld.prepareStrayed(tool, 0)(from, to);
+  }
 
   /*
    * How far the arm travels as it sets from the entry hold to the path's start,
@@ -87,53 +93,61 @@ export namespace HumanSwordTiming {
    * hand, so a setting that swings the elbow from the hold's arm to the
    * landing's takes as long as the arm needs.
    */
-  export const setting = (
+  export function setting(
     context: Pick<IAutoMovieMotionHumanActionContext, SettingContext>,
     tool: IAutoMovieMotionHumanStrikingHeld.ITool,
     entered: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     start: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     landed: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     posture: IAutoMovieMotionHumanPosture,
-  ): number => {
+  ): number {
     const side: AutoMovieHumanSide = tool.side;
-    const elbows: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([`${side}LowerArm`]);
-    const goalAt: ReturnType<typeof StrikingHeld.prepareGoal> =
-      StrikingHeld.prepareGoal(context, tool, 0);
+    const left: boolean = side === "left";
+    const elbows: readonly AutoMovieHumanoidBone[] = [
+      left ? "leftLowerArm" : "rightLowerArm",
+    ];
+    const elbow: number = left
+      ? AutoMovieEngineBoneIndex.leftLowerArm
+      : AutoMovieEngineBoneIndex.rightLowerArm;
+    const readElbow = preparePoseBones(context.body, elbows);
+    const goalAt: ReturnType<typeof StrikingHeldGoal.prepare> =
+      StrikingHeldGoal.prepare(context, tool, 0);
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(context.body);
     const elbowOf = (
       on: IAutoMovieMotionHumanPosture,
       frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
       bend: IAutoMovieVector3,
     ): IAutoMovieVector3 =>
-      poseBones(
-        context.body,
-        resolveHumanPosture(context.body, {
+      readElbow(
+        resolve({
           ...on,
-          limbs: { ...on.limbs, [`${side}Arm`]: goalAt(frame, bend) },
-        }),
-        undefined,
-        elbows,
-      ).get(`${side}LowerArm`)!.worldPosition;
+          limbs: left
+            ? { ...on.limbs, leftArm: goalAt(frame, bend) }
+            : { ...on.limbs, rightArm: goalAt(frame, bend) },
+        }).pose,
+      )[elbow]!.worldPosition;
     const landedElbow: IAutoMovieVector3 = elbowOf(
       posture,
       landed,
-      AutoMovieMotionHumanBend.hang(context.body, posture, side),
+      AutoMovieMotionHumanBend.prepareHang(context.body, side)(posture),
     );
     const startElbow: IAutoMovieVector3 = elbowOf(
       context.entry.posture,
       start,
-      AutoMovieEngineVector3.add(landedElbow, AutoMovieEngineVector3.subtract(start.point, landed.point)),
+      AutoMovieEngineVector3.add(
+        landedElbow,
+        AutoMovieEngineVector3.subtract(start.point, landed.point),
+      ),
     );
     return Math.max(
       travel(tool, entered, start),
       AutoMovieEngineVector3.distance(
-        poseBones(context.body, context.entry.pose, undefined, elbows).get(
-          `${side}LowerArm`,
-        )!.worldPosition,
+        readElbow(context.entry.pose)[elbow]!.worldPosition,
         startElbow,
       ),
     );
-  };
+  }
 
   /*
    * An attack's peak speed over its peak speed per metre, metres: with no
@@ -146,8 +160,10 @@ export namespace HumanSwordTiming {
    * Parameter carried: The part of it an advancing body covers, metres.
    * Returns: The attack's duration times its peak speed, metres.
    */
-  export const peak = (length: number, carried: number): number => {
-    const rate = (u: number): number => 30 * u * u * (1 - u) * (1 - u);
+  export function peak(length: number, carried: number): number {
+    function rate(u: number): number {
+      return 30 * u * u * (1 - u) * (1 - u);
+    }
     let most: number = carried > 0 ? 0 : UNIT * length;
     for (let i: number = 1; carried > 0 && i <= 50; i++)
       most = Math.max(
@@ -155,7 +171,7 @@ export namespace HumanSwordTiming {
         (length - carried) * rate(i / 100) + carried * rate(i / 50),
       );
     return most;
-  };
+  }
 
   /*
    * A minimum-jerk unit's peak speed over its mean speed, `30/16`: the profile

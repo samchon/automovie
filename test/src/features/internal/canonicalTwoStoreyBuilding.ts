@@ -11,16 +11,33 @@ import { canonicalWall as wall } from "./canonicalWall";
 /**
  * One two-storey house, four metres east, six deep, six high, in two rooms.
  *
- * The building's own space encloses and states no volume of its own, so the storeys under it are the rooms that answer: `ground` from zero to three and `upper` from three to six. That is what makes this fixture different from the single-room ones beside it -- the unit owns two spaces rather than one, its envelope is eight wall faces rather than four, and the slab between the storeys separates two spaces instead of enclosing one.
+ * The building's own space encloses and states no volume of its own, so the
+ * storeys under it are the rooms that answer: `ground` from zero to three and
+ * `upper` from three to six. That is what makes this fixture different from the
+ * single-room ones beside it -- the unit owns two spaces rather than one, its
+ * envelope is eight wall faces rather than four, and the slab between the
+ * storeys separates two spaces instead of enclosing one.
  *
- * A stair joins them and lands twice: once on the ground at zero and once on the upper floor at three. Two landings in one connector at two heights is the case the landing address exists for, and addressing a landing by its space alone would collapse a three-level lift in one atrium into a single view.
+ * A stair joins them and lands twice: once on the ground at zero and once on
+ * the upper floor at three. Two landings in one connector at two heights is the
+ * case the landing address exists for, and addressing a landing by its space
+ * alone would collapse a three-level lift in one atrium into a single view.
  *
- * Supply two 3 metre-high rooms under an unlocated root, eight wall faces and a stair landing in both rooms. Each authored 4 by 3 by 6 metre room has a literal height interval; the shared slab separates them and the stair stops at elevations 0 and 3 metres. Constructing this input alone is not product behavior proof; consumers own assertions.
+ * Supply two 3 metre-high rooms under an unlocated root, eight wall faces and a
+ * stair landing in both rooms. Each authored 4 by 3 by 6 metre room has a
+ * literal height interval; the shared slab separates them and the stair stops
+ * at elevations 0 and 3 metres. Constructing this input alone is not product
+ * behavior proof; consumers own assertions.
  *
- * Two descendant volumes contrast with the root's empty cells, while the shared slab, repeated facade directions and two route stops distinguish storey ownership from the single-room fixture. This synchronous portable declaration is reached through explicit imports or the compatibility barrel, registers no dynamic case, installs no consumer and starts no process, browser, native artifact build or GPU.
+ * Two descendant volumes contrast with the root's empty cells, while the shared
+ * slab, repeated facade directions and two route stops distinguish storey
+ * ownership from the single-room fixture. This synchronous portable declaration
+ * is reached through explicit imports or the compatibility barrel, registers no
+ * dynamic case, installs no consumer and starts no process, browser, native
+ * artifact build or GPU.
  */
-export const canonicalTwoStoreyBuilding: () => IAutoMovieBuiltEnvironment =
-  (): IAutoMovieBuiltEnvironment => ({
+export function canonicalTwoStoreyBuilding(): IAutoMovieBuiltEnvironment {
+  return {
     version: 1,
     id: "storey-house",
     units: "meter",
@@ -174,4 +191,5 @@ export const canonicalTwoStoreyBuilding: () => IAutoMovieBuiltEnvironment =
     ],
     surfaces: [],
     walkable: [],
-  });
+  };
+}

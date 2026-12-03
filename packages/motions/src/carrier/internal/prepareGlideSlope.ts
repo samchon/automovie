@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -8,31 +13,34 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
+import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
+import { humanMaterialContactPerimeter } from "../../posture/internal/humanMaterialContactPerimeter";
+import { prepareHumanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
 
 /*
  * Resolve a fixed finite ski deck and its actual tangent at the entry. The
  * authored heading and grade must describe that same plane.
  */
 export function prepareGlideSlope(
-  context: Pick<IAutoMovieMotionHumanActionContext, "prop" | "start">,
+  context: Pick<IAutoMovieMotionHumanActionContext, "prop" | "offset">,
   subject: string,
   expected: IAutoMovieQuaternion,
 ): prepareGlideSlope.ISlope {
-  const refuse = (reason: string): never => {
+  function refuse(reason: string): never {
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "slope",
       value: subject,
       reason,
-      fix: "stage both boots on a finite deck whose grade matches the glide",
+      fix: "stage both boots on a deck whose grade matches the glide",
     });
-  };
+  }
   const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
   const faces: IAutoMovieAffordance[] = (read.prop.affordances ?? []).filter(
     (site: IAutoMovieAffordance): boolean =>
       site.kind === "surface" &&
-      HumanMaterialContact.perimeter(site) !== undefined,
+      humanMaterialContactPerimeter(site) !== undefined,
   );
   const named: IAutoMovieAffordance | undefined =
     faces.find((site: IAutoMovieAffordance): boolean => site.id === "top") ??
@@ -43,45 +51,59 @@ export function prepareGlideSlope(
     read.prop.motion !== undefined ||
     read.prop.hasArticulations === true
   )
-    return refuse(`${subject} needs one fixed, finite bearing surface`);
-  const face: HumanMaterialContact.IFace | undefined =
-    HumanMaterialContact.prepare(read, named.id, context.start)?.at(
-      context.start,
+    return refuse(`${subject} needs one fixed bearing surface`);
+  const face: IHumanMaterialContactFace | undefined =
+    prepareHumanMaterialContact(read, named.id)(context.offset)?.at(
+      context.offset,
     );
   if (face === undefined)
-    return refuse(`${subject} has no finite face at ${named.id}`);
+    return refuse(`${subject} has no face at ${named.id}`);
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     face.frame.rotation,
     UP,
   );
-  if (AutoMovieEngineVector3.dot(normal, AutoMovieEngineQuaternion.rotateVector(expected, UP)) < NORMAL)
+  if (
+    AutoMovieEngineVector3.dot(
+      normal,
+      AutoMovieEngineQuaternion.rotateVector(expected, UP),
+    ) < NORMAL
+  )
     return refuse(
       `${subject}/${named.id} does not match the authored grade and heading`,
     );
-  const heading: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(expected, {
-    x: 0,
-    y: 0,
-    z: 1,
-  });
+  const heading: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    expected,
+    {
+      x: 0,
+      y: 0,
+      z: 1,
+    },
+  );
   const right: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.cross(normal, heading),
   );
   const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.cross(right, normal);
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineMath.quaternionFromBasis(
-    right,
-    normal,
-    ahead,
-  );
+  const rotation: IAutoMovieQuaternion =
+    AutoMovieEngineMath.quaternionFromBasis(right, normal, ahead);
+  const world: ReturnType<typeof prepareHumanMaterialContactWorld> =
+    prepareHumanMaterialContactWorld(face);
   const bounds: prepareGlideSlope.IEdge[] = face.outline.map(
     (a: IAutoMovieVector3, index: number): prepareGlideSlope.IEdge => {
       const b: IAutoMovieVector3 =
         face.outline[(index + 1) % face.outline.length]!;
       const x: number = a.z - b.z;
       const z: number = b.x - a.x;
-      const local: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({ x, y: 0, z });
+      const local: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+        x,
+        y: 0,
+        z,
+      });
       const oriented: number[] = face.outline.map(
         (point: IAutoMovieVector3): number =>
-          AutoMovieEngineVector3.dot(local, AutoMovieEngineVector3.subtract(point, a)),
+          AutoMovieEngineVector3.dot(
+            local,
+            AutoMovieEngineVector3.subtract(point, a),
+          ),
       );
       const positive: boolean = oriented.every(
         (value: number): boolean => value >= -1e-9,
@@ -93,12 +115,15 @@ export function prepareGlideSlope(
         return refuse(
           `${subject}/${named.id} needs a convex supporting outline`,
         );
+      const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        face.frame.rotation,
+        positive ? local : AutoMovieEngineVector3.scale(local, -1),
+      );
       return {
-        point: HumanMaterialContact.world(face, a),
-        normal: AutoMovieEngineQuaternion.rotateVector(
-          face.frame.rotation,
-          positive ? local : AutoMovieEngineVector3.scale(local, -1),
-        ),
+        point: world(a),
+        normal,
+        across: AutoMovieEngineVector3.dot(normal, right),
+        along: AutoMovieEngineVector3.dot(normal, ahead),
       };
     },
   );
@@ -110,7 +135,7 @@ export function prepareGlideSlope(
         AutoMovieEngineVector3.subtract(position, face.frame.position),
         normal,
       );
-      if (Math.abs(distance) > CONTACT)
+      if (Math.abs(distance) > AutoMovieEngineFilmTolerance.SITE)
         return refuse(
           `an entering sole is ${(Math.abs(distance) * 1000).toFixed(1)} mm from ${named.id}`,
         );
@@ -119,8 +144,8 @@ export function prepareGlideSlope(
     travel: (start, local, distance, curvature): void => {
       const turn: number = curvature * distance;
       for (const edge of bounds) {
-        const x: number = AutoMovieEngineVector3.dot(edge.normal, right);
-        const z: number = AutoMovieEngineVector3.dot(edge.normal, ahead);
+        const x: number = edge.across;
+        const z: number = edge.along;
         const base: number = AutoMovieEngineVector3.dot(
           edge.normal,
           AutoMovieEngineVector3.subtract(start, edge.point),
@@ -131,10 +156,13 @@ export function prepareGlideSlope(
           const radial: number = local.x - 1 / curvature;
           const cos: number = x * radial + z * local.z;
           const sin: number = x * local.z - z * radial;
-          const signed = (angle: number): number =>
-            from +
-            cos * (-2 * Math.sin(angle / 2) ** 2) +
-            sin * Math.sin(angle);
+          function signed(angle: number): number {
+            return (
+              from +
+              cos * (-2 * Math.sin(angle / 2) ** 2) +
+              sin * Math.sin(angle)
+            );
+          }
           minimum = Math.min(from, signed(turn));
           const extremum: number = Math.atan2(sin, cos);
           for (let half: number = -2; half <= 2; ++half) {
@@ -145,7 +173,7 @@ export function prepareGlideSlope(
         }
         if (minimum < -1e-8)
           return refuse(
-            `a sole's path leaves the finite surface ${subject}/${named.id}`,
+            `a sole's path leaves the surface ${subject}/${named.id}`,
           );
       }
     },
@@ -168,6 +196,14 @@ export namespace prepareGlideSlope {
      * The edge's inward tangent direction.
      */
     normal: IAutoMovieVector3;
+    /*
+     * The normal's component along the slope's right.
+     */
+    across: number;
+    /*
+     * The normal's component along the slope's heading.
+     */
+    along: number;
   }
 
   /*
@@ -204,9 +240,9 @@ export namespace prepareGlideSlope {
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /*
- * Small tolerance for the entering boots' material gap, metres.
+ * How far the entering boots' material may lie off the slope's plane, metres:
+ * a contact site's placement bound (`AutoMovieEngineFilmTolerance.SITE`).
  */
-const CONTACT: number = 0.005;
 
 /*
  * Angular agreement required between the material and authored plane.

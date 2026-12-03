@@ -1,19 +1,21 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeClimbingHoldData } from "./internal/AutoMovieArchetypeClimbingHoldData";
 
-/** Creates a deterministic climbing hold fixture and exposes its construction parameters. */
+/**
+ * Creates a deterministic climbing hold fixture and exposes its construction
+ * parameters.
+ */
 export namespace AutoMovieArchetypeClimbingHold {
   /**
-   * A wall-mounted climbing ledge with a lip grip and a separate flat toe patch.
+   * A wall-mounted climbing ledge with a lip grip and a separate flat toe
+   * patch.
    *
    * The mounting face lies at Z = 0, the base is at Y = 0, and the occupied
    * rectangle projects along +Z toward the performer. Width runs along X. The
@@ -53,6 +55,7 @@ export namespace AutoMovieArchetypeClimbingHold {
       id: params.id,
       name: "climbing hold",
       material: "composite",
+      acoustic: "plastic",
       draw,
     });
     builder.box(
@@ -88,7 +91,17 @@ export namespace AutoMovieArchetypeClimbingHold {
   }
 
   /* The ledge's dimensions, scene placement inputs and named actor contacts. */
-  /** The exposed lip and the top bearing patch. */
+  /**
+   * The affordance ids:
+   *
+   * - `grip`: the ledge's upper front lip, `depth` out from the wall at the top
+   *   `rise`, a handle the fingers hook over in a hook grip along the ledge's
+   *   whole `width`. Its frame sits at the lip's middle with `+X` along it and
+   *   `+Y` out along `+Z`; the grasp exists at one turn only.
+   * - `toe`: the ledge's whole top face, an unrotated surface frame at its centre
+   *   with `+Y` up, `width` along `X` by `depth` along `Z`, where a foot
+   *   stands.
+   */
   export type Affordance = "grip" | "toe";
 
   /**
@@ -115,9 +128,30 @@ export namespace AutoMovieArchetypeClimbingHold {
 
   /** Authored size limits for the coarse set geometry. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    width: AutoMovieArchetypeBand.metres(0.05, 0.28, AutoMovieArchetypeClimbingHoldData.PROFILE, true),
-    rise: AutoMovieArchetypeBand.metres(0.02, 0.08, AutoMovieArchetypeClimbingHoldData.PROFILE, true),
-    depth: AutoMovieArchetypeBand.metres(0.04, 0.24, AutoMovieArchetypeClimbingHoldData.PROFILE, true),
-    mass: AutoMovieArchetypeBand.of("kg", 0.1, 2, AutoMovieArchetypeClimbingHoldData.PROFILE, true),
+    width: AutoMovieArchetypeBand.metres(
+      0.05,
+      0.28,
+      AutoMovieArchetypeClimbingHoldData.PROFILE,
+      true,
+    ),
+    rise: AutoMovieArchetypeBand.metres(
+      0.02,
+      0.08,
+      AutoMovieArchetypeClimbingHoldData.PROFILE,
+      true,
+    ),
+    depth: AutoMovieArchetypeBand.metres(
+      0.04,
+      0.24,
+      AutoMovieArchetypeClimbingHoldData.PROFILE,
+      true,
+    ),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      0.1,
+      2,
+      AutoMovieArchetypeClimbingHoldData.PROFILE,
+      true,
+    ),
   };
 }

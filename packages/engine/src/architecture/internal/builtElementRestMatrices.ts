@@ -25,19 +25,15 @@ import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
  * Parameter environment: The building record, validated or not.
  * Returns: A lookup from element id to world matrix or `null`.
  */
-export const builtElementRestMatrices: (
+export function builtElementRestMatrices(
   environment: IAutoMovieBuiltEnvironment,
-) => (id: string) => number[] | null = (
-  environment: IAutoMovieBuiltEnvironment,
-): ((id: string) => number[] | null) => {
+): (id: string) => number[] | null {
   const byId: Map<string, IAutoMovieBuiltElement> = new Map();
   for (const element of environment.elements)
     if (!byId.has(element.id)) byId.set(element.id, element);
   const memo: Map<string, number[] | null> = new Map();
   const visiting: Set<string> = new Set();
-  const read: (id: string) => number[] | null = (
-    id: string,
-  ): number[] | null => {
+  function read(id: string): number[] | null {
     const cached: number[] | null | undefined = memo.get(id);
     if (cached !== undefined) return cached;
     if (visiting.has(id)) return null;
@@ -60,6 +56,6 @@ export const builtElementRestMatrices: (
           : AutoMovieEngineMatrix4.multiply(parent, local);
     memo.set(id, world);
     return world;
-  };
+  }
   return read;
-};
+}

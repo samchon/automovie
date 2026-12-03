@@ -1,25 +1,11 @@
-﻿import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditPartner,
   IAutoMovieMotionHumanBody,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditPartner
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditPartner";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import {
-  stand
-} from "../../../../../packages/motions/src/actions/internal/stand";
 import { TestValidator } from "@nestia/e2e";
-
+import { AutoMovieMotionHumanAuditPartner } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditPartner";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
@@ -30,8 +16,9 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  * @param body The body.
  * @returns Metres.
  */
-const deep = (body: IAutoMovieMotionHumanBody): number =>
-  body.measure.chestDepth / 4;
+function deep(body: IAutoMovieMotionHumanBody): number {
+  return body.measure.chestDepth / 4;
+}
 
 /**
  * `AutoMovieMotionHumanAuditPartner.measure` reads how deep two people pass
@@ -41,47 +28,31 @@ const deep = (body: IAutoMovieMotionHumanBody): number =>
  * Scenarios, two average men in the quiet stance for 1 s:
  *
  * 1. Two metres apart, nothing passes: zero at `none` and no pairs.
- * 2. One walks into the other's place at 1 m/s from 1 m away: by the end they
+ * 2. One pose translates toward the other at 1 m/s from 1 m away. By the end they
  *    stand in one place and pass deeper than a quarter of the chest's depth,
  *    read within the last quarter second, with the deepest pair first.
  *
  * The bodies are built whole (`humanFixtureBody`): the reading places their
  * colliders and the tangle model's probes on the displayed bones.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names clearance at two metres and measured penetration when a translated stance reaches the other body.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls AuditPartner.measure on two stored collider and probe sets with fixed and linearly closing bone positions, reading the worst finding and first pair.
+ * @evidence contracts/development/testing.md#independent-expectations Two metres exceeds the two stance widths. The closing offset reaches zero at second 1, so a positive depth exceeding one quarter chest depth belongs in the final quarter-second and must match the leading pair.
  */
 export async function test_motions_audit_auto_movie_motion_human_audit_partner_measure(): Promise<void> {
   // Reads every segment's colliders and tangle probes (`body.tangle`), a whole-body read.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const still: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, stand.posture(body, { x: 0, y: 0, z: 0 }, 0)),
-  );
-  const motion = (
-    x: (t: number) => number,
-  ): IAutoMovieMotionHumanAuditMotion => ({
-    duration: 1,
-    segments: () => [],
-    bones: (subject: string, t: number) =>
-      subject === "a"
-        ? still
-        : new Map(
-            [...still].map(
-              ([name, bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): [
-                AutoMovieHumanoidBone,
-                IAutoMovieResolvedBone,
-              ] => [
-                name,
-                {
-                  ...bone,
-                  worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, {
-                    x: x(t),
-                    y: 0,
-                    z: 0,
-                  }),
-                },
-              ],
-            ),
-          ),
-  });
+  const still = auditStanceMotion(body);
+  function motion(x: (t: number) => number): IAutoMovieMotionHumanAuditMotion {
+    const moving = auditStanceMotion(body, {
+      shift: (t) => ({ x: x(t), y: 0, z: 0 }),
+    });
+    return {
+      end: 1,
+      segments: () => [],
+      bones: (subject) => (subject === "a" ? still : moving).bones(subject),
+    };
+  }
   const a: IAutoMovieMotionHumanAuditPartner.IPerson = { subject: "a", body };
   const b: IAutoMovieMotionHumanAuditPartner.IPerson = { subject: "b", body };
   TestValidator.equals(
@@ -92,7 +63,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_partner_m
       b,
       4,
     ),
-    { worst: { value: 0, seconds: 0, where: "none" }, pairs: [] },
+    { worst: { value: 0, time: 0, where: "none" }, pairs: [] },
   );
   const met: IAutoMovieMotionHumanAuditPartner.IResult =
     AutoMovieMotionHumanAuditPartner.measure(
@@ -104,7 +75,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_partner_m
   TestValidator.predicate(
     "in one place",
     met.worst.value > deep(body) &&
-      met.worst.seconds >= 0.75 &&
+      met.worst.time >= 0.75 &&
       met.pairs[0]!.depth === met.worst.value,
   );
 }

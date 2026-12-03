@@ -1,11 +1,13 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -14,14 +16,15 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../actions/internal/stand";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { poseBones } from "../../posture/internal/poseBones";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareStandPosture } from "../../compose/locomotion/stand";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
  * Append a hang's release and drop to a plan that ends hanging: the body keeps
@@ -41,24 +44,45 @@ export function treeClimbDrop(
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const g: number = AutoMovieEngineGravity.STANDARD;
-  const release: number = plan.duration;
-  const capture = (): IDrop => {
-    const frozen: ReturnType<typeof GymnasticsFlight.freeze> =
-      GymnasticsFlight.freeze(body, plan.posture(release));
+  const release: number = plan.end;
+  const {
+    share,
+  }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const freeze: ReturnType<typeof GymnasticsFlight.prepareFreeze> =
+    GymnasticsFlight.prepareFreeze(body);
+  const stand: ReturnType<typeof prepareStandPosture> =
+    prepareStandPosture(body);
+  const sockets: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof prepareHumanFootSockets>
+  > = {
+    left: prepareHumanFootSockets(body, "left"),
+    right: prepareHumanFootSockets(body, "right"),
+  };
+  function capture(hanging: IAutoMovieMotionHumanActionPlan): IDrop {
+    const frozen: ReturnType<
+      ReturnType<typeof GymnasticsFlight.prepareFreeze>
+    > = freeze(hanging.posture(release));
     const hang: IAutoMovieMotionHumanPosture = frozen.posture;
-    const bones: ReturnType<typeof poseBones> = poseBones(body, frozen.pose);
-    const left: IAutoMovieVector3 = bones.get("leftToes")!.worldPosition;
-    const right: IAutoMovieVector3 = bones.get("rightToes")!.worldPosition;
-    const lowest = (
+    const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+      frozen.pose,
+    );
+    const left: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.leftToes]!.worldPosition;
+    const right: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.rightToes]!.worldPosition;
+    function lowest(
       side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanFoot.ISocket =>
-      HumanFoot.sockets(body, bones, side).reduce(
+    ): IAutoMovieMotionHumanFoot.ISocket {
+      return sockets[side](bones).reduce(
         (
           a: IAutoMovieMotionHumanFoot.ISocket,
           b: IAutoMovieMotionHumanFoot.ISocket,
         ): IAutoMovieMotionHumanFoot.ISocket =>
           a.point.y <= b.point.y ? a : b,
       );
+    }
     const soles: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.ISocket> =
       { left: lowest("left"), right: lowest("right") };
     const scheduled: number = Math.max(0, Math.min(left.y, right.y) - ground);
@@ -71,178 +95,195 @@ export function treeClimbDrop(
       root: { ...hang.root, y: hang.root.y - height },
     };
     const feet: IAutoMovieVector3 = {
-      ...AutoMovieEngineVector3.lerp(left, right, 0.5),
+      ...AutoMovieEngineVector3.prepareLerp(left, right)(0.5),
       y: ground,
     };
-    const end: IAutoMovieMotionHumanPosture = {
-      ...stand.posture(body, feet, hang.yaw),
+    const stood: IAutoMovieMotionHumanPosture = {
+      ...stand(feet, hang.yaw),
       limbs: {},
     };
-    const joints: Set<keyof IAutoMovieMotionHumanPosture["joints"]> = new Set([
-      ...Object.keys(landed.joints),
-      ...Object.keys(end.joints),
-    ] as (keyof IAutoMovieMotionHumanPosture["joints"])[]);
-    const foot = (side: AutoMovieHumanSide): IFoot => {
+    // Each joint the absorption blends, with its angles at the landing and in
+    // the stance, read once.
+    const blends: IJointBlend[] = (
+      [
+        ...Object.keys(landed.joints),
+        ...Object.keys(stood.joints),
+      ] as (keyof IAutoMovieMotionHumanPosture["joints"])[]
+    ).map(
+      (bone: keyof IAutoMovieMotionHumanPosture["joints"]): IJointBlend => ({
+        bone,
+        a: landed.joints[bone] ?? [0, 0, 0],
+        b: stood.joints[bone] ?? [0, 0, 0],
+      }),
+    );
+    function foot(side: AutoMovieHumanSide): IFoot {
       const { socket, point }: IAutoMovieMotionHumanFoot.ISocket = soles[side];
-      const rotation: IAutoMovieQuaternion = bones.get(
-        `${side}Foot`,
-      )!.worldRotation;
-      const knee: IAutoMovieVector3 = bones.get(
-        `${side}LowerLeg`,
-      )!.worldPosition;
+      const rotation: IAutoMovieQuaternion =
+        bones[LEGS[side].foot]!.worldRotation;
+      const knee: IAutoMovieVector3 = bones[LEGS[side].lower]!.worldPosition;
       const bend: IAutoMovieVector3 = { ...knee, y: knee.y - height };
       const remaining: number = Math.max(0, point.y - height - ground);
+      const flat: IAutoMovieQuaternion = HumanFootRotation(
+        humanFootHeading(rotation),
+        0,
+      );
       return {
         socket,
         anchor: { ...point, y: ground },
         rotation,
-        flat: HumanFoot.rotation(HumanFoot.heading(rotation), 0),
+        turn: AutoMovieEngineQuaternion.prepareSlerp(rotation, flat),
+        offset: prepareHumanFootOffset(body, side, socket),
         bend,
         remaining,
         after: remaining <= 1e-8 ? 0 : SECOND_FOOT,
       };
-    };
+    }
     return {
       hang,
       height,
       scheduled,
       landed,
-      end,
-      joints,
+      stood,
+      root: AutoMovieEngineVector3.prepareLerp(landed.root, stood.root),
+      blends,
       feet: { left: foot("left"), right: foot("right") },
     };
-  };
-  let drop: IDrop = capture();
-  const fall: number = Math.sqrt((2 * drop.scheduled) / g);
+  }
+  const entered: IDrop = capture(plan);
+  const fall: number = Math.sqrt((2 * entered.scheduled) / g);
   const touchdown: number = release + fall;
-  const duration: number = touchdown + ABSORB;
-  const scale = (share: number): number => (share * release) / duration;
+  const end: number = touchdown + ABSORB;
+  function scale(ratio: number): number {
+    return (ratio * release) / end;
+  }
+  const dipDepth: number = DIP * body.measure.hipHeight;
 
-  const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    seconds,
-    ...args
-  ): IAutoMovieMotionHumanPosture => {
-    const t: number = Math.max(0, Math.min(duration, seconds));
-    if (t <= release) return plan.posture(t, ...args);
-    const { hang, landed, end }: IDrop = drop;
-    if (t < touchdown) {
-      const s: number = t - release;
-      // Keep the placed clock while landing on the refreshed predecessor
-      // geometry. When the geometry is unchanged the launch rate is zero.
-      const rate: number = (0.5 * g * fall * fall - drop.height) / fall;
+  function preparePosture(
+    hanging: IAutoMovieMotionHumanActionPlan.Read,
+    drop: IDrop,
+  ): IAutoMovieMotionHumanActionPlan["posture"] {
+    // Keep the placed clock while landing on the refreshed predecessor
+    // geometry. When the geometry is unchanged the launch rate is zero.
+    const rate: number = (0.5 * g * fall * fall - drop.height) / fall;
+    return (t, ...args): IAutoMovieMotionHumanPosture => {
+      const clamped: number = Math.max(0, Math.min(end, t));
+      if (clamped <= release) return hanging(clamped, ...args);
+      const { hang, landed, stood }: IDrop = drop;
+      if (clamped < touchdown) {
+        const s: number = clamped - release;
+        return {
+          ...hang,
+          root: { ...hang.root, y: hang.root.y + rate * s - 0.5 * g * s * s },
+        };
+      }
+      const w: number = share((clamped - touchdown) / ABSORB);
+      const dip: number = dipDepth * Math.sin(Math.PI * w);
+      const joints: IAutoMovieMotionHumanPosture["joints"] = {
+        ...stood.joints,
+      };
+      for (const { bone, a, b } of drop.blends) {
+        joints[bone] = [
+          a[0] + (b[0] - a[0]) * w,
+          a[1] + (b[1] - a[1]) * w,
+          a[2] + (b[2] - a[2]) * w,
+        ];
+      }
+      const root: IAutoMovieVector3 = drop.root(w);
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
+      for (const side of SIDES) {
+        const foot: IFoot = drop.feet[side];
+        const sinceTouchdown: number = clamped - touchdown;
+        const planted: boolean = sinceTouchdown >= foot.after;
+        const rotation: IAutoMovieQuaternion = foot.turn(w);
+        const offset: IAutoMovieVector3 = foot.offset(
+          joints[LEGS[side].toes]?.[0] ?? 0,
+        );
+        const goal: IAutoMovieHumanLimbGoal = {
+          point: AutoMovieEngineVector3.subtract(
+            {
+              ...foot.anchor,
+              y:
+                ground +
+                (planted
+                  ? 0
+                  : foot.remaining * (1 - share(sinceTouchdown / foot.after))),
+            },
+            AutoMovieEngineQuaternion.rotateVector(rotation, offset),
+          ),
+          bend: foot.bend,
+          rotation,
+          ...(planted ? { planted, contact: offset } : {}),
+        };
+        limbs[LEGS[side].limb] = goal;
+      }
       return {
-        ...hang,
-        root: { ...hang.root, y: hang.root.y + rate * s - 0.5 * g * s * s },
+        ...stood,
+        root: { ...root, y: root.y - dip },
+        pitch: landed.pitch + (stood.pitch - landed.pitch) * w,
+        roll: landed.roll + (stood.roll - landed.roll) * w,
+        joints,
+        limbs,
       };
-    }
-    const w: number = AutoMovieEngineMotionSampling.minimumJerkShare((t - touchdown) / ABSORB);
-    const dip: number = DIP * body.measure.hipHeight * Math.sin(Math.PI * w);
-    const joints: IAutoMovieMotionHumanPosture["joints"] = { ...end.joints };
-    for (const bone of drop.joints) {
-      const a: readonly [number, number, number] = landed.joints[bone] ?? [
-        0, 0, 0,
-      ];
-      const b: readonly [number, number, number] = end.joints[bone] ?? [
-        0, 0, 0,
-      ];
-      joints[bone] = [
-        a[0] + (b[0] - a[0]) * w,
-        a[1] + (b[1] - a[1]) * w,
-        a[2] + (b[2] - a[2]) * w,
-      ];
-    }
-    const root: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(landed.root, end.root, w);
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-    for (const side of SIDES) {
-      const foot: IFoot = drop.feet[side];
-      const elapsed: number = t - touchdown;
-      const planted: boolean = elapsed + 1e-9 >= foot.after;
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-        foot.rotation,
-        foot.flat,
-        w,
-      );
-      const offset: IAutoMovieVector3 = HumanFoot.offset(
-        body,
-        side,
-        foot.socket,
-        joints[`${side}Toes`]?.[0] ?? 0,
-      );
-      const goal: IAutoMovieHumanLimbGoal = {
-        point: AutoMovieEngineVector3.subtract(
-          {
-            ...foot.anchor,
-            y:
-              ground +
-              (planted
-                ? 0
-                : foot.remaining *
-                  (1 - AutoMovieEngineMotionSampling.minimumJerkShare(elapsed / foot.after))),
-          },
-          AutoMovieEngineQuaternion.rotateVector(rotation, offset),
-        ),
-        bend: foot.bend,
-        rotation,
-        ...(planted ? { planted, contact: offset } : {}),
-      };
-      limbs[`${side}Leg`] = goal;
-    }
-    return {
-      ...end,
-      root: { ...root, y: root.y - dip },
-      pitch: landed.pitch + (end.pitch - landed.pitch) * w,
-      roll: landed.roll + (end.roll - landed.roll) * w,
-      joints,
-      limbs,
     };
-  };
-  const windows = (): IAutoMovieMotionHumanContactWindow[] => [
-    ...plan.contacts.map(
-      (
-        window: IAutoMovieMotionHumanContactWindow,
-      ): IAutoMovieMotionHumanContactWindow => ({
-        ...window,
-        from: scale(window.from),
-        to: scale(window.to),
-      }),
-    ),
-    ...SIDES.map(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
-        part: `${side}Foot`,
-        kind: "plant",
-        socket: drop.feet[side].socket,
-        support: { kind: "ground" },
-        from: (touchdown + drop.feet[side].after) / duration,
-        to: 1,
-      }),
-    ),
-  ];
-  let contacts: IAutoMovieMotionHumanContactWindow[] = windows();
-  const result: IAutoMovieMotionHumanActionPlan = {
-    duration,
-    events: [
-      ...plan.events.map(
-        (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
-          ...event,
-          share: scale(event.share),
+  }
+  function windows(
+    hanging: IAutoMovieMotionHumanActionPlan,
+    drop: IDrop,
+  ): IAutoMovieMotionHumanContactWindow[] {
+    return [
+      ...hanging.contacts.map(
+        (
+          window: IAutoMovieMotionHumanContactWindow,
+        ): IAutoMovieMotionHumanContactWindow => ({
+          ...window,
+          start: scale(window.start),
+          end: scale(window.end),
         }),
       ),
-      { name: "release", share: release / duration },
-      { name: "touchdown", share: touchdown / duration },
-    ],
-    get contacts(): IAutoMovieMotionHumanContactWindow[] {
-      return contacts;
+      ...SIDES.map(
+        (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
+          part: LEGS[side].part,
+          kind: "plant",
+          socket: drop.feet[side].socket,
+          support: { kind: "ground" },
+          start: (touchdown + drop.feet[side].after) / end,
+          end: 1,
+        }),
+      ),
+    ];
+  }
+  const events: IAutoMovieMotionEvent[] = [
+    ...plan.events,
+    { name: "release", time: release },
+    { name: "touchdown", time: touchdown },
+  ];
+  function prepareDrop(
+    hanging: IAutoMovieMotionHumanActionPlan,
+    drop: IDrop,
+  ): IAutoMovieMotionHumanActionPlan {
+    return {
+      end,
+      events,
+      contacts: windows(hanging, drop),
+      base: { kind: "standing" },
+      posture: preparePosture(hanging.posture, drop),
+      ...(hanging.preparePosture === undefined
+        ? {}
+        : {
+            preparePosture: (
+              channels: readonly AutoMovieMotionHumanChannel[],
+            ) => preparePosture(hanging.preparePosture!(channels), drop),
+          }),
+      yields: hanging.yields ?? [],
+    };
+  }
+  return {
+    ...prepareDrop(plan, entered),
+    prepare: (): IAutoMovieMotionHumanActionPlan => {
+      const hanging: IAutoMovieMotionHumanActionPlan = plan.prepare?.() ?? plan;
+      return prepareDrop(hanging, capture(hanging));
     },
-    base: { kind: "standing" },
-    prepare: (): void => {
-      plan.prepare?.();
-      drop = capture();
-      contacts = windows();
-    },
-    posture,
-    yields: plan.yields ?? [],
   };
-  return HumanPreparedPlayback.rebindPosture(result, plan, body);
 }
 
 /*
@@ -260,6 +301,35 @@ const DIP: number = 0.18;
  * Time available for a higher foot to acquire the floor after touchdown.
  */
 const SECOND_FOOT: number = ABSORB / 2;
+
+/*
+ * Each leg's foot and shin bones, toes joint, limb and contact part.
+ */
+const LEGS: Record<
+  AutoMovieHumanSide,
+  {
+    foot: number;
+    lower: number;
+    toes: "leftToes" | "rightToes";
+    limb: "leftLeg" | "rightLeg";
+    part: "leftFoot" | "rightFoot";
+  }
+> = {
+  left: {
+    foot: AutoMovieEngineBoneIndex.leftFoot,
+    lower: AutoMovieEngineBoneIndex.leftLowerLeg,
+    toes: "leftToes",
+    limb: "leftLeg",
+    part: "leftFoot",
+  },
+  right: {
+    foot: AutoMovieEngineBoneIndex.rightFoot,
+    lower: AutoMovieEngineBoneIndex.rightLowerLeg,
+    toes: "rightToes",
+    limb: "rightLeg",
+    part: "rightFoot",
+  },
+};
 
 /*
  * The two independently observed floor sockets.
@@ -289,11 +359,16 @@ interface IDrop {
   /*
    * The stance at the end of absorption.
    */
-  end: IAutoMovieMotionHumanPosture;
+  stood: IAutoMovieMotionHumanPosture;
   /*
-   * All displayed joints read by the absorption blend.
+   * The root from the landing to the stance, by the ratio of the absorption.
    */
-  joints: ReadonlySet<keyof IAutoMovieMotionHumanPosture["joints"]>;
+  root: (ratio: number) => IAutoMovieVector3;
+  /*
+   * All displayed joints read by the absorption blend, with their angles at
+   * either end.
+   */
+  blends: readonly IJointBlend[];
   /*
    * Contact sockets and landing acquisitions by foot.
    */
@@ -317,9 +392,14 @@ interface IFoot {
    */
   rotation: IAutoMovieQuaternion;
   /*
-   * The flat foot by the end of absorption.
+   * The foot's rotation from the hanging to the flat foot of the end of
+   * absorption, by the ratio of the absorption.
    */
-  flat: IAutoMovieQuaternion;
+  turn: (ratio: number) => IAutoMovieQuaternion;
+  /*
+   * The foot's socket offset, by the toes' flexion, degrees.
+   */
+  offset: (toes?: number) => IAutoMovieVector3;
   /*
    * The displayed knee as the leg arrives.
    */
@@ -332,4 +412,13 @@ interface IFoot {
    * Seconds after the first touchdown until this foot bears load.
    */
   after: number;
+}
+
+/*
+ * One joint's angles at the landing and in the stance.
+ */
+interface IJointBlend {
+  bone: keyof IAutoMovieMotionHumanPosture["joints"];
+  a: readonly [number, number, number];
+  b: readonly [number, number, number];
 }

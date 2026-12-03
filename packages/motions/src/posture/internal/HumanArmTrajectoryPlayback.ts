@@ -4,8 +4,9 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { HumanArmBranch } from "./HumanArmBranch";
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { prepareHumanArmBranch } from "./HumanArmBranch";
+import { prepareDecodeHumanArm } from "./decodeHumanArm";
+import { prepareSolveHumanArmShoulder } from "./solveHumanArmShoulder";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 
 /*
@@ -29,57 +30,50 @@ import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
  * Returns: The arm at a second of the span, held at the first and the last knot
  * outside it.
  */
-export function HumanArmTrajectoryPlayback(
+export function prepareHumanArmTrajectoryPlayback(
   setups: readonly IAutoMovieMotionHumanArmGeometry.ISetup[],
   times: readonly number[],
   coordinates: readonly (readonly (readonly number[])[])[],
   arm: number,
   rates: HumanArmTrajectoryKnots.IRates,
-): (seconds: number) => IAutoMovieMotionHumanArmClearance.IArm {
+): (t: number) => IAutoMovieMotionHumanArmClearance.IArm {
   const setup: IAutoMovieMotionHumanArmGeometry.ISetup = setups[arm]!;
   const rows: number[][] = coordinates[arm]!.map(
     (row: readonly number[]): number[] => [...row],
   );
   const clock: number[] = [...times];
-  const curve: (seconds: number) => HumanArmTrajectoryKnots.IPosition =
-    HumanArmTrajectoryKnots.positions(
-      clock,
+  const curve: (t: number) => HumanArmTrajectoryKnots.IPosition =
+    HumanArmTrajectoryKnots.preparePositions(clock)(
       rows,
       rates.velocities[arm]!,
       rates.accelerations[arm]!,
     );
+  const decode: ReturnType<typeof prepareDecodeHumanArm> =
+    prepareDecodeHumanArm(setup);
+  const branch: ReturnType<typeof prepareHumanArmBranch> =
+    prepareHumanArmBranch(setup);
+  const shoulder: ReturnType<typeof prepareSolveHumanArmShoulder> =
+    prepareSolveHumanArmShoulder(setup);
   // Each knot's shoulder reading, each the nearest the knot before it.
   const known: [number, number, number][] = [];
   rows.forEach((c: readonly number[], i: number): void => {
-    const turned: IAutoMovieQuaternion = G.shoulder(setup, c);
-    const alone: readonly [number, number, number] = G.arm(
-      setup,
-      c,
-      turned,
-    ).upper;
+    const turned: IAutoMovieQuaternion = shoulder(c);
+    const alone: readonly [number, number, number] = decode(c, turned).upper;
     known.push(
       i === 0
         ? [alone[0], alone[1], alone[2]]
-        : HumanArmBranch(setup, turned, alone, known[i - 1]!),
+        : branch(turned, alone, known[i - 1]!),
     );
   });
-  return (seconds: number): IAutoMovieMotionHumanArmClearance.IArm => {
-    const { knot, coordinates: c }: ReturnType<typeof curve> = curve(seconds);
-    const turned: IAutoMovieQuaternion = G.shoulder(setup, c);
-    const read: IAutoMovieMotionHumanArmClearance.IArm = G.arm(
-      setup,
-      c,
-      turned,
-    );
-    if (known.length === 0) return read;
+  const last: number = known.length - 1;
+  return (t: number): IAutoMovieMotionHumanArmClearance.IArm => {
+    const { knot, coordinates: c }: ReturnType<typeof curve> = curve(t);
+    const turned: IAutoMovieQuaternion = shoulder(c);
+    const read: IAutoMovieMotionHumanArmClearance.IArm = decode(c, turned);
+    if (last < 0) return read;
     return {
       ...read,
-      upper: HumanArmBranch(
-        setup,
-        turned,
-        read.upper,
-        known[Math.min(knot, known.length - 1)]!,
-      ),
+      upper: branch(turned, read.upper, known[Math.min(knot, last)]!),
     };
   };
 }

@@ -7,23 +7,21 @@ description: Defines the automovie product contract, package boundaries and comm
 
 ## Product contract
 
-AutoMovie produces reproducible geometry, staging, motion and timing from an LLM-authored screenplay for film diffusion. Preserve determinism, authorability and reviewability when adding visual detail.
+AutoMovie produces reproducible geometry, staging, motion and timing from an LLM-authored screenplay for film diffusion. The screenplay sets what the audience experiences. Film authoring develops its staging and presentation. Preserve determinism, authorability and reviewability when adding visual detail.
 
 ### Coarse models, detailed motion
 
-The `render` package draws the polygon man from the canonical body `human` prepares. Author motion that realizes the intended performance and interactions.
-
-Develop and verify motion on coarse models. Enable detail on the same entity for delivery when commissioned.
+Author and verify the intended performance and interactions on coarse models. Enable detail on the same entity for a commissioned delivery.
 
 ### Representations
 
 By default a person is the polygon man, an object comes from `archetypes`, and anything else is a coarse form. An object the hint does not need stays a screenplay description.
 
-Use supported, commissioned 2D images, external meshes or crafted forms. Recover curves only for deformation, parametric control or internalization. Require independent evidence of calibration and recoverability before recovering from generated views.
+Use 2D images, external meshes or crafted forms when they are supported and commissioned. Recover curves from a mesh only under [mesh recovery](../3d-modeling/crafting/recovery.md). Recover from generated views only with independent evidence of calibration and recoverability.
 
 ### Commissions
 
-The scaffold owns the [screenplay routes](../../../packages/template/scaffold/instructions/.agents/skills/story/workflow/routes.md). Its narrative passes run brief → screenplay for a short and settings → treatments → scripts → screenplay for long work.
+The scaffold owns the [screenplay routes](../../../packages/template/scaffold/instructions/.agents/skills/story/workflow/routes.md).
 
 | Commission | Ends at |
 | --- | --- |
@@ -32,91 +30,80 @@ The scaffold owns the [screenplay routes](../../../packages/template/scaffold/in
 | Standalone asset | The asset verified in its commissioned use |
 | Finished video | Direct 3D render or output from a chosen diffusion workflow |
 
-Supporting stills or isolated clips do not complete a film-generation hint.
-
-A production's performance is kinematic, authored and verified against the engine's supported constraints. Simulation serves only a response the screenplay decides and the kinematic performance cannot show.
-
 Inspect the commissioned artifact and report unverified stages.
 
-A production records its adopted decisions in its own `PROJECT.md` and its creative instructions in `docs/instructions`.
+Author and verify a production's performance kinematically, against the engine's supported constraints. Simulate only a response the scene needs that kinematic motion cannot show.
 
 ### Authorable capability
 
-Put authorable types in `interface`. Use closed unions and parameters. Extend `interface` and `engine` with additive axes for new objects and motions.
+Put authorable types in `interface` as closed unions and parameters. Add a new kind of object or motion as an additive axis of the owning contract and package.
 
-Product packages and the scaffold provide general capability. Extend the engine when it cannot express commissioned work. Keep finished content in productions to preserve the subject-independence benchmark.
+Product packages and the scaffold provide only general capability. Keep finished content in productions to preserve the subject-independence benchmark. Extend the owning package when the product cannot express commissioned work.
 
 ## Out of scope
 
-Each decided exclusion is recorded in the JSDoc of the closest type with its reopening condition.
+Record each decided exclusion, with its reopening condition, in the JSDoc of the closest type.
 
-### Likeness and appearance
+Procedural Human covers numerically authored face, body, brow, surface hair, skin regions and basic underwear. Its exclusions include automatic likeness from photographs, strand physics, other wardrobe and photographed skin texture. A production can commission such detail through supported external or crafted assets.
 
-Procedural Human covers numerically authored face, body, brow, surface hair, skin regions and basic underwear. Its exclusions include automatic likeness from photographs, strand physics, other wardrobe and photographed skin texture. A production can commission detail through supported external or crafted assets.
+Elsewhere the product covers only:
 
-### Ornate decoration
-
-The general geometry to author ornate decoration is in scope: non-convex profiles, sweeps, booleans and external models. Decoration as content is excluded.
-
-### Cutaways
-
-A section plane as an inspection control is in scope. A cutaway as a delivered frame or an authored camera field is excluded.
-
-### Export and editing
-
-Numerical face and body editing and static face GLTF/GLB export are in scope. Scene export and general 3D editing are excluded.
-
-### Generated output
-
-Fixed bytes with provenance are in scope. Nondeterministic completion is excluded.
+- ornate decoration's geometry, such as profiles, sweeps and booleans;
+- a section plane only as an inspection control;
+- numerical face and body editing, not general 3D editing;
+- static face GLTF/GLB export, not scene export;
+- generated output as fixed bytes with provenance.
 
 ## Packages
 
-Inventories are in the [root README](../../../README.md#packages) and the package READMEs.
-
 | Package | Owns |
 | --- | --- |
-| `interface` | Canonical domain and common contracts, with the authoring AST |
-| `engine` | Deterministic computation, admission and universal motion |
-| `motions` | Human action content |
+| `interface` | Pure contracts, with the authoring AST |
+| `engine` | Deterministic computation, admission and universal machinery |
+| `motions` | Action laws for every entity, and what runs them |
 | `human` | The human figure generated from typed parameters by code |
-| `archetypes` | Seeded coarse objects and the affordances people act on |
+| `archetypes` | Entity production: geometry, affordances and data tables |
 | `recovery` | Reference-mesh reconstruction |
 | `ingest` | Deterministic decoding and inspection of external media bytes |
-| `render` | Scene building, drawing, passes, inspection and capture records |
+| `render` | Scene building, drawing, passes, inspection and capture plans |
 | `viewer` | The interactive display, a React library |
 | `cli` | The `automovie` creator and capture, render and review hosts |
 | `evidence` | Engineering and optional narrative checks for native Evidence |
-| `template/scaffold` | Shipped production prompts, contracts and config |
+| `template` | Shipped production prompts, contracts and config |
 
-`archetypes` covers objects, furniture, architecture, vehicles, animals and weapons, and no product package depends on it. `render` also owns capture plans, frame schedules and encoding plans, and launches nothing. `cli` installs `template/scaffold`.
+Motion splits three ways:
 
-`interface` owns the pure contracts exposed by `engine`, `human`, `motions`, `recovery`, `ingest` and `render`, including inputs, results and callbacks. Keep runtime code, frontend contracts and types with implementation dependencies in their owning packages. Reuse common model, affordance, body, rig and geometry types for new assets.
+- `motions` owns every action law and its vocabulary, whatever the entity.
+- `engine` keeps universal primitives and machinery, such as retargeting.
+- `archetypes` supplies entities and data, such as gaits, but plans no motion.
 
-Only `render` and `viewer` import `three.js` in their public surface. A package's subject module, kept out of its barrel, may import it to build what the shared instrument draws, which is how the Human figure is inspected.
+The motion SDK is the public motion API of `engine` and `motions`, typed by `interface`. An action template composes that API with entity data. Add a reusable operation it needs at the owning package.
 
-### Hosts
+Dependency and import boundaries:
 
-Inject files, processes and pages into `render` through hosts. Keep `node:` and React imports out. Test reusable behavior with an in-memory host. `viewer` owns display and `cli` owns FFmpeg and browser capture.
-
-### Motion
-
-`motions` owns every action law and what runs it; `engine` keeps only universal motion primitives with cited practice and no action vocabulary.
-
-### Recovery
-
-Keep recovery algorithms, policy, workflows and hosts in `recovery`. Keep its pure contracts in `interface`, shared math and surface generation in `engine`, and display in `viewer`.
+- No product package depends on `archetypes`.
+- Only `render` and `viewer` expose `three.js` in their public surface.
+  - A subject module outside the barrel may import it to build what is drawn.
+- Only `cli`, `evidence` and `template` import `node:` in `src/`.
+  - Unpublished scripts, such as `motions/src/executable/`, may import it too.
+  - The rest must run in a browser page; a caller or host does their I/O.
+- `render` plans and draws but launches nothing; `viewer` and `cli` host it.
 
 ### Productions
 
 Productions live in [automovie-examples](https://github.com/samchon/automovie-examples). Its optional local checkout, `examples/`, keeps an independent pnpm workspace and lockfile and links this repository's packages by relative path.
 
+### What a production owns
+
+A production owns every file the scaffold writes, except AutoMovie's shipped agent instructions, `AGENTS.md` and `.agents/**`. The scaffold writes each production file once, and no AutoMovie command overwrites, regenerates or merges into it. An AutoMovie update bumps package versions, refreshes the shipped instructions and adds missing catalog entries.
+
+The packages own every behavior a production needs, such as bundling setup, checks, the test runner and the capture and render hosts. Each ships as an exported function, plugin, preset or CLI command. A production's `vite.config.ts` is a plain Vite config that imports nothing from AutoMovie. An AutoMovie command that starts Vite applies what its own pages need through Vite's API. Fix any other Vite requirement at its packaging or owner package.
+
+The scaffold ships no machinery, tests of AutoMovie's own code or unused fixtures. Nothing in a production reveals this repository: no release version, license, private catalog name or build policy for a package the production does not use. AutoMovie commands read a production's configuration the way its tool does, so a rename or customization the tool accepts is never dropped.
+
 ## Commands
 
-- Workspace Node is 22.23.2, the minimum for Human and generated projects.
-- `pnpm run build` compiles with correctness lint and native declaration guards.
-- `pnpm run evidence` separately checks checklist answers.
-- `build.yml` builds and `test.yml` runs the suite.
-  - `website.yml` also deploys on pushes to `master`.
+Keep Node 22.23.2 as the floor for Human and generated projects. Older Node 22 loaders can expose an unevaluated ES module in a mixed CommonJS and ES-module graph.
 
-The Node floor exists because older Node 22 loaders can expose an unevaluated ES module in a mixed CommonJS and ES-module graph.
+- `pnpm run build` compiles with correctness lint and native declaration guards.
+- `website.yml` deploys the website on matching pushes to `master`.

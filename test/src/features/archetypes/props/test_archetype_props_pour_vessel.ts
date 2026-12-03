@@ -1,5 +1,9 @@
 import { AutoMovieArchetypePourVessel } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEnginePhysics, AutoMovieEngineGeometry } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -28,11 +32,9 @@ import { nclose, vclose } from "../../internal/predicates";
  * 4. A repeated seed reproduces the cup and a different seed varies its diameter
  *    and empty mass within the maker's bounds.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the measured geometry, seeded admission and four distinct scenarios.
- * @evidence contracts/development/testing.md#behavioral-verification Measures collider and mesh openings independently, probes the spout and handle clearance, reads the upward mouth and bar frames, and compares seeded models.
- * @evidence contracts/development/testing.md#independent-expectations The makers provide 82–90 mm and 55 mm for the cup and 110 mm and 170–210 mm for the jug. The floor grounds the vessel and meets every wall base in the same horizontal plane. The mouth ray meets the measured collider floor within 1e-7 m. The cup's lip matches the innermost front rim point at rim height.
- * @evidence contracts/development/testing.md#distinguishing-cases A visible cap, hidden solid collider, missing floor, flat pitcher rim, off-bar grip, filled handle loop or nondeterministic seed each breaks a different expectation.
- * @evidence contracts/development/testing.md#execution-ownership The discovered entry uses public model records and engine queries in memory.
+ * @evidence contracts/development/common.md#meaningful-documentation States vessel dimensions and seeded replay and identifies the vessel floor, open mouth, lip and handle clearance probes.
+ * @evidence contracts/development/testing.md#behavioral-verification Measures real mesh and collider openings and probes handle clearance. Reads mouth and grip frames and compares repeated and different seeds. A capped mesh and a hidden solid collider fail independent observations.
+ * @evidence contracts/development/testing.md#independent-expectations Uses the cup's 82 to 90 mm diameter and 55 mm height and the jug's 110 mm diameter and 170 to 210 mm height. A vertical mouth ray must reach the measured vessel floor within `1e-7` m, and the cup lip coincides with the innermost front point of the rim.
  */
 export function test_archetype_props_pour_vessel(): void {
   const cup: ReturnType<typeof AutoMovieArchetypePourVessel.create> = AutoMovieArchetypePourVessel.create({
@@ -51,11 +53,17 @@ export function test_archetype_props_pour_vessel(): void {
   });
   const cupShapes: IAutoMoviePhysicalShape[] = cup.shapes();
   const pitcherShapes: IAutoMoviePhysicalShape[] = pitcher.shapes();
-  for (const { vessel, shapes, height, width, gap, mass } of [
+  const pose: IAutoMovieRigidTransform = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: AutoMovieEngineQuaternion.identity(),
+  };
+  const pitcherProbes: IColliderProbe[] = prepareProbes(pitcherShapes);
+  for (const { vessel, shapes, colliders, height, width, gap, mass } of [
     {
       vessel: cup,
       height: 0.055,
       shapes: cupShapes,
+      colliders: prepareProbes(cupShapes),
       width: 0.082,
       gap: 0.052,
       mass: 0.165,
@@ -64,6 +72,7 @@ export function test_archetype_props_pour_vessel(): void {
       vessel: pitcher,
       height: 0.17,
       shapes: pitcherShapes,
+      colliders: pitcherProbes,
       width: 0.11,
       gap: 0.07,
       mass: 0.68,
@@ -108,20 +117,19 @@ export function test_archetype_props_pour_vessel(): void {
     const inside: IAutoMovieVector3 = { x: 0, y: floor.high + 0.004, z: 0 };
     const below: IAutoMovieVector3 = { x: 0, y: -0.01, z: 0 };
     const handle: IAutoMovieAffordance = vessel.affordance("handle");
-    const bar: IAutoMoviePhysicalShape | undefined = shapes.find(
-      (shape: IAutoMoviePhysicalShape): boolean => shape.id === "handle",
+    const bar: IColliderProbe | undefined = colliders.find(
+      (collider: IColliderProbe): boolean => collider.id === "handle",
     );
     const acrossLoop: IAutoMovieVector3 = { x: 0, y: height / 2, z: -gap };
     TestValidator.predicate(
       `${vessel.id} colliders preserve the floor, mouth and handle loop`,
-      shapes.every(
-        (shape: IAutoMoviePhysicalShape): boolean =>
-          separation(shape, above, inside) > 0.003 &&
-          separation(shape, acrossLoop, acrossLoop) > 0.005,
+      colliders.every(
+        ({ distance }: IColliderProbe): boolean =>
+          distance(above, inside) > 0.003 &&
+          distance(acrossLoop, acrossLoop) > 0.005,
       ) &&
-        shapes.some(
-          (shape: IAutoMoviePhysicalShape): boolean =>
-            -0.001 > separation(shape, inside, below),
+        colliders.some(
+          ({ distance }: IColliderProbe): boolean => distance(inside, below) < -0.001,
         ) &&
         handle.kind === "handle" &&
         handle.grip === "hook" &&
@@ -129,7 +137,7 @@ export function test_archetype_props_pour_vessel(): void {
         handle.aperture! >= 0.008 &&
         handle.frame.translation.z < -gap &&
         bar !== undefined &&
-        separation(bar, handle.frame.translation, handle.frame.translation) <
+        bar.distance(handle.frame.translation, handle.frame.translation) <
           -0.003 &&
         vclose(
           AutoMovieEngineQuaternion.rotateVector(handle.frame.rotation, { x: 1, y: 0, z: 0 }),
@@ -176,9 +184,8 @@ export function test_archetype_props_pour_vessel(): void {
       nclose(cupLip.z, Math.min(...frontRim), 1e-10) &&
       pitcherLip.z >= 0.069 &&
       nclose(archetypeExtent(pitcherShapes, "z").high, pitcherLip.z, 1e-10) &&
-      pitcherShapes.every(
-        (shape: IAutoMoviePhysicalShape): boolean =>
-          separation(shape, spout, spout) > 0.002,
+      pitcherProbes.every(
+        ({ distance }: IColliderProbe): boolean => distance(spout, spout) > 0.002,
       ),
   );
 
@@ -210,19 +217,25 @@ export function test_archetype_props_pour_vessel(): void {
       !nclose(diameter, otherDiameter, 1e-8) &&
       !nclose(seeded.body.mass, other.body.mass, 1e-8),
   );
+
+  function prepareProbes(
+    shapes: readonly IAutoMoviePhysicalShape[],
+  ): IColliderProbe[] {
+    return shapes.map(
+      (shape: IAutoMoviePhysicalShape): IColliderProbe => ({
+        id: shape.id,
+        distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+          shape,
+        )(pose),
+      }),
+    );
+  }
 }
 
-/** Measure a segment's signed separation from one collider in model coordinates. */
-function separation(
-  shape: IAutoMoviePhysicalShape,
-  from: IAutoMovieVector3,
-  to: IAutoMovieVector3,
-): number {
-  const pose: IAutoMovieRigidTransform = {
-    position: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  };
-  return AutoMovieEnginePhysics.physicalShapeSegmentDistance(pose, shape, from, to);
+/** A collider's signed segment reader in model coordinates. */
+interface IColliderProbe {
+  id: string;
+  distance: AutoMovieEnginePhysics.ISegmentDistance;
 }
 
 /**

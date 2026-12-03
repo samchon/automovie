@@ -2,22 +2,15 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieEnvelopeLayer } from "./IAutoMovieEnvelopeLayer";
 
 /**
- * One envelope build-up between the indoor air and the outdoor air.
+ * One envelope build-up between indoor and outdoor air.
  *
- * The production declares its own layers and its own surface films. A shipped
- * table of conductivities would be content this product does not sell; the
- * one-dimensional steady-state resistance network that turns them into a
- * transmittance is the capability it does.
- *
- * `analyzeEnvelope` turns it into `U = 1 / (Rsi + sum(t / lambda) +
- * Rse)` and an interior surface temperature. When the instant supplies an
- * outdoor air temperature, it reports one thermal sample at `position` under
- * the assembly's id, plus one moisture sample there when the indoor air has a
- * dew point; otherwise both runs are `not-run` with no samples.
+ * The production declares its layers and surface films. `analyzeEnvelope`
+ * computes `U = 1 / (Rsi + sum(t / lambda) + Rse)` and an interior surface
+ * temperature; without an outdoor air temperature both runs are `not-run`.
  */
 export interface IAutoMovieEnvelopeAssembly {
   /**
-   * Stable assembly identity, unique within the request and reused as sample
+   * Stable assembly identity, unique within the request; reused as the sample
    * id.
    */
   id: string;
@@ -26,8 +19,8 @@ export interface IAutoMovieEnvelopeAssembly {
   boundary: string;
 
   /**
-   * Layers from the interior face outward; at least one, ids unique. The series
-   * sum does not depend on their order.
+   * Layers from the interior face outward; at least one, with unique ids. The
+   * series sum is order-independent.
    */
   layers: readonly IAutoMovieEnvelopeLayer[];
 
@@ -38,8 +31,7 @@ export interface IAutoMovieEnvelopeAssembly {
   exteriorFilm: number;
 
   /**
-   * Area in m^2; finite and strictly positive. Weights the transmittance,
-   * surface-temperature and condensation-margin means and scales the fabric
+   * Area in m^2, finite and above zero; weights the means and scales the fabric
    * heat loss.
    */
   area: number;

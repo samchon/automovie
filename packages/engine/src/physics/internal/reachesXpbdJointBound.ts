@@ -10,12 +10,11 @@ import type { IAutoMoviePhysicalJointAxis } from "@automovie/interface";
  * coordinate, and a row is active when its penetration is at most zero. It is
  * read at the coordinate a solve would carry the axis to.
  * Parameter declared: The free axis and its bounds.
- * Parameter q: The coordinate, radians.
- * Returns: Whether either limit row is active.
+ * Returns: Whether either limit row is active at a coordinate, radians.
  */
-export function reachesXpbdJointBound(
+export function prepareReachesXpbdJointBound(
   declared: IAutoMoviePhysicalJointAxis,
-  q: number,
-): boolean {
-  return q - declared.minimum <= 0 || declared.maximum - q <= 0;
+): (q: number) => boolean {
+  const { minimum, maximum } = declared;
+  return (q) => q - minimum <= 0 || maximum - q <= 0;
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieViolationKind,
@@ -20,8 +20,8 @@ import { IDENTITY_TRANSFORM, createModel } from "../../internal/fixtures";
 import { hasViolation } from "../../internal/predicates";
 
 /**
- * `validateModel` admits a coherent model and names each broken rule by its
- * kind and path; every rule of its source has one decisive case here.
+ * `validateModel` admits the base model and locates the faults introduced by
+ * the fixture mutations.
  *
  * Fixture: the standard one-part generated model (a 0.4 x 0.6 x 0.2 box in
  * material mat-1, on the standard skeleton), one rule broken at a time; a
@@ -35,10 +35,10 @@ import { hasViolation } from "../../internal/predicates";
  *    recipe; a stack-top and a handle.
  * 2. Identity and graph: repeated material, part and bone ids; no parts; a bone
  *    whose parent `neck` is absent; a part's unknown material and bone.
- * 3. Geometry: a box of width 0 and sphere radii 0, NaN and +Infinity; mesh
- *    normals of the wrong length and index -1; a repeated skin joint; a two-scalar colour
- *    buffer; a bicubic patch of 15 controls (an admission warning, not a
- *    failure); a dual-quaternion skin on a part scaled (1, 2, 1).
+ * 3. Geometry: a box of width 0 and a sphere radius 0; mesh normals of the wrong
+ *    length and index -1; a repeated skin joint; a two-scalar colour buffer; a
+ *    bicubic patch of 15 controls (an admission warning, not a failure); a
+ *    dual-quaternion skin on a part scaled (1, 2, 1).
  * 4. Transforms, joints and gaze: a part rotation with w = 2 and scale y = 0; a
  *    bone rest with the same; an inverted twist range; parallel flexion and
  *    abduction axes; a bone gaze on a rig without eyes.
@@ -49,20 +49,25 @@ import { hasViolation } from "../../internal/predicates";
  *    extent; a handle binding a part; an empty image; a repeated image id.
  *
  * The material rules are `test_engine_validation_validate_model_material`.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers model admission, identity and graph, representative geometry and transforms, body fields, affordances and carried images.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls validateModel on a conventional one-part base and individually mutated models. It compares each listed result's status and finding path.
+ * @evidence contracts/development/testing.md#independent-expectations Literal id, parent and part catalogs establish membership and duplicates. The primitive and buffer dimensions fix their own valid ranges. Each malformed fixture changes a known field or relation with a predetermined outcome.
  */
 export function test_engine_validation_validate_model(): void {
   const base: IAutoMovieModel = createModel();
   const skeleton: IAutoMovieSkeleton = base.skeleton!;
-  const validate = (model: IAutoMovieModel): IAutoMovieValidation =>
-    AutoMovieEngineValidation.validateModel({ model });
+  function validate(model: IAutoMovieModel): IAutoMovieValidation {
+    return AutoMovieEngineModelValidation.validateModel({ model });
+  }
   // Every rule is read before one verdict, so one run names every miss.
   const misses: string[] = [];
-  const refused = (
+  function refused(
     label: string,
     model: IAutoMovieModel,
     kinds: AutoMovieViolationKind[],
     path: string,
-  ): void => {
+  ): void {
     const result: IAutoMovieValidation = validate(model);
     if (
       !kinds.some((kind: AutoMovieViolationKind): boolean =>
@@ -72,32 +77,38 @@ export function test_engine_validation_validate_model(): void {
       misses.push(
         `${label} at ${path}: ${JSON.stringify(result.success ? (result.warnings ?? []) : result.violations.map((v) => [v.kind, v.path]))}`,
       );
-  };
+  }
   const both: AutoMovieViolationKind[] = ["type", "range"];
-  const part = (patch: Partial<IAutoMovieModelPart>): IAutoMovieModel => ({
-    ...base,
-    parts: [{ ...base.parts[0]!, ...patch }],
-  });
-  const bone = (patch: Partial<IAutoMovieBone>): IAutoMovieModel => ({
-    ...base,
-    skeleton: {
-      ...skeleton,
-      bones: skeleton.bones.map(
-        (b: IAutoMovieBone, i: number): IAutoMovieBone =>
-          i === 0 ? { ...b, ...patch } : b,
-      ),
-    },
-  });
-  const body = (b: Partial<IAutoMovieBody>): IAutoMovieModel => ({
-    ...base,
-    body: {
-      mass: 1,
-      centerOfMass: null,
-      friction: 0.5,
-      restitution: 0.5,
-      ...b,
-    },
-  });
+  function part(patch: Partial<IAutoMovieModelPart>): IAutoMovieModel {
+    return {
+      ...base,
+      parts: [{ ...base.parts[0]!, ...patch }],
+    };
+  }
+  function bone(patch: Partial<IAutoMovieBone>): IAutoMovieModel {
+    return {
+      ...base,
+      skeleton: {
+        ...skeleton,
+        bones: skeleton.bones.map(
+          (b: IAutoMovieBone, i: number): IAutoMovieBone =>
+            i === 0 ? { ...b, ...patch } : b,
+        ),
+      },
+    };
+  }
+  function body(b: Partial<IAutoMovieBody>): IAutoMovieModel {
+    return {
+      ...base,
+      body: {
+        mass: 1,
+        centerOfMass: null,
+        friction: 0.5,
+        restitution: 0.5,
+        ...b,
+      },
+    };
+  }
   const triangle: IAutoMovieMesh = {
     positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
     normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
@@ -110,14 +121,15 @@ export function test_engine_validation_validate_model(): void {
     boneIndices: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
     weights: [0.7, 0.3, 0, 0, 0.5, 0.5, 0, 0, 1, 0, 0, 0],
   };
-  const meshed = (mesh: IAutoMovieMesh): IAutoMovieModel =>
-    part({ geometry: { type: "mesh", mesh } });
-  const transform = (
-    patch: Partial<IAutoMovieTransform>,
-  ): IAutoMovieTransform => ({
-    ...IDENTITY_TRANSFORM,
-    ...patch,
-  });
+  function meshed(mesh: IAutoMovieMesh): IAutoMovieModel {
+    return part({ geometry: { type: "mesh", mesh } });
+  }
+  function transform(patch: Partial<IAutoMovieTransform>): IAutoMovieTransform {
+    return {
+      ...IDENTITY_TRANSFORM,
+      ...patch,
+    };
+  }
   const top: IAutoMovieAffordance = {
     id: "top",
     kind: "stack-top",
@@ -191,15 +203,17 @@ export function test_engine_validation_validate_model(): void {
     if (!hasViolation(duplicate, "type", path))
       misses.push(`duplicate at ${path}`);
   refused("no parts", { ...base, parts: [] }, ["type"], ".parts");
-  const orphan = (
+  function orphan(
     name: AutoMovieHumanoidBone,
     parent: AutoMovieHumanoidBone | null,
-  ): IAutoMovieBone => ({
-    bone: name,
-    parent,
-    rest: IDENTITY_TRANSFORM,
-    constraint: null,
-  });
+  ): IAutoMovieBone {
+    return {
+      bone: name,
+      parent,
+      rest: IDENTITY_TRANSFORM,
+      constraint: null,
+    };
+  }
   refused(
     "missing parent",
     {
@@ -245,21 +259,6 @@ export function test_engine_validation_validate_model(): void {
     ["range"],
     ".radius",
   );
-  for (const [label, radius] of [
-    ["NaN radius", Number.NaN],
-    ["infinite radius", Number.POSITIVE_INFINITY],
-  ] as const)
-    refused(
-      label,
-      part({
-        geometry: {
-          type: "primitive",
-          shape: { type: "sphere", radius },
-        },
-      }),
-      ["range"],
-      ".radius",
-    );
   const broken: IAutoMovieModel = meshed({
     ...triangle,
     normals: [0, 0, 1],

@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -8,15 +13,16 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanPutDownAperture,
+  IAutoMoviePhysicalShape,
   IAutoMoviePose,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { preparePutDownTarget } from "../../compose/internal/putDownTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { putDown } from "./putDown";
-import { putDownTarget } from "./putDownTarget";
 import type { putDownTravel } from "./putDownTravel";
 
 /*
@@ -30,6 +36,11 @@ import type { putDownTravel } from "./putDownTravel";
  * Adult shape-sorter trials distinguish transport to the opening from
  * insertion, with orientation primarily adjusted during transport (Ossmy et al.
  * 2020, Figures 1 and 3, https://pmc.ncbi.nlm.nih.gov/articles/PMC6851484/).
+ *
+ * A load set onto a seat it does not mate with (no `via`, no guide) rests
+ * wholly past the seat's socket, which marks where the receptacle's floor
+ * begins behind the opening: the load's own extent behind its origin, along
+ * the passage inward, decides how far.
  *
  * A receptacle with a guide (`onto.guide`) carries the object itself from the
  * opening to the seat: the object rides the guide's socket while the placement
@@ -87,17 +98,15 @@ function plan(
       fix: "name a receptacle and both of its affordances",
     });
 
-  const seat: IAutoMovieRigidTransform = putDownTarget(
-    context,
+  const seat: IAutoMovieRigidTransform = preparePutDownTarget(context)(
     (): IAutoMoviePose => context.entry.pose,
   )!;
-  const through: (point: string) => IAutoMovieRigidTransform = (
-    point: string,
-  ): IAutoMovieRigidTransform =>
-    putDownTarget(
-      { ...context, params: { prop, onto: { ...onto, point } } },
-      (): IAutoMoviePose => context.entry.pose,
-    )!;
+  function through(point: string): IAutoMovieRigidTransform {
+    return preparePutDownTarget({
+      ...context,
+      params: { prop, onto: { ...onto, point } },
+    })((): IAutoMoviePose => context.entry.pose)!;
+  }
   const mouth: IAutoMovieRigidTransform = through(onto.aperture);
   const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     mouth.position,
@@ -106,8 +115,8 @@ function plan(
 
   // Preserve the original straight passage and its admission.
   if (
-    !(AutoMovieEngineVector3.length(offset) > Number.EPSILON) ||
-    !(AutoMovieEngineQuaternion.angle(mouth.rotation, seat.rotation) <= 1e-6)
+    AutoMovieEngineVector3.length(offset) <= Number.EPSILON ||
+    AutoMovieEngineQuaternion.angle(mouth.rotation, seat.rotation) > 1e-6
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -148,9 +157,9 @@ function plan(
         reader.prop.affordances?.find(
           (item: IAutoMovieAffordance): boolean => item.id === id,
         )?.rides !== undefined ||
-        !(AutoMovieEngineQuaternion.angle(posed.rotation, seat.rotation) <= 1e-6) ||
+        AutoMovieEngineQuaternion.angle(posed.rotation, seat.rotation) > 1e-6 ||
         (previous !== undefined &&
-          !(AutoMovieEngineVector3.distance(previous, next) > Number.EPSILON))
+          AutoMovieEngineVector3.distance(previous, next) <= Number.EPSILON)
       )
         throw new AutoMovieMotionHumanRefusal({
           kind: "affordance",
@@ -167,28 +176,67 @@ function plan(
       insertion: offsets.slice(approach.length + 1, -1),
     };
   }
-  const plan: IAutoMovieMotionHumanActionPlan = putDown.plan(
-    context,
-    offset,
-    route,
-  );
-  if (onto.guide === undefined) return coursed(context, side, plan);
+
+  // A load set through the opening onto a seat it does not mate with (no
+  // `via`, no guide) rests wholly past the seat's socket, the place where the
+  // receptacle's floor begins behind the opening: moved along the passage's
+  // inward direction (the opening to its first stop past it) by the load's
+  // own extent behind its origin there, its colliders' support read exactly.
+  // The stops past the opening move with it; the opening and the approach
+  // stay where the receptacle declares them.
+  const rested: IAutoMovieVector3 | undefined =
+    onto.via === undefined && onto.guide === undefined
+      ? restedPast(
+          context.prop(prop).prop.shapes ?? [],
+          seat.rotation,
+          AutoMovieEngineVector3.subtract(
+            (insertion.length === 0 ? seat : through(insertion[0]!)).position,
+            mouth.position,
+          ),
+        )
+      : undefined;
+  const plan: IAutoMovieMotionHumanActionPlan =
+    rested === undefined
+      ? putDown.plan(context, offset, route)
+      : putDown.plan(
+          context,
+          AutoMovieEngineVector3.subtract(offset, rested),
+          route === undefined
+            ? undefined
+            : {
+                approach: route.approach.map(
+                  (stop: IAutoMovieVector3): IAutoMovieVector3 =>
+                    AutoMovieEngineVector3.subtract(stop, rested),
+                ),
+                insertion: route.insertion,
+              },
+          rested,
+        );
+  // The placing arm is laid as one admitted trajectory by the planner it shares
+  // (`putDownPlan`): the passage held on its route, the transports to it and
+  // back from it planned; over a carrier the carried hand keeps its riding
+  // goal.
+  if (onto.guide === undefined) return plan;
 
   // A guided receptacle carries the object from the opening to the seat: the
   // object rides the guide's socket while the slider runs back to the seat,
   // on the insertion's own minimum-jerk clock, until the seat mount takes it.
-  const share: (name: string) => number = (name: string): number =>
-    plan.events.find(
+  function share(name: string): number {
+    return plan.events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === name,
-    )!.share;
+    )!.time / plan.end;
+  }
   const entry: number = share("aperture");
   const placed: number = share("placed");
   const length: number = AutoMovieEngineVector3.length(offset);
-  const duration: number = plan.duration;
-  return coursed(context, side, {
+  const duration: number = plan.end;
+  const span: number = placed - entry;
+  const { profile }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  return {
     ...plan,
     mounts: [
-      { prop, onto: onto.prop, point: onto.guide.slide, from: entry },
+      { prop, onto: onto.prop, point: onto.guide.slide, start: entry },
       ...(plan.mounts ?? []),
     ],
     drives: [
@@ -196,40 +244,49 @@ function plan(
       {
         prop: onto.prop,
         articulation: onto.guide.slider,
-        from: entry,
-        to: placed,
-        travel: (seconds: number): number =>
+        start: entry,
+        end: placed,
+        travel: (t: number): number =>
           length *
           (1 -
-            AutoMovieEngineMotionSampling.minimumJerk(
-              Math.min(
-                1,
-                Math.max(0, (seconds / duration - entry) / (placed - entry)),
-              ),
-            ).s),
+            profile(Math.min(1, Math.max(0, (t / duration - entry) / span))).s),
       },
     ],
-  });
+  };
 }
 
 /*
- * The placing arm laid as one admitted course over the whole placement
- * (`courseArmGoal`): it holds the plan's own goal at every second, the carry,
- * the insertion, the release and the retreat, with branch and swivel continuity
- * and the arm and the hand's digits kept clear of the body, in place of a fresh
- * fit at each second. Over a carrier the carried hand keeps its own riding
- * goal.
+ * How far from its seat's socket a load set through an opening rests, world
+ * metres: along the passage's inward direction, by the load's extent behind its
+ * origin there, so the whole load lies past the socket.
+ * Parameter shapes: The load's colliders, in its own frame.
+ * Parameter rotation: The load's attitude on the seat, world.
+ * Parameter inward: The passage's direction past the opening, world; any
+ * length.
+ * Returns: The rest's offset from the socket; zero for a load with no
+ * colliders.
  */
-function coursed(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDownAperture>,
-  side: AutoMovieHumanSide,
-  plan: IAutoMovieMotionHumanActionPlan,
-): IAutoMovieMotionHumanActionPlan {
-  if (context.carrier !== undefined) return plan;
-  return courseArmGoal({
-    context,
-    plan,
-    side,
-    span: { start: 0, ready: 0, relax: plan.duration, end: plan.duration },
-  });
+function restedPast(
+  shapes: readonly IAutoMoviePhysicalShape[],
+  rotation: IAutoMovieQuaternion,
+  inward: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(inward);
+  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineQuaternion.inverse(rotation),
+    along,
+  );
+  let behind: number = 0;
+  for (const shape of shapes)
+    behind = Math.max(
+      behind,
+      -AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape)(
+        {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: AutoMovieEngineQuaternion.identity(),
+        },
+        local,
+      )[0],
+    );
+  return AutoMovieEngineVector3.scale(along, behind);
 }

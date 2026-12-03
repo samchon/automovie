@@ -6,27 +6,32 @@ import { boxCell, originTransform } from "../internal/envelopeFixtures";
 import { namedFacts, throwsError } from "../internal/predicates";
 
 /**
- * Query a stable-id logical subtree in code-unit order and refuse an undeclared root.
+ * Query a stable-id logical subtree in code-unit order and refuse an undeclared
+ * root.
  *
  * Scenarios:
+ *
  * 1. A root names itself and everything beneath it, at every depth.
  * 2. A leaf names only itself, so descent has a floor rather than an exception.
  * 3. An intermediate space names its own subtree and nothing above or beside it.
- * 4. The order is code-unit order rather than authored order, so two callers comparing populations compare the same list.
- * 5. A space the record does not hold is refused by name rather than answered with an empty subtree, which would read as a real room containing nothing.
+ * 4. The order is code-unit order rather than authored order, so two callers
+ *    comparing populations compare the same list.
+ * 5. A space the record does not hold is refused by name rather than answered with
+ *    an empty subtree, which would read as a real room containing nothing.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls builtEnvironmentDescendantSpaces for house, upper, gallery and the missing cellar, comparing the complete sorted root list, joined middle/leaf lists and named throw fragments. A one-level walk, authored-order output or ancestor/sibling inclusion changes these observations.
  * @evidence contracts/development/testing.md#independent-expectations The authored parent links place wing/hall under house and attic/gallery under upper, so explicit expected root, middle and leaf lists follow the graph without calling another descendant fold.
- * @evidence contracts/development/testing.md#distinguishing-cases Root, intermediate and singleton leaf populations plus unknown-space refusal separate descent from authored order and ancestor/sibling inclusion; cyclic graph admission belongs to building validation.
- * @evidence contracts/development/testing.md#execution-ownership Portable CPU unit test_architecture_descendant_spaces imports the actual engine/archetype operations and owns its locally enumerated cases; no dynamic registration, consumer installation, native artifact build, process, browser or GPU host is required.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 5 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A root names itself and everything beneath it, at every depth.).
+ * @evidence contracts/development/common.md#meaningful-documentation Root, intermediate and leaf IDs select their own subtrees in code-unit order. An unknown ID exercises the missing-space refusal.
  */
 export function test_architecture_descendant_spaces(): void {
   const record: IAutoMovieBuiltEnvironment = storeys();
 
   TestValidator.equals(
     "a root names its whole subtree in code-unit order",
-    AutoMovieEngineBuiltEnvironment.environmentDescendantSpaces(record, "house"),
+    AutoMovieEngineBuiltEnvironment.environmentDescendantSpaces(
+      record,
+      "house",
+    ),
     ["attic", "gallery", "hall", "house", "upper", "wing"],
   );
 
@@ -36,20 +41,28 @@ export function test_architecture_descendant_spaces(): void {
       [
         "a leaf names only itself",
         (): boolean =>
-          AutoMovieEngineBuiltEnvironment.environmentDescendantSpaces(record, "gallery").join(",") ===
-          "gallery",
+          AutoMovieEngineBuiltEnvironment.environmentDescendantSpaces(
+            record,
+            "gallery",
+          ).join(",") === "gallery",
       ],
       [
         "an intermediate space names its own subtree alone",
         (): boolean =>
-          AutoMovieEngineBuiltEnvironment.environmentDescendantSpaces(record, "upper").join(",") ===
-          "attic,gallery,upper",
+          AutoMovieEngineBuiltEnvironment.environmentDescendantSpaces(
+            record,
+            "upper",
+          ).join(",") === "attic,gallery,upper",
       ],
       [
         "and an absent space is refused by name",
         (): boolean =>
           throwsError(
-            (): string[] => AutoMovieEngineBuiltEnvironment.environmentDescendantSpaces(record, "cellar"),
+            (): string[] =>
+              AutoMovieEngineBuiltEnvironment.environmentDescendantSpaces(
+                record,
+                "cellar",
+              ),
             ["storeys", "cellar"],
           ),
       ],
@@ -65,10 +78,12 @@ export function test_architecture_descendant_spaces(): void {
 /**
  * One unit whose spaces nest three deep and are authored out of order.
  *
- * `wing` and `hall` sit directly under the root, `upper` above `hall`, and `attic` and `gallery` above `upper`, so a fold that stopped at one level or kept authored order would answer differently from this one.
+ * `wing` and `hall` sit directly under the root, `upper` above `hall`, and
+ * `attic` and `gallery` above `upper`, so a fold that stopped at one level or
+ * kept authored order would answer differently from this one.
  */
-const storeys: () => IAutoMovieBuiltEnvironment =
-  (): IAutoMovieBuiltEnvironment => ({
+function storeys(): IAutoMovieBuiltEnvironment {
+  return {
     version: 1,
     id: "storeys",
     units: "meter",
@@ -103,4 +118,5 @@ const storeys: () => IAutoMovieBuiltEnvironment =
     connectors: [],
     surfaces: [],
     walkable: [],
-  });
+  };
+}

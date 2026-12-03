@@ -1,12 +1,30 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanForce, IAutoMovieMotionHumanImpulse, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMoviePhysicalSimulationInput, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanImpulse,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalSimulationInput,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IHumanSimulationMember } from "./IHumanSimulationMember";
 
 /*
  * A performance's impulses on a simulated window's performers, as the solver's
  * impulses on its grid.
  *
  * An impulse at film second `s` lands on the boundary that opens step `k =
- * round((s - from) * rate) + 1`, the engine's convention that step k's impulse
+ * round((s - start) * rate) + 1`, the engine's convention that step k's impulse
  * is applied once before its first native step
  * (`IAutoMoviePhysicalSimulationInput.IInput.impulses`). Its point is the
  * site's world point in the displayed pose at that boundary: a region's point
@@ -14,74 +32,53 @@ import type { AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieMotionHumanBody, 
  * the profile segment that carries the site's bone, the bone's own or its
  * nearest ancestor's.
  * Parameter forces: Every force of the performance.
- * Parameter bodies: The simulated performers' bodies, by subject.
- * Parameter profiles: The profiles the window solves, by subject: the bodies' with
- * the hands welded.
- * Parameter bones: Each simulated performer's displayed bones, by step.
+ * Parameter members: The simulated performers, in the window's order.
  * Parameter clock: The window's first film second, interval count and rate.
  * Returns: The solver's impulses, in the performance's order.
  */
 export function placeHumanSimulationImpulses(
   forces: readonly IAutoMovieMotionHumanForce[],
-  bodies: ReadonlyMap<string, IAutoMovieMotionHumanBody>,
-  profiles: ReadonlyMap<string, IAutoMoviePhysicalProfile>,
-  bones: ReadonlyMap<
-    string,
-    readonly Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>[]
-  >,
+  members: readonly IHumanSimulationMember[],
   clock: placeHumanSimulationImpulses.IClock,
 ): IAutoMoviePhysicalSimulationInput.IInput["impulses"] {
-  const end: number = clock.from + clock.count / clock.rate;
-  return forces
-    .filter(
-      (
-        force: IAutoMovieMotionHumanForce,
-      ): force is IAutoMovieMotionHumanImpulse =>
-        force.kind === "impulse" &&
-        bodies.has(force.subject) &&
-        clock.from <= force.seconds &&
-        force.seconds < end,
-    )
-    .map(
-      (
-        impulse: IAutoMovieMotionHumanImpulse,
-      ): IAutoMoviePhysicalSimulationInput.IInput["impulses"][number] => {
-        const step: number = Math.min(
-          clock.count,
-          Math.round((impulse.seconds - clock.from) * clock.rate) + 1,
-        );
-        const body: IAutoMovieMotionHumanBody = bodies.get(impulse.subject)!;
-        const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-          bones.get(impulse.subject)![step - 1]!;
-        const site: IAutoMovieMotionHumanImpulse["at"] = impulse.at;
-        const bone: AutoMovieHumanoidBone =
-          typeof site === "string"
-            ? body.surfaces.regions[site].bone
-            : site.bone;
-        const frame: IAutoMovieResolvedBone = placed.get(bone)!;
-        const point: IAutoMovieVector3 =
-          typeof site === "string"
-            ? AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-                body.surfaces.regions[site],
-                frame,
-              ).point
-            : AutoMovieEngineVector3.add(
-                frame.worldPosition,
-                AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, site.point),
-              );
-        return {
-          step,
-          body: impulse.subject,
-          bone: placeHumanSimulationImpulses.carrier(
-            body,
-            profiles.get(impulse.subject)!,
-            bone,
-          ),
-          impulse: { ...impulse.impulse },
-          point,
-        };
-      },
-    );
+  const { start, count, rate }: placeHumanSimulationImpulses.IClock = clock;
+  const end: number = start + count / rate;
+  const carriers: readonly ReturnType<
+    typeof placeHumanSimulationImpulses.prepareCarrier
+  >[] = members.map(
+    ({
+      body,
+      profile,
+    }: IHumanSimulationMember): ReturnType<
+      typeof placeHumanSimulationImpulses.prepareCarrier
+    > => placeHumanSimulationImpulses.prepareCarrier(body, profile),
+  );
+  return forces.flatMap(
+    (
+      force: IAutoMovieMotionHumanForce,
+    ): IAutoMoviePhysicalSimulationInput.IInput["impulses"] => {
+      if (
+        force.kind !== "impulse" ||
+        !(start <= force.time) ||
+        !(force.time < end)
+      )
+        return [];
+      const place: number = members.findIndex(
+        ({ subject }: IHumanSimulationMember): boolean =>
+          subject === force.subject,
+      );
+      return place === -1
+        ? []
+        : [
+            struck(
+              force,
+              members[place]!,
+              carriers[place]!,
+              Math.min(count, Math.round((force.time - start) * rate) + 1),
+            ),
+          ];
+    },
+  );
 }
 
 /*
@@ -96,7 +93,7 @@ export namespace placeHumanSimulationImpulses {
     /*
      * First film second, step zero.
      */
-    from: number;
+    start: number;
 
     /*
      * Intervals in the window.
@@ -114,22 +111,75 @@ export namespace placeHumanSimulationImpulses {
    * ancestor's.
    * Parameter body: The body, for its rig's parents.
    * Parameter profile: The profile whose segments carry the bone.
-   * Parameter bone: The rig bone.
-   * Returns: The segment's bone; the rig's root when no ancestor carries one.
+   * Returns: Of the rig bone, the segment's bone; the rig's root when no
+   * ancestor carries one.
    */
-  export function carrier(
+  export function prepareCarrier(
     body: IAutoMovieMotionHumanBody,
     profile: IAutoMoviePhysicalProfile,
-    bone: AutoMovieHumanoidBone,
-  ): string {
-    const segments: ReadonlySet<string> = new Set(
-      profile.segments.map(
-        (segment: IAutoMoviePhysicalSegment): string => segment.bone,
-      ),
-    );
-    let at: IAutoMovieBone = body.bones.get(bone)!;
-    while (!segments.has(at.bone) && at.parent !== null)
-      at = body.bones.get(at.parent)!;
-    return at.bone;
+  ): (bone: AutoMovieHumanoidBone) => AutoMovieHumanoidBone {
+    const segments: readonly (number | undefined)[] = places(profile);
+    return (bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone => {
+      let index: number = AutoMovieEngineBoneIndex[bone];
+      let at: IAutoMovieBone = body.bones[index]!;
+      while (segments[index] === undefined && at.parent !== null) {
+        index = AutoMovieEngineBoneIndex[at.parent];
+        at = body.bones[index]!;
+      }
+      return at.bone;
+    };
   }
+
+  /*
+   * By the bone's index, the place of its segment in a profile; none for a bone
+   * without one.
+   */
+  export function places(
+    profile: IAutoMoviePhysicalProfile,
+  ): readonly (number | undefined)[] {
+    const out: (number | undefined)[] = [];
+    profile.segments.forEach(
+      ({ bone }: IAutoMoviePhysicalSegment, i: number): void => {
+        out[AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone]] = i;
+      },
+    );
+    return out;
+  }
+}
+
+/*
+ * One impulse on its performer, at its step.
+ */
+function struck(
+  impulse: IAutoMovieMotionHumanImpulse,
+  { body, bones }: IHumanSimulationMember,
+  carrier: ReturnType<typeof placeHumanSimulationImpulses.prepareCarrier>,
+  step: number,
+): IAutoMoviePhysicalSimulationInput.IInput["impulses"][number] {
+  const site: IAutoMovieMotionHumanImpulse["at"] = impulse.at;
+  const bone: AutoMovieHumanoidBone =
+    site.type === "region"
+      ? body.surfaces.regions[site.region].bone
+      : site.bone;
+  const frame: IAutoMovieResolvedBone =
+    bones[step - 1]![AutoMovieEngineBoneIndex[bone]]!;
+  const point: IAutoMovieVector3 =
+    site.type === "region"
+      ? AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+          body.surfaces.regions[site.region],
+        )(frame).point
+      : AutoMovieEngineVector3.add(
+          frame.worldPosition,
+          AutoMovieEngineQuaternion.rotateVector(
+            frame.worldRotation,
+            site.point,
+          ),
+        );
+  return {
+    step,
+    body: impulse.subject,
+    bone: carrier(bone),
+    impulse: { ...impulse.impulse },
+    point,
+  };
 }

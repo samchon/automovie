@@ -1,12 +1,9 @@
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
-import {
-  HumanPerformanceObject
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceObject";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanCurve } from "../../../../../packages/motions/src/compose/prepared/prepareHumanCurve";
+import { HumanPerformanceObject } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceObject";
 import { drivenDoorState } from "../../internal/fixtures/drivenDoorState";
 
 /**
@@ -32,16 +29,24 @@ const TRAVEL: number = 1e-12;
  *    4.6 s; drops the third, which starts after its cut; places the track at
  *    its instant for its duration; resolves the mirror's leader to the hinge;
  *    and orders them by their start.
- * 2. `writers` returns the prepared writers when the performance has them.
- * 3. `state` reads nothing before any writer, 10 degrees at 2 s, holds 15 after
+ * 2. Settlement retains the prepared writer records.
+ * 3. The bound state reads nothing before any writer, gives 10 degrees at 2 s and holds 15 after
  *    the first writer's end, reads the second's 8 at 4.4 s and, from 5.2 s, the
  *    mirror alone at -0.2, held at -0.5 after the track.
- * 4. `point` and `pose` place the handle where the hinge's travel moves it; a
- *    prop nothing drives, or that does not articulate, keeps its rest point,
- *    and a point it does not have is none.
- * 5. `admit` passes these drives; it refuses a mirror drive from 1 s overlapping
- *    a hinge drive to 1.2469 s, offering from 1.247 s, the first's end rounded
- *    up to the millisecond, and a drive to 200 degrees, past the hinge's 100.
+ * 4. The point and pose readers place the handle where the hinge's travel moves it. A prop
+ *    nothing drives, or that does not articulate, keeps its rest point, and a
+ *    point it does not have is none.
+ * 5. Settlement admits these drives. It refuses a mirror drive from 1 s overlapping a
+ *    hinge drive to 1.2469 s, offering from 1.247 s, the first's end rounded up
+ *    to the millisecond, and a drive to 200 degrees, past the hinge's 100.
+ * 6. An action at 7 s driving the hinge through a minimum-jerk profile from 0 to
+ *    60 degrees over its seconds 0.5 to 1.5 writes from 7.5 to 8.5 s, reads 30
+ *    degrees at its midpoint and holds 60 after. The first quarter gives
+ *    60 × (10/64 - 15/256 + 6/1024) = 6.2109375 degrees.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names clipped drives, the prop track and its leader, prepared writer identity, travel and posed-point reads, and the two admission refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls writer collection, state, point, pose and admission on a typed door fixture with actor drives and a prop track. It reads explicit windows and travel, checks prepared-array identity, tests through the reader, and observes `AutoMovieMotionHumanRefusal` fields for overlapping and out-of-range drives.
+ * @evidence contracts/development/testing.md#independent-expectations The first normalized drive gives 1 + 2·[0.25, 0.75] = [1.5, 2.5] s. The later drive clips to 4.2–4.6 s. The mirror track advances -0.2 degrees by 5.2 s and holds -0.5. An overlap ending at 2·0.62345 s moves the next feasible start up to 1.247 s.
  */
 export async function test_motions_perform_object_writers(): Promise<void> {
   const { self, door, box } = await drivenDoorState([
@@ -53,9 +58,12 @@ export async function test_motions_perform_object_writers(): Promise<void> {
         {
           prop: "door",
           articulation: "hinge",
-          from: 0.25,
-          to: 0.75,
-          travel: (seconds: number): number => 10 * seconds,
+          travel: {
+            times: [0.5, 1.5],
+            width: 1,
+            degree: 1,
+            coefficients: [5, 10],
+          },
         },
       ],
     },
@@ -68,16 +76,22 @@ export async function test_motions_perform_object_writers(): Promise<void> {
         {
           prop: "door",
           articulation: "hinge",
-          from: 0,
-          to: 0.5,
-          travel: (seconds: number): number => 20 * seconds,
+          travel: {
+            times: [0, 1],
+            width: 1,
+            degree: 1,
+            coefficients: [0, 20],
+          },
         },
         {
           prop: "box",
           articulation: "lid",
-          from: 0,
-          to: 1,
-          travel: (): number => 1,
+          travel: {
+            times: [0, 2],
+            width: 1,
+            degree: 0,
+            coefficients: [1],
+          },
         },
       ],
     },
@@ -89,9 +103,12 @@ export async function test_motions_perform_object_writers(): Promise<void> {
         {
           prop: "door",
           articulation: "hinge",
-          from: 0.5,
-          to: 1,
-          travel: (): number => 50,
+          travel: {
+            times: [1, 2],
+            width: 1,
+            degree: 0,
+            coefficients: [50],
+          },
         },
       ],
     },
@@ -112,7 +129,7 @@ export async function test_motions_perform_object_writers(): Promise<void> {
   const writers = HumanPerformanceObject.collect(self, tracked);
   TestValidator.equals(
     "the writers, clipped and ordered",
-    writers.map((w) => [w.articulation, w.leader, w.from, w.to]),
+    writers.map((w) => [w.articulation, w.leader, w.start, w.end]),
     [
       ["hinge", "hinge", 1.5, 2.5],
       ["hinge", "hinge", 4.2, 4.6],
@@ -121,21 +138,21 @@ export async function test_motions_perform_object_writers(): Promise<void> {
   );
   TestValidator.predicate(
     "drives keep their source, tracks none",
-    writers[0]!.source?.subject === "actor" &&
-      writers[2]!.source === undefined,
+    writers[0]!.source?.subject === "actor" && writers[2]!.source === undefined,
   );
 
   // 2. Prepared writers.
-  const prepared = { ...self, writers: new Map([["door", writers]]) };
+  const [doorState, boxState] = self.props;
+  const staged = { ...doorState!, prop: tracked, writers: () => writers };
+  const prepared = { ...self, props: [staged, boxState!] };
+  HumanPerformanceObject.prepareSettlement(prepared)();
   TestValidator.predicate(
-    "prepared writers are read as prepared",
-    HumanPerformanceObject.writers(prepared, door) === writers &&
-      HumanPerformanceObject.writers(self, door).length === 2,
+    "settlement retains the prepared writers",
+    staged.writers() === writers && doorState!.writers().length === 2,
   );
 
   // 3. State.
-  const at = (seconds: number): Record<string, number> =>
-    HumanPerformanceObject.state(prepared, door, seconds);
+  const at = HumanPerformanceObject.prepareState(prepared, tracked);
   TestValidator.predicate(
     "the latest begun writer of each degree",
     Object.keys(at(1)).length === 0 &&
@@ -148,24 +165,25 @@ export async function test_motions_perform_object_writers(): Promise<void> {
   );
 
   // 4. Points.
-  const pull = HumanPerformanceObject.point(prepared, door, "pull", 2)!;
+  const readPull = HumanPerformanceObject.preparePoint(tracked, "pull")!;
+  const pull = readPull.articulated!(at(2));
+  const posed = HumanPerformanceObject.preparePose(prepared, tracked);
   const still: IAutoMovieMotionHumanProp = { ...door };
   delete still.articulate;
   TestValidator.predicate(
     "posed points",
     Math.abs(pull.point.x - 10) <= TRAVEL &&
       Math.abs(pull.normal.y - 1) <= TRAVEL &&
-      HumanPerformanceObject.pose(prepared, door, 2).affordances.find(
-        (a) => a.id === "pull",
-      )!.frame.translation.x === pull.point.x &&
-      HumanPerformanceObject.point(self, box, "lid", 2) === box.points.lid &&
-      HumanPerformanceObject.point(prepared, still, "pull", 2) ===
-        door.points.pull &&
-      HumanPerformanceObject.point(prepared, door, "knob", 2) === undefined,
+      posed(2).affordances.find((a) => a.id === "pull")!.frame.translation.x ===
+        pull.point.x &&
+      HumanPerformanceObject.preparePoint(box, "lid")?.rest === box.points.lid &&
+      HumanPerformanceObject.preparePoint(still, "pull")?.rest === door.points.pull &&
+      HumanPerformanceObject.preparePoint(still, "pull")?.articulated === undefined &&
+      HumanPerformanceObject.preparePoint(tracked, "knob") === undefined,
   );
 
   // 5. Admission.
-  HumanPerformanceObject.admit(self);
+  HumanPerformanceObject.prepareSettlement(self)();
   const overlapping = await drivenDoorState([
     {
       start: 0,
@@ -175,9 +193,12 @@ export async function test_motions_perform_object_writers(): Promise<void> {
         {
           prop: "door",
           articulation: "hinge",
-          from: 0,
-          to: 0.62345,
-          travel: (): number => 1,
+          travel: {
+            times: [0, 1.2469],
+            width: 1,
+            degree: 0,
+            coefficients: [1],
+          },
         },
       ],
     },
@@ -189,9 +210,12 @@ export async function test_motions_perform_object_writers(): Promise<void> {
         {
           prop: "door",
           articulation: "mirror",
-          from: 0,
-          to: 0.5,
-          travel: (): number => -1,
+          travel: {
+            times: [0, 1],
+            width: 1,
+            degree: 0,
+            coefficients: [-1],
+          },
         },
       ],
     },
@@ -205,17 +229,60 @@ export async function test_motions_perform_object_writers(): Promise<void> {
         {
           prop: "door",
           articulation: "hinge",
-          from: 0,
-          to: 1,
-          travel: (seconds: number): number => 100 * seconds,
+          travel: {
+            times: [0, 2],
+            width: 1,
+            degree: 1,
+            coefficients: [0, 100],
+          },
         },
       ],
     },
   ]);
+  // 6. A drive with a prepared minimum-jerk curve.
+  const profiled = await drivenDoorState([
+    {
+      start: 7,
+      end: 9,
+      duration: 2,
+      drives: [
+        {
+          prop: "door",
+          articulation: "hinge",
+          travel: prepareHumanCurve({
+            type: "scalar",
+            keys: [
+              { type: "stop", time: 0.5, value: 0 },
+              { type: "stop", time: 1.5, value: 60 },
+            ],
+          }),
+        },
+      ],
+    },
+  ]);
+  const profiledWriters = HumanPerformanceObject.collect(
+    profiled.self,
+    profiled.door,
+  );
+  const profiledAt = HumanPerformanceObject.prepareState(
+    profiled.self,
+    profiled.door,
+  );
+  TestValidator.predicate(
+    "a prepared drive writes on its action's clock and holds its last value",
+    profiledWriters.length === 1 &&
+      profiledWriters[0]!.articulation === "hinge" &&
+      profiledWriters[0]!.start === 7.5 &&
+      profiledWriters[0]!.end === 8.5 &&
+      Math.abs(profiledAt(7.75).hinge! - 6.2109375) <= TRAVEL &&
+      Math.abs(profiledAt(8).hinge! - 30) <= TRAVEL &&
+      Math.abs(profiledAt(9.5).hinge! - 60) <= TRAVEL,
+  );
+
   TestValidator.predicate(
     "overlapping and out-of-range drives",
     refused(
-      () => HumanPerformanceObject.admit(overlapping.self),
+      () => HumanPerformanceObject.prepareSettlement(overlapping.self)(),
       (error: AutoMovieMotionHumanRefusal): boolean =>
         error.kind === "cut" &&
         error.axis === "drives" &&
@@ -225,7 +292,7 @@ export async function test_motions_perform_object_writers(): Promise<void> {
         error.feasible.minimum === 1.247,
     ) &&
       refused(
-        () => HumanPerformanceObject.admit(overrun.self),
+        () => HumanPerformanceObject.prepareSettlement(overrun.self)(),
         (error: AutoMovieMotionHumanRefusal): boolean =>
           error.kind === "parameter" &&
           error.axis === "drives" &&

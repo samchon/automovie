@@ -3,11 +3,11 @@ import type { IAutoMovieLoftRelief } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieEngineLoftRelief` evaluates a relief's height over its window, a uniform
- * cubic B-spline net in station and phase whose three outer rings are zero:
- * `height` gives [d, d_s, d_t], `jet` adds second derivatives and the lips'
- * station shift, `direction` the world direction it moves along, `width` the
- * window's phase width.
+ * `AutoMovieEngineLoftRelief` evaluates a relief's height over its window, a
+ * uniform cubic B-spline net in station and phase whose three outer rings are
+ * zero: `height` gives [d, d_s, d_t], `jet` adds second derivatives and the
+ * lips' station shift, `direction` the world direction it moves along, `width`
+ * the window's phase width.
  *
  * Fixture: the window 10..30 mm by phase 0..1 rad, a 7 x 7 net whose only
  * nonzero control is the centre (3, 3) at 9 mm; its basis peaks at the window's
@@ -29,12 +29,17 @@ import { TestValidator } from "@nestia/e2e";
  *    at phase 1 it is (cos 0.5, 0, sin 0.5) with its derivative the central
  *    difference; without a turn the axis with zero derivatives.
  * 6. The width of phases (1, 1) is a whole turn; of (6, 0.5) it wraps.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names heights and first and second derivatives, shifted lip and rotated direction, window boundaries and wrap.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the owner for height, jet, direction and width, comparing the results to centre values, finite differences and actual shift inputs.
+ * @evidence contracts/development/testing.md#independent-expectations Two cubic centre weights of 2/3 turn the 9 mm control into height 4. The shift net adds 2 mm at the centre and the rotation follows sine and cosine; central differences distinguish derivative mistakes.
  */
 export function test_engine_geometry_loft_relief(): void {
-  const net = (centre: number): number[] =>
-    Array.from({ length: 49 }, (_: unknown, k: number): number =>
+  function net(centre: number): number[] {
+    return Array.from({ length: 49 }, (_: unknown, k: number): number =>
       k === 24 ? centre : 0,
     );
+  }
   const relief: IAutoMovieLoftRelief = {
     name: "bump",
     stations: { start: 10, end: 30 },
@@ -44,9 +49,12 @@ export function test_engine_geometry_loft_relief(): void {
     columns: 7,
     heights: net(9),
   };
-  const h = (s: number, t: number) => AutoMovieEngineLoftRelief.height(relief, s, t);
-  const near = (a: number, b: number, e: number = 1e-12): boolean =>
-    Math.abs(a - b) <= e;
+  function h(s: number, t: number) {
+    return AutoMovieEngineLoftRelief.height(relief, s, t);
+  }
+  function near(a: number, b: number, e: number = 1e-12): boolean {
+    return Math.abs(a - b) <= e;
+  }
 
   // 1.
   const centre = h(20, 0.5);
@@ -81,8 +89,9 @@ export function test_engine_geometry_loft_relief(): void {
   );
 
   // 3.
-  const j = (s: number, t: number): number[] =>
-    AutoMovieEngineLoftRelief.jet(relief, s, t);
+  function j(s: number, t: number): number[] {
+    return AutoMovieEngineLoftRelief.jet(relief, s, t);
+  }
   TestValidator.predicate(
     "second",
     near((j(14 + e, 0.3)[1]! - j(14 - e, 0.3)[1]!) / (2 * e), jet[3]!, 1e-5) &&
@@ -129,8 +138,12 @@ export function test_engine_geometry_loft_relief(): void {
       [-1, -0, -0],
     ],
   );
-  const turn = (p: number) =>
-    AutoMovieEngineLoftRelief.direction({ ...relief, turn: [0, 0, 1] }, p);
+  function turn(p: number) {
+    return AutoMovieEngineLoftRelief.direction(
+      { ...relief, turn: [0, 0, 1] },
+      p,
+    );
+  }
   const [e1, e1t, e1tt] = turn(1);
   TestValidator.predicate(
     "turned away from the middle",
@@ -145,21 +158,34 @@ export function test_engine_geometry_loft_relief(): void {
           ) && near(e1tt[k]!, -e1[k]!),
       ),
   );
-  TestValidator.equals("fixed", AutoMovieEngineLoftRelief.direction(relief, 0.2), [
-    [1, 0, 0],
-    [0, 0, 0],
-    [0, 0, 0],
-  ]);
+  TestValidator.equals(
+    "fixed",
+    AutoMovieEngineLoftRelief.direction(relief, 0.2),
+    [
+      [1, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ],
+  );
 
   // 6.
   TestValidator.predicate(
     "whole turn",
-    near(AutoMovieEngineLoftRelief.width({ ...relief, phases: { start: 1, end: 1 } }), 2 * Math.PI),
+    near(
+      AutoMovieEngineLoftRelief.width({
+        ...relief,
+        phases: { start: 1, end: 1 },
+      }),
+      2 * Math.PI,
+    ),
   );
   TestValidator.predicate(
     "wrap",
     near(
-      AutoMovieEngineLoftRelief.width({ ...relief, phases: { start: 6, end: 0.5 } }),
+      AutoMovieEngineLoftRelief.width({
+        ...relief,
+        phases: { start: 6, end: 0.5 },
+      }),
       0.5 - 6 + 2 * Math.PI,
     ),
   );

@@ -51,7 +51,7 @@ export function resolveStagedMedium(
       );
   }
   const anisotropy: number = medium.anisotropy;
-  if (!(anisotropy > -1 && anisotropy < 1))
+  if (anisotropy <= -1 || anisotropy >= 1)
     out.push(
       "range",
       `${path}.anisotropy`,

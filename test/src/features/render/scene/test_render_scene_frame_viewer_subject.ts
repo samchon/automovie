@@ -1,19 +1,28 @@
-import { type IAutoMovieRenderViewerSubjectBounds, type IAutoMovieRenderViewerSubjectPose, AutoMovieRenderSubjectViewpoint } from "@automovie/render";
+import {
+  type IAutoMovieRenderViewerSubjectBounds,
+  type IAutoMovieRenderViewerSubjectPose,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
+
+import { frameViewerSubject } from "../../../../../packages/render/src/scene/subjectViewpoint/internal/frameViewerSubject";
 
 /** Tolerance of the closed-form positions, metres. */
 const POSITION_TOLERANCE: number = 1e-9;
 
 /**
- * `frameViewerSubject` aims a view at the box centre from the distance
- * at which the bounding sphere fits the lens, times the view's factor.
+ * `frameViewerSubject` aims a view at the box centre from the distance at which
+ * the bounding sphere fits the lens, times the view's factor.
  *
  * Scenarios:
  *
- * 1. A 2 m cube centred at (2,3,4) under a 60 degree square lens: the distance
- *    is half diagonal sqrt(3) over sin 30 degrees times 1.25.
+ * 1. A 2 m cube centred at (2,3,4) under a 60 degree square lens: the distance is
+ *    half diagonal sqrt(3) over sin 30 degrees times 1.25.
  * 2. The front view stands on +Z and the top view on +Y at that distance, both
  *    aimed at the centre.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenario defines the subject bounds, square lens, framing factor, and axes used to judge front and top views.
+ * @evidence contracts/development/testing.md#behavioral-verification Checks that the front and top views target the bounding box center and keep the subject at the expected distance along their respective axes.
+ * @evidence contracts/development/testing.md#independent-expectations Uses center `(2, 3, 4)` and derives the clearance of a 2 m cube independently from its half-diagonal, the 30 degree half-angle, and the 1.25 factor.
  */
 export function test_render_scene_frame_viewer_subject(): void {
   const bounds: IAutoMovieRenderViewerSubjectBounds = {
@@ -22,12 +31,12 @@ export function test_render_scene_frame_viewer_subject(): void {
   };
   const distance: number = Math.sqrt(3) * 2 * 1.25;
   const lens: { fovDeg: number; aspect: number } = { fovDeg: 60, aspect: 1 };
-  const front: IAutoMovieRenderViewerSubjectPose = AutoMovieRenderSubjectViewpoint.frameAutoMovieViewerSubject(
+  const front: IAutoMovieRenderViewerSubjectPose = frameViewerSubject(
     bounds,
     { id: "front", azimuthDeg: 0, elevationDeg: 0, distanceFactor: 1.25 },
     lens,
   );
-  const top: IAutoMovieRenderViewerSubjectPose = AutoMovieRenderSubjectViewpoint.frameAutoMovieViewerSubject(
+  const top: IAutoMovieRenderViewerSubjectPose = frameViewerSubject(
     bounds,
     { id: "top", azimuthDeg: 0, elevationDeg: 90, distanceFactor: 1.25 },
     lens,

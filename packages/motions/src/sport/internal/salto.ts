@@ -7,8 +7,9 @@ import type {
   IAutoMovieMotionHumanSalto,
 } from "@automovie/interface";
 
-import { jump } from "../../actions/internal/jump";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { planJump } from "../../compose/airborne/jump";
+import { JUMP_INTERRUPTS } from "../../compose/airborne/jump";
 
 /*
  * A salto: a jump whose flight turns the whole body head over heels about its
@@ -37,7 +38,7 @@ export namespace salto {
    * Cancel table: the jump's.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    jump.interrupts;
+    JUMP_INTERRUPTS;
 
   /*
    * The greatest mean rate of turn, turns a second (provisional; Yeadon 1993).
@@ -62,12 +63,15 @@ export namespace salto {
   ): IAutoMovieMotionHumanActionPlan {
     const p: IAutoMovieMotionHumanSalto.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
-    const turns: number = HumanBound.whole("turns", p.turns ?? 1);
+    const turns: number = AutoMovieMotionHumanRefusal.Bound.whole(
+      "turns",
+      p.turns ?? 1,
+    );
 
     // A salto is a jump asked for whole somersaults: the flight
     // pass turns it by the momentum its composed shape needs, and a request
     // the take-off cannot meet is the pass's refusal.
-    return jump.plan({
+    return planJump({
       ...context,
       params: {
         to: p.to,

@@ -6,6 +6,7 @@ import type {
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanCourt } from "../AutoMovieMotionHumanCourt";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -22,9 +23,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * one portable spherical prop.
  */
 export function ballCourtSphere(
-  context: Pick<IAutoMovieMotionHumanActionContext, "prop"> & {
-    entry: Pick<IAutoMovieMotionHumanActionContext["entry"], "holds">;
-  },
+  context: IAutoMovieMotionHumanActionContext,
   subject: string,
   hands: readonly AutoMovieHumanSide[],
 ): ballCourtSphere.IResult {
@@ -44,11 +43,8 @@ export function ballCourtSphere(
     });
   const shape: IAutoMoviePhysicalShape | undefined = reader.prop.shapes?.[0];
   if (
-    reader.prop.shapes?.length !== 1 ||
-    shape?.kind !== "sphere" ||
-    reader.prop.fixed === true ||
-    reader.prop.worn !== undefined ||
-    reader.prop.motion !== undefined
+    !AutoMovieMotionHumanCourt.holdsBall(context, subject) ||
+    shape?.kind !== "sphere"
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",

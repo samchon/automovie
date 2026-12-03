@@ -24,7 +24,7 @@ export namespace IAutoMovieApplySoftBodyFriction {
    * correctly sized and finite; this helper performs no index or coefficient
    * admission and retains no input.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Zero-based particle index selecting xyz at 3 * particle; must be an
      * integer inside both position buffers.
@@ -50,9 +50,9 @@ export namespace IAutoMovieApplySoftBodyFriction {
     before: readonly [number, number, number];
 
     /**
-     * Finite nonnegative Coulomb coefficient admitted by
-     * validateSoftBodyDomain; zero leaves predicted unchanged.
+     * Nonnegative Coulomb coefficient admitted by validateSoftBodyDomain; zero
+     * leaves predicted unchanged.
      */
     friction: number;
-  };
+  }
 }

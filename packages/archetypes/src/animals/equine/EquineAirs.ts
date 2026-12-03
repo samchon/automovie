@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFrame } from "../../core";
+import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEquineStanceCue } from "../AutoMovieArchetypeEquineStanceCue";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { EquineBodyPose } from "./EquineBodyPose";
@@ -82,7 +82,7 @@ export namespace EquineAirs {
     cue: AutoMovieArchetypeEquineStanceCue.ICourbette,
     levade: EquineStanceRows.IPlan,
   ): EquineStanceRows.IPlan {
-    if (!(cue.leaps > 0))
+    if (cue.leaps <= 0)
       throw new RangeError(
         "A courbette takes a positive whole number of leaps",
       );
@@ -90,7 +90,10 @@ export namespace EquineAirs {
       levade.start.trunk,
       { x: 0, y: 0, z: LEAP },
     );
-    const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(forward, cue.leaps);
+    const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      forward,
+      cue.leaps,
+    );
     const held: EquineBodyPose.IGoal = levade.goal(1);
     const period: number = cue.hold / cue.leaps;
     const apex: number = (GRAVITY * period * period) / 8;
@@ -169,6 +172,8 @@ export namespace EquineAirs {
       rightHind: body.chain("rightHind", gathered, placed.rightHind),
     };
     const apex: number = (GRAVITY * cue.hold * cue.hold) / 8;
+    const gather: ReturnType<typeof EquineStanceSupport.prepareBlend> =
+      EquineStanceSupport.prepareBlend(start.trunk, gathered);
     return {
       cue,
       start,
@@ -176,7 +181,7 @@ export namespace EquineAirs {
       keys: [1],
       events: [],
       goal: (share: number): EquineBodyPose.IGoal => ({
-        trunk: EquineStanceSupport.blend(start.trunk, gathered, share),
+        trunk: gather(share),
         limbs: placed,
       }),
       hold: (seconds: number): EquineBodyPose.IGoal => {
@@ -236,7 +241,10 @@ export namespace EquineAirs {
     for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
       const state: EquineBodyPose.Limb = goal.limbs[limb];
       if (state.kind === "placed")
-        limbs[limb] = { ...state, anchor: AutoMovieEngineVector3.add(state.anchor, by) };
+        limbs[limb] = {
+          ...state,
+          anchor: AutoMovieEngineVector3.add(state.anchor, by),
+        };
     }
     return { trunk: EquineStanceSupport.moved(goal.trunk, by), limbs };
   }

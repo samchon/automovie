@@ -1,17 +1,20 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieVector3, IAutoMoviePhysicalHullFaces } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalHullFaces,
+  IAutoMoviePhysicalShape,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../AutoMovieEnginePhysicsPairDistanceTypes";
-
-
-import { physicalShapeHull } from "./physicalShapeHull";
 import { physicalHullEdges } from "./physicalHullEdges";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 export namespace PhysicalShapePairDistanceImplementationData {
   /*
    * The wire frame of one shape.
    */
-  export const frameOf = (
+  export function frameOf(
     shape: IAutoMoviePhysicalShape,
-  ): AutoMovieEnginePhysicsPairDistanceTypes.IWires => {
+  ): AutoMovieEnginePhysicsPairDistanceTypes.IWires {
     if (shape.kind === "sphere")
       return {
         segments: [
@@ -54,10 +57,10 @@ export namespace PhysicalShapePairDistanceImplementationData {
       return { segments, radius: 0 };
     }
     if (shape.kind === "hull") {
-      const hull: IAutoMoviePhysicalHullFaces.IHull = physicalShapeHull(shape);
+      const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysics.physicalShapeHull(shape);
       return { segments: hull.edges ?? physicalHullEdges(hull), radius: 0 };
     }
     shape satisfies never;
     throw new Error("Unknown physical shape kind");
-  };
+  }
 }

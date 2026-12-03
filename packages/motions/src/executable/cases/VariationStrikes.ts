@@ -1,17 +1,35 @@
-import { AutoMovieEngineVector3, AutoMovieEnginePhysics, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanChain, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanSkill, IAutoMovieMotionHumanStrikingRecord, IAutoMovieMotionTarget, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanSkill,
+  IAutoMovieMotionHumanStrikingRecord,
+  IAutoMovieMotionTarget,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
+import { STRIKING_DISCIPLINE } from "../../striking/internal/STRIKING_DISCIPLINE";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { StrikingRecord } from "../../striking/internal/StrikingRecord";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { StrikingEventVerdicts } from "./StrikingEventVerdicts";
 import { StrikingLimb } from "./StrikingLimb";
 import { VariationSeries } from "./VariationSeries";
 import { strikingScenarios } from "./strikingScenarios";
+import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
+import { humanVariationStrike } from "../../compose/internal/humanVariationStrike";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The strike verdicts of the variation capture: the points a straight punch
@@ -77,10 +95,12 @@ export namespace VariationStrikes {
         detail: `${span.toFixed(2)} of the region's ${(1000 * radius).toFixed(0)} mm radius; bound ${VariationStrikes.SPAN}`,
       });
     }
-    const offsets = (run: IStruck[]): IAutoMovieVector3[] =>
-      run.map(
-        (s: IStruck): IAutoMovieVector3 => AutoMovieEngineVector3.subtract(s.point, s.centre),
+    function offsets(run: IStruck[]): IAutoMovieVector3[] {
+      return run.map(
+        (s: IStruck): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.subtract(s.point, s.centre),
       );
+    }
     const wide: number = VariationSeries.dispersion(offsets(novice));
     const narrow: number = VariationSeries.dispersion(offsets(expert));
     verdicts.push({
@@ -144,20 +164,28 @@ const ABDOMEN: IAutoMovieMotionTarget = {
 /*
  * The partner's standing guard.
  */
-function waits(seconds: number): IAutoMovieMotionHumanChain {
-  return AutoMovieMotionHumanChain.subject("b").guard({
-    duration: seconds,
-    facing: { kind: "person", subject: "a", region: "face" },
+function waits(seconds: number): AutoMovieMotionHumanChain {
+  return AutoMovieMotionHumanChain.subject("b").play({
+    name: "guard",
+    template: AutoMovieMotionHumanStrike.guard,
+    params: {
+      duration: seconds,
+      facing: { kind: "person", subject: "a", region: "face" },
+    },
   });
 }
 
 /*
  * The striker's guard before a punch.
  */
-function ready(seconds: number = 0.8): IAutoMovieMotionHumanChain {
-  return AutoMovieMotionHumanChain.subject("a").guard({
-    duration: seconds,
-    facing: { kind: "person", subject: "b", region: "face" },
+function ready(seconds: number = 0.8): AutoMovieMotionHumanChain {
+  return AutoMovieMotionHumanChain.subject("a").play({
+    name: "guard",
+    template: AutoMovieMotionHumanStrike.guard,
+    params: {
+      duration: seconds,
+      facing: { kind: "person", subject: "b", region: "face" },
+    },
   });
 }
 
@@ -183,10 +211,10 @@ function aimed(
   proficiency: number,
 ): IAutoMovieHumanoidSurfaces.ITangent {
   const skill: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
-    { level: "trained" },
+    { type: "level", level: "trained" },
     "variation",
   );
-  return motionHumanVariation.strike(
+  return humanVariationStrike(
     motionHumanVariation(
       {
         skill,
@@ -213,22 +241,41 @@ function strikes(
   struck: IAutoMovieMotionHumanBody,
   proficiency: number,
 ): IStruck[] {
-  const performance: IAutoMovieMotionHumanPerformance = VariationSeries.perform(
-    body,
-    ready().with(waits(0.8)),
-    { body: struck, gap: range(body) },
-  );
-  const bones = performance.bones("b", 0.4);
-  const placed = HumanColliders.placed(struck, bones);
-  const centre: IAutoMovieVector3 = StrikingBody.region(
+  const performance: IAutoMovieMotionHumanPerformance.IView =
+    VariationSeries.perform(body, ready().with(waits(0.8)), {
+      body: struck,
+      gap: range(body),
+    });
+  const bones = performance.bones("b")(0.4);
+  const placed = prepareHumanColliderPlacement(struck)(bones);
+  // Each placed collider's distance reader to a world point, prepared once.
+  const distances: readonly AutoMovieEnginePhysics.ISegmentDistance[] =
+    placed.flatMap(
+      ({ pose, shapes }): AutoMovieEnginePhysics.ISegmentDistance[] =>
+        shapes.map(
+          (shape): AutoMovieEnginePhysics.ISegmentDistance =>
+            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose),
+        ),
+    );
+  const centre: IAutoMovieVector3 = StrikingBody.prepareRegion(
     struck,
-    bones,
     "abdomen",
-  ).point;
-  const rest = (region: AutoMovieHumanoidRegion): IAutoMovieVector3 => {
+  )(bones).point;
+  // At rest, where the region's radius is defined.
+  const offsetOf: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset(
+    struck.skeleton,
+    struck.profile,
+    "abdomen",
+  );
+  function rest(region: AutoMovieHumanoidRegion): IAutoMovieVector3 {
     const frame = struck.surfaces.regions[region];
-    return AutoMovieEngineVector3.add(struck.rest.get(frame.bone)!, frame.point);
-  };
+    return AutoMovieEngineVector3.add(
+      struck.rest[AutoMovieEngineBoneIndex[frame.bone]]!,
+      frame.point,
+    );
+  }
   const out: IStruck[] = [];
   for (let i: number = 0; i < VariationSeries.REPEATS; i++) {
     const tangent: IAutoMovieHumanoidSurfaces.ITangent = aimed(
@@ -237,29 +284,17 @@ function strikes(
       i,
       proficiency,
     );
-    const point: IAutoMovieVector3 = StrikingBody.region(
+    const point: IAutoMovieVector3 = StrikingBody.prepareRegion(
       struck,
-      bones,
       "abdomen",
       tangent,
-    ).point;
+    )(bones).point;
     let gap: number = Infinity;
-    for (const { pose, shapes } of placed)
-      for (const shape of shapes)
-        gap = Math.min(
-          gap,
-          AutoMovieEnginePhysics.physicalShapeSegmentDistance(pose, shape, point, point),
-        );
-    // At rest, where the region's radius is defined.
-    const frame: IAutoMovieHumanoidSurfaces.IFrame =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceOffset(
-        struck.skeleton,
-        struck.profile,
-        "abdomen",
-        tangent,
-      );
+    for (const distance of distances)
+      gap = Math.min(gap, distance(point, point));
+    const frame: IAutoMovieHumanoidSurfaces.IFrame = offsetOf(tangent);
     const still: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      struck.rest.get(frame.bone)!,
+      struck.rest[AutoMovieEngineBoneIndex[frame.bone]]!,
       frame.point,
     );
     let nearest: AutoMovieHumanoidRegion = "abdomen";
@@ -267,7 +302,9 @@ function strikes(
     for (const region of Object.keys(
       struck.surfaces.regions,
     ) as AutoMovieHumanoidRegion[]) {
-      const d: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(rest(region), still));
+      const d: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(rest(region), still),
+      );
       if (d < least) {
         least = d;
         nearest = region;
@@ -304,32 +341,41 @@ function defended(
     at: ABDOMEN,
     manner: { variation: 1, consistency: 0 },
   } as const;
-  const read = (manner: boolean): IDefendedReadResult => {
-    const standing: IAutoMovieMotionHumanPerformance = VariationSeries.perform(
-      body,
-      ready(2)
-        .punch(manner ? varied : { technique: "straight", at: ABDOMEN })
-        .with(waits(4)),
-      { body: struck, gap: range(body) },
-    );
+  function read(manner: boolean): IDefendedReadResult {
+    const standing: IAutoMovieMotionHumanPerformance.IView =
+      VariationSeries.perform(
+        body,
+        ready(2)
+          .play({
+            name: "punch",
+            template: AutoMovieMotionHumanStrike.punch,
+            params: manner ? varied : { technique: "straight", at: ABDOMEN },
+            discipline: STRIKING_DISCIPLINE,
+          })
+          .with(waits(4)),
+        { body: struck, gap: range(body) },
+      );
     const punch: IAutoMovieMotionHumanSegment = standing
       .segments("a")
       .find((g: IAutoMovieMotionHumanSegment): boolean => g.name === "punch")!;
     const record: IAutoMovieMotionHumanStrikingRecord.IRecord | undefined =
-      StrikingRecord(punch.plan);
-    if (record === undefined || punch.plan.contact === undefined)
+      StrikingLimb.record(punch);
+    if (record === undefined || punch.motion.decisive === undefined)
       throw new Error("A punch records its aim and has a contact");
+    const landing: number = humanContactSeconds({
+      contact: punch.motion.decisive,
+      events: punch.motion.events,
+    })!;
     return {
-      carried: punch.plan.aimed,
+      carried: punch.motion.aimed,
       audit: AutoMovieEngineVector3.subtract(record.planned, record.offset),
-      point: StrikingBody.region(
+      point: StrikingBody.prepareRegion(
         struck,
-        standing.bones("b", punch.start + punch.plan.contact),
         "abdomen",
-        punch.plan.aimed,
-      ).point,
+        punch.motion.aimed,
+      )(standing.bones("b")(punch.offset + landing)).point,
     };
-  };
+  }
   const plain = read(false);
   const moved = read(true);
   const expected: IAutoMovieHumanoidSurfaces.ITangent = aimed(
@@ -346,19 +392,29 @@ function defended(
       AutoMovieEngineVector3.subtract(moved.point, plain.point),
     ),
   );
-  const covered: IAutoMovieMotionHumanPerformance = VariationSeries.perform(
-    body,
-    ready()
-      .punch(varied, "body")
-      .with(
-        waits(0.8).defend({
-          kind: "cover",
-          against: "body",
-          outcome: "inTime",
-        }),
-      ),
-    { body: struck, gap: range(body) },
-  );
+  const template = strikingScenarios.DEFEND;
+  const covered: IAutoMovieMotionHumanPerformance.IView | undefined =
+    template === undefined
+      ? undefined
+      : VariationSeries.perform(
+          body,
+          ready()
+            .play({
+              name: "punch",
+              template: AutoMovieMotionHumanStrike.punch,
+              params: varied,
+              anchor: "body",
+              discipline: STRIKING_DISCIPLINE,
+            })
+            .with(
+              waits(0.8).play({
+                name: "defend",
+                template,
+                params: { kind: "cover", against: "body", outcome: "inTime" },
+              }),
+            ),
+          { body: struck, gap: range(body) },
+        );
   return [
     {
       name: "the performed punch carries the owner's strike offset",
@@ -374,13 +430,19 @@ function defended(
       passed: apart <= VariationStrikes.ON,
       detail: `${(1000 * apart).toFixed(3)} mm between the record's move and the varied point's move; bound ${1000 * VariationStrikes.ON} mm`,
     },
-    StrikingEventVerdicts.defence(
-      "b",
-      covered
-        .segments("b")
-        .find(
-          (g: IAutoMovieMotionHumanSegment): boolean => g.name === "defend",
-        )!,
-    ),
+    covered === undefined
+      ? {
+          name: "b cover defence",
+          passed: false,
+          detail: "defend has no prepared template",
+        }
+      : StrikingEventVerdicts.defence(
+          "b",
+          covered
+            .segments("b")
+            .find(
+              (g: IAutoMovieMotionHumanSegment): boolean => g.name === "defend",
+            )!,
+        ),
   ];
 }

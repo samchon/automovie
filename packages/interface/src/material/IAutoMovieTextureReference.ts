@@ -24,14 +24,14 @@ export interface IAutoMovieTextureReference {
    * UV sampling without making a new claim about the set's unit or extent.
    *
    * Declare `"surface-metres"` for an atlas-bearing procedural surface, which
-   * is what the geometry kernel emits and what most generated members carry;
-   * omitting the field there leaves the unit unstated rather than defaulted.
-   * Declare `"normalized"` for a lattice surface, a module prototype, or an
-   * imported set whose selected UV layout is known to span `[0, 1]`. Declare
-   * `"source-uv"` when an imported set keeps its arbitrary authored layout;
-   * importing a mesh does not normalize that layout by itself.
-   * `transform.scale` is read against whichever source this names, and the
-   * three cannot be told apart from the material record without it.
+   * the geometry kernel emits and most generated members carry. Omitting the
+   * field there leaves the unit unstated, not defaulted. Declare `"normalized"`
+   * for a lattice surface, a module prototype, or an imported set whose
+   * selected UV layout is known to span `[0, 1]`. Declare `"source-uv"` when an
+   * imported set keeps its arbitrary authored layout; importing a mesh does not
+   * normalize that layout by itself. `transform.scale` is read against
+   * whichever source this names, and the three cannot be told apart from the
+   * material record without it.
    */
   coordinateSource?: AutoMovieTextureCoordinateSource;
 
@@ -47,31 +47,46 @@ export interface IAutoMovieTextureReference {
    * read its source layout or adoption receipt. Read {@link coordinateSource}
    * before authoring it.
    */
-  transform?: {
-    /** Finite image-turn offset applied after rotation and scale. */
-    offset: {
-      /** Horizontal image-turn translation after scale and rotation. */
-      x: number;
+  transform?: IAutoMovieTextureReference.ITransform;
 
-      /** Vertical image-turn translation after scale and rotation. */
-      y: number;
-    };
+  /** Optional texture filtering and wrap policy. */
+  sampler?: IAutoMovieTextureReference.ISampler;
+}
+
+/** UV transform and sampler of a texture binding. */
+export namespace IAutoMovieTextureReference {
+  /** UV transform applied in image turns: offset after rotation and scale. */
+  export interface ITransform {
+    /** Finite image-turn offset applied after rotation and scale. */
+    offset: IOffset;
 
     /** Finite nonzero image turns per coordinate unit; negative mirrors. */
-    scale: {
-      /** Horizontal image turns per source U unit; negative mirrors U. */
-      x: number;
-
-      /** Vertical image turns per source V unit; negative mirrors V. */
-      y: number;
-    };
+    scale: IScale;
 
     /** Finite counterclockwise rotation in degrees about the UV origin. */
     rotationDeg: number;
-  };
+  }
 
-  /** Optional texture filtering and wrap policy. */
-  sampler?: {
+  /** Image-turn translation applied after scale and rotation. */
+  export interface IOffset {
+    /** Horizontal image-turn translation after scale and rotation. */
+    x: number;
+
+    /** Vertical image-turn translation after scale and rotation. */
+    y: number;
+  }
+
+  /** Image turns per source coordinate unit along each axis; negative mirrors. */
+  export interface IScale {
+    /** Horizontal image turns per source U unit; negative mirrors U. */
+    x: number;
+
+    /** Vertical image turns per source V unit; negative mirrors V. */
+    y: number;
+  }
+
+  /** Wrap and filter policy of one texture binding. */
+  export interface ISampler {
     /** Addressing beyond the horizontal unit interval. */
     wrapS: "clamp" | "repeat" | "mirror";
 
@@ -87,5 +102,5 @@ export interface IAutoMovieTextureReference {
 
     /** Filtering when source texels are enlarged. */
     magFilter: "nearest" | "linear";
-  };
+  }
 }

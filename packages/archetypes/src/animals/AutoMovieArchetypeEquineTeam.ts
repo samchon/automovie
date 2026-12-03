@@ -4,22 +4,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  AutoMovieArchetypeRide,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeCart } from "../vehicles/AutoMovieArchetypeCart";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeEquineTeamPlan } from "./AutoMovieArchetypeEquineTeamPlan";
-import { AutoMovieArchetypeHorseRide } from "./AutoMovieArchetypeHorseRide";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import { EquineHarness } from "./equine/EquineHarness";
-import { EquineTeamCourse } from "./equine/EquineTeamCourse";
+import { EquineTeamTrajectory } from "./equine/EquineTeamTrajectory";
 
 /** Operations for harnessing a team of equines to one pole vehicle. */
 export namespace AutoMovieArchetypeEquineTeam {
@@ -32,38 +29,39 @@ export namespace AutoMovieArchetypeEquineTeam {
    * wheelers abreast `spacing` apart either side of the pole, each with its
    * chest's front at the pole head, and each further rank `length` ahead; a
    * quadriga's outer pair runs abreast of the poled pair as trace horses. Each
-   * horse's course is the team's path offset to its place (`EquineTeamCourse`),
-   * so in a turn the outside horse travels farther in proportion to its radius,
-   * and each horse keeps its own gait phase on its own ride
+   * horse's trajectory is the team's path offset to its place, so in a turn the
+   * outside horse travels farther in proportion to its radius, and each horse
+   * keeps its own gait phase on its own ride
    * (`AutoMovieArchetypeHorseRide.ride`). The vehicle is the existing towed
-   * contract (`createCart.towing`, `AutoMovieArchetypeRide.towed`) drawn by a
-   * pole head that follows the team's own course at the wheelers' hitch height.
+   * contract (`AutoMovieArchetypeCart.towing`, `AutoMovieArchetypeRide.towed`)
+   * drawn by a pole head that follows the team's own trajectory at the wheelers'
+   * hitch height.
    *
-   * The spans are laid between posed parts and vehicle-rigid points: a pole strap
-   * from each poled wheeler's inner point of draft to the pole head; the traces
-   * of a horse beside the vehicle's front from its points of draft back `trace`
-   * metres along the vehicle to the bar at its place; a leader's traces from its
-   * points of draft to the lead bar at the pole head beside its place. When the
-   * vehicle has a box driver's hand stations (`leftLineGrip`, `rightLineGrip`),
-   * each horse's reins run from its bit rings to the hand on their side, the near
-   * reins to the left hand; the team's `vehicle` ride is the moving support that
-   * driver, or a postilion's horse ride from `rides`, is carried on. While
-   * drawing every trace is taut. While braking to the course's end the wheelers
-   * hold the vehicle on the pole straps and breeching, so their traces slacken,
-   * and the leaders, which cannot brake it, slacken theirs; these are authored
-   * states, not simulated forces.
+   * The spans are laid between posed parts and vehicle-rigid points: a pole
+   * strap from each poled wheeler's inner point of draft to the pole head; the
+   * traces of a horse beside the vehicle's front from its points of draft back
+   * `trace` metres along the vehicle to the bar at its place; a leader's traces
+   * from its points of draft to the lead bar at the pole head beside its place.
+   * When the vehicle has a box driver's hand stations (`leftLineGrip`,
+   * `rightLineGrip`), each horse's reins run from its bit rings to the hand on
+   * their side, the near reins to the left hand; the team's `vehicle` ride is
+   * the moving support that driver, or a postilion's horse ride from `rides`,
+   * is carried on. While drawing every trace is taut. While braking to the
+   * trajectory's end the wheelers hold the vehicle on the pole straps and
+   * breeching, so their traces slacken, and the leaders, which cannot brake it,
+   * slacken theirs; these are authored states, not simulated forces.
    *
    * Refused: a horse count that does not match the hitch, an unharnessed horse,
    * spacing that lets two barrels touch, a rank length shorter than a horse, a
-   * course whose first or last leg is not a straight longer than every rank's
+   * trajectory whose first or last leg is not a straight longer than every rank's
    * offset, and a turn whose inside or outside horse would leave the gait's
-   * declared speeds, with the least admissible radius; the towing refuses a front
-   * axle turned past its lock.
+   * declared speeds, with the least admissible radius; the towing refuses a
+   * front axle turned past its lock.
    *
    * @param horses The harnessed horses, in place order: wheelers first, left
    *   before right, then each rank forward.
-   * @param vehicle A pole vehicle from `createCart`.
-   * @param params The hitch, spacings, course and authored states.
+   * @param vehicle A pole vehicle from `AutoMovieArchetypeCart.create`.
+   * @param params The hitch, spacings, trajectory and authored states.
    * @returns The team, sampled by film second.
    * @throws {AutoMovieArchetypeRefusal} As stated above.
    */
@@ -81,12 +79,12 @@ export namespace AutoMovieArchetypeEquineTeam {
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
   > {
-    const refuse = (
+    function refuse(
       axis: string,
       value: unknown,
       reason: string,
       minimum: number | null = null,
-    ): never => {
+    ): never {
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: "horse",
@@ -99,7 +97,7 @@ export namespace AutoMovieArchetypeEquineTeam {
         reason,
         fix: "Put harnessed horses to a pole vehicle in a hitch whose turns their gait can follow.",
       });
-    };
+    }
     for (const key of [
       "spacing",
       "length",
@@ -108,8 +106,7 @@ export namespace AutoMovieArchetypeEquineTeam {
       "sag",
       "trace",
     ] as const)
-      if (!(params[key] > 0))
-        refuse(key, params[key], "must be finite and positive");
+      if (params[key] <= 0) refuse(key, params[key], "must be positive");
     const layout: readonly AutoMovieArchetypeEquineTeamPlan.IPlace[] = places();
     if (horses.length !== layout.length)
       refuse(
@@ -140,10 +137,11 @@ export namespace AutoMovieArchetypeEquineTeam {
     );
     const widest: number = Math.max(
       ...rigs.map(
-        (rig: AutoMovieArchetypeEquine.IRig): number => 2 * rig.barrel,
+        (rig: AutoMovieArchetypeEquine.IRig): number =>
+          2 * rig.barrel.halfWidth,
       ),
     );
-    if (!(params.spacing > widest))
+    if (params.spacing <= widest)
       refuse(
         "spacing",
         params.spacing,
@@ -161,7 +159,7 @@ export namespace AutoMovieArchetypeEquineTeam {
         (place: AutoMovieArchetypeEquineTeamPlan.IPlace): boolean =>
           place.ahead > 0,
       ) &&
-      !(params.length > longest)
+      params.length <= longest
     )
       refuse(
         "length",
@@ -190,7 +188,8 @@ export namespace AutoMovieArchetypeEquineTeam {
     if (
       first?.kind !== "straight" ||
       final?.kind !== "straight" ||
-      !(first.length > reach && final.length > reach)
+      first.length <= reach ||
+      final.length <= reach
     )
       refuse(
         "legs",
@@ -213,9 +212,9 @@ export namespace AutoMovieArchetypeEquineTeam {
         AutoMovieArchetypeEquine.Affordance,
         AutoMovieArchetypeEquine.Dimension
       > =>
-        AutoMovieArchetypeHorseRide.ride(
+        AutoMovieArchetypeQuadruped.ride(
           horse,
-          EquineTeamCourse(params, placed[k]!),
+          EquineTeamTrajectory(params, placed[k]!),
           params.gait,
         ),
     );
@@ -250,7 +249,7 @@ export namespace AutoMovieArchetypeEquineTeam {
             extent: null,
           })
           .build(1),
-        EquineTeamCourse(params, { role: "wheeler", lateral: 0, ahead: 0 }),
+        EquineTeamTrajectory(params, { role: "wheeler", lateral: 0, ahead: 0 }),
       );
     const towed: AutoMovieArchetypeRide.ITowedRide<
       AutoMovieArchetypeCart.Affordance,
@@ -267,6 +266,7 @@ export namespace AutoMovieArchetypeEquineTeam {
     const reined: boolean = vehicle.affordances.some(
       (a: IAutoMovieAffordance): boolean => a.id === "leftLineGrip",
     );
+    const sag = EquineHarness.prepareSlack(params.sag, SAG_POINTS);
 
     return {
       duration: head.duration,
@@ -306,8 +306,9 @@ export namespace AutoMovieArchetypeEquineTeam {
         AutoMovieArchetypeCart.Affordance,
         AutoMovieArchetypeCart.Dimension
       > = towed.at(seconds);
-      const onVehicle = (local: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieArchetypeFrame.point(carried.placement, local);
+      function onVehicle(local: IAutoMovieVector3): IAutoMovieVector3 {
+        return AutoMovieArchetypeFrame.point(carried.placement, local);
+      }
       const lines: AutoMovieArchetypeRide.ILineState[] = [];
       placed.forEach(
         (place: AutoMovieArchetypeEquineTeamPlan.IPlace, k: number): void => {
@@ -331,7 +332,7 @@ export namespace AutoMovieArchetypeEquineTeam {
               radius: AutoMovieArchetypeCart.TRACE,
               points:
                 stage === "brake"
-                  ? EquineHarness.slack(from, to, params.sag, SAG_POINTS)
+                  ? sag(from, to)
                   : [from, to],
             });
           }
@@ -389,13 +390,15 @@ export namespace AutoMovieArchetypeEquineTeam {
      */
     function places(): AutoMovieArchetypeEquineTeamPlan.IPlace[] {
       const half: number = params.spacing / 2;
-      const pair = (
+      function pair(
         role: AutoMovieArchetypeEquineTeamPlan.Role,
         ahead: number,
-      ): AutoMovieArchetypeEquineTeamPlan.IPlace[] => [
-        { role, lateral: half, ahead },
-        { role, lateral: -half, ahead },
-      ];
+      ): AutoMovieArchetypeEquineTeamPlan.IPlace[] {
+        return [
+          { role, lateral: half, ahead },
+          { role, lateral: -half, ahead },
+        ];
+      }
       switch (params.hitch) {
         case "pair":
           return pair("wheeler", 0);
@@ -452,7 +455,7 @@ export namespace AutoMovieArchetypeEquineTeam {
       );
       params.legs.forEach(
         (leg: (typeof params.legs)[number], k: number): void => {
-          if (leg.kind === "turn" && !(leg.radius >= least))
+          if (leg.kind === "turn" && leg.radius < least)
             refuse(
               `legs[${k}].radius`,
               leg.radius,

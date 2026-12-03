@@ -4,9 +4,14 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanInstance,
+  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareInstancePosture } from "./prepareInstancePosture";
 
@@ -61,10 +66,26 @@ export namespace instance {
         window: { start: 0, end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
   };
+
+  /* Play the same rigid copy as an ordinary prepared chain member. */
+  export function prepare(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanInstance.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const motion = plan(context);
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "copy", length: motion.end, fixed: true, event: false }],
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      interrupts,
+      phases,
+      base: prepareHumanPlan(planHumanAction(motion, context)),
+      parts: [],
+    });
+  }
 
   /*
    * Plan an instance.
@@ -78,7 +99,7 @@ export namespace instance {
   ): IAutoMovieMotionHumanActionPlan {
     const p: IAutoMovieMotionHumanInstance.IParams = context.params;
     const shift: number = Math.round(p.shift ?? 0);
-    if (!(p.duration > 0) || !(shift >= 0))
+    if (p.duration <= 0 || shift < 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: p.duration > 0 ? "shift" : "duration",
@@ -88,7 +109,7 @@ export namespace instance {
         fix: "give a positive span and a whole, nonnegative shift",
       });
     return {
-      duration: p.duration,
+      end: p.duration,
       events: [],
       contacts: [],
       posture: prepareInstancePosture({
@@ -96,8 +117,8 @@ export namespace instance {
         template: context.performer(p.of),
         body: context.body,
         entered: context.entry.posture,
-        start: context.start,
-        duration: p.duration,
+        start: context.offset,
+        end: p.duration,
         lag: shift / RATE,
         turnLimit: TURN,
         rate: RATE,

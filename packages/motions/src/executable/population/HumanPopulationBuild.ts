@@ -24,13 +24,18 @@ export namespace HumanPopulationBuild {
    * Parameter end: The end.
    * Returns: The end's inputs.
    */
-  export function params(end: HumanPopulationEnds.IEnd): P {
-    const sex: Sex = end.sex;
-    const x: Record<Variable, number> = HumanPopulationEnds.measures(end);
-    const base: P = structuredClone(sex === "female" ? f1 : m1);
-    const anchor: (a: HumanPopulationAnchors.IAnchor) => number = (
-      a: HumanPopulationAnchors.IAnchor,
-    ): number => HumanPopulationAnchors.ratio(sex, a) * x[a.proxy];
+  export function params(
+    end: HumanPopulationEnds.IEnd,
+  ): IAutoMovieHumanParameters {
+    const sex: HumanPopulationSurvey.Sex = end.sex;
+    const x: Record<HumanPopulationSurvey.Variable, number> =
+      HumanPopulationEnds.measures(end);
+    const base: IAutoMovieHumanParameters = structuredClone(
+      sex === "female" ? f1 : m1,
+    );
+    function anchor(a: HumanPopulationAnchors.IAnchor): number {
+      return HumanPopulationAnchors.ratio(sex, a) * x[a.proxy];
+    }
 
     base.body.anatomy = {};
     body(base.body.anatomy, sex, x, anchor);
@@ -48,12 +53,12 @@ export namespace HumanPopulationBuild {
    * Parameter anatomy: The record to write.
    * Parameter sex: The surveyed sex.
    * Parameter x: The end's surveyed measures.
-   * Parameter anchor: Value of an anchored course.
+   * Parameter anchor: Value of an anchored trajectory.
    */
   function body(
     anatomy: IAutoMovieHumanBodyAnatomy,
-    sex: Sex,
-    x: Record<Variable, number>,
+    sex: HumanPopulationSurvey.Sex,
+    x: Record<HumanPopulationSurvey.Variable, number>,
     anchor: (a: HumanPopulationAnchors.IAnchor) => number,
   ): void {
     const k: BodyK = sex === "female" ? 0 : 1;
@@ -75,15 +80,15 @@ export namespace HumanPopulationBuild {
    * Parameter base: The person to write.
    * Parameter sex: The surveyed sex.
    * Parameter x: The end's surveyed measures.
-   * Parameter anchor: Value of an anchored course.
+   * Parameter anchor: Value of an anchored trajectory.
    */
   function head(
-    base: P,
-    sex: Sex,
-    x: Record<Variable, number>,
+    base: IAutoMovieHumanParameters,
+    sex: HumanPopulationSurvey.Sex,
+    x: Record<HumanPopulationSurvey.Variable, number>,
     anchor: (a: HumanPopulationAnchors.IAnchor) => number,
   ): void {
-    const F: (typeof HumanPopulationSurvey.FACE)[Sex] =
+    const F: (typeof HumanPopulationSurvey.FACE)[HumanPopulationSurvey.Sex] =
       HumanPopulationSurvey.FACE[sex];
     const survey: HumanPopulationSurvey.ISurvey =
       HumanPopulationSurvey.SURVEY[sex];
@@ -93,15 +98,20 @@ export namespace HumanPopulationBuild {
     const heights: number =
       x.mentonSellion /
       survey.mean[HumanPopulationConditional.index("mentonSellion")]!;
-    const h: P["head"] = base.head;
-    const refs: P[] = HumanPopulationAccess.REFERENCES[sex];
-    const mean: (f: (p: P) => number) => number = (
-      f: (p: P) => number,
-    ): number =>
-      refs.reduce((s: number, p: P): number => s + f(p), 0) / refs.length;
+    const h: IAutoMovieHumanParameters["head"] = base.head;
+    const refs: IAutoMovieHumanParameters[] =
+      HumanPopulationAccess.REFERENCES[sex];
+    function mean(f: (p: IAutoMovieHumanParameters) => number): number {
+      return (
+        refs.reduce(
+          (s: number, p: IAutoMovieHumanParameters): number => s + f(p),
+          0,
+        ) / refs.length
+      );
+    }
     const fissure: number = F.fissureLength * widths;
     const opening: number = mean(
-      (p: P): number =>
+      (p: IAutoMovieHumanParameters): number =>
         p.head.face.eyePair.left.palpebralFissureHeight /
         p.head.face.eyePair.left.palpebralFissureLength,
     );
@@ -115,9 +125,11 @@ export namespace HumanPopulationBuild {
     h.faceWidth = x.bizygomatic;
     h.mandibularWidth = F.mandibularWidth * widths;
     h.minimumFrontalWidth = F.minimumFrontalWidth * widths;
-    h.mouthOpening = mean((p: P): number => p.head.mouthOpening);
+    h.mouthOpening = mean(
+      (p: IAutoMovieHumanParameters): number => p.head.mouthOpening,
+    );
     h.mandibularLaterotrusion = mean(
-      (p: P): number => p.head.mandibularLaterotrusion,
+      (p: IAutoMovieHumanParameters): number => p.head.mandibularLaterotrusion,
     );
     for (const eye of [h.face.eyePair.left, h.face.eyePair.right]) {
       eye.palpebralFissureLength = fissure;
@@ -142,12 +154,12 @@ export namespace HumanPopulationBuild {
    * Parameter base: The person to write.
    * Parameter sex: The surveyed sex.
    * Parameter x: The end's surveyed measures.
-   * Parameter anchor: Value of an anchored course.
+   * Parameter anchor: Value of an anchored trajectory.
    */
   function extremities(
-    base: P,
-    sex: Sex,
-    x: Record<Variable, number>,
+    base: IAutoMovieHumanParameters,
+    sex: HumanPopulationSurvey.Sex,
+    x: Record<HumanPopulationSurvey.Variable, number>,
     anchor: (a: HumanPopulationAnchors.IAnchor) => number,
   ): void {
     const hand: HumanPopulationAccess.IHand = {
@@ -168,9 +180,6 @@ export namespace HumanPopulationBuild {
     };
   }
 }
-type P = IAutoMovieHumanParameters;
-type Sex = HumanPopulationSurvey.Sex;
-type Variable = HumanPopulationSurvey.Variable;
 
 /*
  * The alternatives of `BodyK`'s site.

@@ -84,20 +84,31 @@ export namespace PhysicalStepChoice {
     capture: IAutoMovieVector3,
     extra: Partial<IAutoMoviePhysicalBalance.IAssessInput> = {},
   ): IAutoMoviePhysicalBalance.IResult {
-    return AutoMovieEnginePhysicalBalance.assess({
+    const {
+      gravity = G,
+      pattern: footfall = pattern(supports.map((support) => support.bone)),
+      maximumStep = REACH,
+      margin = MARGIN,
+      inset = INSET,
+      swingDuration,
+      ...moment
+    } = extra;
+    return AutoMovieEnginePhysicalBalance.prepareAssess({
+      gravity,
+      pattern: footfall,
+      maximumStep,
+      margin,
+      inset,
+      ...(swingDuration === undefined ? {} : { swingDuration }),
+    })({
       center: { x: capture.x, y: HEIGHT, z: capture.z },
       velocity: { x: 0, y: 0, z: 0 },
-      gravity: G,
       floor: 0,
       supports,
-      pattern: pattern(supports.map((support) => support.bone)),
-      maximumStep: REACH,
-      margin: MARGIN,
       unavailable: [],
       swing: SWING,
-      inset: INSET,
       heading: FORWARD,
-      ...extra,
+      ...moment,
     });
   }
 
@@ -120,12 +131,14 @@ export namespace PhysicalStepChoice {
     const sorted: IAutoMovieVector3[] = [...points].sort(
       (a, b) => a.x - b.x || a.z - b.z,
     );
-    const cross = (
+    function cross(
       o: IAutoMovieVector3,
       a: IAutoMovieVector3,
       b: IAutoMovieVector3,
-    ): number => (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x);
-    const half = (list: IAutoMovieVector3[]): IAutoMovieVector3[] => {
+    ): number {
+      return (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x);
+    }
+    function half(list: IAutoMovieVector3[]): IAutoMovieVector3[] {
       const out: IAutoMovieVector3[] = [];
       for (const p of list) {
         while (
@@ -136,7 +149,7 @@ export namespace PhysicalStepChoice {
         out.push(p);
       }
       return out.slice(0, -1);
-    };
+    }
     return [...half(sorted), ...half([...sorted].reverse())];
   }
 

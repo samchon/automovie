@@ -1,10 +1,10 @@
 import { AutoMovieEngineCompositionContact } from "@automovie/engine";
 import type {
   IAutoMovieMark,
+  IAutoMovieMarkArrows,
   IAutoMoviePhysicalSupportWrench,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -24,20 +24,24 @@ import { nclose } from "../../internal/nclose";
  * 3. A residual of 5e-5 N on a 100 N request, inside the 1e-4 N the allocator
  *    admits, draws no shortfall; a zero allocation draws only the whole request
  *    as shortfall.
- * 4. A step or a scale that is zero or not finite is refused.
+ * 4. A nonpositive step or scale is refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes the allocated and residual arrows, per-body time selection, admitted error, zero allocation and nonpositive timing and scale inputs.
+ * @evidence contracts/development/testing.md#behavioral-verification Passes prepared vertical wrenches at known times directly to CompositionContact.markSupportWrenches, then reads arrow geometry, flag and ownership paths.
+ * @evidence contracts/development/testing.md#independent-expectations Sixty allocated and forty residual newtons give 0.12 m and 0.08 m arrows at 0.002 m/N. With zero allocation the full 0.2 m starts at the centre of mass. A 5e-5 N residual lies below the 1e-4 N admitted error.
  */
 export function test_engine_composition_mark_support_wrenches(): void {
   const interval: number = 1 / 120;
-  const mark = (
+  function mark(
     wrenches: IAutoMoviePhysicalSupportWrench[],
     seconds: number,
-  ): IAutoMovieMark[] =>
-    AutoMovieEngineCompositionContact.markSupportWrenches({
+  ): IAutoMovieMark[] {
+    return AutoMovieEngineCompositionContact.prepareMarkSupportWrenches({
       wrenches,
-      seconds,
       interval,
       metresPerNewton: 0.002,
-    });
+    })(seconds);
+  }
 
   // 1. Allocated force and its shortfall.
   const partial: IAutoMoviePhysicalSupportWrench = wrench("hero", 1, 100, 60);
@@ -109,17 +113,15 @@ export function test_engine_composition_mark_support_wrenches(): void {
   // 4. Refusals.
   for (const value of [0, -1]) {
     TestValidator.error(`a step of ${value} is refused`, (): void => {
-      AutoMovieEngineCompositionContact.markSupportWrenches({
+      AutoMovieEngineCompositionContact.prepareMarkSupportWrenches({
         wrenches: [],
-        seconds: 0,
         interval: value,
         metresPerNewton: 0.002,
       });
     });
     TestValidator.error(`a scale of ${value} is refused`, (): void => {
-      AutoMovieEngineCompositionContact.markSupportWrenches({
+      AutoMovieEngineCompositionContact.prepareMarkSupportWrenches({
         wrenches: [],
-        seconds: 0,
         interval,
         metresPerNewton: value,
       });
@@ -137,13 +139,15 @@ function wrench(
   requested: number,
   allocated: number,
 ): IAutoMoviePhysicalSupportWrench {
-  const of = (force: number): IAutoMoviePhysicalSupportWrench["requested"] => ({
-    force: { x: 0, y: force, z: 0 },
-    torque: { x: 0, y: 0, z: 0 },
-  });
+  function of(force: number): IAutoMoviePhysicalSupportWrench["requested"] {
+    return {
+      force: { x: 0, y: force, z: 0 },
+      torque: { x: 0, y: 0, z: 0 },
+    };
+  }
   return {
     body,
-    seconds,
+    time: seconds,
     origin: { x: 0, y: 1, z: 0 },
     requested: of(requested),
     allocated: of(allocated),
@@ -153,7 +157,7 @@ function wrench(
 }
 
 /** The arrows a wrench mark draws; any other shape is a wrong mark. */
-function arrows(mark: IAutoMovieMark): IAutoMovieMark.IArrows {
+function arrows(mark: IAutoMovieMark): IAutoMovieMarkArrows {
   if (mark.shape.type !== "arrows")
     throw new Error(`${mark.path} draws ${mark.shape.type}, not arrows`);
   return mark.shape;

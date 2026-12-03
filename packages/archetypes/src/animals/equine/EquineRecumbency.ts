@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
@@ -10,15 +10,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  type AutoMovieArchetypeRide,
-} from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../AutoMovieArchetypeEquineExpressionCue";
-import { EquineBlend } from "./EquineBlend";
-import { QuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
+import { prepareQuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
+import { prepareEquineBlend } from "./EquineBlend";
 
 /*
  * Lateral recumbency with the limbs extended, as a mare lies during the
@@ -57,7 +55,7 @@ export namespace EquineRecumbency {
    * Parameter cue: When and how.
    * Returns: The ride with the recumbency over its halt.
    * For a start before the halt or a
-   * transition or hold that is not finite and positive (the hold may be
+   * transition or hold that is not positive (the hold may be
    * zero).
    */
   export function after<Id extends string, D extends string>(
@@ -65,7 +63,7 @@ export namespace EquineRecumbency {
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
     cue: ICue,
   ): AutoMovieArchetypeRide.IRide<Id, D> {
-    if (!(cue.from >= ride.duration) || !(cue.down > 0) || !(cue.hold >= 0))
+    if (cue.from < ride.duration || cue.down <= 0 || cue.hold < 0)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: animal.archetype,
@@ -87,10 +85,9 @@ export namespace EquineRecumbency {
       halt.placement.rotation,
       { x: 0, y: 0, z: 1 },
     );
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
       AutoMovieEngineVector3.normalize({ x: along.x, y: 0, z: along.z }),
-      cue.side === "left" ? -90 : 90,
-    );
+    )(cue.side === "left" ? -90 : 90);
     const turned: IAutoMovieTransform = {
       ...halt.placement,
       rotation: AutoMovieEngineQuaternion.normalize(
@@ -108,63 +105,59 @@ export namespace EquineRecumbency {
     const cells: AutoMovieArchetype["convexCells"] = posed.convexCells;
     const lowest: number = Math.min(
       ...posed.parts
-        .filter(
-          (part: IAutoMovieModelPart): boolean =>
-            part.transform !== undefined && part.transform !== null,
-        )
+        .filter((part: IAutoMovieModelPart): boolean => part.transform !== null)
         .map((part: IAutoMovieModelPart): number =>
-          QuadrupedRestFloor(
-            {
-              ...part,
-              transform: AutoMovieArchetypeFrame.compose(turned, part.transform!),
-            },
+          prepareQuadrupedRestFloor(
+            part,
             cells,
-          ),
+          )(AutoMovieArchetypeFrame.compose(turned, part.transform!)),
         ),
     );
     const lying: IAutoMovieTransform = {
       ...turned,
-      translation: AutoMovieEngineVector3.add(turned.translation, { x: 0, y: -lowest, z: 0 }),
+      translation: AutoMovieEngineVector3.add(turned.translation, {
+        x: 0,
+        y: -lowest,
+        z: 0,
+      }),
     };
     const rise: number = cue.from + cue.down + cue.hold;
     const end: number = rise + cue.down;
-    const at = (seconds: number): AutoMovieArchetypeRide.ISample<Id, D> => {
-      if (seconds <= cue.from || seconds >= end)
-        return ride.at(Math.min(seconds, ride.duration));
-      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        seconds < cue.from + cue.down
-          ? (seconds - cue.from) / cue.down
-          : seconds < rise
+    const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const blend: ReturnType<typeof prepareEquineBlend<Id, D>> =
+      prepareEquineBlend(halt.archetype, halt.archetype);
+    function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
+      if (t <= cue.from || t >= end)
+        return ride.at(Math.min(t, ride.duration));
+      const share: number = eased(
+        t < cue.from + cue.down
+          ? (t - cue.from) / cue.down
+          : t < rise
             ? 1
-            : (end - seconds) / cue.down,
+            : (end - t) / cue.down,
       );
       return {
         archetype:
           share >= 1
             ? halt.archetype
-            : EquineBlend(
-                halt.archetype,
-                halt.placement,
-                halt.archetype,
-                lying,
-                share,
-              ),
+            : blend(halt.placement, lying, share),
         placement: AutoMovieArchetypeFrame.copy(lying),
-        course: halt.course,
+        trajectory: halt.trajectory,
       };
-    };
+    }
     return {
       plan: ride.plan,
       duration: end,
       instants: [
         ...ride.instants,
-        { seconds: cue.from + cue.down, label: "lie:down" },
-        { seconds: rise, label: "lie:rise" },
-        { seconds: end, label: "lie:standing" },
-      ].sort((p: Instant, q: Instant): number => p.seconds - q.seconds),
+        { time: cue.from + cue.down, label: "lie:down" },
+        { time: rise, label: "lie:rise" },
+        { time: end, label: "lie:standing" },
+      ].sort((p: Instant, q: Instant): number => p.time - q.time),
       at,
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
-        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(seconds);
+      frame: (id: Id, t: number): IAutoMovieTransform => {
+        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(t);
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
           sample.archetype.affordance(id).frame,

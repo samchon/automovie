@@ -1,20 +1,21 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanArmGeometry
-} from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
-import {
-  HumanArmTrajectoryModel
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { TestValidator } from "@nestia/e2e";
 
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
+import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import { prepareHumanArmTrajectoryInvalid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryInvalid";
+import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryEvaluate";
 
 /**
  * The bind rotations are identities and all geometry is collinear. Budget 64
@@ -34,8 +35,12 @@ const MERIT_ROUNDING_MM: number = 64 * 1000 * Number.EPSILON;
  *
  * 1. Compare the held, masked and approaching reads of the same two directed
  *    clearance pairs and task points.
- * 2. Change only the fifth knot's wrist angle. The first interior edge keeps
- *    its endpoint chord, but the material encounter between them clears.
+ * 2. Change only the fifth knot's wrist angle. The first interior edge keeps its
+ *    endpoint chord, but the material encounter between them clears.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains timed hold and task misses, directed clearance masks and certification, and remote-knot material recomputation.
+ * @evidence contracts/development/testing.md#behavioral-verification Evaluates one arm with and without a clearance mask and certificate, then changes only the distant wrist knot.
+ * @evidence contracts/development/testing.md#independent-expectations Independent miss magnitudes determine merit and the forward pair diagnostic. Reverse collision remains after forward certification and the later wrist turn removes only the material encounter.
  */
 export async function test_motions_posture_arm_model_evaluation(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -100,11 +105,8 @@ export async function test_motions_posture_arm_model_evaluation(): Promise<void>
   const forwardShort: number = 1000 * (1 / 8 - 5 / 64 - 1 / 128);
   const reverseShort: number = 1000 * (1 / 16 - 3 / 64);
 
-  const read = HumanArmTrajectoryModel.evaluate(
-    context,
+  const read = prepareHumanArmTrajectoryEvaluate(context, [false, true, false])(
     coordinates,
-    undefined,
-    [false, true, false],
   );
   TestValidator.equals("only the timed hold fails", read.failing, [
     false,
@@ -136,12 +138,11 @@ export async function test_motions_posture_arm_model_evaluation(): Promise<void>
     ),
   );
 
-  const masked = HumanArmTrajectoryModel.evaluate(
-    context,
-    coordinates,
-    undefined,
-    [true, false, false],
-  );
+  const masked = prepareHumanArmTrajectoryEvaluate(context, [
+    true,
+    false,
+    false,
+  ])(coordinates);
   TestValidator.equals(
     "excluding hold clearance keeps the task at its own waypoint",
     {
@@ -150,8 +151,8 @@ export async function test_motions_posture_arm_model_evaluation(): Promise<void>
       at: masked.worst.at,
       failing: masked.failing,
       pairs: [
-        masked.pairs[0]![1]!.deepest.size,
-        masked.pairs[0]![1]!.embedded.size,
+        masked.pairs[0]![1]!.deepest.length,
+        masked.pairs[0]![1]!.embedded.length,
       ],
     },
     {
@@ -169,14 +170,12 @@ export async function test_motions_posture_arm_model_evaluation(): Promise<void>
   );
 
   const atHold: readonly (readonly number[])[] = [fixture.zero()];
-  const unproved = HumanArmTrajectoryModel.invalid(context, 1, atHold);
-  const proved = HumanArmTrajectoryModel.invalid(context, 1, atHold, true);
-  const approach = HumanArmTrajectoryModel.invalid(
-    context,
-    1,
+  const unproved = prepareHumanArmTrajectoryInvalid(context)(1).hold(atHold);
+  const proved = prepareHumanArmTrajectoryInvalid(context)(1, true).hold(
     atHold,
-    true,
-    false,
+  );
+  const approach = prepareHumanArmTrajectoryInvalid(context)(1, true).approach(
+    atHold,
   );
   TestValidator.predicate(
     "validity without a certificate reads the forward pair",
@@ -198,12 +197,16 @@ export async function test_motions_posture_arm_model_evaluation(): Promise<void>
 }
 
 /**
- * A native material encounter takes the entire minimum-jerk curve. Solving
- * the jerk and snap continuity equations on seconds 0 through 4 with only the
- * last angle nonzero gives `q(1.5) / q(4) = 210705 / 2480128`. A 45-degree
- * turn therefore moves the 1/8-m corner by 8.339 mm at the obstacle's centre.
- * The 1.953-mm sphere no longer contains it. The chord on seconds 1 to 2
- * still crosses the centre, and knot 4 lies beyond its adjacent knots 0 to 3.
+ * A native material encounter takes the entire minimum-jerk curve. Solving the
+ * jerk and snap continuity equations on seconds 0 through 4 with only the last
+ * angle nonzero gives `q(1.5) / q(4) = 210705 / 2480128`. A 45-degree turn
+ * therefore moves the 1/8-m corner by 8.339 mm at the obstacle's centre. The
+ * 1.953-mm sphere no longer contains it. The chord on seconds 1 to 2 still
+ * crosses the centre, and knot 4 lies beyond its adjacent knots 0 to 3.
+ *
+ * The wrist travels the same chord in reverse over the next interval. The two
+ * witnesses read the live frames in interval order using one curve per
+ * evaluation. A mask leaving only the preceding stationary edge builds none.
  */
 function readMaterialAfterRemoteKnot(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
@@ -217,13 +220,14 @@ function readMaterialAfterRemoteKnot(
     setup.bones.hand,
     "material witness",
   );
-  const corner: IAutoMovieVector3 = AutoMovieEngineVector3.scale(basis.abduction, 1 / 8);
-  const at: IAutoMovieMotionHumanArmGeometry.IPlaced = HumanArmGeometry.placed(
-    setup,
-    base,
-    fixture.zero(),
-    false,
+  const corner: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    basis.abduction,
+    1 / 8,
   );
+  const at: IAutoMovieMotionHumanArmGeometry.IPlaced = preparePlaceHumanArm(
+    setup,
+    false,
+  )(base)(fixture.zero());
   const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     at.wrist,
     AutoMovieEngineQuaternion.rotateVector(at.hand, corner),
@@ -242,41 +246,83 @@ function readMaterialAfterRemoteKnot(
     radius,
   };
 
-  /** The wrist translates along its flexion axis from seconds 1 to 2. */
-  const frame = (
-    seconds: number,
-  ): IAutoMovieMotionHumanArmGeometry.IFrame => ({
-    ...base,
-    bounds: { ...base.bounds, hand: { centre: corner, radius: 0 } },
-    parent: {
-      ...base.parent,
-      position: AutoMovieEngineVector3.addScaled(
-        base.parent.position,
-        axis,
-        (Math.min(2, Math.max(1, seconds)) - 3 / 2) / 128,
-      ),
+  /** The wrist translates along its flexion axis and back from seconds 1 to 3. */
+  function frame(seconds: number): IAutoMovieMotionHumanArmGeometry.IFrame {
+    return {
+      ...base,
+      bounds: { ...base.bounds, hand: { centre: corner, radius: 0 } },
+      parent: {
+        ...base.parent,
+        position: AutoMovieEngineVector3.addScaled(
+          base.parent.position,
+          axis,
+          (1 / 2 - Math.min(1, Math.abs(seconds - 2))) / 128,
+        ),
+      },
+      shapes: [shape],
+      surface: [{ ...base.surface[0]!, point: corner }],
+    };
+  }
+  let preparations: number = 0;
+  // Only spline preparation slices this input clock to bind its segments.
+  const times: readonly number[] = new Proxy([0, 1, 2, 3, 4], {
+    get(target: number[], key: string | symbol, receiver: unknown): unknown {
+      if (key === "slice") ++preparations;
+      return Reflect.get(target, key, receiver);
     },
-    shapes: [shape],
-    surface: [corner],
   });
-  const times: readonly number[] = [0, 1, 2, 3, 4];
+  const witnessSeconds: number[] = [];
   const context: HumanArmTrajectoryModel.IContext = {
     ...fixture.context([setup], [times.map(frame)], times, false),
-    material: { parts: [shape.part], frame: (_: number, t: number) => frame(t) },
+    material: {
+      parts: [shape.part],
+      frame(_: number, t: number): IAutoMovieMotionHumanArmGeometry.IFrame {
+        witnessSeconds.push(t);
+        return frame(t);
+      },
+    },
   };
   const stillWrist: number[][] = times.map(fixture.zero);
   const turningWrist: number[][] = [...stillWrist];
   turningWrist[4] = fixture.zero();
   turningWrist[4]![6] = 45;
-  const before: HumanArmTrajectoryModel.IEvaluation =
-    HumanArmTrajectoryModel.evaluate(context, [stillWrist]);
-  const fresh: HumanArmTrajectoryModel.IEvaluation =
-    HumanArmTrajectoryModel.evaluate(context, [turningWrist]);
-  const kept: HumanArmTrajectoryModel.IEvaluation =
-    HumanArmTrajectoryModel.evaluate(context, [turningWrist], {
-      reading: before,
-      laid: [false, false, false, false, true],
-    });
+  prepareHumanArmTrajectoryEvaluate(context, [true, true, false, false, false])([
+    stillWrist,
+  ]);
+  TestValidator.equals("a stationary edge prepares no curve", preparations, 0);
+
+  const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
+    prepareHumanArmTrajectoryEvaluate(context);
+  const before: HumanArmTrajectoryModel.IEvaluation = evaluate([stillWrist]);
+  // Convert the distance rounding bound at the wrist's 1/128 m/s travel speed.
+  const timeRounding: number = (128 * MERIT_ROUNDING_MM) / 1000;
+  TestValidator.predicate(
+    "the material frames are read at the two chord midpoints in order",
+    witnessSeconds.length === 2 &&
+      nclose(witnessSeconds[0]!, 1.5, timeRounding) &&
+      nclose(witnessSeconds[1]!, 2.5, timeRounding),
+  );
+  TestValidator.equals(
+    "two witness intervals prepare one curve",
+    preparations,
+    1,
+  );
+  TestValidator.equals(
+    "each crossing chord gains its material row",
+    [before.swept[0]![1]!.length, before.swept[0]![2]!.length],
+    [2, 2],
+  );
+
+  const fresh: HumanArmTrajectoryModel.IEvaluation = evaluate([turningWrist]);
+  const kept: HumanArmTrajectoryModel.IEvaluation = evaluate([turningWrist], {
+    reading: before,
+    laid: [false, false, false, false, true],
+  });
+  TestValidator.equals(
+    "each evaluation prepares its own curve",
+    preparations,
+    3,
+  );
   TestValidator.equals(
     "a remote turn clears only the native material encounter",
     [before.swept[0]![1]!.length, fresh.swept[0]![1]!.length],

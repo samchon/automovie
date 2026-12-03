@@ -6,8 +6,8 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { physicalInertiaFactor } from "../../physics/internal/physicalInertiaFactor";
-import { AirborneMomentumDefect } from "./airborne/AirborneMomentumDefect";
-import { AirborneShapeHistory } from "./airborne/AirborneShapeHistory";
+import { prepareAirborneMomentumDefect } from "./airborne/AirborneMomentumDefect";
+import { constantAirborneFactor } from "./airborne/constantAirborneFactor";
 import { MotionTrajectoryRotation } from "./trajectory/MotionTrajectoryRotation";
 import { AutoMovieEngineMotionTrajectory } from "../AutoMovieEngineMotionTrajectory";
 
@@ -39,7 +39,7 @@ export function solveAirborneInvariant(
   )
     return undefined;
 
-  const { t0, t1 }: IAutoMovieIntegrateAirborneRotation.IProps = props;
+  const { start: t0, end: t1 }: IAutoMovieIntegrateAirborneRotation.IProps = props;
   const h: number = props.h ?? AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
   if (t1 <= t0 || h <= 0) return undefined;
   const tolerance: IAutoMovieIntegrateAirborneRotation.IProps["tolerance"] =
@@ -53,7 +53,7 @@ export function solveAirborneInvariant(
     return undefined;
 
   const factor: physicalInertiaFactor.IPrepared | undefined =
-    AirborneShapeHistory.constant(props.history, t0, t1);
+    constantAirborneFactor(props.history, t0, t1);
   if (factor === undefined) return undefined;
   const q0: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(props.q0);
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(q0);
@@ -85,22 +85,25 @@ export function solveAirborneInvariant(
   );
 
   if (props.momentumTolerance !== undefined) {
-    const defect: ReturnType<typeof AirborneMomentumDefect> =
-      AirborneMomentumDefect(
-        props.history,
-        props.momentum,
-        props.momentumTolerance,
-      );
+    const defect: (
+      t: number,
+      orientation: IAutoMovieQuaternion,
+      angularVelocity: IAutoMovieVector3,
+    ) => number = prepareAirborneMomentumDefect(
+      props.history,
+      props.momentum,
+      props.momentumTolerance,
+    );
     if (defect(t0, q0, rate) !== 0) return undefined;
   }
-  return flight(t0, t1, h, q0, rate, tangents);
+  return prepareFlight(t0, t1, h, q0, rate, tangents);
 }
 
 /*
  * Own only completed numeric data; endpoint holds and zero rotations still
  * copy.
  */
-function flight(
+function prepareFlight(
   t0: number,
   t1: number,
   h: number,
@@ -123,26 +126,26 @@ function flight(
     }),
   );
   return {
-    t0,
-    t1,
+    start: t0,
+    end: t1,
     h,
     knots: 2,
-    orientation: (seconds: number): IAutoMovieQuaternion => {
-      const elapsed: number = Math.max(t0, Math.min(t1, seconds)) - t0;
+    orientation: (t: number): IAutoMovieQuaternion => {
+      const span: number = Math.max(t0, Math.min(t1, t)) - t0;
       const result: IAutoMovieQuaternion = MotionTrajectoryRotation.turn(q0, {
-        x: elapsed * w.x,
-        y: elapsed * w.y,
-        z: elapsed * w.z,
+        x: span * w.x,
+        y: span * w.y,
+        z: span * w.z,
       })!;
       return { x: result.x, y: result.y, z: result.z, w: result.w };
     },
-    variations: (seconds: number): readonly IAutoMovieVector3[] => {
-      const elapsed: number = Math.max(t0, Math.min(t1, seconds)) - t0;
+    variations: (t: number): readonly IAutoMovieVector3[] => {
+      const span: number = Math.max(t0, Math.min(t1, t)) - t0;
       return tangents.map(
         (value: IAutoMovieVector3): IAutoMovieVector3 => ({
-          x: elapsed * value.x,
-          y: elapsed * value.y,
-          z: elapsed * value.z,
+          x: span * value.x,
+          y: span * value.y,
+          z: span * value.z,
         }),
       );
     },

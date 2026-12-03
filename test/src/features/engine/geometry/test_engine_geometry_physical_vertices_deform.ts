@@ -1,4 +1,7 @@
-import { AutoMovieEngineMath, AutoMovieEngineGeometry } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -6,9 +9,8 @@ import { createPhysicalMesh } from "../../internal/createPhysicalMesh";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * Placement (`transformMesh`) and deformation
- * (`createMeshDeformer`) keep each vertex's physical source and refuse
- * to separate declared aliases.
+ * Placement (`transformMesh`) and deformation (`createMeshDeformer`) keep each
+ * vertex's physical source and refuse to separate declared aliases.
  *
  * Fixture: the unit right triangle plus a fourth vertex at the origin aliasing
  * vertex 0 (sources 0, 1, 2, 0); a field lifting z by 0.1 within radius 2.
@@ -26,7 +28,11 @@ import { throwsError } from "../../internal/throwsError";
  *    legacy entries, recomputes them to 0, 1, 2, 0, 3, 4, 5, 6 and no longer
  *    matches the partition.
  * 5. A reference -1 is refused by both; a zero-area triangle is refused despite
- *    its sources ("finite nonzero source and output area").
+ *    its sources ("nonzero source and output area without overflow").
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names alias preservation through placement and deformation, mirrors, legacy recomputation and malformed influence.
+ * @evidence contracts/development/testing.md#behavioral-verification Places and deforms explicit-lineage and mixed legacy triangles, then observes winding, source partition and alias disagreement refusals.
+ * @evidence contracts/development/testing.md#independent-expectations An x mirror reverses triangle winding. Tenfold stretch carries 0.49 nm beyond its original grid cell. Equal field samples preserve aliases and deliberately different samples separate them.
  */
 export function test_engine_geometry_physical_vertices_deform(): void {
   const mesh: IAutoMovieMesh = createPhysicalMesh(
@@ -34,8 +40,9 @@ export function test_engine_geometry_physical_vertices_deform(): void {
     [0, 1, 2],
     [0, 1, 2, 0],
   );
-  const vertices = (m: IAutoMovieMesh): number[] =>
-    AutoMovieEngineMath.resolveMeshPhysicalVertices(m).vertices;
+  function vertices(m: IAutoMovieMesh): number[] {
+    return AutoMovieEngineMath.resolveMeshPhysicalVertices(m).vertices;
+  }
   const deform = AutoMovieEngineGeometry.createMeshDeformer([
     {
       center: { x: 0, y: 0, z: 0 },
@@ -44,15 +51,16 @@ export function test_engine_geometry_physical_vertices_deform(): void {
       stretch: { x: 0, y: 0, z: 0 },
     },
   ]);
-  const influence = (
+  function influence(
     n: number,
     zero: number,
-  ): { weight: number; gradient: IAutoMovieVector3 }[] =>
-    Array.from({ length: n }, (_: unknown, i: number) => ({
+  ): { weight: number; gradient: IAutoMovieVector3 }[] {
+    return Array.from({ length: n }, (_: unknown, i: number) => ({
       weight: i === zero ? 0 : 1,
       gradient: { x: 0, y: 0, z: 0 },
     }));
-  const owned = (label: string, out: IAutoMovieMesh): void => {
+  }
+  function owned(label: string, out: IAutoMovieMesh): void {
     out.physicalVertices!.sources[0]!.id = 99;
     out.physicalVertices!.vertices[0] = null;
     TestValidator.equals(
@@ -65,7 +73,7 @@ export function test_engine_geometry_physical_vertices_deform(): void {
       mesh.physicalVertices!.vertices[0],
       0,
     );
-  };
+  }
 
   // 1.
   const placed: IAutoMovieMesh = AutoMovieEngineGeometry.transformMesh(mesh, {
@@ -90,7 +98,9 @@ export function test_engine_geometry_physical_vertices_deform(): void {
     "scale splits",
     throwsError(
       (): unknown =>
-        AutoMovieEngineGeometry.transformMesh(grid, { scale: { x: 10, y: 1, z: 1 } }),
+        AutoMovieEngineGeometry.transformMesh(grid, {
+          scale: { x: 10, y: 1, z: 1 },
+        }),
       ["physicalVertices", "aliases disagree"],
     ),
   );
@@ -159,7 +169,7 @@ export function test_engine_geometry_physical_vertices_deform(): void {
         deform(
           createPhysicalMesh([0, 0, 0, 0, 0, 0, 1, 0, 0], [0, 1, 2], [0, 1, 2]),
         ),
-      "finite nonzero source and output area",
+      "nonzero source and output area without overflow",
     ),
   );
 }

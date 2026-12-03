@@ -1,14 +1,13 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
-import {
-  walkReach
-} from "../../../../../packages/motions/src/actions/internal/walkReach";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
+import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
+import {
+  WALK_REACH_TWIST,
+  walkReachFootPivot,
+  walkReachTurn,
+  walkReachWeight,
+} from "../../../../../packages/motions/src/compose/locomotion/walkReach";
 
 /** Rounding of a few angle sums, degrees. */
 const ROUNDING: number = 1e-9;
@@ -30,60 +29,63 @@ const ROUNDING: number = 1e-9;
  *    the flat right foot still holds the pelvis at the twist.
  * 5. With the right foot in mid-swing only the flat left one holds it, at the
  *    twist.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation A foot's stance and swing share bound pelvic heading, and a raised heel can take excess heading on its toe.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls foot claims and pelvic turn with exact swing shares, flat contacts, raised heel, and an unclaimed swing foot.
+ * @evidence contracts/development/testing.md#independent-expectations Minimum jerk yields half claim at the two tested half-fade points and zero at midswing. The specified twist and 30-degree heel lift determine the allowed turn and toe pivot.
  */
 export function test_motions_actions_walk_reach_turn(): void {
-  const foot: (
+  function foot(
     pitch: number,
     swing?: number,
-  ) => IAutoMovieMotionHumanWalkFoot.IScheduled = (
-    pitch: number,
-    swing?: number,
-  ): IAutoMovieMotionHumanWalkFoot.IScheduled => ({
-    placement: {
-      ankle: { x: 0, y: 0.08, z: 0 },
-      rotation: HumanFoot.rotation(0, pitch),
-    },
-    toes: 0,
-    ...(swing === undefined ? {} : { swing: { u: swing, off: 0, on: 1 } }),
-  });
+  ): IAutoMovieMotionHumanWalkFoot.IScheduled {
+    return {
+      placement: {
+        ankle: { x: 0, y: 0.08, z: 0 },
+        rotation: HumanFootRotation(0, pitch),
+      },
+      toes: 0,
+      ...(swing === undefined ? {} : { swing: { u: swing, off: 0, on: 1 } }),
+    };
+  }
   TestValidator.predicate(
     "the claims",
-    walkReach.weight(foot(0)) === 1 &&
+    walkReachWeight(foot(0)) === 1 &&
       nclose(
-        walkReach.weight(foot(0, 0.125)),
-        1 - AutoMovieEngineMotionSampling.minimumJerkShare(0.5),
+        walkReachWeight(foot(0, 0.125)),
+        0.5,
         ROUNDING,
       ) &&
-      walkReach.weight(foot(0, 0.5)) === 0 &&
+      walkReachWeight(foot(0, 0.5)) === 0 &&
       nclose(
-        walkReach.weight(foot(0, 0.875)),
-        AutoMovieEngineMotionSampling.minimumJerkShare(0.5),
+        walkReachWeight(foot(0, 0.875)),
+        0.5,
         ROUNDING,
       ),
   );
   const flat: IAutoMovieMotionHumanWalkFoot.IScheduled = foot(0);
-  const past: number = walkReach.TWIST + 20;
+  const past: number = WALK_REACH_TWIST + 20;
   const raised: IAutoMovieMotionHumanWalkFoot.IScheduled = foot(-30);
-  const turned: ReturnType<typeof walkReach.turn> = walkReach.turn(past, {
+  const turned: ReturnType<typeof walkReachTurn> = walkReachTurn(past, {
     left: raised,
     right: flat,
   });
   TestValidator.predicate(
     "the headings",
-    nclose(walkReach.turn(10, { left: flat, right: flat }).yaw, 10, ROUNDING) &&
+    nclose(walkReachTurn(10, { left: flat, right: flat }).yaw, 10, ROUNDING) &&
       nclose(
-        walkReach.turn(past, { left: flat, right: flat }).yaw,
-        walkReach.TWIST,
+        walkReachTurn(past, { left: flat, right: flat }).yaw,
+        WALK_REACH_TWIST,
         ROUNDING,
       ) &&
       nclose(turned.pivots.left, 20, ROUNDING) &&
       nclose(turned.pivots.right, 0, ROUNDING) &&
-      nclose(turned.yaw, walkReach.TWIST, ROUNDING) &&
-      nclose(walkReach.footPivot(past, raised), 20, ROUNDING) &&
-      walkReach.footPivot(past, foot(-30, 0.5)) === 0 &&
+      nclose(turned.yaw, WALK_REACH_TWIST, ROUNDING) &&
+      nclose(walkReachFootPivot(past, raised), 20, ROUNDING) &&
+      walkReachFootPivot(past, foot(-30, 0.5)) === 0 &&
       nclose(
-        walkReach.turn(past, { left: flat, right: foot(0, 0.5) }).yaw,
-        walkReach.TWIST,
+        walkReachTurn(past, { left: flat, right: foot(0, 0.5) }).yaw,
+        WALK_REACH_TWIST,
         ROUNDING,
       ),
   );

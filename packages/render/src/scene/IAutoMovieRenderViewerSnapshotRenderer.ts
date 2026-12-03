@@ -12,17 +12,20 @@ export interface IAutoMovieRenderViewerSnapshotRenderer {
   render: (scene: THREE.Scene, camera: THREE.Camera) => void;
 
   /** Canvas-like element owned by the renderer. */
-  domElement: {
+  domElement: IAutoMovieRenderViewerSnapshotRenderer.ISnapshotCanvas;
+}
+
+export namespace IAutoMovieRenderViewerSnapshotRenderer {
+  /** The canvas members the snapshot adapter reads. */
+  export interface ISnapshotCanvas {
     /** Current physical canvas pixel width after the original draw. */
     width: number;
-
     /** Current physical canvas pixel height after the original draw. */
     height: number;
-
     /**
      * Original synchronous canvas encoder; native fallback/failure is
      * preserved.
      */
     toDataURL: (type?: string, quality?: number) => string;
-  };
+  }
 }

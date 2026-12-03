@@ -9,8 +9,8 @@ import { createSignedOctahedron } from "../../internal/createSignedMeshFixture";
 import { throwsError } from "../../internal/predicates";
 
 /**
- * `createSignedMeshQuery` refuses a surface it cannot measure, and a
- * query that is not an xyz point, instead of returning a misleading distance.
+ * `createSignedMeshQuery` refuses a surface it cannot measure, and a query that
+ * is not an xyz point, instead of returning a misleading distance.
  *
  * Scenarios:
  *
@@ -21,8 +21,12 @@ import { throwsError } from "../../internal/predicates";
  *    refused with a message naming "Signed".
  * 2. The octahedron scaled by 1e100 and by 1e200, whose squares overflow, is
  *    refused likewise.
- * 3. Queries of zero, two and four components, and of x = 1e308, are refused with
- *    a message naming "Signed mesh".
+ * 3. Malformed query length and finite distance arithmetic overflow are refused.
+ * 4. Omitting the boundary mode gives the same result as explicit closed mode.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names invalid topology, unusable numerical scales, malformed points and admitted boundary modes.
+ * @evidence contracts/development/testing.md#behavioral-verification Creates queries on empty, collapsed, opposed, sliver and extreme inputs, then exercises point cardinality and overflow failures.
+ * @evidence contracts/development/testing.md#independent-expectations A signed distance needs complete oriented triangles and an XYZ query. The named scale products cannot produce representable distances for those cases.
  */
 export function test_engine_geometry_signed_mesh_refusals(): void {
   const source: IAutoMovieMesh = createSignedOctahedron();
@@ -54,11 +58,22 @@ export function test_engine_geometry_signed_mesh_refusals(): void {
   invalid.forEach((mesh: IAutoMovieMesh, index: number): void => {
     TestValidator.predicate(
       `surface ${index}`,
-      throwsError(() => AutoMovieEngineGeometry.createSignedMeshQuery(mesh), ["Signed"]),
+      throwsError(
+        () => AutoMovieEngineGeometry.createSignedMeshQuery(mesh),
+        ["Signed"],
+      ),
     );
   });
   const sample: (point: readonly number[]) => IAutoMovieSignedMeshQueryHit =
     AutoMovieEngineGeometry.createSignedMeshQuery(source);
+  const closed = AutoMovieEngineGeometry.createSignedMeshQuery(source, {
+    boundary: "closed",
+  });
+  TestValidator.equals(
+    "default and explicit closed",
+    sample([0, 0, 0]),
+    closed([0, 0, 0]),
+  );
   const queries: number[][] = [[], [0, 0], [0, 0, 0, 0], [1e308, 0, 0]];
   queries.forEach((point: number[], index: number): void => {
     TestValidator.predicate(

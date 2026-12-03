@@ -1,45 +1,45 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { copyArchetypePose } from "../core/internal/copyArchetypePose";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "./AutoMovieArchetypeQuadrupedLateralRestPlan";
 import { AutoMovieArchetypeQuadrupedRest } from "./AutoMovieArchetypeQuadrupedRest";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
-import { QuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
+import { QuadrupedRecord } from "./quadruped/QuadrupedRecord";
+import { prepareQuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
 
 /** Deterministic lateral-rest planning for a quadruped. */
 export namespace AutoMovieArchetypeQuadrupedLateralRest {
   /**
    * Insert a supported lateral hold and authored roll into a sternal rest clip.
    * Lateral and sternal rest are distinct observed postures. Durations, roll
-   * angle and side travel are authored rather than fitted to those observations.
-   * https://pmc.ncbi.nlm.nih.gov/articles/PMC13491436/
+   * angle and side travel are authored rather than fitted to those
+   * observations. https://pmc.ncbi.nlm.nih.gov/articles/PMC13491436/
    *
    * @param animal The rigged animal and attached geometry to support.
    * @param restParams The existing sternal plan and its complete carrier
    *   bindings.
-   * @param params Explicit rolling shape, direction and durations for this take.
+   * @param params Explicit rolling shape, direction and durations for this
+   *   take.
    * @returns One seekable rest performance with the lateral and return cues on
    *   its own clock.
    * @throws {RangeError} For inconsistent time, geometry or support at the held
    *   side.
    */
-  export function plan<
-    Id extends string,
-    D extends string,
-  >(
+  export function plan<Id extends string, D extends string>(
     animal: AutoMovieArchetype<Id, D>,
     restParams: AutoMovieArchetypeQuadrupedRestPlan.IParams,
     params: AutoMovieArchetypeQuadrupedLateralRestPlan.IParams,
@@ -48,19 +48,17 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
     const { turnSeconds, holdSeconds, side, offset, rollDegrees, tuckDegrees } =
       params;
     if (
-      !(
-        turnSeconds > 0 &&
-        holdSeconds >= 0 &&
-        offset >= 0 &&
-        rollDegrees > 0 &&
-        rollDegrees <= 180 &&
-        tuckDegrees >= 0 &&
-        tuckDegrees < 90
-      ) ||
+      turnSeconds <= 0 ||
+      holdSeconds < 0 ||
+      offset < 0 ||
+      rollDegrees <= 0 ||
+      rollDegrees > 180 ||
+      tuckDegrees < 0 ||
+      tuckDegrees >= 90 ||
       (side !== "left" && side !== "right")
     )
       throw new RangeError(
-        "Lateral rest requires a side, finite offset, admitted durations and roll and tuck angles",
+        "Lateral rest requires a side, offset, admitted durations and roll and tuck angles",
       );
     const rest: AutoMovieArchetypeQuadrupedRestPlan.IClip<Id, D> =
       AutoMovieArchetypeQuadrupedRest.plan(animal, restParams);
@@ -70,9 +68,13 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
     const sternal: number = sideOff + turnSeconds;
     const extended: number = sternal - start;
     const end: number = rest.duration + extended;
-    if (!(start < sideOn && sideOn <= sideOff && sideOff < sternal))
+    if (start >= sideOn || sideOn > sideOff || sideOff >= sternal)
       throw new RangeError("The roll clock is unrepresentable");
     const sign: number = side === "left" ? 1 : -1;
+    const roll: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+    const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
 
     // Both halves join the same independently sampled sternal animal.
     const held: AutoMovieArchetypeQuadrupedRestPlan.ISample<Id, D> =
@@ -82,19 +84,17 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
       throw new RangeError(
         "Lateral rest requires an admitted sternal support at entry",
       );
-    const neutral: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieTransform
-    > = AutoMovieEngineKinematics.prepareArticulatedRig(
-      AutoMovieArchetypeQuadrupedSkeleton.of(held.animal),
-    ).read();
-    const partCarriers: AutoMovieArchetypeQuadrupedRestPlan.IParams["parts"] = {
+    const neutral: readonly (IAutoMovieTransform | undefined)[] =
+      AutoMovieEngineKinematics.prepareArticulatedRig(
+        AutoMovieArchetypeQuadrupedSkeleton.prepareOf(held.animal)(held.animal),
+      )
+        .demand()
+        .read();
+    const partCarriers: AutoMovieArchetypeQuadrupedRestPlan.IParams["parts"] = [
       ...restParams.parts,
-    };
+    ];
     const contactCarriers: AutoMovieArchetypeQuadrupedRestPlan.IParams["contacts"] =
-      {
-        ...restParams.contacts,
-      };
+      [...restParams.contacts];
     const lowSide: readonly (readonly AutoMovieArchetypeQuadrupedBody.Bone[])[] =
       [
         AutoMovieArchetypeQuadrupedBody.BONES[
@@ -104,11 +104,39 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
           side === "left" ? "leftHind" : "rightHind"
         ],
       ];
-    const sideSole: Bound = support(tuck(1), rotation(1));
+    const tucked: readonly {
+      bone: AutoMovieArchetypeQuadrupedBody.Bone;
+      next: AutoMovieArchetypeQuadrupedBody.Bone;
+      distal: readonly AutoMovieArchetypeQuadrupedBody.Bone[];
+      root: IAutoMovieTransform;
+      link: IAutoMovieVector3;
+      turn: (angleDeg: number) => IAutoMovieQuaternion;
+    }[] = lowSide.map(([bone, next, ...distal]) => {
+      const root: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone!]]!;
+      const joint: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[next!]]!;
+      const link: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        joint.translation,
+        root.translation,
+      );
+      return {
+        bone: bone!,
+        next: next!,
+        distal,
+        root,
+        link,
+        turn: AutoMovieEngineQuaternion.prepareAxisAngle(
+          AutoMovieEngineVector3.cross(link, { x: -sign, y: 0, z: 0 }),
+        ),
+      };
+    });
+    const sideAnimal: AutoMovieArchetype<Id, D> = tuck(1);
+    const sidePlacement: IAutoMovieTransform = rotation(1);
+    const sideSole: Bound = support(sideAnimal, sidePlacement);
     if (sideSole.body > sideSole.lowest + 1e-9)
       throw new RangeError(
         `The ${side} lateral rest at ${rollDegrees} degrees rests on ${sideSole.sites.join(", ")} and leaves the flank ${sideSole.body - sideSole.lowest} m above the floor`,
       );
+    sidePlacement.translation.y = floorY - sideSole.lowest;
 
     return {
       duration: end,
@@ -127,35 +155,30 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
      * its endpoint.
      */
     function tuck(amount: number): AutoMovieArchetype<Id, D> {
-      const joints: Map<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        IAutoMovieTransform
-      > = new Map(neutral);
-      for (const [bone, next, ...distal] of lowSide) {
-        const root: IAutoMovieTransform = neutral.get(bone!)!;
-        const joint: IAutoMovieTransform = neutral.get(next!)!;
-        const link: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          joint.translation,
-          root.translation,
-        );
-        const inward: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-          AutoMovieEngineVector3.cross(link, { x: -sign, y: 0, z: 0 }),
-          tuckDegrees * amount,
-        );
+      const joints: (IAutoMovieTransform | undefined)[] = [...neutral];
+      for (const {
+        bone,
+        next,
+        distal,
+        root,
+        link,
+        turn,
+      } of tucked) {
+        const inward: IAutoMovieQuaternion = turn(tuckDegrees * amount);
         const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           AutoMovieEngineQuaternion.rotateVector(inward, link),
           link,
         );
-        joints.set(bone!, {
+        joints[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = {
           ...root,
           rotation: AutoMovieEngineQuaternion.multiply(inward, root.rotation),
-        });
-        for (const child of [next!, ...distal]) {
-          const frame: IAutoMovieTransform = neutral.get(child)!;
-          joints.set(child, {
+        };
+        for (const child of [next, ...distal]) {
+          const frame: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[child]]!;
+          joints[AutoMovieArchetypeQuadrupedSkeleton.INDEX[child]] = {
             ...frame,
             translation: AutoMovieEngineVector3.add(frame.translation, shift),
-          });
+          };
         }
       }
       return AutoMovieArchetypeQuadrupedSkeleton.apply(
@@ -173,10 +196,7 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
     function rotation(amount: number): IAutoMovieTransform {
       return {
         translation: { x: sign * offset * amount, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 0, z: 1 },
-          -sign * rollDegrees * amount,
-        ),
+        rotation: roll(-sign * rollDegrees * amount),
         scale: { x: 1, y: 1, z: 1 },
       };
     }
@@ -185,16 +205,18 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
      * Return one stateless composable rest frame on the expanded time line.
      */
     function sample(
-      seconds: number,
+      t: number,
     ): AutoMovieArchetypeQuadrupedLateralRestPlan.ISample<Id, D> {
-      if (seconds < 0 || seconds > end)
-        throw new RangeError("Lateral rest time lies outside the authored clip");
-      if (seconds < start || seconds >= sternal) {
+      if (t < 0 || t > end)
+        throw new RangeError(
+          "Lateral rest time lies outside the authored clip",
+        );
+      if (t < start || t >= sternal) {
         const original: AutoMovieArchetypeQuadrupedRestPlan.ISample<Id, D> =
           rest.sample(
-            seconds < start
-              ? seconds
-              : Math.min(rest.duration, seconds - extended),
+            t < start
+              ? t
+              : Math.min(rest.duration, t - extended),
           );
         const placement: IAutoMovieTransform = AutoMovieArchetypeFrame.upright({
           x: 0,
@@ -209,13 +231,19 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
           phase: original.phase,
         };
       }
-      const entering: boolean = seconds < sideOn;
-      const holding: boolean = seconds >= sideOn && seconds < sideOff;
+      const entering: boolean = t < sideOn;
+      const holding: boolean = t >= sideOn && t < sideOff;
+      if (holding || t === sideOff)
+        return {
+          kind: "lateral",
+          animal: copyArchetypePose(sideAnimal),
+          placement: AutoMovieArchetypeFrame.copy(sidePlacement),
+          support: [...sideSole.sites],
+          phase: holding ? "lateral" : "rolling-to-sternum",
+        };
       const fraction: number = entering
-        ? AutoMovieEngineMotionSampling.minimumJerk((seconds - start) / turnSeconds).s
-        : holding
-          ? 1
-          : AutoMovieEngineMotionSampling.minimumJerk((sternal - seconds) / turnSeconds).s;
+        ? jerk.profile((t - start) / turnSeconds).s
+        : jerk.profile((sternal - t) / turnSeconds).s;
       const animal: AutoMovieArchetype<Id, D> = tuck(fraction);
       const placement: IAutoMovieTransform = rotation(fraction);
       const bound: Bound = support(animal, placement);
@@ -225,11 +253,7 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
         animal,
         placement,
         support: bound.sites,
-        phase: entering
-          ? "rolling-to-side"
-          : holding
-            ? "lateral"
-            : "rolling-to-sternum",
+        phase: entering ? "rolling-to-side" : "rolling-to-sternum",
       };
     }
   }
@@ -257,24 +281,28 @@ interface Bound {
  * Find the exact set support over the transformed rigid solids.
  */
 function support(
-  animal: Pick<AutoMovieArchetype, "parts" | "convexCells">,
+  animal: Pick<
+    AutoMovieArchetype,
+    "archetype" | "record" | "parts" | "convexCells"
+  >,
   placement: IAutoMovieTransform,
 ): Bound {
   let lowest: number = Infinity;
   let body: number = Infinity;
-  const bounds: { id: string; height: number }[] = [];
+  const bounds: ISupportBound[] = [];
   const cells: AutoMovieArchetype["convexCells"] = animal.convexCells;
+  // The body is the barrel its producer published.
+  const barrel: AutoMovieArchetypeQuadrupedBody.IBarrel =
+    QuadrupedRecord(animal).barrel;
   for (const part of animal.parts) {
-    if (part.transform === null || part.transform === undefined)
+    if (part.transform === null)
       throw new RangeError(`Lateral rest requires a posed part ${part.id}`);
-    const posed: IAutoMovieModelPart = {
-      ...part,
-      transform: AutoMovieArchetypeFrame.compose(placement, part.transform),
-    };
-    const height: number = QuadrupedRestFloor(posed, cells);
+    const height: number = prepareQuadrupedRestFloor(
+      part,
+      cells,
+    )(AutoMovieArchetypeFrame.compose(placement, part.transform));
     lowest = Math.min(height, lowest);
-    if (part.id === "trunk" || part.id === "hindquarters")
-      body = Math.min(body, height);
+    if (Object.hasOwn(barrel, part.id)) body = Math.min(body, height);
     bounds.push({ id: part.id, height });
   }
   if (lowest === Infinity || body === Infinity)
@@ -289,4 +317,9 @@ function support(
       )
       .map((bound: { id: string }): string => bound.id),
   };
+}
+
+interface ISupportBound {
+  id: string;
+  height: number;
 }

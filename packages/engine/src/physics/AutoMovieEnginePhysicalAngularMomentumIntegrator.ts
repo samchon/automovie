@@ -30,44 +30,60 @@ export namespace AutoMovieEnginePhysicalAngularMomentumIntegrator {
    * (int) (0.03 / dt) updates (l.40), but only ever calls its `set`, which
    * bypasses the window (l.52, l.60, l.67), so the flag is a plain boolean here.
    *
-   * @param input The integrator's state; the planned capture point's rate and the
-   *   centre of mass's velocity, metres per second; the capture point's
-   *   dead-banded error from its plan, metres; the controller's update period,
-   *   seconds; and the gains, Zulu's by default.
-   * @returns The state after the update, a new one.
+   * @param prepared The controller's update period, seconds, and the gains,
+   *   Zulu's by default.
+   * @returns The update: from the integrator's state, the planned capture
+   *   point's rate and the centre of mass's velocity, metres per second, and
+   *   the capture point's dead-banded error from its plan, metres, the state
+   *   after the update, a new one.
    */
-  export function advance(input: IInput): AutoMovieEnginePhysicalAngularMomentumIntegrator.IState {
+  export function prepareAdvance(
+    prepared: IPrepareInput,
+  ): (input: IInput) => AutoMovieEnginePhysicalAngularMomentumIntegrator.IState {
     const gains: AutoMovieEnginePhysicalAngularMomentumIntegrator.IGains = {
       ...AutoMovieEnginePhysicalAngularMomentumIntegrator.ZULU,
-      ...input.gains,
+      ...prepared.gains,
     };
-    if (
-      Math.hypot(input.desiredVelocity.x, input.desiredVelocity.y) >
-      gains.threshold
-    )
-      return { stuck: false, integral: { x: 0, y: 0 } };
-    const stuck: boolean =
-      Math.hypot(input.velocity.x, input.velocity.y) < gains.threshold
-        ? true
-        : input.state.stuck;
-    if (!(gains.smart && stuck)) return { stuck, integral: { x: 0, y: 0 } };
+    const scale: number = prepared.dt * gains.ki;
+    const leak: number = Math.pow(gains.leak, prepared.dt);
+    const idle: boolean = Math.abs(gains.ki) < 1e-10;
+    return (
+      input: IInput,
+    ): AutoMovieEnginePhysicalAngularMomentumIntegrator.IState => {
+      if (
+        Math.hypot(input.desiredVelocity.x, input.desiredVelocity.y) >
+        gains.threshold
+      )
+        return { stuck: false, integral: { x: 0, y: 0 } };
+      const stuck: boolean =
+        Math.hypot(input.velocity.x, input.velocity.y) < gains.threshold
+          ? true
+          : input.state.stuck;
+      if (!(gains.smart && stuck)) return { stuck, integral: { x: 0, y: 0 } };
 
-    // integral <- integral leak^dt + K_i dt error, held within the maximum
-    // length (l.71-80).
-    const scale: number = input.dt * gains.ki;
-    const leak: number = Math.pow(gains.leak, input.dt);
-    let integral: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
-      x: input.state.integral.x * leak + input.error.x * scale,
-      y: input.state.integral.y * leak + input.error.y * scale,
-    };
-    const length: number = Math.hypot(integral.x, integral.y);
-    if (length > gains.maximum)
-      integral = {
-        x: integral.x * (gains.maximum / length),
-        y: integral.y * (gains.maximum / length),
+      // integral <- integral leak^dt + K_i dt error, held within the maximum
+      // length (l.71-80).
+      let integral: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
+        x: input.state.integral.x * leak + input.error.x * scale,
+        y: input.state.integral.y * leak + input.error.y * scale,
       };
-    if (Math.abs(gains.ki) < 1e-10) integral = { x: 0, y: 0 };
-    return { stuck, integral };
+      const length: number = Math.hypot(integral.x, integral.y);
+      if (length > gains.maximum)
+        integral = {
+          x: integral.x * (gains.maximum / length),
+          y: integral.y * (gains.maximum / length),
+        };
+      if (idle) integral = { x: 0, y: 0 };
+      return { stuck, integral };
+    };
+  }
+
+  /** What every controller update shares. */
+  export interface IPrepareInput {
+    /** The update period, seconds. */
+    dt: number;
+    /** Overrides for the default gains. */
+    gains?: Partial<AutoMovieEnginePhysicalAngularMomentumIntegrator.IGains>;
   }
 
   /** Inputs for one controller update. */
@@ -80,10 +96,6 @@ export namespace AutoMovieEnginePhysicalAngularMomentumIntegrator {
     velocity: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
     /** Current planar feedback error. */
     error: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
-    /** Elapsed time in seconds. */
-    dt: number;
-    /** Overrides for the default gains. */
-    gains?: Partial<AutoMovieEnginePhysicalAngularMomentumIntegrator.IGains>;
   }
 
   /** The integrator's state. */

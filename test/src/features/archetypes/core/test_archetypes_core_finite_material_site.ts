@@ -1,4 +1,11 @@
-import { AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame, AutoMovieArchetypeHorse } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeBuilder,
+  AutoMovieArchetypeDrawSession,
+  AutoMovieArchetypeFrame,
+  AutoMovieArchetypeHorse,
+  AutoMovieArchetypeRefusal,
+  AutoMovieArchetypeSite,
+} from "@automovie/archetypes";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
@@ -17,9 +24,15 @@ import { vclose } from "../../internal/vclose";
  * 1. Equine tread ends are 50 mm apart.
  * 2. A duplicate position on another part cannot carry the tread.
  * 3. A depthless stirrup stays on its centreline.
+ * 4. Site coordinates and opacity outside zero through one refuse.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation States the named material owner, measured extent, depthless contact and out-of-range ratio refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Queries horse and fixture equipment, compares articulated and independently posed sites, and supplies out-of-range ratios through the builder and site entry points.
+ * @evidence contracts/development/testing.md#independent-expectations A 50 mm tread extends 25 mm from centre in each direction. Its part transform carries those endpoints. A coincident decoy and a depthless contact distinguish extent and identity. Ratios 1.5 and -0.5 lie outside the unit interval.
  */
 export function test_archetypes_core_finite_material_site(): void {
-  const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> = AutoMovieArchetypeHorse.create({ tack: "saddle" });
+  const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
+    AutoMovieArchetypeHorse.create({ tack: "saddle" });
   TestValidator.equals(
     "the left material part comes from the producer",
     horse.affordance("leftStirrup").materialPart,
@@ -72,6 +85,14 @@ export function test_archetypes_core_finite_material_site(): void {
   };
   builder.affordance(tread);
   builder.affordance({ ...tread, id: "loop", depth: undefined });
+  const failures: string[] = [];
+  try {
+    builder.box("bad-opacity", dimensions, at, { opacity: 1.5 });
+    failures.push("builder opacity accepted a ratio above one");
+  } catch (error) {
+    if (!(error instanceof Error) || !error.message.includes("opacity"))
+      failures.push("builder opacity lost its input-specific refusal");
+  }
   const model = builder.build(1);
   const narrow = model.prepareArticulateSite()!;
   for (const pivot of [90, 10, 0, 60, 10]) {
@@ -124,4 +145,23 @@ export function test_archetypes_core_finite_material_site(): void {
       1e-12,
     ),
   );
+  const badCoordinates: readonly [string, number, number][] = [
+    ["u", 1.5, 0.5],
+    ["v", 0.5, -0.5],
+  ];
+  for (const [axis, u, v] of badCoordinates) {
+    try {
+      AutoMovieArchetypeSite.at("stirrup fixture", tread, u, v);
+      failures.push(
+        `site ${axis} accepted a coordinate outside zero through one`,
+      );
+    } catch (error) {
+      if (
+        !(error instanceof AutoMovieArchetypeRefusal) ||
+        error.axis !== `tread.${axis}`
+      )
+        failures.push(`site ${axis} lost its input-specific refusal`);
+    }
+  }
+  TestValidator.equals("unit-interval ratio refusals", failures, []);
 }

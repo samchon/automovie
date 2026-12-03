@@ -1,23 +1,33 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  AutoMovieMotionHumanRacketPosition,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanRacket,
+  IAutoMovieMotionHumanTemplate,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
+
+// This case waits for its action's prepared entry.
+const TEMPLATE:
+  | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanRacket.IParams>
+  | undefined = undefined;
 
 /*
  * Capture cases of the racket and golf positions from quiet standing.
@@ -43,21 +53,32 @@ export function racketCases(
   bodies: readonly string[] = ["m-average"],
 ): IMotionCaptureCase[] {
   const out: IMotionCaptureCase[] = [];
+  const kinds = [
+    "readyPosition",
+    "splitStep",
+    "golfAddress",
+  ] as const satisfies readonly AutoMovieMotionHumanRacketPosition[];
   for (const id of bodies) {
+    const suffix: string = bodies.length === 1 ? "" : `-${id}`;
+    if (TEMPLATE === undefined) {
+      for (const kind of kinds)
+        out.push(
+          FamilyCaseKit.refused(
+            `racket-${kind}${suffix}`,
+            "racket has no prepared template",
+          ),
+        );
+      continue;
+    }
     const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
     const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
       man.body.skeleton,
       man.body.profile,
     );
     const m = body.measure;
-    const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    for (const kind of [
-      "readyPosition",
-      "splitStep",
-      "golfAddress",
-    ] as const satisfies readonly IAutoMovieMotionHumanRacket.Position[]) {
+    for (const kind of kinds) {
       const name: string = `racket-${kind}${suffix}`;
-      let performance: IAutoMovieMotionHumanPerformance;
+      let performance: IAutoMovieMotionHumanPerformance.IView;
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {
@@ -69,10 +90,14 @@ export function racketCases(
               body,
               at: { x: 0, y: 0, z: 0 },
               yaw: 0,
-              proficiency: { level: "trained" as const },
+              proficiency: { type: "level", level: "trained" as const },
             },
           ],
-          composition: AutoMovieMotionHumanChain.subject("a").act("racket", { kind }).node,
+          composition: AutoMovieMotionHumanChain.subject("a").play({
+            name: "racket",
+            template: TEMPLATE,
+            params: { kind },
+          }).node,
         });
       } catch (error) {
         out.push(FamilyCaseKit.refused(name, error));
@@ -91,10 +116,14 @@ export function racketCases(
         "strokeEnd",
       );
       const relax: number = TouchVerdicts.event(performance, "a", "relax");
-      const at = (t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-        performance.bones("a", t).get(bone)!.worldPosition;
-      const width = (t: number): number =>
-        Math.abs(at(t, "leftFoot").x - at(t, "rightFoot").x);
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
+      function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+        return bonesOf(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+      }
+      function width(t: number): number {
+        return Math.abs(at(t, "leftFoot").x - at(t, "rightFoot").x);
+      }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
       ];
@@ -105,7 +134,10 @@ export function racketCases(
             everydayVerdicts.within(
               "fists apart on the handle",
               AutoMovieEngineVector3.length(
-                AutoMovieEngineVector3.subtract(at(mid, "leftHand"), at(mid, "rightHand")),
+                AutoMovieEngineVector3.subtract(
+                  at(mid, "leftHand"),
+                  at(mid, "rightHand"),
+                ),
               ),
               1.5 * m.hand,
               "mm",
@@ -120,10 +152,10 @@ export function racketCases(
         }
         case "splitStep": {
           const peak: number = (strokeStart + stroke) / 2;
-          const bones = performance.bones("a", peak);
+          const bones = bonesOf(peak);
           let low: number = Infinity;
           for (const side of ["left", "right"] as const)
-            for (const s of HumanFoot.sockets(body, bones, side))
+            for (const s of prepareHumanFootSockets(body, side)(bones))
               low = Math.min(low, s.point.y);
           verdicts.push({
             name: "both soles off the floor at the hop's peak",
@@ -131,11 +163,10 @@ export function racketCases(
             detail: `${(low * 1000).toFixed(1)} mm`,
           });
           let deepest: number = Infinity;
-          for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 96)
-            deepest = Math.min(
-              deepest,
-              HumanColliders.lowest(body, performance.bones("a", t)),
-            );
+          const lowestOf: ReturnType<typeof prepareHumanCollidersLowest> =
+            prepareHumanCollidersLowest(body);
+          for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 96)
+            deepest = Math.min(deepest, lowestOf(bonesOf(t)));
           verdicts.push(
             everydayVerdicts.within(
               "deepest point below the floor",
@@ -159,18 +190,25 @@ export function racketCases(
             at(mid, "hips"),
           );
           const lean: number =
-            (Math.acos(trunk.y / AutoMovieEngineVector3.length(trunk)) * 180) / Math.PI;
+            (Math.acos(trunk.y / AutoMovieEngineVector3.length(trunk)) * 180) /
+            Math.PI;
           verdicts.push({
             name: "trunk 25 to 45 deg from the vertical",
             passed: lean >= 25 && lean <= 45,
             detail: `${lean.toFixed(1)} deg`,
           });
           const shoulders: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.add(at(mid, "leftUpperArm"), at(mid, "rightUpperArm")),
+            AutoMovieEngineVector3.add(
+              at(mid, "leftUpperArm"),
+              at(mid, "rightUpperArm"),
+            ),
             0.5,
           );
           const hands: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.add(at(mid, "leftHand"), at(mid, "rightHand")),
+            AutoMovieEngineVector3.add(
+              at(mid, "leftHand"),
+              at(mid, "rightHand"),
+            ),
             0.5,
           );
           verdicts.push(
@@ -207,7 +245,7 @@ export function racketCases(
       }
       out.push({
         name,
-        times: TouchVerdicts.times(performance.duration, 0.1, [
+        times: TouchVerdicts.times(performance.end, 0.1, [
           [ready, "ready"],
           [stroke, "stroke"],
         ]),

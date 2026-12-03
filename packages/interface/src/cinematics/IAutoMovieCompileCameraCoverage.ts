@@ -17,7 +17,7 @@ export namespace IAutoMovieCompileCameraCoverage {
    * Throws whatever {@link compileCameraMove} throws for a framing or move
    * outside the grammar.
    */
-  export type IProps = {
+  export interface IProps {
     /** The covering camera, staged in the same scene as the hero. */
     camera: IAutoMovieCamera;
 
@@ -38,5 +38,5 @@ export namespace IAutoMovieCompileCameraCoverage {
      * {@link compileCameraMove} reads it.
      */
     frameRate?: IAutoMovieProductionFrameRate;
-  };
+  }
 }

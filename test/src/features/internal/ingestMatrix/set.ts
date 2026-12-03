@@ -2,17 +2,14 @@ import type { ExternalModelMatrixObject } from "./ExternalModelMatrixObject";
 import type { ExternalModelMatrixPath } from "./ExternalModelMatrixPath";
 
 /**
- * Apply a requested test-field mutation without reading the implementation under test.
+ * Apply a requested test-field mutation without reading the implementation
+ * under test.
  */
-export const set: (
+export function set(
   document: ExternalModelMatrixObject,
   path: ExternalModelMatrixPath,
   value: unknown,
-) => ExternalModelMatrixObject = (
-  document: ExternalModelMatrixObject,
-  path: ExternalModelMatrixPath,
-  value: unknown,
-): ExternalModelMatrixObject => {
+): ExternalModelMatrixObject {
   let cursor: unknown = document;
   for (const part of path.slice(0, -1))
     cursor = Array.isArray(cursor)
@@ -22,4 +19,4 @@ export const set: (
   if (Array.isArray(cursor)) cursor[last as number] = value;
   else (cursor as ExternalModelMatrixObject)[last] = value;
   return document;
-};
+}

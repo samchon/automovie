@@ -7,13 +7,21 @@ import { TestValidator } from "@nestia/e2e";
 
 import { namedFacts, throwsError } from "./predicates";
 
-/** Execute the next ordered assertions of test_analysis_room_acoustics.
+/**
+ * Execute the next ordered assertions of test_analysis_room_acoustics.
  *
  * Scenarios:
- * 1. every malformed room is refused at its own message.
  *
- * Unique ids, positive volume/areas, absorption in [0,1], nonnegative loss and distinct source-receiver points define request admission. The sample-limit case uses the published bound and the stated 4096 message, while other numeric accuracy belongs to Part1.
- * Duplicate surface, partition, source and receiver ids; zero/negative geometry; invalid absorption/loss/directivity; empty surfaces; excess receivers; coincident source/receiver; and duplicate target keys are refused beside the earlier valid room. This does not enumerate every possible unknown JSON shape.
+ * 1. Every malformed room is refused at its own message.
+ *
+ * Unique ids, positive volume/areas, absorption in [0,1], nonnegative loss and
+ * distinct source-receiver points define request admission. The sample-limit
+ * case uses the published bound and the stated 4096 message, while other
+ * numeric accuracy belongs to Part1. Duplicate surface, partition, source and
+ * receiver ids; zero/negative geometry; invalid absorption/loss/directivity;
+ * empty surfaces; excess receivers; coincident source/receiver; and duplicate
+ * target keys are refused beside the earlier valid room. This does not
+ * enumerate every possible unknown JSON shape.
  */
 export function assertAnalysisRoomAcousticsPart3(
   study: (
@@ -36,7 +44,7 @@ export function assertAnalysisRoomAcousticsPart3(
         (): boolean =>
           throwsError(
             (): IAutoMovieAnalysisRun => study({ volume: 0 }),
-            "room volume must be a finite number above zero",
+            "room volume must be above zero",
           ),
       ],
       [
@@ -67,7 +75,7 @@ export function assertAnalysisRoomAcousticsPart3(
           throwsError(
             (): IAutoMovieAnalysisRun =>
               study({ surfaces: [{ id: "s", area: 0, absorption: 0.5 }] }),
-            "area must be a finite number above zero",
+            "area must be above zero",
           ),
       ],
       [
@@ -101,7 +109,7 @@ export function assertAnalysisRoomAcousticsPart3(
               study({
                 partitions: [{ id: "p", area: -1, transmissionLoss: 30 }],
               }),
-            "area must be a finite number above zero",
+            "area must be above zero",
           ),
       ],
       [
@@ -154,7 +162,7 @@ export function assertAnalysisRoomAcousticsPart3(
                   },
                 ],
               }),
-            "directivity must be a finite number above zero",
+            "directivity must be above zero",
           ),
       ],
       [

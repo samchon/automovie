@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -8,10 +11,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { martialArt } from "../../sport/internal/martialArt";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -55,7 +59,7 @@ export function martialArtCases(
       "taiChiPush",
     ] as const satisfies readonly IAutoMovieMotionHumanMartialArt.Kind[]) {
       const name: string = `martial-${kind}${suffix}`;
-      let performance: IAutoMovieMotionHumanPerformance;
+      let performance: IAutoMovieMotionHumanPerformance.IView;
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {
@@ -67,10 +71,14 @@ export function martialArtCases(
               body,
               at: { x: 0, y: 0, z: 0 },
               yaw: 0,
-              proficiency: { level: "trained" as const },
+              proficiency: { type: "level", level: "trained" as const },
             },
           ],
-          composition: AutoMovieMotionHumanChain.subject("a").act("martialArt", { kind }).node,
+          composition: AutoMovieMotionHumanChain.subject("a").play({
+            name: "martialArt",
+            template: martialArt.template,
+            params: { kind },
+          }).node,
         });
       } catch (error) {
         out.push(FamilyCaseKit.refused(name, error));
@@ -79,8 +87,11 @@ export function martialArtCases(
       const ready: number = TouchVerdicts.event(performance, "a", "ready");
       const relax: number = TouchVerdicts.event(performance, "a", "relax");
       const mid: number = (ready + relax) / 2;
-      const at = (t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-        performance.bones("a", t).get(bone)!.worldPosition;
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
+      function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+        return bonesOf(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+      }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
       ];
@@ -98,15 +109,23 @@ export function martialArtCases(
               "mm",
             ),
           );
+          const legs: Record<
+            AutoMovieHumanSide,
+            [
+              AutoMovieHumanoidBone,
+              AutoMovieHumanoidBone,
+              AutoMovieHumanoidBone,
+            ]
+          > = {
+            left: ["leftUpperLeg", "leftLowerLeg", "leftFoot"],
+            right: ["rightUpperLeg", "rightLowerLeg", "rightFoot"],
+          };
           for (const side of ["left", "right"] as const) {
-            const knee: number = StanceVerdicts.included(
+            const knee: number = StanceVerdicts.prepareIncluded(
               performance,
               "a",
-              `${side}UpperLeg`,
-              `${side}LowerLeg`,
-              `${side}Foot`,
-              mid,
-            );
+              ...legs[side],
+            )(mid);
             verdicts.push({
               name: `${side} knee bent below 165 deg`,
               passed: knee < 165,
@@ -117,18 +136,21 @@ export function martialArtCases(
         }
         case "chokuZuki": {
           const fist = { surface: "fist", shape: "fist" } as const;
-          const reach = (t: number, side: AutoMovieHumanSide): number =>
-            AutoMovieEngineVector3.length(
+          const fists: Record<
+            AutoMovieHumanSide,
+            ReturnType<typeof prepareHumanTouchEffectorPoint>
+          > = {
+            left: prepareHumanTouchEffectorPoint(body, "left", fist),
+            right: prepareHumanTouchEffectorPoint(body, "right", fist),
+          };
+          function reach(t: number, side: AutoMovieHumanSide): number {
+            return AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(
-                AutoMovieMotionHumanTouchEffector.point(
-                  body,
-                  performance.bones("a", t),
-                  side,
-                  fist,
-                ),
+                fists[side](bonesOf(t)),
                 at(t, `${side}UpperArm`),
               ),
             );
+          }
           const peaks: IMartialArtCasesPeaksItem[] = [];
           for (const side of ["left", "right"] as const) {
             const grid: number[] = [];
@@ -137,9 +159,9 @@ export function martialArtCases(
             const v: number[] = grid.map((t: number): number => reach(t, side));
             for (let i: number = 1; i + 1 < v.length; i++)
               if (v[i]! > v[i - 1]! && v[i]! >= v[i + 1]! && v[i]! > 0.6 * arm)
-                peaks.push({ t: grid[i]!, side, reach: v[i]! });
+                peaks.push({ time: grid[i]!, side, reach: v[i]! });
           }
-          peaks.sort((a, b) => a.t - b.t);
+          peaks.sort((a, b) => a.time - b.time);
           verdicts.push({
             name: "four punches",
             passed: peaks.length === 4,
@@ -159,7 +181,7 @@ export function martialArtCases(
           );
           const late: number = Math.max(
             0,
-            ...peaks.map((p, i) => p.t - (ready + 2 * i * 0.2)),
+            ...peaks.map((p, i) => p.time - (ready + 2 * i * 0.2)),
           );
           verdicts.push({
             name: "each punch peaks within 400 ms of its start",
@@ -171,15 +193,16 @@ export function martialArtCases(
         case "taiChiPush": {
           const end: number = TouchVerdicts.event(performance, "a", "stroke");
           const palm = { surface: "palm", shape: "flat" } as const;
+          const palms: Record<
+            AutoMovieHumanSide,
+            ReturnType<typeof prepareHumanTouchEffectorPoint>
+          > = {
+            left: prepareHumanTouchEffectorPoint(body, "left", palm),
+            right: prepareHumanTouchEffectorPoint(body, "right", palm),
+          };
           let ahead: number = Infinity;
           for (const side of ["left", "right"] as const) {
-            const p: IAutoMovieVector3 =
-              AutoMovieMotionHumanTouchEffector.point(
-                body,
-                performance.bones("a", end),
-                side,
-                palm,
-              );
+            const p: IAutoMovieVector3 = palms[side](bonesOf(end));
             ahead = Math.min(ahead, p.z - at(end, `${side}UpperArm`).z);
           }
           verdicts.push({
@@ -191,24 +214,16 @@ export function martialArtCases(
           for (const side of ["left", "right"] as const)
             for (
               let t: number = 0;
-              t + 1 / 24 <= performance.duration;
+              t + 1 / 24 <= performance.end;
               t += 1 / 24
             ) {
-              const a = AutoMovieMotionHumanTouchEffector.point(
-                body,
-                performance.bones("a", t),
-                side,
-                palm,
-              );
-              const b = AutoMovieMotionHumanTouchEffector.point(
-                body,
-                performance.bones("a", t + 1 / 24),
-                side,
-                palm,
-              );
+              const a = palms[side](bonesOf(t));
+              const b = palms[side](bonesOf(t + 1 / 24));
               fastest = Math.max(
                 fastest,
-                AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(b, a)) * 24,
+                AutoMovieEngineVector3.length(
+                  AutoMovieEngineVector3.subtract(b, a),
+                ) * 24,
               );
             }
           verdicts.push({
@@ -221,7 +236,7 @@ export function martialArtCases(
       }
       out.push({
         name,
-        times: TouchVerdicts.times(performance.duration, 0.1, [
+        times: TouchVerdicts.times(performance.end, 0.1, [
           [ready, "ready"],
           [relax, "relax"],
         ]),
@@ -237,7 +252,7 @@ export function martialArtCases(
  * The record of `IMartialArtCasesPeaksItem`'s site.
  */
 type IMartialArtCasesPeaksItem = {
-  t: number;
+  time: number;
   side: AutoMovieHumanSide;
   reach: number;
 };

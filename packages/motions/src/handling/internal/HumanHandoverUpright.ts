@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -11,7 +14,7 @@ import { HumanHandover } from "./HumanHandover";
 
 /*
  * The turn about the world's up an upright carry takes along a path
- * (`HumanHandover.upright`): the turn chosen at instants no more than
+ * (`HumanHandoverUpright.prepared`): the turn chosen at instants no more than
  * `HumanHandover.STEP` apart by the tip each posture leaves, the request each
  * instant's yaw is fitted on, and the tip measure itself.
  */
@@ -38,13 +41,12 @@ export namespace HumanHandoverUpright {
   }
 
   /*
-   * The turn of an upright carry along a path, as `HumanHandover.upright`
-   * documents it.
+   * The turn of an upright carry along a path, as the namespace documents it.
    * Parameter body: The body.
    * Parameter side: The hand.
    * Parameter at: The posture at a second with the hand turned by a yaw, degrees.
-   * Parameter from: The path's first second.
-   * Parameter to: The path's last second.
+   * Parameter start: The path's first second.
+   * Parameter end: The path's last second.
    * Parameter ends: The turns at the two ends, degrees; a missing last end is
    * chosen as the instants between are.
    * Returns: The turn at a second, degrees.
@@ -52,17 +54,45 @@ export namespace HumanHandoverUpright {
   export function ordinary(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-    at: (seconds: number, yaw: number) => IAutoMovieMotionHumanPosture,
-    from: number,
-    to: number,
+    at: (t: number, yaw: number) => IAutoMovieMotionHumanPosture,
+    start: number,
+    end: number,
     ends: readonly [number, number | undefined],
-  ): (seconds: number) => number {
+  ): (t: number) => number {
+    const tipped: ReturnType<typeof HumanHandover.prepareTipped> =
+      HumanHandover.prepareTipped(body, side);
     return chosen(
-      (seconds: number): ((yaw: number) => number) =>
+      (t: number): ((yaw: number) => number) =>
         (yaw: number): number =>
-          HumanHandover.tipped(body, side, at(seconds, yaw)),
-      from,
-      to,
+          tipped(at(t, yaw)),
+      start,
+      end,
+      ends,
+    );
+  }
+
+  /*
+   * Reuse the transport, digit shape and posture at each search time. Only the
+   * acting wrist's turn changes between yaw candidates at that same time.
+   */
+  export function prepared(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+    at: (t: number) => IFrame,
+    start: number,
+    end: number,
+    ends: readonly [number, number | undefined],
+  ): (t: number) => number {
+    const tipped: ReturnType<typeof HumanHandover.prepareTipped> =
+      HumanHandover.prepareTipped(body, side);
+    const placed: ReturnType<typeof preparePosed> = preparePosed(side);
+    return chosen(
+      (t: number): ((yaw: number) => number) => {
+        const frame: IFrame = at(t);
+        return (yaw: number): number => tipped(placed(frame, yaw));
+      },
+      start,
+      end,
       ends,
     );
   }
@@ -70,20 +100,19 @@ export namespace HumanHandoverUpright {
   /*
    * The posture of an instant at a yaw: the acting arm's goal with its rotation
    * there, every other goal as the frame holds it.
-   * Parameter frame: The instant.
    * Parameter side: The acting hand.
-   * Parameter yaw: Degrees about world up.
-   * Returns: The posture.
+   * Returns: From the instant and a yaw (degrees about world up), the posture.
    */
-  export function posed(
-    frame: IFrame,
+  export function preparePosed(
     side: AutoMovieHumanSide,
-    yaw: number,
-  ): IAutoMovieMotionHumanPosture {
-    return {
+  ): (frame: IFrame, yaw: number) => IAutoMovieMotionHumanPosture {
+    return (frame: IFrame, yaw: number): IAutoMovieMotionHumanPosture => ({
       ...frame.posture,
-      limbs: { ...frame.posture.limbs, [`${side}Arm`]: goalOf(frame, yaw) },
-    };
+      limbs:
+        side === "left"
+          ? { ...frame.posture.limbs, leftArm: goalOf(frame, yaw) }
+          : { ...frame.posture.limbs, rightArm: goalOf(frame, yaw) },
+    });
   }
 
   /*
@@ -101,13 +130,18 @@ export namespace HumanHandoverUpright {
     if (asked === undefined || reached === undefined) return Infinity;
     const off: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.normalize(reached),
-      AutoMovieEngineQuaternion.inverse(AutoMovieEngineQuaternion.normalize(asked)),
+      AutoMovieEngineQuaternion.inverse(
+        AutoMovieEngineQuaternion.normalize(asked),
+      ),
     );
     return (
       (Math.acos(
         Math.max(
           -1,
-          Math.min(1, AutoMovieEngineQuaternion.rotateVector(off, { x: 0, y: 1, z: 0 }).y),
+          Math.min(
+            1,
+            AutoMovieEngineQuaternion.rotateVector(off, { x: 0, y: 1, z: 0 }).y,
+          ),
         ),
       ) *
         180) /
@@ -145,33 +179,38 @@ const TIE: number = 1e-9;
  * degree of change first, interpolated between.
  */
 function chosen(
-  rankAt: (seconds: number) => (yaw: number) => number,
-  from: number,
-  to: number,
+  rankAt: (t: number) => (yaw: number) => number,
+  start: number,
+  end: number,
   ends: readonly [number, number | undefined],
-): (seconds: number) => number {
+): (t: number) => number {
   // The fewest instants that keep every interval within STEP; the 1e-9
   // keeps a path an exact multiple of STEP from gaining an instant to
   // floating-point rounding of the quotient.
   const count: number = Math.max(
     1,
-    Math.ceil((to - from) / HumanHandover.STEP - 1e-9),
+    Math.ceil((end - start) / HumanHandover.STEP - 1e-9),
   );
-  const times: number[] = [from];
+  const times: number[] = [start];
   const turns: number[] = [ends[0]];
   for (let k: number = 1; k <= count; k++) {
-    const seconds: number = from + ((to - from) * k) / count;
-    times.push(seconds);
+    const time: number = start + ((end - start) * k) / count;
+    times.push(time);
     if (k === count && ends[1] !== undefined) {
       turns.push(ends[1]);
       continue;
     }
-    const rank: (yaw: number) => number = rankAt(seconds);
+    const rank: (yaw: number) => number = rankAt(time);
     const before: number = turns.at(-1)!;
     let best: number = before;
     let least: number = Infinity;
     for (const yaw of HumanHandover.YAWS) {
-      const cost: number = rank(yaw) + HOLD * Math.abs(yaw - before);
+      // FCL's distanceRecurse_ skips a branch when its lower bound cannot
+      // improve the best result. Here the tip is nonnegative, so the turn
+      // penalty alone bounds this candidate before fitting the arm.
+      const penalty: number = HOLD * Math.abs(yaw - before);
+      if (penalty >= least - TIE) continue;
+      const cost: number = rank(yaw) + penalty;
       if (cost < least - TIE) {
         least = cost;
         best = yaw;
@@ -179,7 +218,7 @@ function chosen(
     }
     turns.push(best);
   }
-  return interpolate(from, times, turns);
+  return interpolate(start, times, turns);
 }
 
 /*
@@ -187,23 +226,22 @@ function chosen(
  * after it, linear between instants.
  */
 function interpolate(
-  from: number,
+  start: number,
   times: readonly number[],
   turns: readonly number[],
-): (seconds: number) => number {
-  return (seconds: number): number => {
-    if (!(seconds > from)) return turns[0]!;
-    let low: number = 1;
-    let high: number = times.length;
-    while (low < high) {
-      const middle: number = Math.floor((low + high) / 2);
-      if (seconds <= times[middle]!) high = middle;
-      else low = middle + 1;
-    }
+): (t: number) => number {
+  const first: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      times.length,
+      (index: number): number => times[index]!,
+    );
+  return (t: number): number => {
+    if (t <= start) return turns[0]!;
+    const low: number = first(t);
     if (low === times.length) return turns.at(-1)!;
     return (
       turns[low - 1]! +
-      ((turns[low]! - turns[low - 1]!) * (seconds - times[low - 1]!)) /
+      ((turns[low]! - turns[low - 1]!) * (t - times[low - 1]!)) /
         (times[low]! - times[low - 1]!)
     );
   };

@@ -1,11 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDanceBeats,
-  IAutoMovieMotionHumanDanceCourse,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanGroupDance,
@@ -14,8 +18,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { ExerciseKey } from "./ExerciseKey";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * A circle dance: the members stand evenly round a centre facing it, hands
@@ -52,19 +56,19 @@ export namespace groupDanceCircle {
   export const TRAVEL: number = 0.45;
 
   /*
-   * The circle dance's course.
+   * The circle dance's trajectory.
    * Parameter context: The member's context.
    * Parameter beats: The member's beat clock, its offset already in.
    * Parameter shared: The shared beat clock, without the member's offset.
-   * Returns: The course.
+   * Returns: The trajectory.
    * When the centre or the count is missing, or the
    * neighbours' hands cannot meet.
    */
-  export function course(
+  export function trajectory(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGroupDance.IParams>,
     beats: IAutoMovieMotionHumanDanceBeats,
     shared: IAutoMovieMotionHumanDanceBeats,
-  ): IAutoMovieMotionHumanDanceCourse {
+  ): IAutoMovieMotionHumanDanceTrajectory {
     const p: IAutoMovieMotionHumanGroupDance.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -86,7 +90,9 @@ export namespace groupDanceCircle {
         (context.entry.feet.left.ankle.z + context.entry.feet.right.ankle.z) /
         2,
     };
-    const radius: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(start, centre));
+    const radius: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(start, centre),
+    );
     const angle0: number = Math.atan2(start.x - centre.x, start.z - centre.z);
     const half: number =
       Math.hypot(
@@ -100,15 +106,16 @@ export namespace groupDanceCircle {
     const gap: number = (2 * Math.PI) / p.members;
 
     // The joined hands' point: the chord's midpoint, at both members' height.
-    const height: (other: string | undefined) => number = (
-      other: string | undefined,
-    ): number =>
-      (HAND * body.measure.stature +
-        HAND *
-          (other === undefined
-            ? body.measure.stature
-            : context.performer(other).body.measure.stature)) /
-      2;
+    function height(other: string | undefined): number {
+      return (
+        (HAND * body.measure.stature +
+          HAND *
+            (other === undefined
+              ? body.measure.stature
+              : context.performer(other).body.measure.stature)) /
+        2
+      );
+    }
     const reach: number =
       body.measure.upperArm + body.measure.forearm + body.measure.hand;
     const chord: number = radius * Math.sin(gap / 2);
@@ -128,25 +135,28 @@ export namespace groupDanceCircle {
         fix: "draw the circle tighter or add members",
       });
 
-    // The station's angle on the shared clock: a step pair a sweep.
-    const station: (
-      t: number,
+    const turnAbout: ReturnType<
+      typeof AutoMovieEngineQuaternion.prepareAxisAngle
+    > = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    // The station's angle on a clock: a step pair a sweep.
+    function prepareStation(
       clock: IAutoMovieMotionHumanDanceBeats,
-    ) => number = (
-      t: number,
-      clock: IAutoMovieMotionHumanDanceBeats,
-    ): number => {
-      const u: number = Math.max(0, (t - clock.at(1)) / (2 * clock.period));
-      const pairs: number = Math.min(Math.floor(clock.count / 2), u);
-      return angle0 + sweep * pairs;
-    };
-    const place: (
+    ): (t: number) => number {
+      const first: number = clock.at(1);
+      const span: number = 2 * clock.period;
+      const whole: number = Math.floor(clock.count / 2);
+      return (t: number): number => {
+        const u: number = Math.max(0, (t - first) / span);
+        const pairs: number = Math.min(whole, u);
+        return angle0 + sweep * pairs;
+      };
+    }
+    const sharedStation: (t: number) => number = prepareStation(shared);
+    const ownStation: (t: number) => number = prepareStation(beats);
+    function place(
       angle: number,
       side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanFoot.IPlacement = (
-      angle: number,
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanFoot.IPlacement => {
+    ): IAutoMovieMotionHumanFoot.IPlacement {
       const out: IAutoMovieVector3 = {
         x: Math.sin(angle),
         y: 0,
@@ -155,72 +165,79 @@ export namespace groupDanceCircle {
       const yaw: number = (Math.atan2(-out.x, -out.z) * 180) / Math.PI;
       const left: IAutoMovieVector3 = { x: -out.z, y: 0, z: out.x };
       const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(centre, AutoMovieEngineVector3.scale(out, radius)),
+        AutoMovieEngineVector3.add(
+          centre,
+          AutoMovieEngineVector3.scale(out, radius),
+        ),
         AutoMovieEngineVector3.scale(left, side === "left" ? half : -half),
       );
       return {
         ankle: { ...point, y: floor },
-        rotation: HumanFoot.rotation(yaw, 0),
+        rotation: HumanFootRotation(yaw, 0),
       };
-    };
+    }
     const end: number = beats.at(beats.count) + beats.period;
     const travel: number = TRAVEL * beats.period;
+    // A foot stands from the entry and leaves each place `travel` before the
+    // next step lands on the next beat of its side; the last stays to the end.
+    function keysOf(
+      side: AutoMovieHumanSide,
+    ): IAutoMovieMotionHumanDanceFootKey[] {
+      const steps: number[] = Array.from(
+        { length: beats.count },
+        (_: unknown, i: number): number => i + 1,
+      ).filter((k: number): boolean => (k % 2 === 1 ? "right" : "left") === side);
+      const arrivals: { at: number; place: IAutoMovieMotionHumanFoot.IPlacement; clearance: number }[] = [
+        {
+          at: 0,
+          place: { ...context.entry.feet[side] },
+          clearance: 0,
+        },
+        ...steps.map(
+          (k: number): {
+            at: number;
+            place: IAutoMovieMotionHumanFoot.IPlacement;
+            clearance: number;
+          } => ({
+            at: beats.at(k),
+            place: place(angle0 + sweep * Math.ceil(k / 2), side),
+            clearance: LIFT * body.measure.stature,
+          }),
+        ),
+      ];
+      return arrivals.map(
+        (
+          arrival: { at: number; place: IAutoMovieMotionHumanFoot.IPlacement; clearance: number },
+          i: number,
+        ): IAutoMovieMotionHumanDanceFootKey => ({
+          time: arrival.at,
+          leave:
+            i + 1 < arrivals.length
+              ? Math.max(arrival.at, arrivals[i + 1]!.at - travel)
+              : end,
+          place: arrival.place,
+          bears: true,
+          clearance: arrival.clearance,
+        }),
+      );
+    }
     const keys: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanDanceFootKey[]
-    > = {
-      left: [
-        {
-          at: 0,
-          leave: Infinity,
-          place: { ...context.entry.feet.left },
-          bears: true,
-          clearance: 0,
-        },
-      ],
-      right: [
-        {
-          at: 0,
-          leave: Infinity,
-          place: { ...context.entry.feet.right },
-          bears: true,
-          clearance: 0,
-        },
-      ],
-    };
-    for (let k: number = 1; k <= beats.count; k++) {
-      const side: AutoMovieHumanSide = k % 2 === 1 ? "right" : "left";
-      const pair: number = Math.ceil(k / 2);
-      const list: IAutoMovieMotionHumanDanceFootKey[] = keys[side];
-      const t: number = beats.at(k);
-      const last: IAutoMovieMotionHumanDanceFootKey = list[list.length - 1]!;
-      last.leave = Math.max(last.at, t - travel);
-      list.push({
-        at: t,
-        leave: Infinity,
-        place: place(angle0 + sweep * pair, side),
-        bears: true,
-        clearance: LIFT * body.measure.stature,
-      });
-    }
-    for (const side of ["left", "right"] as const)
-      keys[side][keys[side].length - 1]!.leave = end;
+    > = { left: keysOf("left"), right: keysOf("right") };
 
-    const hand: (
+    function hand(
       t: number,
       side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanArmTarget.ITarget = (
-      t: number,
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanArmTarget.ITarget => {
-      const angle: number = station(t, shared);
+    ): IAutoMovieMotionHumanArmTarget.ITarget {
+      const angle: number = sharedStation(t);
       const toward: number = side === "right" ? 1 : -1;
       const mid: number = angle + (toward * gap) / 2;
       const point: IAutoMovieVector3 = {
         x: centre.x + radius * Math.cos(gap / 2) * Math.sin(mid),
         y:
           floor -
-          body.rest.get("leftFoot")!.y +
+          body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y +
           height(side === "left" ? p.left : p.right),
         z: centre.z + radius * Math.cos(gap / 2) * Math.cos(mid),
       };
@@ -230,26 +247,24 @@ export namespace groupDanceCircle {
         surface: "palm",
         shape: "relaxed",
         point,
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw),
+        rotation: turnAbout(yaw),
         bend: { ...point, y: point.y - 0.3 },
       };
-    };
-    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
+    }
+    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
       body,
-      {},
-      {},
-    ).joints;
+    )({}, {}).joints;
     return {
-      duration: end,
+      end: end,
       left: keys.left,
       right: keys.right,
       hips: (): IAutoMovieVector3 => entry.root,
       yaw: (t: number): number => {
-        const angle: number = station(t, beats);
+        const angle: number = ownStation(t);
         return (Math.atan2(-Math.sin(angle), -Math.cos(angle)) * 180) / Math.PI;
       },
       joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,
-      hands: (t: number): IAutoMovieMotionHumanDanceCourse.IHands => ({
+      hands: (t: number): IAutoMovieMotionHumanDanceTrajectory.IHands => ({
         ...(p.left === undefined ? {} : { left: hand(t, "left") }),
         ...(p.right === undefined ? {} : { right: hand(t, "right") }),
       }),
@@ -261,8 +276,8 @@ export namespace groupDanceCircle {
                 side: "left" as const,
                 subject: p.left,
                 bone: "rightHand" as const,
-                from: 0,
-                to: 1,
+                start: 0,
+                end: 1,
               },
             ]),
         ...(p.right === undefined
@@ -272,8 +287,8 @@ export namespace groupDanceCircle {
                 side: "right" as const,
                 subject: p.right,
                 bone: "leftHand" as const,
-                from: 0,
-                to: 1,
+                start: 0,
+                end: 1,
               },
             ]),
       ],

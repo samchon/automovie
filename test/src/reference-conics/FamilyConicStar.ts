@@ -1,49 +1,49 @@
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 import { AutoMovieHumanConicLoft } from "@automovie/human";
 import { FamilyConicExcursion as X } from "./FamilyConicExcursion";
 import type { FamilyConicSection as C } from "./FamilyConicSection";
 import { FamilyConicSource as R } from "./FamilyConicSource";
 
 /**
- * Whether a region's sections are star-shaped about a trial course: the reference cut by each plane normal to the course, the cut's
+ * Whether a region's sections are star-shaped about a trial path: the reference cut by each plane normal to the path, the cut's
  * outermost loop kept only inside the region's box and closed across the box by chords, and each piece read along `RAYS` rays from the
- * course point (`FamilyConicExcursion.star`, the fit's own test). A ray that crosses a piece more than once is a fold; a piece the course
- * point lies outside of misses some rays. A family can carry a region only on a course under which every section is star-shaped (lofting.md,
- * One section family: "The method's limit is that each section is star-shaped about the family's course").
+ * path point (`FamilyConicExcursion.star`, the fit's own test). A ray that crosses a piece more than once is a fold; a piece the path
+ * point lies outside of misses some rays. A family can carry a region only on a path under which every section is star-shaped (lofting.md,
+ * One section family: "The method's limit is that each section is star-shaped about the family's path").
  *
  * Usage, from `test`: `node <bundle> <trials.json> [--least=<triangles>] [--detail]`, a list of `{ label, centres: [[x, y, z], ...], up: [x, y, z], box: [x0, x1, y0, y1,
  * z0, z1], step }`, mm; it writes `star.txt` under `test/.shots/family-conic-star/<stamp>/`.
  */
 export namespace FamilyConicStar {
-  /** One trial course and the region it is read over. */
+  /** One trial path and the region it is read over. */
   export interface ITrial {
     /** Its name in the report. */
     label: string;
 
-    /** The course's centres, mm, in the reference frame. */
+    /** The path's centres, mm, in the reference frame. */
     centres: [number, number, number][];
 
     /** The direction the chart's `u` starts from. */
     up: [number, number, number];
 
-    /** Each joint's half turn arclength, mm, for a course of more than two centres (`AutoMovieEngineViewAxis.jointed`); absent, none. */
+    /** Each joint's half turn arclength, mm, for a path of more than two centres (`AutoMovieEngineViewAxis.jointed`); absent, none. */
     halves?: number[];
 
     /** The region's box, `[x0, x1, y0, y1, z0, z1]`, mm: only skin inside it is the region's. */
     box: [number, number, number, number, number, number];
 
-    /** With it, only skin within this distance of the course point in the section's plane is the region's as well, mm: a box cannot follow a curved course. */
+    /** With it, only skin within this distance of the path point in the section's plane is the region's as well, mm: a box cannot follow a curved path. */
     radius?: number;
 
     /**
-     * With `radius`: the reach on a curved course's inner side is limited to the course's local bend radius, the outer side and the rest
+     * With `radius`: the reach on a curved path's inner side is limited to the path's local bend radius, the outer side and the rest
      * keeping the whole radius. Neighbouring sections cross where they meet, at the bend radius on the turn's inner side, so a sweep's
      * sections reach no farther there; the jaw's U at menton is real anatomy (least radius 9.4 mm against a 25 mm reach).
      */
     inner?: boolean;
 
-    /** Station step along the course, mm. */
+    /** Station step along the path, mm. */
     step: number;
   }
 
@@ -69,15 +69,15 @@ export namespace FamilyConicStar {
     return out;
   }
 
-  /** A region's section on its course: the star-shaped piece about the course point, and the closure that closes it on the course's side. */
+  /** A region's section on its path: the star-shaped piece about the path point, and the closure that closes it on the path's side. */
   export interface IRegionSection {
-    /** Station along the course, mm. */
+    /** Station along the path, mm. */
     s: number;
 
-    /** The section's points, counter-clockwise about the course point, chart mm: the skin's run, then the closure's points. */
+    /** The section's points, counter-clockwise about the path point, chart mm: the skin's run, then the closure's points. */
     points: C.P[];
 
-    /** The closure, from the skin's last point round to its first, as phases about the course point, radians. */
+    /** The closure, from the skin's last point round to its first, as phases about the path point, radians. */
     closure: [number, number];
   }
 
@@ -89,13 +89,13 @@ export namespace FamilyConicStar {
     /** The region's reach along a phase, chart mm. */
     along: (phi: number) => number;
 
-    /** The course's bend radius at the station, mm; infinite on a straight stretch. */
+    /** The path's bend radius at the station, mm; infinite on a straight stretch. */
     bend: number;
   }
 
   /**
-   * The region of a station's plane a trial reads: within `radius` of the course point, and with `inner` no farther than the course's local
-   * bend radius toward the bend's centre. The bend is read from the course's points `BEND_STEP_MM` either side.
+   * The region of a station's plane a trial reads: within `radius` of the path point, and with `inner` no farther than the path's local
+   * bend radius toward the bend's centre. The bend is read from the path's points `BEND_STEP_MM` either side.
    */
   export function reach(trial: ITrial, axis: { at: (s: number) => { origin: readonly number[]; u: readonly number[]; v: readonly number[] } }, s: number): IReach {
     const radius: number = trial.radius ?? Infinity;
@@ -116,18 +116,18 @@ export namespace FamilyConicStar {
     };
   }
 
-  /** How far either side a course's bend is read, mm. */
+  /** How far either side a path's bend is read, mm. */
   export const BEND_STEP_MM: number = 3;
 
-  /** The closure's step round the course point, radians. */
+  /** The closure's step round the path point, radians. */
   const CLOSURE_STEP: number = Math.PI / 90;
 
   /**
-   * A region's sections for the convert tool: at every station of the trial course, the piece of the reference's cut inside the region
-   * that, closed, is star-shaped about the course point. A closure is invented shape, never data: its only job is to keep the section
-   * star-shaped about its course point and on its parent's side. With a `radius` it runs along the region's own boundary on the course's
-   * side, from the skin's last point round to its first, so the course point always lies inside; a straight chord between the two passed
-   * between the skin and a course point set inside a blunt edge, which left that point outside. Without one it is that chord. A station
+   * A region's sections for the convert tool: at every station of the trial path, the piece of the reference's cut inside the region
+   * that, closed, is star-shaped about the path point. A closure is invented shape, never data: its only job is to keep the section
+   * star-shaped about its path point and on its parent's side. With a `radius` it runs along the region's own boundary on the path's
+   * side, from the skin's last point round to its first, so the path point always lies inside; a straight chord between the two passed
+   * between the skin and a path point set inside a blunt edge, which left that point outside. Without one it is that chord. A station
    * with no such piece is left out.
    */
   export function regionSections(source: R.ISource, trial: ITrial, from: number, to: number, mesh: R.ISource["all"] = source.all): IRegionSection[] {
@@ -207,7 +207,7 @@ export namespace FamilyConicStar {
   }
 
   /**
-   * One region section's numbers for the report: its closure's share of the turn about the course point and of the section's length, and
+   * One region section's numbers for the report: its closure's share of the turn about the path point and of the section's length, and
    * the longest step between neighbouring skin points with its two ends in the reference frame (a bridged opening, such as the fissure
    * between the lids, shows as one long step).
    */
@@ -244,7 +244,7 @@ export namespace FamilyConicStar {
     const file: string | undefined = process.argv[2];
     if (file === undefined) throw new Error("usage: FamilyConicStar <trials.json>");
     const trials: ITrial[] = JSON.parse(await fs.readFile(file, "utf8")) as ITrial[];
-    const root: string = path.resolve(process.cwd(), "..");
+    const root: string = nodePath.resolve(process.cwd(), "..");
     const source: R.ISource = await R.load(root);
     const lines: string[] = [];
     // `--least=<triangles>`: the reference's detached pieces smaller than that are dropped first (`components`).
@@ -286,14 +286,14 @@ export namespace FamilyConicStar {
         });
         rows.push(`  ${s.toFixed(1).padStart(6)}  ${found.length} piece(s): ${reads.join("; ")}`);
       }
-      lines.push(`## ${trial.label}: course ${JSON.stringify(trial.centres)}, up ${JSON.stringify(trial.up)}, box ${JSON.stringify(trial.box)}, ${length.toFixed(1)} mm`, `pieces star-shaped ${star}, folded ${folded}, course point outside ${missed}; stations with no skin in the box ${empty}`, ...rows, "");
+      lines.push(`## ${trial.label}: path ${JSON.stringify(trial.centres)}, up ${JSON.stringify(trial.up)}, box ${JSON.stringify(trial.box)}, ${length.toFixed(1)} mm`, `pieces star-shaped ${star}, folded ${folded}, path point outside ${missed}; stations with no skin in the box ${empty}`, ...rows, "");
       // `--detail`: every star-shaped section's closure share and longest skin step (`measure`).
       if (process.argv.includes("--detail")) for (const section of regionSections(source, trial, 0, length, mesh)) lines.push(`  ${section.s.toFixed(1).padStart(6)}  ${measure(section, axis.at(section.s))}`);
       if (process.argv.includes("--detail")) lines.push("");
     }
-    const out: string = path.join(root, "test/.shots/family-conic-star", new Date().toISOString().replaceAll(":", "-"));
+    const out: string = nodePath.join(root, "test/.shots/family-conic-star", new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
-    await fs.writeFile(path.join(out, "star.txt"), lines.join("\n"));
+    await fs.writeFile(nodePath.join(out, "star.txt"), lines.join("\n"));
     process.stdout.write(JSON.stringify({ out }) + "\n" + lines.filter((line: string): boolean => line.startsWith("##") || line.startsWith("pieces")).join("\n") + "\n");
   }
 }

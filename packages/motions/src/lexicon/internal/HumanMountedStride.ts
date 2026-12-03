@@ -30,28 +30,28 @@ export namespace HumanMountedStride {
    * A point given in the carrier frame, carried by the carrier's frame averaged
    * over one stride centred on a film second.
    * Parameter carrier: The carrier frame reader.
-   * Parameter film: Film seconds.
-   * Parameter point: The point in the carrier frame.
    * Parameter stride: The stride, seconds.
-   * Returns: The averaged world point, metres.
+   * Returns: A reader of a second and the point in the carrier frame, giving
+   * the averaged world point, metres.
    */
-  export function level(
+  export function prepareLevel(
     carrier: HumanMountedFrame.Reader,
-    film: number,
-    point: IAutoMovieVector3,
     stride: number,
-  ): IAutoMovieVector3 {
-    let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (let k: number = 0; k < SAMPLES; ++k) {
-      const at: IAutoMovieRigidTransform = carrier(
-        film + ((k + 0.5) / SAMPLES - 0.5) * stride,
-      );
-      sum = AutoMovieEngineVector3.add(
-        sum,
-        AutoMovieEngineVector3.add(at.position, AutoMovieEngineQuaternion.rotateVector(at.rotation, point)),
-      );
-    }
-    return AutoMovieEngineVector3.scale(sum, 1 / SAMPLES);
+  ): (t: number, point: IAutoMovieVector3) => IAutoMovieVector3 {
+    const offsets: number[] = [];
+    for (let k: number = 0; k < SAMPLES; ++k)
+      offsets.push(((k + 0.5) / SAMPLES - 0.5) * stride);
+    return (t: number, point: IAutoMovieVector3): IAutoMovieVector3 => {
+      let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      for (const offset of offsets) {
+        const at: IAutoMovieRigidTransform = carrier(t + offset);
+        sum = AutoMovieEngineVector3.add(
+          sum,
+          AutoMovieEngineVector3.add(at.position, AutoMovieEngineQuaternion.rotateVector(at.rotation, point)),
+        );
+      }
+      return AutoMovieEngineVector3.scale(sum, 1 / SAMPLES);
+    };
   }
 
   /*
@@ -75,28 +75,34 @@ export namespace HumanMountedStride {
   /*
    * A held grip moved along its own axis, toward what it leads and back, once a
    * stride: a jockey's hand ride along the reins.
-   * Parameter grip: The grip where the carrier has it.
-   * Parameter phase: Seconds into the stride clock.
    * Parameter stride: The stride, seconds.
-   * Parameter reach: How far the hands go each way, metres.
-   * Returns: The moved grip.
+   * Returns: A reader of the grip where the carrier has it, the seconds into
+   * the stride clock and how far the hands go each way (metres), giving the
+   * moved grip.
    */
-  export function push(
-    grip: HumanRideHands.IMaterialGrip,
-    phase: number,
+  export function preparePush(
     stride: number,
+  ): (
+    grip: HumanRideHands.IMaterialGrip,
+    t: number,
     reach: number,
-  ): HumanRideHands.IMaterialGrip {
-    if (grip.axis === undefined || reach === 0) return grip;
-    return {
-      ...grip,
-      point: AutoMovieEngineVector3.add(
-        grip.point,
-        AutoMovieEngineVector3.scale(
-          grip.axis,
-          reach * Math.sin((2 * Math.PI * phase) / stride),
+  ) => HumanRideHands.IMaterialGrip {
+    return (
+      grip: HumanRideHands.IMaterialGrip,
+      t: number,
+      reach: number,
+    ): HumanRideHands.IMaterialGrip => {
+      if (grip.axis === undefined || reach === 0) return grip;
+      return {
+        ...grip,
+        point: AutoMovieEngineVector3.add(
+          grip.point,
+          AutoMovieEngineVector3.scale(
+            grip.axis,
+            reach * Math.sin((2 * Math.PI * t) / stride),
+          ),
         ),
-      ),
+      };
     };
   }
 }

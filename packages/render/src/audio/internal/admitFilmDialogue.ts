@@ -41,15 +41,13 @@ export async function admitFilmDialogue(
       );
     seen.add(line.id);
   }
-  const read: (path: string) => Promise<Uint8Array> = async (
-    path: string,
-  ): Promise<Uint8Array> => {
+  async function read(path: string): Promise<Uint8Array> {
     try {
       return await props.read(path);
     } catch (cause) {
       throw new Error(`Film sound cannot read "${path}".`, { cause });
     }
-  };
+  }
 
   const clock: Pick<
     IAutoMovieProductionSoundPlan,
@@ -96,17 +94,16 @@ const SAMPLE_RATE: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
 /*
  * The line as the sound plan places it, over its speech span.
  */
-const span: (
+function span(
   line: IAutoMovieFilmSound.ILine,
   endFrame: number,
-) => IAutoMovieMixFilmSound.ILine["line"] = (
-  line: IAutoMovieFilmSound.ILine,
-  endFrame: number,
-): IAutoMovieMixFilmSound.ILine["line"] => ({
-  id: line.id,
-  text: line.text,
-  language: line.language,
-  ...(line.speaker === undefined ? {} : { speaker: line.speaker }),
-  startFrame: line.startFrame,
-  endFrame,
-});
+): IAutoMovieMixFilmSound.ILine["line"] {
+  return {
+    id: line.id,
+    text: line.text,
+    language: line.language,
+    ...(line.speaker === undefined ? {} : { speaker: line.speaker }),
+    startFrame: line.startFrame,
+    endFrame,
+  };
+}

@@ -3,6 +3,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionWidth,
   IAutoMovieConstructionWidths,
+  IAutoMovieResult,
   IAutoMovieSolidJoin,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
@@ -72,22 +73,32 @@ export function test_engine_geometry_width_curvature_caps(): void {
   function chords(
     radius: number,
     part: IAutoMovieConstructionWidth,
-  ): number[] | string {
-    const made: IAutoMovieSolidJoin.IInput["width"] | string =
+  ): IAutoMovieResult<number[]> {
+    const made: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"]> =
       AutoMovieEngineConstructionWidths.create(
         part,
         { type: "chord", value: 0.001 },
         true,
         traced(radius),
       );
-    if (typeof made === "string") return made;
-    const law: (t: number) => number = made.part as (t: number) => number;
-    return [0, 1, 2, 3].map((k: number): number => law((Math.PI * k) / 2));
+    if (!made.success) return made;
+    const law: IAutoMovieSolidJoin.IPartWidth = made.value.part;
+    if (typeof law === "function" || law.type !== "sampled")
+      throw new Error("a curvature width must give a sampled law");
+    return {
+      success: true,
+      value: [0, 1, 2, 3].map(
+        (k: number): number => law.width((Math.PI * k) / 2),
+      ),
+    };
   }
-  function close(actual: number[] | string, expected: number[]): boolean {
+  function close(
+    actual: IAutoMovieResult<number[]>,
+    expected: number[],
+  ): boolean {
     return (
-      typeof actual !== "string" &&
-      actual.every(
+      actual.success &&
+      actual.value.every(
         (x: number, k: number): boolean => Math.abs(x - expected[k]!) < 1e-9,
       )
     );
@@ -119,10 +130,10 @@ export function test_engine_geometry_width_curvature_caps(): void {
     [0.001, 0.002, 0.003],
     [0.001, 0, 0.001, 0.001],
   ]) {
-    const refused: number[] | string = chords(100, width(bad));
+    const refused: IAutoMovieResult<number[]> = chords(100, width(bad));
     TestValidator.predicate(
       "a malformed table is refused",
-      typeof refused === "string" && refused.includes("curvature caps"),
+      !refused.success && refused.reason.includes("curvature caps"),
     );
   }
 }

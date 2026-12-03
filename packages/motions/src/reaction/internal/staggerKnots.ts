@@ -5,16 +5,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditContact } from "../../audit/internal/AutoMovieMotionHumanAuditContact";
-import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
-import { HumanBalance } from "../../everyday/internal/HumanBalance";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { StrikingStance } from "../../striking/internal/StrikingStance";
+import type { prepareHumanBalanceCentre } from "../../compose/internal/humanBalanceCentre";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { staggerBounds } from "./staggerBounds";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { prepareHumanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The body readings a stagger's legs and trunk share (`StaggerFeet`,
@@ -25,66 +24,44 @@ export namespace staggerKnots {
   /*
    * The centre of mass's shift per sine of the trunk's tilt about the hips, on
    * the entry's feet: the posture tilted `REFERENCE` degrees in pitch and in
-   * roll (`AutoMovieMotionHumanLean.pivot`) and its centre of mass read
-   * (`HumanBalance.centre`).
+   * roll (`humanTrunkPosePivot`) and its centre of mass read
+   * (`humanBalanceCentre`).
    * Parameter body: The body.
    * Parameter entry: The posture the push meets.
-   * Parameter source: Optional same-body FK source borrowed from the surrounding
-   * synchronous entry observation.
-   * Parameter projector: Optional genuine same-body ROM metadata borrowed by that
-   * same operation.
+   * Parameter centreOf: The body's prepared mass-centre reader.
    * Returns: The horizontal shift per sine of the pitch and of the roll,
    * metres.
    */
   export function bending(
     body: IAutoMovieMotionHumanActionContext["body"],
     entry: IAutoMovieMotionHumanActionContext["entry"],
-    source?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projector?: ReturnType<typeof prepareHumanPostureProjection>,
+    centreOf: ReturnType<typeof prepareHumanBalanceCentre>,
   ): Record<BendingEntryResult, IAutoMovieVector3> {
-    const resolution: ReturnType<typeof prepareHumanPoseResolution> =
-      prepareHumanPoseResolution(source);
-    const projection: ReturnType<typeof prepareHumanPostureProjection> =
-      projector ?? prepareHumanPostureProjection(body);
-    const centreOf: ReturnType<typeof HumanBalance.prepareCentre> =
-      HumanBalance.prepareCentre(body);
+    const pivot: ReturnType<typeof prepareHumanTrunkPosePivot> =
+      prepareHumanTrunkPosePivot(body);
+    const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+      prepareLowerHumanPosture(body)(HUMAN_POSTURE_KNEE);
     const standing: IAutoMovieMotionHumanPosture = {
       ...entry.posture,
       limbs: {
         ...entry.posture.limbs,
-        ...StrikingStance.legs(body, StrikingTarget.feet(entry)),
+        ...StrikingLegGoals.prepare(body, StrikingTarget.feet(entry))(),
       },
     };
-    const upright: IAutoMovieVector3 = centreOf(
-      standing,
-      resolution,
-      projection,
-    );
+    const upright: IAutoMovieVector3 = centreOf(standing);
     const sine: number = Math.sin((staggerBounds.REFERENCE * Math.PI) / 180);
-    const shift: (more: IBendingShiftMore) => IAutoMovieVector3 = (
-      more: IBendingShiftMore2,
-    ): IAutoMovieVector3 => {
-      const tilted: IAutoMovieMotionHumanPosture =
-        AutoMovieMotionHumanLean.pivot(body, standing, more);
-      const centre: IAutoMovieVector3 = centreOf(
-        {
-          ...tilted,
-          root: lowerHumanPosture(
-            body,
-            tilted,
-            lowerHumanPosture.KNEE,
-            resolution,
-          ).root,
-        },
-        resolution,
-        projection,
-      );
+    function shift(more: IBendingShiftMore): IAutoMovieVector3 {
+      const tilted: IAutoMovieMotionHumanPosture = pivot(standing, more);
+      const centre: IAutoMovieVector3 = centreOf({
+        ...tilted,
+        root: lower(tilted).root,
+      });
       return {
         x: (centre.x - upright.x) / sine,
         y: 0,
         z: (centre.z - upright.z) / sine,
       };
-    };
+    }
     return {
       pitch: shift({ pitch: staggerBounds.REFERENCE, roll: 0 }),
       roll: shift({ pitch: 0, roll: staggerBounds.REFERENCE }),
@@ -92,32 +69,42 @@ export namespace staggerKnots {
   }
 
   /*
-   * The point a leg's knee bends toward: ahead over its foot's heading from
-   * where the knee rests under the root.
+   * Prepare the point a leg's knee bends toward: ahead over its foot's heading
+   * from where the knee rests under the root.
    * Parameter body: The body.
-   * Parameter root: The lowered root, world metres.
-   * Parameter yaw: The pelvis's heading, degrees.
    * Parameter side: The leg.
-   * Parameter heading: The foot's heading, degrees.
-   * Returns: World metres.
+   * Returns: The reader of the point, world metres, by the lowered root, world
+   * metres, the pelvis's heading, degrees, and the foot's heading, degrees.
    */
-  export function kneePole(
+  export function prepareKneePole(
     body: IAutoMovieMotionHumanActionContext["body"],
+    side: AutoMovieHumanSide,
+  ): (
     root: IAutoMovieVector3,
     yaw: number,
-    side: AutoMovieHumanSide,
     heading: number,
-  ): IAutoMovieVector3 {
-    return HumanFrame.point(
-      {
-        origin: HumanFrame.point(
-          { origin: root, yaw },
-          body.rest.get(`${side}LowerLeg`)!,
-        ),
-        yaw: heading,
-      },
-      { x: 0, y: 0, z: 1 },
-    );
+  ) => IAutoMovieVector3 {
+    const rest: IAutoMovieVector3 =
+      body.rest[
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftLowerLeg
+          : AutoMovieEngineBoneIndex.rightLowerLeg
+      ]!;
+    return (
+      root: IAutoMovieVector3,
+      yaw: number,
+      heading: number,
+    ): IAutoMovieVector3 => {
+      const pelvis: number = (yaw * Math.PI) / 180;
+      const foot: number = (heading * Math.PI) / 180;
+      const cosine: number = Math.cos(pelvis);
+      const sine: number = Math.sin(pelvis);
+      return {
+        x: root.x + rest.x * cosine + rest.z * sine + Math.sin(foot),
+        y: root.y + rest.y,
+        z: root.z - rest.x * sine + rest.z * cosine + Math.cos(foot),
+      };
+    };
   }
 
   /*
@@ -133,21 +120,12 @@ export namespace staggerKnots {
     return (
       Math.asin(
         Math.sqrt(
-          AutoMovieMotionHumanAuditContact.HEIGHT /
-            (staggerBounds.LIFT * body.measure.hipHeight),
+          HUMAN_FOOT_BEARING / (staggerBounds.LIFT * body.measure.hipHeight),
         ),
       ) / Math.PI
     );
   }
 }
-
-/*
- * The record of `IBendingShiftMore2`'s site.
- */
-type IBendingShiftMore2 = {
-  pitch: number;
-  roll: number;
-};
 
 /*
  * The record of `IBendingShiftMore`'s site.

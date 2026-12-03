@@ -1,21 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { rideMotorcycle } from "./internal/rideMotorcycle";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieVehicleTwoWheel,
+} from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRide,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeMotorcycleData } from "./internal/AutoMovieArchetypeMotorcycleData";
 
 /** The canonical producer and authoring contract. */
@@ -28,8 +23,9 @@ export namespace AutoMovieArchetypeMotorcycle {
    * grips; the feet rest on a motorcycle's two footrests or on a scooter's
    * floorboard.
    *
-   * `AutoMovieArchetypeMotorcycle.ride` moves it along a course, leaning into
-   * the turns.
+   * `AutoMovieArchetypeMotorcycle.vehicle` gives its running gear, which a
+   * vehicle law (`AutoMovieMotionVehicle.drive`) rides along a trajectory, leaning
+   * into the turns.
    *
    * @param params The kind, its read model and any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -51,18 +47,9 @@ export namespace AutoMovieArchetypeMotorcycle {
         seed,
         params,
       );
-    const kind: AutoMovieArchetypeMotorcycle.Kind = ArchetypeDraw.choice(
-      "motorcycle",
-      "kind",
-      params.kind,
-      AutoMovieArchetypeMotorcycle.KINDS,
-    );
+    const kind: AutoMovieArchetypeMotorcycle.Kind = params.kind;
     // One read machine of the kind, its figures laid over the dimensions no maker states.
-    const model: {
-      figures: Readonly<
-        Partial<Record<AutoMovieArchetypeMotorcycle.Dimension, number>>
-      >;
-    } = draw.model<AutoMovieArchetypeMotorcycle.Model>(
+    const model: ICreateModel = draw.model<AutoMovieArchetypeMotorcycle.Model>(
       "model",
       params.model,
       AutoMovieArchetypeMotorcycle.MODELS[kind],
@@ -76,12 +63,12 @@ export namespace AutoMovieArchetypeMotorcycle {
       ),
       ...model.figures,
     };
-    const need = (name: AutoMovieArchetypeMotorcycle.Dimension): number => {
+    function need(name: AutoMovieArchetypeMotorcycle.Dimension): number {
       const value: number | undefined = drawn[name];
       if (value === undefined)
         throw new Error(`motorcycle: no band or model figure gives ${name}`);
       return value;
-    };
+    }
     const d: Record<AutoMovieArchetypeMotorcycle.Dimension, number> = {
       seatHeight: need("seatHeight"),
       wheelbase: need("wheelbase"),
@@ -97,11 +84,11 @@ export namespace AutoMovieArchetypeMotorcycle {
       AutoMovieArchetypeMotorcycle.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: kind,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
     const radius: number = d.wheelDiameter / 2;
     const nose: number = d.frontWheelDiameter / 2;
     const half: number = d.wheelbase / 2;
@@ -109,14 +96,28 @@ export namespace AutoMovieArchetypeMotorcycle {
       ["wheel-front", nose, half],
       ["wheel-rear", radius, -half],
     ] as const)
-      builder.rod(name, r, v(-0.05, r, z), v(0.05, r, z), {
-        color: "#22262b",
-        surface: "rubber",
-      });
+      builder.rod(
+        name,
+        r,
+        AutoMovieEngineVector3.create(-0.05, r, z),
+        AutoMovieEngineVector3.create(0.05, r, z),
+        {
+          color: "#22262b",
+          surface: "rubber",
+        },
+      );
 
     // The seat is behind the middle, and a scooter's floorboard ahead of it.
-    const seat: IAutoMovieVector3 = v(0, d.seatHeight, -half * 0.35);
-    const board: IAutoMovieVector3 = v(0, d.footrestHeight, seat.z + 0.45);
+    const seat: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      d.seatHeight,
+      -half * 0.35,
+    );
+    const board: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      d.footrestHeight,
+      seat.z + 0.45,
+    );
 
     // The body under the seat: a motorcycle's fills the frame between the wheels down to the rear axle, or lower to the foot pegs' underside where the pegs hang below the axle, so each peg's inner end stays on the frame; a scooter's stops at the floorboard's rear edge and comes down to its underside, so the space over the board is open.
     const rear: number = -0.05 - d.wheelbase * 0.35;
@@ -132,34 +133,42 @@ export namespace AutoMovieArchetypeMotorcycle {
     const top: number = d.seatHeight - 0.06;
     builder.box(
       "body",
-      v(0.3, top - under, front - rear),
-      v(0, (top + under) / 2, (front + rear) / 2),
+      AutoMovieEngineVector3.create(0.3, top - under, front - rear),
+      AutoMovieEngineVector3.create(0, (top + under) / 2, (front + rear) / 2),
       { color: "#a33a2c" },
     );
     builder.rod(
       "fork",
       0.025,
-      v(0, nose, half),
-      v(0, d.seatHeight + 0.2, half - 0.3),
+      AutoMovieEngineVector3.create(0, nose, half),
+      AutoMovieEngineVector3.create(
+        0,
+        d.seatHeight + AutoMovieArchetypeMotorcycle.FORK.rise,
+        half - AutoMovieArchetypeMotorcycle.FORK.back,
+      ),
       { color: "#8a8d91" },
     );
 
     // The seat on the body, and the handlebar above the fork.
     builder.box(
       "seat",
-      v(
+      AutoMovieEngineVector3.create(
         AutoMovieArchetypeMotorcycle.SEAT.width,
         0.06,
         AutoMovieArchetypeMotorcycle.SEAT.depth,
       ),
-      v(0, seat.y - 0.03, seat.z),
+      AutoMovieEngineVector3.create(0, seat.y - 0.03, seat.z),
       { color: "#22262b" },
     );
     builder.affordance({
       id: "seat",
       kind: "seat",
       frame: AutoMovieArchetypeFrame.upright(
-        v(0, seat.y, seat.z + AutoMovieArchetypeMotorcycle.SEAT.depth / 2),
+        AutoMovieEngineVector3.create(
+          0,
+          seat.y,
+          seat.z + AutoMovieArchetypeMotorcycle.SEAT.depth / 2,
+        ),
       ),
       extent: null,
       depth: AutoMovieArchetypeMotorcycle.SEAT.depth,
@@ -167,13 +176,22 @@ export namespace AutoMovieArchetypeMotorcycle {
 
       // A scooter is sat on with the legs ahead on its floorboard.
       astride: kind === "motorcycle",
+      // Each foot on its own side of a scooter's floorboard, or on its peg.
+      footrests:
+        kind === "scooter"
+          ? { left: "leftFloorboard", right: "rightFloorboard" }
+          : { left: "leftFootrest", right: "rightFootrest" },
     });
-    const bar: IAutoMovieVector3 = v(0, d.seatHeight + 0.22, half - 0.32);
+    const bar: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      d.seatHeight + 0.22,
+      half - 0.32,
+    );
     builder.rod(
       "handlebar",
       d.gripDiameter / 2,
-      v(-d.width / 2, bar.y, bar.z),
-      v(d.width / 2, bar.y, bar.z),
+      AutoMovieEngineVector3.create(-d.width / 2, bar.y, bar.z),
+      AutoMovieEngineVector3.create(d.width / 2, bar.y, bar.z),
       { color: "#55595f" },
     );
     for (const [id, sign] of [
@@ -185,7 +203,11 @@ export namespace AutoMovieArchetypeMotorcycle {
         kind: "handle",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.upright(
-          v(sign * (d.width / 2 - 0.06), bar.y, bar.z),
+          AutoMovieEngineVector3.create(
+            sign * (d.width / 2 - 0.06),
+            bar.y,
+            bar.z,
+          ),
         ),
         extent: null,
         grip: "power",
@@ -197,8 +219,8 @@ export namespace AutoMovieArchetypeMotorcycle {
     if (kind === "scooter") {
       builder.box(
         "floorboard",
-        v(0.4, 0.03, 0.4),
-        v(0, board.y - 0.015, board.z),
+        AutoMovieEngineVector3.create(0.4, 0.03, 0.4),
+        AutoMovieEngineVector3.create(0, board.y - 0.015, board.z),
         { color: "#55595f" },
       );
 
@@ -206,8 +228,8 @@ export namespace AutoMovieArchetypeMotorcycle {
       const crown: number = d.seatHeight + 0.1;
       builder.box(
         "shield",
-        v(0.4, crown - under, 0.04),
-        v(0, (crown + under) / 2, board.z + 0.2),
+        AutoMovieEngineVector3.create(0.4, crown - under, 0.04),
+        AutoMovieEngineVector3.create(0, (crown + under) / 2, board.z + 0.2),
         { color: "#a33a2c" },
       );
       builder.affordance({
@@ -226,7 +248,7 @@ export namespace AutoMovieArchetypeMotorcycle {
           id,
           kind: "surface",
           frame: AutoMovieArchetypeFrame.upright(
-            v(sign * 0.1, board.y, board.z),
+            AutoMovieEngineVector3.create(sign * 0.1, board.y, board.z),
           ),
           extent: null,
         });
@@ -235,7 +257,7 @@ export namespace AutoMovieArchetypeMotorcycle {
         ["leftFootrest", 1],
         ["rightFootrest", -1],
       ] as const) {
-        const peg: IAutoMovieVector3 = v(
+        const peg: IAutoMovieVector3 = AutoMovieEngineVector3.create(
           sign * 0.25,
           d.footrestHeight,
           seat.z + 0.05,
@@ -243,8 +265,16 @@ export namespace AutoMovieArchetypeMotorcycle {
         builder.rod(
           `peg-${sign === 1 ? "left" : "right"}`,
           AutoMovieArchetypeMotorcycle.PEG,
-          v(sign * 0.15, peg.y - AutoMovieArchetypeMotorcycle.PEG, peg.z),
-          v(sign * 0.3, peg.y - AutoMovieArchetypeMotorcycle.PEG, peg.z),
+          AutoMovieEngineVector3.create(
+            sign * 0.15,
+            peg.y - AutoMovieArchetypeMotorcycle.PEG,
+            peg.z,
+          ),
+          AutoMovieEngineVector3.create(
+            sign * 0.3,
+            peg.y - AutoMovieArchetypeMotorcycle.PEG,
+            peg.z,
+          ),
           { color: "#55595f" },
         );
         builder.affordance({
@@ -259,14 +289,19 @@ export namespace AutoMovieArchetypeMotorcycle {
     return builder.build(d.mass, { rests: "rubber", ground: "asphalt" });
   }
 
-  /** The kinds of machine. */
+  /**
+   * The kinds of machine:
+   *
+   * - `motorcycle`: a motorcycle.
+   * - `scooter`: a scooter.
+   */
   export type Kind = "motorcycle" | "scooter";
 
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["motorcycle", "scooter"];
 
   /** The rider's seat, metres across and along: typical, not read at a source. */
-  export const SEAT: Readonly<{ width: number; depth: number }> = {
+  export const SEAT: Readonly<ISeat> = {
     width: 0.3,
     depth: 0.35,
   };
@@ -338,20 +373,32 @@ export namespace AutoMovieArchetypeMotorcycle {
    * The parameters: the kind, its read model, and any free dimension fixed to a
    * value inside its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** Which machine. */
-    kind: Kind;
+  export type IParams = IMotorcycleParams | IScooterParams;
 
-    /** Which read model of the kind; drawn from the seed when absent. */
-    model?: Model;
+  /** A motorcycle with one of its read machines. */
+  export interface IMotorcycleParams extends ISharedParams {
+    /** Selects the motorcycle. */
+    kind: "motorcycle";
 
-    /** The model's id, unique in a scene; `motorcycle` when absent. */
-    id?: string;
+    /** The CB500 Hornet or MT-07; drawn from the seed when absent. */
+    model?: Exclude<Model, "pcx125">;
+  }
+
+  /** A scooter, the PCX125. */
+  export interface IScooterParams extends ISharedParams {
+    /** Selects the scooter. */
+    kind: "scooter";
+
+    /** The PCX125, the scooter's one read machine. */
+    model?: "pcx125";
   }
 
   /**
-   * The read machines: the Honda CB500 Hornet and the Yamaha MT-07, and the
-   * Honda PCX125 scooter.
+   * The read machines, each picked whole:
+   *
+   * - `cb500Hornet`: the Honda CB500 Hornet motorcycle.
+   * - `mt07`: the Yamaha MT-07 motorcycle.
+   * - `pcx125`: the Honda PCX125 scooter.
    */
   export type Model = "cb500Hornet" | "mt07" | "pcx125";
 
@@ -421,7 +468,12 @@ export namespace AutoMovieArchetypeMotorcycle {
         "the 7/8 in handlebar, not read at a source",
         true,
       ),
-      footrestHeight: AutoMovieArchetypeBand.metres(0.3, 0.38, AutoMovieArchetypeMotorcycleData.TRIANGLE, true),
+      footrestHeight: AutoMovieArchetypeBand.metres(
+        0.3,
+        0.38,
+        AutoMovieArchetypeMotorcycleData.TRIANGLE,
+        true,
+      ),
     },
     scooter: {
       gripDiameter: AutoMovieArchetypeBand.metres(
@@ -430,7 +482,12 @@ export namespace AutoMovieArchetypeMotorcycle {
         "the 7/8 in handlebar, not read at a source",
         true,
       ),
-      footrestHeight: AutoMovieArchetypeBand.metres(0.25, 0.3, AutoMovieArchetypeMotorcycleData.TRIANGLE, true),
+      footrestHeight: AutoMovieArchetypeBand.metres(
+        0.25,
+        0.3,
+        AutoMovieArchetypeMotorcycleData.TRIANGLE,
+        true,
+      ),
     },
   };
 
@@ -441,21 +498,71 @@ export namespace AutoMovieArchetypeMotorcycle {
   export const LEAN: number = 50;
 
   /**
-   * A motorcycle or scooter ridden along a course, leaning into its turns.
+   * The fork's drawn rake: its top this far above the seat and behind the front
+   * axle, metres, picture only, not read at a source.
+   */
+  export const FORK: Readonly<{ rise: number; back: number }> = {
+    rise: 0.2,
+    back: 0.3,
+  };
+
+  /**
+   * The machine's running gear as a vehicle law reads it
+   * (`AutoMovieMotionVehicle.drive` over the machine's entity): a single-track
+   * vehicle leaning into its turns up to `LEAN`, its root centred between the
+   * axles. Its wheels are drawn, not articulated, so the sheet names none, and
+   * its caster is the drawn fork's rake from vertical, steering nothing.
    *
    * @param machine The motorcycle or scooter.
-   * @param course The course its root follows, or its plan, such as a timed
-   *   course.
-   * @returns The ride with the course's instants.
-   * @throws {AutoMovieArchetypeRefusal} When a bend at the fastest the course lets
-   *   it be taken needs more than `AutoMovieArchetypeMotorcycle.LEAN` degrees of
-   *   lean, as `AutoMovieArchetypeCourse.admitLean` refuses, or the course is
-   *   malformed.
+   * @returns The machine's vehicle sheet.
    */
-  export function ride(
+  export function vehicle(
     machine: AutoMovieArchetype<Affordance, Dimension>,
-    course: AutoMovieArchetypeCourse.ICourse | AutoMovieArchetypeCourse.IPlan,
-  ): AutoMovieArchetypeRide.IRide<Affordance, Dimension> {
-    return rideMotorcycle(machine, course, AutoMovieArchetypeMotorcycle.LEAN);
+  ): IAutoMovieVehicleTwoWheel<Affordance> {
+    const d: Readonly<Partial<Record<Dimension, number>>> = machine.dimensions;
+    return {
+      type: "two-wheel",
+      wheelbase: d.wheelbase!,
+      rear: d.wheelbase! / 2,
+      caster:
+        Math.atan2(
+          FORK.back,
+          d.seatHeight! + FORK.rise - d.frontWheelDiameter! / 2,
+        ) / AutoMovieArchetypeUnits.DEGREE,
+      lean: LEAN,
+      wheels: [],
+    };
+  }
+
+  /** The seat's size, the shape of `SEAT`. */
+  export interface ISeat {
+    /** The seat's width across the machine, metres. */
+    width: number;
+
+    /** The seat's depth along the machine, metres. */
+    depth: number;
+  }
+
+  /**
+   * The parameters a motorcycle and a scooter share: the kind, model and id,
+   * and an override for any of the machine's dimensions, in that dimension's
+   * unit. An override out of its band is refused, and each dimension left out
+   * comes from the chosen model or is drawn from the seed.
+   */
+  interface ISharedParams extends Partial<Record<Dimension, number>> {
+    /** Which machine. */
+    kind: Kind;
+
+    /** Which read model of the kind; drawn from the seed when absent. */
+    model?: Model;
+
+    /** The model's id, unique in a scene; `motorcycle` when absent. */
+    id?: string;
+  }
+
+  interface ICreateModel {
+    figures: Readonly<
+      Partial<Record<AutoMovieArchetypeMotorcycle.Dimension, number>>
+    >;
   }
 }

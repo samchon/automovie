@@ -27,11 +27,15 @@ export function syntheticHumanPlan(
 ): IAutoMovieMotionHumanActionPlan {
   const posture: IAutoMovieMotionHumanPosture = props.posture ?? STANDING;
   return {
-    duration: props.duration,
+    end: props.duration,
     events: [],
     contacts: props.contacts ?? [],
-    ...(props.still === undefined ? {} : { still: props.still }),
-    ...(props.legsStill === undefined ? {} : { legsStill: props.legsStill }),
+    ...(props.still === undefined
+      ? {}
+      : { still: { start: props.still[0], end: props.still[1] } }),
+    ...(props.legsStill === undefined
+      ? {}
+      : { legsStill: { start: props.legsStill[0], end: props.legsStill[1] } }),
     ...(props.hands === undefined ? {} : { hands: props.hands }),
     posture: (): IAutoMovieMotionHumanPosture => posture,
   };

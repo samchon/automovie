@@ -42,15 +42,11 @@ export namespace AutoMovieHumanNeckSource {
     inputs: Pick<IAutoMovieHumanHeadInputs, "neck" | "neckBase" | "sex">,
     scale: number,
   ): IAutoMovieHumanNeckSource.IOutput {
-    if (
-      scale <= 0 || inputs.neck <= 0 || inputs.neckBase.girth <= 0
-    )
+    if (scale <= 0 || inputs.neck <= 0 || inputs.neckBase.girth <= 0)
       throw new Error(
         "A neck source needs positive tapes and a positive calibration scale",
       );
-    const prior: IAutoMovieHumanNeckPrior.IPrior =
-      AutoMovieHumanNeckPrior.PRIOR;
-    const last: number = prior.rings.length - 1;
+    const last: number = AutoMovieHumanNeckPrior.PRIOR.rings.length - 1;
     function logs(k: number): number {
       return (
         (1 - k / last) * Math.log(inputs.neckBase.girth) +
@@ -63,30 +59,36 @@ export namespace AutoMovieHumanNeckSource {
         Math.exp(s.level[k]! + s.sex[k]! * inputs.sex + s.gain[k]! * logs(k))
       );
     }
-    const aspect: number = size(prior.depth, last) / size(prior.width, last);
+    const aspect: number =
+      size(AutoMovieHumanNeckPrior.PRIOR.depth, last) /
+      size(AutoMovieHumanNeckPrior.PRIOR.width, last);
     const meanTop: number =
       inputs.neckBase.cervicaleHeight * scale -
-      scale * even(prior.rings[last]!.y, Math.PI);
-    const rows: IAutoMovieHumanNeckSource.IRow[] = prior.rings.map(
-      (
-        ring: IAutoMovieHumanNeckPrior.IRing,
-        k: number,
-      ): IAutoMovieHumanNeckSource.IRow => {
-        const width: number =
-          (scale * Math.exp(logs(k))) / perimeter(ring, aspect, prior.order);
-        return {
-          ring,
-          origin: [
-            (prior.place.level[k]! + prior.place.sex[k]! * inputs.sex) * scale,
-            meanTop + prior.drop[k]! * scale,
-            0,
-          ],
-          width,
-          depth: aspect * width,
-          scale,
-        };
-      },
-    );
+      scale * even(AutoMovieHumanNeckPrior.PRIOR.rings[last]!.y, Math.PI);
+    const rows: IAutoMovieHumanNeckSource.IRow[] =
+      AutoMovieHumanNeckPrior.PRIOR.rings.map(
+        (
+          ring: IAutoMovieHumanNeckPrior.IRing,
+          k: number,
+        ): IAutoMovieHumanNeckSource.IRow => {
+          const width: number =
+            (scale * Math.exp(logs(k))) /
+            perimeter(ring, aspect, AutoMovieHumanNeckPrior.PRIOR.order);
+          return {
+            ring,
+            origin: [
+              (AutoMovieHumanNeckPrior.PRIOR.place.level[k]! +
+                AutoMovieHumanNeckPrior.PRIOR.place.sex[k]! * inputs.sex) *
+                scale,
+              meanTop + AutoMovieHumanNeckPrior.PRIOR.drop[k]! * scale,
+              0,
+            ],
+            width,
+            depth: aspect * width,
+            scale,
+          };
+        },
+      );
     const top: IAutoMovieHumanNeckSource.IRow = rows[last]!;
     const priorPosterior: [number, number, number] = point(top, Math.PI);
     const previous: [number, number, number] = point(rows[last - 1]!, Math.PI);
@@ -97,7 +99,11 @@ export namespace AutoMovieHumanNeckSource {
       );
     const cervicaleX: number = inputs.neckBase.cervicaleOrigin * scale;
     const translationX: number = cervicaleX - priorPosterior[0];
-    if (![cervicaleX, translationX].every((value: number): boolean => Math.abs(value) !== Infinity))
+    if (
+      ![cervicaleX, translationX].every(
+        (value: number): boolean => Math.abs(value) !== Infinity,
+      )
+    )
       throw new Error("The local neck prior has no common C7 frame map");
 
     // One rigid generating-frame map registers the local prior before any
@@ -117,8 +123,8 @@ export namespace AutoMovieHumanNeckSource {
     return {
       rows,
       scale,
-      order: prior.order,
-      samples: prior.samples,
+      order: AutoMovieHumanNeckPrior.PRIOR.order,
+      samples: AutoMovieHumanNeckPrior.PRIOR.samples,
       bottom: mean(rows[0]!),
       registration,
       head: {

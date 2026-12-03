@@ -34,7 +34,7 @@ export function operateInsertRoute(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,
   constants: operateInsertRoute.IConstants,
 ): operateInsertRoute.IRouted {
-  const mechanism: IAutoMovieMotionHumanOperate.Mechanism = context.params.kind;
+  const mechanism: IAutoMovieMotionHumanOperate.IMechanism = context.params.kind;
   if (mechanism.kind !== "insert") return { context };
   const into: IAutoMovieMotionTarget = mechanism.into;
   const socket: string | undefined =
@@ -88,7 +88,7 @@ export function operateInsertRoute(
       mechanism: resolved,
       side,
       tool,
-      socket: context.aim(into, context.start),
+      socket: context.prepareAim(into)(context.offset),
       ...constants,
     }),
   };

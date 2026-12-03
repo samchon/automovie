@@ -1,0 +1,56 @@
+import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
+import type { IAutoMovieMotionProfile } from "./IAutoMovieMotionProfile";
+import type { IAutoMovieMotionTrajectoryFailure } from "./IAutoMovieMotionTrajectoryFailure";
+
+/**
+ * Data contracts of the prop laws (`AutoMovieMotionProp`): an entity's own
+ * joint movements over film seconds, such as a door swinging shut on its
+ * closer, a lid lifted, a trebuchet's arm released or a cannon's recoil.
+ *
+ * Each track carries one one-degree-of-freedom joint from one value to another
+ * on a closed profile (`IAutoMovieMotionProfile`); tracks of one joint follow
+ * each other in time, each beginning where the one before it ended.
+ */
+export namespace IAutoMovieMotionProp {
+  /** An entity whose joints move by themselves. */
+  export interface IArticulateProps<Link extends string = string> {
+    /** The entity. */
+    entity: IAutoMovieEntity<Link>;
+
+    /** Its world placement, held throughout. */
+    placement: IAutoMovieRigidTransform;
+
+    /** The joints' tracks; tracks of one link in film-second order. */
+    tracks: ITrack<Link>[];
+  }
+
+  /** One joint's move. */
+  export interface ITrack<Link extends string = string> {
+    /** The revolute, continuous or prismatic link moved. */
+    link: Link;
+
+    /** How its value moves, in the joint's unit. */
+    profile: IAutoMovieMotionProfile;
+
+    /**
+     * A value at whose first passing a carried projectile leaves the part,
+     * published as the instant `launch:<link>`; none when absent or never
+     * passed.
+     */
+    launch?: number;
+  }
+
+  /** A planned movement. */
+  export interface ISuccess<Link extends string = string> {
+    /** Marks the planned result, as against a refusal. */
+    success: true;
+
+    /** The plan. */
+    plan: IAutoMovieMotionEntityPlan<Link>;
+  }
+
+  /** Why the movement cannot be planned; the trajectory's failure's fields. */
+  export type IFailure = IAutoMovieMotionTrajectoryFailure;
+}

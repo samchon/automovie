@@ -55,42 +55,42 @@ export namespace AutoMovieSolidFoldContact {
     diff: boolean,
     p: IAutoMovieSolidIntersection.IPoint,
     radius: number,
-  ): { host: number; part: number } | null {
-    const a: IJet = part.jet(p.s, p.phi);
-    const b: IJet = face.jet(p.y, p.theta);
-    const along: Vec3 | null = unit(p.tangent);
-    const rawA: Vec3 | null = unit(cross(a.u, a.v));
-    const rawB: Vec3 | null = unit(cross(b.u, b.v));
-    if (along === null || rawA === null || rawB === null) return null;
+  ): IChordsResult | null {
+    const a: IAutoMovieSolidSurface.IJet = part.jet(p.s, p.phi);
+    const b: IAutoMovieSolidSurface.IJet = face.jet(p.y, p.theta);
+    const direction: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(p.tangent);
+    const rawA: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.cross(a.u, a.v));
+    const rawB: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.cross(b.u, b.v));
+    if (direction === null || rawA === null || rawB === null) return null;
+    // Bound after the refusal, so the hoisted readers below see a present
+    // curve direction.
+    const along: AutoMovieVector3Tuple = direction;
 
     // Both outward normals read in the plane square to the curve: a curve that lies on one wall and within a tolerance of the other is
     // tangent to the second only to that tolerance, and the section's two circles must lie in one plane to meet.
-    const inPlane = (n: Vec3, sign: number): Vec3 | null =>
-      unit(scale(sub(n, scale(along, dot(n, along))), sign));
-    const nA: Vec3 | null = inPlane(rawA, part.orientation * (diff ? -1 : 1));
-    const nB: Vec3 | null = inPlane(rawB, face.orientation);
+    function inPlane(n: AutoMovieVector3Tuple, sign: number): AutoMovieVector3Tuple | null {
+      return AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.sub(n, AutoMovieEngineSolidVector.scale(along, AutoMovieEngineSolidVector.dot(n, along))), sign));
+    }
+    const nA: AutoMovieVector3Tuple | null = inPlane(rawA, part.orientation * (diff ? -1 : 1));
+    const nB: AutoMovieVector3Tuple | null = inPlane(rawB, face.orientation);
     if (nA === null || nB === null) return null;
 
     /*
      * One wall in the section: its kept direction, toward the other wall's
      * outward normal, and its curvature toward its own.
      */
-    const wall = (
-      j: IJet,
-      own: Vec3,
-      other: Vec3,
-    ): { e: Vec3; n: Vec3; k: number } | null => {
-      const square: Vec3 | null = unit(cross(own, along));
+    function wall(j: IAutoMovieSolidSurface.IJet, own: AutoMovieVector3Tuple, other: AutoMovieVector3Tuple): IChordsWallResult | null {
+      const square: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.cross(own, along));
       if (square === null) return null;
-      const facing: number = dot(square, other);
-      if (!(Math.abs(facing) > 1e-9)) return null;
-      const e: Vec3 = scale(square, facing > 0 ? 1 : -1);
-      const chart: [number, number] | null = solve2(
-        dot(j.u, j.u),
-        dot(j.u, j.v),
-        dot(j.u, j.v),
-        dot(j.v, j.v),
-        [dot(e, j.u), dot(e, j.v)],
+      const facing: number = AutoMovieEngineSolidVector.dot(square, other);
+      if (Math.abs(facing) <= 1e-9) return null;
+      const e: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(square, facing > 0 ? 1 : -1);
+      const chart: [number, number] | null = AutoMovieEngineSolidVector.solve2(
+        AutoMovieEngineSolidVector.dot(j.u, j.u),
+        AutoMovieEngineSolidVector.dot(j.u, j.v),
+        AutoMovieEngineSolidVector.dot(j.u, j.v),
+        AutoMovieEngineSolidVector.dot(j.v, j.v),
+        [AutoMovieEngineSolidVector.dot(e, j.u), AutoMovieEngineSolidVector.dot(e, j.v)],
       );
       if (chart === null) return null;
       const [x, y]: [number, number] = chart;
@@ -98,69 +98,69 @@ export namespace AutoMovieSolidFoldContact {
         e,
         n: own,
         k:
-          x * x * dot(j.uu, own) +
-          2 * x * y * dot(j.uv, own) +
-          y * y * dot(j.vv, own),
+          x * x * AutoMovieEngineSolidVector.dot(j.uu, own) +
+          2 * x * y * AutoMovieEngineSolidVector.dot(j.uv, own) +
+          y * y * AutoMovieEngineSolidVector.dot(j.vv, own),
       };
-    };
-    const host: { e: Vec3; n: Vec3; k: number } | null = wall(b, nB, nA);
-    const mound: { e: Vec3; n: Vec3; k: number } | null = wall(a, nA, nB);
+    }
+    const host: IChordsHost | null = wall(b, nB, nA);
+    const mound: IChordsMound | null = wall(a, nA, nB);
     if (host === null || mound === null) return null;
 
     /*
      * A wall's circle at an arc length: its point from the curve point, the
      * ball's centre from it and the centre's rate.
      */
-    const section = (
-      w: { e: Vec3; n: Vec3; k: number },
+    function section(
+      w: { e: AutoMovieVector3Tuple; n: AutoMovieVector3Tuple; k: number },
       u: number,
-    ): { point: Vec3; centre: Vec3; rate: Vec3 } => {
+    ): IChordsSectionResult {
       const x: number = w.k * u;
       const small: boolean = Math.abs(x) < 1e-4;
       const sine: number = small ? u * (1 - (x * x) / 6) : Math.sin(x) / w.k;
       const versine: number = small
         ? ((w.k * u * u) / 2) * (1 - (x * x) / 12)
         : (1 - Math.cos(x)) / w.k;
-      const point: Vec3 = combine([
+      const point: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
         [sine, w.e],
         [versine, w.n],
       ]);
-      const normal: Vec3 = combine([
+      const normal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
         [Math.cos(x), w.n],
         [-Math.sin(x), w.e],
       ]);
-      const tangent: Vec3 = combine([
+      const tangent: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
         [Math.cos(x), w.e],
         [Math.sin(x), w.n],
       ]);
       return {
         point,
-        centre: combine([
+        centre: AutoMovieEngineSolidVector.combine([
           [1, point],
           [radius, normal],
         ]),
-        rate: scale(tangent, 1 - radius * w.k),
+        rate: AutoMovieEngineSolidVector.scale(tangent, 1 - radius * w.k),
       };
-    };
+    }
 
     // From the wedge's tangent length, bring the two centres together.
-    const beta: number = Math.acos(Math.max(-1, Math.min(1, dot(nA, nB))));
+    const beta: number = Math.acos(Math.max(-1, Math.min(1, AutoMovieEngineSolidVector.dot(nA, nB))));
     let uh: number = radius * Math.tan(beta / 2);
     let up: number = uh;
     for (let step: number = 0; step < STEPS; ++step) {
-      const h: { point: Vec3; centre: Vec3; rate: Vec3 } = section(host, uh);
-      const m: { point: Vec3; centre: Vec3; rate: Vec3 } = section(mound, up);
-      const gap: Vec3 = sub(h.centre, m.centre);
-      if (norm(gap) <= ROUNDING * radius)
+      const h: { point: AutoMovieVector3Tuple; centre: AutoMovieVector3Tuple; rate: AutoMovieVector3Tuple } = section(host, uh);
+      const m: { point: AutoMovieVector3Tuple; centre: AutoMovieVector3Tuple; rate: AutoMovieVector3Tuple } = section(mound, up);
+      const gap: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(h.centre, m.centre);
+      if (AutoMovieEngineSolidVector.norm(gap) <= ROUNDING * radius)
         return uh > 0 && up > 0
-          ? { host: norm(h.point), part: norm(m.point) }
+          ? { host: AutoMovieEngineSolidVector.norm(h.point), part: AutoMovieEngineSolidVector.norm(m.point) }
           : null;
-      const move: [number, number] | null = solve2(
-        dot(h.rate, h.rate),
-        -dot(h.rate, m.rate),
-        -dot(h.rate, m.rate),
-        dot(m.rate, m.rate),
-        [-dot(h.rate, gap), dot(m.rate, gap)],
+      const move: [number, number] | null = AutoMovieEngineSolidVector.solve2(
+        AutoMovieEngineSolidVector.dot(h.rate, h.rate),
+        -AutoMovieEngineSolidVector.dot(h.rate, m.rate),
+        -AutoMovieEngineSolidVector.dot(h.rate, m.rate),
+        AutoMovieEngineSolidVector.dot(m.rate, m.rate),
+        [-AutoMovieEngineSolidVector.dot(h.rate, gap), AutoMovieEngineSolidVector.dot(m.rate, gap)],
       );
       if (move === null) return null;
       uh += move[0];
@@ -168,30 +168,40 @@ export namespace AutoMovieSolidFoldContact {
     }
 
     // The steps ran out above the residual's bound: the contact stands where the last step left it only if that step no longer moved it.
-    const h: { point: Vec3; centre: Vec3; rate: Vec3 } = section(host, uh);
-    const m: { point: Vec3; centre: Vec3; rate: Vec3 } = section(mound, up);
-    return uh > 0 && up > 0 && norm(sub(h.centre, m.centre)) <= 1e-9 * radius
-      ? { host: norm(h.point), part: norm(m.point) }
+    const h: { point: AutoMovieVector3Tuple; centre: AutoMovieVector3Tuple; rate: AutoMovieVector3Tuple } = section(host, uh);
+    const m: { point: AutoMovieVector3Tuple; centre: AutoMovieVector3Tuple; rate: AutoMovieVector3Tuple } = section(mound, up);
+    return uh > 0 && up > 0 && AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(h.centre, m.centre)) <= 1e-9 * radius
+      ? { host: AutoMovieEngineSolidVector.norm(h.point), part: AutoMovieEngineSolidVector.norm(m.point) }
       : null;
   }
+
+  /** The result of `chords`. */
+  export interface IChordsResult {
+    host: number;
+    part: number;
+  }
+
+  interface IChordsWallResult {
+    e: AutoMovieVector3Tuple;
+    n: AutoMovieVector3Tuple;
+    k: number;
+  }
+
+  interface IChordsHost {
+    e: AutoMovieVector3Tuple;
+    n: AutoMovieVector3Tuple;
+    k: number;
+  }
+
+  interface IChordsMound {
+    e: AutoMovieVector3Tuple;
+    n: AutoMovieVector3Tuple;
+    k: number;
+  }
+
+  interface IChordsSectionResult {
+    point: AutoMovieVector3Tuple;
+    centre: AutoMovieVector3Tuple;
+    rate: AutoMovieVector3Tuple;
+  }
 }
-
-const {
-  combine,
-  cross,
-  dot,
-  norm,
-  scale,
-  solve2,
-  sub,
-  unit,
-}: typeof AutoMovieEngineSolidVector = AutoMovieEngineSolidVector;
-/*
- * World vector, mm.
- */
-type Vec3 = AutoMovieVector3Tuple;
-
-/*
- * A surface's 2-jet.
- */
-type IJet = IAutoMovieSolidSurface.IJet;

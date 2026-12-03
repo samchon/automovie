@@ -1,11 +1,10 @@
 import type { IAutoMovieMotionHumanFormation } from "@automovie/interface";
-
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFormation } from "./HumanFormation";
 
 /*
  * Compose density-sensitive walking slots around the centre of a pedestrian
- * group's course. For the two- to four-person groups measured by Moussaïd et
+ * group's trajectory. For the two- to four-person groups measured by Moussaïd et
  * al. (2010, https://doi.org/10.1371/journal.pone.0010047, Table 1 and Fig. 4),
  * sparse groups walk abreast and higher-density groups bend their outer members
  * forward. The low-density bearings are set to 90 degrees because the study
@@ -15,7 +14,7 @@ import { HumanFormation } from "./HumanFormation";
  *
  * Give each member's walking action its slot in the returned formation. Plan
  * the supplied frame from the group's centroid and check that the placed slots
- * clear obstacles along the course, including while turning. A
+ * clear obstacles along the trajectory, including while turning. A
  * summed-shoulder-breadth disc can miss an outer slot. The result describes
  * relative slots only.
  * Parameter frame: The group centre and facing over film time.
@@ -28,7 +27,7 @@ import { HumanFormation } from "./HumanFormation";
  * invalid.
  */
 export function humanCrowdGroupFormation(
-  frame: IAutoMovieMotionHumanFormation.Frame,
+  frame: IAutoMovieMotionHumanFormation.IFrame,
   halfBreadths: readonly number[],
   density: number,
 ): IAutoMovieMotionHumanFormation {
@@ -42,21 +41,21 @@ export function humanCrowdGroupFormation(
       reason: "walking group measurements cover two through four members",
       fix: "give a group of two through four members",
     });
-  if (!(density >= 0))
+  if (density < 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "group.density",
       value: density,
-      reason: "pedestrian density must be finite and nonnegative",
+      reason: "pedestrian density must be nonnegative",
       fix: "give a density in pedestrians per square metre",
     });
   for (const halfBreadth of halfBreadths)
-    if (!(halfBreadth > 0))
+    if (halfBreadth <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "group.halfBreadths",
         value: halfBreadth,
-        reason: "each member must have a finite positive shoulder half breadth",
+        reason: "each member must have a positive shoulder half breadth",
         fix: "give each member's shoulder half breadth in metres",
       });
 
@@ -114,7 +113,7 @@ export function humanCrowdGroupFormation(
       },
     }),
   );
-  return HumanFormation({ frame, blocks });
+  return HumanFormation.create({ frame, blocks });
 }
 
 /*

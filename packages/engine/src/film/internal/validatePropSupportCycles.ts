@@ -2,25 +2,26 @@ import {
   IAutoMoviePropRelation,
   IAutoMoviePropRelationTarget,
   IAutoMoviePropSpec,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-/*
+/**
  * Refuse a prop that transitively rests on, plugs into, or hangs from itself
  * through `prop-affordance` relations.
  *
  * Only props whose node is declared once take part, and a relation citing an
  * unresolved, ambiguous or self-same prop is skipped, because
- * `validatePropPlacements` already refuses those by name. Each encountered DFS
- * back edge is reported at its closing relation under
+ * `validatePropPlacements` already refuses those by name. Each encountered
+ * DFS back edge is reported at its closing relation under
  * `$input.props[i].placement.relations[j].target.prop`, visiting props in
  * declaration order.
- * Parameter props: The prop registry in declaration order.
- * Parameter out: Collector the violations are appended to.
+ *
+ * @param props The prop registry in declaration order.
+ * @param out Collector the violations are appended to.
  */
 export function validatePropSupportCycles(
   props: readonly IAutoMoviePropSpec[],
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendSink,
 ): void {
   const counts: Map<string, number> = new Map();
   for (const prop of props)
@@ -30,10 +31,10 @@ export function validatePropSupportCycles(
     if (counts.get(prop.node) === 1) byNode.set(prop.node, index);
   });
   const visiting: Set<string> = new Set<string>();
-  const visited: Set<string> = new Set<string>();
-  const visit: (index: number) => void = (index: number): void => {
+  const visited: string[] = [];
+  function visit(index: number): void {
     const prop: IAutoMoviePropSpec = props[index]!;
-    if (visited.has(prop.node)) return;
+    if (visited.includes(prop.node)) return;
     visiting.add(prop.node);
     (prop.placement?.relations ?? []).forEach(
       (relation: IAutoMoviePropRelation, at: number): void => {
@@ -53,7 +54,7 @@ export function validatePropSupportCycles(
       },
     );
     visiting.delete(prop.node);
-    visited.add(prop.node);
-  };
+    visited.push(prop.node);
+  }
   for (const index of byNode.values()) visit(index);
 }

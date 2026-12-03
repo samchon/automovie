@@ -140,7 +140,7 @@ export namespace AutoMovieEngineLoftParameter {
 
     // Crossings of the plane z = axis z, as fractional edge positions
     // `i + f` on edge (i, i+1), with the crossing's x coordinate.
-    const crossings: { at: number; x: number }[] = [];
+    const crossings: IAnchoredCrossing[] = [];
     for (let i: number = 0; i < n; i++) {
       const a: readonly [number, number] = polygon[i]!;
       const b: readonly [number, number] = polygon[(i + 1) % n]!;
@@ -179,27 +179,24 @@ export namespace AutoMovieEngineLoftParameter {
     /*
      * Read a cumulative knot directly, or interpolate inside its edge.
      */
-    const arc: (at: number) => number = (at: number): number => {
+    function arc(at: number): number {
       const i: number = Math.floor(at);
 
       // A last-edge crossing can round to the closing knot n. Its arclength
-      // is cumulative[n]; interpolating would read the nonexistent next edge
-      // and turn the otherwise exact zero fraction into 0 * NaN.
+      // is cumulative[n]; interpolating would read the nonexistent knot n + 1,
+      // which no exact zero fraction can cancel.
       if (at === i) return cumulative[i]!;
       return cumulative[i]! + (at - i) * (cumulative[i + 1]! - cumulative[i]!);
-    };
+    }
 
     /*
      * Length travelled from `from` to `to` along the orientation, wrapping
      * once.
      */
-    const lengthBetween: (from: number, to: number) => number = (
-      from: number,
-      to: number,
-    ): number => {
+    function lengthBetween(from: number, to: number): number {
       const d: number = arc(to) - arc(from);
       return d >= 0 ? d : d + perimeter;
-    };
+    }
 
     // Front-to-back is the +Z half, back-to-front the -Z half. Each half is
     // mapped linearly by arclength onto a phase interval of width pi.
@@ -219,5 +216,10 @@ export namespace AutoMovieEngineLoftParameter {
       );
     }
     return out;
+  }
+
+  interface IAnchoredCrossing {
+    at: number;
+    x: number;
   }
 }

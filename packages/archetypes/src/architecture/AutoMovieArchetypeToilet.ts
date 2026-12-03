@@ -1,5 +1,8 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createToilet as createToiletImplementation } from "./internal/createToilet";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { FixtureDraw } from "./internal/FixtureDraw";
+import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
+import { SANITARY_BANDS } from "./constants/SANITARY_BANDS";
+import { SanitaryConstruction } from "./internal/SanitaryConstruction";
 
 /** Public operations for Auto Movie Archetype Toilet. */
 export namespace AutoMovieArchetypeToilet {
@@ -17,11 +20,40 @@ export namespace AutoMovieArchetypeToilet {
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
-  export function create(params?: AutoMovieArchetypeToilet.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeToilet.Affordance, AutoMovieArchetypeToilet.Dimension> {
-    return createToiletImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeToilet.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeToilet.Affordance,
+    AutoMovieArchetypeToilet.Dimension
+  > {
+    return FixtureDraw.installed<
+      AutoMovieArchetypeToilet.Affordance,
+      AutoMovieArchetypeSanitary.Dimension
+    >(
+      "sanitary",
+      "toilet",
+      FixtureDraw.sanitary,
+      SANITARY_BANDS.toilet,
+      SANITARY_BANDS,
+      params,
+      seed,
+      SanitaryConstruction.toilet,
+    );
   }
 
-  /** The named contacts built by this producer. */
+  /**
+   * The affordance ids. The toilet stands against the wall at `Z = 0` and faces
+   * `+Z`:
+   *
+   * - `seat`: the seat ring's front edge at the `seat` height, an unrotated seat
+   *   frame facing `+Z`, the toilet's `width` wide and `seatDepth` deep back
+   *   from that edge.
+   * - `lid`: the lid's hinge at the back of the ring, `seatDepth` behind the
+   *   seat's front edge at seat height, its `+Y` axis along `X`. The lid stands
+   *   open, upright, at rest, and a travel of up to 90 degrees lowers it
+   *   forward onto the ring.
+   */
   export type Affordance = "lid" | "seat";
 
   /** The dimensions the author may fix inside the producer's bands. */
@@ -39,4 +71,5 @@ export namespace AutoMovieArchetypeToilet {
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
-  }}
+  }
+}

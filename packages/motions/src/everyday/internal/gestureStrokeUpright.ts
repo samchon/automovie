@@ -6,102 +6,115 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTargetGrid,
+  IAutoMovieMotionHumanTargetGridGrid,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { preparePlaceHumanTargetGrid } from "../../compose/internal/placeHumanTargetGrid";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { gestureSignal } from "./gestureSignal";
 import { gestureStroke } from "./gestureStroke";
 import { gestureTouch } from "./gestureTouch";
+import { prepareSolveHumanHandDirection } from "../../posture/internal/solveHumanHandDirection";
+import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*
  * A hand's goal for an upright body, in its heading frame
  * (`gestureStroke.hand`): where each gesture's hand surface goes, turned which
  * way and in which shape, at a share of its stroke.
  * Parameter kind: The gesture.
+ * Parameter body: The body.
  * Parameter side: The hand.
- * Parameter u: The stroke's progress, 0 to 1.
  * Parameter cycles: The stroke's repetitions over its progress.
- * Parameter input: The stroke input: the body, its base posture, the extent and the
- * variation of a named place.
- * Returns: The hand's goal.
+ * Returns: For the stroke's progress, 0 to 1, and the stroke input (its base
+ * posture, the extent and the variation of a named place), the hand's goal.
  * For a gesture that moves no hand.
- */ export function gestureStrokeUpright(
+ */
+export function prepareGestureStrokeUpright(
   kind: IAutoMovieMotionHumanGestureStroke.Kind,
+  body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  u: number,
   cycles: number,
+): (
+  u: number,
   input: gestureStroke.IInput,
-): IAutoMovieMotionHumanGestureStroke.IHand {
-  const body: IAutoMovieMotionHumanBody = input.body;
+) => IAutoMovieMotionHumanGestureStroke.IHand {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const sign: number = side === "left" ? 1 : -1;
   const L: number = m.upperArm + m.forearm;
+  const oscillation: ReturnType<typeof gestureSignal.prepareOscillation> =
+    gestureSignal.prepareOscillation(cycles);
+  const curl: ReturnType<typeof gestureStroke.prepareCurl> =
+    gestureStroke.prepareCurl(kind, cycles);
+  const turn: number = 2 * Math.PI * cycles;
+  const pointing: ReturnType<typeof gestureTouch.preparePoint> | undefined =
+    kind === "point" ? gestureTouch.preparePoint(body, side) : undefined;
+  const touching: ReturnType<typeof gestureTouch.prepareTouch> | undefined =
+    kind === "touchFace" || kind === "pushGlasses" || kind === "scratchHead"
+      ? gestureTouch.prepareTouch(kind, body, side, cycles)
+      : undefined;
+  const grid: ReturnType<typeof preparePlaceHumanTargetGrid> =
+    preparePlaceHumanTargetGrid(body, side);
+  const rotation: ReturnType<typeof HumanHand.prepareRotation> =
+    HumanHand.prepareRotation(side);
+  const forwardAt: ReturnType<typeof prepareSolveHumanHandDirection> =
+    prepareSolveHumanHandDirection(side, "forward");
+  return (
+    u: number,
+    input: gestureStroke.IInput,
+  ): IAutoMovieMotionHumanGestureStroke.IHand => {
   const frame: IAutoMovieMotionHumanFrame = {
     origin: input.base.root,
     yaw: input.base.yaw,
   };
-  const transform: HumanFrame.IPrepared = HumanFrame.prepare({
+  const transform: IHumanFramePrepared = prepareHumanFrame({
     origin: { x: 0, y: 0, z: 0 },
     yaw: frame.yaw,
   });
-  const at: (x: number, y: number, z: number) => IAutoMovieVector3 = (
-    x: number,
-    y: number,
-    z: number,
-  ): IAutoMovieVector3 => transform.point({ x, y, z }, frame.origin);
-  const dir: (x: number, y: number, z: number) => IAutoMovieVector3 = (
-    x: number,
-    y: number,
-    z: number,
-  ): IAutoMovieVector3 => transform.direction({ x, y, z });
+  function at(x: number, y: number, z: number): IAutoMovieVector3 {
+    return transform.point({ x, y, z }, frame.origin);
+  }
+  function dir(x: number, y: number, z: number): IAutoMovieVector3 {
+    return transform.direction({ x, y, z });
+  }
   // A place of the air by its names, in the performer's own frame: the
   // shares times the stature, the half shoulder width and the arm, ahead
   // of the root, which a lowered posture carries down with it. `reach`
   // scales the distance ahead. `named` is the place without its nudge: when
   // given and the repeat varies, the named place's offset is added, so the
   // offset is one value through the stroke whatever the nudge does.
-  const put: (
-    place: IAutoMovieMotionHumanTargetGrid.Place,
-    reach?: number,
-    named?: IAutoMovieMotionHumanTargetGrid.Place,
-  ) => IAutoMovieVector3 = (
+  function put(
     place: IAutoMovieMotionHumanTargetGrid.Place,
     reach: number = 1,
     named?: IAutoMovieMotionHumanTargetGrid.Place,
-  ): IAutoMovieVector3 => {
-    const shares: IAutoMovieMotionHumanTarget.IDefault =
-      AutoMovieMotionHumanTargetGrid.place(body, side, place);
+  ): IAutoMovieVector3 {
+    const shares: IAutoMovieMotionHumanTarget.IDefault = grid(place);
     const base: IAutoMovieMotionHumanTarget.IDefault | undefined =
       named === undefined || input.vary === undefined
         ? undefined
-        : AutoMovieMotionHumanTargetGrid.place(body, side, named);
+        : grid(named);
     const varied: IAutoMovieMotionHumanTarget.IDefault | undefined =
       base === undefined ? undefined : input.vary!(base);
-    const offset: (key: PutOffsetKey) => number = (
-      key: PutOffsetKey,
-    ): number =>
-      base === undefined || varied === undefined
+    function offset(key: PutOffsetKey): number {
+      return base === undefined || varied === undefined
         ? 0
         : (varied[key] ?? 0) - (base[key] ?? 0);
+    }
     return at(
       ((shares.lateral ?? 0) + offset("lateral")) * m.shoulderHalfWidth,
       (shares.height + offset("height")) * m.stature,
       (shares.range + offset("range")) * L * reach,
     );
-  };
-  const facing: (
+  }
+  function facing(
     fingers: IAutoMovieMotionHumanHand.Direction,
     palm: IAutoMovieMotionHumanHand.Direction,
-  ) => IAutoMovieQuaternion = (
-    fingers: IAutoMovieMotionHumanHand.Direction,
-    palm: IAutoMovieMotionHumanHand.Direction,
-  ): IAutoMovieQuaternion =>
-    HumanHand.facing(side, frame.yaw, { fingers, palm });
-  const wave: number = gestureSignal.oscillation(u, cycles);
+  ): IAutoMovieQuaternion {
+    return HumanHand.prepareFacing(side, { fingers, palm })(frame.yaw);
+  }
+  const wave: number = oscillation(u);
   const e: number = input.extent;
   switch (kind) {
     case "wave": {
@@ -114,16 +127,13 @@ import { gestureTouch } from "./gestureTouch";
         surface: "palm",
         shape: "flat",
         point: put(
-          {
-            at: { height: "eye", lateral: "outside", distance: "near" },
-            nudge: { out: -swing },
-          },
+          { at: WAVE_PLACE, nudge: { out: -swing } },
           1,
-          { height: "eye", lateral: "outside", distance: "near" },
+          WAVE_PLACE,
         ),
-        rotation: HumanHand.rotation(side, {
+        rotation: rotation({
           fingers: dir(-sign * Math.sin(tilt), Math.cos(tilt), 0),
-          palm: HumanHand.direction(side, frame.yaw, "forward"),
+          palm: forwardAt(frame.yaw),
         }),
         out: 0.3,
       };
@@ -149,12 +159,9 @@ import { gestureTouch } from "./gestureTouch";
         surface: "palm",
         shape: "flat",
         point: put(
-          {
-            at: { height: "shoulder", lateral: "inside", distance: "far" },
-            nudge: { forward: 0.05 * gestureSignal.bump(u) },
-          },
+          { at: STOP_PLACE, nudge: { forward: 0.05 * gestureSignal.bump(u) } },
           Math.min(1, e),
-          { height: "shoulder", lateral: "inside", distance: "far" },
+          STOP_PLACE,
         ),
         rotation: facing("up", "forward"),
         out: 0,
@@ -175,7 +182,7 @@ import { gestureTouch } from "./gestureTouch";
           { height: "chest", lateral: "shoulder", distance: "mid" },
           Math.min(1, e),
         ),
-        rotation: HumanHand.rotation(side, {
+        rotation: rotation({
           fingers: dir(0, -Math.SQRT1_2, Math.SQRT1_2),
           palm: dir(sign, 0, 0),
         }),
@@ -183,7 +190,7 @@ import { gestureTouch } from "./gestureTouch";
         elbow: { out: 0.9, up: 0, forward: 0.3 },
       };
     case "point":
-      return gestureTouch.point(input, side);
+      return pointing!(input);
     case "palmsUp":
     case "shrug":
       return {
@@ -210,7 +217,7 @@ import { gestureTouch } from "./gestureTouch";
         }),
         rotation: facing("forward", "up"),
         out: 0,
-        curl: gestureStroke.curl(kind, u, cycles, e),
+        curl: curl(u, e),
       };
     case "clap":
     case "rubHands":
@@ -220,7 +227,7 @@ import { gestureTouch } from "./gestureTouch";
       // fingers, and palms together stay as they meet.
       const apart: number =
         kind === "clap"
-          ? 0.09 * e * (0.5 + 0.5 * Math.cos(2 * Math.PI * cycles * u))
+          ? 0.09 * e * (0.5 + 0.5 * Math.cos(turn * u))
           : 0;
       const slide: number = kind === "rubHands" ? sign * 0.03 * e * wave : 0;
       return {
@@ -244,7 +251,7 @@ import { gestureTouch } from "./gestureTouch";
     case "touchFace":
     case "pushGlasses":
     case "scratchHead":
-      return gestureTouch.touch(kind, input, side, u, cycles);
+      return touching!(input, u);
     case "nod":
     case "shakeHead":
     case "bow":
@@ -253,7 +260,45 @@ import { gestureTouch } from "./gestureTouch";
     case "slump":
       throw new Error(`The gesture ${kind} moves no hand`);
   }
+  };
 }
+
+/*
+ * The named place of a gesture whose stroke varies by the repeat's own offset
+ * (`gestureStroke.IInput.vary`): the wave's and the stop palm's, each one place
+ * for the whole stroke.
+ * Parameter kind: The gesture.
+ * Returns: The place the stroke's variation is read on; none for a kind whose
+ * stroke does not vary.
+ */
+export function namedPlace(
+  kind: IAutoMovieMotionHumanGestureStroke.Kind,
+): IAutoMovieMotionHumanTargetGrid.Place | undefined {
+  return kind === "wave"
+    ? WAVE_PLACE
+    : kind === "stopPalm"
+      ? STOP_PLACE
+      : undefined;
+}
+
+/*
+ * The wave's place: the open palm beside the head, at eye height, outside the
+ * shoulder and near.
+ */
+const WAVE_PLACE: IAutoMovieMotionHumanTargetGridGrid = {
+  height: "eye",
+  lateral: "outside",
+  distance: "near",
+};
+
+/*
+ * The stop palm's place: at shoulder height, inside the shoulder and far.
+ */
+const STOP_PLACE: IAutoMovieMotionHumanTargetGridGrid = {
+  height: "shoulder",
+  lateral: "inside",
+  distance: "far",
+};
 
 /*
  * A direction in the performer's own frame: out, up and forward.

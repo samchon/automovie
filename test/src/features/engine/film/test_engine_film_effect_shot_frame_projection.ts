@@ -13,27 +13,24 @@ import { filmEffectWorld } from "../../internal/filmEffectWorld";
 import { nclose } from "../../internal/nclose";
 import { shotContractFixture } from "../../internal/shotContractFixture";
 
-const segment: (
+function segment(
   shot: string,
   sourceInFrame: number,
   sourceOutFrame: number,
   startFrame: number,
-) => IAutoMovieFilmTimelineSegment = (
-  shot: string,
-  sourceInFrame: number,
-  sourceOutFrame: number,
-  startFrame: number,
-): IAutoMovieFilmTimelineSegment => ({
-  shot,
-  sourceInFrame,
-  sourceOutFrame,
-  startFrame,
-  endFrame: startFrame + sourceOutFrame - sourceInFrame,
-  headHandleFrames: 0,
-  tailHandleFrames: 0,
-  transitionIn: { kind: "cut" },
-  transitionOut: { kind: "cut" },
-});
+): IAutoMovieFilmTimelineSegment {
+  return {
+    shot,
+    sourceInFrame,
+    sourceOutFrame,
+    startFrame,
+    endFrame: startFrame + sourceOutFrame - sourceInFrame,
+    headHandleFrames: 0,
+    tailHandleFrames: 0,
+    transitionIn: { kind: "cut" },
+    transitionOut: { kind: "cut" },
+  };
+}
 
 /**
  * Shot intervals and review seconds map through rational film frame boundaries.
@@ -46,6 +43,10 @@ const segment: (
  *    multiply realized seconds.
  * 4. Compare ownership and runtime samples when cue bounds fall between simulation
  *    steps.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios describe repeated shot intervals, floating boundary witnesses, missing or multiply realized source seconds and a cue boundary between simulation steps.
+ * @evidence contracts/development/testing.md#behavioral-verification The test projects actual authored shot intervals and local-second queries onto film frames. It also samples the affected effect around a fractional simulation boundary and compares ownership with its own runtime state.
+ * @evidence contracts/development/testing.md#independent-expectations The known rational edit clock supplies frame-zero and neighboring boundaries. Intersecting source and play intervals independently retains only the overlapping region of each occurrence, while a shot-local second with two realized plays cannot name one unique frame.
  */
 export function test_engine_film_effect_shot_frame_projection(): void {
   const clock: IAutoMovieFilmEffectClock = {
@@ -57,33 +58,27 @@ export function test_engine_film_effect_shot_frame_projection(): void {
       segment("ghost", 0, 10, 92),
     ],
   };
-  const effect: (
-    id: string,
-    start: number,
-    end: number,
-    zone?: string,
-  ) => { id: string; zone: string; start: number; end: number } = (
+  function effect(
     id: string,
     start: number,
     end: number,
     zone: string = "yard",
-  ): { id: string; zone: string; start: number; end: number } => ({
-    id,
-    zone,
-    start,
-    end,
-  });
+  ): { id: string; zone: string; start: number; end: number } {
+    return {
+      id,
+      zone,
+      start,
+      end,
+    };
+  }
   TestValidator.equals(
     "every occurrence is trimmed to its segment",
     AutoMovieEngineEffect.projectProductionShotEffectFilmIntervals({
       timeline: clock,
-      shots: new Map([
-        ["s1", { effects: [effect("c1", 0.5, 1.25)] }],
-        [
-          "s2",
-          { effects: [effect("c2", 0, 0.25, "gate"), effect("c3", 1, 2)] },
-        ],
-      ]),
+      shots: [
+        { id: "s1", effects: [effect("c1", 0.5, 1.25)] },
+        { id: "s2", effects: [effect("c2", 0, 0.25, "gate"), effect("c3", 1, 2)] },
+      ],
     }),
     [
       { cue: "c1", shot: "s1", zone: "yard", startFrame: 12, endFrame: 30 },
@@ -101,21 +96,19 @@ export function test_engine_film_effect_shot_frame_projection(): void {
     [
       AutoMovieEngineEffect.projectProductionShotEffectFilmIntervals({
         timeline: at25,
-        shots: new Map([["w", { effects: [effect("witness", 0.28, 1.16)] }]]),
+        shots: [{ id: "w", effects: [effect("witness", 0.28, 1.16)] }],
       }),
       AutoMovieEngineEffect.projectProductionShotEffectFilmIntervals({
         timeline: { fps: 24, segments: [segment("w", 0, 100, 0)] },
-        shots: new Map([
-          [
-            "w",
-            {
-              effects: [
-                effect("above", 1.3333333333333335, 1.5),
-                effect("zero", 0, 0.125),
-              ],
-            },
-          ],
-        ]),
+        shots: [
+          {
+            id: "w",
+            effects: [
+              effect("above", 1.3333333333333335, 1.5),
+              effect("zero", 0, 0.125),
+            ],
+          },
+        ],
       }),
     ],
     [
@@ -137,7 +130,6 @@ export function test_engine_film_effect_shot_frame_projection(): void {
   TestValidator.equals(
     "an invalid or unrepresentable interval and a contradictory clock are refused",
     [
-      effect("nan", Number.NaN, 1),
       effect("negative", -0.5, 1),
       effect("empty", 0.5, 0.5),
       effect("infinite", 0, Number.POSITIVE_INFINITY),
@@ -153,7 +145,7 @@ export function test_engine_film_effect_shot_frame_projection(): void {
           filmEffectRefusal((): IAutoMovieShotEffectFilmInterval[] =>
             AutoMovieEngineEffect.projectProductionShotEffectFilmIntervals({
               timeline: clock,
-              shots: new Map([["s1", { effects: [item] }]]),
+              shots: [{ id: "s1", effects: [item] }],
             }),
           ),
       )
@@ -164,22 +156,24 @@ export function test_engine_film_effect_shot_frame_projection(): void {
               ...clock,
               frameRate: { numerator: 25, denominator: 1 },
             },
-            shots: new Map(),
+            shots: [],
           }),
         ),
       ),
-    Array.from({ length: 6 }, (): string => "film-effect-input-invalid"),
+    Array.from({ length: 5 }, (): string => "film-effect-input-invalid"),
   );
 
-  const frame: (
-    shot: string,
-    time: number,
-    timeline?: IAutoMovieFilmEffectClock,
-  ) => number | null = (
+  function frame(
     shot: string,
     time: number,
     timeline: IAutoMovieFilmEffectClock = clock,
-  ): number | null => AutoMovieEngineEffect.productionFilmFrameForShotTime({ timeline, shot, time });
+  ): number | null {
+    return AutoMovieEngineEffect.productionFilmFrameForShotTime({
+      timeline,
+      shot,
+      time,
+    });
+  }
   TestValidator.equals(
     "a second realized exactly once maps to its film frame",
     [
@@ -200,12 +194,11 @@ export function test_engine_film_effect_shot_frame_projection(): void {
       frame("s1", 1.5),
       frame("s2", 0.1),
       frame("unknown", 0.5),
-      frame("s1", Number.NaN),
       frame("s1", -1),
       frame("s1", Number.POSITIVE_INFINITY),
       frame("s1", 1e300),
     ],
-    [null, null, null, null, null, null, null],
+    [null, null, null, null, null, null],
   );
   TestValidator.equals(
     "a contradictory clock is refused before any second is mapped",
@@ -218,25 +211,27 @@ export function test_engine_film_effect_shot_frame_projection(): void {
     "film-effect-input-invalid",
   );
 
-  const flash: IAutoMovieCompiledEffect = AutoMovieEngineEffect.materializeCompiledEffects({
-    world: filmEffectWorld(),
-    contract: shotContractFixture("w"),
-    fixedStepSeconds: 0.1,
-    cues: [
-      {
-        id: "flash",
-        zone: "yard",
-        start: 0.04,
-        end: 0.12,
-        intensity: { from: 1, to: 1 },
-      },
-    ],
-  })[0]!;
+  const flash: IAutoMovieCompiledEffect =
+    AutoMovieEngineEffect.materializeCompiledEffects({
+      type: "shot",
+      world: filmEffectWorld(),
+      contract: shotContractFixture("w"),
+      fixedStepSeconds: 0.1,
+      cues: [
+        {
+          id: "flash",
+          zone: "yard",
+          start: 0.04,
+          end: 0.12,
+          intensity: { from: 1, to: 1 },
+        },
+      ],
+    })[0]!;
   TestValidator.equals(
     "a source trim places the two owned off-grid frames at the edit start",
     AutoMovieEngineEffect.projectProductionShotEffectFilmIntervals({
       timeline: { fps: 24, segments: [segment("w", 1, 4, 0)] },
-      shots: new Map([["w", { effects: [flash] }]]),
+      shots: [{ id: "w", effects: [flash] }],
     }),
     [{ cue: "flash", shot: "w", zone: "yard", startFrame: 0, endFrame: 2 }],
   );

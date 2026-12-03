@@ -1,16 +1,15 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /** A pose's velocity. */
 export interface IAutoMoviePoseVelocity {
   /** Flexion, abduction and twist rates per bone, degrees per second. */
-  joints: Map<AutoMovieHumanoidBone, [number, number, number]>;
+  joints: ([number, number, number] | undefined)[];
 
   /**
    * Each joint's angular velocity, radians per second, in the frame its
    * articulation is applied in (after the bone's rest rotation).
    */
-  spins: Map<AutoMovieHumanoidBone, IAutoMovieVector3>;
+  spins: (IAutoMovieVector3 | undefined)[];
 
   /** Root translation rate, metres per second, the pose's parent frame. */
   linear: IAutoMovieVector3;

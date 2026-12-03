@@ -1,18 +1,21 @@
 import type {
   AutoMovieRecoveryOperator,
-  IAutoMovieRecoveryCameraPairAdmissionOperation,
+  IAutoMovieRecoveryCameraPairAdmission,
   IAutoMovieRecoveryCameraPairEstimate,
   IAutoMovieRecoveryCameraPairInput,
-  IAutoMovieRecoveryImageFeaturesExtractionOperation,
-  IAutoMovieRecoveryImageFeaturesMatchingOperation,
+  IAutoMovieRecoveryImageFeaturesExtraction,
+  IAutoMovieRecoveryImageFeaturesMatching,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
-import { admitRecoveryCameraPair } from "./admitRecoveryCameraPair";
-import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
-import { extractRecoveryImageFeatures } from "./extractRecoveryImageFeatures";
-import { matchRecoveryImageFeatures } from "./matchRecoveryImageFeatures";
+import {
+  type IRecoveryCancellation,
+  pollRecoveryCancellation,
+} from "../../internal/pollRecoveryCancellation";
+import { AutoMovieRecoveryCameraMap } from "../AutoMovieRecoveryCameraMap";
+import { AutoMovieRecoveryObservation } from "../AutoMovieRecoveryObservation";
+import { AutoMovieRecoveryTrackLineage } from "../AutoMovieRecoveryTrackLineage";
 
 /*
  * Observe automatic image correspondences and estimate a calibrated relative
@@ -41,18 +44,15 @@ export function estimateRecoveryCameraPair(
   const cancellation: Error = new Error(
     "Camera observation cancelled at a cooperative checkpoint",
   );
+  const polling: IRecoveryCancellation = {
+    probe: options.cancelled,
+    requested: false,
+    callback: false,
+  };
   try {
-    const probe: typeof options.cancelled = options.cancelled;
-    const observer: typeof options.onProgress = options.onProgress;
-    const cancelled: () => boolean = (): boolean => {
-      callback = true;
-      const requested: boolean = probe?.() === true;
-      callback = false;
-      return requested;
-    };
-    if (cancelled()) throw cancellation;
-    const prepared: ReturnType<IAutoMovieRecoveryCameraPairAdmissionOperation.Operation> =
-      admitRecoveryCameraPair(input);
+    if (pollRecoveryCancellation(polling)) throw cancellation;
+    const prepared: IAutoMovieRecoveryCameraPairAdmission.IResult =
+      AutoMovieRecoveryCameraMap.admitCameraPair(input);
     const stable: IAutoMovieRecoveryCameraPairInput = {
       ...input,
       policy: { ...input.policy },
@@ -69,29 +69,24 @@ export function estimateRecoveryCameraPair(
       ),
     };
     admitted = true;
-    const checkpoint: (
-      phase: string,
-      completed: number,
-      total: number,
-    ) => void = (phase: string, completed: number, total: number): void => {
-      if (cancelled()) throw cancellation;
+    function checkpoint(phase: string, completed: number, total: number): void {
+      if (pollRecoveryCancellation(polling)) throw cancellation;
       callback = true;
-      observer?.(phase, completed, total);
+      options.onProgress?.(phase, completed, total);
       callback = false;
-      if (cancelled()) throw cancellation;
-    };
-    const features: ReturnType<IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation>[] =
-      [];
+      if (pollRecoveryCancellation(polling)) throw cancellation;
+    }
+    const features: IAutoMovieRecoveryImageFeaturesExtraction.IResult[] = [];
     checkpoint("image-features", 0, 2);
     for (const view of stable.views) {
       features.push(
-        extractRecoveryImageFeatures(view, stable.policy, stable.budget),
+        AutoMovieRecoveryObservation.extractImageFeatures(view, stable.policy, stable.budget),
       );
       checkpoint("image-features", features.length, 2);
     }
     checkpoint("descriptor-matching", 0, 1);
-    const matches: ReturnType<IAutoMovieRecoveryImageFeaturesMatchingOperation.Operation> =
-      matchRecoveryImageFeatures(
+    const matches: IAutoMovieRecoveryImageFeaturesMatching.IResult =
+      AutoMovieRecoveryTrackLineage.matchImageFeatures(
         features[0]!.points,
         features[1]!.points,
         stable.policy.descriptorDistanceRatio,
@@ -99,7 +94,7 @@ export function estimateRecoveryCameraPair(
       );
     checkpoint("descriptor-matching", 1, 1);
     const value: IAutoMovieRecoveryCameraPairEstimate =
-      createRecoveryCameraEstimate(
+      AutoMovieRecoveryCameraMap.createCameraEstimate(
         stable,
         features,
         matches,
@@ -109,10 +104,11 @@ export function estimateRecoveryCameraPair(
     checkpoint("observations-ready", 1, 1);
     return {
       operator,
-      status: "partial",
+      success: true,
+      type: "partial",
       value,
       diagnostics: [
-        value.status === "accepted-relative-pose"
+        value.success
           ? "Conditional calibrated relative pose accepted"
           : `Camera refused: ${value.refusalReasons.join(", ")}`,
         "Supplied intrinsics and scene rigidity are assertions; metric scale, unseen geometry and a recovered surface remain unobserved",
@@ -120,15 +116,17 @@ export function estimateRecoveryCameraPair(
       ],
     };
   } catch (error: unknown) {
-    if (error === cancellation && !callback)
+    if (error === cancellation && !callback && !polling.callback)
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: [cancellation.message],
       };
     return {
       operator,
-      status: admitted || callback ? "failed" : "refused",
+      success: false,
+      type: admitted || callback || polling.callback ? "failed" : "refused",
       diagnostics: [error instanceof Error ? error.message : String(error)],
     };
   }

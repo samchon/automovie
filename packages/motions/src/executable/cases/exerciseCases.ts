@@ -4,11 +4,12 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanExercise,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanTemplate,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { exercise } from "../../exercise/internal/exercise";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -17,6 +18,12 @@ import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+
+// This case waits for its action's prepared entry.
+const TEMPLATE:
+  | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanExercise.IParams>
+  | undefined = undefined;
 
 /*
  * Capture cases of the standing exercises, three repetitions each from quiet
@@ -43,21 +50,32 @@ export function exerciseCases(
   bodies: readonly string[] = ["m-average"],
 ): IMotionCaptureCase[] {
   const out: IMotionCaptureCase[] = [];
+  const kinds = [
+    "squat",
+    "lunge",
+    "highKnees",
+    "jumpingJack",
+  ] as const satisfies readonly IAutoMovieMotionHumanExercise.Kind[];
   for (const id of bodies) {
+    const suffix: string = bodies.length === 1 ? "" : `-${id}`;
+    if (TEMPLATE === undefined) {
+      for (const kind of kinds)
+        out.push(
+          FamilyCaseKit.refused(
+            `exercise-${kind}${suffix}`,
+            "exercise has no prepared template",
+          ),
+        );
+      continue;
+    }
     const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
     const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
       man.body.skeleton,
       man.body.profile,
     );
-    const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    for (const kind of [
-      "squat",
-      "lunge",
-      "highKnees",
-      "jumpingJack",
-    ] as IAutoMovieMotionHumanExercise.Kind[]) {
+    for (const kind of kinds) {
       const name: string = `exercise-${kind}${suffix}`;
-      let performance: IAutoMovieMotionHumanPerformance;
+      let performance: IAutoMovieMotionHumanPerformance.IView;
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {
@@ -69,12 +87,13 @@ export function exerciseCases(
               body,
               at: { x: 0, y: 0, z: 0 },
               yaw: 0,
-              proficiency: { level: "trained" as const },
+              proficiency: { type: "level", level: "trained" as const },
             },
           ],
-          composition: AutoMovieMotionHumanChain.subject("a").act("exercise", {
-            kind,
-            count: 3,
+          composition: AutoMovieMotionHumanChain.subject("a").play({
+            name: "exercise",
+            template: TEMPLATE,
+            params: { kind, count: 3 },
           }).node,
         });
       } catch (error) {
@@ -84,9 +103,12 @@ export function exerciseCases(
       const bottoms: number[] = [1, 2, 3].map((i: number): number =>
         TouchVerdicts.event(performance, "a", `bottom${i}`),
       );
-      const at = (t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-        performance.bones("a", t).get(bone)!.worldPosition;
-      const thigh = (t: number, side: AutoMovieHumanSide): number => {
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
+      function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+        return bonesOf(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+      }
+      function thigh(t: number, side: AutoMovieHumanSide): number {
         const hip: IAutoMovieVector3 = at(t, `${side}UpperLeg`);
         const knee: IAutoMovieVector3 = at(t, `${side}LowerLeg`);
         const d: number = Math.hypot(
@@ -98,11 +120,11 @@ export function exerciseCases(
           (Math.asin(Math.max(-1, Math.min(1, (hip.y - knee.y) / d))) * 180) /
           Math.PI
         );
-      };
+      }
       // How many times a measure dips below its midpoint and comes back, on a 48 Hz grid.
-      const excursions = (measure: (t: number) => number): number => {
+      function excursions(measure: (t: number) => number): number {
         const values: number[] = [];
-        for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 48)
+        for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 48)
           values.push(measure(t));
         const hi: number = Math.max(...values);
         const lo: number = Math.min(...values);
@@ -111,18 +133,18 @@ export function exerciseCases(
         for (let i: number = 1; i < values.length; i++)
           if (values[i - 1]! >= mid && values[i]! < mid) n++;
         return n;
-      };
+      }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
       ];
-      const counted = (label: string, measure: (t: number) => number): void => {
+      function counted(label: string, measure: (t: number) => number): void {
         const n: number = excursions(measure);
         verdicts.push({
           name: `${label} 3 times`,
           passed: n === 3,
           detail: `${n} counted`,
         });
-      };
+      }
       switch (kind) {
         case "squat": {
           counted("hips go down", (t: number): number => at(t, "hips").y);
@@ -169,7 +191,7 @@ export function exerciseCases(
             ),
           );
           const a0: IAutoMovieVector3 = at(0, "rightFoot");
-          const a1: IAutoMovieVector3 = at(performance.duration, "rightFoot");
+          const a1: IAutoMovieVector3 = at(performance.end, "rightFoot");
           verdicts.push(
             everydayVerdicts.within(
               "lead ankle back on its stance at the end",
@@ -209,12 +231,14 @@ export function exerciseCases(
             "the wrists rise",
             (t: number): number => -at(t, "rightHand").y,
           );
+          const crownAt: ReturnType<typeof TouchVerdicts.preparePlace> =
+            TouchVerdicts.preparePlace(performance, {
+              subject: "a",
+              body,
+              region: "crown",
+            });
           for (const t of bottoms) {
-            const crown: number = TouchVerdicts.place(
-              performance,
-              { subject: "a", body, region: "crown" },
-              t,
-            ).point.y;
+            const crown: number = crownAt(t).point.y;
             const low: number = Math.min(
               at(t, "leftHand").y,
               at(t, "rightHand").y,
@@ -231,7 +255,7 @@ export function exerciseCases(
       out.push({
         name,
         times: TouchVerdicts.times(
-          performance.duration,
+          performance.end,
           0.2,
           bottoms.map((t: number, i: number): [number, string] => [
             t,

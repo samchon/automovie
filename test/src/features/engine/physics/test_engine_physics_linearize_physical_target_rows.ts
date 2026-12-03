@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieLinearizePhysicalTargetRows,
   IAutoMoviePhysicalSegment,
@@ -36,6 +40,10 @@ type Poses = Readonly<Record<string, IAutoMovieRigidTransform>>;
  * 2. A common rotation preserves self distance while changing world-axis and
  *    fixed-world-start rows; omitted, partial and unrelated movement
  *    declarations retain their actual semantics.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains preserved published candidates, fixed anchors and which residuals depend on shared, partial or omitted native motion.
+ * @evidence contracts/development/testing.md#behavioral-verification Fits an articulated unit link while capturing trial poses, and probes distance, world-axis and fixed-origin rows after common and partial movement.
+ * @evidence contracts/development/testing.md#independent-expectations The unit link needs a 30-degree turn to reach the endpoint. A common rigid turn preserves its self distance but may change world-dependent residuals.
  */
 export function test_engine_physics_linearize_physical_target_rows(): void {
   const profile: P = PhysicalPointFixtures.profile();
@@ -51,18 +59,20 @@ export function test_engine_physics_linearize_physical_target_rows(): void {
   );
   const original: string = JSON.stringify(targets);
   const published: { poses: Poses; before: string }[] = [];
-  const result: ReturnType<typeof AutoMovieEnginePhysics.solvePhysicalArticulationTargets> =
-    AutoMovieEnginePhysics.solvePhysicalArticulationTargets({
+  const result = AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets(
+    {
       profile,
-      targets,
       bones: ["carrier"],
-      iterations: 24,
-      tolerance: SOLVE,
-      measure: (poses: Poses): number[] => {
-        published.push({ poses, before: JSON.stringify(poses) });
-        return [poses.source!.position.y - 1.5];
-      },
-    });
+    },
+  )({
+    targets,
+    iterations: 24,
+    tolerance: SOLVE,
+    measure: (poses: Poses): number[] => {
+      published.push({ poses, before: JSON.stringify(poses) });
+      return [poses.source!.position.y - 1.5];
+    },
+  });
   TestValidator.predicate(
     "endpoint reaches its original goal",
     nclose(result.residual, 0, SOLVE),
@@ -86,24 +96,28 @@ export function test_engine_physics_linearize_physical_target_rows(): void {
       "later probes and rejected backtracks cannot mutate earlier published poses",
     );
   for (const joint of profile.joints) {
-    const first: IAutoMovieRigidTransform["position"] = AutoMovieEngineVector3.add(
-      result.targets[joint.parent]!.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        result.targets[joint.parent]!.rotation,
-        joint.parentFrame.position,
-      ),
-    );
-    const second: IAutoMovieRigidTransform["position"] = AutoMovieEngineVector3.add(
-      result.targets[joint.child]!.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        result.targets[joint.child]!.rotation,
-        joint.childFrame.position,
-      ),
-    );
+    const first: IAutoMovieRigidTransform["position"] =
+      AutoMovieEngineVector3.add(
+        result.targets[joint.parent]!.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          result.targets[joint.parent]!.rotation,
+          joint.parentFrame.position,
+        ),
+      );
+    const second: IAutoMovieRigidTransform["position"] =
+      AutoMovieEngineVector3.add(
+        result.targets[joint.child]!.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          result.targets[joint.child]!.rotation,
+          joint.childFrame.position,
+        ),
+      );
     TestValidator.predicate(
       "fixed joint anchor " + joint.id,
       nclose(
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(first, second)),
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(first, second),
+        ),
         0,
         PhysicalTolerance.ROUNDING,
       ),
@@ -114,10 +128,8 @@ export function test_engine_physics_linearize_physical_target_rows(): void {
     a: targets.source!,
     b: targets.reference!,
   };
-  const angle: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 0, z: 1 },
-    90,
-  );
+  const angle: IAutoMovieRigidTransform["rotation"] =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
   const probe: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
     Object.entries(accepted).map(
       ([bone, pose]: [string, IAutoMovieRigidTransform]): [
@@ -126,7 +138,10 @@ export function test_engine_physics_linearize_physical_target_rows(): void {
       ] => [
         bone,
         {
-          position: AutoMovieEngineQuaternion.rotateVector(angle, pose.position),
+          position: AutoMovieEngineQuaternion.rotateVector(
+            angle,
+            pose.position,
+          ),
           rotation: AutoMovieEngineQuaternion.multiply(angle, pose.rotation),
         },
       ],
@@ -135,15 +150,19 @@ export function test_engine_physics_linearize_physical_target_rows(): void {
   const start: IAutoMovieRigidTransform["position"] = {
     ...accepted.a!.position,
   };
-  const distance: (poses: Poses) => number[] = (poses: Poses): number[] => [
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(poses.a!.position, poses.b!.position)),
-  ];
-  const world: (poses: Poses) => number[] = (poses: Poses): number[] => [
-    poses.a!.position.y - poses.b!.position.y,
-  ];
-  const weighted: (poses: Poses) => number[] = (poses: Poses): number[] => [
-    poses.a!.position.x - (start.x + poses.b!.position.x) / 2,
-  ];
+  function distance(poses: Poses): number[] {
+    return [
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(poses.a!.position, poses.b!.position),
+      ),
+    ];
+  }
+  function world(poses: Poses): number[] {
+    return [poses.a!.position.y - poses.b!.position.y];
+  }
+  function weighted(poses: Poses): number[] {
+    return [poses.a!.position.x - (start.x + poses.b!.position.x) / 2];
+  }
   const rows: IAutoMovieLinearizePhysicalTargetRows.IRows[] = [
     distance,
     world,
@@ -153,22 +172,22 @@ export function test_engine_physics_linearize_physical_target_rows(): void {
       measure: (poses: Poses) => number[],
       index: number,
     ): IAutoMovieLinearizePhysicalTargetRows.IRows => ({
-      bones: new Set(["a", "b"]),
+      bones: ["a", "b"],
       rigidInvariant: index === 0,
       measure,
       linearize: (): typeof measure => measure,
     }),
   );
-  const model: ReturnType<typeof AutoMovieEnginePhysics.linearizePhysicalTargetRows> =
-    AutoMovieEnginePhysics.linearizePhysicalTargetRows(rows, accepted);
+  const model =
+    AutoMovieEnginePhysics.prepareLinearizePhysicalTargetRows(rows)(accepted);
   compare(
     "common rigid motion only freezes intrinsic distance",
-    model(probe, new Set(["a", "b"])),
+    model(probe, ["a", "b"]),
     [distance(accepted)[0], world(probe)[0], weighted(probe)[0]],
   );
   compare(
     "unrelated movement keeps all baseline rows",
-    model(probe, new Set(["unrelated"])),
+    model(probe, ["unrelated"]),
     [distance(accepted)[0], world(accepted)[0], weighted(accepted)[0]],
   );
   compare("omission evaluates the complete actual probe", model(probe), [
@@ -179,7 +198,7 @@ export function test_engine_physics_linearize_physical_target_rows(): void {
   const partial: Poses = { ...accepted, a: probe.a! };
   compare(
     "a single moved endpoint updates the relative rows",
-    model(partial, new Set(["a"])),
+    model(partial, ["a"]),
     [distance(partial)[0], world(partial)[0], weighted(partial)[0]],
   );
 

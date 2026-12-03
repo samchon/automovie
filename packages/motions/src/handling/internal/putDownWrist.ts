@@ -1,11 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanPutDown,
   IAutoMoviePose,
   IAutoMovieQuaternion,
@@ -14,49 +18,52 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmReach } from "../../compose/internal/AutoMovieMotionHumanArmReach";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
+import { preparePutDownTarget } from "../../compose/internal/putDownTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { HumanGrasp } from "./HumanGrasp";
-import { pickUp } from "./pickUp";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
+import { pickUpPosture } from "./pickUpPosture";
 import { putDown } from "./putDown";
-import { putDownTarget } from "./putDownTarget";
 
 /*
  * The wrist a put down lays its prop with: the rigid hand-to-prop offset the
  * grip keeps (the displayed hand and prop at the start), then the hand that
  * holds the prop at its destination by that offset. A declared resting attitude
  * is laid exactly, at the asked heading or the nearest the arm meets
- * (`AutoMovieMotionHumanArmReach.attitude`); a placement on the performer's
+ * (`humanArmReachAttitude`); a placement on the performer's
  * bone or another prop's socket is laid on that frame; a free placement keeps
  * an authored heading, or rests at whichever heading the arm can lay it down at
- * exactly (`HumanGrasp.reachable` over `putDown.HEADINGS`).
+ * exactly (`HumanGraspSearch` over `putDown.HEADINGS`).
  * Parameter context: The put down's context.
  * Parameter side: The holding hand.
  * Parameter body: The performer's body.
- * Parameter held: The entry posture.
- * Returns: The hand, the grip's offset, the elbow's hint, the destination's
- * kind and the chosen wrist.
+ * Parameter held: The first posture to try.
+ * Parameter rested: How far from its socket, world metres, a prop set through
+ * an opening rests (`putDownAperture`); on the socket when absent.
+ * Returns: The first wrist and the same placement prepared on another posture.
  * When no destination is named.
  */
-export function putDownWrist(
+export function preparePutDownWrist(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
   side: AutoMovieHumanSide,
   body: IAutoMovieMotionHumanBody,
   held: IAutoMovieMotionHumanPosture,
-): putDownWrist.IWrist {
+  rested?: IAutoMovieVector3,
+): preparePutDownWrist.IPrepared {
   // The hand-to-prop offset the grip keeps, from the displayed frames now.
-  const hand: IAutoMovieResolvedBone = poseBones(
-    body,
+  const handBone: `${AutoMovieHumanSide}Hand` = `${side}Hand`;
+  const hand: IAutoMovieResolvedBone = preparePoseBones(body, [handBone])(
     context.entry.pose,
-    undefined,
-    new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
-  ).get(`${side}Hand`)!;
-  const prop: IAutoMovieRigidTransform = context
-    .prop(context.params.prop)
-    .frame(context.start);
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(hand.worldRotation);
+  )[AutoMovieEngineBoneIndex[handBone]]!;
+  const reader: IAutoMovieMotionHumanPropReader = context.prop(
+    context.params.prop,
+  );
+  const prop: IAutoMovieRigidTransform = reader.frame(context.offset);
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    hand.worldRotation,
+  );
   const offset: IAutoMovieRigidTransform = {
     position: AutoMovieEngineQuaternion.rotateVector(
       inverse,
@@ -66,27 +73,26 @@ export function putDownWrist(
   };
 
   // The prop's resting frame, then the hand that holds it there.
-  const heading: (q: IAutoMovieQuaternion) => number = (
-    q: IAutoMovieQuaternion,
-  ): number => {
+  function heading(q: IAutoMovieQuaternion): number {
     const f: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(q, {
       x: 0,
       y: 0,
       z: 1,
     });
     return (Math.atan2(f.x, f.z) * 180) / Math.PI;
-  };
+  }
   // Turn the prop's declared rest attitude to the requested heading.
-  const authored: IAutoMovieQuaternion = context.prop(context.params.prop).prop
-    .frame.rotation;
+  const authored: IAutoMovieQuaternion = reader.prop.frame.rotation;
   const declaredHeading: number = heading(authored);
-  const unhold: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(offset.rotation);
-  const holding: (yaw: number) => IAutoMovieMotionHumanHand.IWrist = (
-    yaw: number,
-  ): IAutoMovieMotionHumanHand.IWrist => {
+  const unhold: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    offset.rotation,
+  );
+  const aboutUp: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  function holding(yaw: number): IAutoMovieMotionHumanHand.IWrist {
     const rest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw - declaredHeading),
+        aboutUp(yaw - declaredHeading),
         authored,
       ),
     );
@@ -100,22 +106,26 @@ export function putDownWrist(
       ),
       rotation: r,
     };
-  };
+  }
 
   // An authored heading is kept; otherwise the prop may rest at whichever
   // heading the arm can lay it down at exactly.
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-    body,
-    held,
-    side,
-  );
+  const bendOf: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(body, side);
+  const firstBend: IAutoMovieVector3 = bendOf(held);
   const on: IAutoMovieMotionHumanPutDown.IParams["on"] = context.params.on;
   const onto: IAutoMovieMotionHumanPutDown.IParams["onto"] =
     context.params.onto;
-  const wearing: IAutoMovieRigidTransform | undefined = putDownTarget(
+  const socket: IAutoMovieRigidTransform | undefined = preparePutDownTarget(
     context,
-    (): IAutoMoviePose => context.entry.pose,
-  );
+  )((): IAutoMoviePose => context.entry.pose);
+  const wearing: IAutoMovieRigidTransform | undefined =
+    socket === undefined || rested === undefined
+      ? socket
+      : {
+          position: AutoMovieEngineVector3.add(socket.position, rested),
+          rotation: socket.rotation,
+        };
   if (wearing === undefined && context.params.to === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -129,82 +139,107 @@ export function putDownWrist(
   // A declared resting attitude is laid exactly, through the same grip.
   const attitude: IAutoMovieQuaternion | undefined =
     wearing === undefined ? context.params.rotation : undefined;
-  const chosen: IAutoMovieMotionHumanHand.IWrist =
-    attitude !== undefined
-      ? ((): IAutoMovieMotionHumanHand.IWrist => {
-          const asked: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.normalize(attitude), unhold),
-          );
-          const at: (r: IAutoMovieQuaternion) => IAutoMovieVector3 = (
-            r: IAutoMovieQuaternion,
-          ): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.subtract(
-              context.params.to!,
-              AutoMovieEngineQuaternion.rotateVector(r, offset.position),
-            );
-          // An authored resting attitude with no authored heading rests
-          // alike at any heading about the vertical (a card face up): the
-          // hand takes the heading nearest the asked one at which the arm
-          // meets the attitude, or the placement is refused
-          // (`AutoMovieMotionHumanArmReach`). An authored heading is laid
-          // exactly.
-          const r: IAutoMovieQuaternion =
-            context.params.yaw !== undefined
-              ? asked
-              : AutoMovieMotionHumanArmReach.attitude({
-                  body,
-                  posture: held,
-                  side,
-                  bend: AutoMovieMotionHumanBend.hang(body, held, side),
-                  requested: asked,
-                  axis: { x: 0, y: 1, z: 0 },
-                  wrist: at,
-                  name: "rotation",
-                }).rotation;
-          return { point: at(r), rotation: r };
-        })()
-      : wearing !== undefined
-        ? ((): IAutoMovieMotionHumanHand.IWrist => {
-            const r: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-              AutoMovieEngineQuaternion.multiply(
-                wearing.rotation,
-                AutoMovieEngineQuaternion.inverse(offset.rotation),
-              ),
-            );
-            return {
-              point: AutoMovieEngineVector3.subtract(
-                wearing.position,
-                AutoMovieEngineQuaternion.rotateVector(r, offset.position),
-              ),
-              rotation: r,
-            };
-          })()
-        : context.params.yaw === undefined
-          ? HumanGrasp.reachable(
-              body,
-              held,
-              side,
-              bend,
-              (turn: number): IAutoMovieMotionHumanHand.IWrist =>
-                holding(heading(prop.rotation) + turn),
-              undefined,
-              undefined,
-              // The heading is free the whole way round, so every one is
-              // the arm's to choose from, nearest the prop's own first.
-              putDown.HEADINGS,
-              undefined,
-              // A turn that puts the wrist beyond the arm, which the reach
-              // below refuses, is tried only when every turn does.
-              pickUp.reaches(context, side),
-            ).wrist
-          : holding(context.params.yaw);
-  return { hand, offset, bend, on, onto, attitude, chosen };
+  let choose: Placement;
+  if (attitude !== undefined) {
+    const asked: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.normalize(attitude),
+        unhold,
+      ),
+    );
+    function at(rotation: IAutoMovieQuaternion): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.subtract(
+        context.params.to!,
+        AutoMovieEngineQuaternion.rotateVector(rotation, offset.position),
+      );
+    }
+    if (context.params.yaw !== undefined) {
+      const fixed: IAutoMovieMotionHumanHand.IWrist = {
+        point: at(asked),
+        rotation: asked,
+      };
+      choose = () => fixed;
+    } else {
+      // A card face up can turn about the vertical to the nearest heading
+      // that the posture can reach without losing the laying attitude.
+      const reach: ReturnType<typeof prepareHumanArmReachAttitude> =
+        prepareHumanArmReachAttitude({ body, side, name: "rotation" });
+      choose = (posture, bend) => {
+        const { rotation } = reach({
+          posture,
+          bend,
+          requested: asked,
+          axis: { x: 0, y: 1, z: 0 },
+          wrist: at,
+        });
+        return { point: at(rotation), rotation };
+      };
+    }
+  } else if (wearing !== undefined) {
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(wearing.rotation, unhold),
+    );
+    const fixed: IAutoMovieMotionHumanHand.IWrist = {
+      point: AutoMovieEngineVector3.subtract(
+        wearing.position,
+        AutoMovieEngineQuaternion.rotateVector(rotation, offset.position),
+      ),
+      rotation,
+    };
+    choose = () => fixed;
+  } else if (context.params.yaw === undefined) {
+    const carriedHeading: number = heading(prop.rotation);
+    const search: ReturnType<typeof prepareHumanGraspSearch> =
+      prepareHumanGraspSearch(body, side, true);
+    const reaches: ReturnType<ReturnType<typeof pickUpPosture.prepareReaches>> =
+      pickUpPosture.prepareReaches(context, side)(context.entry.posture);
+    choose = (posture, bend) =>
+      search(posture, bend)(
+        (turn: number) => holding(carriedHeading + turn),
+        [0],
+        undefined,
+        putDown.HEADINGS,
+        undefined,
+        reaches,
+      ).wrist;
+  } else {
+    const fixed: IAutoMovieMotionHumanHand.IWrist = holding(context.params.yaw);
+    choose = () => fixed;
+  }
+  function atPosture(
+    posture: IAutoMovieMotionHumanPosture,
+    bend: IAutoMovieVector3,
+  ): preparePutDownWrist.IWrist {
+    return {
+      hand,
+      offset,
+      bend,
+      on,
+      onto,
+      attitude,
+      chosen: choose(posture, bend),
+    };
+  }
+  return {
+    first: atPosture(held, firstBend),
+    refit: (posture) => atPosture(posture, bendOf(posture)),
+  };
 }
 
+type Placement = (
+  posture: IAutoMovieMotionHumanPosture,
+  bend: IAutoMovieVector3,
+) => IAutoMovieMotionHumanHand.IWrist;
+
 /*
- * The records of putDownWrist.
+ * The records of preparePutDownWrist.
  */
-export namespace putDownWrist {
+export namespace preparePutDownWrist {
+  export interface IPrepared {
+    first: IWrist;
+    refit(posture: IAutoMovieMotionHumanPosture): IWrist;
+  }
+
   /*
    * The wrist a put down lays its prop with, and what it was chosen from.
    */

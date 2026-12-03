@@ -53,9 +53,8 @@ export namespace AutoMovieHumanTrunkColumn {
     const widthKnots: [number, number][] = keys.map(
       (k: IAutoMovieHumanTrunkKey): [number, number] => [k.y, k.width],
     );
-    function width(y: number): number {
-      return AutoMovieHumanMonotoneCubic.interpolate(widthKnots, y);
-    }
+    const width: (y: number) => number =
+      AutoMovieHumanMonotoneCubic.prepareInterpolate(widthKnots);
     const middle: (y: number) => number = spline(
       (k: IAutoMovieHumanTrunkKey): number => k.middle,
     );

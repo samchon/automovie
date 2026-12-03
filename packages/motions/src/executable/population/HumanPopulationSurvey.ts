@@ -226,6 +226,7 @@ export namespace HumanPopulationSurvey {
     >
   > = {
     stature: [1450, 2000],
+    biacromialBreadth: [200, 550],
     chestCircumference: [720, 1300],
     bustPointWidth: [140, 260],
     underbustCircumference: [640, 1200],

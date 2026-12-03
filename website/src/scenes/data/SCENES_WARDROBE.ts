@@ -28,17 +28,21 @@ export const SCENES_WARDROBE: readonly IScene[] = [
         act("wardrobe", { kind: "jacketOn", prop: "jacket", hand: "left" }),
         act("wardrobe", { kind: "sleeveIn", prop: "jacket", side: "left" }),
         act("wardrobe", { kind: "closeZip", prop: "jacket", side: "right" }),
+        // The shoe is taken by the side of its heel counter toward the
+        // actor's left, the grip that presents it to the left foot.
         act("pickUp", {
           prop: "shoe",
-          handle: "hold",
+          handle: "heelLeft",
           hand: "left",
           lift: 0.04,
         }),
         act("sit", { seat: seat("chair"), hold: 0.8 }),
+        // The hand that holds the shoe dons its own side's foot, the
+        // one-handed technique whose arm never crosses the body.
         act("wardrobe", {
           kind: "footwearOn",
           prop: "shoe",
-          side: "right",
+          side: "left",
           hand: "left",
         }),
         act("rise"),
@@ -47,7 +51,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
         act("wardrobe", {
           kind: "footwearOff",
           prop: "shoe",
-          side: "right",
+          side: "left",
           hand: "left",
         }),
         act("rise"),
@@ -86,8 +90,12 @@ export const SCENES_WARDROBE: readonly IScene[] = [
         length: 0.48,
         zipTravel: 0.15,
       }),
+      // The opening clears every stock body's foot, heel included, by the
+      // dressing law's air, the shoe fitted along the foot's own axis: m2's
+      // 109.8 mm own-axis breadth and a quarter of the air at either side,
+      // and its 298 mm length.
       object("shoe", "createStageFootwear", "shoe", 0.43, 0.25, 0, 0.73, {
-        width: 0.15,
+        width: 0.123,
         length: 0.34,
         height: 0.045,
       }),

@@ -27,7 +27,7 @@ Settle [undelegated creative choices](../planning/requirements.md#asking-the-use
 
 ### Fixed screenplay
 
-[Take in the supplied revision](../document-layout.md#intake-of-existing-work) verbatim. Ask the user to supply a missing exchange, outcome or reaction, or rewrite an unperformable beat. Put [implementation-only decisions](../correction/repair.md#concretization) in the instructions.
+[Take in the supplied revision](../document-layout.md#intake-of-existing-work) verbatim. Refer missing or unperformable story decisions under [concretization](../correction/repair.md#concretization).
 
 ## One chain
 
@@ -43,4 +43,6 @@ Start an authorized fresh context with the author's model. Pass the job and inpu
 
 ## Completion
 
-For each narrative pass, read the unfiltered Evidence report while its required stages are active. Check parent coverage and the reviewer's unit records and verdict against the manuscript revision. Finish the route's repairs and hand off the revision reviewed, subsequent changes and any open diagnostics under [closed passes](../correction/repair.md#closed-passes).
+For each Evidence pass, read the unfiltered report while its required stages are active. Resolve its findings, record the checked revision in `docs/acceptance/<output>.md`, and disable the finished stages before independent review.
+
+Check the reviewer's unit records and verdict against the revision read. Report later changes and open findings under [closed passes](../correction/repair.md#closed-passes).

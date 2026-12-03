@@ -4,17 +4,17 @@ import type {
   IAutoMovieMotionHumanToolWork,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
-
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionManner } from "../../compose/internal/motionManner";
 import type { HumanToolWork } from "./HumanToolWork";
-import { useTool } from "./useTool";
+import { motionClockSequence } from "../../compose/internal/motionClockSequence";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { TOOL_STROKE_SPEED } from "../../compose/tool/TOOL_STROKE_SPEED";
+import { TOOL_PERIODS } from "../../compose/tool/TOOL_PERIODS";
 
 /*
  * A tool use's clock: the reach, the cycles and the return, timed by the
  * manner. A cycle is a hammer's, a saw's or a screwdriver's own period
- * (`useTool.PERIODS`), or a stir's circle at a tool stroke's speed
- * (`useTool.STROKE_SPEED`); each cycle's first half ends at `ready` or
+ * (`ToolCycleData.PERIODS`), or a stir's circle at a tool stroke's speed
+ * (`ToolCycleData.STROKE_SPEED`); each cycle's first half ends at `ready` or
  * `cycle<k>` and its second at `contact<k>`.
  * Parameter prepared: The plan's prepared values.
  * Returns: The clock.
@@ -26,22 +26,20 @@ export function useToolClock(
     prepared;
   const period: number =
     kind === "stir"
-      ? (2 * Math.PI * work.radius) / useTool.STROKE_SPEED
-      : useTool.PERIODS[kind];
+      ? (2 * Math.PI * work.radius) / TOOL_STROKE_SPEED
+      : TOOL_PERIODS[kind];
   const phases: IAutoMovieMotionClockPhase[] = [
-    { name: "reaching", seconds: travel },
+    { name: "reaching", duration: travel },
   ];
   for (let k: number = 1; k <= cycles; k++)
     phases.push(
-      { name: k === 1 ? "ready" : `cycle${k}`, seconds: period / 2 },
-      { name: `contact${k}`, seconds: period / 2 },
+      { name: k === 1 ? "ready" : `cycle${k}`, duration: period / 2 },
+      { name: `contact${k}`, duration: period / 2 },
     );
-  phases.push({ name: "recover", seconds: travel });
-  return motionManner.time(
-    motionClock.sequence(phases),
-    modifiers,
-    { holds: [] },
-  );
+  phases.push({ name: "recover", duration: travel });
+  return motionMannerTime(motionClockSequence(phases), modifiers, {
+    holds: [],
+  });
 }
 
 /*
@@ -49,7 +47,7 @@ export function useToolClock(
  */
 export namespace useToolClock {
   /*
-   * What `useTool.plan` prepared before its clock.
+   * What `the tool planner` prepared before its clock.
    */
   export interface IPrepared {
     /*

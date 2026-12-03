@@ -1,4 +1,4 @@
-import { AutoMovieHumanF1FacePriors as P } from "./AutoMovieHumanF1FacePriors";
+import { AutoMovieHumanF1FacePriors } from "./AutoMovieHumanF1FacePriors";
 
 /**
  * The lids' law: the fissure's two canthi and two margins in the level frame the published contours are measured in, and what a blink
@@ -93,7 +93,7 @@ export namespace AutoMovieHumanF1EyeLaw {
   }
 
   /** The radius of the lid's outer face about the globe's centre, mm: the globe's radius plus the lid's thickness, published where the person's are absent. */
-  export function radius(globe: number = P.GLOBE_AXIAL_MM / 2, lid: number = P.UPPER_LID_MM): number {
+  export function radius(globe: number = AutoMovieHumanF1FacePriors.GLOBE_AXIAL_MM / 2, lid: number = AutoMovieHumanF1FacePriors.UPPER_LID_MM): number {
     return globe + lid;
   }
 

@@ -78,7 +78,8 @@ export namespace AutoMovieEngineSwivelArcs {
     const radius: number = Math.hypot(f.b, f.c);
     if (f.a - radius > margin) return "all";
     if (f.a + radius <= margin) return null;
-    const centre: number = Math.atan2(f.c, f.b) / AutoMovieEngineQuaternion.DEG2RAD;
+    const centre: number =
+      Math.atan2(f.c, f.b) / AutoMovieEngineQuaternion.DEG2RAD;
     const half: number =
       Math.acos((margin - f.a) / radius) / AutoMovieEngineQuaternion.DEG2RAD;
     return { from: centre - half, to: centre + half };
@@ -98,32 +99,31 @@ export namespace AutoMovieEngineSwivelArcs {
   }
 
   /**
-   * A sinusoid's least value over the swivels from `low` to `high` degrees: the
-   * lesser of its two ends, or its trough `a - R` where the interval holds the
-   * swivel of it (`least`).
+   * Prepare a sinusoid's least value over intervals of swivels: the lesser of
+   * its two ends, or its trough `a - R` where the interval holds the swivel of
+   * it (`least`).
    *
    * @param f The sinusoid.
-   * @param low The interval's start, degrees.
-   * @param high Its end, degrees, at least `low`.
-   * @returns The least value.
+   * @returns A reader of the least value over the swivels from `low` to `high`
+   *   degrees, `high` at least `low`.
    */
-  export function lowest(
+  export function prepareLowest(
     f: IAutoMovieSwivelArcs.ISinusoid,
-    low: number,
-    high: number,
-  ): number {
+  ): (low: number, high: number) => number {
     const trough: number | null = least(f);
-    if (
-      trough === null ||
-      high - low >= 360 ||
-      trough + 360 * Math.ceil((low - trough) / 360) <= high
-    )
-      return trough === null ? f.a : f.a - Math.hypot(f.b, f.c);
-    const at = (degrees: number): number =>
-      f.a +
-      f.b * Math.cos(degrees * AutoMovieEngineQuaternion.DEG2RAD) +
-      f.c * Math.sin(degrees * AutoMovieEngineQuaternion.DEG2RAD);
-    return Math.min(at(low), at(high));
+    if (trough === null) return (): number => f.a;
+    const bottom: number = f.a - Math.hypot(f.b, f.c);
+    function at(degrees: number): number {
+      return (
+        f.a +
+        f.b * Math.cos(degrees * AutoMovieEngineQuaternion.DEG2RAD) +
+        f.c * Math.sin(degrees * AutoMovieEngineQuaternion.DEG2RAD)
+      );
+    }
+    return (low: number, high: number): number =>
+      high - low >= 360 || trough + 360 * Math.ceil((low - trough) / 360) <= high
+        ? bottom
+        : Math.min(at(low), at(high));
   }
 
   /**
@@ -135,11 +135,14 @@ export namespace AutoMovieEngineSwivelArcs {
    */
   export function roots(f: IAutoMovieSwivelArcs.ISinusoid): number[] {
     const radius: number = Math.hypot(f.b, f.c);
-    if (!(radius > 0) || Math.abs(f.a) > radius) return [];
-    const centre: number = Math.atan2(f.c, f.b) / AutoMovieEngineQuaternion.DEG2RAD;
-    const half: number = Math.acos(-f.a / radius) / AutoMovieEngineQuaternion.DEG2RAD;
-    const turn = (angle: number): number =>
-      angle - 360 * Math.floor(angle / 360);
+    if (radius <= 0 || Math.abs(f.a) > radius) return [];
+    const centre: number =
+      Math.atan2(f.c, f.b) / AutoMovieEngineQuaternion.DEG2RAD;
+    const half: number =
+      Math.acos(-f.a / radius) / AutoMovieEngineQuaternion.DEG2RAD;
+    function turn(angle: number): number {
+      return angle - 360 * Math.floor(angle / 360);
+    }
     return half === 0 || half === 180
       ? [turn(centre + half)]
       : [turn(centre - half), turn(centre + half)];
@@ -188,47 +191,45 @@ export namespace AutoMovieEngineSwivelArcs {
   }
 
   /**
-   * Whether every swivel from `low` to `high` degrees lies in a union.
+   * Prepare whether every swivel of an interval lies in a union.
    *
    * @param merged The union (`union`).
-   * @param low The interval's start, degrees.
-   * @param high Its end, degrees, at most a turn after `low`.
-   * @returns Whether one merged interval holds it.
+   * @returns A reader of whether one merged interval holds the swivels from
+   *   `low` to `high` degrees, `high` at most a turn after `low`.
    */
-  export function covers(
+  export function prepareCovers(
     merged: readonly IAutoMovieSwivelArcs.IArc[] | "all",
-    low: number,
-    high: number,
-  ): boolean {
-    if (merged === "all") return true;
-    const turns: number = 360 * Math.floor(low / 360);
-    return merged.some(
-      (arc: IAutoMovieSwivelArcs.IArc): boolean =>
-        arc.from <= low - turns && arc.to >= high - turns,
-    );
+  ): (low: number, high: number) => boolean {
+    if (merged === "all") return (): boolean => true;
+    return (low: number, high: number): boolean => {
+      const turns: number = 360 * Math.floor(low / 360);
+      let held: boolean = false;
+      for (const arc of merged)
+        held ||= arc.from <= low - turns && arc.to >= high - turns;
+      return held;
+    };
   }
 
   /**
-   * The swivel nearest a given one that lies outside a union.
+   * Prepare the swivel nearest a given one that lies outside a union.
    *
    * @param merged The union (`union`).
-   * @param swivel The swivel, degrees.
-   * @returns The swivel itself when outside, else the nearer end of the merged
-   *   interval holding it, degrees in that interval's turn; null when the union
-   *   is every swivel.
+   * @returns A reader of the swivel, degrees: itself when outside, else the
+   *   nearer end of the merged interval holding it, degrees in that interval's
+   *   turn; null when the union is every swivel.
    */
-  export function nearest(
+  export function prepareNearest(
     merged: readonly IAutoMovieSwivelArcs.IArc[] | "all",
-    swivel: number,
-  ): number | null {
-    if (merged === "all") return null;
-    const at: number = swivel - 360 * Math.floor(swivel / 360);
-    const holding: IAutoMovieSwivelArcs.IArc | undefined = merged.find(
-      (arc: IAutoMovieSwivelArcs.IArc): boolean =>
-        arc.from <= at && at <= arc.to,
-    );
-    if (holding === undefined) return swivel;
-    return at - holding.from <= holding.to - at ? holding.from : holding.to;
+  ): (swivel: number) => number | null {
+    if (merged === "all") return (): null => null;
+    return (swivel: number): number => {
+      const at: number = swivel - 360 * Math.floor(swivel / 360);
+      let outside: number | null = null;
+      for (const arc of merged)
+        if (outside === null && arc.from <= at && at <= arc.to)
+          outside = at - arc.from <= arc.to - at ? arc.from : arc.to;
+      return outside ?? swivel;
+    };
   }
 
   /**
@@ -274,22 +275,24 @@ export namespace AutoMovieEngineSwivelArcs {
   }
 
   /**
-   * The arc of a list that holds a swivel, taken in the swivel's own turn.
+   * Prepare the arc of a list that holds a swivel, taken in the swivel's own
+   * turn.
    *
    * @param arcs Disjoint arcs, degrees, any turn.
-   * @param swivel The swivel, degrees.
-   * @returns The arc holding it, shifted by whole turns to the swivel's; none
-   *   when no arc holds it.
+   * @returns A reader of the arc holding a swivel, degrees, shifted by whole
+   *   turns to the swivel's; none when no arc holds it.
    */
-  export function holding(
+  export function prepareHolding(
     arcs: readonly IAutoMovieSwivelArcs.IArc[],
-    swivel: number,
-  ): IAutoMovieSwivelArcs.IArc | null {
-    for (const arc of arcs) {
-      const shift: number = 360 * Math.floor((swivel - arc.from) / 360);
-      if (swivel - shift <= arc.to)
-        return { from: arc.from + shift, to: arc.to + shift };
-    }
-    return null;
+  ): (swivel: number) => IAutoMovieSwivelArcs.IArc | null {
+    return (swivel: number): IAutoMovieSwivelArcs.IArc | null => {
+      let held: IAutoMovieSwivelArcs.IArc | null = null;
+      for (const arc of arcs) {
+        const shift: number = 360 * Math.floor((swivel - arc.from) / 360);
+        if (held === null && swivel - shift <= arc.to)
+          held = { from: arc.from + shift, to: arc.to + shift };
+      }
+      return held;
+    };
   }
 }

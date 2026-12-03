@@ -1,4 +1,7 @@
-import { AutoMovieEngineMatrix4, AutoMovieEngineResolve } from "@automovie/engine";
+import {
+  AutoMovieEngineMatrix4,
+  AutoMovieEngineResolve,
+} from "@automovie/engine";
 import type {
   IAutoMovieChannelLimit,
   IAutoMovieClip,
@@ -20,7 +23,7 @@ const SLIDE: IAutoMovieClip = {
   id: "slide",
   name: null,
   duration: 1,
-  loop: false,
+  loop: "none",
   tracks: [
     {
       channel: { kind: "node", node: "ball", path: "translation" },
@@ -39,15 +42,14 @@ const CAP: IAutoMovieChannelLimit = {
 };
 
 /** The world place of a node of a result. */
-const at: (result: IAutoMovieResolveOutput, id: string) => IAutoMovieVector3 = (
-  result: IAutoMovieResolveOutput,
-  id: string,
-): IAutoMovieVector3 => AutoMovieEngineMatrix4.position(result.world.get(id)!);
+function at(result: IAutoMovieResolveOutput, id: string): IAutoMovieVector3 {
+  return AutoMovieEngineMatrix4.position(result.world.get(id)!);
+}
 
 /**
  * `resolveFrame` resolves one frame of a scene: it samples the clip, applies
  * the value drivers and the limits, composes the node hierarchy into world
- * matrices, applies the world drivers and defers the springs.
+ * matrices, applies the world drivers and defers the ones it cannot apply.
  *
  * Scenarios, on the arm scene (root -> mid -> tip along +X, goal at (0, 2, 0),
  * ball at (0, 0, 3)):
@@ -58,8 +60,12 @@ const at: (result: IAutoMovieResolveOutput, id: string) => IAutoMovieVector3 = (
  *    names the channel, component 0, the max bound, limit 1 and actual 2.
  * 4. An aim driver turning the root's +X at the goal moves mid to (0, 1, 0) and
  *    tip to (0, 2, 0).
- * 5. A spring driver is deferred when no spring state is threaded.
+ * 5. A two-bone IK over two nodes is deferred.
  * 6. A clip addressing a node that is not in the scene is refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names static, clipped, clamped, aimed, and deferred-chain frames plus an invalid clip target.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls `resolveFrame` on the same small typed arm scene with prepared clips, limits, and drivers. It compares world node positions, the whole limit violation, and the deferred short two-bone chain.
+ * @evidence contracts/development/testing.md#independent-expectations Two unit links along +X put the tip at (2, 0, 0). Halfway through the slide the ball reaches X 2, then a cap at 1 both moves it to X 1 and records actual 2. Aiming at +Y rotates the unit links to (0, 1, 0) and (0, 2, 0).
  */
 export function test_engine_resolve_resolve_frame(): void {
   const still: IAutoMovieResolveOutput = AutoMovieEngineResolve.resolveFrame({
@@ -125,25 +131,24 @@ export function test_engine_resolve_resolve_frame(): void {
       vclose(at(aimed, "tip"), { x: 0, y: 2, z: 0 }, ROUNDING) &&
       aimed.deferredDrivers.length === 0,
   );
-  const spring: IAutoMovieDriver = {
-    type: "spring",
+  const short: IAutoMovieDriver = {
+    type: "ik",
     chain: ["mid", "tip"],
-    stiffness: 0,
-    drag: 0,
-    gravityPower: 0,
-    gravityDir: { x: 0, y: -1, z: 0 },
-    hitRadius: 0.1,
-    center: null,
+    goal: "goal",
+    pole: null,
+    solver: "twoBone",
+    iterations: null,
+    influence: 1,
   };
   TestValidator.predicate(
-    "a deferred spring",
+    "a deferred two-node two-bone chain",
     AutoMovieEngineResolve.resolveFrame({
       nodes: resolveScene(),
       clip: null,
       limits: [],
-      drivers: [spring],
+      drivers: [short],
       seconds: 0,
-    }).deferredDrivers[0] === spring,
+    }).deferredDrivers[0] === short,
   );
   TestValidator.predicate(
     "a clip for a node that is not there",

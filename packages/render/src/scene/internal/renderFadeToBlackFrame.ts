@@ -17,24 +17,18 @@ import { isDisplayBlendWeight } from "./isDisplayBlendWeight";
  * The caller owns the compositor: it is resized to the drawing buffer here and
  * released by its owner.
  */
-export const renderFadeToBlackFrame: (
-  renderer: THREE.WebGLRenderer,
-  compositor: AutoMovieDisplayCompositor,
-  renderFrame: () => void,
-  weight: number,
-  transparent?: boolean,
-) => void = (
+export function renderFadeToBlackFrame(
   renderer: THREE.WebGLRenderer,
   compositor: AutoMovieDisplayCompositor,
   renderFrame: () => void,
   weight: number,
   transparent: boolean = false,
-): void => {
+): void {
   if (!isDisplayBlendWeight(weight))
-    throw new Error("Film fade weight must be finite and inside [0, 1].");
+    throw new Error("Film fade weight must be inside [0, 1].");
   const size: THREE.Vector2 = renderer.getDrawingBufferSize(
     new THREE.Vector2(),
   );
   compositor.resize(size.x, size.y);
   compositor.render(renderer, renderFrame, null, 1 - weight, transparent);
-};
+}

@@ -24,7 +24,7 @@ export namespace IAutoMovieGatePerformShotCamera {
    *    whose move is a `whip` must also carry a finite rotation, since a whip
    *    pans from it. An unused degenerate camera fails nothing.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Camera id elected by the frame-action pass, or null to request the first
      * staged camera as a locked-off fallback.
@@ -33,7 +33,7 @@ export namespace IAutoMovieGatePerformShotCamera {
 
     /**
      * Hero frame jobs; nonempty enables camera lens/position checks, and any
-     * whip also requires finite quaternion components.
+     * whip also requires quaternion components.
      */
     frames: readonly IAutoMoviePerformShotFrameJob[];
 
@@ -42,7 +42,7 @@ export namespace IAutoMovieGatePerformShotCamera {
      * Targets are resolved at shot-local second zero.
      */
     coverage: readonly IAutoMovieBlockingCoverage[];
-  };
+  }
 
   /**
    * Provisional camera selection and coverage jobs; read the context collector
@@ -54,7 +54,7 @@ export namespace IAutoMovieGatePerformShotCamera {
    * on those findings. The result and jobs array are fresh and mutable; each
    * job borrows its original intent and staged camera.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Elected id or first staged id; null remains when neither exists.
      * Id/domain findings may coexist with a non-null value.
@@ -67,5 +67,5 @@ export namespace IAutoMovieGatePerformShotCamera {
      * collector.
      */
     coverageJobs: IAutoMoviePerformShotCoverageJob[];
-  };
+  }
 }

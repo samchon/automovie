@@ -1,26 +1,29 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeCourse,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
+import { prepareQuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
 import type { EquineJump } from "./EquineJump";
 import type { EquineObstacle } from "./EquineObstacle";
 import { EquinePitch } from "./EquinePitch";
-import { QuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
 
 /*
  * The least flight that lifts a candidate takeoff's displayed body over every
  * obstacle by the clearance, as the trunk's plan flies it (`EquinePitch`): a
  * closed-form bound with the trunk level, then a bisection with its turn.
  * Parameter request: The admitted jump.
- * Parameter plan: The course plan.
+ * Parameter plan: The trajectory plan.
  * Parameter unflown: The candidate's trial assembly without a hold, whose clock
  * gives its contact seconds.
  * Parameter candidate: The candidate's event phases.
@@ -37,7 +40,7 @@ import { QuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
  */
 export function leastEquineFlight(
   request: EquineJump.IRequest,
-  plan: AutoMovieArchetypeCourse.IPlan,
+  plan: AutoMovieArchetypeTrajectory.IPlan,
   unflown: EquineJump.ITrial,
   candidate: EquineJump.ICandidate,
   midair: EquineObstacle.ISample,
@@ -45,20 +48,21 @@ export function leastEquineFlight(
   landed: EquineObstacle.ISample | undefined,
   shift: number,
 ): number | undefined {
-  const at = (phase: number): number => unflown.strides.secondsAt(phase);
+  function at(phase: number): number {
+    return unflown.strides.secondsAt(phase);
+  }
   const lift: number = at(candidate.takeoff) + shift;
   const touch: number = at(candidate.landing) + shift;
   const push: number = at(candidate.takeoff) - at(candidate.push);
   const absorb: number = at(candidate.absorb) - at(candidate.landing);
-  const state: AutoMovieArchetypeCourse.IState = plan.at(lift);
+  const state: AutoMovieArchetypeTrajectory.IState = plan.at(lift);
   const u: number = state.speed;
   if (
-    !(u > 0) ||
+    u <= 0 ||
     plan.at(at(candidate.approach)).speed !== u ||
     plan.at(at(candidate.recovery) + shift).speed !== u
   )
     return undefined;
-  const g: number = AutoMovieEngineGravity.STANDARD;
   const limits: ILimit[] = [];
   let launch: number = 0;
   for (const part of midair.parts) {
@@ -68,22 +72,20 @@ export function leastEquineFlight(
         : midair.cells?.get(part.id)?.geometry !== part.geometry
     )
       continue;
-    const low: number = QuadrupedRestFloor(part, midair.cells);
+    const floor: (transform: IAutoMovieTransform | null) => number =
+      prepareQuadrupedRestFloor(part, midair.cells);
+    const low: number = floor(part.transform);
     const [, , rearmost, negatedForemost]: readonly number[] = SIDES.map(
       (rotation: IAutoMovieQuaternion): number =>
-        QuadrupedRestFloor(
-          {
-            ...part,
-            transform: AutoMovieArchetypeFrame.compose(
-              {
-                rotation,
-                translation: { x: 0, y: 0, z: 0 },
-                scale: AutoMovieArchetypeFrame.UNIT,
-              },
-              part.transform!,
-            ),
-          },
-          midair.cells,
+        floor(
+          AutoMovieArchetypeFrame.compose(
+            {
+              rotation,
+              translation: { x: 0, y: 0, z: 0 },
+              scale: AutoMovieArchetypeFrame.UNIT,
+            },
+            part.transform!,
+          ),
         ),
     );
     for (const obstacle of request.obstacles) {
@@ -99,7 +101,8 @@ export function leastEquineFlight(
         if (need > 0 && tau > 0)
           launch = Math.max(
             launch,
-            (need + (g * tau * tau) / 2) / (push / 2 + tau),
+            (need + (AutoMovieEngineGravity.STANDARD * tau * tau) / 2) /
+              (push / 2 + tau),
           );
       limits.push({
         need,
@@ -110,14 +113,19 @@ export function leastEquineFlight(
       });
     }
   }
-  const b: number = g * absorb - 2 * launch;
+  const b: number = AutoMovieEngineGravity.STANDARD * absorb - 2 * launch;
   const level: number =
-    (-b + Math.sqrt(b * b + 4 * g * launch * (push + absorb))) / (2 * g);
+    (-b +
+      Math.sqrt(
+        b * b + 4 * AutoMovieEngineGravity.STANDARD * launch * (push + absorb),
+      )) /
+    (2 * AutoMovieEngineGravity.STANDARD);
 
   // The trunk's turn lifts the forehand early and the hindquarters late; the least flight that clears with it lies between the unheld one and the level bound.
-  const clears = (flight: number): boolean => {
+  function clears(flight: number): boolean {
     const speed: number =
-      (g * flight * (flight + absorb)) / (2 * flight + push + absorb);
+      (AutoMovieEngineGravity.STANDARD * flight * (flight + absorb)) /
+      (2 * flight + push + absorb);
     return limits.every((limit: ILimit): boolean =>
       [limit.first, (limit.first + limit.last) / 2, limit.last].every(
         (tau: number): boolean => {
@@ -130,7 +138,8 @@ export function leastEquineFlight(
           return (
             (tau < 0
               ? (speed * push * pushed * pushed) / 2
-              : speed * (push / 2 + tau) - (g * tau * tau) / 2) +
+              : speed * (push / 2 + tau) -
+                (AutoMovieEngineGravity.STANDARD * tau * tau) / 2) +
               limit.up * (Math.cos(angle) - 1) +
               limit.ahead * Math.sin(angle) >=
             limit.need
@@ -138,7 +147,7 @@ export function leastEquineFlight(
         },
       ),
     );
-  };
+  }
   let short: number = touch - lift;
   let least: number = Math.max(short, level);
   if (clears(short)) least = short;
@@ -194,10 +203,10 @@ export function leastEquineFlight(
  * greatest Z.
  */
 const SIDES: readonly IAutoMovieQuaternion[] = [
-  AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 90),
-  AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, -90),
-  AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, -90),
-  AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 90),
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-90),
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
 ];
 
 /*

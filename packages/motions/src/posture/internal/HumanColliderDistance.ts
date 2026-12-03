@@ -1,117 +1,84 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanShapeFraming } from "./HumanShapeFraming";
+import { prepareHumanShapeFramingSphere } from "./humanShapeFramingSphere";
+import type { IHumanColliderDistanceShapeReading } from "./IHumanColliderDistanceShapeReading";
+import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
+
+export function prepareHumanColliderDistanceShape(shape: IAutoMoviePhysicalShape) {
+  return {
+    sphere: prepareHumanShapeFramingSphere(shape),
+    distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape),
+  };
+}
+
+type IShape = ReturnType<typeof prepareHumanColliderDistanceShape>;
 
 /*
  * Ordered signed-distance reduction over one actual collider placement. The
  * first strict minimum wins; conservative world spheres screen only shapes
- * unable to improve it. Fixed geometry can be supplied by the preparation.
+ * unable to improve it. Each placement carries its fixed shape readers.
  */
-export function HumanColliderDistance(
-  placements: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+export function prepareHumanPlacedColliderDistance<Result>(
+  placements: readonly IHumanColliderPlacementPlaced<readonly IShape[]>[],
+  result: (distance: number, bone: IReading["bone"]) => Result,
+): (
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
   taper: readonly [number, number] | undefined,
   widest: number,
-  prepared?: readonly IShapeReading[],
-): IAutoMovieMotionHumanColliders.IDistance {
-  let best: IAutoMovieMotionHumanColliders.IDistance | undefined;
-  let cursor: number = 0;
-  for (const { bone, pose, shapes } of placements)
-    for (const shape of shapes) {
-      const reading: IShapeReading | undefined = prepared?.[cursor++];
-
-      // A containing sphere cannot improve a distance it already lies beyond.
-      if (best !== undefined) {
-        const ball: IWorldBall =
-          reading?.bound ?? HumanShapeFraming.sphere(pose, shape);
-        if (
-          AutoMovieEngineMath.closestPointsBetweenSegments(a, b, ball.centre, ball.centre)
-            .distance -
-            ball.radius -
-            widest >=
-          best.distance
-        )
-          continue;
-      }
-      const d: number =
-        reading === undefined
-          ? AutoMovieEnginePhysics.physicalShapeSegmentDistance(pose, shape, a, b, taper)
-          : reading.distance(a, b, taper);
-      if (best === undefined || d < best.distance) best = { distance: d, bone };
-    }
-  if (best === undefined)
-    throw new Error("A body without colliders has no distance");
-  return best;
-}
-
-/*
- * Operation-scoped fixed-geometry preparation for the same distance owner.
- */
-export namespace HumanColliderDistance {
-  /*
-   * Prepare world bounds and shape readers for an unchanged set of posed
-   * colliders. Each segment uses the same ordered minimum rule and tests only
-   * the exact shapes whose bounds could improve the current best distance.
-   */
-  export function prepare(
-    placements: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  ): (
+) => Result {
+  const readings: readonly IReading[] = placements.flatMap(
+    ({ bone, pose, prepared }): IReading[] =>
+      prepared.map(({ sphere, distance }): IReading => ({
+        bone,
+        bound: sphere(pose),
+        distance: distance(pose),
+      })),
+  );
+  return (
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
-    taper?: readonly [number, number],
-  ) => IAutoMovieMotionHumanColliders.IDistance {
-    const prepared: IShapeReading[] = [];
-    for (const { pose, shapes } of placements)
-      for (const shape of shapes)
-        prepared.push({
-          bound: HumanShapeFraming.sphere(pose, shape),
-          distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(pose, shape),
-        });
-    return (
-      a: IAutoMovieVector3,
-      b: IAutoMovieVector3,
-      taper?: readonly [number, number],
-    ): IAutoMovieMotionHumanColliders.IDistance =>
-      HumanColliderDistance(
-        placements,
-        a,
-        b,
-        taper,
-        taper === undefined ? 0 : Math.max(taper[0], taper[1]),
-        prepared,
-      );
-  }
+    taper: readonly [number, number] | undefined,
+    widest: number,
+  ): Result => {
+    let best: IReading | undefined;
+    let least: number = Infinity;
+    for (const reading of readings) {
+      const { bound, distance }: IReading = reading;
+      // A containing sphere cannot improve a distance it already lies beyond.
+      if (
+        best !== undefined &&
+        AutoMovieEngineMath.closestPointsBetweenSegments(
+          a,
+          b,
+          bound.centre,
+          bound.centre,
+        ).distance -
+          bound.radius -
+          widest >=
+          least
+      )
+        continue;
+      const d: number = distance(a, b, taper);
+      if (best === undefined || d < least) {
+        best = reading;
+        least = d;
+      }
+    }
+    if (best === undefined)
+      throw new Error("A body without colliders has no distance");
+    return result(least, best.bone);
+  };
 }
 
 /*
- * Operation-owned world sphere; centre never aliases borrowed hull metadata.
+ * A placed shape's bone and prepared readings.
  */
-interface IWorldBall {
-  centre: IAutoMovieVector3;
-  radius: number;
-}
-
-/*
- * Engine-owned fixed shape geometry with no retained point or result.
- */
-type IDistanceReader = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance>;
-
-/*
- * Fixed world screening and exact local-frame distance for one shape.
- */
-interface IShapeReading {
-  /*
-   * Conservative world sphere for the shape.
-   */
-  bound: IWorldBall;
-
-  /*
-   * Signed distance to each current world segment.
-   */
-  distance: IDistanceReader;
+interface IReading extends IHumanColliderDistanceShapeReading {
+  bone: IAutoMovieMotionHumanColliders.IPlaced["bone"];
 }

@@ -1,16 +1,17 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanArmTargetFromWrist } from "../../compose/internal/humanArmTargetFromWrist";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
+import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 
 /*
  * Prepare the crawl's two flat-palm frames. Each current palm is placed once,
@@ -24,7 +25,6 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
  * Returns: A current-posture/palm-point writer preserving left-then-right order
  * for actual native callbacks that keep current root/trunk/forward unchanged
  * within the call, borrowing optional parent FK only during that call.
- * Generic callbacks use crawlFrame.laid.
  */
 export function prepareCrawlPalms(
   body: IAutoMovieMotionHumanBody,
@@ -34,20 +34,19 @@ export function prepareCrawlPalms(
   >,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  palm: (side: AutoMovieHumanSide) => IAutoMovieVector3,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+  palm: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
 ) => IAutoMovieMotionHumanPosture {
   const frames: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanHandTarget.prepareFrame>
+    ReturnType<typeof prepareHumanHandTargetFrame>
   > = {
-    left: HumanHandTarget.prepareFrame(
+    left: prepareHumanHandTargetFrame(
       body,
       "left",
       { x: 0, y: 1, z: 0 },
       { surface: "palm", shape: "flat", forward },
     ),
-    right: HumanHandTarget.prepareFrame(
+    right: prepareHumanHandTargetFrame(
       body,
       "right",
       { x: 0, y: 1, z: 0 },
@@ -55,28 +54,35 @@ export function prepareCrawlPalms(
     ),
   };
   const contacts: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: { ...HumanHand.offset(body, "left", "palm", "flat").point },
-    right: { ...HumanHand.offset(body, "right", "palm", "flat").point },
+    left: { ...HumanHand.prepareOffset(body, "left", "palm", "flat")().point },
+    right: { ...HumanHand.prepareOffset(body, "right", "palm", "flat")().point },
   };
+  const goal = {
+    left: prepareHumanArmTargetFromWrist(contacts.left),
+    right: prepareHumanArmTargetFromWrist(contacts.right),
+  };
+  const solve = {
+    left: AutoMovieMotionHumanBend.prepareSolve({ body, side: "left", fallback: "hang" }),
+    right: AutoMovieMotionHumanBend.prepareSolve({ body, side: "right", fallback: "hang" }),
+  };
+  const trunkOf = prepareHumanBendTrunk(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
-    palm: (side: AutoMovieHumanSide) => IAutoMovieVector3,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    palm: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
   ): IAutoMovieMotionHumanPosture => {
-    const both: ReturnType<typeof AutoMovieMotionHumanBend.prepareBoth> =
-      AutoMovieMotionHumanBend.prepareBoth({ body, posture }, resolution);
     let out: IAutoMovieMotionHumanPosture = posture;
+    const trunk: IAutoMovieMotionHumanBend.ITrunk = trunkOf(posture);
     for (const side of ["left", "right"] as const) {
-      const point: IAutoMovieVector3 = palm(side);
-      const frame: ReturnType<ReturnType<typeof HumanHandTarget.prepareFrame>> =
+      const point: IAutoMovieVector3 = palm[side];
+      const frame: ReturnType<ReturnType<typeof prepareHumanHandTargetFrame>> =
         frames[side](out);
       const wrist: IAutoMovieMotionHumanHand.IWrist = frame.place(point);
-      const bend: IAutoMovieVector3 = both(side).solve({
+      const bend: IAutoMovieVector3 = solve[side]({
+        posture,
+        trunk,
         point: wrist.point,
         rotation: frame.rotation,
-        fallback: "hang",
       });
-      const contact: IAutoMovieVector3 = contacts[side];
       out = {
         ...out,
         joints: { ...out.joints, ...flat[side] },
@@ -85,9 +91,7 @@ export function prepareCrawlPalms(
           // The bend is the elbow's place this search chose, so the fit
           // starts there and does not search the circle again.
           [`${side}Arm`]: {
-            ...AutoMovieMotionHumanArmTarget.fromWrist(wrist, bend, {
-              ...contact,
-            }),
+            ...goal[side](wrist, bend),
             elbow: "placed",
           },
         },

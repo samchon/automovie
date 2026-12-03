@@ -1,573 +1,357 @@
-import * as motions from "@automovie/motions";
-import { HumanArmClearance } from "../../../../packages/motions/src/posture/internal/HumanArmClearance";
-import { HumanBodyFit } from "../../../../packages/motions/src/posture/internal/HumanBodyFit";
-import { HumanFrame } from "../../../../packages/motions/src/posture/internal/HumanFrame";
-import { HumanFreedomChoice } from "../../../../packages/motions/src/posture/internal/HumanFreedomChoice";
-import { HumanQuadraticProgram } from "../../../../packages/motions/src/posture/internal/HumanQuadraticProgram";
-import { HumanFitTargets } from "../../../../packages/motions/src/posture/internal/HumanFitTargets";
-import { HumanFitExterior } from "../../../../packages/motions/src/posture/internal/HumanFitExterior";
-import { HumanSequentialConvex } from "../../../../packages/motions/src/posture/internal/HumanSequentialConvex";
-import { HumanSequentialConvexFunctions } from "../../../../packages/motions/src/posture/internal/HumanSequentialConvexFunctions";
-import { HumanPathParameterization } from "../../../../packages/motions/src/posture/internal/HumanPathParameterization";
-import { HumanSeidelProgram } from "../../../../packages/motions/src/posture/internal/HumanSeidelProgram";
-import { HumanQuinticSegment } from "../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
-import { HumanKnot } from "../../../../packages/motions/src/posture/internal/HumanKnot";
-import { HumanKnotTiming } from "../../../../packages/motions/src/posture/internal/HumanKnotTiming";
-import { HumanTrunkTurn } from "../../../../packages/motions/src/posture/internal/HumanTrunkTurn";
-import { HumanLimbFit } from "../../../../packages/motions/src/posture/internal/HumanLimbFit";
-import { HumanPosturePreparation } from "../../../../packages/motions/src/posture/internal/HumanPosturePreparation";
-import { HumanAuditModel } from "../../../../packages/motions/src/posture/internal/HumanAuditModel";
-import { HumanColliders } from "../../../../packages/motions/src/posture/internal/HumanColliders";
-import { HumanFoot } from "../../../../packages/motions/src/posture/internal/HumanFoot";
-import { HumanHand } from "../../../../packages/motions/src/posture/internal/HumanHand";
-import { HumanMinimumJerkSpline } from "../../../../packages/motions/src/posture/internal/HumanMinimumJerkSpline";
-import { HumanMersenneTwister } from "../../../../packages/motions/src/posture/internal/HumanMersenneTwister";
-import { HumanArmTrajectoryKnots } from "../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
-import { HumanArmTrajectory } from "../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
-import { HumanArmSeed } from "../../../../packages/motions/src/posture/internal/HumanArmSeed";
-import { HumanArmGeometry } from "../../../../packages/motions/src/posture/internal/HumanArmGeometry";
-import { HumanArmTrajectoryModel } from "../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs } from "../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
-import { HumanLimbMirror } from "../../../../packages/motions/src/posture/internal/HumanLimbMirror";
-import { HumanRandomSeeds } from "../../../../packages/motions/src/posture/internal/HumanRandomSeeds";
-import { HumanPostureRaw } from "../../../../packages/motions/src/posture/internal/HumanPostureRaw";
-import { HumanMaterialContact } from "../../../../packages/motions/src/posture/internal/HumanMaterialContact";
-import { HumanInteractionMeshLaplacian } from "../../../../packages/motions/src/posture/internal/HumanInteractionMeshLaplacian";
-import { HumanFitTargetSlopes } from "../../../../packages/motions/src/posture/internal/HumanFitTargetSlopes";
-import { HumanLinkCertificate } from "../../../../packages/motions/src/posture/internal/HumanLinkCertificate";
-import { HumanArmConnect } from "../../../../packages/motions/src/posture/internal/HumanArmConnect";
-import { HumanArmTrajectorySiteError } from "../../../../packages/motions/src/posture/internal/HumanArmTrajectorySiteError";
-import { HumanArmTrajectoryPace } from "../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPace";
-import { HumanArmTrajectorySweepBound } from "../../../../packages/motions/src/posture/internal/HumanArmTrajectorySweepBound";
-import { HumanBalance } from "../../../../packages/motions/src/everyday/internal/HumanBalance";
-import { typeText } from "../../../../packages/motions/src/everyday/internal/typeText";
-import { HumanTrunk } from "../../../../packages/motions/src/everyday/internal/HumanTrunk";
-import { HumanEffort } from "../../../../packages/motions/src/everyday/internal/HumanEffort";
-import { HUMAN_EVERYDAY_LAWS } from "../../../../packages/motions/src/everyday/internal/HUMAN_EVERYDAY_LAWS";
-import { curtsy } from "../../../../packages/motions/src/everyday/internal/curtsy";
-import { shiftStandingWeight } from "../../../../packages/motions/src/everyday/internal/shiftStandingWeight";
-import { bend } from "../../../../packages/motions/src/everyday/internal/bend";
-import { rest } from "../../../../packages/motions/src/everyday/internal/rest";
-import { crouch } from "../../../../packages/motions/src/everyday/internal/crouch";
-import { sit } from "../../../../packages/motions/src/everyday/internal/sit";
-import { rise } from "../../../../packages/motions/src/everyday/internal/rise";
-import { HumanGaze } from "../../../../packages/motions/src/everyday/internal/HumanGaze";
-import { HumanProxemics } from "../../../../packages/motions/src/everyday/internal/HumanProxemics";
-import { gesture } from "../../../../packages/motions/src/everyday/internal/gesture";
-import { stepOver } from "../../../../packages/motions/src/everyday/internal/stepOver";
-import { armPhrase } from "../../../../packages/motions/src/everyday/internal/armPhrase";
-import { crossAnkleOverKnee } from "../../../../packages/motions/src/everyday/internal/crossAnkleOverKnee";
-import { look } from "../../../../packages/motions/src/everyday/internal/look";
-import { seatedHeelBounce } from "../../../../packages/motions/src/everyday/internal/seatedHeelBounce";
-import { shift } from "../../../../packages/motions/src/everyday/internal/shift";
-import { HumanResponse } from "../../../../packages/motions/src/skill/internal/HumanResponse";
-import { HumanSkill } from "../../../../packages/motions/src/skill/internal/HumanSkill";
-import { walk } from "../../../../packages/motions/src/gait/internal/walk";
-import { stand } from "../../../../packages/motions/src/actions/internal/stand";
-import { jump } from "../../../../packages/motions/src/actions/internal/jump";
-import { run } from "../../../../packages/motions/src/gait/internal/run";
-import { lieOnSurface } from "../../../../packages/motions/src/floor/internal/lieOnSurface";
-import { turnOver } from "../../../../packages/motions/src/floor/internal/turnOver";
-import { logRoll } from "../../../../packages/motions/src/floor/internal/logRoll";
-import { lieDown } from "../../../../packages/motions/src/floor/internal/lieDown";
-import { getUp } from "../../../../packages/motions/src/floor/internal/getUp";
-import { crawl } from "../../../../packages/motions/src/floor/internal/crawl";
-import { lieTogether } from "../../../../packages/motions/src/floor/internal/lieTogether";
-import { pullCover } from "../../../../packages/motions/src/floor/internal/pullCover";
-import { crabWalk } from "../../../../packages/motions/src/floor/internal/crabWalk";
-import { dive } from "../../../../packages/motions/src/floor/internal/dive";
-import { roll } from "../../../../packages/motions/src/floor/internal/roll";
-import { HumanBase } from "../../../../packages/motions/src/law/internal/HumanBase";
-import { HumanBound } from "../../../../packages/motions/src/law/internal/HumanBound";
-import { HumanPhysics } from "../../../../packages/motions/src/law/internal/HumanPhysics";
-import { HumanContactWindow } from "../../../../packages/motions/src/law/internal/HumanContactWindow";
-import { HumanPerception } from "../../../../packages/motions/src/law/internal/HumanPerception";
-import { HumanBlast } from "../../../../packages/motions/src/perform/internal/HumanBlast";
-import { HumanPerformanceTempo } from "../../../../packages/motions/src/perform/internal/HumanPerformanceTempo";
-import { HumanHitTrack } from "../../../../packages/motions/src/perform/internal/HumanHitTrack";
-import { HumanPropFlight } from "../../../../packages/motions/src/perform/internal/HumanPropFlight";
-import { HumanPropFrame } from "../../../../packages/motions/src/perform/internal/HumanPropFrame";
-import { HumanObstacle } from "../../../../packages/motions/src/perform/internal/HumanObstacle";
-import { HumanPerformanceLayers } from "../../../../packages/motions/src/perform/internal/HumanPerformanceLayers";
-import { HumanPerformanceTether } from "../../../../packages/motions/src/perform/internal/HumanPerformanceTether";
-import { HumanSegment } from "../../../../packages/motions/src/perform/internal/HumanSegment";
-import { HumanPerformanceHold } from "../../../../packages/motions/src/perform/internal/HumanPerformanceHold";
-import { HumanForce } from "../../../../packages/motions/src/perform/internal/HumanForce";
-import { HumanLoad } from "../../../../packages/motions/src/perform/internal/HumanLoad";
-import { HumanPropDynamics } from "../../../../packages/motions/src/perform/internal/HumanPropDynamics";
-import { HumanPropOutcome } from "../../../../packages/motions/src/perform/internal/HumanPropOutcome";
-import { HumanWater } from "../../../../packages/motions/src/perform/internal/HumanWater";
-import { HumanSegmentSelection } from "../../../../packages/motions/src/perform/internal/HumanSegmentSelection";
-import { HumanSegmentStill } from "../../../../packages/motions/src/perform/internal/HumanSegmentStill";
-import { HumanPreparedPlayback } from "../../../../packages/motions/src/perform/internal/HumanPreparedPlayback";
-import { HumanPerformanceObject } from "../../../../packages/motions/src/perform/internal/HumanPerformanceObject";
-import { HumanSegmentLegs } from "../../../../packages/motions/src/perform/internal/HumanSegmentLegs";
-import { HumanSegmentStop } from "../../../../packages/motions/src/perform/internal/HumanSegmentStop";
-import { HumanSegmentEntry } from "../../../../packages/motions/src/perform/internal/HumanSegmentEntry";
-import { HumanSegmentCut } from "../../../../packages/motions/src/perform/internal/HumanSegmentCut";
-import { HumanPerformanceContactSpeed } from "../../../../packages/motions/src/perform/internal/HumanPerformanceContactSpeed";
-import { HumanPropHold } from "../../../../packages/motions/src/perform/internal/HumanPropHold";
-import { HumanPropSweepColliders } from "../../../../packages/motions/src/perform/internal/HumanPropSweepColliders";
-import { HumanPerformanceRead } from "../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
-import { HumanPropSweepHands } from "../../../../packages/motions/src/perform/internal/HumanPropSweepHands";
-import { HumanPropCatchHands } from "../../../../packages/motions/src/perform/internal/HumanPropCatchHands";
-import { HumanPerformanceAim } from "../../../../packages/motions/src/perform/internal/HumanPerformanceAim";
-import { HumanPerformanceMeeting } from "../../../../packages/motions/src/perform/internal/HumanPerformanceMeeting";
-import { HumanPerformanceAhead } from "../../../../packages/motions/src/perform/internal/HumanPerformanceAhead";
-import { HumanPerformanceContacts } from "../../../../packages/motions/src/perform/internal/HumanPerformanceContacts";
-import { HumanAffect } from "../../../../packages/motions/src/perform/expression/HumanAffect";
-import { HumanBreath } from "../../../../packages/motions/src/perform/expression/HumanBreath";
-import { HumanSeatedReach } from "../../../../packages/motions/src/touch/internal/HumanSeatedReach";
-import { headRest } from "../../../../packages/motions/src/touch/internal/headRest";
-import { embraceFromBehind } from "../../../../packages/motions/src/touch/internal/embraceFromBehind";
-import { backToBack } from "../../../../packages/motions/src/touch/internal/backToBack";
-import { sitOnLap } from "../../../../packages/motions/src/touch/internal/sitOnLap";
-import { touch } from "../../../../packages/motions/src/touch/internal/touch";
-import { selfAction } from "../../../../packages/motions/src/touch/internal/selfAction";
-import { kiss } from "../../../../packages/motions/src/touch/internal/kiss";
-import { highFive } from "../../../../packages/motions/src/touch/internal/highFive";
-import { lungeGrab } from "../../../../packages/motions/src/touch/internal/lungeGrab";
-import { legTouch } from "../../../../packages/motions/src/touch/internal/legTouch";
-import { armWrestle } from "../../../../packages/motions/src/touch/internal/armWrestle";
-import { HumanHabit } from "../../../../packages/motions/src/lexicon/internal/HumanHabit";
-import { HumanSocial } from "../../../../packages/motions/src/lexicon/internal/HumanSocial";
-import { HumanPartner } from "../../../../packages/motions/src/lexicon/internal/HumanPartner";
-import { hug } from "../../../../packages/motions/src/lexicon/internal/hug";
-import { shoulderClasp } from "../../../../packages/motions/src/lexicon/internal/shoulderClasp";
-import { HumanSportCarry } from "../../../../packages/motions/src/lexicon/internal/HumanSportCarry";
-import { HumanSportThrow } from "../../../../packages/motions/src/lexicon/internal/HumanSportThrow";
-import { HumanFloorRoll } from "../../../../packages/motions/src/lexicon/internal/HumanFloorRoll";
-import { HumanStance } from "../../../../packages/motions/src/lexicon/internal/HumanStance";
-import { HumanPose } from "../../../../packages/motions/src/lexicon/internal/HumanPose";
-import { HUMAN_LEXICON } from "../../../../packages/motions/src/lexicon/internal/HUMAN_LEXICON";
-import { HumanSport } from "../../../../packages/motions/src/lexicon/internal/HumanSport";
-import { HumanRestRows } from "../../../../packages/motions/src/lexicon/internal/HumanRestRows";
-import { HumanTouchRows } from "../../../../packages/motions/src/lexicon/internal/HumanTouchRows";
-import { HumanTabletop } from "../../../../packages/motions/src/lexicon/internal/HumanTabletop";
-import { HumanMountOffSupports } from "../../../../packages/motions/src/lexicon/internal/HumanMountOffSupports";
-import { HumanPursuit } from "../../../../packages/motions/src/lexicon/internal/HumanPursuit";
-import { HumanMountedWhip } from "../../../../packages/motions/src/lexicon/internal/HumanMountedWhip";
-import { HumanMountedStirrups } from "../../../../packages/motions/src/lexicon/internal/HumanMountedStirrups";
-import { HumanBikeGuidePath } from "../../../../packages/motions/src/lexicon/internal/HumanBikeGuidePath";
-import { HumanGait } from "../../../../packages/motions/src/lexicon/internal/HumanGait";
-import { HumanCrutchWalk } from "../../../../packages/motions/src/lexicon/internal/HumanCrutchWalk";
-import { HumanCrutchSit } from "../../../../packages/motions/src/lexicon/internal/HumanCrutchSit";
-import { HumanSwordTiming } from "../../../../packages/motions/src/lexicon/internal/HumanSwordTiming";
-import { HumanLungePivot } from "../../../../packages/motions/src/lexicon/internal/HumanLungePivot";
-import { HumanSabreForm } from "../../../../packages/motions/src/lexicon/internal/HumanSabreForm";
-import { HumanRide } from "../../../../packages/motions/src/lexicon/internal/HumanRide";
-import { chiSau } from "../../../../packages/motions/src/sport/internal/chiSau";
-import { aquatic } from "../../../../packages/motions/src/sport/internal/aquatic";
-import { athletics } from "../../../../packages/motions/src/sport/internal/athletics";
-import { cartwheel } from "../../../../packages/motions/src/sport/internal/cartwheel";
-import { gymnastics } from "../../../../packages/motions/src/sport/internal/gymnastics";
-import { handspring } from "../../../../packages/motions/src/sport/internal/handspring";
-import { HumanBallPlay } from "../../../../packages/motions/src/sport/internal/HumanBallPlay";
-import { martialArt } from "../../../../packages/motions/src/sport/internal/martialArt";
-import { roundOff } from "../../../../packages/motions/src/sport/internal/roundOff";
-import { salto } from "../../../../packages/motions/src/sport/internal/salto";
-import { swim } from "../../../../packages/motions/src/sport/internal/swim";
-import { squatVault } from "../../../../packages/motions/src/sport/internal/squatVault";
-import { AutoMovieMotionHumanBaseball } from "../../../../packages/motions/src/sport/internal/AutoMovieMotionHumanBaseball";
-import { stretch } from "../../../../packages/motions/src/exercise/internal/stretch";
-import { dance } from "../../../../packages/motions/src/exercise/internal/dance";
-import { tapDance } from "../../../../packages/motions/src/exercise/internal/tapDance";
-import { streetDance } from "../../../../packages/motions/src/exercise/internal/streetDance";
-import { balletStep } from "../../../../packages/motions/src/exercise/internal/balletStep";
-import { workout } from "../../../../packages/motions/src/exercise/internal/workout";
-import { lineWalk } from "../../../../packages/motions/src/exercise/internal/lineWalk";
-import { groupDance } from "../../../../packages/motions/src/exercise/internal/groupDance";
-import { stiltWalk } from "../../../../packages/motions/src/exercise/internal/stiltWalk";
-import { trampolineBounce } from "../../../../packages/motions/src/exercise/internal/trampolineBounce";
+import type {
+  IAutoMovieMotionHumanAidWalk,
+  IAutoMovieMotionHumanMutual,
+  IAutoMovieMotionHumanObject,
+  IAutoMovieRigidTransform,
+  IAutoMovieMotionHumanPlaying,
+  IAutoMovieMotionHumanTemplate,
+} from "@automovie/interface";
+import {
+  AutoMovieMotionHumanAffordance,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanGait,
+  AutoMovieMotionHumanHandling,
+  AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanStrike,
+  AutoMovieMotionHumanTerrain,
+  AutoMovieMotionHumanTouch,
+} from "@automovie/motions";
+
+import { pour } from "../../../../packages/motions/src/affordance/internal/pour";
 import { carry } from "../../../../packages/motions/src/carrying/internal/carry";
-import { coverFace } from "../../../../packages/motions/src/daily/internal/coverFace";
-import { wipeTears } from "../../../../packages/motions/src/daily/internal/wipeTears";
-import { playWindInstrument } from "../../../../packages/motions/src/daily/internal/playWindInstrument";
-import { climbStairs } from "../../../../packages/motions/src/terrain/internal/climbStairs";
-import { HumanAttribute } from "../../../../packages/motions/src/ensemble/internal/HumanAttribute";
-import { HumanCrowd } from "../../../../packages/motions/src/ensemble/internal/HumanCrowd";
-import { HumanFormationPath } from "../../../../packages/motions/src/ensemble/internal/HumanFormationPath";
-import { instance } from "../../../../packages/motions/src/ensemble/internal/instance";
-import { HumanSupportAim } from "../../../../packages/motions/src/carrier/internal/HumanSupportAim";
-import { HumanSupportStepPlants } from "../../../../packages/motions/src/carrier/internal/HumanSupportStepPlants";
-import { HumanSurfaceGlide } from "../../../../packages/motions/src/carrier/internal/HumanSurfaceGlide";
-import { HumanIceGlide } from "../../../../packages/motions/src/carrier/internal/HumanIceGlide";
-import { HumanForceDrawn } from "../../../../packages/motions/src/grappling/internal/HumanForceDrawn";
-import { clinch } from "../../../../packages/motions/src/grappling/internal/clinch";
-import { grapple } from "../../../../packages/motions/src/grappling/internal/grapple";
-import { HumanForceExchange } from "../../../../packages/motions/src/grappling/internal/HumanForceExchange";
-import { HumanForceThrow } from "../../../../packages/motions/src/grappling/internal/HumanForceThrow";
-import { HumanForceTrunk } from "../../../../packages/motions/src/grappling/internal/HumanForceTrunk";
-import { kuzushi } from "../../../../packages/motions/src/grappling/internal/kuzushi";
-import { disarm } from "../../../../packages/motions/src/grappling/internal/disarm";
-import { disarmed } from "../../../../packages/motions/src/grappling/internal/disarmed";
-import { step } from "../../../../packages/motions/src/striking/internal/step";
-import { closeStrike } from "../../../../packages/motions/src/striking/internal/closeStrike";
-import { defend } from "../../../../packages/motions/src/striking/internal/defend";
-import { knockdown } from "../../../../packages/motions/src/reaction/internal/knockdown";
+import { climbLadder } from "../../../../packages/motions/src/climbing/internal/climbLadder";
+import { bindPartner } from "../../../../packages/motions/src/dressing/internal/bindPartner";
+import { coatPartner } from "../../../../packages/motions/src/dressing/internal/coatPartner";
+import { dress } from "../../../../packages/motions/src/dressing/internal/dress";
+import { dressPartner } from "../../../../packages/motions/src/dressing/internal/dressPartner";
+import { presentHand } from "../../../../packages/motions/src/dressing/internal/presentHand";
+import { slipRing } from "../../../../packages/motions/src/dressing/internal/slipRing";
+import { tipHat } from "../../../../packages/motions/src/dressing/internal/tipHat";
+import { wardrobe } from "../../../../packages/motions/src/dressing/internal/wardrobe";
+import { rest } from "../../../../packages/motions/src/everyday/internal/rest";
+import { rise } from "../../../../packages/motions/src/everyday/internal/rise";
+import { AutoMovieMotionHumanFloor } from "../../../../packages/motions/src/floor/AutoMovieMotionHumanFloor";
+import { crawl } from "../../../../packages/motions/src/floor/internal/crawl";
+import { getUp } from "../../../../packages/motions/src/floor/internal/getUp";
+import { lieDown } from "../../../../packages/motions/src/floor/internal/lieDown";
+import { logRoll } from "../../../../packages/motions/src/floor/internal/logRoll";
+import { turnOver } from "../../../../packages/motions/src/floor/internal/turnOver";
+import { carryHang } from "../../../../packages/motions/src/handling/internal/carryHang";
+import { regrasp } from "../../../../packages/motions/src/handling/internal/regrasp";
+import { hug } from "../../../../packages/motions/src/lexicon/internal/hug";
+import { HumanAidWalk } from "../../../../packages/motions/src/lexicon/internal/HumanAidWalk";
+import { HumanAssistedTransfer } from "../../../../packages/motions/src/lexicon/internal/HumanAssistedTransfer";
+import { HumanCarried } from "../../../../packages/motions/src/lexicon/internal/HumanCarried";
+import { HumanCarrierCustody } from "../../../../packages/motions/src/lexicon/internal/HumanCarrierCustody";
+import { HumanCoupled } from "../../../../packages/motions/src/lexicon/internal/HumanCoupled";
+import { HumanHoldHandles } from "../../../../packages/motions/src/lexicon/internal/HumanHoldHandles";
+import { HumanSocial } from "../../../../packages/motions/src/lexicon/internal/HumanSocial";
+import { HumanStageProp } from "../../../../packages/motions/src/lexicon/internal/HumanStageProp";
+import { HumanTravelLeaf } from "../../../../packages/motions/src/lexicon/internal/HumanTravelLeaf";
+import { HumanWeaponFirearm } from "../../../../packages/motions/src/lexicon/internal/HumanWeaponFirearm";
+import { shoulderClasp } from "../../../../packages/motions/src/lexicon/internal/shoulderClasp";
+import { HUMAN_GESTURE_EMBLEM_AIR_QUOTES } from "../../../../packages/motions/src/lexicon/presets/HUMAN_GESTURE_EMBLEM_AIR_QUOTES";
+import { HUMAN_GESTURE_EMBLEM_COME_HERE } from "../../../../packages/motions/src/lexicon/presets/HUMAN_GESTURE_EMBLEM_COME_HERE";
+import { HUMAN_GESTURE_EMBLEM_COUNT_FIVE } from "../../../../packages/motions/src/lexicon/presets/HUMAN_GESTURE_EMBLEM_COUNT_FIVE";
+import { HUMAN_GESTURE_EMBLEM_COUNT_FOUR } from "../../../../packages/motions/src/lexicon/presets/HUMAN_GESTURE_EMBLEM_COUNT_FOUR";
+import { HUMAN_GESTURE_EMBLEM_COUNT_ONE } from "../../../../packages/motions/src/lexicon/presets/HUMAN_GESTURE_EMBLEM_COUNT_ONE";
+import { HUMAN_GESTURE_EMBLEM_COUNT_THREE } from "../../../../packages/motions/src/lexicon/presets/HUMAN_GESTURE_EMBLEM_COUNT_THREE";
+import { HUMAN_GESTURE_EMBLEM_COUNT_TWO } from "../../../../packages/motions/src/lexicon/presets/HUMAN_GESTURE_EMBLEM_COUNT_TWO";
+import { HUMAN_GESTURE_EMBLEM_CROSSED_FINGERS } from "../../../../packages/motions/src/lexicon/presets/HUMAN_GESTURE_EMBLEM_CROSSED_FINGERS";
+import { HUMAN_GESTURE_EMBLEM_DONT_KNOW } from "../../../../packages/motions/src/lexicon/presets/HUMAN_GESTURE_EMBLEM_DONT_KNOW";
+import { HUMAN_GESTURE_EMBLEM_FINGER_SNAP } from "../../../../packages/motions/src/lexicon/presets/HUMAN_GESTURE_EMBLEM_FINGER_SNAP";
+import { HUMAN_GESTURE_EMBLEM_HALT } from "../../../../packages/motions/src/lexicon/presets/HUMAN_GESTURE_EMBLEM_HALT";
+import { HUMAN_GESTURE_EMBLEM_HANDS_UP } from "../../../../packages/motions/src/lexicon/presets/HUMAN_GESTURE_EMBLEM_HANDS_UP";
+import { HUMAN_GESTURE_EMBLEM_OK_SIGN } from "../../../../packages/motions/src/lexicon/presets/HUMAN_GESTURE_EMBLEM_OK_SIGN";
+import { HUMAN_GESTURE_EMBLEM_PALMS_TOGETHER } from "../../../../packages/motions/src/lexicon/presets/HUMAN_GESTURE_EMBLEM_PALMS_TOGETHER";
+import { HUMAN_GESTURE_EMBLEM_SHAKE_FIST } from "../../../../packages/motions/src/lexicon/presets/HUMAN_GESTURE_EMBLEM_SHAKE_FIST";
+import { HUMAN_GESTURE_EMBLEM_THUMBS_DOWN } from "../../../../packages/motions/src/lexicon/presets/HUMAN_GESTURE_EMBLEM_THUMBS_DOWN";
+import { HUMAN_GESTURE_EMBLEM_THUMBS_UP } from "../../../../packages/motions/src/lexicon/presets/HUMAN_GESTURE_EMBLEM_THUMBS_UP";
+import { HUMAN_GESTURE_EMBLEM_VICTORY_SIGN } from "../../../../packages/motions/src/lexicon/presets/HUMAN_GESTURE_EMBLEM_VICTORY_SIGN";
+import { HUMAN_STRIKE_ROUND_KICK } from "../../../../packages/motions/src/lexicon/presets/HUMAN_STRIKE_ROUND_KICK";
+import { HUMAN_STRIKE_SWITCH_KICK } from "../../../../packages/motions/src/lexicon/presets/HUMAN_STRIKE_SWITCH_KICK";
+import { HUMAN_STRIKE_TEEP } from "../../../../packages/motions/src/lexicon/presets/HUMAN_STRIKE_TEEP";
+import { HUMAN_STRIKE_CROSS } from "../../../../packages/motions/src/lexicon/presets/HUMAN_STRIKE_CROSS";
+import { HUMAN_STRIKE_JAB } from "../../../../packages/motions/src/lexicon/presets/HUMAN_STRIKE_JAB";
+import { HUMAN_STRIKE_LEAD_HOOK } from "../../../../packages/motions/src/lexicon/presets/HUMAN_STRIKE_LEAD_HOOK";
+import { HUMAN_STRIKE_LEAD_UPPERCUT } from "../../../../packages/motions/src/lexicon/presets/HUMAN_STRIKE_LEAD_UPPERCUT";
+import { HUMAN_STRIKE_REAR_HOOK } from "../../../../packages/motions/src/lexicon/presets/HUMAN_STRIKE_REAR_HOOK";
+import { HUMAN_STRIKE_REAR_UPPERCUT } from "../../../../packages/motions/src/lexicon/presets/HUMAN_STRIKE_REAR_UPPERCUT";
+import { AutoMovieMotionHumanReaction } from "../../../../packages/motions/src/reaction/AutoMovieMotionHumanReaction";
 import { flinch } from "../../../../packages/motions/src/reaction/internal/flinch";
 import { give } from "../../../../packages/motions/src/reaction/internal/give";
-import { thrown } from "../../../../packages/motions/src/reaction/internal/thrown";
 import { perturb } from "../../../../packages/motions/src/reaction/internal/perturb";
-import { wireArrest } from "../../../../packages/motions/src/reaction/internal/wireArrest";
-import { wireFlight } from "../../../../packages/motions/src/reaction/internal/wireFlight";
+import { athletics } from "../../../../packages/motions/src/sport/internal/athletics";
+import { martialArt } from "../../../../packages/motions/src/sport/internal/martialArt";
+import { swim } from "../../../../packages/motions/src/sport/internal/swim";
+import { kick } from "../../../../packages/motions/src/striking/internal/kick";
+import { useTool } from "../../../../packages/motions/src/tasks/internal/useTool";
 import { wipe } from "../../../../packages/motions/src/tasks/internal/wipe";
 import { release } from "../../../../packages/motions/src/throwing/internal/release";
-import { pickUp } from "../../../../packages/motions/src/handling/internal/pickUp";
-import { HumanPrehension } from "../../../../packages/motions/src/handling/internal/HumanPrehension";
-import { HumanGrip } from "../../../../packages/motions/src/handling/internal/HumanGrip";
-import { HumanClaspClearance } from "../../../../packages/motions/src/handling/internal/HumanClaspClearance";
-import { HumanHandoverUpright } from "../../../../packages/motions/src/handling/internal/HumanHandoverUpright";
-import { HumanPocket } from "../../../../packages/motions/src/handling/internal/HumanPocket";
-import { putDown } from "../../../../packages/motions/src/handling/internal/putDown";
-import { pianoScore } from "../../../../packages/motions/src/handling/internal/pianoScore";
-import { guitarNote } from "../../../../packages/motions/src/handling/internal/guitarNote";
-import { pushPull } from "../../../../packages/motions/src/handling/internal/pushPull";
-import { button } from "../../../../packages/motions/src/handling/internal/button";
-import { zip } from "../../../../packages/motions/src/handling/internal/zip";
-import { write } from "../../../../packages/motions/src/handling/internal/write";
-import { handOver } from "../../../../packages/motions/src/handling/internal/handOver";
-import { receive } from "../../../../packages/motions/src/handling/internal/receive";
-import { HumanClasp } from "../../../../packages/motions/src/handling/internal/HumanClasp";
-import { HumanWorn } from "../../../../packages/motions/src/dressing/internal/HumanWorn";
-import { presentHand } from "../../../../packages/motions/src/dressing/internal/presentHand";
-import { HumanWornItem } from "../../../../packages/motions/src/dressing/internal/HumanWornItem";
-import { wardrobe } from "../../../../packages/motions/src/dressing/internal/wardrobe";
-import { tipHat } from "../../../../packages/motions/src/dressing/internal/tipHat";
-import { slipRing } from "../../../../packages/motions/src/dressing/internal/slipRing";
-import { placeOverHead } from "../../../../packages/motions/src/dressing/internal/placeOverHead";
-import { coatPartner } from "../../../../packages/motions/src/dressing/internal/coatPartner";
-import { dressPartner } from "../../../../packages/motions/src/dressing/internal/dressPartner";
-import { bindPartner } from "../../../../packages/motions/src/dressing/internal/bindPartner";
-import { dress } from "../../../../packages/motions/src/dressing/internal/dress";
-import { kickBall } from "../../../../packages/motions/src/ballStrike/internal/kickBall";
-import { conduct } from "../../../../packages/motions/src/music/internal/conduct";
-import { bowViolin } from "../../../../packages/motions/src/music/internal/bowViolin";
 
-interface ILaw { name: string; plan?: unknown; }
-interface IMutual { name: string; roles: readonly string[]; act(role: string, params: object, cast: Readonly<Record<string, string>>): { name: string }; }
-interface IMutualExport { record: IMutual; expression: string; }
-
-const PRIVATE: Readonly<Record<string, unknown>> = {
-  HumanArmClearance,
-  HumanBodyFit,
-  HumanFrame,
-  HumanFreedomChoice,
-  HumanQuadraticProgram,
-  HumanFitTargets,
-  HumanFitExterior,
-  HumanSequentialConvex,
-  HumanSequentialConvexFunctions,
-  HumanPathParameterization,
-  HumanSeidelProgram,
-  HumanQuinticSegment,
-  HumanKnot,
-  HumanKnotTiming,
-  HumanTrunkTurn,
-  HumanLimbFit,
-  HumanPosturePreparation,
-  HumanAuditModel,
-  HumanColliders,
-  HumanFoot,
-  HumanHand,
-  HumanMinimumJerkSpline,
-  HumanMersenneTwister,
-  HumanArmTrajectoryKnots,
-  HumanArmTrajectory,
-  HumanArmSeed,
-  HumanArmGeometry,
-  HumanArmTrajectoryModel,
-  HumanArmTrajectoryPairs,
-  HumanLimbMirror,
-  HumanRandomSeeds,
-  HumanPostureRaw,
-  HumanMaterialContact,
-  HumanInteractionMeshLaplacian,
-  HumanFitTargetSlopes,
-  HumanLinkCertificate,
-  HumanArmConnect,
-  HumanArmTrajectorySiteError,
-  HumanArmTrajectoryPace,
-  HumanArmTrajectorySweepBound,
-  HumanBalance,
-  typeText,
-  HumanTrunk,
-  HumanEffort,
-  HUMAN_EVERYDAY_LAWS,
-  curtsy,
-  shiftStandingWeight,
-  bend,
-  rest,
-  crouch,
-  sit,
-  rise,
-  HumanGaze,
-  HumanProxemics,
-  gesture,
-  stepOver,
-  armPhrase,
-  crossAnkleOverKnee,
-  look,
-  seatedHeelBounce,
-  shift,
-  HumanResponse,
-  HumanSkill,
-  walk,
-  stand,
-  jump,
-  run,
-  lieOnSurface,
-  turnOver,
-  logRoll,
-  lieDown,
-  getUp,
-  crawl,
-  lieTogether,
-  pullCover,
-  crabWalk,
-  dive,
-  roll,
-  HumanBase,
-  HumanBound,
-  HumanPhysics,
-  HumanContactWindow,
-  HumanPerception,
-  HumanBlast,
-  HumanPerformanceTempo,
-  HumanHitTrack,
-  HumanPropFlight,
-  HumanPropFrame,
-  HumanObstacle,
-  HumanPerformanceLayers,
-  HumanPerformanceTether,
-  HumanSegment,
-  HumanPerformanceHold,
-  HumanForce,
-  HumanLoad,
-  HumanPropDynamics,
-  HumanPropOutcome,
-  HumanWater,
-  HumanSegmentSelection,
-  HumanSegmentStill,
-  HumanPreparedPlayback,
-  HumanPerformanceObject,
-  HumanSegmentLegs,
-  HumanSegmentStop,
-  HumanSegmentEntry,
-  HumanSegmentCut,
-  HumanPerformanceContactSpeed,
-  HumanPropHold,
-  HumanPropSweepColliders,
-  HumanPerformanceRead,
-  HumanPropSweepHands,
-  HumanPropCatchHands,
-  HumanPerformanceAim,
-  HumanPerformanceMeeting,
-  HumanPerformanceAhead,
-  HumanPerformanceContacts,
-  HumanAffect,
-  HumanBreath,
-  HumanSeatedReach,
-  headRest,
-  embraceFromBehind,
-  backToBack,
-  sitOnLap,
-  touch,
-  selfAction,
-  kiss,
-  highFive,
-  lungeGrab,
-  legTouch,
-  armWrestle,
-  HumanHabit,
-  HumanSocial,
-  HumanPartner,
-  hug,
-  shoulderClasp,
-  HumanSportCarry,
-  HumanSportThrow,
-  HumanFloorRoll,
-  HumanStance,
-  HumanPose,
-  HUMAN_LEXICON,
-  HumanSport,
-  HumanRestRows,
-  HumanTouchRows,
-  HumanTabletop,
-  HumanMountOffSupports,
-  HumanPursuit,
-  HumanMountedWhip,
-  HumanMountedStirrups,
-  HumanBikeGuidePath,
-  HumanGait,
-  HumanCrutchWalk,
-  HumanCrutchSit,
-  HumanSwordTiming,
-  HumanLungePivot,
-  HumanSabreForm,
-  HumanRide,
-  chiSau,
-  aquatic,
-  athletics,
-  cartwheel,
-  gymnastics,
-  handspring,
-  HumanBallPlay,
-  martialArt,
-  roundOff,
-  salto,
-  swim,
-  squatVault,
-  AutoMovieMotionHumanBaseball,
-  stretch,
-  dance,
-  tapDance,
-  streetDance,
-  balletStep,
-  workout,
-  lineWalk,
-  groupDance,
-  stiltWalk,
-  trampolineBounce,
-  carry,
-  coverFace,
-  wipeTears,
-  playWindInstrument,
-  climbStairs,
-  HumanAttribute,
-  HumanCrowd,
-  HumanFormationPath,
-  instance,
-  HumanSupportAim,
-  HumanSupportStepPlants,
-  HumanSurfaceGlide,
-  HumanIceGlide,
-  HumanForceDrawn,
-  clinch,
-  grapple,
-  HumanForceExchange,
-  HumanForceThrow,
-  HumanForceTrunk,
-  kuzushi,
-  disarm,
-  disarmed,
-  step,
-  closeStrike,
-  defend,
-  knockdown,
-  flinch,
-  give,
-  thrown,
-  perturb,
-  wireArrest,
-  wireFlight,
-  wipe,
-  release,
-  pickUp,
-  HumanPrehension,
-  HumanGrip,
-  HumanClaspClearance,
-  HumanHandoverUpright,
-  HumanPocket,
-  putDown,
-  pianoScore,
-  guitarNote,
-  pushPull,
-  button,
-  zip,
-  write,
-  handOver,
-  receive,
-  HumanClasp,
-  HumanWorn,
-  presentHand,
-  HumanWornItem,
-  wardrobe,
-  tipHat,
-  slipRing,
-  placeOverHead,
-  coatPartner,
-  dressPartner,
-  bindPartner,
-  dress,
-  kickBall,
-  conduct,
-  bowViolin,
-};
-const EXPORTS: Readonly<Record<string, unknown>> = {
-  ...(motions as Readonly<Record<string, unknown>>),
-  ...PRIVATE,
-};
-const lexiconValue: unknown = EXPORTS["HUMAN_LEXICON"];
-const namespaceByLaw: Map<unknown, string> = new Map();
-for (const [key, value] of Object.entries(EXPORTS)) {
-  if (!/^Human[A-Z]/.test(key) || typeof value !== "object" || value === null) continue;
-  for (const law of Object.values(value)) {
-    if (!namespaceByLaw.has(law)) namespaceByLaw.set(law, key);
-  }
-}
-
+/** Package-defined templates available to the website's serialized action IDs. */
 export namespace MotionInventory {
-  export function lexicon(): Record<string, ILaw[]> {
-    return typeof lexiconValue === "object" && lexiconValue !== null
-      ? (lexiconValue as Record<string, ILaw[]>)
-      : {};
+  export interface ISource {
+    expression: string;
+    public: boolean;
+    fixed?: object;
+    playing?: string;
   }
 
-  export function namespace(law: unknown): string | null {
-    return namespaceByLaw.get(law) ?? null;
+  export interface IBinding {
+    name: string;
+    family: string;
+    source: ISource;
+    bind(params: object, anchor?: string): IAutoMovieMotionHumanPlaying;
   }
 
-  export function exported(): Map<string, ILaw> {
-    const found = new Map<string, ILaw>();
-    for (const value of Object.values(EXPORTS)) {
-      if (typeof value !== "object" || value === null) continue;
-      const law = value as ILaw;
-      if (typeof law.name === "string" && typeof law.plan === "function") found.set(law.name, law);
-    }
-    return found;
-  }
-
-  export function mutualExports(): Record<string, IMutualExport> {
-    const chain = motions.AutoMovieMotionHumanChain as unknown as Record<string, unknown>;
-    const join: unknown = chain["mutual"];
-    if (typeof join !== "function") return {};
-
-    const found: Record<string, IMutualExport> = {};
-    const register = (value: unknown, expression: string): void => {
-      if (typeof value !== "object" || value === null) return;
-      const record = value as IMutual;
-      if (typeof record.name !== "string" || !Array.isArray(record.roles) || typeof record.act !== "function") return;
-      found[record.name] = { record, expression };
+  function action<P extends object>(
+    family: string,
+    name: string,
+    template: IAutoMovieMotionHumanTemplate<P>,
+    expression: string,
+    fixed?: Partial<P>,
+    playing?: (params: P) => IAutoMovieMotionHumanPlaying<P>,
+    playingExpression?: string,
+  ): IBinding {
+    return {
+      name,
+      family,
+      source: {
+        expression,
+        public: PUBLIC.has(expression.split(".")[0]!),
+        ...(fixed === undefined ? {} : { fixed }),
+        ...(playingExpression === undefined ? {} : { playing: playingExpression }),
+      },
+      bind(params: object, anchor?: string): IAutoMovieMotionHumanPlaying {
+        // The URL boundary gives us an object. The bound template admits its
+        // parameters, and the authored scene data is checked before serialization.
+        const bound: P = (fixed === undefined ? params : { ...params, ...fixed }) as P;
+        return {
+          ...(playing === undefined
+            ? { template, params: bound }
+            : playing(bound)),
+          name,
+          ...(anchor === undefined ? {} : { anchor }),
+        } as unknown as IAutoMovieMotionHumanPlaying;
+      },
     };
-
-    for (const [key, space] of Object.entries(EXPORTS)) {
-      if (typeof space !== "object" || space === null) continue;
-      register(space, key);
-      for (const [member, value] of Object.entries(space)) {
-        register(value, key + "." + member);
-        if (typeof value !== "object" || value === null) continue;
-        for (const [inner, nested] of Object.entries(value)) register(nested, key + "." + member + "." + inner);
-      }
-    }
-    return found;
   }
 
-  export function rows(): Record<string, string> {
-    const found: Record<string, string> = {};
-    for (const [key, value] of Object.entries(EXPORTS)) {
-      if (typeof value !== "object" || value === null) continue;
-      const direct = value as ILaw;
-      if (typeof direct.name === "string" && typeof direct.plan === "function") {
-        found[direct.name] ??= key;
-        continue;
-      }
-      for (const [member, inner] of Object.entries(value)) {
-        if (typeof inner !== "object" || inner === null) continue;
-        const law = inner as ILaw;
-        if (typeof law.name === "string" && typeof law.plan === "function") found[law.name] ??= key + "." + member;
-      }
-    }
-    return found;
+  const PUBLIC: ReadonlySet<string> = new Set([
+    "AutoMovieMotionHumanAffordance",
+    "AutoMovieMotionHumanEveryday",
+    "AutoMovieMotionHumanGait",
+    "AutoMovieMotionHumanHandling",
+    "AutoMovieMotionHumanStrike",
+    "AutoMovieMotionHumanTerrain",
+    "AutoMovieMotionHumanTouch",
+  ]);
+
+  const actions: IBinding[] = [
+    action("actions", "stand", AutoMovieMotionHumanEveryday.stand, "AutoMovieMotionHumanEveryday.stand"),
+    action("actions", "walk", AutoMovieMotionHumanGait.walk, "AutoMovieMotionHumanGait.walk"),
+    action("actions", "run", AutoMovieMotionHumanGait.run, "AutoMovieMotionHumanGait.run"),
+    action("actions", "approach", AutoMovieMotionHumanGait.approach, "AutoMovieMotionHumanGait.approach"),
+    action("actions", "look", AutoMovieMotionHumanEveryday.look, "AutoMovieMotionHumanEveryday.look"),
+    action("actions", "gesture", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture"),
+    action("actions", "kneel", AutoMovieMotionHumanEveryday.kneel, "AutoMovieMotionHumanEveryday.kneel"),
+    action("actions", "sit", AutoMovieMotionHumanEveryday.sit, "AutoMovieMotionHumanEveryday.sit"),
+    action("actions", "rise", rise.template, "rise.template"),
+    action("actions", "crouch", AutoMovieMotionHumanEveryday.crouch, "AutoMovieMotionHumanEveryday.crouch"),
+    action("actions", "typeText", AutoMovieMotionHumanEveryday.typeText, "AutoMovieMotionHumanEveryday.typeText"),
+    action("actions", "rest", rest, "rest"),
+    action("actions", "pickUp", AutoMovieMotionHumanHandling.pickUp, "AutoMovieMotionHumanHandling.pickUp"),
+    action("actions", "putDown", AutoMovieMotionHumanHandling.putDown, "AutoMovieMotionHumanHandling.putDown", undefined, AutoMovieMotionHumanHandling.putDownPlaying, "AutoMovieMotionHumanHandling.putDownPlaying"),
+    action("actions", "operate", AutoMovieMotionHumanAffordance.operate, "AutoMovieMotionHumanAffordance.operate"),
+    action("actions", "touch", AutoMovieMotionHumanTouch.touch, "AutoMovieMotionHumanTouch.touch"),
+    action("actions", "kiss", AutoMovieMotionHumanTouch.kiss, "AutoMovieMotionHumanTouch.kiss"),
+    action("actions", "highFive", AutoMovieMotionHumanTouch.highFive, "AutoMovieMotionHumanTouch.highFive"),
+    action("actions", "punch", AutoMovieMotionHumanStrike.punch, "AutoMovieMotionHumanStrike.punch"),
+    action("actions", "guard", AutoMovieMotionHumanStrike.guard, "AutoMovieMotionHumanStrike.guard"),
+    action("actions", "knee", AutoMovieMotionHumanStrike.knee, "AutoMovieMotionHumanStrike.knee"),
+    action("actions", "footStrike", AutoMovieMotionHumanStrike.footStrike, "AutoMovieMotionHumanStrike.footStrike"),
+    action("actions", "closeStrike", AutoMovieMotionHumanStrike.closeStrike, "AutoMovieMotionHumanStrike.closeStrike"),
+    action("actions", "climbStairs", AutoMovieMotionHumanTerrain.climbStairs, "AutoMovieMotionHumanTerrain.climbStairs"),
+    action("actions", "climbLadder", climbLadder.template, "climbLadder.template"),
+    action("actions", "athletics", athletics.template, "athletics.template"),
+    action("actions", "swim", swim.template, "swim.template"),
+    action("actions", "martialArt", martialArt.template, "martialArt.template"),
+    action("actions", "dress", dress, "dress"),
+    action("actions", "carry", carry, "carry"),
+    action("actions", "kick", kick, "kick"),
+    action("actions", "release", release, "release"),
+    action("actions", "step", AutoMovieMotionHumanStrike.step, "AutoMovieMotionHumanStrike.step"),
+    action("actions", "useTool", useTool, "useTool"),
+    action("actions", "wipe", wipe, "wipe"),
+    action("actions", "flinch", flinch, "flinch"),
+    action("actions", "give", give, "give"),
+    action("actions", "perturb", perturb.prepare, "perturb.prepare"),
+    action("actions", "knockdown", AutoMovieMotionHumanReaction.knockdown, "AutoMovieMotionHumanReaction.knockdown"),
+    action("actions", "lieDown", lieDown, "lieDown"),
+    action("actions", "getUp", getUp, "getUp"),
+    action("actions", "crawl", crawl.prepare, "crawl.prepare"),
+    action("upperGesture", "headTilt", AutoMovieMotionHumanEveryday.headTilt, "AutoMovieMotionHumanEveryday.headTilt"),
+    action("upperGesture", "gestureWave", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave" }),
+    action("upperGesture", "gestureBeckon", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "beckon" }),
+    action("upperGesture", "gestureBow", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "bow" }),
+    action("upperGesture", "gestureCheer", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "cheer" }),
+    action("upperGesture", "gestureClap", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "clap" }),
+    action("upperGesture", "gestureNod", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "nod" }),
+    action("upperGesture", "gesturePalmsUp", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "palmsUp" }),
+    action("upperGesture", "gestureChinLift", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "chinLift" }),
+    action("upperGesture", "gestureRubHands", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "rubHands" }),
+    action("upperGesture", "gestureStopPalm", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm" }),
+    action("swim", "frontCrawl", swim.template, "swim.template", { kind: "frontCrawl" }),
+    action("swim", "backstroke", swim.template, "swim.template", { kind: "backstroke" }),
+    action("swim", "breaststroke", swim.template, "swim.template", { kind: "breaststroke" }),
+    action("swim", "floating", swim.template, "swim.template", { kind: "float" }),
+    action("swim", "treadWater", swim.template, "swim.template", { kind: "treadWater" }),
+    action("swim", "dogPaddle", swim.template, "swim.template", { kind: "dogPaddle" }),
+    action("swim", "falter", swim.template, "swim.template", { kind: "falter" }),
+    action("athletics", "sprintStart", athletics.template, "athletics.template"),
+    action("martialArt", "karatePunches", martialArt.template, "martialArt.template", { kind: "chokuZuki" }),
+    action("emblem", "airQuotes", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_AIR_QUOTES),
+    action("emblem", "comeHere", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_COME_HERE),
+    action("emblem", "countFive", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_COUNT_FIVE),
+    action("emblem", "countFour", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_COUNT_FOUR),
+    action("emblem", "countOne", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_COUNT_ONE),
+    action("emblem", "countThree", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_COUNT_THREE),
+    action("emblem", "countTwo", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_COUNT_TWO),
+    action("emblem", "crossedFingers", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_CROSSED_FINGERS),
+    action("emblem", "dontKnow", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_DONT_KNOW),
+    action("emblem", "fingerSnap", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_FINGER_SNAP),
+    action("emblem", "halt", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_HALT),
+    action("emblem", "handsUp", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_HANDS_UP),
+    action("emblem", "okSign", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_OK_SIGN),
+    action("emblem", "palmsTogether", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_PALMS_TOGETHER),
+    action("emblem", "shakeFist", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_SHAKE_FIST),
+    action("emblem", "thumbsDown", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_THUMBS_DOWN),
+    action("emblem", "thumbsUp", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_THUMBS_UP),
+    action("emblem", "victorySign", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_VICTORY_SIGN),
+    action("strike", "roundKick", kick, "kick", HUMAN_STRIKE_ROUND_KICK),
+    action("strike", "switchKick", kick, "kick", HUMAN_STRIKE_SWITCH_KICK),
+    action("strike", "teep", kick, "kick", HUMAN_STRIKE_TEEP),
+    action("stance", "shiftStandingWeight", AutoMovieMotionHumanEveryday.shiftStandingWeight, "AutoMovieMotionHumanEveryday.shiftStandingWeight"),
+    action("strike", "jab", AutoMovieMotionHumanStrike.punch, "AutoMovieMotionHumanStrike.punch", HUMAN_STRIKE_JAB),
+    action("strike", "cross", AutoMovieMotionHumanStrike.punch, "AutoMovieMotionHumanStrike.punch", HUMAN_STRIKE_CROSS),
+    action("strike", "leadHook", AutoMovieMotionHumanStrike.punch, "AutoMovieMotionHumanStrike.punch", HUMAN_STRIKE_LEAD_HOOK),
+    action("strike", "rearHook", AutoMovieMotionHumanStrike.punch, "AutoMovieMotionHumanStrike.punch", HUMAN_STRIKE_REAR_HOOK),
+    action("strike", "leadUppercut", AutoMovieMotionHumanStrike.punch, "AutoMovieMotionHumanStrike.punch", HUMAN_STRIKE_LEAD_UPPERCUT),
+    action("strike", "rearUppercut", AutoMovieMotionHumanStrike.punch, "AutoMovieMotionHumanStrike.punch", HUMAN_STRIKE_REAR_UPPERCUT),
+    action("social", "whisper", HumanSocial.whisper, "HumanSocial.whisper"),
+    action("social", "cheekKiss", HumanSocial.cheekKiss, "HumanSocial.cheekKiss"),
+    action("social", "foreheadKiss", HumanSocial.foreheadKiss, "HumanSocial.foreheadKiss"),
+    action("social", "shoulderPat", HumanSocial.shoulderPat, "HumanSocial.shoulderPat"),
+    action("social", "comfort", HumanSocial.comfort, "HumanSocial.comfort"),
+    action("social", "fistBump", HumanSocial.fistBump, "HumanSocial.fistBump"),
+    action("social", "lowFive", HumanSocial.lowFive, "HumanSocial.lowFive"),
+    action("social", "pinkyPromise", HumanSocial.pinkyPromise, "HumanSocial.pinkyPromise"),
+    action("social", "firmPress", HumanSocial.firmPress, "HumanSocial.firmPress"),
+    action("social", "flickOff", HumanSocial.flickOff, "HumanSocial.flickOff"),
+    action("floor", "roll", AutoMovieMotionHumanFloor.roll, "AutoMovieMotionHumanFloor.roll"),
+    action("floor", "crabWalk", AutoMovieMotionHumanFloor.crabWalk, "AutoMovieMotionHumanFloor.crabWalk"),
+    action("floor", "lieOnSurface", AutoMovieMotionHumanFloor.lieOnSurface, "AutoMovieMotionHumanFloor.lieOnSurface"),
+    action("floor", "turnOver", turnOver, "turnOver"),
+    action("floor", "logRoll", logRoll, "logRoll"),
+    action("wardrobe", "wardrobe", wardrobe, "wardrobe"),
+    action("wardrobe", "dressHat", dress, "dress", { item: "hat" }),
+    action("wardrobe", "tipHat", tipHat, "tipHat"),
+    action("wardrobe", "slipRing", slipRing, "slipRing"),
+    action("wardrobe", "presentHand", presentHand, "presentHand"),
+    action("wardrobe", "dressPartner", dressPartner, "dressPartner"),
+    action("wardrobe", "coatPartner", coatPartner, "coatPartner"),
+    action("wardrobe", "bindPartner", bindPartner, "bindPartner"),
+    action("affordance", "openDoor", HumanTravelLeaf.openDoor, "HumanTravelLeaf.openDoor"),
+    action("affordance", "pour", pour, "pour"),
+    action("affordance", "takeFromCarrier", HumanCarrierCustody, "HumanCarrierCustody"),
+    action("handling", "putDownAperture", AutoMovieMotionHumanHandling.putDown, "AutoMovieMotionHumanHandling.putDown", undefined, AutoMovieMotionHumanHandling.putDownPlaying, "AutoMovieMotionHumanHandling.putDownPlaying"),
+    action("handling", "fasten", AutoMovieMotionHumanHandling.fasten, "AutoMovieMotionHumanHandling.fasten"),
+    action("handling", "play", AutoMovieMotionHumanHandling.play, "AutoMovieMotionHumanHandling.play"),
+    action("handling", "carryHang", carryHang, "carryHang"),
+    action("handling", "regrasp", regrasp, "regrasp"),
+    action("weaponFirearm", "drawFirearm", HumanWeaponFirearm.draw, "HumanWeaponFirearm.draw"),
+    action("weaponFirearm", "holsterFirearm", HumanWeaponFirearm.holster, "HumanWeaponFirearm.holster"),
+    action("stageFight", "stageProp", HumanStageProp, "HumanStageProp"),
+    action("stageFight", "enGarde", AutoMovieMotionHumanStrike.enGarde, "AutoMovieMotionHumanStrike.enGarde"),
+    action("stageFight", "parry", AutoMovieMotionHumanStrike.parry, "AutoMovieMotionHumanStrike.parry"),
+    action("stageFight", "cut", AutoMovieMotionHumanStrike.cut, "AutoMovieMotionHumanStrike.cut"),
+    action("stageFight", "lunge", AutoMovieMotionHumanStrike.lunge, "AutoMovieMotionHumanStrike.lunge"),
+    action("stageFight", "bind", AutoMovieMotionHumanStrike.bind, "AutoMovieMotionHumanStrike.bind"),
+    action("stageFight", "riposte", AutoMovieMotionHumanStrike.riposte, "AutoMovieMotionHumanStrike.riposte"),
+    action("stageFight", "taken", AutoMovieMotionHumanStrike.taken, "AutoMovieMotionHumanStrike.taken"),
+    action("support", "borne", HumanCarried.borne, "HumanCarried.borne"),
+    action("support", "bearing", HumanCarried.bearing, "HumanCarried.bearing"),
+    action("support", "assistedTransferBody", HumanAssistedTransfer.plan, "HumanAssistedTransfer.plan"),
+    action("support", "holdHandles", HumanHoldHandles, "HumanHoldHandles"),
+  ];
+  export const templates: ReadonlyMap<string, IBinding> = new Map(
+    actions.map((binding): [string, IBinding] => [binding.name, binding]),
+  );
+
+  export const mutuals = {
+    hug,
+    shoulderClasp,
+    fistBump: HumanSocial.bump,
+    toast: HumanSocial.toast,
+    toastOfFour: HumanSocial.toastOfFour,
+    rockPaperScissors: HumanSocial.rockPaperScissors,
+    armWrestle: HumanSocial.armWrestle,
+    thumbWrestle: HumanSocial.thumbWrestle,
+    grappling: HumanCoupled.grappling,
+    carry: HumanCoupled.carry,
+    helpUp: HumanCoupled.helpUp,
+    supportWalk: HumanCoupled.supportWalk,
+    assistedTransfer: HumanAssistedTransfer.mutual,
+  };
+
+  export interface IMutualBinding {
+    record: IAutoMovieMotionHumanMutual;
+    actions: readonly string[];
+  }
+
+  // The role selectors' action names let scene admission report a missing
+  // template without running a selector on unresolved or invalid parameters.
+  const mutualActions: { [K in keyof typeof mutuals]: readonly string[] } = {
+    hug: ["touch"],
+    shoulderClasp: ["touch"],
+    fistBump: ["fistBump"],
+    toast: ["fistBump"],
+    toastOfFour: ["fistBump"],
+    rockPaperScissors: ["shakeFist"],
+    armWrestle: ["armWrestle"],
+    thumbWrestle: ["handshake"],
+    grappling: ["grapple"],
+    carry: ["bearing", "borne"],
+    helpUp: ["support"],
+    supportWalk: ["bearing", "borne"],
+    assistedTransfer: ["assistedTransferBody"],
+  };
+
+  const joined: ReadonlyMap<string, IMutualBinding> = new Map(
+    Object.entries(mutuals).map(([name, record]): [string, IMutualBinding] => [
+      name,
+      {
+        record: record as IAutoMovieMotionHumanMutual,
+        actions: mutualActions[name as keyof typeof mutuals],
+      },
+    ]),
+  );
+
+  export function mutual(name: string): IMutualBinding | undefined {
+    return joined.get(name);
+  }
+
+  export function aidTrack(
+    placement: IAutoMovieMotionHumanObject.IPlacement,
+    params: IAutoMovieMotionHumanAidWalk,
+  ): (t: number) => IAutoMovieRigidTransform {
+    return HumanAidWalk.track(AutoMovieMotionHumanObject.prepareFrame()(placement), params);
+  }
+
+  export function missingAction(name: string): string {
+    return name === "aidWalk"
+      ? 'a prepared "aidWalk" template in @automovie/motions for a braced aid step and shared aid trajectory and grip'
+      : `a prepared template for "${name}" in @automovie/motions`;
   }
 }

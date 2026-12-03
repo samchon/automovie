@@ -4,19 +4,16 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeRefusal,
-  AutoMovieArchetypeRide,
-} from "../core";
-import type { ArchetypeTowing } from "../core/internal/ArchetypeTowing";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
+import { ArchetypeTowing } from "../core/internal/ArchetypeTowing";
 import { AutoMovieArchetypeCart } from "../vehicles/AutoMovieArchetypeCart";
 import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeEquineDraftPlan } from "./AutoMovieArchetypeEquineDraftPlan";
+import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import { EquineHarness } from "./equine/EquineHarness";
-import { AutoMovieArchetypeHorseRide } from "./AutoMovieArchetypeHorseRide";
-import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 
 /** Operations for putting a harnessed horse to a fitted cart. */
 export namespace AutoMovieArchetypeEquineDraft {
@@ -25,9 +22,10 @@ export namespace AutoMovieArchetypeEquineDraft {
    *
    * @param horse A horse in harness tack.
    * @param cart A cart built for that horse.
-   * @param params The course stages, durations, trace sag and optional footing.
+   * @param params The trajectory stages, durations, trace sag and optional footing.
    * @returns The take.
-   * @throws {AutoMovieArchetypeRefusal} For incompatible harness/cart fit, invalid stage values, and refusals from the ride or towing contracts.
+   * @throws {AutoMovieArchetypeRefusal} For incompatible harness/cart fit,
+   *   invalid stage values, and refusals from the ride or towing contracts.
    */
   export function create(
     horse: AutoMovieArchetype<
@@ -60,16 +58,17 @@ const SAG_POINTS: number = 9;
  * the breeching to a stop, stands while the traces are unhooked, and walks out
  * of the shafts, leaving the cart standing.
  *
- * The horse is the ordinary ride (`AutoMovieArchetypeHorseRide.ride`) on one course: a rein-back of
+ * The horse is the ordinary ride (`AutoMovieArchetypeHorseRide.ride`) on one trajectory: a rein-back of
  * `approach` metres pausing `connect` seconds, the `pull` legs at `cruise`
  * ending in a stop that pauses `release` seconds, and the `depart` legs. The
- * cart is the existing vehicle contract (`createCart`, `createCart.towing`,
- * `createCart.lines`, `AutoMovieArchetypeRide.towed`), towed by the horse's
+ * cart is the existing vehicle contract (`AutoMovieArchetypeCart.create`,
+ * `AutoMovieArchetypeCart.towing`, `AutoMovieArchetypeCart.lines`,
+ * `AutoMovieArchetypeRide.towed`), towed by the horse's
  * `hitch` while the horse stands in the shafts, from the end of the approach to
  * the start of the walk out; before and after, it stands at the coupled pose of
  * those two seconds, so the parked cart is exactly where the hitch meets its
  * coupling. With `footing` the horse walks the authored planes and the cart's
- * wheels stand on the plane under their axle (`ArchetypeTowing.Ground`);
+ * wheels stand on the plane under their axle (the towed ride's `ground`);
  * without it the ground is level Y=0 and a graded leg is refused. The towing
  * clock runs only over the coupled interval, so the cart's heading integrates
  * only while it is drawn.
@@ -77,14 +76,14 @@ const SAG_POINTS: number = 9;
  * The traces' visible states are authored by stage: detached while backing in
  * and after unhooking; hanging slack while hooked at a stand and while the
  * horse brakes, when the breeching rather than the collar holds the cart back
- * (the breeching `EquineHarness` lays); drawn straight between the collar's
+ * (the harness's breeching); drawn straight between the collar's
  * points of draft and the single tree's ends while the horse pulls. A slack
  * trace sags `sag` metres at its middle along a parabola through `SAG_POINTS`
  * points; this is a look, not a cable simulation or a measured draught force.
  * The driving lines are laid while the horse stands in the shafts.
  * Parameter horse: A horse in `harness` tack.
  * Parameter cart: A `cart` kind built for that horse.
- * Parameter params: The course stages, their durations, the trace sag and optional
+ * Parameter params: The trajectory stages, their durations, the trace sag and optional
  * footing.
  * Returns: The take.
  * For a horse without the harness's hitch,
@@ -97,7 +96,10 @@ function equineDraft(
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
   >,
-  cart: AutoMovieArchetype<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension>,
+  cart: AutoMovieArchetype<
+    AutoMovieArchetypeCart.Affordance,
+    AutoMovieArchetypeCart.Dimension
+  >,
   params: AutoMovieArchetypeEquineDraftPlan.IParams,
 ): AutoMovieArchetypeEquineDraftPlan.ITake<
   AutoMovieArchetypeEquine.Affordance,
@@ -113,7 +115,7 @@ function equineDraft(
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
   >;
-  const refuse = (axis: string, value: unknown, reason: string): never => {
+  function refuse(axis: string, value: unknown, reason: string): never {
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: horse.archetype,
@@ -123,7 +125,7 @@ function equineDraft(
       reason,
       fix: "Put a harnessed horse to a cart built for it, with positive stage durations and sag.",
     });
-  };
+  }
   for (const key of [
     "approach",
     "connect",
@@ -133,8 +135,7 @@ function equineDraft(
     "deceleration",
     "sag",
   ] as const)
-    if (!(params[key] > 0))
-      refuse(key, params[key], "must be finite and positive");
+    if (params[key] <= 0) refuse(key, params[key], "must be positive");
   if (params.pull.length === 0 || params.depart.length === 0)
     refuse(
       "pull",
@@ -151,7 +152,8 @@ function equineDraft(
   if (
     params.footing === undefined &&
     [...params.pull, ...params.depart].some(
-      (leg: AutoMovieArchetypeQuadruped.IRideLeg): boolean => (leg.rise ?? 0) !== 0,
+      (leg: AutoMovieArchetypeQuadruped.IRideLeg): boolean =>
+        (leg.rise ?? 0) !== 0,
     )
   )
     refuse(
@@ -160,7 +162,7 @@ function equineDraft(
       "a graded leg needs authored footing under the cart's wheels",
     );
 
-  // One course: back in, pull and stop, walk out.
+  // One trajectory: back in, pull and stop, walk out.
   const last: number = params.pull.length;
   const legs: AutoMovieArchetypeQuadruped.IRideLeg[] = [
     {
@@ -172,7 +174,10 @@ function equineDraft(
       gait: "walk",
     },
     ...params.pull.map(
-      (leg: AutoMovieArchetypeQuadruped.IRideLeg, k: number): AutoMovieArchetypeQuadruped.IRideLeg =>
+      (
+        leg: AutoMovieArchetypeQuadruped.IRideLeg,
+        k: number,
+      ): AutoMovieArchetypeQuadruped.IRideLeg =>
         k === last - 1 ? { ...leg, pause: params.release } : leg,
     ),
     ...params.depart,
@@ -180,22 +185,27 @@ function equineDraft(
   const ride: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
-  > = AutoMovieArchetypeHorseRide.ride(horse, {
+  > = AutoMovieArchetypeQuadruped.ride(horse, {
     start: params.start,
     legs,
     cruise: params.cruise,
     acceleration: params.acceleration,
     deceleration: params.deceleration,
-    speeds: legs.map((_: AutoMovieArchetypeQuadruped.IRideLeg, k: number): number =>
-      k === 0 || k === last || k === legs.length - 1 ? 0 : params.cruise,
+    speeds: legs.map(
+      (_: AutoMovieArchetypeQuadruped.IRideLeg, k: number): number =>
+        k === 0 || k === last || k === legs.length - 1 ? 0 : params.cruise,
     ),
     footing: params.footing,
   });
-  const instant = (label: string): number =>
-    ride.instants.find(
-      (candidate: AutoMovieArchetypeEquineDraftPlan.IInstant): boolean =>
-        candidate.label === label,
-    )?.seconds ?? refuse("course", label, `the course has no ${label} instant`);
+  function instant(label: string): number {
+    return (
+      ride.instants.find(
+        (candidate: AutoMovieArchetypeEquineDraftPlan.IInstant): boolean =>
+          candidate.label === label,
+      )?.time ??
+      refuse("trajectory", label, `the trajectory has no ${label} instant`)
+    );
+  }
   const events: AutoMovieArchetypeEquineDraftPlan.IEvents = {
     connect: instant("stop1"),
     pull: instant("depart1"),
@@ -205,7 +215,7 @@ function equineDraft(
     release: instant(`stop${last + 1}`),
     depart: instant(`depart${last + 1}`),
   };
-  if (!(events.brake > events.pull))
+  if (events.brake <= events.pull)
     refuse(
       "pull",
       params.pull,
@@ -214,8 +224,9 @@ function equineDraft(
 
   // The cart is drawn only while the horse stands in the shafts: its towing clock starts at the connection and holds outside it.
   const coupled: number = events.depart - events.connect;
-  const hold = (seconds: number): number =>
-    Math.min(coupled, Math.max(0, seconds));
+  function hold(seconds: number): number {
+    return Math.min(coupled, Math.max(0, seconds));
+  }
   const leader: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
@@ -225,12 +236,17 @@ function equineDraft(
     instants: [],
     at: (seconds: number): HorseSample =>
       ride.at(events.connect + hold(seconds)),
+    ...(ride.read === undefined
+      ? {}
+      : { read: (seconds: number) => ride.read!(events.connect + hold(seconds)) }),
     frame: (
       id: AutoMovieArchetypeEquine.Affordance,
       seconds: number,
     ): IAutoMovieTransform => ride.frame(id, events.connect + hold(seconds)),
   };
-  const traces: AutoMovieArchetypeRide.ILine[] = AutoMovieArchetypeCart.lines(cart);
+  const traces: AutoMovieArchetypeRide.ILine[] =
+    AutoMovieArchetypeCart.lines(cart);
+  const sag = EquineHarness.prepareSlack(params.sag, SAG_POINTS);
   const footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
     params.footing === undefined
       ? undefined
@@ -247,14 +263,19 @@ function equineDraft(
         })
       : (x: number, z: number): ArchetypeTowing.IPlane => {
           const landing: AutoMovieArchetypeQuadrupedFooting.ILanding =
-            footing.landing({ x, y: 0, z }, AutoMovieEngineQuaternion.identity());
+            footing.landing(
+              { x, y: 0, z },
+              AutoMovieEngineQuaternion.identity(),
+            );
           return { point: landing.point, normal: landing.normal };
         };
-  const towed: AutoMovieArchetypeRide.ITowedRide<
-    AutoMovieArchetypeCart.Affordance,
-    AutoMovieArchetypeCart.Dimension
-  > = AutoMovieArchetypeRide.towed(leader, "hitch", cart, "coupling", {
-    support: AutoMovieArchetypeCart.towing(cart),
+  const towed = AutoMovieArchetypeRide.towed(leader, "hitch", cart, "coupling", {
+    type: "terrain",
+    support: ArchetypeTowing.requireSingleAxle(
+      cart,
+      "coupling",
+      AutoMovieArchetypeCart.towing(cart),
+    ),
     lines: traces,
     ground,
   });
@@ -290,7 +311,9 @@ function equineDraft(
         : stage === "connection" || stage === "brake"
           ? "slack"
           : "detached";
-    const sample: CartSample = towed.at(hold(seconds - events.connect));
+    const towTime: number = hold(seconds - events.connect);
+    const tow = towed.readTow(towTime);
+    const sample: CartSample = tow.trailer;
     const laid: readonly AutoMovieArchetypeRide.ILineState[] =
       sample.lines ?? [];
     const standing: boolean =
@@ -299,7 +322,7 @@ function equineDraft(
       stage,
       tension,
       breeching: stage === "brake",
-      horse: ride.at(seconds),
+      horse: seconds === events.connect + towTime ? tow.leader : ride.at(seconds),
       cart: sample.archetype,
       placement: sample.placement,
       traces:
@@ -331,12 +354,7 @@ function equineDraft(
   ): AutoMovieArchetypeRide.ILineState {
     return {
       ...line,
-      points: EquineHarness.slack(
-        line.points[0]!,
-        line.points.at(-1)!,
-        params.sag,
-        SAG_POINTS,
-      ),
+      points: sag(line.points[0]!, line.points.at(-1)!),
     };
   }
 
@@ -364,12 +382,12 @@ function equineDraft(
         coupling,
         `the cart's coupling stands ${coupling} m high, the horse's hitch ${hitch} m: the cart was built for another horse`,
       );
-    const spread: number = cart.dimensions.withersHeight ?? Number.NaN;
+    // A cart that records no fitted withers height leaves nothing to compare.
+    const spread: number | undefined = cart.dimensions.withersHeight;
     if (
-      !(
-        Math.abs(spread - horse.dimensions.withersHeight!) <=
+      spread !== undefined &&
+      Math.abs(spread - horse.dimensions.withersHeight!) >
         1e-9 * Math.max(1, Math.abs(spread))
-      )
     )
       refuse(
         "cart",

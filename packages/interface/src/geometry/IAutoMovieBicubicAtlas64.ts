@@ -1,5 +1,5 @@
-import type { AutoMovieVector3Tuple } from "./AutoMovieVector3Tuple";
 import type { AutoMovieBernsteinGrid64 } from "./AutoMovieBernsteinGrid64";
+import type { AutoMovieVector3Tuple } from "./AutoMovieVector3Tuple";
 import type { IAutoMovieCanonicalBoundaryPhase64 } from "./IAutoMovieCanonicalBoundaryPhase64";
 import type { IAutoMoviePrepareBicubicAtlasBoundary64 } from "./IAutoMoviePrepareBicubicAtlasBoundary64";
 
@@ -9,18 +9,18 @@ import type { IAutoMoviePrepareBicubicAtlasBoundary64 } from "./IAutoMoviePrepar
  */
 export namespace IAutoMovieBicubicAtlas64 {
   /** One tensor bicubic chart addressed in an immutable coefficient registry. */
-  export type Patch = {
+  export interface IPatch {
     /** Unique patch address in this atlas. */
     id: string;
     /** Sixteen coefficient registry addresses, v rows then u columns. */
     controlIds: readonly number[];
-  };
+  }
 
   /**
    * Actual per-chunk emission counts, freshly allocated with each vertex
    * suffix.
    */
-  export type Counts = {
+  export interface ICounts {
     /**
      * Retained cells whose first face range begins in this chunk; continuation
      * ranges in later chunks do not count that cell again.
@@ -54,13 +54,13 @@ export namespace IAutoMovieBicubicAtlas64 {
      * zero for an empty accumulator, not an outward-rounded certificate.
      */
     maxErrorBoundMm: number;
-  };
+  }
 
   /**
    * One leaf's chunk-local accepted triangle interval, including collapsed
    * candidates.
    */
-  export type Range = {
+  export interface IRange {
     /**
      * Input patch id owning this emitted range; distinct ids retain distinct
      * chart ownership.
@@ -91,13 +91,13 @@ export namespace IAutoMovieBicubicAtlas64 {
      * range; nonfinite arithmetic terminates emission instead.
      */
     omittedZeroAreaTriangles: number;
-  };
+  }
 
   /**
    * Adaptive leaf of a bicubic chart, retained after finite derivative-bound
    * evaluation.
    */
-  export type Cell = {
+  export interface ICell {
     /**
      * Lower normalized u bound of this adaptive leaf in the original patch
      * domain.
@@ -128,14 +128,14 @@ export namespace IAutoMovieBicubicAtlas64 {
      * millimetres; not an outward-rounded proof.
      */
     error: number;
-  };
+  }
 
   /**
    * Prepared root grid and retained leaves for one input patch. Grid storage
    * can be shared by an unsplit leaf or canonical positions; treat it as
    * immutable during emission.
    */
-  export type Plan = {
+  export interface IPlan {
     /**
      * Prepared 4-by-4 coefficient grid in millimetres. It is retained even for
      * an omitted patch; a coefficient-conflict plan keeps the initial
@@ -146,13 +146,13 @@ export namespace IAutoMovieBicubicAtlas64 {
      * Retained adaptive leaves only; a split parent does not coexist with its
      * retained children.
      */
-    cells: IAutoMovieBicubicAtlas64.Cell[];
+    cells: IAutoMovieBicubicAtlas64.ICell[];
     /**
      * Patch-local admission, budget and approximation limitations retained for
      * terminal reporting.
      */
     diagnostics: string[];
-  };
+  }
 
   /**
    * Admitted or transported side binding owned by canonical boundary
@@ -171,7 +171,7 @@ export namespace IAutoMovieBicubicAtlas64 {
    * remain owned by that tessellation invocation and preserve authored local
    * coordinates.
    */
-  export type Occurrence = {
+  export interface IOccurrence {
     /** Zero-based input patch ordinal, also the deterministic emission order. */
     patch: number;
     /** Patch side ordinal: 0 bottom v=0, 1 right u=1, 2 top v=1, 3 left u=0. */
@@ -191,14 +191,14 @@ export namespace IAutoMovieBicubicAtlas64 {
      * legacy four-control-id identity.
      */
     binding?: IAutoMovieBicubicAtlas64.Binding;
-  };
+  }
 
   /**
    * Cached receipt for an already appended render vertex. Reused receipts may
    * be referenced from later chunks; consumers must preserve the published
    * global index.
    */
-  export type Vertex = {
+  export interface IVertex {
     /**
      * Append-only global render vertex index, including the caller's
      * vertexOffset.
@@ -209,13 +209,13 @@ export namespace IAutoMovieBicubicAtlas64 {
      * incidence reuse; no world transform has been applied.
      */
     position: AutoMovieVector3Tuple;
-  };
+  }
 
   /**
    * Parameter-boundary vertex request, optionally carrying an exact shared
    * phase.
    */
-  export type Sample = {
+  export interface ISample {
     /** Normalized coordinate in this patch's u direction, in [0,1]. */
     u: number;
     /** Normalized coordinate in this patch's v direction, in [0,1]. */
@@ -230,14 +230,14 @@ export namespace IAutoMovieBicubicAtlas64 {
      * infers touching sides and prefers an explicitly bound one.
      */
     side?: number;
-  };
+  }
 
   /**
    * Per-invocation shared boundary registry with exact requested phases and a
    * legacy render-vertex cache. Canonically bound normal fans use a separate
    * vertex map.
    */
-  export type Edge = {
+  export interface IEdge {
     /**
      * Declared authority identity prefixed by authority:, or the canonical
      * legacy four-control-id tuple spelling.
@@ -252,7 +252,7 @@ export namespace IAutoMovieBicubicAtlas64 {
      * Incident patch sides in input patch order, sharing this physical boundary
      * identity.
      */
-    incidents: IAutoMovieBicubicAtlas64.Occurrence[];
+    incidents: IAutoMovieBicubicAtlas64.IOccurrence[];
     /**
      * Union of all incidents' requested exact dyadic phase identities, keyed by
      * canonical phase key.
@@ -272,40 +272,30 @@ export namespace IAutoMovieBicubicAtlas64 {
      * Legacy normalized canonical edge coordinate to emitted global vertex
      * receipt, reused until the last incident patch.
      */
-    vertices: Map<number, IAutoMovieBicubicAtlas64.Vertex>;
+    vertices: Map<number, IAutoMovieBicubicAtlas64.IVertex>;
     /**
      * First retained incident patch side, which supplies legacy position and
      * normal ownership.
      */
-    owner: IAutoMovieBicubicAtlas64.Occurrence;
+    owner: IAutoMovieBicubicAtlas64.IOccurrence;
     /**
      * Last incident input patch ordinal; its completion permits releasing
      * legacy edge vertex storage.
      */
     last: number;
-  };
+  }
 
   /**
    * Shared control-identity corner retained until its last incident patch
    * emits. The millimetre position may alias the prepared root grid; emitted
    * receipts are cached lazily.
    */
-  export type Corner = {
+  export interface ICorner {
     /**
      * First retained incident patch and its exact unit-corner coordinates,
      * fixed during registry construction.
      */
-    owner: {
-      /**
-       * Zero-based input patch ordinal chosen as this corner's deterministic
-       * owner.
-       */
-      patch: number;
-      /** Owning patch corner's normalized u coordinate, either 0 or 1. */
-      u: number;
-      /** Owning patch corner's normalized v coordinate, either 0 or 1. */
-      v: number;
-    };
+    owner: ICornerOwner;
     /**
      * Admitted shared corner coefficient in millimetres, before render-position
      * conversion to metres.
@@ -320,6 +310,18 @@ export namespace IAutoMovieBicubicAtlas64 {
      * Cached generated render vertex in metres; absent until the first incident
      * emits it.
      */
-    vertex?: IAutoMovieBicubicAtlas64.Vertex;
-  };
+    vertex?: IAutoMovieBicubicAtlas64.IVertex;
+  }
+
+  /** Deterministic patch and unit coordinates owning a shared corner. */
+  export interface ICornerOwner {
+    /** Zero-based input patch ordinal chosen by the registry. */
+    patch: number;
+
+    /** Owning patch corner's unit U coordinate, either 0 or 1. */
+    u: number;
+
+    /** Owning patch corner's unit V coordinate, either 0 or 1. */
+    v: number;
+  }
 }

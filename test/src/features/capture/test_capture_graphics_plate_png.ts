@@ -5,9 +5,14 @@ import type {
   IAutoMovieGuidePassOutput,
   IAutoMovieRasterImage,
 } from "@automovie/interface";
-import { AutoMovieRenderCaptureFolder, AutoMovieRenderPicture, AutoMovieRenderCapture, AutoMovieRenderMedia } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderCaptureFolder,
+  AutoMovieRenderPicture,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
+import { planGuidePassOutputs } from "../../../../packages/render/src/internal/planGuidePassOutputs";
 import { createCaptureMemory } from "./createCaptureMemory";
 
 /**
@@ -24,14 +29,12 @@ import { createCaptureMemory } from "./createCaptureMemory";
  *    raster writes the graphics still with colour type 6 and the raster's four
  *    channels, and the beauty still with colour type 2.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Lists the plan and the raster the test pins.
+ * @evidence contracts/development/common.md#meaningful-documentation Graphics pass planning and RGBA writing are checked with an opaque pixel and a transparent pixel. The captured beauty still independently uses RGB.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public pass planner, encoder and decoder, and runs a capture against in-memory storage, and reads the IHDR colour type and the decoded pixels.
  * @evidence contracts/development/testing.md#independent-expectations Colour type 6 is PNG's RGBA type (W3C PNG, 2nd edition, section 11.2.2); the expected pixels are the authored ones.
- * @evidence contracts/development/testing.md#distinguishing-cases An RGB plate (type 2) or a dropped alpha fails. A capture still that drops the plate's alpha, or a beauty still written with alpha, fails. The control writer's choice of alpha for the graphics pass is exercised by the render path.
- * @evidence contracts/development/testing.md#execution-ownership In-memory planning, capture storage and PNG bytes; no browser.
  */
 export async function test_capture_graphics_plate_png(): Promise<void> {
-  const outputs: IAutoMovieGuidePassOutput[] = AutoMovieRenderMedia.planGuidePassOutputs({
+  const outputs: IAutoMovieGuidePassOutput[] = planGuidePassOutputs({
     frameDir: "frames",
     frameCount: 2,
     passes: ["beauty", "graphics"],
@@ -99,10 +102,11 @@ export async function test_capture_graphics_plate_png(): Promise<void> {
     revision: "r",
     match: "cell",
   });
-  const still: (pass: string) => Uint8Array = (pass: string): Uint8Array =>
-    [...memory.files].find(([path]: [string, Uint8Array]): boolean =>
+  function still(pass: string): Uint8Array {
+    return [...memory.files].find(([path]: [string, Uint8Array]): boolean =>
       path.endsWith(`-${pass}.png`),
     )![1];
+  }
   TestValidator.equals(
     "the graphics still keeps its alpha and the beauty still is RGB",
     [

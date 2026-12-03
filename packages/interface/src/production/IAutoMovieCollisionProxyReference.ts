@@ -1,4 +1,6 @@
-import type { IAutoMovieGeneratedCollisionProxy } from "./IAutoMovieGeneratedCollisionProxy";
+import type { IAutoMovieCollisionProxyReferenceAsset } from "./IAutoMovieCollisionProxyReferenceAsset";
+import type { IAutoMovieCollisionProxyReferenceGeneratedBoxV1 } from "./IAutoMovieCollisionProxyReferenceGeneratedBoxV1";
+import type { IAutoMovieCollisionProxyReferenceGeneratedCapsuleV1 } from "./IAutoMovieCollisionProxyReferenceGeneratedCapsuleV1";
 
 /**
  * Explicit collision proxy selected from manifest bytes or a deterministic
@@ -6,14 +8,6 @@ import type { IAutoMovieGeneratedCollisionProxy } from "./IAutoMovieGeneratedCol
  * declaration is missing.
  */
 export type IAutoMovieCollisionProxyReference =
-  | {
-      /** Manifest-owned proxy bytes. */
-      kind: "asset";
-
-      /** Exact path of a typed JSON proxy asset in this manifest. */
-      asset: string;
-    }
-  | ({
-      /** Compiler-owned deterministic proxy recipe. */
-      kind: "generated";
-    } & IAutoMovieGeneratedCollisionProxy);
+  | IAutoMovieCollisionProxyReferenceAsset
+  | IAutoMovieCollisionProxyReferenceGeneratedCapsuleV1
+  | IAutoMovieCollisionProxyReferenceGeneratedBoxV1;

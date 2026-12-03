@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieHit } from "../physics/IAutoMovieHit";
 import type { IAutoMovieProjectile } from "../physics/IAutoMovieProjectile";
 import type { IAutoMovieProjectileContinue } from "../physics/IAutoMovieProjectileContinue";
+import type { IAutoMovieProjectileState } from "../physics/IAutoMovieProjectileState";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanPropFlight } from "./IAutoMovieMotionHumanPropFlight";
 
@@ -41,10 +42,19 @@ export namespace IAutoMovieMotionHumanPropOutcome {
   /** A leg of a flight after its first contact. */
   export interface ILeg {
     /** Seconds since the launch it begins. */
-    from: number;
+    start: number;
 
     /** The engine's segment, its times since the launch. */
-    segment: IAutoMovieProjectileContinue.Segment;
+    segment: IAutoMovieProjectileContinue.ISegment;
+
+    /**
+     * The segment, prepared once with the leg.
+     *
+     * @param t Seconds since the launch, at or after the leg's start and
+     *   before its end.
+     * @returns The centre's state.
+     */
+    at: (t: number) => IAutoMovieProjectileState;
 
     /** Seconds since the launch it ends at a contact; Infinity when it does not. */
     end: number;
@@ -59,7 +69,7 @@ export namespace IAutoMovieMotionHumanPropOutcome {
     hit: IAutoMovieHit;
 
     /** What it struck. */
-    struck: IAutoMovieMotionHumanPropFlight.Struck;
+    struck: IAutoMovieMotionHumanPropFlight.IStruck;
 
     /**
      * The struck collider's id, for pass exclusion or a resolved bounce's
@@ -84,7 +94,7 @@ export namespace IAutoMovieMotionHumanPropOutcome {
    * contact record of a meeting. A passed collider is left behind; a bounced
    * collider remains eligible for later entry after certified departure.
    */
-  export type ILegsProps = {
+  export interface ILegsProps {
     /**
      * Borrowed prop and physical outcome settings, stable throughout this
      * synchronous continuation call.
@@ -98,8 +108,8 @@ export namespace IAutoMovieMotionHumanPropOutcome {
     /** Initial projectile whose zero is the original launch. */
     projectile: IAutoMovieProjectile;
     /**
-     * First observed contact; hit.time is finite nonnegative seconds from the
-     * original launch, checked by legs.
+     * First observed contact; hit.time is nonnegative seconds from the original
+     * launch, checked by legs.
      */
     meeting: IAutoMovieMotionHumanPropOutcome.IMeeting;
     /**
@@ -114,8 +124,8 @@ export namespace IAutoMovieMotionHumanPropOutcome {
      * to this projectile's own zero. null means no further contact. leave
      * excludes a passed collider; departing is only the resolved bounce's
      * departure collider. The callback owns horizon clipping; legs checks
-     * finite nonnegative hit time and strict absolute progress. Borrowed inputs
-     * are call-stable; exceptions propagate and the callback is not retained.
+     * nonnegative hit time and strict absolute progress. Borrowed inputs are
+     * call-stable; exceptions propagate and the callback is not retained.
      */
     meet: (
       projectile: IAutoMovieProjectile,
@@ -135,5 +145,5 @@ export namespace IAutoMovieMotionHumanPropOutcome {
       projectile: IAutoMovieProjectile,
       base: number,
     ) => IAutoMovieMotionHumanPropFlight.IContact;
-  };
+  }
 }

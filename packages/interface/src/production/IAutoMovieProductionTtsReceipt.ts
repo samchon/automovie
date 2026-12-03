@@ -1,5 +1,7 @@
 import type { IAutoMovieProductionLipSyncJoin } from "./IAutoMovieProductionLipSyncJoin";
 import type { IAutoMovieProductionPhonemeChunk } from "./IAutoMovieProductionPhonemeChunk";
+import type { IAutoMovieProductionTtsReceiptConditioningReferenceAudio } from "./IAutoMovieProductionTtsReceiptConditioningReferenceAudio";
+import type { IAutoMovieProductionTtsReceiptConditioningVoice } from "./IAutoMovieProductionTtsReceiptConditioningVoice";
 import type { IAutoMovieProductionViseme } from "./IAutoMovieProductionViseme";
 
 /**
@@ -8,8 +10,8 @@ import type { IAutoMovieProductionViseme } from "./IAutoMovieProductionViseme";
  *
  * The product writes no speech: a production generates its line with a speech
  * model of its choice, stores the mono 32-bit float WAVE file, and records this
- * receipt beside it. Ingest's `AutoMovieIngestAudio.admitReceipt` admits the receipt
- * against its line and those bytes before any mix reads them. Version 6
+ * receipt beside it. Ingest's `AutoMovieIngestAudio.admitReceipt` admits the
+ * receipt against its line and those bytes before any mix reads them. Version 6
  * receipts cannot be converted, because they lack `text` and
  * `inferenceArguments`; record such a line again.
  */
@@ -27,9 +29,8 @@ export interface IAutoMovieProductionTtsReceipt {
    * Content address of the request: `sha256:` and the lowercase SHA-256 of the
    * UTF-8 bytes of `[text, model, modelRevision, conditioning,
    * inferenceArguments]` encoded as automovie.canonical-json.v2 (engine's
-   * `canonicalizeJson`: object keys sorted by code unit, no
-   * whitespace). Admission recomputes it and refuses a receipt whose stored key
-   * differs.
+   * `canonicalizeJson`: object keys sorted by code unit, no whitespace).
+   * Admission recomputes it and refuses a receipt whose stored key differs.
    */
   cacheKey: string;
 
@@ -56,28 +57,7 @@ export interface IAutoMovieProductionTtsReceipt {
    *
    * The record accompanies the exact runtime and synthesized line.
    */
-  generatorProvenance: {
-    /** Optional descriptive source location. */
-    source?: string;
-
-    /** Optional descriptive license metadata. */
-    license?: string;
-
-    /** Optional descriptive date metadata. */
-    termsCheckedAt?: string;
-
-    /** Authored cost basis, including an explicit local-compute basis. */
-    cost: string;
-
-    /** Typed production consumer and authored reason for this adoption. */
-    consumer: {
-      /** Exact generated-content lane. */
-      kind: "dialogue-synthesis";
-
-      /** Why this production needs synthesized dialogue from this generator. */
-      reason: string;
-    };
-  };
+  generatorProvenance: IAutoMovieProductionTtsReceipt.IGeneratorProvenance;
 
   /**
    * UTC instant captured immediately before the generator call that produced
@@ -119,22 +99,10 @@ export interface IAutoMovieProductionTtsReceipt {
    * Forced aligner that produced `phonemeChunks` from the adopted bytes and
    * text; absent when the chunks are the speech model's own.
    */
-  aligner?: {
-    /** Aligner model identity. */
-    model: string;
-
-    /** Immutable revision of the aligner model. */
-    revision: string;
-  };
+  aligner?: IAutoMovieProductionTtsReceipt.IAligner;
 
   /** Adapter, native backend, model-cache, and bundled-voice byte identity. */
-  runtimeAssets: Array<{
-    /** Stable package or revision-cache-relative asset name. */
-    path: string;
-
-    /** Digest of the exact bytes consumed by synthesis. */
-    digest: string;
-  }>;
+  runtimeAssets: Array<IAutoMovieProductionTtsReceipt.IRuntimeAsset>;
 
   /**
    * Optional mouth targets a generator reported; the render derives its own
@@ -156,24 +124,54 @@ export namespace IAutoMovieProductionTtsReceipt {
    * reference audio cloned under the production's own permission record.
    */
   export type IConditioning =
-    | {
-        /** A voice the model names. */
-        mode: "voice";
+    | IAutoMovieProductionTtsReceiptConditioningVoice
+    | IAutoMovieProductionTtsReceiptConditioningReferenceAudio;
 
-        /** The model's voice name. */
-        voice: string;
-      }
-    | {
-        /** Reference audio conditions the voice. */
-        mode: "reference-audio";
+  /**
+   * The `consumer` of `generatorProvenance` of
+   * `IAutoMovieProductionTtsReceipt`.
+   */
+  export interface IGeneratorProvenanceConsumer {
+    /** Exact generated-content lane. */
+    kind: "dialogue-synthesis";
 
-        /** `sha256:` digest of the exact reference audio bytes. */
-        referenceDigest: string;
+    /** Why this production needs synthesized dialogue from this generator. */
+    reason: string;
+  }
 
-        /**
-         * Verified transcript of the reference, when the generator was
-         * conditioned on one.
-         */
-        transcript?: string;
-      };
+  /** The `aligner` of `IAutoMovieProductionTtsReceipt`. */
+  export interface IAligner {
+    /** Aligner model identity. */
+    model: string;
+
+    /** Immutable revision of the aligner model. */
+    revision: string;
+  }
+
+  /** The `runtimeAssets` of `IAutoMovieProductionTtsReceipt`. */
+  export interface IRuntimeAsset {
+    /** Stable package or revision-cache-relative asset name. */
+    path: string;
+
+    /** Digest of the exact bytes consumed by synthesis. */
+    digest: string;
+  }
+
+  /** The `generatorProvenance` of `IAutoMovieProductionTtsReceipt`. */
+  export interface IGeneratorProvenance {
+    /** Optional descriptive source location. */
+    source?: string;
+
+    /** Optional descriptive license metadata. */
+    license?: string;
+
+    /** Optional descriptive date metadata. */
+    termsCheckedAt?: string;
+
+    /** Authored cost basis, including an explicit local-compute basis. */
+    cost: string;
+
+    /** Typed production consumer and authored reason for this adoption. */
+    consumer: IAutoMovieProductionTtsReceipt.IGeneratorProvenanceConsumer;
+  }
 }

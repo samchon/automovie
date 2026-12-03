@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanSabre,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSabreForm } from "./HumanSabreForm";
 
@@ -18,8 +17,8 @@ import { HumanSabreForm } from "./HumanSabreForm";
 export function humanSabreCharge(
   params: Pick<IAutoMovieMotionHumanSabre, "duration" | "transition">,
 ): void {
-  HumanBound.above("duration", params.duration, 0, "s");
-  HumanBound.above("transition", params.transition, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("duration", params.duration, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("transition", params.transition, 0, "s");
   if (params.transition > HumanSabreForm.STRIDE)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -44,20 +43,20 @@ export namespace humanSabreCharge {
    * The charge's cues: `charge` where it starts and `engaged` a transition
    * later, each clamped to the carry; none without a charge.
    * Parameter params: The carry's seconds and the charge's transition.
-   * Parameter from: The charge's start, seconds; none for a carry alone.
+   * Parameter start: The charge's start, seconds; none for a carry alone.
    * Returns: The cues.
    */
   export function events(
     params: Pick<IAutoMovieMotionHumanSabre, "duration" | "transition">,
-    from: number | undefined,
+    start: number | undefined,
   ): IAutoMovieMotionEvent[] {
-    return from === undefined
+    return start === undefined
       ? []
       : [
-          { name: "charge", share: Math.min(1, from / params.duration) },
+          { name: "charge", time: Math.min(params.duration, start) },
           {
             name: "engaged",
-            share: Math.min(1, (from + params.transition) / params.duration),
+            time: Math.min(params.duration, start + params.transition),
           },
         ];
   }

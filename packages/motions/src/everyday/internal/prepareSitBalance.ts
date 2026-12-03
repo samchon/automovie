@@ -1,14 +1,25 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieMotionClock, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanSit, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanSit,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
-import { HumanBalance } from "./HumanBalance";
+import { HumanPhysics } from "../../law/internal/HumanPhysics";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
+import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
+import { prepareHumanBalanceCentre } from "../../compose/internal/prepareHumanBalanceCentre";
 import type { prepareSitLowering } from "./prepareSitLowering";
 
 /*
@@ -16,7 +27,7 @@ import type { prepareSitLowering } from "./prepareSitLowering";
  * event bounds include the preliminary foot placements while the lowering's
  * evaluator reads descent-local seconds.
  */
-export function prepareSitBalance(props: ISeatDescent): ISeatCourse {
+export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
   const {
     context,
     start,
@@ -37,36 +48,33 @@ export function prepareSitBalance(props: ISeatDescent): ISeatCourse {
   // of mass where it stands over the feet, read in the world along the
   // heading so a change of the base under it does not move the mark,
   // solved by bisection at knots placed over that time and read between them
-  // on a knot course; over the last of it the socket comes back onto the seat, which
+  // on a knot trajectory; over the last of it the socket comes back onto the seat, which
   // it reaches at contact.
-  // The weight-over-the-feet course is the balance option's
+  // The weight-over-the-feet trajectory is the balance option's
   // (`IAutoMovieMotionHumanBalance`); without it the seat socket goes
   // back on its own minimum-jerk progress and no centre of mass is read.
-  const clock: ReturnType<typeof motionClock> = motionClock(
-    duration,
-    [
-      { name: "commit", seconds: contact },
-      { name: "seatContact", seconds: contact },
-      { name: "seated", seconds: descent },
-    ],
-  );
+  const clock: IAutoMovieMotionClock = motionClock(duration, [
+    { name: "commit", time: contact },
+    { name: "seatContact", time: contact },
+    { name: "seated", time: descent },
+  ]);
 
   const total: number = prefix + duration;
   const timing: Parameters<typeof HumanPhysics.prepare>[3] = {
-    duration: total,
+    end: total,
     events: clock.events().map(
       (event: Event): Event => ({
         ...event,
-        share: (prefix + duration * event.share) / total,
+        time: prefix + event.time,
       }),
     ),
   };
-  const window: HumanPhysics.Window = HumanPhysics.prepare(
+  const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
     context.params,
     { balance: { by: "hips" } },
-    context.start,
+    context.offset,
     timing,
-    context.instant,
+    context.time,
   );
   if (window !== null && window.by !== "hips")
     throw new AutoMovieMotionHumanRefusal({
@@ -77,47 +85,49 @@ export function prepareSitBalance(props: ISeatDescent): ISeatCourse {
         "sitting adjusts the hips over the planted feet before seat contact",
       fix: "give hips for balance.by",
     });
-  const freeTravel: (seconds: number) => number = (seconds: number): number =>
-    AutoMovieEngineMotionSampling.minimumJerkShare(seconds / across);
-  if (window === null || window.from >= prefix + contact || window.to <= prefix)
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const weightAt: (t: number) => number = HumanPhysics.prepareWeightAt(window);
+  function freeTravel(t: number): number {
+    return share(t / across);
+  }
+  if (window === null || window.start >= prefix + contact || window.end <= prefix)
     return { clock, window, travel: freeTravel };
   const fall: number = Math.min(
     contact,
     1 /
       AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
-        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(body.measure.hipHeight),
+        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+          body.measure.hipHeight,
+        ),
       ),
   );
   const held: number = contact - fall;
   if (held <= 0) return { clock, window, travel: freeTravel };
-  const course: (seconds: number) => number[] = ((): ((
-    seconds: number,
+  const trajectory: (t: number) => number[] = ((): ((
+    t: number,
   ) => number[]) => {
     const heading: IAutoMovieVector3 = {
       x: Math.sin((yaw0 * Math.PI) / 180),
       y: 0,
       z: Math.cos((yaw0 * Math.PI) / 180),
     };
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
-      prepareHumanPoseResolution();
-    const project: ReturnType<typeof prepareHumanPostureProjection> =
-      prepareHumanPostureProjection(body);
-    const centre: ReturnType<typeof HumanBalance.prepareCentre> =
-      HumanBalance.prepareCentre(body);
-    const ahead: (t: number, back: number) => number = (
-      t: number,
-      back: number,
-    ): number =>
-      AutoMovieEngineVector3.dot(centre(lowered(t, back, read), read, project), heading);
+    const centre: ReturnType<typeof prepareHumanBalanceCentre> =
+      prepareHumanBalanceCentre(body);
+    function ahead(t: number, back: number): number {
+      return AutoMovieEngineVector3.dot(centre(lowered(t, back)), heading);
+    }
     const stood: number = ahead(0, 0);
 
     // Keep every bracket trial and the original physical travel tolerance;
     // only this synchronous table construction borrows the shared readers.
     const way: number = Math.hypot(goal.x - start.x, goal.z - start.z);
-    const balanced: (t: number) => number = (t: number): number => {
-      const free: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / across);
-      const behind: (back: number) => number = (back: number): number =>
-        ahead(t, back) - stood;
+    function balanced(t: number): number {
+      const free: number = share(t / across);
+      function behind(back: number): number {
+        return ahead(t, back) - stood;
+      }
       const far: number = behind(free);
       if (far >= 0) return free;
       const near: number = behind(0);
@@ -127,34 +137,35 @@ export function prepareSitBalance(props: ISeatDescent): ISeatCourse {
           trial === 0 ? near : trial === free ? far : behind(trial),
         0,
         free,
-        HumanBalance.TOLERANCE / way,
+        HUMAN_BALANCE_TOLERANCE / way,
       );
-    };
+    }
     // The solved reaches are knots AutoKnots places over the window's part
     // of the held time (Vitenti et al. 2024, arXiv:2412.13423) to the
     // balance search's own resolution, the bisection's share
-    // (`HumanBalance.TOLERANCE` over the way), and are read from their
-    // course (`prepareHumanSampledCourse`, Flash and Hogan's minimum-jerk
+    // (`HUMAN_BALANCE_TOLERANCE` over the way), and are read from their
+    // trajectory (`prepareHumanSampledTrajectory`, Flash and Hogan's minimum-jerk
     // path through them), so a read evaluates one quintic.
-    return prepareHumanSampledCourse({
-      from: Math.min(held, Math.max(0, window.from - prefix)),
-      to: Math.min(held, Math.max(0, window.to - prefix)),
+    return prepareHumanSampledTrajectory({
+      start: Math.min(held, Math.max(0, window.start - prefix)),
+      end: Math.min(held, Math.max(0, window.end - prefix)),
       sample: (t: number): number[] => [balanced(t)],
-      tolerance: { kind: "absolute", absolute: HumanBalance.TOLERANCE / way },
-      step: AutoMovieMotionHumanArmCourse.STEP,
+      tolerance: { kind: "absolute", absolute: HUMAN_BALANCE_TOLERANCE / way },
+      step: HUMAN_ARM_TRAJECTORY_STEP,
     });
   })();
-  const kept: (at: number) => number = (at: number): number =>
-    course(Math.max(0, Math.min(held, at)))[0]!;
+  function kept(t: number): number {
+    return trajectory(Math.max(0, Math.min(held, t)))[0]!;
+  }
+  // Where the seat socket stands as the weight leaves the feet: the same at
+  // every moment.
+  const from: number = Math.min(share(held / across), kept(held));
   function travel(t: number): number {
-    const free: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / across);
-    const weight: number = HumanPhysics.weightAt(window, prefix + t);
+    const free: number = share(t / across);
+    const weight: number = weightAt(prefix + t);
     if (weight === 0 || t >= contact) return free;
     if (t <= held) return free + weight * (Math.min(free, kept(t)) - free);
-    const from: number = Math.min(AutoMovieEngineMotionSampling.minimumJerkShare(held / across), kept(held));
-    return (
-      free + weight * (from - free) * (1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - held) / fall))
-    );
+    return free + weight * (from - free) * (1 - share((t - held) / fall));
   }
   return { clock, window, travel };
 }
@@ -180,8 +191,8 @@ interface ISeatDescent {
 /*
  * Seat travel evaluated against the original action-local balance window.
  */
-interface ISeatCourse {
+interface ISeatTrajectory {
   clock: IAutoMovieMotionClock;
-  window: HumanPhysics.Window;
-  travel: (seconds: number) => number;
+  window: IAutoMovieMotionHumanBalance.Window;
+  travel: (t: number) => number;
 }

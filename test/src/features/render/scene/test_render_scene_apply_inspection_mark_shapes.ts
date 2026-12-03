@@ -1,10 +1,13 @@
+import type { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
+import type { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import type { IAutoMovieMark } from "@automovie/interface";
-import { AutoMovieRenderThreeKind, type IAutoMovieRenderInspectionHandle, AutoMovieRenderInspection } from "@automovie/render";
+import {
+  AutoMovieRenderInspection,
+  AutoMovieRenderThreeKind,
+  type IAutoMovieRenderInspectionHandle,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
-import type { LineMaterial } from "#three-addon/lines/LineMaterial";
-import type { LineSegments2 } from "#three-addon/lines/LineSegments2";
-
 import { InspectionScene } from "../../internal/InspectionScene";
 import { compileMaterialShaderSource } from "../../internal/compileMaterialShaderSource";
 import { singleMaterial } from "../../internal/singleMaterial";
@@ -30,6 +33,10 @@ import { singleMaterial } from "../../internal/singleMaterial";
  * 3. Without x-ray the line shader is patched to lead both ends toward the eye
  *    after they reach view space, and the points shader after its projection;
  *    with x-ray neither is patched.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names world-space mark geometry, stroke sizing, malformed shape refusals and view-depth shader behavior.
+ * @evidence contracts/development/testing.md#behavioral-verification Draws supplied shape variants through the inspection owner. Reads actual line endpoints, colors, point size and line resolution. Exercises malformed typed requests and reads compiled line and point shaders with x-ray off and on.
+ * @evidence contracts/development/testing.md#independent-expectations Three authored polyline vertices give two open sides or three closed sides. Two segment pairs give two independent lines. The length-two arrow gives four head lines reaching 0.5 behind and 0.25 from its tip axis. Four-pixel strokes give 12-pixel dots. Invalid element counts must refuse without adding scene children.
  */
 export function test_render_scene_apply_inspection_mark_shapes(): void {
   // 1. Every shape.
@@ -61,14 +68,15 @@ export function test_render_scene_apply_inspection_mark_shapes(): void {
   const stage: THREE.Scene = InspectionScene.scene(
     InspectionScene.quad("panel"),
   );
-  const handle: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: stage,
-    request: InspectionScene.ask({
-      marks: ["trace", "ring", "pieces", "push", "places"],
-      stroke: 4,
-    }),
-    marks,
-  });
+  const handle: IAutoMovieRenderInspectionHandle =
+    AutoMovieRenderInspection.apply({
+      scene: stage,
+      request: InspectionScene.ask({
+        marks: ["trace", "ring", "pieces", "push", "places"],
+        stroke: 4,
+      }),
+      marks,
+    });
   const lines: LineSegments2[] = InspectionScene.strokes(stage);
   TestValidator.equals("one line object", lines.length, 1);
   const ends: number[] = InspectionScene.segments(lines[0]!).flat();
@@ -127,7 +135,7 @@ export function test_render_scene_apply_inspection_mark_shapes(): void {
   handle.restore();
 
   // 2. Malformed marks.
-  const malformed: [string, IAutoMovieMark.Shape][] = [
+  const malformed: [string, IAutoMovieMark.IShape][] = [
     ["one place", { type: "polyline", points: [0, 0, 0], closed: false }],
     ["odd ends", { type: "segments", points: [0, 0, 0, 1, 0, 0, 2, 0, 0] }],
     [
@@ -160,13 +168,14 @@ export function test_render_scene_apply_inspection_mark_shapes(): void {
   }
 
   // 3. Depth lead.
-  const compiled: (xray: boolean) => string[] = (xray: boolean): string[] => {
+  function compiled(xray: boolean): string[] {
     const scene: THREE.Scene = InspectionScene.scene();
-    const applied: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-      scene,
-      request: InspectionScene.ask({ marks: ["**"], xray }),
-      marks: [marks[0]!, marks[4]!],
-    });
+    const applied: IAutoMovieRenderInspectionHandle =
+      AutoMovieRenderInspection.apply({
+        scene,
+        request: InspectionScene.ask({ marks: ["**"], xray }),
+        marks: [marks[0]!, marks[4]!],
+      });
     const line: LineMaterial = InspectionScene.strokes(scene)[0]!.material;
     const out: string[] = [
       compileMaterialShaderSource(line, line).vertexShader,
@@ -177,7 +186,7 @@ export function test_render_scene_apply_inspection_mark_shapes(): void {
     ];
     applied.restore();
     return out;
-  };
+  }
   const [line, points]: string[] = compiled(false);
   TestValidator.predicate(
     "the line shader leads both ends toward the eye",

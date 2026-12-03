@@ -1,17 +1,33 @@
-import { AutoMovieEngineRomTolerance, AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEnginePhysics, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+
+/*
+ * A shape's span along an axis, from its parent pose.
+ */
+type ISpan = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>;
 
 /*
  * The twist a flat hand's thumb metacarpal turns by so the thumb clears the
@@ -23,87 +39,82 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * contact and every other finger left in place. The twist is bisected to the
  * engine's joint-angle resolution.
  * Parameter body: The body.
- * Parameter shape: The posture whose root and heading the hand is read in.
  * Parameter side: The hand.
- * Returns: The twist added to the flat shape's thumb metacarpal, degrees; zero
- * when the rig gives that joint no twist range or the flat thumb already
- * clears the palm.
+ * Returns: For the posture whose root and heading the hand is read in, the
+ * twist added to the flat shape's thumb metacarpal, degrees; zero when the rig
+ * gives that joint no twist range or the flat thumb already clears the palm.
  */
-export function bendFloorThumb(
+export function prepareBendFloorThumb(
   body: IAutoMovieMotionHumanBody,
-  shape: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
-): number {
+): (shape: IAutoMovieMotionHumanPosture) => number {
   const thumb: AutoMovieHumanoidBone = `${side}ThumbMetacarpal`;
-  const range: IAutoMovieAngleRange | null | undefined = AutoMovieEngineKinematics.getConstraint(
-    thumb,
-    body.bones.get(thumb)?.constraint ?? null,
-  )?.twist;
-  if (range === null || range === undefined) return 0;
-  const requested: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([
-      `${side}Hand`,
+  const range: IAutoMovieAngleRange | null | undefined =
+    AutoMovieEngineKinematics.getConstraint(
       thumb,
-      `${side}ThumbProximal`,
-      `${side}ThumbDistal`,
-    ]);
-  const read: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
-    body,
-    requested,
-  );
-  const place: ReturnType<typeof HumanColliders.preparePlaced> =
-    HumanColliders.preparePlaced(body, requested);
-  const straight: ReturnType<typeof HumanHand.shape> = HumanHand.shape(
+      body.bones[AutoMovieEngineBoneIndex[thumb]]?.constraint ?? null,
+    )?.twist;
+  if (range === null || range === undefined) return (): number => 0;
+  const hand: AutoMovieHumanoidBone = `${side}Hand`;
+  const requested: readonly AutoMovieHumanoidBone[] = [
+    hand,
+    thumb,
+    `${side}ThumbProximal`,
+    `${side}ThumbDistal`,
+  ];
+  const read: IHumanPoseBones = preparePoseBones(body, requested);
+  // The placement carries the span of each shape of every segment that is not
+  // the hand's, prepared once with its entry.
+  const place: ReturnType<typeof prepareHumanCollidersPlaced<ISpan[]>> =
+    prepareHumanCollidersPlaced(
+      body,
+      requested,
+      (segment: IAutoMovieMotionHumanColliders.ISegment): ISpan[] =>
+        segment.bone === hand
+          ? []
+          : segment.shapes.map(
+              (shape: IAutoMoviePhysicalShape): ISpan =>
+                AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape),
+            ),
+    );
+  const solve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, requested);
+  const frame: ReturnType<typeof HumanHand.prepareFrame> =
+    HumanHand.prepareFrame(body, side, "palm", "flat");
+  const straight: ReturnType<typeof HumanHandShape> = HumanHandShape(
     side,
     "flat",
   );
   const base: readonly [number, number, number] = straight[thumb]!;
-  const penetration: (twist: number) => number = (twist: number): number => {
-    const pose: IAutoMovieMotionHumanPosture = {
-      ...shape,
-      limbs: {},
-      joints: { ...straight, [thumb]: [base[0], base[1], twist] },
-    };
-    const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      read(
-        resolveHumanPosture.seeded(
-          body,
-          pose,
-          undefined,
-          {},
-          undefined,
-          requested,
-        ).pose,
-      );
-    const palm: ReturnType<typeof HumanHand.frame> = HumanHand.frame(
-      body,
-      bones,
-      side,
-      "palm",
-      "flat",
-    );
-    let highest: number = -Infinity;
-    for (const part of place(bones))
-      if (part.bone !== `${side}Hand`)
-        for (const collider of part.shapes)
-          highest = Math.max(
-            highest,
-            AutoMovieEnginePhysics.physicalShapeSpan(part.pose, collider, palm.normal)[1],
+  return (shape: IAutoMovieMotionHumanPosture): number => {
+    function penetration(twist: number): number {
+      const pose: IAutoMovieMotionHumanPosture = {
+        ...shape,
+        limbs: {},
+        joints: { ...straight, [thumb]: [base[0], base[1], twist] },
+      };
+      const bones: IAutoMovieResolvedBones = read(solve(pose).pose);
+      const palm: ReturnType<typeof frame> = frame(bones);
+      let highest: number = -Infinity;
+      for (const part of place(bones))
+        for (const span of part.prepared)
+          highest = Math.max(highest, span(part.pose, palm.normal)[1]);
+      return highest - AutoMovieEngineVector3.dot(palm.point, palm.normal);
+    }
+    if (penetration(base[2]) <= 0) return 0;
+    const lower: number = penetration(range.min);
+    const upper: number = penetration(range.max);
+    const limit: number = (lower < upper ? range.min : range.max) - base[2];
+    const sign: number = Math.sign(limit);
+    return Math.min(lower, upper) > 0
+      ? limit
+      : sign *
+          AutoMovieEngineMath.bracketedBisection(
+            (offset: number): boolean =>
+              penetration(base[2] + sign * offset) > 0,
+            0,
+            Math.abs(limit),
+            AutoMovieEngineRomTolerance,
           );
-    return highest - AutoMovieEngineVector3.dot(palm.point, palm.normal);
   };
-  if (penetration(base[2]) <= 0) return 0;
-  const lower: number = penetration(range.min);
-  const upper: number = penetration(range.max);
-  const limit: number = (lower < upper ? range.min : range.max) - base[2];
-  const sign: number = Math.sign(limit);
-  return Math.min(lower, upper) > 0
-    ? limit
-    : sign *
-        AutoMovieEngineMath.bracketedBisection(
-          (offset: number): boolean => penetration(base[2] + sign * offset) > 0,
-          0,
-          Math.abs(limit),
-          AutoMovieEngineRomTolerance,
-        );
 }

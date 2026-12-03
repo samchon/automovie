@@ -1,6 +1,10 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
+import { readAssemblyContacts } from "./inspection/internal/readAssemblyContacts";
+import { readCollisionTopology } from "./inspection/internal/readCollisionTopology";
+
 /**
  * Collision identities that a scene generator attaches to the native objects it
  * actually draws, so the placed-scene collision check reads the same members
@@ -44,6 +48,7 @@ export namespace AutoMovieRenderCollisionSource {
     mesh: THREE.InstancedMesh,
     source: IInstances,
   ): void {
+    readCollisionTopology.bindGeometry(mesh.geometry);
     mesh.userData[KEY] = { kind: "instances", source };
   }
 
@@ -73,48 +78,254 @@ export namespace AutoMovieRenderCollisionSource {
     root.updateWorldMatrix(true, true);
     const inverse: THREE.Matrix4 = root.matrixWorld.clone().invert();
     const record: IAssemblyPart[] = [];
-    for (const part of parts)
-      record.push({
-        uuid: part.uuid,
-        built: inverse.clone().multiply(part.matrixWorld).toArray(),
-      });
+    const built: IAssemblyBuilt["parts"][number][] = [];
+    for (const part of parts) {
+      if (AutoMovieRenderThreeKind.isMesh(part))
+        readCollisionTopology.bindGeometry(part.geometry);
+      const placement: THREE.Matrix4 = inverse.clone().multiply(part.matrixWorld);
+      record.push({ uuid: part.uuid, built: placement.toArray() });
+      built.push({ part, built: placement });
+    }
+    Object.defineProperty(record, ASSEMBLY_CONTACTS, {
+      value: built.length > 1
+        ? readAssemblyContacts({ record, parts: built })
+        : new Set<string>(),
+    });
     root.userData[ASSEMBLY] = record;
   }
 
   /**
-   * Read a rigid assembly whose parts still hold their built placement.
+   * Read the built contact pairs after `assemblyGroups` admits this root.
+   *
+   * @param root A model whose built members are still under it.
+   * @returns Touching pairs by ordered part UUID, joined with `|`.
+   */
+  export function assemblyContacts(
+    root: THREE.Object3D,
+  ): ReadonlySet<string> | undefined {
+    const record: IAssemblyRecord | undefined = root.userData[ASSEMBLY];
+    if (record === undefined) return undefined;
+    const contacts: ReadonlySet<string> | undefined = record[ASSEMBLY_CONTACTS];
+    if (contacts !== undefined) return contacts;
+    const built: IAssemblyBuilt | undefined = assemblyBuilt(root);
+    return built === undefined ? undefined : readAssemblyContacts(built);
+  }
+
+  /**
+   * Read a rigid assembly whose parts all moved together since it was built, or
+   * none moved.
    *
    * @param root A visible object, after the frame's world-matrix update.
-   * @returns The assembly's parts, or undefined when none was built or any part
-   *   moved relative to the root.
+   * @returns The assembly's parts, or undefined when none was built, a part is
+   *   missing or two parts moved relative to each other (`assemblyGroups`).
    */
   export function assembly(
     root: THREE.Object3D,
   ): ReadonlySet<THREE.Object3D> | undefined {
+    const groups: readonly ReadonlySet<THREE.Object3D>[] | undefined =
+      assemblyGroups(root);
+    return groups?.length === 1 ? groups[0] : undefined;
+  }
+
+  /**
+   * Read a built assembly's parts grouped by the rigid motion each has made,
+   * relative to the root, since it was built. Parts moved by one transform (all
+   * of them when none moved) keep their built relation to each other and are
+   * one rigid group, as an articulated boat's hull, cockpit, mast and fittings
+   * stay one while its boom and rudder turn. This is MuJoCo's weld: bodies no
+   * joint separates are one body whose geoms never collide with each other
+   * (`body_weldid` in `filterBodyPair`, mujoco `da8449a`,
+   * `src/engine/engine_collision_driver.c:517-523`). A part that moved alone is
+   * a group of its own.
+   *
+   * @param root A visible object, after the frame's world-matrix update.
+   * @returns The groups in the order of their first part as built, or undefined
+   *   when none was built or a part is no longer under the root (a clone's
+   *   parts carry new uuids).
+   */
+  export function assemblyGroups(
+    root: THREE.Object3D,
+  ): readonly ReadonlySet<THREE.Object3D>[] | undefined {
     const record: readonly IAssemblyPart[] | undefined =
       root.userData[ASSEMBLY];
     if (record === undefined) return undefined;
+    const byUuid: Map<string, THREE.Object3D> = new Map();
+    root.traverse((object: THREE.Object3D): void => {
+      byUuid.set(object.uuid, object);
+    });
     const inverse: THREE.Matrix4 = root.matrixWorld.clone().invert();
     const current: THREE.Matrix4 = new THREE.Matrix4();
-    const found: Set<THREE.Object3D> = new Set();
+    const built: THREE.Matrix4 = new THREE.Matrix4();
+    const motion: THREE.Matrix4 = new THREE.Matrix4();
+    const groups: IAssemblyGroup[] = [];
     for (const entry of record) {
-      const part: THREE.Object3D | undefined = root.getObjectByProperty(
-        "uuid",
-        entry.uuid,
-      );
+      const part: THREE.Object3D | undefined = byUuid.get(entry.uuid);
       if (part === undefined) return undefined;
       current.multiplyMatrices(inverse, part.matrixWorld);
-      for (let i: number = 0; i < 16; ++i)
-        if (
-          !(
-            Math.abs(current.elements[i]! - entry.built[i]!) <=
-            2 ** -20 * Math.max(1, Math.abs(entry.built[i]!))
-          )
-        )
-          return undefined;
-      found.add(part);
+      motion.multiplyMatrices(current, built.fromArray(entry.built).invert());
+      const moved: readonly number[] = motion.elements;
+      let group: IAssemblyGroup | undefined = groups.find(
+        (g: IAssemblyGroup): boolean =>
+          g.motion.every(
+            (value: number, i: number): boolean =>
+              Math.abs(value - moved[i]!) <=
+              2 ** -20 * Math.max(1, Math.abs(value), Math.abs(moved[i]!)),
+          ),
+      );
+      if (group === undefined)
+        groups.push((group = { motion: [...moved], parts: new Set() }));
+      group.parts.add(part);
     }
-    return found;
+    return groups.map(
+      (g: IAssemblyGroup): ReadonlySet<THREE.Object3D> => g.parts,
+    );
+  }
+
+  /**
+   * Read a built assembly's parts with each one's placement relative to the
+   * root as built, whatever the parts have done since.
+   *
+   * @param root A model root.
+   * @returns The record (its identity changes only when the model is bound
+   *   again) and each part with its built placement, or undefined when none was
+   *   built or a part is no longer under the root.
+   */
+  export function assemblyBuilt(
+    root: THREE.Object3D,
+  ): IAssemblyBuilt | undefined {
+    const record: readonly IAssemblyPart[] | undefined =
+      root.userData[ASSEMBLY];
+    if (record === undefined) return undefined;
+    const byUuid: Map<string, THREE.Object3D> = new Map();
+    root.traverse((object: THREE.Object3D): void => {
+      byUuid.set(object.uuid, object);
+    });
+    const parts: IAssemblyBuilt["parts"][number][] = [];
+    for (const entry of record) {
+      const part: THREE.Object3D | undefined = byUuid.get(entry.uuid);
+      if (part === undefined) return undefined;
+      parts.push({ part, built: new THREE.Matrix4().fromArray(entry.built) });
+    }
+    return { record, parts };
+  }
+
+  /** A built assembly's parts at their built placements. */
+  export interface IAssemblyBuilt {
+    /** The assembly's binding record. */
+    readonly record: object;
+
+    /** Each part and its placement relative to the root as built. */
+    readonly parts: readonly {
+      readonly part: THREE.Object3D;
+      readonly built: THREE.Matrix4;
+    }[];
+  }
+
+  /** A jointed body's own drawn parts, as the placed-scene check reads them. */
+  export interface IJointedBody {
+    /** Every drawn part of the body. */
+    readonly parts: readonly THREE.Object3D[];
+
+    /**
+     * Pairs of its parts that never collide with each other: the parts of one
+     * link, the two links a joint connects and the pairs the body's contact
+     * profile declares.
+     */
+    readonly exclusions: readonly (readonly [THREE.Object3D, THREE.Object3D])[];
+
+    /**
+     * How far, metres, two other parts of the body may pass into each other and
+     * still rest in contact, as soft tissue presses; deeper is an error. Zero
+     * for a body with no give.
+     */
+    readonly give: number;
+  }
+
+  /**
+   * Record a jointed body's own drawn parts. The placed-scene check never
+   * compares a pair of `exclusions`, and grades every other pair of the body's
+   * parts within `give` as a contact rather than an error. Every pair with
+   * another object is checked as before. The exclusion is MuJoCo's contact
+   * filter (`filterBodyPair`, mujoco `da8449a`,
+   * `src/engine/engine_collision_driver.c:514-557`: one body's geoms, a body
+   * and its parent, and the model's `<exclude>` pairs) and Bullet's multibody
+   * link filter (`btMultiBodyLinkCollider::checkCollideWithOverride`, bullet3
+   * `d3afe76`, `btMultiBodyLinkCollider.h:74-131`).
+   *
+   * The record keeps each part's uuid, plain data that survives Three's JSON
+   * clone of userData; a clone's parts carry new uuids, so it reads as no
+   * jointed body and every pair of the clone is checked in full.
+   *
+   * @param root The body's drawing root.
+   * @param body Its parts, their never-colliding pairs and their give.
+   */
+  export function bindJointedBody(
+    root: THREE.Object3D,
+    body: IJointedBody,
+  ): void {
+    const index: Map<THREE.Object3D, number> = new Map(
+      body.parts.map(
+        (part: THREE.Object3D, i: number): [THREE.Object3D, number] => [
+          part,
+          i,
+        ],
+      ),
+    );
+    const record: IJointedRecord = {
+      parts: body.parts.map((part: THREE.Object3D): string => part.uuid),
+      exclusions: body.exclusions.map(
+        ([a, b]: readonly [THREE.Object3D, THREE.Object3D]): [
+          number,
+          number,
+        ] => {
+          const i: number | undefined = index.get(a);
+          const j: number | undefined = index.get(b);
+          if (i === undefined || j === undefined)
+            throw new Error(
+              "A jointed body's excluded pair names a part it does not list",
+            );
+          return [i, j];
+        },
+      ),
+      give: body.give,
+    };
+    for (const part of body.parts)
+      if (AutoMovieRenderThreeKind.isMesh(part))
+        readCollisionTopology.bindGeometry(part.geometry);
+    root.userData[JOINTED] = record;
+  }
+
+  /**
+   * Read the jointed body recorded on a root (`bindJointedBody`).
+   *
+   * @param root A visible object.
+   * @returns The body's parts still under the root, the excluded pairs of those
+   *   parts and the give, or undefined when none was recorded or none of its
+   *   parts is under the root.
+   */
+  export function jointedBody(root: THREE.Object3D): IJointedBody | undefined {
+    const record: IJointedRecord | undefined = root.userData[JOINTED];
+    if (record === undefined) return undefined;
+    const byUuid: Map<string, THREE.Object3D> = new Map();
+    root.traverse((object: THREE.Object3D): void => {
+      byUuid.set(object.uuid, object);
+    });
+    const found: (THREE.Object3D | undefined)[] = record.parts.map(
+      (uuid: string): THREE.Object3D | undefined => byUuid.get(uuid),
+    );
+    const parts: THREE.Object3D[] = found.filter(
+      (part: THREE.Object3D | undefined): part is THREE.Object3D =>
+        part !== undefined,
+    );
+    if (parts.length === 0) return undefined;
+    const exclusions: [THREE.Object3D, THREE.Object3D][] = [];
+    for (const [i, j] of record.exclusions) {
+      const first: THREE.Object3D | undefined = found[i];
+      const second: THREE.Object3D | undefined = found[j];
+      if (first !== undefined && second !== undefined)
+        exclusions.push([first, second]);
+    }
+    return { parts, exclusions, give: record.give };
   }
 
   /**
@@ -153,6 +364,38 @@ const KEY: string = "automovieCollisionSource";
  */
 const ASSEMBLY: string = "automovieCollisionAssembly";
 
+/* Built contact pairs. JSON keeps the built placements. */
+const ASSEMBLY_CONTACTS: unique symbol = Symbol("automovieAssemblyContacts");
+
+interface IAssemblyRecord extends ReadonlyArray<IAssemblyPart> {
+  readonly [ASSEMBLY_CONTACTS]?: ReadonlySet<string>;
+}
+
+/*
+ * The userData key of a jointed body's record on its root
+ * (`bindJointedBody`).
+ */
+const JOINTED: string = "automovieCollisionJointedBody";
+
+/*
+ * A jointed body's record: its parts' uuids, its excluded pairs as indices into
+ * them and its give, metres.
+ */
+interface IJointedRecord {
+  readonly parts: readonly string[];
+  readonly exclusions: readonly (readonly [number, number])[];
+  readonly give: number;
+}
+
+/*
+ * The parts of an assembly that made one rigid motion since build, and that
+ * motion, column-major.
+ */
+interface IAssemblyGroup {
+  readonly motion: readonly number[];
+  readonly parts: Set<THREE.Object3D>;
+}
+
 /*
  * One part of a rigid assembly record: its uuid and built placement.
  */
@@ -171,6 +414,17 @@ interface IAssemblyPart {
 /*
  * This module's own tagged record on a drawn object.
  */
-type IRecord =
-  | { kind: "instances"; source: AutoMovieRenderCollisionSource.IInstances }
-  | { kind: "cord"; source: AutoMovieRenderCollisionSource.ICord };
+type IRecord = IRecord.IRecordInstances | IRecord.IRecordCord;
+
+/** Named shapes of `IRecord`. */
+namespace IRecord {
+  export interface IRecordInstances {
+    kind: "instances";
+    source: AutoMovieRenderCollisionSource.IInstances;
+  }
+
+  export interface IRecordCord {
+    kind: "cord";
+    source: AutoMovieRenderCollisionSource.ICord;
+  }
+}

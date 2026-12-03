@@ -1,14 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /*
  * A ten-pin bowling pin standing at its own base origin, so ten independent
@@ -18,10 +16,9 @@ import {
  * Returns: The pin, including its base and the widest part to use as targets.
  */
 export function createBowlingPin(
-  params: { id?: string } = {},
+  params: ICreateBowlingPinParams = {},
   seed?: number,
 ): AutoMovieArchetype<"base" | "belly", "mass"> {
-  const inch: number = AutoMovieArchetypeUnits.INCH;
   const draw: AutoMovieArchetypeDrawSession<"mass"> =
     new AutoMovieArchetypeDrawSession("bowlingPin", { mass: "kg" }, seed, {});
   const { mass }: Record<"mass", number> = draw.dimensions({
@@ -45,10 +42,10 @@ export function createBowlingPin(
         { length: 12 },
         (_: unknown, index: number): IAutoMovieVector3 => {
           const angle: number = (index * Math.PI) / 6;
-          const radius: number = (diameter * inch) / 2;
+          const radius: number = (diameter * AutoMovieArchetypeUnits.INCH) / 2;
           return AutoMovieEngineVector3.create(
             radius * Math.cos(angle),
-            height * inch,
+            height * AutoMovieArchetypeUnits.INCH,
             radius * Math.sin(angle),
           );
         },
@@ -66,13 +63,17 @@ export function createBowlingPin(
   builder.affordance({
     id: "base",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, 0, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, 0),
+    ),
     extent: null,
   });
   builder.affordance({
     id: "belly",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, 4.5 * inch, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 4.5 * AutoMovieArchetypeUnits.INCH, 0),
+    ),
     extent: null,
   });
   return builder.build(mass);
@@ -107,3 +108,7 @@ const CROWN: readonly [number, number][] = [
   [14.8, 1.4],
   [15, 0.2],
 ];
+
+interface ICreateBowlingPinParams {
+  id?: string;
+}

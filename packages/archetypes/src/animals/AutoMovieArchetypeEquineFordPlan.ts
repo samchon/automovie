@@ -1,10 +1,11 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import type { AutoMovieArchetype, AutoMovieArchetypeCourse } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
+import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 
 /**
  * The authored inputs, the displayed samples and the stroke coordination of an
@@ -32,7 +33,7 @@ export namespace AutoMovieArchetypeEquineFordPlan {
   /** One labelled film second. */
   export interface IInstant {
     /** Film seconds. */
-    seconds: number;
+    time: number;
     /**
      * A hoof landing such as `leftForeOn`, a stroke start such as
      * `leftForeStroke`, or an `Event`.
@@ -40,18 +41,18 @@ export namespace AutoMovieArchetypeEquineFordPlan {
     label: string;
   }
 
-  /** A grounded course on the footing whose swim-side speed the crossing owns. */
+  /** A grounded trajectory on the footing whose swim-side speed the crossing owns. */
   export interface IGrounded {
     /** The legs in order, at least one; a leg's rise follows a graded bed. */
     legs: readonly AutoMovieArchetypeQuadruped.IRideLeg[];
     /** The cruising speed, metres per second. */
     cruise: number;
-    /** The acceleration, metres per second squared, where the course speeds up. */
+    /** The acceleration, metres per second squared, where the trajectory speeds up. */
     acceleration?: number;
-    /** The braking, metres per second squared, where the course slows. */
+    /** The braking, metres per second squared, where the trajectory slows. */
     deceleration?: number;
     /**
-     * The speed at the course's dry end, metres per second: the wading's start
+     * The speed at the trajectory's dry end, metres per second: the wading's start
      * speed, the climbing's end speed; 0 when absent.
      */
     speed?: number;
@@ -90,13 +91,13 @@ export namespace AutoMovieArchetypeEquineFordPlan {
     /** Every bed and bank, as authored world planes. */
     footing: AutoMovieArchetypeQuadrupedFooting.IScene;
     /**
-     * Where the wading starts and its heading, as a course's start; the ground
-     * under it is the wading course's datum.
+     * Where the wading starts and its heading, as a trajectory's start; the ground
+     * under it is the wading trajectory's datum.
      */
-    start: AutoMovieArchetypeCourse.ICourse["start"];
+    start: AutoMovieArchetypeTrajectory.ITrajectory["start"];
     /** The grounded wading down the ford. */
     entry: IGrounded;
-    /** The swim. */
+    /** The swim across the deep water, from where the wading ends. */
     swim: ISwim;
     /**
      * The grounded climbing out from where the swim ends, on its heading; the

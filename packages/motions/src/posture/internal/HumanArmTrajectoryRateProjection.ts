@@ -1,7 +1,8 @@
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 
-import type { HumanArmTrajectoryKnots as Knots } from "./HumanArmTrajectoryKnots";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import type { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { humanArmSwingRadius } from "./HumanArmTrajectoryInvalid";
 
 /*
  * A knotted iterate's rates projected onto the ranges its positions keep: a
@@ -13,38 +14,61 @@ import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
  * the native boxes and the swing disc (each segment is a convex combination of
  * its controls). Scaling one knot's shared rates keeps the joins C².
  * Parameter c: The knots' context.
- * Parameter x: Each arm's coordinates at each knot, in their ranges.
- * Parameter rates: Their velocities and accelerations.
- * Returns: The rates projected, fresh arrays.
+ * Returns: The reader of the rates projected, fresh arrays, at each arm's
+ * coordinates at each knot, in their ranges, and their velocities and
+ * accelerations.
  */
-export function HumanArmTrajectoryRateProjection(
+export function prepareHumanArmTrajectoryRateProjection(
   c: RangeContext,
+): (
   x: readonly (readonly (readonly number[])[])[],
-  rates: Knots.IRates,
-): Knots.IRates {
+  rates: HumanArmTrajectoryKnots.IRates,
+) => HumanArmTrajectoryKnots.IRates {
+  const inner: (k: number) => boolean = HumanArmTrajectoryModel.prepareInner(c);
+  const knots: IKnot[] = [];
+  for (let k: number = 1; k < c.n; ++k)
+    if (inner(k))
+      knots.push({
+        k,
+        spans:
+          k + 1 < c.n
+            ? [c.times[k - 1]! - c.times[k]!, c.times[k + 1]! - c.times[k]!]
+            : [c.times[k - 1]! - c.times[k]!],
+      });
+  const arms: IArmRange[] = c.free.map(
+    (free: readonly number[], a: number): IArmRange => ({
+      bounded: free.flatMap((d: number): IBounded[] => {
+        const b: [number, number] | null | undefined = c.bounds[a]![d];
+        return b === null || b === undefined
+          ? []
+          : [{ d, low: b[0], high: b[1] }];
+      }),
+      radius:
+        c.bounds[a]![0] !== null || c.bounds[a]![1] !== null
+          ? undefined
+          : humanArmSwingRadius(c, a),
+    }),
+  );
+  return (
+    x: readonly (readonly (readonly number[])[])[],
+    rates: HumanArmTrajectoryKnots.IRates,
+  ): HumanArmTrajectoryKnots.IRates => {
   const velocities: number[][][] = rates.velocities.map(
     (arm: number[][]): number[][] => arm.map((v: number[]): number[] => [...v]),
   );
   const accelerations: number[][][] = rates.accelerations.map(
     (arm: number[][]): number[][] => arm.map((v: number[]): number[] => [...v]),
   );
-  for (let k: number = 1; k < c.n; ++k) {
-    if (!M.inner(c, k)) continue;
-    const spans: readonly number[] =
-      k + 1 < c.n
-        ? [c.times[k - 1]! - c.times[k]!, c.times[k + 1]! - c.times[k]!]
-        : [c.times[k - 1]! - c.times[k]!];
-    c.free.forEach((free: readonly number[], a: number): void => {
+  for (const { k, spans } of knots)
+    arms.forEach(({ bounded, radius }: IArmRange, a: number): void => {
       const p: readonly number[] = x[a]![k]!;
       const v: number[] = velocities[a]![k]!;
       const acc: number[] = accelerations[a]![k]!;
-      free.forEach((d: number): void => {
-        const b: [number, number] | null | undefined = c.bounds[a]![d];
-        if (b === null || b === undefined) return;
+      for (const { d, low, high } of bounded) {
         const q: number = p[d]!;
         // The inward sense: up from the lower bound, down from the upper.
         const inward: number =
-          q <= b[0] + AutoMovieEngineRomTolerance ? 1 : q >= b[1] - AutoMovieEngineRomTolerance ? -1 : 0;
+          q <= low + AutoMovieEngineRomTolerance ? 1 : q >= high - AutoMovieEngineRomTolerance ? -1 : 0;
         // Either sense of motion leaves the range on one side of the knot:
         // the knot is still there, turning back inward at most.
         if (inward !== 0) v[d] = 0;
@@ -55,13 +79,12 @@ export function HumanArmTrajectoryRateProjection(
             if (delta !== 0)
               scale = Math.min(
                 scale,
-                Math.max(0, ((delta < 0 ? b[0] : b[1]) - q) / delta),
+                Math.max(0, ((delta < 0 ? low : high) - q) / delta),
               );
         v[d] = v[d]! * scale;
         acc[d] = acc[d]! * scale;
-      });
-      if (c.bounds[a]![0] !== null || c.bounds[a]![1] !== null) return;
-      const radius: number = M.swing(c, a);
+      }
+      if (radius === undefined) return;
       let scale: number = 1;
       for (const span of spans) {
         const dx: [number, number] = controls(span, v[0]!, acc[0]!);
@@ -74,15 +97,41 @@ export function HumanArmTrajectoryRateProjection(
       acc[0] = acc[0]! * scale;
       acc[1] = acc[1]! * scale;
     });
-  }
   return { velocities, accelerations };
+  };
+}
+
+/*
+ * An inner knot and the signed spans to its neighbours.
+ */
+interface IKnot {
+  k: number;
+  spans: readonly number[];
+}
+
+/*
+ * An arm's bounded free coordinates, and the disc its swing keeps; none where
+ * a coordinate of the swing has a box.
+ */
+interface IArmRange {
+  bounded: readonly IBounded[];
+  radius: number | undefined;
+}
+
+/*
+ * A bounded free coordinate and its box.
+ */
+interface IBounded {
+  d: number;
+  low: number;
+  high: number;
 }
 
 /*
  * Physical ranges and the clock shared by the adjacent quintics.
  */
 type RangeContext = Pick<
-  M.IContext,
+  HumanArmTrajectoryModel.IContext,
   "times" | "n" | "open" | "free" | "bounds" | "rest" | "back"
 >;
 

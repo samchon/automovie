@@ -18,13 +18,7 @@ export interface IAutoMovieAssetProvenance {
   digest: string;
 
   /** Optional descriptive record of an earlier source revision. */
-  original?: {
-    /** Descriptive source location. */
-    url: string;
-
-    /** SHA-256 of the acquired original bytes. */
-    digest: string;
-  };
+  original?: IAutoMovieAssetProvenance.IOriginal;
 
   /** Optional descriptive generation record. */
   generated?: IAutoMovieGeneratedAcquisition;
@@ -52,4 +46,16 @@ export interface IAutoMovieAssetProvenance {
    * Omitted for non-motion assets; presence never selects a take.
    */
   motion?: IAutoMovieExternalMotionProvenance;
+}
+
+/** Named shapes of `IAutoMovieAssetProvenance`. */
+export namespace IAutoMovieAssetProvenance {
+  /** The `original` of `IAutoMovieAssetProvenance`. */
+  export interface IOriginal {
+    /** Descriptive source location. */
+    url: string;
+
+    /** SHA-256 of the acquired original bytes. */
+    digest: string;
+  }
 }

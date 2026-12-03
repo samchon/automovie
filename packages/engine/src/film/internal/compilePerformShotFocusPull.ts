@@ -8,16 +8,16 @@ import type {
   IAutoMoviePerformShotFrameJob,
   IAutoMovieQuaternion,
   IAutoMovieSampledChannel,
+  IAutoMovieSampledFormationMotion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { resolveTargetPoint } from "../../perform/internal/resolveTargetPoint";
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
-import { transformFormationPoint } from "../../populationRuntime/formation/internal/transformFormationPoint";
-import { channelKey } from "../../resolve/internal/channelKey";
-import { sampleClipSequence } from "../../resolve/internal/sampleClipSequence";
+import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
+import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
+import { AutoMovieEngineShot } from "../AutoMovieEngineShot";
 import { animatedBaseAt } from "./animatedBaseAt";
-import { resolvePerformShotTarget } from "./resolvePerformShotTarget";
+import { readPerformShotCentroid } from "./resolvedPerformShotPoint";
 
 /*
  * Admit and resolve one frame action's two focus marks in world metres. The
@@ -30,10 +30,7 @@ export function compilePerformShotFocusPull(
   props: IAutoMovieCompilePerformShotCameras.IProps,
   job: IAutoMoviePerformShotFrameJob,
   nextStart: number,
-): {
-  focus: IAutoMovieVector3;
-  focusPull: NonNullable<IAutoMovieCameraIntent["focusPull"]>;
-} | null {
+): ICompilePerformShotFocusPullResult | null {
   const action: IAutoMoviePerformShotFrameJob["action"] = job.action;
   const pull: NonNullable<
     IAutoMoviePerformShotFrameJob["action"]["focusPull"]
@@ -56,14 +53,14 @@ export function compilePerformShotFocusPull(
     context.out.push(
       "range",
       `${pullPath}.start`,
-      "a focus pull start must be finite seconds >= 0 from the frame start",
+      "a focus pull start must be seconds >= 0 from the frame start",
       pull.start,
     );
   if (!validDuration)
     context.out.push(
       "range",
       `${pullPath}.duration`,
-      "a focus pull duration must be finite seconds > 0",
+      "a focus pull duration must be seconds > 0",
       pull.duration,
     );
   if (!validOffset || !validDuration) return null;
@@ -92,15 +89,15 @@ export function compilePerformShotFocusPull(
     ...context,
     targetAt: (
       target: IAutoMovieActionTarget,
-      seconds: number,
+      t: number,
     ): IAutoMovieVector3 | null =>
-      context.targetAt?.(target, seconds) ??
-      sampledPoint(context, props, target, seconds),
+      context.targetAt?.(target, t) ??
+      prepareSampledPoint(context, props, target)(t),
   };
   const focus: IAutoMovieVector3 | null =
     action.focus === undefined
       ? null
-      : resolvePerformShotTarget(motionContext, {
+      : AutoMovieEngineShot.resolvePerformShotTarget(motionContext, {
           target: action.focus,
           path: `${path}.focus`,
           label: "focus pull source",
@@ -109,70 +106,109 @@ export function compilePerformShotFocusPull(
           formationsFramed: true,
         });
   const from: IAutoMovieVector3 | null = focus === null ? null : { ...focus };
-  const to: IAutoMovieVector3 | null = resolvePerformShotTarget(motionContext, {
-    target: pull.to,
-    path: `${pullPath}.to`,
-    label: "focus pull destination",
-    subject: "the second focus mark",
-    seconds: end,
-    formationsFramed: true,
-  });
+  const to: IAutoMovieVector3 | null =
+    AutoMovieEngineShot.resolvePerformShotTarget(motionContext, {
+      target: pull.to,
+      path: `${pullPath}.to`,
+      label: "focus pull destination",
+      subject: "the second focus mark",
+      seconds: end,
+      formationsFramed: true,
+    });
   return from === null || to === null
     ? null
     : { focus: from, focusPull: { start, end, to: { ...to } } };
 }
 
 /*
- * Read the timed world point when the live target resolver has no answer.
+ * Bind the fallback world-point reader after the live resolver has no answer.
  */
-function sampledPoint(
+function prepareSampledPoint(
   context: IAutoMovieEnginePerformShotGateContext,
   props: IAutoMovieCompilePerformShotCameras.IProps,
   target: IAutoMovieActionTarget,
-  seconds: number,
-): IAutoMovieVector3 | null {
-  if (target.kind === "point") return target.point;
-  if (target.kind !== "node" && target.kind !== "group") return null;
+): (t: number) => IAutoMovieVector3 | null {
+  if (target.kind === "point") return (): IAutoMovieVector3 => target.point;
+  if (target.kind !== "node" && target.kind !== "group") return () => null;
 
   const nodes: readonly string[] =
     target.kind === "node" ? [target.node] : target.nodes;
-  const sampled: Map<string, IAutoMovieSampledChannel> = sampleClipSequence(
-    nodes.length === 0 ? [] : props.objectMotions,
-    seconds,
+  const objects: AutoMovieEngineSequence.ISampleClipSequence =
+    AutoMovieEngineSequence.prepareSampleClipSequence(
+      nodes.length === 0 ? [] : props.objectMotions,
+    );
+  const positions: IPrepareNodePosition[] = nodes.map(
+    (node: string): IPrepareNodePosition => {
+      const base: IAutoMovieVector3 | undefined = context.nodePositions.get(node);
+      if (base === undefined) return () => () => null;
+      const place: number = objects.keys.indexOf(
+        AutoMovieEngineResolve.channelKey({
+          kind: "node",
+          node,
+          path: "translation",
+        }),
+      );
+      const motion: IAutoMovieMotion | undefined = props.motions[node];
+      const facing: IAutoMovieQuaternion | undefined = props.rotations.get(node);
+      return (sampled): IPointAt => {
+        const channel: number[] | undefined = sampled[place]?.value;
+        if (channel !== undefined)
+          return (): IAutoMovieVector3 => ({
+            x: channel[0]!,
+            y: channel[1]!,
+            z: channel[2]!,
+          });
+        // The motion can refuse only when it owns the position at this mark.
+        return motion !== undefined && facing !== undefined
+          ? animatedBaseAt(base, facing, motion)
+          : (): IAutoMovieVector3 => base;
+      };
+    },
   );
-  const positions: Map<string, IAutoMovieVector3> = new Map();
-  for (const node of nodes) {
-    const base: IAutoMovieVector3 | undefined = context.nodePositions.get(node);
-    if (base === undefined) return null;
-    const channel: number[] | undefined = sampled.get(
-      channelKey({ kind: "node", node, path: "translation" }),
-    )?.value;
-    const motion: IAutoMovieMotion | undefined = props.motions[node];
-    const facing: IAutoMovieQuaternion | undefined = props.rotations.get(node);
-    const position: IAutoMovieVector3 =
-      channel !== undefined
-        ? { x: channel[0]!, y: channel[1]!, z: channel[2]! }
-        : motion !== undefined && facing !== undefined
-          ? animatedBaseAt(base, facing, motion)(seconds)
-          : base;
-    positions.set(node, position);
-  }
 
-  const formations: Map<string, IAutoMovieVector3> = new Map();
-  if (target.kind === "group")
-    for (const id of target.formations ?? []) {
+  const ids: readonly string[] =
+    target.kind === "group" ? (target.formations ?? []) : [];
+  const formations: IPointAt[] = ids.map(
+    (id: string): IPointAt => {
       const formation: IAutoMovieCompiledFormation | undefined =
         context.formationById.get(id);
-      if (formation === undefined) return null;
-      formations.set(
-        id,
-        transformFormationPoint(
+      if (formation === undefined) return () => null;
+      const motion: (t: number) => IAutoMovieSampledFormationMotion =
+        AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(
+          props.formationMotions,
+          id,
+        );
+      const point: (
+        motion: IAutoMovieSampledFormationMotion,
+      ) => IAutoMovieVector3 =
+        AutoMovieEnginePopulationFormation.prepareTransformFormationPoint(
           formation.centroid,
           formation.anchor,
-          AutoMovieEnginePopulationFormation.sampleFormationMotion(props.formationMotions, id, seconds),
           formation.facingDeg,
-        ),
-      );
-    }
-  return resolveTargetPoint(target, positions, formations);
+        );
+      return (t: number): IAutoMovieVector3 => point(motion(t));
+    },
+  );
+  return (t: number): IAutoMovieVector3 | null => {
+    const sampled: (IAutoMovieSampledChannel | undefined)[] = objects.sample(t);
+    if (target.kind === "node") return positions[0]!(sampled)(t);
+    return readPerformShotCentroid(
+      positions.length + formations.length,
+      (index: number): IAutoMovieVector3 | null =>
+        index < positions.length
+          ? positions[index]!(sampled)(t)
+          : formations[index - positions.length]!(t),
+    );
+  };
+}
+
+type IPointAt = (t: number) => IAutoMovieVector3 | null;
+
+type IPrepareNodePosition = (
+  sampled: readonly (IAutoMovieSampledChannel | undefined)[],
+) => IPointAt;
+
+interface ICompilePerformShotFocusPullResult {
+  focus: IAutoMovieVector3;
+  focusPull: NonNullable<IAutoMovieCameraIntent["focusPull"]>;
 }

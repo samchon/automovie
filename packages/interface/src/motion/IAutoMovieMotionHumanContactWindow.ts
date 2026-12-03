@@ -3,6 +3,11 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
+import type { IAutoMovieMotionHumanContactWindowGround } from "./IAutoMovieMotionHumanContactWindowGround";
+import type { IAutoMovieMotionHumanContactWindowPersonSupport } from "./IAutoMovieMotionHumanContactWindowPersonSupport";
+import type { IAutoMovieMotionHumanContactWindowPropSupport } from "./IAutoMovieMotionHumanContactWindowPropSupport";
+import type { IAutoMovieMotionHumanContactWindowSavedSocketPoint } from "./IAutoMovieMotionHumanContactWindowSavedSocketPoint";
+import type { IAutoMovieMotionHumanContactWindowSocketSelection } from "./IAutoMovieMotionHumanContactWindowSocketSelection";
 import type { IAutoMovieMotionHumanFoot } from "./IAutoMovieMotionHumanFoot";
 
 /**
@@ -11,7 +16,7 @@ import type { IAutoMovieMotionHumanFoot } from "./IAutoMovieMotionHumanFoot";
  * resting, a forearm lying on the other forearm or the chest, a striking
  * surface in contact.
  *
- * Shares are of the action's duration, `from <= to`, both in [0, 1]. The
+ * Shares are of the action's duration, `start <= end`, both in [0, 1]. The
  * performance re-solves a planted or gripping limb onto its goal after every
  * transition offset, so the contact never slides (planted effectors are never
  * inertialized in world space). Every window names the frame it bears on: the
@@ -24,47 +29,38 @@ export interface IAutoMovieMotionHumanContactWindow {
    * The body part in contact; head and chest bear through their egion, as a
    * head resting on a partner's shoulder (#4012).
    */
-  part: (readonly [
-    "leftFoot",
-    "rightFoot",
-    "leftHand",
-    "rightHand",
-    "seat",
-    "back",
-    "leftUpperArm",
-    "rightUpperArm",
-    "leftLowerArm",
-    "rightLowerArm",
-    "leftUpperLeg",
-    "rightUpperLeg",
-    "leftLowerLeg",
-    "rightLowerLeg",
-    "head",
-    "chest",
-  ])[number];
+  part:
+    | "leftFoot"
+    | "rightFoot"
+    | "leftHand"
+    | "rightHand"
+    | "seat"
+    | "back"
+    | "leftUpperArm"
+    | "rightUpperArm"
+    | "leftLowerArm"
+    | "rightLowerArm"
+    | "leftUpperLeg"
+    | "rightUpperLeg"
+    | "leftLowerLeg"
+    | "rightLowerLeg"
+    | "head"
+    | "chest";
 
   /**
    * How it bears: fixed, turning about the contact, holding, sitting, lying or
    * striking.
    */
-  kind: (readonly [
-    "plant",
-    "pivot",
-    "grip",
-    "seat",
-    "lie",
-    "strike",
-    "bear",
-  ])[number];
+  kind: "plant" | "pivot" | "grip" | "seat" | "lie" | "strike" | "bear";
 
   /** Start share. */
-  from: number;
+  start: number;
 
   /** End share. */
-  to: number;
+  end: number;
 
   /** The frame the contact bears on. */
-  support: IAutoMovieMotionHumanContactWindow.Support;
+  support: IAutoMovieMotionHumanContactWindow.ISupport;
 
   /**
    * A grip's in-hand motion of the held object: a rigid displacement in the
@@ -75,23 +71,19 @@ export interface IAutoMovieMotionHumanContactWindow {
    * it. It must be a pure function of the share. Absent, the object keeps the
    * offset it had at closure.
    *
-   * @param share The share of the window, in [0, 1].
+   * @param ratio The share of the window, in [0, 1].
    * @param grip The displayed grip at that share, when available in the prop's
    *   read.
+   * @param readGrip The same prepared grip trajectory in film seconds, when
+   *   available. A displacement that ends before the grip does can use it to
+   *   keep the offset at its last second.
    * @returns The object's displacement in the hand's frame.
    */
   inHand?(
-    share: number,
+    ratio: number,
     grip?: IAutoMovieRigidTransform,
-  ): {
-    /** Prop displacement in the holding hand's frame, metres; zero at share 0. */
-    position: IAutoMovieVector3;
-    /**
-     * Prop rotation in the holding hand's frame, unit quaternion; identity at
-     * share 0.
-     */
-    rotation: IAutoMovieQuaternion;
-  };
+    readGrip?: (t: number) => IAutoMovieRigidTransform,
+  ): IAutoMovieMotionHumanContactWindow.IInHandResult;
 
   /**
    * The surface region of the body that touches, when the window names it more
@@ -153,7 +145,10 @@ export namespace IAutoMovieMotionHumanContactWindow {
    * foot's rest frame relative to its ankle joint, metres, as a leg goal's
    * `contact` names it (`IAutoMovieHumanLimbGoal.contact`).
    */
-  export type Socket = IAutoMovieMotionHumanFoot.Socket | IAutoMovieVector3;
+  export type Socket =
+    | IAutoMovieMotionHumanContactWindowSocketSelection
+    | IAutoMovieMotionHumanFoot.Socket
+    | IAutoMovieMotionHumanContactWindowSavedSocketPoint;
 
   /**
    * The frame a contact bears on: the ground, a prop subject, a person's
@@ -161,47 +156,32 @@ export namespace IAutoMovieMotionHumanContactWindow {
    * self-hug's forearm on the other forearm), where a region's point and frame
    * would not say which part of the segment it lies on.
    */
-  export type Support =
-    | IGround
-    | {
-        /** Support discriminant: ground, prop or another person. */
-        kind: "prop";
-        /** Whether this grip transports the whole prop. Defaults to true. */
-        carries?: boolean;
-        /** Scene subject id of the supporting prop or person. */
-        subject: string;
-        /**
-         * The prop's named point whose frame bears the contact, for a contact
-         * on a moving part (a pedal on its crank, a tread's plate); the whole
-         * prop's frame when absent.
-         */
-        point?: string;
-      }
-    | {
-        /** Support discriminant: ground, prop or another person. */
-        kind: "person";
-        /** Scene subject id of the supporting prop or person. */
-        subject: string;
-        /** Supporting person's named body region. */
-        region: AutoMovieHumanoidRegion;
-      }
-    | {
-        /** Support discriminant: ground, prop or another person. */
-        kind: "person";
-        /** Scene subject id of the supporting prop or person. */
-        subject: string;
-        /**
-         * Supporting person's bone when the contact is specified by bone rather
-         * than region.
-         */
-        bone: AutoMovieHumanoidBone;
-      };
+  export type ISupport =
+    | IAutoMovieMotionHumanContactWindowGround
+    | IAutoMovieMotionHumanContactWindowPropSupport
+    | IAutoMovieMotionHumanContactWindowPersonSupport;
 
-  /** A stationary horizontal surface, such as the floor or a stair tread. */
-  export interface IGround {
-    /** Support discriminant. */
-    kind: "ground";
-    /** The surface's world height in metres. Defaults to the world floor. */
-    height?: number;
+  /** The result of `IAutoMovieMotionHumanContactWindow.inHand`. */
+  export interface IInHandResult {
+    /** Prop displacement in the holding hand's frame, metres; zero at share 0. */
+    position: IAutoMovieVector3;
+    /**
+     * Prop rotation in the holding hand's frame, unit quaternion; identity at
+     * share 0.
+     */
+    rotation: IAutoMovieQuaternion;
+  }
+
+  /** Keeps a tagged socket selection apart from a bare `x`, `y`, `z` point. */
+  export interface ISocketSelection {
+    x?: never;
+    y?: never;
+    z?: never;
+  }
+
+  /** The fields every support on another person shares. */
+  export interface IPersonSupport {
+    kind: "person";
+    subject: string;
   }
 }

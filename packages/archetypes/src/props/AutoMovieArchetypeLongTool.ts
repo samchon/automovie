@@ -1,10 +1,4 @@
-import {
-  type AutoMovieArchetype,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
-import { LongImplementDraw } from "./internal/LongImplementDraw";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBroom } from "./AutoMovieArchetypeBroom";
 import { AutoMovieArchetypeFishingRod } from "./AutoMovieArchetypeFishingRod";
 import { AutoMovieArchetypeForestAxe } from "./AutoMovieArchetypeForestAxe";
@@ -15,37 +9,46 @@ import { AutoMovieArchetypeStageSling } from "./AutoMovieArchetypeStageSling";
 import { AutoMovieArchetypeStageSpongeRammer } from "./AutoMovieArchetypeStageSpongeRammer";
 import { AutoMovieArchetypeStageTrailHandspike } from "./AutoMovieArchetypeStageTrailHandspike";
 import { AutoMovieArchetypeStageWorm } from "./AutoMovieArchetypeStageWorm";
+import { LongImplementDraw } from "./internal/LongImplementDraw";
 
 /** Constructs the long tool archetype from its recipe. */
 export namespace AutoMovieArchetypeLongTool {
-/**
- * Read a saved long implement recipe and call the producer for its kind.
- *
- * @param params The saved kind, fixed values, optional identifier and model
- *   when applicable.
- * @param seed The seed that draws the saved dimensions and model, or undefined
- *   for the original defaults.
- * @returns The selected prop in its original frame.
- * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter lies
- *   outside its admitted recipe.
- */
-export function create(
-  params: AutoMovieArchetypeLongTool.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeLongTool.Affordance, AutoMovieArchetypeLongTool.Dimension> {
-  const kind: AutoMovieArchetypeLongTool.Kind = ArchetypeDraw.choice(
-    "longTool",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeLongTool.KINDS,
-  );
+  /**
+   * Read a saved long implement recipe and call the producer for its kind.
+   *
+   * @param params The saved kind, fixed values, optional identifier and model
+   *   when applicable.
+   * @param seed The seed that draws the saved dimensions and model, or
+   *   undefined for the original defaults.
+   * @returns The selected prop in its original frame.
+   * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter
+   *   lies outside its admitted recipe.
+   */
+  export function create(
+    params: AutoMovieArchetypeLongTool.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeLongTool.Affordance,
+    AutoMovieArchetypeLongTool.Dimension
+  > {
+    const kind: AutoMovieArchetypeLongTool.Kind = params.kind;
 
-  // The saved input spans every variant. The selected producer checks its original recipe.
-  return AutoMovieArchetypeLongTool.PRODUCERS[kind](params, seed);
-}
+    // The saved input spans every variant. The selected producer checks its original recipe.
+    return AutoMovieArchetypeLongTool.PRODUCERS[kind](params, seed);
+  }
 
   /* Compatibility tables and types for saved long implement recipes. */
-  /** The original kind for the saved long implement recipe. */
+  /**
+   * The kinds, each built by its own producer: `broom`
+   * (`AutoMovieArchetypeBroom`), `mop` (`AutoMovieArchetypeMop`), `shovel`
+   * (`AutoMovieArchetypeShovel`), `forestAxe` (`AutoMovieArchetypeForestAxe`),
+   * `fishingRod` (`AutoMovieArchetypeFishingRod`), a field gun's
+   * `spongeRammer`, `worm` and `trailHandspike`
+   * (`AutoMovieArchetypeStageSpongeRammer`, `AutoMovieArchetypeStageWorm`,
+   * `AutoMovieArchetypeStageTrailHandspike`), and the throwers `sling`
+   * (`AutoMovieArchetypeStageSling`) and `atlatl`
+   * (`AutoMovieArchetypeStageAtlatl`).
+   */
   export type Kind = LongImplementDraw.Kind;
 
   /** The original kinds for the saved long implement recipe. */
@@ -67,7 +70,24 @@ export function create(
   export const D_GRIP: typeof LongImplementDraw.D_GRIP =
     LongImplementDraw.D_GRIP;
 
-  /** The original affordance for the saved long implement recipe. */
+  /**
+   * The affordance ids across the long tools; each kind builds the subset its
+   * own producer lists and places:
+   *
+   * - `shaft`: the shaft or staff, a bar both hands hold at places along it.
+   * - `grip`: a single hand's hold: a shovel's D grip, a fishing rod's butt, a
+   *   sling's finger loop or an atlatl's handle.
+   * - `upperGrip`, `lowerGrip`: a mop's two hand places on its shaft.
+   * - `face`: the working end: a broom's, mop's or shovel's face down onto the
+   *   ground, an axe's edge toward `+Z`, a rammer head's or handspike's lower
+   *   end, or a worm's point.
+   * - `tip`: a fishing rod's end, or a sponge and rammer's sponge end.
+   * - `rammer`, `sponge`: a sponge and rammer's two heads by name, the same
+   *   places as its `face` and `tip`.
+   * - `release`: a sling's release knot, let go to throw.
+   * - `pouch`: a sling's pouch, where the stone sits.
+   * - `spur`: an atlatl's hook, whose groove takes the dart's butt.
+   */
   export type Affordance = LongImplementDraw.Affordance;
 
   /** The original dimension for the saved long implement recipe. */

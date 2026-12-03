@@ -3,43 +3,34 @@ import type { IAutoMoviePerspectiveFrustumLens } from "./IAutoMoviePerspectiveFr
 import type { IAutoMovieResolvedCamera } from "./IAutoMovieResolvedCamera";
 
 /**
- * Borrowed lens and world-sphere inputs for conservative frustum culling. The
- * synchronous operation retains and mutates none of these records.
+ * Inputs of the conservative test whether a world-space sphere may meet a
+ * camera frustum. The test reads its inputs without retaining or changing them.
  */
 export namespace IAutoMovieIntersectsPerspectiveFrustumSphere {
   /**
-   * Whether a world-space sphere may intersect a perspective-camera frustum.
+   * A lens, a camera and a world sphere, tested for possible intersection with
+   * the camera's view frustum.
    *
-   * The sphere's centre is brought into the camera frame and its signed
-   * distance to each of the six planes compared with the radius. Each side
-   * plane passes through the lens, and its distance is normalized by the
-   * plane's own `hypot(1, tangent)`, so callers must not approximate the radius
-   * by padding projected NDC coordinates. Like every plane-by-plane sphere test
-   * this is conservative near the frustum's edges and corners: a sphere just
-   * outside a corner yet within `radius` of both adjacent planes answers true.
-   * Under exact-real arithmetic the geometric approximation errs toward
-   * visible: the viewer's formation culling keeps such a member drawn, and
-   * `measureAutoMovieGeometry` counts it as visible. A non-finite or negative
-   * radius answers false. A malformed crop throws the RangeError of
-   * deliveryCropNdc only if radius and depth checks reach the side planes; an
-   * earlier false result skips that conversion. Finite centres, valid lens
-   * scalars, nearly unit camera rotation and representable intermediate
-   * products are premises; boundary rounding is not certified.
+   * Use it for culling, where a false positive only costs a draw. The centre's
+   * signed distance to each of the six frustum planes is compared with the
+   * radius. A sphere just outside a frustum corner can answer true. Never pad
+   * projected NDC coordinates in place of the radius.
+   *
+   * A non-finite or negative radius answers false. A malformed delivery crop
+   * throws a `RangeError` only when the side planes are reached. Rounding at
+   * the boundary is not certified.
    */
-  export type IProps = IAutoMoviePerspectiveFrustumLens & {
+  export interface IProps extends IAutoMoviePerspectiveFrustumLens {
     /**
-     * World placement in metres and nearly unit rotation; camera looks along
-     * local -Z.
+     * World placement in metres with a nearly unit rotation. The camera looks
+     * along local -Z.
      */
     camera: IAutoMovieResolvedCamera;
 
     /** Finite sphere centre in world metres. */
     center: IAutoMovieVector3;
 
-    /**
-     * Radius in metres; nonfinite or negative values return false, zero is a
-     * point.
-     */
+    /** Radius in metres; zero tests a point. */
     radius: number;
-  };
+  }
 }

@@ -1,5 +1,5 @@
 import type {
-  AutoMovieHumanSex as AutoMovieHumanSexType,
+  AutoMovieHumanSex,
   AutoMovieVector3Tuple,
   IAutoMovieHandAnthropometry,
   IAutoMovieHumanDigitWalk,
@@ -42,7 +42,7 @@ export namespace AutoMovieHumanDigitInterim {
     name: string,
     centres: AutoMovieVector3Tuple[],
     dorsal: AutoMovieVector3Tuple,
-    sex: AutoMovieHumanSexType,
+    sex: AutoMovieHumanSex,
     handLength: number,
     digit: 1 | 2 | 3 | 4 | 5,
     scale: number,

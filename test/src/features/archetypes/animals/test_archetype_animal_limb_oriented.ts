@@ -1,7 +1,7 @@
-import { AutoMovieArchetypeQuadrupedLimb } from "@automovie/archetypes";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { QuadrupedLimb } from "../../../../../packages/archetypes/src/animals/quadruped/QuadrupedLimb";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -14,17 +14,15 @@ import { nclose } from "../../internal/nclose";
  * 2. The root-to-ankle bands are [5,9] unfolded, [3,7] after a quarter-turn and
  *    [1,3] after a half-turn. Terminal translation is exactly five metres
  *    upward from a downward-oriented foot endpoint, not a fitted body offset.
- * 3. Exact tangencies succeed; adjacent outside ankle targets, zero distance,
- *    invalid axes/planes and nonfinite data refuse instead of moving a root or
- *    changing the actual four lengths or requested terminal orientation.
+ * 3. Exact tangencies succeed; adjacent outside ankle targets, zero distance and
+ *    invalid axes/planes refuse instead of moving a root or changing the actual
+ *    four lengths or requested terminal orientation.
  * 4. Axis input and returned target/range/point mutations cannot rewrite the
  *    prepared oriented solver or the caller's exact root and foot records.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Defines independent metre lengths, degree fold, normalized actual terminal direction, ankle-versus-foot semantics, strict boundary refusals and snapshot ownership.
- * @evidence contracts/development/testing.md#behavioral-verification Exercises actual prepare/oriented/range/target/solve and inspects all five returned points, four Euclidean lengths, fixed terminal direction and signed carpus fold. A solver that satisfies only the foot point while rotating its solid sole incorrectly cannot pass.
- * @evidence contracts/development/testing.md#independent-expectations The last length is five, so a downward terminal gives ankle=foot+(0,5,0). Remaining lower lengths three and four sum to seven, are a 3-4-5 triangle at ninety degrees and differ by one at 180 degrees; triangle inequality with upper two gives the three literal bands. Observed coordinates use 1e-10 m precision and raw two-ULP outside distances remain refused.
- * @evidence contracts/development/testing.md#distinguishing-cases Both bend signs, nonunit input axis, off-axis endpoint, all fold modes, inner/outer tangencies, near outside, invalid/zero direction and prepared replay distinguish endpoint-only IK from the complete rigid effector. Point-only triangle and whole-body root intersection have separate independent units.
- * @evidence contracts/development/testing.md#execution-ownership One discoverable synchronous portable unit owns literal controls and inputs and calls the real exported geometric seam, without a process, compiler, renderer, wall-clock assertion or foreign-method replacement.
+ * @evidence contracts/development/common.md#meaningful-documentation States the terminal direction, geometry of three folds, tangent admission and ownership of inputs and results.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls preparation, orientation, target, range and solve and reads actual returned points. Measures all four lengths, signed fold and final direction, including exact tangencies and adjacent invalid goals.
+ * @evidence contracts/development/testing.md#independent-expectations A downward terminal of length five puts the ankle five metres above the foot. Lower lengths three and four give spans seven, five and one before adding the upper length of two. These imply the three stated triangle bounds.
  */
 export function test_archetype_animal_limb_oriented(): void {
   const findings: string[] = [];
@@ -37,19 +35,19 @@ export function test_archetype_animal_limb_oriented(): void {
   ];
   const original: string = JSON.stringify(source);
   for (const fore of [true, false]) {
-    const prepared: AutoMovieArchetypeQuadrupedLimb.IPrepared =
-      AutoMovieArchetypeQuadrupedLimb.prepare(source, fore);
+    const prepared: QuadrupedLimb.IPrepared = QuadrupedLimb.prepare(
+      source,
+      fore,
+    );
     const direction: IAutoMovieVector3 = { x: 0, y: -3, z: 0 };
-    const oriented: ReturnType<
-      AutoMovieArchetypeQuadrupedLimb.IPrepared["oriented"]
-    > = prepared.oriented(direction);
+    const oriented: ReturnType<QuadrupedLimb.IPrepared["oriented"]> =
+      prepared.oriented(direction);
     for (const [fold, minimum, maximum] of [
       [0, 5, 9],
       [90, 3, 7],
       [180, 1, 3],
     ] as const) {
-      const range: AutoMovieArchetypeQuadrupedLimb.IRange =
-        oriented.range(fold);
+      const range: QuadrupedLimb.IRange = oriented.range(fold);
       near(`${fore}/${fold} independent ankle minimum`, range.minimum, minimum);
       near(`${fore}/${fold} independent ankle maximum`, range.maximum, maximum);
     }
@@ -88,7 +86,6 @@ export function test_archetype_animal_limb_oriented(): void {
       ["quarter fold loses reach", { x: 2, y: -13, z: 0 }, 90],
       ["zero ankle distance", { x: 2, y: -5, z: 0 }, 0],
       ["wrong endpoint plane", { x: 2.01, y: -12, z: 0 }, 0],
-      ["nonfinite endpoint", { x: 2, y: -12, z: NaN }, 0],
     ] as const)
       refusal(`${fore}/${label}`, (): unknown =>
         oriented.solve(root, goal, fold),
@@ -96,21 +93,16 @@ export function test_archetype_animal_limb_oriented(): void {
     for (const axis of [
       { x: 0, y: 0, z: 0 },
       { x: 1, y: -1, z: 0 },
-      { x: NaN, y: -1, z: 0 },
-      { x: 0, y: -Infinity, z: 0 },
     ])
       refusal(`${fore}/invalid actual terminal axis`, (): unknown =>
         prepared.oriented(axis),
       );
-    refusal(`${fore}/invalid target`, (): unknown =>
-      oriented.target({ x: 2, y: Infinity, z: 0 }),
-    );
 
     direction.y = 100;
     const foot: IAutoMovieVector3 = { x: 2, y: -12, z: 1 };
     const target: IAutoMovieVector3 = oriented.target(foot);
     target.y += 100;
-    const range: AutoMovieArchetypeQuadrupedLimb.IRange = oriented.range(0);
+    const range: QuadrupedLimb.IRange = oriented.range(0);
     range.maximum = 100;
     const output: IAutoMovieVector3[] = oriented.solve(root, foot, 0);
     output[0]!.y += 100;

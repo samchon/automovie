@@ -1,4 +1,8 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -6,23 +10,22 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSeatedReach,
   IAutoMovieMotionMeeting,
   IAutoMovieMotionMeetingKind,
   IAutoMovieMotionMeetingRole,
   IAutoMovieMotionMeetingTiming,
   IAutoMovieResolveMutualGoal,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { poseBones } from "../../posture/internal/poseBones";
+import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
-import { HumanPrehension } from "./HumanPrehension";
+import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { handshakeOffer } from "./handshakeOffer";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The meeting of a handshake (`motionMeeting`): one record for both
@@ -48,41 +51,50 @@ export namespace handshakeMeeting {
    * point plus the first ordered partner's finger direction, a unit vector).
    */
   export function kind(props: IKindProps): IAutoMovieMotionMeetingKind {
-    const shoulder = (role: IAutoMovieMotionMeetingRole): IAutoMovieVector3 =>
-      role.bones.get(`${props.side}UpperArm`)!.worldPosition;
+    const upperArm: number = AutoMovieEngineBoneIndex[`${props.side}UpperArm`];
+    function shoulder(role: IAutoMovieMotionMeetingRole): IAutoMovieVector3 {
+      return role.bones[upperArm]!.worldPosition;
+    }
+    const aimed: ReturnType<typeof prepareHumanTimingAimed> =
+      prepareHumanTimingAimed(0);
     return {
       name: `handshake-${props.side}`,
       roles: [ROLE, ROLE],
       contacts: {
-        meet: AutoMovieMotionHumanTarget.DEFAULTS.ahead,
-        along: AutoMovieMotionHumanTarget.DEFAULTS.ahead,
+        meet: HUMAN_TARGET_DEFAULTS.ahead,
+        along: HUMAN_TARGET_DEFAULTS.ahead,
       },
       place: (
         roles: readonly IAutoMovieMotionMeetingRole[],
       ): Record<string, IAutoMovieVector3> => {
+        const point: ReturnType<typeof handshakeOffer.preparePoint> =
+          handshakeOffer.preparePoint(
+            roles[0]!.body,
+            roles[1]!.body,
+            props.side,
+            props.pump,
+          );
         const met: handshakeOffer.IMeeting = HumanSeatedReach.goal<
           handshakeOffer.ISide,
           handshakeOffer.IMeeting
         >(
           [roles[0]!, roles[1]!],
           [
-            { body: roles[0]!.body, shoulder: shoulder(roles[0]!) },
-            { body: roles[1]!.body, shoulder: shoulder(roles[1]!) },
+            { shoulder: shoulder(roles[0]!) },
+            { shoulder: shoulder(roles[1]!) },
           ],
-          (
-            a: handshakeOffer.ISide,
-            b: handshakeOffer.ISide,
-          ): handshakeOffer.IMeeting =>
-            handshakeOffer.point(a, b, props.side, props.pump),
+          point,
         );
-        return { meet: met.point, along: AutoMovieEngineVector3.add(met.point, met.fingers) };
+        return {
+          meet: met.point,
+          along: AutoMovieEngineVector3.add(met.point, met.fingers),
+        };
       },
       timing: (
         role: IAutoMovieMotionMeetingRole,
       ): IAutoMovieMotionMeetingTiming => {
-        const reach: number = HumanPrehension.nominal(
-          props.arm(role.body, shoulder(role)).reach,
-          0,
+        const reach: number = aimed(
+          props.arm(role.body)(shoulder(role)).reach,
         );
         return { ready: reach, stroke: reach, relax: reach + props.shake };
       },
@@ -120,49 +132,43 @@ export namespace handshakeMeeting {
     phases: IReadPhases,
     arm: (
       body: IAutoMovieMotionHumanBody,
-      shoulder: IAutoMovieVector3,
-    ) => IAutoMovieResolveMutualGoal.ISide,
+    ) => (shoulder: IAutoMovieVector3) => IAutoMovieResolveMutualGoal.ISide,
   ): IRead {
     const shared: IAutoMovieMotionMeeting = context.meeting(
       kind({ side, pump: phases.pump, shake: phases.shake, arm }),
       ROLE,
       { role: ROLE, subject: context.params.partner },
     );
-    const point: IAutoMovieVector3 = HumanFrame.point(
-      shared.frame,
-      shared.contacts.meet!,
-    );
+    const placed: ReturnType<typeof prepareHumanFramePoint> =
+      prepareHumanFramePoint(shared.frame);
+    const point: IAutoMovieVector3 = placed(shared.contacts.meet!);
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      HumanFrame.point(shared.frame, shared.contacts.along!),
+      placed(shared.contacts.along!),
       point,
     );
     const seated: boolean = context.entry.supports.some(
       (support: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
         support.kind === "seat",
     );
-    const requested: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([
-        `${side}UpperArm`,
-        ...(seated
-          ? ([
-              "hips",
-              "chest",
-              "neck",
-              "leftUpperLeg",
-              "leftLowerLeg",
-              ...HumanSeatedReach.SPINE,
-            ] as const)
-          : []),
-      ]);
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      context.body,
-      context.entry.pose,
-      undefined,
-      requested,
-    );
-    const shoulder: IAutoMovieVector3 = bones.get(
+    const requested: readonly AutoMovieHumanoidBone[] = [
       `${side}UpperArm`,
-    )!.worldPosition;
+      ...(seated
+        ? ([
+            "hips",
+            "chest",
+            "neck",
+            "leftUpperLeg",
+            "leftLowerLeg",
+            ...HumanSeatedReach.SPINE,
+          ] as const)
+        : []),
+    ];
+    const bones: IAutoMovieResolvedBones = preparePoseBones(
+      context.body,
+      requested,
+    )(context.entry.pose);
+    const upperArm: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
+    const shoulder: IAutoMovieVector3 = bones[upperArm]!.worldPosition;
     return {
       meeting: {
         point,
@@ -182,7 +188,7 @@ export namespace handshakeMeeting {
         },
         shoulder,
         point,
-        arm(context.body, shoulder).limit,
+        arm(context.body)(shoulder).limit,
       ),
     };
   }
@@ -205,28 +211,25 @@ export namespace handshakeMeeting {
   ): IAutoMovieMotionHumanActionPlan {
     if (lean.share === 0) return base;
     const { reach, shake, back } = phases;
-    return {
-      ...base,
-      posture: (
-        seconds: number,
-        _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-      ): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(reach + shake + back, Math.max(0, seconds));
-        const w: number =
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const posed = HumanSeatedReach.preparePosed(body, lean.joints);
+    function prepareLean(read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read {
+      return (time, projection, evaluation) => {
+        const t: number = Math.min(reach + shake + back, Math.max(0, time));
+        const ratio: number =
           t < reach
-            ? AutoMovieEngineMotionSampling.minimumJerkShare(t / reach)
+            ? share(t / reach)
             : t <= reach + shake
               ? 1
-              : Math.max(0, 1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - reach - shake) / back));
-        return HumanSeatedReach.posed(
-          body,
-          base.posture(seconds, undefined, resolution, projection),
-          lean.joints,
-          lean.share * w,
-        );
-      },
+              : Math.max(0, 1 - share((t - reach - shake) / back));
+        return posed(read(time, projection, evaluation), lean.share * ratio);
+      };
+    }
+    const { preparePosture: _preparePosture, ...entered } = base;
+    return {
+      ...entered,
+      posture: prepareLean(base.posture),
     };
   }
 }
@@ -263,6 +266,5 @@ type IKindProps = {
   shake: number;
   arm: (
     body: IAutoMovieMotionHumanBody,
-    shoulder: IAutoMovieVector3,
-  ) => IAutoMovieResolveMutualGoal.ISide;
+  ) => (shoulder: IAutoMovieVector3) => IAutoMovieResolveMutualGoal.ISide;
 };

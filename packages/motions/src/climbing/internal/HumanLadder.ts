@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -9,12 +12,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*
- * The ladder a prop declares, where it stands at a film second.
+ * The ladder a prop declares, where it stands at the action's start.
  * Parameter context: The action's context.
  * Parameter subject: The ladder's prop subject.
  * Returns: The ladder.
@@ -35,7 +38,7 @@ export function HumanLadder(
       reason: `${subject} is not a fixture, so the hands that grip its rungs would carry it off`,
       fix: "place the ladder as a fixture (`fixed: true`)",
     });
-  const frame: IAutoMovieRigidTransform = read.frame(context.start);
+  const frame: IAutoMovieRigidTransform = read.frame(context.offset);
   const rungs: IAutoMovieAffordance[] = (read.prop.affordances ?? [])
     .filter((a: IAutoMovieAffordance): boolean => /^rung\d+$/.test(a.id))
     .sort(
@@ -56,27 +59,38 @@ export function HumanLadder(
       reason: `${subject} declares ${rungs.length} rungs; a ladder climbed has at least two, named rung1 upward`,
       fix: "give the ladder rungs named rung1, rung2 and up",
     });
-  const world: (local: IAutoMovieVector3) => IAutoMovieVector3 = (
-    local: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(frame.position, AutoMovieEngineQuaternion.rotateVector(frame.rotation, local));
+  function world(local: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      frame.position,
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, local),
+    );
+  }
   const first: IAutoMovieVector3 = world(rungs[0]!.frame.translation);
   const rise: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     world(rungs[1]!.frame.translation),
     first,
   );
   const spacing: number = AutoMovieEngineVector3.length(rise);
-  HumanBound.within("spacing", spacing, 0.25, 0.36, "m");
+  AutoMovieMotionHumanRefusal.Bound.within("spacing", spacing, 0.25, 0.36, "m");
   const lean: number =
     (Math.acos(Math.min(1, Math.max(-1, rise.y / spacing))) * 180) / Math.PI;
-  HumanBound.within("lean", lean, 0, HumanLadder.UPRIGHT, "degrees");
+  AutoMovieMotionHumanRefusal.Bound.within(
+    "lean",
+    lean,
+    0,
+    HumanLadder.UPRIGHT,
+    "degrees",
+  );
   const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.multiply(frame.rotation, rungs[0]!.frame.rotation),
+    AutoMovieEngineQuaternion.multiply(
+      frame.rotation,
+      rungs[0]!.frame.rotation,
+    ),
     { x: 0, y: 1, z: 0 },
   );
   const yaw: number = (Math.atan2(-out.x, -out.z) * 180) / Math.PI;
   const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw),
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw),
     { x: 1, y: 0, z: 0 },
   );
   const material: IAutoMovieMotionHumanLadder.IRung[] = rungs.map(
@@ -89,27 +103,33 @@ export function HumanLadder(
         frame.rotation,
         rung.frame.rotation,
       );
-      const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-        x: 1,
-        y: 0,
-        z: 0,
-      });
+      const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        rotation,
+        {
+          x: 1,
+          y: 0,
+          z: 0,
+        },
+      );
       const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         along,
         AutoMovieEngineVector3.dot(along, lateral) < 0 ? -1 : 1,
       );
-      const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-        x: 0,
-        y: 1,
-        z: 0,
-      });
+      const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        rotation,
+        {
+          x: 0,
+          y: 1,
+          z: 0,
+        },
+      );
       const radius: number = (rung.aperture ?? 2 * HumanLadder.RUNG) / 2;
       const width: number = rung.length ?? Infinity;
       if (
         rung.id !== `rung${index + 1}` ||
         Math.abs(axis.y) > 0.5 ||
-        !(radius > 0) ||
-        !(width > 0)
+        radius <= 0 ||
+        width <= 0
       )
         throw new AutoMovieMotionHumanRefusal({
           kind: "affordance",
@@ -121,7 +141,10 @@ export function HumanLadder(
         });
       const crown: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract({ x: 0, y: 1, z: 0 }, AutoMovieEngineVector3.scale(axis, axis.y)),
+          AutoMovieEngineVector3.subtract(
+            { x: 0, y: 1, z: 0 },
+            AutoMovieEngineVector3.scale(axis, axis.y),
+          ),
         ),
         radius,
       );
@@ -134,8 +157,14 @@ export function HumanLadder(
       material[index - 1]!.center,
     );
     const gap: number = AutoMovieEngineVector3.length(step);
-    HumanBound.within(`${material[index]!.id}.spacing`, gap, 0.25, 0.36, "m");
-    HumanBound.within(
+    AutoMovieMotionHumanRefusal.Bound.within(
+      `${material[index]!.id}.spacing`,
+      gap,
+      0.25,
+      0.36,
+      "m",
+    );
+    AutoMovieMotionHumanRefusal.Bound.within(
       `${material[index]!.id}.lean`,
       (Math.atan2(Math.hypot(step.x, step.z), step.y) * 180) / Math.PI,
       0,
@@ -176,25 +205,10 @@ export namespace HumanLadder {
   export const UPRIGHT: number = 5;
 
   /*
-   * A rung's centre at a lateral place.
-   * Parameter ladder: The ladder.
-   * Parameter index: The rung, 1 the lowest; 0 is the floor under the rungs.
-   * Parameter x: The lateral place in the ladder's frame, metres, `x` left.
-   * Returns: World metres.
-   */
-  export function rung(
-    ladder: IAutoMovieMotionHumanLadder.ILadder,
-    index: number,
-    x: number,
-  ): IAutoMovieVector3 {
-    return prepareRung(ladder)(index, x);
-  }
-
-  /*
    * Prepare the rung material read by one climb's footprint and grip plan.
    * Parameter ladder: The unchanged resolved ladder at the action's start.
-   * Returns: A fresh world-metre rung centre for a rung index and local lateral
-   * x in metres.
+   * Returns: A fresh world-metre rung centre for a rung index, 1 the lowest and
+   * 0 the floor under the rungs, and local lateral x in metres, `x` left.
    */
   export function prepareRung(
     ladder: IAutoMovieMotionHumanLadder.ILadder,
@@ -203,9 +217,10 @@ export namespace HumanLadder {
     x: number,
     surface?: "center" | "crown",
   ) => IAutoMovieVector3 {
-    const frame: HumanFrame.IPrepared = HumanFrame.prepare(ladder.frame);
+    const frame: IHumanFramePrepared = prepareHumanFrame(ladder.frame);
     const spacing: number = ladder.spacing;
     const ahead: number = ladder.ahead;
+    const radius: number = ladder.radius;
     const rungs: readonly IAutoMovieMotionHumanLadder.IRung[] | undefined =
       ladder.rungs;
     return (
@@ -218,7 +233,7 @@ export namespace HumanLadder {
       if (rung === undefined)
         return frame.point({
           x,
-          y: index * spacing + (surface === "crown" ? ladder.radius : 0),
+          y: index * spacing + (surface === "crown" ? radius : 0),
           z: ahead,
         });
       const lane: number = Math.max(
@@ -230,7 +245,9 @@ export namespace HumanLadder {
         rung.axis,
         lane,
       );
-      return surface === "crown" ? AutoMovieEngineVector3.add(center, rung.crown) : center;
+      return surface === "crown"
+        ? AutoMovieEngineVector3.add(center, rung.crown)
+        : center;
     };
   }
 }
@@ -238,4 +255,4 @@ export namespace HumanLadder {
 /*
  * The alternatives of `OfContext`'s site.
  */
-type OfContext = "prop" | "start";
+type OfContext = "prop" | "offset";

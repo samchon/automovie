@@ -25,21 +25,17 @@ import {
 } from "../internal/serviceFixtures";
 
 /** Extremes of a lowered run's baked triangle mesh, in world metres. */
-const extents: (
+function extents(
   mesh: number[],
-) => Record<"x" | "y" | "z", { min: number; max: number }> = (
-  mesh: number[],
-): Record<"x" | "y" | "z", { min: number; max: number }> => {
-  const axis: (offset: number) => { min: number; max: number } = (
-    offset: number,
-  ): { min: number; max: number } => {
+): Record<"x" | "y" | "z", { min: number; max: number }> {
+  function axis(offset: number): { min: number; max: number } {
     const values: number[] = mesh.filter(
       (_unused: number, index: number): boolean => index % 3 === offset,
     );
     return { min: Math.min(...values), max: Math.max(...values) };
-  };
+  }
   return { x: axis(0), y: axis(1), z: axis(2) };
-};
+}
 
 /**
  * A run is drawn from the same centre line the validator measured, and from
@@ -75,17 +71,16 @@ const extents: (
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls actual service lowering, checks generated model/set records, tube extents and route-ring vertex counts, then verifies invalid section resolution and graph/wet-zone refusals at their owning paths.
  * @evidence contracts/development/testing.md#independent-expectations The authored cold run spans x=3.5..8 at y=2.5/z=1 with radius0.025; route points times nine or four ring points (the sides plus the seam repeat), plus two caps of eight or three, fix component counts independently of returned meshes.
- * @evidence contracts/development/testing.md#distinguishing-cases Contrasts straight/turning routes, default/coarse section resolution, invalid two-side/fractional requests and graph versus wet-zone failures while checking world-baked identity placement; endpoint ids are sampled, not an exhaustive declaration-order assertion.
- * @evidence contracts/development/testing.md#execution-ownership Owns synchronous in-memory bathhouse/network and emitted geometry records through the portable runner; no browser, GPU, screenshot or output file is created, and these numerical mesh checks do not establish visual appearance or live product integration.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 5 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Every run becomes exactly one generated model and one staged piece, named for).
+ * @evidence contracts/development/common.md#meaningful-documentation Checks numerical tube meshes and world-space placement for straight and turning service runs. Exercises configurable section resolution and separate refusals for malformed sections, service graphs and wet zones.
  */
 export function test_service_network_render(): void {
   const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
   const network: IAutoMovieServiceNetwork = serviceNetwork();
-  const lowered: ReturnType<typeof AutoMovieEngineService.lowerServiceNetwork> = AutoMovieEngineService.lowerServiceNetwork({
-    network,
-    environment,
-  });
+  const lowered: ReturnType<typeof AutoMovieEngineService.lowerServiceNetwork> =
+    AutoMovieEngineService.lowerServiceNetwork({
+      network,
+      environment,
+    });
 
   TestValidator.equals(
     "every run becomes one generated model and one staged piece",
@@ -168,11 +163,12 @@ export function test_service_network_render(): void {
   const coldBranch: IAutoMovieMesh = (
     (lowered.models ?? [])[1]!.parts[0]!.geometry as IAutoMovieMeshGeometry
   ).mesh;
-  const coarse: ReturnType<typeof AutoMovieEngineService.lowerServiceNetwork> = AutoMovieEngineService.lowerServiceNetwork({
-    network,
-    environment,
-    sides: 3,
-  });
+  const coarse: ReturnType<typeof AutoMovieEngineService.lowerServiceNetwork> =
+    AutoMovieEngineService.lowerServiceNetwork({
+      network,
+      environment,
+      sides: 3,
+    });
   const coarseRun: IAutoMovieMesh = (
     (coarse.models ?? [])[0]!.parts[0]!.geometry as IAutoMovieMeshGeometry
   ).mesh;
@@ -193,7 +189,11 @@ export function test_service_network_render(): void {
         (): boolean =>
           throwsError(
             (): ReturnType<typeof AutoMovieEngineService.lowerServiceNetwork> =>
-              AutoMovieEngineService.lowerServiceNetwork({ network, environment, sides: 2 }),
+              AutoMovieEngineService.lowerServiceNetwork({
+                network,
+                environment,
+                sides: 2,
+              }),
             ["needs at least 3 sides"],
           ),
       ],
@@ -202,7 +202,11 @@ export function test_service_network_render(): void {
         (): boolean =>
           throwsError(
             (): ReturnType<typeof AutoMovieEngineService.lowerServiceNetwork> =>
-              AutoMovieEngineService.lowerServiceNetwork({ network, environment, sides: 4.5 }),
+              AutoMovieEngineService.lowerServiceNetwork({
+                network,
+                environment,
+                sides: 4.5,
+              }),
             ["needs at least 3 sides"],
           ),
       ],

@@ -1,4 +1,8 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -7,13 +11,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanClearance } from "../../compose/internal/AutoMovieMotionHumanClearance";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import type { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import type { HumanFrame } from "../../posture/internal/HumanFrame";
+import { prepareHumanClearancePath } from "../../compose/internal/humanClearancePath";
 import type { HumanObstacle } from "./HumanObstacle";
 import { stepOver } from "./stepOver";
 import type { stepOverPath } from "./stepOverPath";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 
 /*
  * A step over's swings (`stepOverPath`): the heights each sole must clear over
@@ -54,155 +61,172 @@ export function stepOverPathSwing(
   // toe passes over the near side and is level again once its heel does,
   // so the ankle need not rise as high as a level foot's.
   // The lead sole clears the top by `MARGIN`, the trail sole by `TRAIL`.
-  const top: (side: AutoMovieHumanSide) => number = (
-    side: AutoMovieHumanSide,
-  ): number =>
-    obstacle.at.y -
-    origin.y +
-    obstacle.height +
-    (side === lead ? stepOver.MARGIN : stepOver.TRAIL);
-  const mtp: Record<
-    AutoMovieHumanSide,
-    ReturnType<typeof HumanFoot.preparePoint>
-  > = {
-    left: HumanFoot.preparePoint(body, "left", "mtp"),
-    right: HumanFoot.preparePoint(body, "right", "mtp"),
+  const top: Record<AutoMovieHumanSide, number> = {
+    left:
+      obstacle.at.y -
+      origin.y +
+      obstacle.height +
+      (lead === "left" ? stepOver.MARGIN : stepOver.TRAIL),
+    right:
+      obstacle.at.y -
+      origin.y +
+      obstacle.height +
+      (lead === "right" ? stepOver.MARGIN : stepOver.TRAIL),
   };
-  const rocking: Record<
-    AutoMovieHumanSide,
-    ReturnType<typeof HumanFoot.preparePivot>
-  > = {
-    left: HumanFoot.preparePivot(
-      body,
-      "left",
-      "mtp",
-      mtp.left(flat("left", feet.left)),
-      heading("left"),
-    ),
-    right: HumanFoot.preparePivot(
-      body,
-      "right",
-      "mtp",
-      mtp.right(flat("right", feet.right)),
-      heading("right"),
-    ),
-  };
-  const heeled: stepOverPath.IPlan["heeled"] = (
+  function prepareHeeled(
     side: AutoMovieHumanSide,
+  ): (
     ankle: IAutoMovieVector3,
     pitch: number,
-  ): IAutoMovieMotionHumanFoot.IPlacement =>
-    pitch === 0
-      ? flat(side, ankle)
-      : rocking[side](pitch, mtp[side](flat(side, ankle)));
-  const surface: (side: AutoMovieHumanSide, z: number) => number = (
-    side: AutoMovieHumanSide,
-    z: number,
-  ): number => (z >= near && z <= far ? top(side) : z > far ? ground : 0);
-  const sockets: Record<
-    AutoMovieHumanSide,
-    ReturnType<typeof HumanFoot.preparePoint>[]
-  > = {
-    left: HumanFoot.SOCKETS.map(
-      (
-        point: IAutoMovieMotionHumanFoot.Socket,
-      ): ReturnType<typeof HumanFoot.preparePoint> =>
-        HumanFoot.preparePoint(body, "left", point),
-    ),
-    right: HumanFoot.SOCKETS.map(
-      (
-        point: IAutoMovieMotionHumanFoot.Socket,
-      ): ReturnType<typeof HumanFoot.preparePoint> =>
-        HumanFoot.preparePoint(body, "right", point),
-    ),
-  };
-  const sole: (
-    side: AutoMovieHumanSide,
-    pitch: number,
-  ) => IAutoMovieMotionHumanClearance.IPoint[] = (
-    side: AutoMovieHumanSide,
-    pitch: number,
-  ): IAutoMovieMotionHumanClearance.IPoint[] => {
-    const foot: IAutoMovieMotionHumanFoot.IPlacement = {
-      ankle: origin,
-      rotation: pitched[side](pitch),
-    };
-    return sockets[side].map(
-      (
-        point: ReturnType<typeof HumanFoot.preparePoint>,
-      ): IAutoMovieMotionHumanClearance.IPoint => {
-        const at: IAutoMovieVector3 = framed.local(point(foot));
-        return { z: at.z, y: at.y };
-      },
+  ) => IAutoMovieMotionHumanFoot.IPlacement {
+    const laid: stepOverPath.IPlan["flat"][AutoMovieHumanSide] = flat[side];
+    const point: FootPoint = prepareHumanFootPoint(body, side, "mtp")();
+    const rock: RockFoot = prepareHumanFootPivot(body, side, "mtp")(
+      point(laid(feet[side])),
+      heading(side),
     );
+    return (
+      ankle: IAutoMovieVector3,
+      pitch: number,
+    ): IAutoMovieMotionHumanFoot.IPlacement =>
+      pitch === 0 ? laid(ankle) : rock(pitch, point(laid(ankle)));
+  }
+  const heeled: stepOverPath.IPlan["heeled"] = {
+    left: prepareHeeled("left"),
+    right: prepareHeeled("right"),
   };
-  const smooth: stepOverPath.IPlan["smooth"] = (
-    x: number,
+  const flatBall: IAutoMovieVector3 = prepareHumanFootPoint(body, trail, "ball")()(
+    flat[trail]({ x: 0, y: 0, z: 0 }),
+  );
+  const flexedBall: ReturnType<typeof prepareHumanFootOffset> =
+    prepareHumanFootOffset(body, trail, "ball");
+  const turnTrail: ReturnType<typeof prepareHumanFootRotation> = pitched[trail];
+  const landingRocker: stepOverPath.IPlan["landingRocker"] = (
+    ankle,
+    pitch,
+    rotation = turnTrail(pitch),
+  ): IAutoMovieMotionHumanFoot.IPlacement => ({
+    ankle: AutoMovieEngineVector3.subtract(
+      AutoMovieEngineVector3.add(ankle, flatBall),
+      AutoMovieEngineQuaternion.rotateVector(
+        rotation,
+        flexedBall(Math.max(0, -pitch)),
+      ),
+    ),
+    rotation,
+  });
+  function prepareSurface(side: AutoMovieHumanSide): (z: number) => number {
+    const height: number = top[side];
+    return (z: number): number =>
+      z >= near && z <= far ? height : z > far ? ground : 0;
+  }
+  const surface: stepOverPathSwing.ISwing["surface"] = {
+    left: prepareSurface("left"),
+    right: prepareSurface("right"),
+  };
+  const sockets: Record<AutoMovieHumanSide, FootPoint[]> = {
+    left: HUMAN_FOOT_SOCKETS.map(
+      (point: IAutoMovieMotionHumanFoot.Socket): FootPoint =>
+        prepareHumanFootPoint(body, "left", point)(),
+    ),
+    right: HUMAN_FOOT_SOCKETS.map(
+      (point: IAutoMovieMotionHumanFoot.Socket): FootPoint =>
+        prepareHumanFootPoint(body, "right", point)(),
+    ),
+  };
+  function prepareSole(
+    side: AutoMovieHumanSide,
+  ): (pitch: number) => IAutoMovieMotionHumanClearance.IPoint[] {
+    const turned: ReturnType<typeof prepareHumanFootRotation> = pitched[side];
+    const points: FootPoint[] = sockets[side];
+    return (pitch: number): IAutoMovieMotionHumanClearance.IPoint[] => {
+      const foot: IAutoMovieMotionHumanFoot.IPlacement = {
+        ankle: origin,
+        rotation: turned(pitch),
+      };
+      return points.map(
+        (point: FootPoint): IAutoMovieMotionHumanClearance.IPoint => {
+          const at: IAutoMovieVector3 = framed.local(point(foot));
+          return { z: at.z, y: at.y };
+        },
+      );
+    };
+  }
+  const sole: Record<
+    AutoMovieHumanSide,
+    (pitch: number) => IAutoMovieMotionHumanClearance.IPoint[]
+  > = {
+    left: prepareSole("left"),
+    right: prepareSole("right"),
+  };
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const prepareSmooth: stepOverPath.IPlan["prepareSmooth"] = (
     a: number,
     b: number,
-  ): number =>
+  ): ((x: number) => number) =>
     b <= a
-      ? x >= b
-        ? 1
-        : 0
-      : AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, (x - a) / (b - a))));
+      ? (x: number): number => (x >= b ? 1 : 0)
+      : (x: number): number =>
+          share(Math.min(1, Math.max(0, (x - a) / (b - a))));
   // A foot that leaves pitched levels as its toe comes up to the near
   // side, or as it rises to the obstacle's top where its toe starts at the
   // near side and has no way along to level over: whichever is further.
   // Leveling sooner only lifts a toes-down toe, so the required heights,
   // read along the way alone, stay cleared.
-  const pitches: (
+  function pitches(
     side: AutoMovieHumanSide,
     start: number,
     from: number,
-  ) => (z: number, rise?: number) => number = (
-    side: AutoMovieHumanSide,
-    start: number,
-    from: number,
-  ): ((z: number, rise?: number) => number) => {
-    const level: IAutoMovieMotionHumanClearance.IPoint[] = sole(side, 0);
+  ): (z: number, rise?: number) => number {
+    const level: IAutoMovieMotionHumanClearance.IPoint[] = sole[side](0);
     const toe: number = near - level[2]!.z;
     const heel: number = near - level[0]!.z;
+    const reaching: ((z: number) => number) | undefined =
+      toe > from ? prepareSmooth(from, toe) : undefined;
+    const passing: (z: number) => number = prepareSmooth(toe, heel);
+    const leading: boolean = side === lead;
     return (z: number, rise: number = 0): number => {
-      const along: number = toe > from ? smooth(z, from, toe) : 0;
+      const along: number = reaching === undefined ? 0 : reaching(z);
       return (
         start * (1 - Math.max(along, rise)) +
-        (side === lead ? stepOver.TOE_UP * (along - smooth(z, toe, heel)) : 0)
+        (leading ? stepOver.TOE_UP * (along - passing(z)) : 0)
       );
     };
-  };
+  }
   const trailRadius: number = Math.max(
-    ...HumanFoot.SOCKETS.map((socket): number =>
-      AutoMovieEngineVector3.length(HumanFoot.offset(body, trail, socket)),
+    ...HUMAN_FOOT_SOCKETS.map((socket): number =>
+      AutoMovieEngineVector3.length(
+        prepareHumanFootOffset(body, trail, socket)(),
+      ),
     ),
   );
-  const departure: number = heeled(trail, feet[trail], -stepOver.PUSH).ankle.y;
-  const summit: number = origin.y + top(trail) + trailRadius;
-  // The straight approach and departure on either side of the obstacle
-  // join each lead socket's own flat footprints to its full clearance.
-  const leadTop: number = top(lead);
-  const envelope = (
+  const departure: number = heeled[trail](feet[trail], -stepOver.PUSH).ankle.y;
+  const summit: number = origin.y + top[trail] + trailRadius;
+  // The approach and departure join each lead socket's flat footprints to
+  // full clearance. Round both ramps up to the plateau with a quadratic
+  // Bezier whose middle control is at the top, approaching it at zero slope.
+  const leadTop: number = top[lead];
+  function ramp(floor: number, share: number): number {
+    const u: number = Math.max(0, share);
+    return floor + (leadTop - floor) * u * (2 - u);
+  }
+  function envelope(
     socket: IAutoMovieMotionHumanFoot.Socket,
-  ): ((z: number) => number) => {
-    const start: number = framed.local(
-      HumanFoot.point(body, lead, socket, flat(lead, feet[lead])),
-    ).z;
-    const finish: number = framed.local(
-      HumanFoot.point(body, lead, socket, flat(lead, end[lead])),
-    ).z;
+  ): (z: number) => number {
+    const point: FootPoint = prepareHumanFootPoint(body, lead, socket)();
+    const start: number = framed.local(point(flat[lead](feet[lead]))).z;
+    const finish: number = framed.local(point(flat[lead](end[lead]))).z;
     return (z: number): number => {
       if (z < near)
         return near > start
-          ? leadTop * Math.max(0, (z - start) / (near - start))
+          ? ramp(0, (z - start) / (near - start))
           : 0;
       if (z > far)
-        return finish > far
-          ? ground +
-              (leadTop - ground) * Math.max(0, (finish - z) / (finish - far))
-          : ground;
+        return finish > far ? ramp(ground, (finish - z) / (finish - far)) : ground;
       return leadTop;
     };
-  };
+  }
   const envelopes: Record<
     IAutoMovieMotionHumanFoot.Socket,
     (z: number) => number
@@ -211,59 +235,66 @@ export function stepOverPathSwing(
     ball: envelope("ball"),
     toe: envelope("toe"),
   };
-  const path: (
+  // The lead's ramps in the order of its sole's points.
+  const ramps: ((z: number) => number)[] = HUMAN_FOOT_SOCKETS.map(
+    (socket: IAutoMovieMotionHumanFoot.Socket): ((z: number) => number) =>
+      envelopes[socket],
+  );
+  function path(
     side: AutoMovieHumanSide,
     start: number,
-  ) => (u: number) => IAutoMovieMotionHumanFoot.IPlacement = (
-    side: AutoMovieHumanSide,
-    start: number,
-  ): ((u: number) => IAutoMovieMotionHumanFoot.IPlacement) => {
+  ): (u: number) => IAutoMovieMotionHumanFoot.IPlacement {
     const a: IAutoMovieVector3 = framed.local(
-      heeled(side, feet[side], start).ankle,
+      heeled[side](feet[side], start).ankle,
     );
     const pitch: (z: number, rise?: number) => number = pitches(
       side,
       start,
       a.z,
     );
+    const height: number = top[side];
+    const leveling: (y: number) => number = prepareSmooth(a.y, height);
+    const soled: (pitch: number) => IAutoMovieMotionHumanClearance.IPoint[] =
+      sole[side];
+    const surfaced: (z: number) => number = surface[side];
+    const turned: ReturnType<typeof prepareHumanFootRotation> = pitched[side];
+    const leading: boolean = side === lead;
     const b: IAutoMovieVector3 = framed.local(end[side]);
     const across: number = b.x - a.x;
     const forward: number = Math.max(1e-9, b.z - a.z);
     // The folded trail shank turns the foot through a large arc. Its
     // measured ankle-to-socket radius bounds every pitch and heading.
-    const line: ReturnType<typeof AutoMovieMotionHumanClearance.path> =
-      AutoMovieMotionHumanClearance.path(
+    const line: ReturnType<typeof prepareHumanClearancePath> =
+      prepareHumanClearancePath(
         { z: a.z, y: a.y },
         { z: b.z, y: b.y },
         (z: number): number => {
-          let height: number = -Infinity;
+          let clear: number = -Infinity;
           // The lead also clears its sockets' approach and departure ramps
           // here, so the correction rounds never take hold mid-swing and
           // kink its path.
-          sole(side, pitch(z)).forEach(
+          soled(pitch(z)).forEach(
             (point: IAutoMovieMotionHumanClearance.IPoint, k: number): void => {
-              height = Math.max(
-                height,
-                surface(side, z + point.z) - point.y,
-                side === lead
-                  ? envelopes[HumanFoot.SOCKETS[k]!](z + point.z) - point.y
-                  : -Infinity,
+              clear = Math.max(
+                clear,
+                surfaced(z + point.z) - point.y,
+                leading ? ramps[k]!(z + point.z) - point.y : -Infinity,
               );
             },
           );
-          if (side === lead) return height;
+          if (leading) return clear;
           const gap: number = Math.max(near - z, z - far, 0);
           return gap < trailRadius
             ? Math.max(
-                height,
-                top(side) + Math.sqrt(trailRadius * trailRadius - gap * gap),
+                clear,
+                height + Math.sqrt(trailRadius * trailRadius - gap * gap),
               )
-            : height;
+            : clear;
         },
       );
     return (u: number): IAutoMovieMotionHumanFoot.IPlacement => {
       const at: IAutoMovieMotionHumanClearance.IPoint = line(
-        AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, u))),
+        share(Math.min(1, Math.max(0, u))),
       );
       return {
         ankle: framed.point({
@@ -271,13 +302,32 @@ export function stepOverPathSwing(
           y: at.y,
           z: at.z,
         }),
-        rotation: pitched[side](pitch(at.z, smooth(at.y, a.y, top(side)))),
+        rotation: turned(pitch(at.z, leveling(at.y))),
       };
     };
-  };
+  }
 
-  return { top, heeled, surface, smooth, departure, summit, envelopes, path };
+  return {
+    top,
+    heeled,
+    landingRocker,
+    surface,
+    prepareSmooth,
+    departure,
+    summit,
+    envelopes,
+    path,
+  };
 }
+
+/*
+ * A foot's socket point at a placement, the toes' flexion fixed
+ * (`prepareHumanFootPoint`).
+ */
+type FootPoint = ReturnType<ReturnType<typeof prepareHumanFootPoint>>;
+
+/* A foot pivot's placement reader with its body and heading prepared. */
+type RockFoot = ReturnType<ReturnType<typeof prepareHumanFootPivot>>;
 
 /*
  * What a step over's swings read and what they are.
@@ -305,7 +355,7 @@ export namespace stepOverPathSwing {
     /*
      * The crossing's frame.
      */
-    framed: HumanFrame.IPrepared;
+    framed: IHumanFramePrepared;
 
     /*
      * The obstacle's near side along the heading, metres.
@@ -350,15 +400,15 @@ export namespace stepOverPathSwing {
     heading: (side: AutoMovieHumanSide) => number;
 
     /*
-     * Each foot's pitched rotation (`HumanFootRotation.prepare`).
+     * Each foot's pitched rotation (`prepareHumanFootRotation`).
      */
     pitched: Record<
       AutoMovieHumanSide,
-      ReturnType<typeof HumanFootRotation.prepare>
+      ReturnType<typeof prepareHumanFootRotation>
     >;
 
     /*
-     * A flat foot (`stepOverPath.IPlan.flat`).
+     * Each foot flat (`stepOverPath.IPlan.flat`).
      */
     flat: stepOverPath.IPlan["flat"];
   }
@@ -368,29 +418,29 @@ export namespace stepOverPathSwing {
    */
   export interface ISwing {
     /*
-     * The height a sole clears over the obstacle, from the floor.
-     * Parameter side: The foot.
-     * Returns: The height, metres.
+     * The height each sole clears over the obstacle, from the floor, metres.
      */
-    top: (side: AutoMovieHumanSide) => number;
+    top: Record<AutoMovieHumanSide, number>;
 
     /*
-     * A foot pitched about its flat ball (`stepOverPath.IPlan.heeled`).
+     * Each foot pitched about its flat ball (`stepOverPath.IPlan.heeled`).
      */
     heeled: stepOverPath.IPlan["heeled"];
 
+    /** The trail foot rocked about its displayed ball during landing. */
+    landingRocker: stepOverPath.IPlan["landingRocker"];
+
     /*
-     * The surface a foot's sole is over along the heading.
-     * Parameter side: The foot.
+     * The surface each foot's sole is over along the heading.
      * Parameter z: The distance along the heading, metres.
      * Returns: The surface's height, metres.
      */
-    surface: (side: AutoMovieHumanSide, z: number) => number;
+    surface: Record<AutoMovieHumanSide, (z: number) => number>;
 
     /*
-     * The bounded minimum-jerk share (`stepOverPath.IPlan.smooth`).
+     * The bounded minimum-jerk share (`stepOverPath.IPlan.prepareSmooth`).
      */
-    smooth: stepOverPath.IPlan["smooth"];
+    prepareSmooth: stepOverPath.IPlan["prepareSmooth"];
 
     /*
      * The trail ankle's height as it leaves, metres.

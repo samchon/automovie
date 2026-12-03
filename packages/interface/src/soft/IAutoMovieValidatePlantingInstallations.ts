@@ -30,7 +30,7 @@ export namespace IAutoMovieValidatePlantingInstallations {
    * responsibilities. Support-id existence does not prove physical support.
    * Malformed typed containers and generation failures may throw.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Previously admitted building supplying owning identity, room volumes and
      * support/port references; this pass does not validate the building
@@ -63,5 +63,5 @@ export namespace IAutoMovieValidatePlantingInstallations {
      * reports duplicate fluid ids, and lookup uses the last entry.
      */
     fluidDomains?: IAutoMovieFluidDomain[] | undefined;
-  };
+  }
 }

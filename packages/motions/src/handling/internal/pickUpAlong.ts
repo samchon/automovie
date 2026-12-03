@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * A pick up's grasp target moved to the place along its grip's band the
@@ -25,7 +25,7 @@ export function pickUpAlong<
   const along: IAutoMovieMotionHumanPickUp.Along | undefined =
     context.params.along;
   if (along === undefined) return target;
-  HumanBound.within("along", along, 0, 1);
+  AutoMovieMotionHumanRefusal.Bound.within("along", along, 0, 1);
   const length: number =
     context
       .prop(context.params.prop)
@@ -60,8 +60,11 @@ export namespace pickUpAlong {
     /*
      * A prop's affordances by subject.
      */
-    prop: (subject: string) => {
-      prop: Pick<IAutoMovieMotionHumanProp, "affordances">;
-    };
+    prop: (subject: string) => IContextPropResult;
+  }
+
+  /** The result of `prop` of `IContext`. */
+  export interface IContextPropResult {
+    prop: Pick<IAutoMovieMotionHumanProp, "affordances">;
   }
 }

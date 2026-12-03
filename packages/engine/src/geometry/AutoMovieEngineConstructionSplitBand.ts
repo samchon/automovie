@@ -6,6 +6,7 @@ import type {
   IAutoMovieConstructionLocalScaleMinorant,
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitBand,
+  IAutoMovieConstructionSplitBandStretchSeam,
   IAutoMovieConstructionSplitBandTrace,
   IAutoMovieConstructionSplitSeam,
   IAutoMovieLoftChain,
@@ -13,9 +14,9 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstructionLocalScaleMinorant as Minorant } from "./AutoMovieEngineConstructionLocalScaleMinorant";
-import { AutoMovieEngineConstructionPortCurve as PortCurve } from "./AutoMovieEngineConstructionPortCurve";
-import { AutoMovieEngineConstructionSplitBandTrace as Trace } from "./AutoMovieEngineConstructionSplitBandTrace";
+import { AutoMovieEngineConstructionLocalScaleMinorant } from "./AutoMovieEngineConstructionLocalScaleMinorant";
+import { AutoMovieEngineConstructionPortCurve } from "./AutoMovieEngineConstructionPortCurve";
+import { AutoMovieEngineConstructionSplitBandTrace } from "./AutoMovieEngineConstructionSplitBandTrace";
 import { AutoMovieEngineSolidBlendChain } from "./AutoMovieEngineSolidBlendChain";
 import { AutoMovieEngineSolidChain } from "./AutoMovieEngineSolidChain";
 import { AutoMovieEngineSolidRibbon } from "./AutoMovieEngineSolidRibbon";
@@ -29,23 +30,23 @@ import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
  * The loop's clock `c_k = 2 pi k / n` over `n` columns: for `k <= n/2` the host
  * ring arc, linear in host phase, for `k > n/2` the straight chord from the
  * arc's end point back to its start point. At each column the start ribbon is
- * the host surface's 2-jet leaving its end (`AutoMovieEngineSolidRibbon`) on the arc,
- * and on the chord the declared ruling in the end section's plane, square to
- * the chord and toward the band's own arc (first derivative `L` times that
- * unit, second zero), so both bands meet G1 across the chord; the end ribbon is
- * the child's 2-jet at its rail leaving into its kept side, each first
- * derivative of length `L`, the column's rail-to-rail chord
- * (`AutoMovieEngineSolidBlend`'s chord law). In a crease window the end ribbon's
- * first derivative becomes that chord and its second zero, by the window's C2
- * weight. The band's ribbons are then scaled by one common factor, at most 1,
- * at which every column's Bezier control points advance monotonically along its
- * chord, so no column turns back (a band whose rails stand far apart across a
- * short drop otherwise folds); the scale changes only the cross parameter's
- * speed, so the G2 meetings hold.
+ * the host surface's 2-jet leaving its end (`AutoMovieEngineSolidRibbon`) on
+ * the arc, and on the chord the declared ruling in the end section's plane,
+ * square to the chord and toward the band's own arc (first derivative `L` times
+ * that unit, second zero), so both bands meet G1 across the chord; the end
+ * ribbon is the child's 2-jet at its rail leaving into its kept side, each
+ * first derivative of length `L`, the column's rail-to-rail chord
+ * (`AutoMovieEngineSolidBlend`'s chord law). In a crease window the end
+ * ribbon's first derivative becomes that chord and its second zero, by the
+ * window's C2 weight. The band's ribbons are then scaled by one common factor,
+ * at most 1, at which every column's Bezier control points advance
+ * monotonically along its chord, so no column turns back (a band whose rails
+ * stand far apart across a short drop otherwise folds); the scale changes only
+ * the cross parameter's speed, so the G2 meetings hold.
  *
  * With a curved seam (`IAutoMovieConstructionSplit.IProfile`,
- * `AutoMovieEngineConstructionSplitSeam`) the chord columns stand on the seam at
- * equal arclength shares, ruled by the seam plane's normal toward the band's
+ * `AutoMovieEngineConstructionSplitSeam`) the chord columns stand on the seam
+ * at equal arclength shares, ruled by the seam plane's normal toward the band's
  * arc, and within the corner window of each fork both sides' ribbons turn by
  * the quintic smoothstep to the inward diagonal at the fork: the arc's inside
  * the host's tangent plane (G1 there, its second derivative falling with the
@@ -86,20 +87,25 @@ export namespace AutoMovieEngineConstructionSplitBand {
   export function create(
     input: IAutoMovieConstructionSplitBand.IInput,
     trace?: IAutoMovieConstructionSplitBandTrace.Sink,
-  ): IAutoMovieConstructionSplitBand.IBand | string {
+  ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IBand> {
     const factor: number = refine(input);
-    const made: IAutoMovieConstructionSplitBand.IBand | string = build(
+    const made: IAutoMovieResult<IAutoMovieConstructionSplitBand.IBand> = build(
       factor === 1 ? input : { ...input, count: factor * input.count },
       trace,
     );
-    if (typeof made === "string" || factor === 1) return made;
-    const every: <T>(list: T[]) => T[] = <T>(list: T[]): T[] =>
-      list.filter((_: T, j: number): boolean => j % factor === 0);
+    if (!made.success || factor === 1) return made;
+    const value: IAutoMovieConstructionSplitBand.IBand = made.value;
+    function every<T>(list: T[]): T[] {
+      return list.filter((_: T, j: number): boolean => j % factor === 0);
+    }
     return {
-      ...made,
-      hostPhases: every(made.hostPhases),
-      loop: every(made.loop),
-      childPhases: every(made.childPhases),
+      success: true,
+      value: {
+        ...value,
+        hostPhases: every(value.hostPhases),
+        loop: every(value.loop),
+        childPhases: every(value.childPhases),
+      },
     };
   }
 
@@ -123,18 +129,18 @@ export namespace AutoMovieEngineConstructionSplitBand {
    * @param input The band's sides, stretches, corner and crease.
    * @param trace Optional nonthrowing observer of detached actual strip work;
    *   absent, no snapshots are made.
-   * @returns The band with each column's host phase (NaN on a seam's inner
-   *   columns), or the refusal.
+   * @returns The band with each column's host phase (null on a seam's inner
+   *   columns, which read no host), or the refusal.
    */
   export function fan(
     input: IAutoMovieConstructionSplitBand.IFanInput,
     count: number,
     trace?: IAutoMovieConstructionSplitBandTrace.Sink,
-  ): (IAutoMovieConstructionSplitBand.IStrip & { phases: number[] }) | string {
+  ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IFan> {
     const stretches: IAutoMovieConstructionSplitBand.IStretch[] =
       input.stretches;
     if (stretches[0]?.kind !== "arc")
-      return "the loop does not start on an arc";
+      return { success: false, reason: "the loop does not start on an arc" };
     if (
       stretches.reduce(
         (sum: number, s: IAutoMovieConstructionSplitBand.IStretch): number =>
@@ -142,7 +148,10 @@ export namespace AutoMovieEngineConstructionSplitBand {
         0,
       ) !== count
     )
-      return "the stretches' columns do not add up to the band's";
+      return {
+        success: false,
+        reason: "the stretches' columns do not add up to the band's",
+      };
     const n: number = count;
     const step: number = (2 * Math.PI) / n;
 
@@ -157,45 +166,50 @@ export namespace AutoMovieEngineConstructionSplitBand {
         }
       },
     );
-    const previous = (i: number): IAutoMovieConstructionSplitBand.IStretch =>
-      stretches[(i - 1 + stretches.length) % stretches.length]!;
+    function previous(i: number): IAutoMovieConstructionSplitBand.IStretch {
+      return stretches[(i - 1 + stretches.length) % stretches.length]!;
+    }
 
     // A seam's first column is the fork ending the arc before it: read as that arc's last phase.
-    const phases: number[] = owner.map((i: number, k: number): number => {
-      const s: IAutoMovieConstructionSplitBand.IStretch = stretches[i]!;
-      if (s.kind === "arc")
-        return s.from + ((s.to - s.from) * within[k]!) / s.columns;
-      const before: IAutoMovieConstructionSplitBand.IStretch = previous(i);
-      return within[k] === 0 && before.kind === "arc" ? before.to : NaN;
-    });
-    // A seam column reads no host jet unless it ends the arc before it.
-    const jets: (IAutoMovieSolidSurface.IJet | null)[] = owner.map(
-      (i: number, k: number): IAutoMovieSolidSurface.IJet | null =>
-        stretches[i]!.kind === "arc" ||
-        (within[k] === 0 && previous(i).kind === "arc")
-          ? input.host.surface.jet(input.host.station, phases[k]!)
-          : null,
+    const phases: (number | null)[] = owner.map(
+      (i: number, k: number): number | null => {
+        const s: IAutoMovieConstructionSplitBand.IStretch = stretches[i]!;
+        if (s.kind === "arc")
+          return s.from + ((s.to - s.from) * within[k]!) / s.columns;
+        const before: IAutoMovieConstructionSplitBand.IStretch = previous(i);
+        return within[k] === 0 && before.kind === "arc" ? before.to : null;
+      },
     );
-    const share = (
-      s: Extract<IAutoMovieConstructionSplitBand.IStretch, { kind: "seam" }>,
+    // A seam column reads no host jet unless it ends the arc before it.
+    const jets: (IAutoMovieSolidSurface.IJet | null)[] = phases.map(
+      (phase: number | null): IAutoMovieSolidSurface.IJet | null =>
+        phase === null
+          ? null
+          : input.host.surface.jet(input.host.station, phase),
+    );
+    function share(
+      s: IAutoMovieConstructionSplitBandStretchSeam,
       j: number,
-    ): number => (s.forward ? j / s.columns : 1 - j / s.columns);
+    ): number {
+      return s.forward ? j / s.columns : 1 - j / s.columns;
+    }
     const loop: AutoMovieVector3Tuple[] = owner.map(
       (i: number, k: number): AutoMovieVector3Tuple => {
         const jet: IAutoMovieSolidSurface.IJet | null = jets[k]!;
         if (jet !== null) return [jet.p[0]!, jet.p[1]!, jet.p[2]!];
+        // Only a seam's inner column lacks a host jet; an arc column reads one.
         const s: IAutoMovieConstructionSplitBand.IStretch = stretches[i]!;
-        return s.kind === "seam"
-          ? s.curve.at(share(s, within[k]!)).point
-          : [NaN, NaN, NaN];
+        if (s.kind !== "seam")
+          throw new Error("A fan arc column always reads its host jet");
+        return s.curve.at(share(s, within[k]!)).point;
       },
     );
-    const centroid: AutoMovieVector3Tuple = scale(
+    const centroid: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
       loop.reduce(
         (
           sum: AutoMovieVector3Tuple,
           p: AutoMovieVector3Tuple,
-        ): AutoMovieVector3Tuple => add(sum, p),
+        ): AutoMovieVector3Tuple => AutoMovieEngineSolidVector.add(sum, p),
         [0, 0, 0],
       ),
       1 / n,
@@ -207,12 +221,12 @@ export namespace AutoMovieEngineConstructionSplitBand {
         s: IAutoMovieConstructionSplitBand.IStretch,
       ): AutoMovieVector3Tuple | null => {
         if (s.kind !== "seam") return null;
-        const middle: AutoMovieVector3Tuple = scale(
-          add(s.curve.ends[0], s.curve.ends[1]),
+        const middle: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+          AutoMovieEngineSolidVector.add(s.curve.ends[0], s.curve.ends[1]),
           0.5,
         );
-        const toward: number = dot(s.curve.normal, sub(centroid, middle));
-        return toward === 0 ? null : scale(s.curve.normal, Math.sign(toward));
+        const toward: number = AutoMovieEngineSolidVector.dot(s.curve.normal, AutoMovieEngineSolidVector.sub(centroid, middle));
+        return toward === 0 ? null : AutoMovieEngineSolidVector.scale(s.curve.normal, Math.sign(toward));
       },
     );
     if (
@@ -221,18 +235,24 @@ export namespace AutoMovieEngineConstructionSplitBand {
           s.kind === "seam" && ruling[i] === null,
       )
     )
-      return "a seam plane holds the direction toward the band's loop";
-    const turn = (d: number): number => {
-      if (!(d < input.corner)) return 0;
+      return {
+        success: false,
+        reason: "a seam plane holds the direction toward the band's loop",
+      };
+    function turn(d: number): number {
+      if (d >= input.corner) return 0;
       const x: number = d / input.corner;
       return 1 - x * x * x * (10 - 15 * x + 6 * x * x);
-    };
+    }
     // The ribbons' reach toward each fork (`IAutoMovieConstructionSplit.IProfile.reach`): first derivative by the share, second by its
     // square, so each column only slows across its start and its curvature there, and the band's G2 to the host, are kept.
     const reach: number = input.reach ?? 1;
-    const near = (k: number, L: number): IAutoMovieBlendCrossJet | string => {
-      const made: IAutoMovieBlendCrossJet | string = turned(k, L);
-      if (typeof made === "string" || reach === 1) return made;
+    function near(
+      k: number,
+      L: number,
+    ): IAutoMovieResult<IAutoMovieBlendCrossJet> {
+      const made: IAutoMovieResult<IAutoMovieBlendCrossJet> = turned(k, L);
+      if (!made.success || reach === 1) return made;
       const lambda: number =
         reach +
         (1 - reach) *
@@ -242,12 +262,18 @@ export namespace AutoMovieEngineConstructionSplitBand {
                 step,
             ));
       return {
-        point: made.point,
-        first: scale(made.first, lambda),
-        second: scale(made.second, lambda * lambda),
+        success: true,
+        value: {
+          point: made.value.point,
+          first: AutoMovieEngineSolidVector.scale(made.value.first, lambda),
+          second: AutoMovieEngineSolidVector.scale(made.value.second, lambda * lambda),
+        },
       };
-    };
-    const turned = (k: number, L: number): IAutoMovieBlendCrossJet | string => {
+    }
+    function turned(
+      k: number,
+      L: number,
+    ): IAutoMovieResult<IAutoMovieBlendCrossJet> {
       const i: number = owner[k]!;
       const s: IAutoMovieConstructionSplitBand.IStretch = stretches[i]!;
       const fromStart: number = within[k]! * step;
@@ -258,38 +284,48 @@ export namespace AutoMovieEngineConstructionSplitBand {
           share(s, within[k]!),
         );
         const angle: number = (Math.PI / 4) * turn(Math.min(fromStart, toEnd));
-        const along: AutoMovieVector3Tuple = scale(
+        const along: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
           reading.tangent,
           s.forward ? 1 : -1,
         );
-        const away: AutoMovieVector3Tuple = scale(
+        const away: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
           along,
           fromStart <= toEnd ? 1 : -1,
         );
         return {
-          point: loop[k]!,
-          first: scale(
-            add(
-              scale(ruling[i]!, Math.cos(angle)),
-              scale(away, Math.sin(angle)),
+          success: true,
+          value: {
+            point: loop[k]!,
+            first: AutoMovieEngineSolidVector.scale(
+              AutoMovieEngineSolidVector.add(
+                AutoMovieEngineSolidVector.scale(ruling[i]!, Math.cos(angle)),
+                AutoMovieEngineSolidVector.scale(away, Math.sin(angle)),
+              ),
+              L,
             ),
-            L,
-          ),
-          second: [0, 0, 0],
+            second: [0, 0, 0],
+          },
         };
       }
-      if (jet === null) return `column ${k}: neither on an arc nor on a seam`;
+      if (jet === null)
+        return {
+          success: false,
+          reason: `column ${k}: neither on an arc nor on a seam`,
+        };
       // The chart direction the band leaves along: the station line, or with `square` the line whose image is square to the end ring,
       // `(into, -into (S_u . S_v) / (S_v . S_v))`, so the host's 2-jet along it keeps the band G2 to the host.
       const across: number =
-        input.square === true && dot(jet.v, jet.v) > 0
-          ? (-input.host.into * dot(jet.u, jet.v)) / dot(jet.v, jet.v)
+        input.square === true && AutoMovieEngineSolidVector.dot(jet.v, jet.v) > 0
+          ? (-input.host.into * AutoMovieEngineSolidVector.dot(jet.u, jet.v)) / AutoMovieEngineSolidVector.dot(jet.v, jet.v)
           : 0;
-      const hostSpeed: number = norm(
-        add(scale(jet.u, input.host.into), scale(jet.v, across)),
+      const hostSpeed: number = AutoMovieEngineSolidVector.norm(
+        AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(jet.u, input.host.into), AutoMovieEngineSolidVector.scale(jet.v, across)),
       );
-      if (!(hostSpeed > 0))
-        return `column ${k}: the host's station speed vanishes at its end`;
+      if (hostSpeed <= 0)
+        return {
+          success: false,
+          reason: `column ${k}: the host's station speed vanishes at its end`,
+        };
       const own: IAutoMovieBlendCrossJet = AutoMovieEngineSolidRibbon.of(
         input.host.surface,
         input.host.station,
@@ -308,48 +344,63 @@ export namespace AutoMovieEngineConstructionSplitBand {
         : i;
       const w: number = turn(d);
       const lateral: AutoMovieVector3Tuple | null = ruling[seamIndex] ?? null;
-      if (w === 0 || lateral === null) return own;
-      const ahead: AutoMovieVector3Tuple | null = unit(own.first);
-      const normal: AutoMovieVector3Tuple | null = unit(cross(jet.u, jet.v));
+      if (w === 0 || lateral === null) return { success: true, value: own };
+      const ahead: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(own.first);
+      const normal: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.cross(jet.u, jet.v));
       if (ahead === null || normal === null)
-        return `column ${k}: the host's tangent plane is degenerate`;
-      const side: AutoMovieVector3Tuple | null = unit(
-        sub(
-          sub(lateral, scale(normal, dot(lateral, normal))),
-          scale(ahead, dot(lateral, ahead)),
+        return {
+          success: false,
+          reason: `column ${k}: the host's tangent plane is degenerate`,
+        };
+      const side: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        AutoMovieEngineSolidVector.sub(
+          AutoMovieEngineSolidVector.sub(lateral, AutoMovieEngineSolidVector.scale(normal, AutoMovieEngineSolidVector.dot(lateral, normal))),
+          AutoMovieEngineSolidVector.scale(ahead, AutoMovieEngineSolidVector.dot(lateral, ahead)),
         ),
       );
       if (side === null)
-        return `column ${k}: the seam's ruling has no direction in the host's tangent plane square to its ribbon`;
+        return {
+          success: false,
+          reason: `column ${k}: the seam's ruling has no direction in the host's tangent plane square to its ribbon`,
+        };
       const angle: number = (Math.PI / 4) * w;
       return {
-        point: own.point,
-        first: scale(
-          add(scale(ahead, Math.cos(angle)), scale(side, Math.sin(angle))),
-          L,
-        ),
-        second: scale(own.second, 1 - w),
+        success: true,
+        value: {
+          point: own.point,
+          first: AutoMovieEngineSolidVector.scale(
+            AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(ahead, Math.cos(angle)), AutoMovieEngineSolidVector.scale(side, Math.sin(angle))),
+            L,
+          ),
+          second: AutoMovieEngineSolidVector.scale(own.second, 1 - w),
+        },
       };
-    };
+    }
     const first: IAutoMovieSolidSurface.IJet = jets[0]!;
-    const outward: AutoMovieVector3Tuple | null = unit(
-      scale(cross(first.u, first.v), input.host.surface.orientation),
+    const outward: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+      AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(first.u, first.v), input.host.surface.orientation),
     );
     if (outward === null)
-      return "the host's tangent plane at the loop's start is degenerate";
-    const made: IAutoMovieConstructionSplitBand.IStrip | string = strip(
-      input.name,
-      loop,
-      near,
-      outward,
-      input.child,
-      input.crease,
-      input.correspondence ?? "angle",
-      "common",
-      [],
-      trace,
-    );
-    return typeof made === "string" ? made : { ...made, phases };
+      return {
+        success: false,
+        reason: "the host's tangent plane at the loop's start is degenerate",
+      };
+    const made: IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip> =
+      strip(
+        input.name,
+        loop,
+        near,
+        outward,
+        input.child,
+        input.crease,
+        input.correspondence ?? "angle",
+        "common",
+        [],
+        trace,
+      );
+    return !made.success
+      ? made
+      : { success: true, value: { ...made.value, phases } };
   }
 
   /**
@@ -378,7 +429,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
   export function strip(
     name: string,
     loop: readonly AutoMovieVector3Tuple[],
-    near: (k: number, L: number) => IAutoMovieBlendCrossJet | string,
+    near: (k: number, L: number) => IAutoMovieResult<IAutoMovieBlendCrossJet>,
     outward: AutoMovieVector3Tuple,
     child: IAutoMovieConstructionSplitBand.ISide,
     crease?: IAutoMovieConstructionSplit.ICrease,
@@ -386,56 +437,49 @@ export namespace AutoMovieEngineConstructionSplitBand {
     ribbons: "common" | "column" = "common",
     profiles: readonly IAutoMovieConstructionBandProfile64[] = [],
     trace?: IAutoMovieConstructionSplitBandTrace.Sink,
-  ): IAutoMovieConstructionSplitBand.IStrip | string {
+  ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip> {
     const n: number = loop.length;
-    const phasesResult: IAutoMovieResult<number[]> = PortCurve.correspondence(
-      child,
-      loop,
-      correspondence,
-    );
-    if (!phasesResult.success) {
+    const correspondenceResult: ReturnType<typeof AutoMovieEngineConstructionPortCurve.correspondence> =
+      AutoMovieEngineConstructionPortCurve.correspondence(child, loop, correspondence);
+    if (!correspondenceResult.success) {
       if (trace !== undefined)
-        Trace.emit(trace, {
+        AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
           kind: "refusal",
           stage: "correspondence",
-          reason: phasesResult.reason,
+          reason: correspondenceResult.reason,
           pass: null,
         });
-      return phasesResult.reason;
+      return correspondenceResult;
     }
-    const childPhases: number[] = phasesResult.value;
-
-    const columns: {
-      start: IAutoMovieBlendCrossJet;
-      end: IAutoMovieBlendCrossJet;
-    }[] = [];
+    const childPhases: number[] = correspondenceResult.value;
+    const columns: IStripColumn[] = [];
     for (let k: number = 0; k < n; ++k) {
       const station: number = railAt(child, childPhases[k]!);
       const far: IAutoMovieSolidSurface.IJet = child.surface.jet(
         station,
         childPhases[k]!,
       );
-      const chord: AutoMovieVector3Tuple = sub(far.p, loop[k]!);
-      const L: number = norm(chord);
-      const childSpeed: number = norm(far.u);
-      if (!(L > 0 && childSpeed > 0)) {
+      const chord: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(far.p, loop[k]!);
+      const L: number = AutoMovieEngineSolidVector.norm(chord);
+      const childSpeed: number = AutoMovieEngineSolidVector.norm(far.u);
+      if (L <= 0 || childSpeed <= 0) {
         const reason: string = `column ${k}: the loop point and the child's rail point coincide or the child's station speed vanishes`;
         if (trace !== undefined)
-          Trace.emit(trace, {
+          AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
             kind: "refusal",
             stage: "columns",
             reason,
             pass: null,
           });
-        return reason;
+        return { success: false, reason };
       }
-      const start: IAutoMovieBlendCrossJet | string = near(k, L);
-      if (typeof start === "string") {
+      const start: IAutoMovieResult<IAutoMovieBlendCrossJet> = near(k, L);
+      if (!start.success) {
         if (trace !== undefined)
-          Trace.emit(trace, {
+          AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
             kind: "refusal",
             stage: "columns",
-            reason: start,
+            reason: start.reason,
             pass: null,
           });
         return start;
@@ -454,13 +498,13 @@ export namespace AutoMovieEngineConstructionSplitBand {
           ? own
           : {
               point: own.point,
-              first: combine([
+              first: AutoMovieEngineSolidVector.combine([
                 [1 - w, own.first],
                 [w, chord],
               ]),
-              second: scale(own.second, 1 - w),
+              second: AutoMovieEngineSolidVector.scale(own.second, 1 - w),
             };
-      columns.push({ start, end });
+      columns.push({ start: start.value, end });
     }
 
     // The ribbons' common scale: the largest found factor `f <= 1` of the
@@ -485,14 +529,13 @@ export namespace AutoMovieEngineConstructionSplitBand {
     // column holds at the final factor.
     const backward: number[] = [];
     for (const [k, column] of columns.entries()) {
-      const chord: AutoMovieVector3Tuple = sub(
+      const chord: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
         column.end.point,
         column.start.point,
       );
       if (
-        !(
-          dot(chord, column.start.first) > 0 && dot(chord, column.end.first) > 0
-        )
+        AutoMovieEngineSolidVector.dot(chord, column.start.first) <= 0 ||
+        AutoMovieEngineSolidVector.dot(chord, column.end.first) <= 0
       )
         backward.push(k);
     }
@@ -507,13 +550,13 @@ export namespace AutoMovieEngineConstructionSplitBand {
         const reason: string =
           "no ribbon scale keeps every column monotone along its chord";
         if (trace !== undefined)
-          Trace.emit(trace, {
+          AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
             kind: "refusal",
             stage: "common",
             reason,
             pass: null,
           });
-        return reason;
+        return { success: false, reason };
       }
       factors.push(own);
     }
@@ -527,20 +570,20 @@ export namespace AutoMovieEngineConstructionSplitBand {
           const reason: string =
             "no ribbon scale keeps every column monotone along its chord";
           if (trace !== undefined)
-            Trace.emit(trace, {
+            AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
               kind: "refusal",
               stage: "common",
               reason,
               pass: null,
             });
-          return reason;
+          return { success: false, reason };
         }
         factor = lower;
         settled = false;
       }
     }
     if (trace !== undefined)
-      Trace.emit(trace, {
+      AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
         kind: "prepared",
         name,
         childPhases,
@@ -561,11 +604,12 @@ export namespace AutoMovieEngineConstructionSplitBand {
     // armpit held every one of its 192 columns at 0.093 where nine in ten
     // hold at 1) otherwise turns the whole band within a tenth of its chord
     // at both rails, which shows as a line along each rail.
-    const field: number[] | string =
-      ribbons === "column"
-        ? local(columns, backward, factors, forward, trace)
-        : columns.map((): number => factor);
-    if (typeof field === "string") return field;
+    let field: number[];
+    if (ribbons === "column") {
+      const result = local(columns, backward, factors, forward, trace);
+      if (!result.success) return result;
+      field = result.value;
+    } else field = columns.map((): number => factor);
     const scaled: typeof columns = columns.map(
       (
         column: (typeof columns)[number],
@@ -573,22 +617,25 @@ export namespace AutoMovieEngineConstructionSplitBand {
       ): (typeof columns)[number] => ({
         start: {
           point: column.start.point,
-          first: scale(column.start.first, field[k]!),
-          second: scale(column.start.second, field[k]! * field[k]!),
+          first: AutoMovieEngineSolidVector.scale(column.start.first, field[k]!),
+          second: AutoMovieEngineSolidVector.scale(column.start.second, field[k]! * field[k]!),
         },
         end: {
           point: column.end.point,
-          first: scale(column.end.first, field[k]!),
-          second: scale(column.end.second, field[k]! * field[k]!),
+          first: AutoMovieEngineSolidVector.scale(column.end.first, field[k]!),
+          second: AutoMovieEngineSolidVector.scale(column.end.second, field[k]! * field[k]!),
         },
       }),
     );
 
-    const plain: { chain: IAutoMovieLoftChain; length: number } | null =
-      AutoMovieEngineSolidBlendChain.strip(name, scaled, outward);
+    const plain: IStripPlain | null = AutoMovieEngineSolidBlendChain.strip(
+      name,
+      scaled,
+      outward,
+    );
     const flat: IAutoMovieSolidSurface | null =
       plain === null ? null : AutoMovieEngineSolidChain.surface(plain.chain);
-    const published: { chain: IAutoMovieLoftChain; length: number } | null =
+    const published: IStripPublished | null =
       profiles.length === 0 || plain === null || flat === null
         ? plain
         : AutoMovieEngineSolidBlendChain.strip(
@@ -601,29 +648,28 @@ export namespace AutoMovieEngineConstructionSplitBand {
       const reason: string =
         "the strip has no positive span or no outward side";
       if (trace !== undefined)
-        Trace.emit(trace, {
+        AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
           kind: "refusal",
           stage: "publication",
           reason,
           pass: null,
         });
-      return reason;
+      return { success: false, reason };
     }
-    const surface: IAutoMovieSolidSurface | null = AutoMovieEngineSolidChain.surface(
-      published.chain,
-    );
+    const surface: IAutoMovieSolidSurface | null =
+      AutoMovieEngineSolidChain.surface(published.chain);
     if (surface === null) {
       const reason: string = "the strip chain carries no surface";
       if (trace !== undefined)
-        Trace.emit(trace, {
+        AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
           kind: "refusal",
           stage: "publication",
           reason,
           pass: null,
         });
-      return reason;
+      return { success: false, reason };
     }
-    return {
+    const value: IAutoMovieConstructionSplitBand.IStrip = {
       chain: published.chain,
       surface,
       length: published.length,
@@ -634,6 +680,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
       columns: scaled,
       outward,
     };
+    return { success: true, value };
   }
 
   /**
@@ -641,8 +688,8 @@ export namespace AutoMovieEngineConstructionSplitBand {
    * same rail layers with the profiles' interior cross sections (`sections`),
    * each laid from the plain strip's own point along the inward unit normal of
    * the surface the profile is carried on. A port carries it on its exact band
-   * (`AutoMovieEngineConstructionPortBand.carried`), so the depth is measured on the
-   * band the port publishes as its face.
+   * (`AutoMovieEngineConstructionPortBand.carried`), so the depth is measured
+   * on the band the port publishes as its face.
    *
    * @param plain The strip built without profiles.
    * @param profiles The profiles, depths in mm.
@@ -654,27 +701,32 @@ export namespace AutoMovieEngineConstructionSplitBand {
     plain: IAutoMovieConstructionSplitBand.IStrip,
     profiles: readonly IAutoMovieConstructionBandProfile64[],
     normals: IAutoMovieSolidSurface,
-  ): { chain: IAutoMovieLoftChain; surface: IAutoMovieSolidSurface } | string {
-    const made: { chain: IAutoMovieLoftChain; length: number } | null =
-      AutoMovieEngineSolidBlendChain.strip(
-        plain.chain.name,
-        plain.columns,
-        plain.outward,
-        sections(
-          plain.surface,
-          plain.length,
-          plain.loop.length,
-          profiles,
-          normals,
-        ),
-      );
-    if (made === null)
-      return "the profiled strip has no positive span or no outward side";
-    const surface: IAutoMovieSolidSurface | null = AutoMovieEngineSolidChain.surface(
-      made.chain,
+  ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IProfiled> {
+    const made: IProfiledMade | null = AutoMovieEngineSolidBlendChain.strip(
+      plain.chain.name,
+      plain.columns,
+      plain.outward,
+      sections(
+        plain.surface,
+        plain.length,
+        plain.loop.length,
+        profiles,
+        normals,
+      ),
     );
-    if (surface === null) return "the profiled strip chain carries no surface";
-    return { chain: made.chain, surface };
+    if (made === null)
+      return {
+        success: false,
+        reason: "the profiled strip has no positive span or no outward side",
+      };
+    const surface: IAutoMovieSolidSurface | null =
+      AutoMovieEngineSolidChain.surface(made.chain);
+    if (surface === null)
+      return {
+        success: false,
+        reason: "the profiled strip chain carries no surface",
+      };
+    return { success: true, value: { chain: made.chain, surface } };
   }
 
   /**
@@ -722,7 +774,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
     while (!monotone(column, lo)) {
       hi = lo;
       lo /= 2;
-      if (!(lo > 1e-9)) return null;
+      if (lo <= 1e-9) return null;
     }
     for (let step: number = 0; step < 40; ++step) {
       const mid: number = (lo + hi) / 2;
@@ -748,40 +800,38 @@ export namespace AutoMovieEngineConstructionSplitBand {
   function refine(input: IAutoMovieConstructionSplitBand.IInput): number {
     const seam: IAutoMovieConstructionSplitBand.IInput["seam"] = input.seam;
     if (seam === undefined) return 1;
+    // Bound after the straight-chord return, so the hoisted reader below sees
+    // a present seam curve.
+    const curve: NonNullable<
+      IAutoMovieConstructionSplitBand.IInput["seam"]
+    >["curve"] = seam.curve;
     const n: number = input.count;
     const m: number = n / 2;
     const [alpha, beta]: [number, number] = input.arc;
-    const ring: (k: number) => AutoMovieVector3Tuple = (
-      k: number,
-    ): AutoMovieVector3Tuple =>
-      input.host.surface.jet(
+    function ring(k: number): AutoMovieVector3Tuple {
+      return input.host.surface.jet(
         input.host.station,
         alpha + ((beta - alpha) * k) / m,
       ).p;
+    }
     const start: AutoMovieVector3Tuple = ring(0);
     const finish: AutoMovieVector3Tuple = ring(m);
     const reversed: boolean =
-      norm(sub(seam.curve.ends[0], finish)) >
-      norm(sub(seam.curve.ends[0], start));
-    const onSeam: (k: number) => AutoMovieVector3Tuple = (
-      k: number,
-    ): AutoMovieVector3Tuple =>
-      seam.curve.at(reversed ? 1 - (k - m) / m : (k - m) / m).point;
-    const turn: (
+      AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(curve.ends[0], finish)) > AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(curve.ends[0], start));
+    function onSeam(k: number): AutoMovieVector3Tuple {
+      return curve.at(reversed ? 1 - (k - m) / m : (k - m) / m).point;
+    }
+    function turn(
       a: AutoMovieVector3Tuple,
       b: AutoMovieVector3Tuple,
       c: AutoMovieVector3Tuple,
-    ) => number = (
-      a: AutoMovieVector3Tuple,
-      b: AutoMovieVector3Tuple,
-      c: AutoMovieVector3Tuple,
-    ): number => {
-      const u: AutoMovieVector3Tuple | null = unit(sub(b, a));
-      const v: AutoMovieVector3Tuple | null = unit(sub(c, b));
+    ): number {
+      const u: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(b, a));
+      const v: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(c, b));
       return u === null || v === null
         ? 0
-        : (Math.acos(Math.max(-1, Math.min(1, dot(u, v)))) * 180) / Math.PI;
-    };
+        : (Math.acos(Math.max(-1, Math.min(1, AutoMovieEngineSolidVector.dot(u, v)))) * 180) / Math.PI;
+    }
     const turns: number[] = [
       turn(ring(0), ring(1), ring(2)),
       turn(ring(m - 2), ring(m - 1), ring(m)),
@@ -797,7 +847,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
   function build(
     input: IAutoMovieConstructionSplitBand.IInput,
     trace?: IAutoMovieConstructionSplitBandTrace.Sink,
-  ): IAutoMovieConstructionSplitBand.IBand | string {
+  ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IBand> {
     const n: number = input.count;
     const m: number = n / 2;
     const [alpha, beta]: [number, number] = input.arc;
@@ -819,8 +869,8 @@ export namespace AutoMovieEngineConstructionSplitBand {
     const seam: IAutoMovieConstructionSplitBand.IInput["seam"] = input.seam;
     const reversed: boolean =
       seam !== undefined &&
-      norm(sub(seam.curve.ends[0], finish)) >
-        norm(sub(seam.curve.ends[0], start));
+      AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(seam.curve.ends[0], finish)) >
+        AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(seam.curve.ends[0], start));
     const seamAt: (IAutoMovieConstructionSplitSeam.IPoint | null)[] =
       Array.from(
         { length: n },
@@ -838,7 +888,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
         k <= m
           ? [...ring[k]!.p]
           : (seamAt[k]?.point ??
-            add(finish, scale(sub(start, finish), (k - m) / m))),
+            AutoMovieEngineSolidVector.add(finish, AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.sub(start, finish), (k - m) / m))),
     );
     // The start ribbon: the host's 2-jet leaving its end on the arc; on the
     // chord the declared ruling in the end section's plane, square to the
@@ -848,50 +898,60 @@ export namespace AutoMovieEngineConstructionSplitBand {
     // facing out along the end normal). A ruling along the end normal would
     // send both bands off the chord in the same direction: two sheets
     // tangent back to back, a tent along the seam.
-    const along: AutoMovieVector3Tuple | null = unit(sub(start, finish));
-    const toward: AutoMovieVector3Tuple = sub(
+    const along: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(start, finish));
+    const toward: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
       ring[Math.floor(m / 2)]!.p,
-      scale(add(start, finish), 0.5),
+      AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.add(start, finish), 0.5),
     );
     // A curved seam's ruling: the seam plane's normal toward this band's arc.
     const lateral: AutoMovieVector3Tuple | null =
       seam !== undefined
-        ? dot(seam.curve.normal, toward) === 0
+        ? AutoMovieEngineSolidVector.dot(seam.curve.normal, toward) === 0
           ? null
-          : scale(seam.curve.normal, Math.sign(dot(seam.curve.normal, toward)))
+          : AutoMovieEngineSolidVector.scale(seam.curve.normal, Math.sign(AutoMovieEngineSolidVector.dot(seam.curve.normal, toward)))
         : along === null
           ? null
-          : unit(
-              sub(
-                sub(toward, scale(along, dot(toward, along))),
-                scale(input.normal, dot(toward, input.normal)),
+          : AutoMovieEngineSolidVector.unit(
+              AutoMovieEngineSolidVector.sub(
+                AutoMovieEngineSolidVector.sub(toward, AutoMovieEngineSolidVector.scale(along, AutoMovieEngineSolidVector.dot(toward, along))),
+                AutoMovieEngineSolidVector.scale(input.normal, AutoMovieEngineSolidVector.dot(toward, input.normal)),
               ),
             );
     if (lateral === null)
-      return seam === undefined
-        ? "the chord gives no direction square to it in the end plane toward the arc"
-        : "the seam plane holds the direction toward the band's arc";
+      return {
+        success: false,
+        reason:
+          seam === undefined
+            ? "the chord gives no direction square to it in the end plane toward the arc"
+            : "the seam plane holds the direction toward the band's arc",
+      };
+    // Bound after the refusal, so the hoisted reader below sees a present
+    // ruling.
+    const ruling: AutoMovieVector3Tuple = lateral;
     // The ribbons' turn at the forks (`IAutoMovieConstructionSplit.IProfile`):
     // `pi / 4` at a fork, falling by the quintic smoothstep to 0 at `corner`
     // of clock from it, so the ribbon fields stay C2 along the loop.
     const step: number = (2 * Math.PI) / n;
-    const share: (d: number) => number = (d: number): number => {
-      if (seam === undefined || !(d < seam.corner)) return 0;
+    function share(d: number): number {
+      if (seam === undefined || d >= seam.corner) return 0;
       const x: number = d / seam.corner;
       return 1 - x * x * x * (10 - 15 * x + 6 * x * x);
-    };
-    const near: (k: number, L: number) => IAutoMovieBlendCrossJet | string = (
+    }
+    function near(
       k: number,
       L: number,
-    ): IAutoMovieBlendCrossJet | string => {
+    ): IAutoMovieResult<IAutoMovieBlendCrossJet> {
       if (k > m) {
         const reading: IAutoMovieConstructionSplitSeam.IPoint | null =
           seamAt[k] ?? null;
         if (reading === null)
           return {
-            point: loop[k]!,
-            first: scale(lateral, L),
-            second: [0, 0, 0],
+            success: true,
+            value: {
+              point: loop[k]!,
+              first: AutoMovieEngineSolidVector.scale(ruling, L),
+              second: [0, 0, 0],
+            },
           };
         // On the seam: from the ruling toward the seam's direction away from
         // the nearer fork. Rising share from `finish` is the seam's tangent
@@ -900,22 +960,28 @@ export namespace AutoMovieEngineConstructionSplitBand {
         const fromStart: number = (n - k) * step;
         const angle: number =
           (Math.PI / 4) * share(Math.min(fromFinish, fromStart));
-        const away: AutoMovieVector3Tuple = scale(
+        const away: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
           reading.tangent,
           (fromFinish <= fromStart ? 1 : -1) * (reversed ? -1 : 1),
         );
         return {
-          point: loop[k]!,
-          first: scale(
-            add(scale(lateral, Math.cos(angle)), scale(away, Math.sin(angle))),
-            L,
-          ),
-          second: [0, 0, 0],
+          success: true,
+          value: {
+            point: loop[k]!,
+            first: AutoMovieEngineSolidVector.scale(
+              AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(ruling, Math.cos(angle)), AutoMovieEngineSolidVector.scale(away, Math.sin(angle))),
+              L,
+            ),
+            second: [0, 0, 0],
+          },
         };
       }
-      const hostSpeed: number = norm(ring[k]!.u);
-      if (!(hostSpeed > 0))
-        return `column ${k}: the host's station speed vanishes at its end`;
+      const hostSpeed: number = AutoMovieEngineSolidVector.norm(ring[k]!.u);
+      if (hostSpeed <= 0)
+        return {
+          success: false,
+          reason: `column ${k}: the host's station speed vanishes at its end`,
+        };
       const own: IAutoMovieBlendCrossJet = AutoMovieEngineSolidRibbon.of(
         input.host.surface,
         input.host.station,
@@ -925,54 +991,69 @@ export namespace AutoMovieEngineConstructionSplitBand {
         L / hostSpeed,
       );
       const w: number = share(Math.min(k, m - k) * step);
-      if (w === 0) return own;
+      if (w === 0) return { success: true, value: own };
       // On the arc: from the host's own ribbon toward the ruling, inside the
       // host's tangent plane (the ruling's part square to the host normal and
       // to the ribbon), so the band stays G1 to the host; its second
       // derivative falls with the turn's share.
-      const ahead: AutoMovieVector3Tuple | null = unit(own.first);
-      const normal: AutoMovieVector3Tuple | null = unit(
-        cross(ring[k]!.u, ring[k]!.v),
+      const ahead: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(own.first);
+      const normal: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        AutoMovieEngineSolidVector.cross(ring[k]!.u, ring[k]!.v),
       );
       if (ahead === null || normal === null)
-        return `column ${k}: the host's tangent plane is degenerate`;
-      const side: AutoMovieVector3Tuple | null = unit(
-        sub(
-          sub(lateral, scale(normal, dot(lateral, normal))),
-          scale(ahead, dot(lateral, ahead)),
+        return {
+          success: false,
+          reason: `column ${k}: the host's tangent plane is degenerate`,
+        };
+      const side: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        AutoMovieEngineSolidVector.sub(
+          AutoMovieEngineSolidVector.sub(ruling, AutoMovieEngineSolidVector.scale(normal, AutoMovieEngineSolidVector.dot(ruling, normal))),
+          AutoMovieEngineSolidVector.scale(ahead, AutoMovieEngineSolidVector.dot(ruling, ahead)),
         ),
       );
       if (side === null)
-        return `column ${k}: the seam's ruling has no direction in the host's tangent plane square to its ribbon`;
+        return {
+          success: false,
+          reason: `column ${k}: the seam's ruling has no direction in the host's tangent plane square to its ribbon`,
+        };
       const angle: number = (Math.PI / 4) * w;
       return {
-        point: own.point,
-        first: scale(
-          add(scale(ahead, Math.cos(angle)), scale(side, Math.sin(angle))),
-          L,
-        ),
-        second: scale(own.second, 1 - w),
+        success: true,
+        value: {
+          point: own.point,
+          first: AutoMovieEngineSolidVector.scale(
+            AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(ahead, Math.cos(angle)), AutoMovieEngineSolidVector.scale(side, Math.sin(angle))),
+            L,
+          ),
+          second: AutoMovieEngineSolidVector.scale(own.second, 1 - w),
+        },
       };
-    };
+    }
     // The outward side: the host's outward normal at column 0.
-    const outward: AutoMovieVector3Tuple | null = unit(
-      scale(cross(ring[0]!.u, ring[0]!.v), input.host.surface.orientation),
+    const outward: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+      AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(ring[0]!.u, ring[0]!.v), input.host.surface.orientation),
     );
     if (outward === null)
-      return "the host's tangent plane at the arc's start is degenerate";
-    const made: IAutoMovieConstructionSplitBand.IStrip | string = strip(
-      input.name,
-      loop,
-      near,
-      outward,
-      input.child,
-      input.crease,
-      input.correspondence ?? "angle",
-      "common",
-      [],
-      trace,
-    );
-    return typeof made === "string" ? made : { ...made, hostPhases };
+      return {
+        success: false,
+        reason: "the host's tangent plane at the arc's start is degenerate",
+      };
+    const made: IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip> =
+      strip(
+        input.name,
+        loop,
+        near,
+        outward,
+        input.child,
+        input.crease,
+        input.correspondence ?? "angle",
+        "common",
+        [],
+        trace,
+      );
+    return !made.success
+      ? made
+      : { success: true, value: { ...made.value, hostPhases } };
   }
 
   /*
@@ -1000,14 +1081,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
     n: number,
     profiles: readonly IAutoMovieConstructionBandProfile64[],
     normals: IAutoMovieSolidSurface = plain,
-  ): {
-    t: number;
-    jets: [
-      AutoMovieVector3Tuple,
-      AutoMovieVector3Tuple,
-      AutoMovieVector3Tuple,
-    ][];
-  }[] {
+  ): ISectionsResultItem[] {
     const shares: number[] = [
       ...new Set(
         profiles.flatMap((p: IAutoMovieConstructionBandProfile64): number[] =>
@@ -1049,18 +1123,18 @@ export namespace AutoMovieEngineConstructionSplitBand {
             const c: number = (2 * Math.PI * k) / n;
             const jet: IAutoMovieSolidSurface.IJet = plain.jet(t * L, c);
             const p: AutoMovieVector3Tuple = [jet.p[0], jet.p[1], jet.p[2]];
-            const d1: AutoMovieVector3Tuple = scale(
+            const d1: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
               [jet.u[0], jet.u[1], jet.u[2]],
               L,
             );
-            const d2: AutoMovieVector3Tuple = scale(
+            const d2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
               [jet.uu[0], jet.uu[1], jet.uu[2]],
               L * L,
             );
             const carrier: IAutoMovieSolidSurface.IJet =
               normals === plain ? jet : normals.jet(t * L, c);
-            const normal: AutoMovieVector3Tuple | null = unit(
-              scale(cross(carrier.u, carrier.v), normals.orientation),
+            const normal: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+              AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(carrier.u, carrier.v), normals.orientation),
             );
             let depth: [number, number, number] = [0, 0, 0];
             profiles.forEach(
@@ -1075,9 +1149,9 @@ export namespace AutoMovieEngineConstructionSplitBand {
             );
             if (normal === null) return [p, d1, d2];
             return [
-              sub(p, scale(normal, depth[0])),
-              sub(d1, scale(normal, depth[1])),
-              sub(d2, scale(normal, depth[2])),
+              AutoMovieEngineSolidVector.sub(p, AutoMovieEngineSolidVector.scale(normal, depth[0])),
+              AutoMovieEngineSolidVector.sub(d1, AutoMovieEngineSolidVector.scale(normal, depth[1])),
+              AutoMovieEngineSolidVector.sub(d2, AutoMovieEngineSolidVector.scale(normal, depth[2])),
             ];
           },
         ),
@@ -1154,21 +1228,21 @@ export namespace AutoMovieEngineConstructionSplitBand {
   function monotone(column: IAutoMovieBlendColumn, f: number): boolean {
     const a: AutoMovieVector3Tuple = column.start.point;
     const b: AutoMovieVector3Tuple = column.end.point;
-    const chord: AutoMovieVector3Tuple = sub(b, a);
-    const a1: AutoMovieVector3Tuple = scale(column.start.first, f);
-    const a2: AutoMovieVector3Tuple = scale(column.start.second, f * f);
-    const b1: AutoMovieVector3Tuple = scale(column.end.first, f);
-    const b2: AutoMovieVector3Tuple = scale(column.end.second, f * f);
+    const chord: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(b, a);
+    const a1: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(column.start.first, f);
+    const a2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(column.start.second, f * f);
+    const b1: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(column.end.first, f);
+    const b2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(column.end.second, f * f);
     const controls: AutoMovieVector3Tuple[] = [
       a,
-      add(a, scale(a1, 1 / 5)),
-      add(add(a, scale(a1, 2 / 5)), scale(a2, 1 / 20)),
-      add(add(b, scale(b1, -2 / 5)), scale(b2, 1 / 20)),
-      add(b, scale(b1, -1 / 5)),
+      AutoMovieEngineSolidVector.add(a, AutoMovieEngineSolidVector.scale(a1, 1 / 5)),
+      AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.add(a, AutoMovieEngineSolidVector.scale(a1, 2 / 5)), AutoMovieEngineSolidVector.scale(a2, 1 / 20)),
+      AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.add(b, AutoMovieEngineSolidVector.scale(b1, -2 / 5)), AutoMovieEngineSolidVector.scale(b2, 1 / 20)),
+      AutoMovieEngineSolidVector.add(b, AutoMovieEngineSolidVector.scale(b1, -1 / 5)),
       b,
     ];
     const along: number[] = controls.map((p: AutoMovieVector3Tuple): number =>
-      dot(sub(p, a), chord),
+      AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, a), chord),
     );
     return along.every(
       (x: number, i: number): boolean => i === 0 || x >= along[i - 1]!,
@@ -1235,9 +1309,10 @@ export namespace AutoMovieEngineConstructionSplitBand {
     factors: readonly number[],
     forward: readonly IAutoMovieBlendColumn[],
     trace?: IAutoMovieConstructionSplitBandTrace.Sink,
-  ): number[] | string {
+  ): IAutoMovieResult<number[]> {
     const n: number = columns.length;
-    if (forward.length === 0) return columns.map((): number => 1);
+    if (forward.length === 0)
+      return { success: true, value: columns.map((): number => 1) };
     const turn: number = 2 * Math.PI;
     const own: number[] = columns.map(
       (column: IAutoMovieBlendColumn): number => {
@@ -1245,20 +1320,20 @@ export namespace AutoMovieEngineConstructionSplitBand {
         return i < 0 ? Infinity : Math.log(factors[i]!);
       },
     );
-    const distance = (j: number, k: number): number => {
+    function distance(j: number, k: number): number {
       const d: number = Math.abs(j - k) % n;
       return (turn * Math.min(d, n - d)) / n;
-    };
+    }
     // The targets the envelope is built on: each forward column's own log scale, pushed further down wherever the smoothing still carries
     // the field above the column's own.
     const goal: number[] = [...own];
     let lastField: number[] | null = null;
     let hadPredicate: boolean = false;
     for (let pass: number = 0; pass < 64; ++pass) {
-      const observedOwn: IAutoMovieConstructionSplitBandTrace.Target[] =
-        trace === undefined ? [] : Trace.targets(own, backward);
-      const observedGoal: IAutoMovieConstructionSplitBandTrace.Target[] =
-        trace === undefined ? [] : Trace.targets(goal, backward);
+      const observedOwn: IAutoMovieConstructionSplitBandTrace.ITarget[] =
+        trace === undefined ? [] : AutoMovieEngineConstructionSplitBandTrace.targets(own, backward);
+      const observedGoal: IAutoMovieConstructionSplitBandTrace.ITarget[] =
+        trace === undefined ? [] : AutoMovieEngineConstructionSplitBandTrace.targets(goal, backward);
       const adjustments: IAutoMovieConstructionSplitBandTrace.IAdjustment[] =
         [];
       const envelope: number[] = columns.map(
@@ -1308,7 +1383,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
           const reason: string =
             "no ribbon scale keeps every column monotone along its chord";
           if (trace !== undefined) {
-            Trace.emit(trace, {
+            AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
               kind: "local-pass",
               pass,
               backward: [...backward],
@@ -1320,14 +1395,14 @@ export namespace AutoMovieEngineConstructionSplitBand {
               adjustments,
               settled: false,
             });
-            Trace.emit(trace, {
+            AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
               kind: "refusal",
               stage: "local",
               reason,
               pass,
             });
           }
-          return reason;
+          return { success: false, reason };
         }
         own[k] = Math.log(lower);
         goal[k] = Math.min(goal[k]!, own[k]!);
@@ -1341,7 +1416,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
         settled = false;
       }
       if (trace !== undefined)
-        Trace.emit(trace, {
+        AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
           kind: "local-pass",
           pass,
           backward: [...backward],
@@ -1353,7 +1428,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
           adjustments,
           settled,
         });
-      if (settled) return field;
+      if (settled) return { success: true, value: field };
     }
 
     // The original settled returns above keep their exact arithmetic. Only
@@ -1372,8 +1447,8 @@ export namespace AutoMovieEngineConstructionSplitBand {
         });
         ++forwardIndex;
       }
-      const result: IAutoMovieConstructionLocalScaleMinorant.Result =
-        Minorant.create(
+      const result: IAutoMovieConstructionLocalScaleMinorant.IResult =
+        AutoMovieEngineConstructionLocalScaleMinorant.create(
           lastField,
           caps,
           (
@@ -1383,12 +1458,12 @@ export namespace AutoMovieEngineConstructionSplitBand {
           ): string | null => {
             const column: IAutoMovieBlendColumn = columns[index]!;
             for (const ribbon of [column.start, column.end]) {
-              const first: AutoMovieVector3Tuple = scale(ribbon.first, factor);
-              const second: AutoMovieVector3Tuple = scale(
+              const first: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(ribbon.first, factor);
+              const second: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
                 ribbon.second,
                 factor * factor,
               );
-              if ((isForward || norm(ribbon.first) > 0) && !(norm(first) > 0))
+              if ((isForward || AutoMovieEngineSolidVector.norm(ribbon.first) > 0) && AutoMovieEngineSolidVector.norm(first) <= 0)
                 return "a scaled first ribbon vector vanishes";
               if (
                 ribbon.second.some(
@@ -1403,25 +1478,52 @@ export namespace AutoMovieEngineConstructionSplitBand {
             return null;
           },
         );
-      if (trace !== undefined) Trace.emit(trace, { kind: "minorant", result });
-      if (result.kind === "accepted") return result.field;
+      if (trace !== undefined) AutoMovieEngineConstructionSplitBandTrace.emit(trace, { kind: "minorant", result });
+      if (result.success) return { success: true, value: result.field };
       const reason: string = `no smooth ribbon scale: ${result.stage}${result.index === null ? "" : " at column " + result.index}: ${result.reason}`;
       if (trace !== undefined)
-        Trace.emit(trace, {
+        AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
           kind: "refusal",
           stage: "local",
           reason,
           pass: 63,
         });
-      return reason;
+      return { success: false, reason };
     }
     const reason: string =
       "no smooth ribbon scale keeps every column monotone along its chord";
     if (trace !== undefined)
-      Trace.emit(trace, { kind: "refusal", stage: "local", reason, pass: 63 });
-    return reason;
+      AutoMovieEngineConstructionSplitBandTrace.emit(trace, { kind: "refusal", stage: "local", reason, pass: 63 });
+    return { success: false, reason };
+  }
+
+  interface IStripColumn {
+    start: IAutoMovieBlendCrossJet;
+    end: IAutoMovieBlendCrossJet;
+  }
+
+  interface IStripPlain {
+    chain: IAutoMovieLoftChain;
+    length: number;
+  }
+
+  interface IStripPublished {
+    chain: IAutoMovieLoftChain;
+    length: number;
+  }
+
+  interface IProfiledMade {
+    chain: IAutoMovieLoftChain;
+    length: number;
+  }
+
+  interface ISectionsResultItem {
+    t: number;
+    jets: [
+      AutoMovieVector3Tuple,
+      AutoMovieVector3Tuple,
+      AutoMovieVector3Tuple,
+    ][];
   }
 }
 
-const { add, combine, cross, dot, norm, scale, sub, unit } =
-  AutoMovieEngineSolidVector;

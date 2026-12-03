@@ -1,17 +1,20 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMatrix3,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * How far a seated rider leans the trunk forward to reach what the hands hold
@@ -47,72 +50,129 @@ export namespace HumanMountReach {
    * entered posture that reaches both, or the least worst excess reach when
    * the arcs do not overlap.
    */
-  export function reach(
+  export function prepareReach(
     body: IAutoMovieMotionHumanBody,
-    seated: IAutoMovieMotionHumanPosture,
-    sides: readonly AutoMovieHumanSide[],
-    bow: (degrees: number) => IAutoMovieMotionHumanPosture = (
-      degrees: number,
-    ): IAutoMovieMotionHumanPosture => HumanMountRider.leant(seated, degrees),
     span: readonly [number, number] = [0, HumanMountRider.LEAN],
   ): (
-    points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
-  ) => number {
-    if (sides.length === 0) return (): number => 0;
+    seated: IAutoMovieMotionHumanPosture,
+    sides: readonly AutoMovieHumanSide[],
+    bow?: (degrees: number) => IAutoMovieMotionHumanPosture,
+  ) => (points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>) => number {
     // The shoulders at three flexions, 0, half and the whole of `LEAN`.
     const angles: readonly [number, number, number] = [
       0,
       HumanMountRider.LEAN / 2,
       HumanMountRider.LEAN,
     ];
-    const read: ReturnType<typeof poseBones>[] = readSamples(
-      body,
-      bow,
-      angles,
-      sides,
-    );
-    const frame: ReturnType<typeof circle> = circle(
+    // The first resolution reads the shoulders, elbows and wrists, the others
+    // the shoulders alone, through one forward-kinematics reader each.
+    const shoulderRead: IHumanPoseBones = preparePoseBones(body, [
+      "leftUpperArm",
+      "rightUpperArm",
+    ]);
+    const measuredRead: IHumanPoseBones = preparePoseBones(body, [
+      "leftUpperArm",
+      "rightUpperArm",
+      "leftLowerArm",
+      "leftHand",
+      "rightLowerArm",
+      "rightHand",
+    ]);
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
+    const frame: ReturnType<typeof prepareCircle> = prepareCircle(
       angles.map((degrees: number): number => (degrees * Math.PI) / 180) as [
         number,
         number,
         number,
       ],
     );
-    const circles: Map<AutoMovieHumanSide, ICircle> = new Map(
-      sides.map((side: AutoMovieHumanSide): [AutoMovieHumanSide, ICircle] => {
-        const at: (k: number) => IAutoMovieVector3 = (
-          k: number,
-        ): IAutoMovieVector3 => read[k]!.get(`${side}UpperArm`)!.worldPosition;
-        const elbow: IAutoMovieVector3 = read[0]!.get(
-          `${side}LowerArm`,
-        )!.worldPosition;
-        const wrist: IAutoMovieVector3 = read[0]!.get(
-          `${side}Hand`,
-        )!.worldPosition;
-        return [
-          side,
-          {
-            ...frame([at(0), at(1), at(2)]),
-            reach:
-              HumanMountRider.ARM *
-              (AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(elbow, at(0))) +
-                AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(wrist, elbow))),
-          },
-        ];
-      }),
-    );
     const least: number = (span[0] * Math.PI) / 180;
     const most: number = (span[1] * Math.PI) / 180;
+    const period: number = 2 * Math.PI;
+    // The angles of `turn`, brought into the span by whole turns, none when it is past it.
+    const within = (turn: number): number[] => {
+      const angle: number = turn + period * Math.ceil((least - turn) / period);
+      return angle <= most ? [angle] : [];
+    };
+    const zeroes = (arc: IArc): number[] => {
+      const amplitude: number = Math.hypot(arc.cos, arc.sin);
+      if (amplitude === 0 || Math.abs(arc.k) > amplitude) return [];
+      const phase: number = Math.atan2(arc.sin, arc.cos);
+      const turn: number = Math.acos(-arc.k / amplitude);
+      return [...within(phase - turn), ...within(phase + turn)];
+    };
     return (
+      seated: IAutoMovieMotionHumanPosture,
+      sides: readonly AutoMovieHumanSide[],
+      bow: (degrees: number) => IAutoMovieMotionHumanPosture = (
+        degrees: number,
+      ): IAutoMovieMotionHumanPosture =>
+        HumanMountRider.leant(seated, degrees),
+    ): ((
       points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
-    ): number => {
+    ) => number) => {
+      if (sides.length === 0) return (): number => 0;
+      const read: IAutoMovieResolvedBones[] = angles.map(
+        (degrees: number, index: number): IAutoMovieResolvedBones => {
+          const pose: IAutoMoviePose = resolve({
+            ...bow(degrees),
+            limbs: {},
+          }).pose;
+          return (index === 0 ? measuredRead : shoulderRead)(pose);
+        },
+      );
+      const circles: ICircle[] = sides.map(
+        (side: AutoMovieHumanSide): ICircle => {
+          const left: boolean = side === "left";
+          const upper: number = left
+            ? AutoMovieEngineBoneIndex.leftUpperArm
+            : AutoMovieEngineBoneIndex.rightUpperArm;
+          const at = (k: number): IAutoMovieVector3 =>
+            read[k]![upper]!.worldPosition;
+          const elbow: IAutoMovieVector3 =
+            read[0]![
+              left
+                ? AutoMovieEngineBoneIndex.leftLowerArm
+                : AutoMovieEngineBoneIndex.rightLowerArm
+            ]!.worldPosition;
+          const wrist: IAutoMovieVector3 =
+            read[0]![
+              left
+                ? AutoMovieEngineBoneIndex.leftHand
+                : AutoMovieEngineBoneIndex.rightHand
+            ]!.worldPosition;
+          return {
+            ...frame([at(0), at(1), at(2)]),
+            side,
+            reach:
+              HumanMountRider.ARM *
+              (AutoMovieEngineVector3.length(
+                AutoMovieEngineVector3.subtract(elbow, at(0)),
+              ) +
+                AutoMovieEngineVector3.length(
+                  AutoMovieEngineVector3.subtract(wrist, elbow),
+                )),
+          };
+        },
+      );
+      return (
+        points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
+      ): number => {
       const arms: IArc[] = [];
-      for (const [side, c] of circles) {
-        const point: IAutoMovieVector3 | undefined = points[side];
+      for (const c of circles) {
+        const point: IAutoMovieVector3 | undefined =
+          c.side === "left" ? points.left : points.right;
         if (point === undefined) continue;
-        const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(c.a, point);
+        const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          c.a,
+          point,
+        );
         arms.push({
-          k: AutoMovieEngineVector3.dot(off, off) + AutoMovieEngineVector3.dot(c.b, c.b) - c.reach * c.reach,
+          k:
+            AutoMovieEngineVector3.dot(off, off) +
+            AutoMovieEngineVector3.dot(c.b, c.b) -
+            c.reach * c.reach,
           cos: 2 * AutoMovieEngineVector3.dot(off, c.b),
           sin: 2 * AutoMovieEngineVector3.dot(off, c.c),
         });
@@ -121,31 +181,19 @@ export namespace HumanMountReach {
       if (neutral && arms.every((arm: IArc): boolean => arm.k + arm.cos <= 0))
         return 0;
       const candidates: number[] = neutral ? [0, least, most] : [least, most];
-      const period: number = 2 * Math.PI;
-      const add = (t: number): void => {
-        const angle: number = t + period * Math.ceil((least - t) / period);
-        if (angle <= most) candidates.push(angle);
-      };
-      const zeroes = (arc: IArc): void => {
-        const amplitude: number = Math.hypot(arc.cos, arc.sin);
-        if (amplitude === 0 || Math.abs(arc.k) > amplitude) return;
-        const phase: number = Math.atan2(arc.sin, arc.cos);
-        const t: number = Math.acos(-arc.k / amplitude);
-        add(phase - t);
-        add(phase + t);
-      };
       // The maximum of the two excesses can turn only at a stationary
       // point of an arm or where the arms tie. Include the zeros to find
       // the nearest point inside their overlap (zero excess).
       for (const arc of arms) {
-        zeroes(arc);
+        candidates.push(...zeroes(arc));
         const phase: number = Math.atan2(arc.sin, arc.cos);
-        add(phase);
-        add(phase + Math.PI);
+        candidates.push(...within(phase), ...within(phase + Math.PI));
       }
       if (arms.length > 1) {
         const [a, b] = arms as [IArc, IArc];
-        zeroes({ k: a.k - b.k, cos: a.cos - b.cos, sin: a.sin - b.sin });
+        candidates.push(
+          ...zeroes({ k: a.k - b.k, cos: a.cos - b.cos, sin: a.sin - b.sin }),
+        );
       }
       let best: number = 0;
       let gap: number = Infinity;
@@ -178,6 +226,7 @@ export namespace HumanMountReach {
       if (best === least) return span[0];
       if (best === most) return span[1];
       return (best * 180) / Math.PI;
+      };
     };
   }
 
@@ -188,52 +237,6 @@ export namespace HumanMountReach {
     k: number;
     cos: number;
     sin: number;
-  }
-
-  /*
-   * The bones of the seated posture leant by each angle: the first resolution
-   * reads the shoulders, elbows and wrists, the others the shoulders alone, all
-   * through one forward-kinematics reader and one range-of-motion projector.
-   */
-  function readSamples(
-    body: IAutoMovieMotionHumanBody,
-    bow: (degrees: number) => IAutoMovieMotionHumanPosture,
-    angles: readonly [number, number, number],
-    sides: readonly AutoMovieHumanSide[],
-  ): ReturnType<typeof poseBones>[] {
-    const prepared: ReturnType<typeof prepareHumanPoseResolution> =
-      prepareHumanPoseResolution();
-    const projection: ReturnType<typeof prepareHumanPostureProjection> =
-      prepareHumanPostureProjection(body);
-    const shoulders: Set<AutoMovieHumanoidBone> = new Set(
-      sides.map(
-        (side: AutoMovieHumanSide): AutoMovieHumanoidBone => `${side}UpperArm`,
-      ),
-    );
-    const measured: Set<AutoMovieHumanoidBone> = new Set(shoulders);
-    for (const side of sides) {
-      measured.add(`${side}LowerArm`);
-      measured.add(`${side}Hand`);
-    }
-    const shoulderRead: ReturnType<typeof poseBones.prepare> =
-      poseBones.prepare(body, shoulders);
-    const measuredRead: ReturnType<typeof poseBones.prepare> =
-      poseBones.prepare(body, measured);
-    return angles.map(
-      (degrees: number, index: number): ReturnType<typeof poseBones> => {
-        const pose: ReturnType<typeof resolveHumanPosture> =
-          resolveHumanPosture.seeded(
-            body,
-            { ...bow(degrees), limbs: {} },
-            undefined,
-            undefined,
-            prepared,
-            undefined,
-            projection,
-          ).pose;
-        return (index === 0 ? measuredRead : shoulderRead)(pose, prepared());
-      },
-    );
   }
 
   /*
@@ -257,7 +260,12 @@ export namespace HumanMountReach {
     c: IAutoMovieVector3;
 
     /*
-     * The share `ARM` of the arm's length, shoulder to wrist.
+     * The side of the arm.
+     */
+    side: AutoMovieHumanSide;
+
+    /*
+     * The ratio `ARM` of the arm's length, shoulder to wrist.
      */
     reach: number;
   }
@@ -270,46 +278,48 @@ export namespace HumanMountReach {
    * Returns: A reader of the three world-metre points, returning their circle
    * vectors with the fixed matrix rows and denominator shared.
    */
-  function circle(
+  function prepareCircle(
     angles: readonly [number, number, number],
   ): (
     points: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3],
-  ) => Omit<ICircle, "reach"> {
+  ) => Omit<ICircle, "side" | "reach"> {
     const rows: [number, number, number][] = angles.map(
-      (t: number): [number, number, number] => [1, Math.cos(t), Math.sin(t)],
+      (turn: number): [number, number, number] => [
+        1,
+        Math.cos(turn),
+        Math.sin(turn),
+      ],
     );
-    const det: (m: readonly (readonly number[])[]) => number = (
-      m: readonly (readonly number[])[],
-    ): number =>
-      m[0]![0]! * (m[1]![1]! * m[2]![2]! - m[1]![2]! * m[2]![1]!) -
-      m[0]![1]! * (m[1]![0]! * m[2]![2]! - m[1]![2]! * m[2]![0]!) +
-      m[0]![2]! * (m[1]![0]! * m[2]![1]! - m[1]![1]! * m[2]![0]!);
-    const whole: number = det(rows);
+    const whole: number = AutoMovieEngineMatrix3.determinantOfRows(rows);
+    // One coordinate of the three points: each column of the system replaced by it, over the fixed denominator.
+    const solve = (
+      points: readonly [
+        IAutoMovieVector3,
+        IAutoMovieVector3,
+        IAutoMovieVector3,
+      ],
+      axis: keyof IAutoMovieVector3,
+    ): [number, number, number] =>
+      [0, 1, 2].map(
+        (column: number): number =>
+          AutoMovieEngineMatrix3.determinantOfRows(
+            rows.map((row: [number, number, number], i: number): number[] =>
+              row.map((v: number, j: number): number =>
+                j === column ? points[i]![axis] : v,
+              ),
+            ),
+          ) / whole,
+      ) as [number, number, number];
     return (
       points: readonly [
         IAutoMovieVector3,
         IAutoMovieVector3,
         IAutoMovieVector3,
       ],
-    ): Omit<ICircle, "reach"> => {
-      const solve: (
-        axis: keyof IAutoMovieVector3,
-      ) => [number, number, number] = (
-        axis: keyof IAutoMovieVector3,
-      ): [number, number, number] =>
-        [0, 1, 2].map(
-          (column: number): number =>
-            det(
-              rows.map((row: [number, number, number], i: number): number[] =>
-                row.map((v: number, j: number): number =>
-                  j === column ? points[i]![axis] : v,
-                ),
-              ),
-            ) / whole,
-        ) as [number, number, number];
-      const x: [number, number, number] = solve("x");
-      const y: [number, number, number] = solve("y");
-      const z: [number, number, number] = solve("z");
+    ): Omit<ICircle, "side" | "reach"> => {
+      const x: [number, number, number] = solve(points, "x");
+      const y: [number, number, number] = solve(points, "y");
+      const z: [number, number, number] = solve(points, "z");
       return {
         a: { x: x[0], y: y[0], z: z[0] },
         b: { x: x[1], y: y[1], z: z[1] },

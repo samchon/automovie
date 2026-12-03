@@ -9,7 +9,7 @@ const CHECKED: IAutoMovieInspectionDiagnostics.ICoverage = {
   check: "penetration",
   key: "actor/arm+bed/frame",
   required: true,
-  status: "checked",
+  success: true,
 };
 
 /**
@@ -28,6 +28,10 @@ const CHECKED: IAutoMovieInspectionDiagnostics.ICoverage = {
  *    unsupported rows stay distinct from confirmed errors and missing required
  *    coverage.
  * 5. Unordered samples and conflicting repeats are refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes the sample clocks, episode boundaries, coverage and failure states that the assertions distinguish.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public reducer with prepared repeated cells, overlapping shot scopes, off-grid witnesses and explicit coverage rows. Checks both the retained observations and their audit outcome.
+ * @evidence contracts/development/testing.md#independent-expectations The fixture specifies six native indices, one repeated cell, a checked-clear break and later separated scopes. The independently chosen confirmed rank, earliest tie, missing indices and nonblocking optional rules define the expected ranges and release booleans.
  */
 export function test_render_scene_reduce_inspection_episodes(): void {
   const repeated: IAutoMovieInspectionDiagnostics = frame(
@@ -94,7 +98,8 @@ export function test_render_scene_reduce_inspection_episodes(): void {
 
   const deferred: IAutoMovieInspectionDiagnostics.ICoverage = {
     ...CHECKED,
-    status: "deferred",
+    success: false,
+    type: "deferred",
     reason: "Required narrow-phase check did not run.",
   };
   const interrupted: IAutoMovieInspectionDiagnostics.IAudit =
@@ -149,8 +154,8 @@ export function test_render_scene_reduce_inspection_episodes(): void {
     ...observation(2),
     witness: {
       rank: 2,
-      time: { filmSeconds: 0.875, shot: { path: "room/shot", seconds: 0.375 } },
-      interval: { from: 0.75, to: 0.9375 },
+      time: { filmTime: 0.875, shot: { path: "room/shot", time: 0.375 } },
+      interval: { start: 0.75, end: 0.9375 },
       point: { x: 1, y: 2, z: 3 },
       measurements: [
         { name: "pts", value: "9007199254740993", unit: "1/48000 s" },
@@ -159,8 +164,8 @@ export function test_render_scene_reduce_inspection_episodes(): void {
   };
   const sparse: IAutoMovieInspectionDiagnostics.IAudit =
     AutoMovieRenderInspectionMarks.reduceEpisodes([
-      { ...frame(1, swept), time: { filmSeconds: 1 } },
-      { ...frame(2, observation(3)), time: { filmSeconds: 1.125 } },
+      { ...frame(1, swept), time: { filmTime: 1 } },
+      { ...frame(2, observation(3)), time: { filmTime: 1.125 } },
     ]);
   const witness: IAutoMovieInspectionDiagnostics.IObservation =
     sparse.episodes[0]!.first;
@@ -176,8 +181,8 @@ export function test_render_scene_reduce_inspection_episodes(): void {
   TestValidator.predicate(
     "actual witness keeps film and shot clocks",
     (): boolean =>
-      nclose(witness.time.filmSeconds, 0.875) &&
-      nclose(witness.time.shot?.seconds ?? -1, 0.375),
+      nclose(witness.time.filmTime, 0.875) &&
+      nclose(witness.time.shot?.time ?? -1, 0.375),
   );
   TestValidator.equals(
     "native decimal value survives",
@@ -193,7 +198,8 @@ export function test_render_scene_reduce_inspection_episodes(): void {
           {
             ...deferred,
             key: "optional corner",
-            status: "unsupported",
+            success: false,
+            type: "unsupported",
             required: false,
           },
         ]),
@@ -202,7 +208,8 @@ export function test_render_scene_reduce_inspection_episodes(): void {
           {
             ...deferred,
             key: "managed interior",
-            status: "excluded",
+            success: false,
+            type: "excluded",
             reason: "Formation owner excludes internal pairs.",
           },
         ]),
@@ -225,6 +232,12 @@ export function test_render_scene_reduce_inspection_episodes(): void {
   TestValidator.error("decreasing film seconds are refused", (): void => {
     AutoMovieRenderInspectionMarks.reduceEpisodes([frame(1), frame(0)]);
   });
+  TestValidator.error("a negative output index is refused", () =>
+    AutoMovieRenderInspectionMarks.reduceEpisodes(
+      [{ ...frame(0), time: { filmTime: 0, outputFrame: -1 } }],
+      1,
+    ),
+  );
   TestValidator.error(
     "changed evidence at the same scoped sample is refused",
     (): void => {
@@ -241,23 +254,39 @@ export function test_render_scene_reduce_inspection_episodes(): void {
         frame(1),
         {
           ...frame(1, undefined, "other/shot"),
-          time: { filmSeconds: 0.5, outputFrame: 1 },
+          time: { filmTime: 0.5, outputFrame: 1 },
         },
       ]);
     },
+  );
+
+  const addressed: IAutoMovieInspectionDiagnostics.IAudit =
+    AutoMovieRenderInspectionMarks.reduceEpisodes([
+      frame(0, undefined, "room/shot", [
+        { ...CHECKED, check: "contact:part", key: "edge" },
+        { ...CHECKED, check: "contact", key: "part:edge" },
+      ]),
+    ]);
+  TestValidator.equals(
+    "separator characters cannot merge distinct coverage obligations",
+    addressed.coverage.map(({ coverage }) => [coverage.check, coverage.key]),
+    [
+      ["contact:part", "edge"],
+      ["contact", "part:edge"],
+    ],
   );
 
   const placed: IAutoMovieInspectionDiagnostics.IAudit =
     AutoMovieRenderInspectionMarks.reduceEpisodes(
       [28, 29, 30].map(
         (outputFrame: number): IAutoMovieInspectionDiagnostics => {
-          const filmSeconds: number = outputFrame / 24;
+          const filmTime: number = outputFrame / 24;
           return {
             ...frame(outputFrame, observation(1)),
             time: {
-              filmSeconds,
+              filmTime,
               outputFrame,
-              shot: { path: "room/shot", seconds: filmSeconds - 0.17 },
+              shot: { path: "room/shot", time: filmTime - 0.17 },
             },
           };
         },
@@ -285,7 +314,7 @@ function frame(
 ): IAutoMovieInspectionDiagnostics {
   return {
     scope,
-    time: { filmSeconds: outputFrame / 4, outputFrame },
+    time: { filmTime: outputFrame / 4, outputFrame },
     findings: finding === undefined ? [] : [finding],
     coverage,
   };
@@ -314,7 +343,7 @@ function coverageInterval(
 ): readonly [string, string, number | undefined, number | undefined, number] {
   return [
     range.scope,
-    range.coverage.status,
+    range.coverage.success ? "checked" : range.coverage.type,
     range.first.outputFrame,
     range.last.outputFrame,
     range.samples,

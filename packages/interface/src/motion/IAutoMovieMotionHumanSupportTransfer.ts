@@ -18,18 +18,13 @@ export interface IAutoMovieMotionHumanSupportTransfer {
    * The center of the final stance, in metres from the deck surface's XZ
    * origin. Defaults to that origin.
    */
-  landing?: {
-    /** Metres along the surface's +X axis. */
-    x: number;
-    /** Metres along the surface's +Z axis. */
-    z: number;
-  };
+  landing?: IAutoMovieMotionHumanSupportTransfer.ILanding;
 
   /** Which foot steps first. */
   lead: "left" | "right";
 
   /** Planned interval, film seconds from 1.2 to 3, inclusive. */
-  seconds: number;
+  duration: number;
 }
 
 /** The canonical named surface selectors for the transfer. */
@@ -44,5 +39,13 @@ export namespace IAutoMovieMotionHumanSupportTransfer {
 
     /** Id of its rectangular surface affordance. */
     surface: string;
+  }
+
+  /** The `landing` of `IAutoMovieMotionHumanSupportTransfer`. */
+  export interface ILanding {
+    /** Metres along the surface's +X axis. */
+    x: number;
+    /** Metres along the surface's +Z axis. */
+    z: number;
   }
 }

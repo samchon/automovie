@@ -17,9 +17,6 @@ export namespace IAutoMovieMotionHumanHandToBody {
    */
   export type Hold = number | IAutoMovieMotionHumanHandToFace.IHoldRange;
 
-  /** @deprecated Use `IAutoMovieMotionHumanHandToFace.IHoldRange`. */
-  export type IHoldBetween = IAutoMovieMotionHumanHandToFace.IHoldRange;
-
   /**
    * The parameters of `coverFace`: what the row leaves open of
    * `IAutoMovieMotionHumanHandToFace.IParams`.

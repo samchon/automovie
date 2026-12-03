@@ -17,34 +17,41 @@ import { HumanMountPush } from "../../lexicon/internal/HumanMountPush";
  * not move and the turn by the excess about the knee's hinge leaves the ankle
  * bent by exactly the limit.
  * Parameter body: The body.
- * Parameter hip: The leg's hip joint, world metres.
- * Parameter goal: The leg goal, its foot turned by `rotation`.
- * Parameter weight: The share of the turn applied, 0 to 1: a caller easing the foot
- * in and out of its plants passes less than 1 near them.
- * Returns: The goal, its foot turned down when it must be; unchanged otherwise.
+ * Returns: A reader of the goal for the leg's hip joint (world metres), the leg
+ * goal (its foot turned by `rotation`) and the share of the turn applied, 0 to 1
+ * (a caller easing the foot in and out of its plants passes less than 1 near
+ * them): the goal, its foot turned down when it must be; unchanged otherwise.
  */
-export function unloadedFoot(
+export function prepareUnloadedFoot(
   body: IAutoMovieMotionHumanBody,
+): (
   hip: IAutoMovieVector3,
   goal: IAutoMovieHumanLimbGoal,
-  weight: number = 1,
-): IAutoMovieHumanLimbGoal {
-  if (goal.rotation === undefined) return goal;
-  const bent: HumanMountPush.IBend | null = HumanMountPush.bend(
-    body,
-    hip,
-    goal.point,
-    goal.bend,
-    goal.rotation,
-  );
-  if (bent === null) return goal;
-  const excess: number = weight * (bent.dorsiflexion - HumanMountPush.DORSAL);
-  if (excess <= 0) return goal;
-  return {
-    ...goal,
-    rotation: AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle(bent.axis, excess),
+  weight?: number,
+) => IAutoMovieHumanLimbGoal {
+  const bend: ReturnType<typeof HumanMountPush.prepareBend> =
+    HumanMountPush.prepareBend(body);
+  return (
+    hip: IAutoMovieVector3,
+    goal: IAutoMovieHumanLimbGoal,
+    weight: number = 1,
+  ): IAutoMovieHumanLimbGoal => {
+    if (goal.rotation === undefined) return goal;
+    const bent: HumanMountPush.IBend | null = bend(
+      hip,
+      goal.point,
+      goal.bend,
       goal.rotation,
-    ),
+    );
+    if (bent === null) return goal;
+    const excess: number = weight * (bent.dorsiflexion - HumanMountPush.DORSAL);
+    if (excess <= 0) return goal;
+    return {
+      ...goal,
+      rotation: AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.prepareAxisAngle(bent.axis)(excess),
+        goal.rotation,
+      ),
+    };
   };
 }

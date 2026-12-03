@@ -8,16 +8,16 @@ import type {
   IAutoMovieMotionHumanWorkoutKind,
   IAutoMoviePose,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { prepareHumanPlacedWrist } from "../../compose/internal/humanPlacedWrist";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { ExerciseKey } from "../internal/ExerciseKey";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Build the placed arms that lay the palms.
@@ -29,82 +29,73 @@ export function workoutLaidHands(
 ): IAutoMovieMotionHumanPrimitive[] {
   const context: IAutoMovieMotionHumanActionContext = props.context;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  const duration: number = props.clock.duration;
+  const duration: number = props.clock.end;
   const primitives: IAutoMovieMotionHumanPrimitive[] = [];
-
-  // The palms are laid under where the first posture has the hands.
-  const read: ReturnType<typeof prepareHumanPoseResolution> =
-    prepareHumanPoseResolution();
-  const project: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(body);
-  const forward: IAutoMovieVector3 = HumanFrame.point(
-    { origin: { x: 0, y: 0, z: 0 }, yaw: props.yaw },
-    { x: 0, y: 0, z: 1 },
-  );
-  const handBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-    "leftHand",
-    "rightHand",
-  ]);
-  const hands: ReturnType<typeof StrikingBody.trunk> = props.held
-    ? poseBones(body, context.entry.pose, undefined, handBones)
-    : StrikingBody.trunk(
-        body,
-        ExerciseKey.pinned(
+  const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
+  const forward: IAutoMovieVector3 = prepareHumanFramePoint({
+    origin: { x: 0, y: 0, z: 0 },
+    yaw: props.yaw,
+  })({ x: 0, y: 0, z: 1 });
+  const handBones: readonly AutoMovieHumanoidBone[] = ["leftHand", "rightHand"];
+  const hands: ReturnType<ReturnType<typeof StrikingBody.prepareTrunk>> =
+    props.held
+      ? preparePoseBones(body, handBones)(context.entry.pose)
+      : StrikingBody.prepareTrunk(
           body,
-          props.first,
-          props.yaw,
-          props.kind.pin,
-          props.at,
-          props.pins,
-          read,
-          project,
-        ),
-        read,
-        handBones,
-        project,
-      );
+          handBones,
+        )(
+          ExerciseKey.preparePinned(
+            body,
+            props.yaw,
+            props.kind.pin,
+            props.pins,
+          )(props.first, props.at, project),
+        );
   const restored: IAutoMoviePose | undefined = props.restored;
   for (const side of ["left", "right"] as const) {
-    const wrist: IAutoMovieVector3 = ExerciseKey.at(body, hands, `${side}Hand`);
-    const laid: IAutoMovieVector3 = AutoMovieMotionHumanPlaced.wrist(
+    const wrist: IAutoMovieVector3 = ExerciseKey.prepareAt(
       body,
-      side,
-      {
-        point: { x: 0, y: 0, z: 0 },
-        facing: { x: 0, y: -1, z: 0 },
-        forward,
-      },
-    );
+      `${side}Hand`,
+    )(hands);
+    const laid: IAutoMovieVector3 = prepareHumanPlacedWrist(body, side)({
+      point: { x: 0, y: 0, z: 0 },
+      facing: { x: 0, y: -1, z: 0 },
+      forward,
+    });
     const point: IAutoMovieVector3 = {
       x: wrist.x - laid.x,
       y: 0,
       z: wrist.z - laid.z,
     };
-    const arm: (from: number, to: number, rest: IAutoMoviePose) => void = (
-      from: number,
-      to: number,
-      rest: IAutoMoviePose,
-    ): void => {
-      primitives.push(
-        ...AutoMovieMotionHumanPlaced.arm({
-          body,
-          side,
-          from,
-          to,
-          rest: AutoMovieMotionHumanArm.angles(rest, side),
-          weight: props.present,
-          place: (): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => ({
-            point,
-            facing: { x: 0, y: -1, z: 0 },
-            forward,
-          }),
-        }),
-      );
+    const placed: ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> = {
+      point,
+      facing: { x: 0, y: -1, z: 0 },
+      forward,
     };
+    const anglesOf: ReturnType<typeof prepareHumanArmAnglesAngles> =
+      prepareHumanArmAnglesAngles(side);
+    function arm(
+      start: number,
+      end: number,
+      rest: IAutoMoviePose,
+    ): IAutoMovieMotionHumanPrimitive[] {
+      return humanPlacedArm({
+        body,
+        side,
+        start,
+        end,
+        rest: anglesOf(rest),
+        weight: props.present,
+        place: (): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> =>
+          placed,
+      });
+    }
     const release: number =
-      restored === undefined ? duration : props.clock.at("release");
-    arm(0, release, context.entry.pose);
-    if (restored !== undefined) arm(release, duration, restored);
+      restored === undefined ? duration : props.clock.time("release");
+    primitives.push(
+      ...arm(0, release, context.entry.pose),
+      ...(restored === undefined ? [] : arm(release, duration, restored)),
+    );
   }
   return primitives;
 }
@@ -147,7 +138,7 @@ export namespace workoutLaidHands {
     /*
      * The bones the pin holds.
      */
-    pins: ReadonlySet<AutoMovieHumanoidBone>;
+    pins: readonly AutoMovieHumanoidBone[];
 
     /*
      * Whether the hands are already laid by a held floor stance at the entry.
@@ -162,7 +153,7 @@ export namespace workoutLaidHands {
     /*
      * How present the exercise is at a second, in [0, 1].
      */
-    present: (seconds: number) => number;
+    present: (t: number) => number;
 
     /*
      * The action's clock.

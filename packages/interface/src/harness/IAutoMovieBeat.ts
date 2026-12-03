@@ -4,9 +4,9 @@
  * Its id joins blocking/performance and historical per-beat slice files;
  * performShot defaults shot identity to shot: plus this id unless its caller
  * supplies shotId. Historical project validation requires nonblank unique ids
- * without case collisions, nonblank name/summary and a finite positive duration
- * hint. The engine uses the id, screenplay serialization prints name and
- * summary in its flat form, and the hint supplies no computed duration.
+ * without case collisions, nonblank name/summary and a positive duration hint.
+ * The engine uses the id, screenplay serialization prints name and summary in
+ * its flat form, and the hint supplies no computed duration.
  */
 export interface IAutoMovieBeat {
   /** Stable id, referenced by the shot built from it. */

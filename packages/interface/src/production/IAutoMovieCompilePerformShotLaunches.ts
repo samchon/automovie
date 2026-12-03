@@ -8,7 +8,7 @@ export namespace IAutoMovieCompilePerformShotLaunches {
    * late flights add a range violation to the caller's collector and contribute
    * no clip or event; the result alone does not certify stage success.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New array of baked projectile clips on the shot-local clock. Later
      * flights of a projectile receive occurrence suffixes; before the first
@@ -21,5 +21,5 @@ export namespace IAutoMovieCompilePerformShotLaunches {
      * the assembled shot's event list later.
      */
     events: IAutoMovieInteractionEvent[];
-  };
+  }
 }

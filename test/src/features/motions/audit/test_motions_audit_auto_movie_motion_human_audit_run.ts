@@ -1,16 +1,15 @@
-﻿import type {
+import type {
   IAutoMovieMotionHumanAudit,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAudit
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanAudit } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import { AutoMovieMotionHumanAuditLimits } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditLimits";
 
 /** Rounding of a few sums, metres. */
 const ROUNDING: number = 1e-9;
@@ -19,9 +18,8 @@ const ROUNDING: number = 1e-9;
 const SLIDE: number = 0.1;
 
 /**
- * `AutoMovieMotionHumanAudit.run` reads every generic check of one person on
- * one shared grid and reports each reading above its limit as a finding; a
- * `null` limit leaves its check unread.
+ * `AutoMovieMotionHumanAudit.run` returns the generic checks and their findings
+ * for one person. A `null` limit leaves the corresponding check unread.
  *
  * Scenarios, the average man's quiet stance for 1 s, both feet planted, read at
  * 4 Hz:
@@ -33,6 +31,10 @@ const SLIDE: number = 0.1;
  *
  * The body is built whole (`humanFixtureBody`): the checks read its colliders,
  * soles, tangle model and mass model on the displayed bones.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names clean measurements, the one sliding-plant finding and disabling that check with a null limit.
+ * @evidence contracts/development/testing.md#behavioral-verification Runs the generic audit on stored-body stances with no motion and a fixed horizontal slide, then checks the combined measures and findings.
+ * @evidence contracts/development/testing.md#independent-expectations At 0.1 m/s for one second a planted foot moves 0.1 m, above the slip bound and with unchanged displayed rotation and height. The expected finding is a single slip and a null slip limit removes its measurement.
  */
 export async function test_motions_audit_auto_movie_motion_human_audit_run(): Promise<void> {
   // Runs every generic check: every collider, the tangle model, the soles and the mass model, a whole-body read.
@@ -62,7 +64,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_run(): Pr
     "sliding",
     slid.findings.length === 1 &&
       slid.findings[0]!.check === "slip" &&
-      slid.findings[0]!.limit === AutoMovieMotionHumanAudit.LIMITS.slip &&
+      slid.findings[0]!.limit === AutoMovieMotionHumanAuditLimits.slip &&
       nclose(slid.findings[0]!.value, SLIDE, ROUNDING),
   );
   const unread: IAutoMovieMotionHumanAudit.IReport =

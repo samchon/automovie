@@ -2,10 +2,9 @@ import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
-import {
-  splitSolvedHumanAuditSpan
-} from "../../../../../packages/motions/src/audit/internal/splitSolvedHumanAuditSpan";
 import { TestValidator } from "@nestia/e2e";
+
+import { prepareSplitSolvedHumanAuditSpan } from "../../../../../packages/motions/src/audit/internal/prepareSplitSolvedHumanAuditSpan";
 
 /**
  * `splitSolvedHumanAuditSpan` reads one action around the span a solved window
@@ -23,36 +22,42 @@ import { TestValidator } from "@nestia/e2e";
  *    shares 0.5 to 0.75 (2 to 3 s, the contact clipped to the span).
  * 2. With the root owned, the inside piece is not physical.
  * 3. An action from 5 to 6 s, outside the span, is read as it is.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the three action pieces, a replaced owned foot plant, a retained plant, the root-ownership judgment and an unaffected action.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls splitSolvedHumanAuditSpan with authored contacts and solver ownership, checking the whole output timeline and each contact record.
+ * @evidence contracts/development/testing.md#independent-expectations Intersecting solved contact 2 to 5 s with ownership 1 to 3 s yields 2 to 3 s. Dividing by the four-second action maps to shares 0.5 through 0.75. The left fit replaces its plant and the right plant remains.
  */
 export function test_motions_audit_split_solved_human_audit_span(): void {
-  const plant = (
+  function plant(
     part: "leftFoot" | "rightFoot",
-  ): IAutoMovieMotionHumanContactWindow => ({
-    part,
-    kind: "plant",
-    from: 0,
-    to: 1,
-    support: { kind: "ground" },
-  });
+  ): IAutoMovieMotionHumanContactWindow {
+    return {
+      part,
+      kind: "plant",
+      start: 0,
+      end: 1,
+      support: { kind: "ground" },
+    };
+  }
   const span: IAutoMovieMotionHumanAuditMotion.ISpan = {
     name: "stand",
-    start: 0,
+    offset: 0,
     entryTime: 0,
     end: 4,
-    plan: { duration: 4, contacts: [plant("leftFoot"), plant("rightFoot")] },
+    plan: { end: 4, contacts: [plant("leftFoot"), plant("rightFoot")] },
   };
-  const solved: splitSolvedHumanAuditSpan.IContact[] = [
-    { part: "leftFoot", support: { kind: "ground" }, from: 2, to: 5 },
+  const solved: prepareSplitSolvedHumanAuditSpan.IContact[] = [
+    { part: "leftFoot", support: { kind: "ground" }, start: 2, end: 5 },
   ];
-  const owns = (window: IAutoMovieMotionHumanContactWindow): boolean =>
-    window.part === "leftFoot";
+  function owns(window: IAutoMovieMotionHumanContactWindow): boolean {
+    return window.part === "leftFoot";
+  }
   const pieces: IAutoMovieMotionHumanAuditMotion.ISpan[] =
-    splitSolvedHumanAuditSpan(
-      span,
-      { from: 1, to: 3, root: false },
+    prepareSplitSolvedHumanAuditSpan(
+      { start: 1, end: 3, root: false },
       solved,
       owns,
-    );
+    )(span);
   TestValidator.equals(
     "three pieces",
     pieces.map((piece: IAutoMovieMotionHumanAuditMotion.ISpan) => [
@@ -72,8 +77,8 @@ export function test_motions_audit_split_solved_human_audit_span(): void {
           {
             part: "leftFoot",
             kind: "bear",
-            from: 0.5,
-            to: 0.75,
+            start: 0.5,
+            end: 0.75,
             support: { kind: "ground" },
           },
         ],
@@ -83,28 +88,26 @@ export function test_motions_audit_split_solved_human_audit_span(): void {
   );
   TestValidator.equals(
     "the root owned",
-    splitSolvedHumanAuditSpan(
-      span,
-      { from: 1, to: 3, root: true },
+    prepareSplitSolvedHumanAuditSpan(
+      { start: 1, end: 3, root: true },
       solved,
       owns,
-    )[1]!.physical,
+    )(span)[1]!.physical,
     false,
   );
   const later: IAutoMovieMotionHumanAuditMotion.ISpan = {
     ...span,
-    start: 5,
+    offset: 5,
     entryTime: 5,
     end: 6,
   };
   TestValidator.equals(
     "outside",
-    splitSolvedHumanAuditSpan(
-      later,
-      { from: 1, to: 3, root: true },
+    prepareSplitSolvedHumanAuditSpan(
+      { start: 1, end: 3, root: true },
       solved,
       owns,
-    ),
+    )(later),
     [later],
   );
 }

@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -6,16 +11,16 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanStickBall,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
-import { HumanPropHold } from "../../perform/internal/HumanPropHold";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
  * Reconstruct the finite ice blade face from the fitted grip sockets at closure
@@ -28,97 +33,106 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * up its face.
  * Parameter rim: The world point on the puck's rim that the blade must meet.
  * Parameter direction: The authored puck's horizontal departure direction.
- * Parameter seconds: The action-local contact second.
- * Parameter closed: The action-local second the new grips close at: 0 for grips
- * held from the entry, the end of the reach for a stick the hands take.
+ * Returns: The check at an action-local contact second `t` and the
+ * action-local instant the new grips close at, `closureTime`: 0 for grips held from
+ * the entry, the end of the reach for a stick the hands take.
  * If the achieved finite face cannot make the authored
  * contact.
  */
-export function admitPuckContact(
+export function prepareAdmitPuckContact(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStickBall.IParams>,
   action: IAutoMovieMotionHumanActionPlan,
   initial: IAutoMovieRigidTransform,
   blade: IAutoMovieAffordance,
   rim: IAutoMovieVector3,
   direction: IAutoMovieVector3,
-  seconds: number,
-  closed: number,
-): void {
+): (t: number, closureTime: number) => void {
   const body: typeof context.body = context.body;
-  const requested: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([
-      body.surfaces.sockets.gripLeft.bone,
-      body.surfaces.sockets.gripRight.bone,
-    ]);
-  const fittedHands = (at: number): ReturnType<typeof poseBones> =>
-    poseBones(
-      body,
-      resolveHumanPosture.seeded(
-        body,
-        action.posture(at),
-        undefined,
-        {},
-        undefined,
-        requested,
-      ).pose,
-      undefined,
-      requested,
-    );
-  const entry: ReturnType<typeof poseBones> = fittedHands(closed);
-  const impact: ReturnType<typeof poseBones> = fittedHands(seconds);
-  const grip = (side: AutoMovieHumanSide): HumanPropHold.IHand => ({
-    hand: HumanPropHold.frame(body, impact, { side }),
-    offset:
-      context.entry.holds[side] === context.params.stick
-        ? motionHumanHeld(context, side, context.params.stick).frame
-        : HumanPropFrame.relative(
-            HumanPropHold.frame(body, entry, { side }),
-            initial,
-          ),
-  });
-  const fitted: IAutoMovieRigidTransform = HumanPropHold.fit(
-    grip("left"),
-    grip("right"),
+  const requested: readonly AutoMovieHumanoidBone[] = [
+    body.surfaces.sockets.gripLeft.bone,
+    body.surfaces.sockets.gripRight.bone,
+  ];
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, requested);
+  const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    requested,
   );
-  const face: IAutoMovieRigidTransform = HumanPropFrame.compose(fitted, {
+  function fittedHands(t: number): IAutoMovieResolvedBones {
+    return bones(resolve(action.posture(t)).pose);
+  }
+  const frames: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof AutoMovieMotionHumanObject.prepareGrip>
+  > = {
+    left: AutoMovieMotionHumanObject.prepareGrip(body, { side: "left" }),
+    right: AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" }),
+  };
+  // The stick's frame in a hand that holds it from the entry.
+  const held: Record<AutoMovieHumanSide, IAutoMovieRigidTransform | undefined> =
+    {
+      left:
+        context.entry.holds.left === context.params.stick
+          ? motionHumanHeld(context, "left", context.params.stick).frame
+          : undefined,
+      right:
+        context.entry.holds.right === context.params.stick
+          ? motionHumanHeld(context, "right", context.params.stick).frame
+          : undefined,
+    };
+  const placed: IAutoMovieRigidTransform = {
     position: blade.frame.translation,
     rotation: blade.frame.rotation,
-  });
-  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(face.rotation),
-    AutoMovieEngineVector3.subtract(rim, face.position),
-  );
-  const miss: number = Math.hypot(
-    Math.max(0, Math.abs(local.x) - (blade.width ?? 0) / 2),
-    local.y,
-    Math.max(0, Math.abs(local.z) - (blade.depth ?? 0) / 2),
-  );
-  if (miss > PUCK_CONTACT_ALLOWANCE)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "stick",
-      value: miss,
-      feasible: {
-        kind: "range",
-        minimum: 0,
-        maximum: PUCK_CONTACT_ALLOWANCE,
-        unit: "m",
-      },
-      reason: `the fitted blade face misses the puck rim by ${(miss * 1000).toFixed(1)} mm`,
-      fix: "place the performer and stick so both fitted hands can keep the blade at the puck",
-    });
-  const facing: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineQuaternion.rotateVector(face.rotation, UP),
-    direction,
-  );
-  if (facing <= 0)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "stick",
-      value: facing,
-      reason: "the fitted blade face points away from the puck's departure",
-      fix: "place the performer and stick so the blade's working face points along the pass",
-    });
+  };
+  const halfWidth: number = (blade.width ?? 0) / 2;
+  const halfDepth: number = (blade.depth ?? 0) / 2;
+  const distance = AutoMovieEnginePhysics.prepareFiniteFaceDistance(halfWidth, halfDepth);
+  return (t: number, closureTime: number): void => {
+    const needsClosure = held.left === undefined || held.right === undefined;
+    const entry = needsClosure ? fittedHands(closureTime) : undefined;
+    const prop = needsClosure && closureTime !== 0
+      ? context.prop(context.params.stick).frame(context.offset + closureTime)
+      : initial;
+    function offset(side: AutoMovieHumanSide): IAutoMovieRigidTransform {
+      return held[side] ?? AutoMovieMotionHumanObject.prepareClosure(frames[side](entry!))(prop);
+    }
+    const fit = AutoMovieMotionHumanObject.prepareHeld(offset("left"), offset("right"));
+    const impact = t === closureTime && entry !== undefined ? entry : fittedHands(t);
+    const fitted = fit(frames.left(impact), frames.right(impact));
+    const face: IAutoMovieRigidTransform =
+      AutoMovieEngineRigidTransform.prepareCompose(fitted)(placed);
+    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(face.rotation),
+      AutoMovieEngineVector3.subtract(rim, face.position),
+    );
+    const miss: number = distance(local);
+    if (miss > PUCK_CONTACT_ALLOWANCE)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "stick",
+        value: miss,
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: PUCK_CONTACT_ALLOWANCE,
+          unit: "m",
+        },
+        reason: `the fitted blade face misses the puck rim by ${(miss * 1000).toFixed(1)} mm`,
+        fix: "place the performer and stick so both fitted hands can keep the blade at the puck",
+      });
+    const facing: number = AutoMovieEngineVector3.dot(
+      AutoMovieEngineQuaternion.rotateVector(face.rotation, UP),
+      direction,
+    );
+    if (facing <= 0)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "stick",
+        value: facing,
+        reason: "the fitted blade face points away from the puck's departure",
+        fix: "place the performer and stick so the blade's working face points along the pass",
+      });
+  };
 }
 
 /*

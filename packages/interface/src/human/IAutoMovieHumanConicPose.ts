@@ -2,7 +2,7 @@ import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanConicLoft } from "./IAutoMovieHumanConicLoft";
 
 /**
- * Reference-to-pose course station maps and transported directions, preserving
+ * Reference-to-pose path station maps and transported directions, preserving
  * the family's section values.
  *
  * The interface package owns these declarations; AutoMovieHumanConicPose in
@@ -10,10 +10,10 @@ import type { IAutoMovieHumanConicLoft } from "./IAutoMovieHumanConicLoft";
  */
 export namespace IAutoMovieHumanConicPose {
   /**
-   * A jointed course's runs and turns in arclength, as
-   * `AutoMovieEngineViewJointedCourse.prepare` dates them.
+   * A jointed path's runs and turns in arclength, as
+   * `AutoMovieEngineViewJointedPath.prepare` dates them.
    */
-  export interface ICourse {
+  export interface IPath {
     /** Segment lengths between neighbouring centres, mm. */
     lengths: number[];
 
@@ -29,19 +29,19 @@ export namespace IAutoMovieHumanConicPose {
     /** The station each turn starts at, mm. */
     starts: number[];
 
-    /** The course's arclength from its first centre to its last, mm. */
+    /** The path's arclength from its first centre to its last, mm. */
     total: number;
   }
 
   /**
    * Result of AutoMovieHumanConicPose.map. The map of stations from a reference
-   * course to its posed course, of slope 1 on every run and before the first
+   * path to its posed path, of slope 1 on every run and before the first
    * centre and past the last, and linear across each turn's span. A run after a
-   * turn ends where the posed course's run ends, at its far centre's set-back,
+   * turn ends where the posed path's run ends, at its far centre's set-back,
    * and keeps its reference length back from there; the first run starts at the
    * first centre. Each turn's span lies between its neighbours' runs, so it
    * takes the turn's own change of arclength and any change of the following
-   * segment's length. Null when the two courses' breakpoints are the same
+   * segment's length. Null when the two paths' breakpoints are the same
    * numbers, where the map is the identity; a span left without length is
    * refused.
    */
@@ -51,8 +51,8 @@ export namespace IAutoMovieHumanConicPose {
    * The carried argument of AutoMovieHumanConicPose.twist. The roll that brings
    * a posed family's chart on each run to where the run's segment carries the
    * reference chart. On run `k` the angle is read at the run's middle: from the
-   * posed course's own chart `u`, carried from `up` by the turns alone, toward
-   * `v`, to the reference course's own `u` there, carried likewise, as
+   * posed path's own chart `u`, carried from `up` by the turns alone, toward
+   * `v`, to the reference path's own `u` there, carried likewise, as
    * `carried` maps it into the pose. Each angle is taken on the branch nearest
    * the run before it. The roll's knots stand at each run's ends and
    * `ROLL_KNOTS` points between, on the line from the angle of the run before
@@ -95,7 +95,7 @@ export namespace IAutoMovieHumanConicPose {
    * keeps that roll on mapped knots; such a family whose joints also twist is
    * refused, since one roll would have to carry both.
    */
-  export type IReposeResult = {
+  export interface IReposeResult {
     /**
      * Family with the requested segment placement and unchanged section shape
      * fields.
@@ -106,5 +106,5 @@ export namespace IAutoMovieHumanConicPose {
      * rigidly and its station coordinate is unchanged.
      */
     station: ((station: number) => number) | null;
-  };
+  }
 }

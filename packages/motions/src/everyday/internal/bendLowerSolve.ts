@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBendLower,
   IAutoMovieMotionHumanBody,
@@ -7,12 +8,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanBalance } from "./HumanBalance";
-import { bendLower } from "./bendLower";
-import { bendLowerPitch } from "./bendLowerPitch";
+import { HumanPhysics } from "../../law/internal/HumanPhysics";
+import { prepareHumanBalanceSupport } from "../../compose/internal/humanBalanceSupport";
+import { BEND_LOWER_STOOP_BACK } from "../../compose/internal/BEND_LOWER_STOOP_BACK";
+import { prepareBendLowerLower } from "../../compose/internal/bendLowerLower";
+import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
+import { prepareBendLowerPitch } from "./bendLowerPitch";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * Find the least inclination whose moving shoulder reaches the wrist. A
@@ -24,84 +27,80 @@ import { bendLowerPitch } from "./bendLowerPitch";
  * Parameter instant: Action clock for the queried key. The standalone key's start
  * and end coincide at zero when absent.
  */
-export function bendLowerSolve(
+export function prepareBendLowerSolve(
   body: IAutoMovieMotionHumanBody,
-  upright: IAutoMovieMotionHumanPosture,
-  target: IAutoMovieVector3,
   side: AutoMovieHumanSide,
   strategy: IAutoMovieMotionHumanBendLower.ISolved["strategy"],
+): (
+  upright: IAutoMovieMotionHumanPosture,
+  target: IAutoMovieVector3,
   reach?: number,
   balance?: IAutoMovieMotionHumanBalance,
-  wristAt?: bendLower.WristAt,
-  lateral: number = 0,
+  wristAt?: BendLowerWristAt,
+  lateral?: number,
   instant?: bendLowerSolve.IInstant,
-): IAutoMovieMotionHumanBendLower.ISolved {
-  let lean: number =
-    strategy === "stoop" ? bendLower.STOOP_BACK * body.measure.stature : 0;
-  let deg: number = bendLowerPitch(
-    body,
-    upright,
-    target,
-    side,
-    strategy,
-    lean,
-    reach,
-    wristAt,
-    lateral,
-  );
-  if (balance === undefined) return { strategy, lean, pitch: deg };
-  const window: HumanPhysics.Window = HumanPhysics.prepare(
-    { balance },
-    {},
-    instant?.start ?? 0,
-    instant?.timing ?? { duration: 0, events: [] },
-    instant?.instant,
-  );
-  const weight: number = HumanPhysics.weightAt(window, instant?.seconds ?? 0);
-  if (window === null || weight === 0) return { strategy, lean, pitch: deg };
-  if (window.by !== "hips")
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "balance.by",
-      value: window.by,
-      reason:
-        "a lowering key represents the hips' retreat along the standing heading",
-      fix: "give hips for balance.by",
-    });
-  const sine: number = Math.sin((deg * Math.PI) / 180);
-  const key: IAutoMovieMotionHumanPosture = bendLower.lower(
-    body,
-    upright,
-    strategy,
-    deg,
-    1,
-    lean * sine,
-    undefined,
-    lateral,
-  );
-  const support: IAutoMovieMotionHumanBalance.ISupport = HumanBalance.support(
-    body,
-    key,
-  );
-  const shift: HumanPhysics.SupportOffset = HumanPhysics.supportOffset(
-    support,
-    HumanFrame.forward(key.yaw),
-  );
-  if (sine !== 0 && shift !== null && shift !== 0) {
-    lean -= (weight * shift) / sine;
-    deg = bendLowerPitch(
-      body,
+) => IAutoMovieMotionHumanBendLower.ISolved {
+  const pitch: ReturnType<typeof prepareBendLowerPitch> =
+    prepareBendLowerPitch(body, side, strategy);
+  const back: number =
+    strategy === "stoop" ? BEND_LOWER_STOOP_BACK * body.measure.stature : 0;
+  const lowerTo: ReturnType<typeof prepareBendLowerLower> =
+    prepareBendLowerLower(body, strategy);
+  const supportOf: ReturnType<typeof prepareHumanBalanceSupport> =
+    prepareHumanBalanceSupport(body);
+  const supportOffset: ReturnType<typeof HumanPhysics.prepareSupportOffset> =
+    HumanPhysics.prepareSupportOffset();
+  return (
+    upright: IAutoMovieMotionHumanPosture,
+    target: IAutoMovieVector3,
+    reach?: number,
+    balance?: IAutoMovieMotionHumanBalance,
+    wristAt?: BendLowerWristAt,
+    lateral: number = 0,
+    instant?: bendLowerSolve.IInstant,
+  ): IAutoMovieMotionHumanBendLower.ISolved => {
+    let lean: number = back;
+    let deg: number = pitch(upright, target, lean, reach, wristAt, lateral);
+    if (balance === undefined) return { strategy, lean, pitch: deg };
+    const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
+      { balance },
+      {},
+      instant?.start ?? 0,
+      instant?.timing ?? { end: 0, events: [] },
+      instant?.instant,
+    );
+    const weight: number = HumanPhysics.prepareWeightAt(window)(
+      instant?.seconds ?? 0,
+    );
+    if (window === null || weight === 0) return { strategy, lean, pitch: deg };
+    if (window.by !== "hips")
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "balance.by",
+        value: window.by,
+        reason:
+          "a lowering key represents the hips' retreat along the standing heading",
+        fix: "give hips for balance.by",
+      });
+    const sine: number = Math.sin((deg * Math.PI) / 180);
+    const key: IAutoMovieMotionHumanPosture = lowerTo(
       upright,
-      target,
-      side,
-      strategy,
-      lean,
-      reach,
-      wristAt,
+      deg,
+      1,
+      lean * sine,
       lateral,
     );
-  }
-  return { strategy, lean, pitch: deg };
+    const support: IAutoMovieMotionHumanBalance.ISupport = supportOf(key);
+    const shift: HumanPhysics.SupportOffset = supportOffset(
+      support,
+      humanFrameForward(key.yaw),
+    );
+    if (sine !== 0 && shift !== null && shift !== 0) {
+      lean -= (weight * shift) / sine;
+      deg = pitch(upright, target, lean, reach, wristAt, lateral);
+    }
+    return { strategy, lean, pitch: deg };
+  };
 }
 
 /*
@@ -127,6 +126,6 @@ export namespace bendLowerSolve {
     /*
      * Resolver of any bound declared on another action or cue.
      */
-    instant?: HumanPhysics.Instant;
+    instant?: IAutoMovieMotionHumanActionContext.Instant;
   }
 }

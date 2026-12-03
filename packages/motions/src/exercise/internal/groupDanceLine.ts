@@ -3,7 +3,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDanceBeats,
-  IAutoMovieMotionHumanDanceCourse,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
@@ -12,9 +12,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { ExerciseKey } from "./ExerciseKey";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
  * A line dance's eight counts: a grapevine right (side, behind, side, close)
@@ -54,19 +56,19 @@ export namespace groupDanceLine {
   export const PIVOT: number = 10;
 
   /*
-   * The line dance's course.
+   * The line dance's trajectory.
    * Parameter body: The member's body.
    * Parameter entry: The member's entry state.
    * Parameter beats: The member's beat clock, its offset already in.
    * Parameter repeats: How many eight-count patterns.
-   * Returns: The course.
+   * Returns: The trajectory.
    */
-  export function course(
+  export function trajectory(
     body: IAutoMovieMotionHumanBody,
     entry: IAutoMovieMotionHumanEntryState,
     beats: IAutoMovieMotionHumanDanceBeats,
     repeats: number,
-  ): IAutoMovieMotionHumanDanceCourse {
+  ): IAutoMovieMotionHumanDanceTrajectory {
     const posture: IAutoMovieMotionHumanPosture = entry.posture;
     const half: number =
       Math.hypot(
@@ -80,128 +82,138 @@ export namespace groupDanceLine {
     const lift: number = LIFT * body.measure.stature;
     const travel: number = TRAVEL * beats.period;
     const end: number = beats.at(beats.count) + beats.period;
-    const keys: Record<
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const pivot: ReturnType<typeof prepareHumanFootPivotPlacement> =
+      prepareHumanFootPivotPlacement(body, "left", {
+        type: "socket",
+        socket: "ball",
+      });
+    // Each side's keys as asked: a key leaves its place `travel` before the
+    // next one lands, but no later than it asked.
+    const asked: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanDanceFootKey[]
     > = {
       left: [stood(entry, "left")],
       right: [stood(entry, "right")],
     };
-    let frame: IAutoMovieMotionHumanFrame = {
-      origin: {
-        x: (entry.feet.left.ankle.x + entry.feet.right.ankle.x) / 2,
-        y: floor,
-        z: (entry.feet.left.ankle.z + entry.feet.right.ankle.z) / 2,
-      },
-      yaw: posture.yaw,
+    const origin: IAutoMovieVector3 = {
+      x: (entry.feet.left.ankle.x + entry.feet.right.ankle.x) / 2,
+      y: floor,
+      z: (entry.feet.left.ankle.z + entry.feet.right.ankle.z) / 2,
     };
+    let frame: IAutoMovieMotionHumanFrame.IFloor =
+      AutoMovieMotionHumanFrame.floor(origin, posture.yaw);
     const turns: ITurn[] = [];
-    const at: (
-      f: IAutoMovieMotionHumanFrame,
+    function at(
+      f: IAutoMovieMotionHumanFrame.IFloor,
       x: number,
       z: number,
-    ) => IAutoMovieMotionHumanFoot.IPlacement = (
-      f: IAutoMovieMotionHumanFrame,
-      x: number,
-      z: number,
-    ): IAutoMovieMotionHumanFoot.IPlacement => ({
-      ankle: HumanFrame.point(f, { x, y: 0, z }),
-      rotation: HumanFoot.rotation(f.yaw, 0),
-    });
+    ): IAutoMovieMotionHumanFoot.IPlacement {
+      return {
+        ankle: f.point({ x, y: 0, z }),
+        rotation: HumanFootRotation(f.yaw, 0),
+      };
+    }
     function step(
-      side: AutoMovieHumanSide,
       count: number,
       place: IAutoMovieMotionHumanFoot.IPlacement,
       hold?: (t: number) => IAutoMovieMotionHumanFoot.IPlacement,
-    ): void {
-      const list: IAutoMovieMotionHumanDanceFootKey[] = keys[side];
-      const t: number = beats.at(count);
-      const last: IAutoMovieMotionHumanDanceFootKey = list[list.length - 1]!;
-      last.leave = Math.max(last.at, Math.min(last.leave, t - travel));
-      list.push({
-        at: t,
+    ): IAutoMovieMotionHumanDanceFootKey {
+      return {
+        time: beats.at(count),
         leave: Infinity,
         place,
         bears: true,
         clearance: lift,
         ...(hold === undefined ? {} : { hold }),
-      });
+      };
     }
     for (let r: number = 0; r < repeats; r++) {
       const c: number = 8 * r;
-      const f: IAutoMovieMotionHumanFrame = frame;
-      step("right", c + 1, at(f, -half - d, 0));
-      step("left", c + 2, at(f, -half - 1.25 * d, behind));
-      step("right", c + 3, at(f, -half - 2 * d, 0));
-      step("left", c + 4, at(f, half - 2 * d, 0));
-      step("left", c + 5, at(f, half - d, 0));
-      step("right", c + 6, at(f, half - 0.75 * d, behind));
+      const f: IAutoMovieMotionHumanFrame.IFloor = frame;
+      asked.right.push(step(c + 1, at(f, -half - d, 0)));
+      asked.left.push(step(c + 2, at(f, -half - 1.25 * d, behind)));
+      asked.right.push(step(c + 3, at(f, -half - 2 * d, 0)));
+      asked.left.push(step(c + 4, at(f, half - 2 * d, 0)));
+      asked.left.push(step(c + 5, at(f, half - d, 0)));
+      asked.right.push(step(c + 6, at(f, half - 0.75 * d, behind)));
       // The left foot comes home and turns a quarter on its ball through the
       // last count, the right closing beside it in the turned frame.
       const home: IAutoMovieMotionHumanFoot.IPlacement = at(f, half, 0);
-      const from: number = beats.at(c + 7);
-      const to: number = beats.at(c + 8);
-      turns.push({ from, to, yaw: f.yaw });
-      const ball: IAutoMovieVector3 = HumanFoot.point(
+      const turnStart: number = beats.at(c + 7);
+      const turnEnd: number = beats.at(c + 8);
+      const span: number = turnEnd - turnStart;
+      turns.push({ start: turnStart, end: turnEnd, yaw: f.yaw });
+      const ball: IAutoMovieVector3 = prepareHumanFootPoint(
         body,
         "left",
         "ball",
-        home,
+      )()(home);
+      asked.left.push(
+        step(
+          c + 7,
+          home,
+          (t: number): IAutoMovieMotionHumanFoot.IPlacement => {
+            const s: number = share(
+              Math.max(0, Math.min(1, (t - turnStart) / span)),
+            );
+            return s <= 0
+              ? home
+              : pivot(
+                  ball,
+                  f.yaw + 90 * s,
+                  -PIVOT * Math.sin(Math.PI * s),
+                  PIVOT * Math.sin(Math.PI * s),
+                );
+          },
+        ),
       );
-      step(
-        "left",
-        c + 7,
-        home,
-        (t: number): IAutoMovieMotionHumanFoot.IPlacement => {
-          const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-            Math.max(0, Math.min(1, (t - from) / (to - from))),
-          );
-          return s <= 0
-            ? home
-            : HumanFoot.pivot(
-                body,
-                "left",
-                "ball",
-                ball,
-                f.yaw + 90 * s,
-                -PIVOT * Math.sin(Math.PI * s),
-                PIVOT * Math.sin(Math.PI * s),
-              );
-        },
-      );
-      const next: IAutoMovieMotionHumanFrame = {
-        origin: frame.origin,
-        yaw: f.yaw + 90,
-      };
+      const next: IAutoMovieMotionHumanFrame.IFloor =
+        AutoMovieMotionHumanFrame.floor(origin, f.yaw + 90);
       // The turned frame keeps the member's own centre, so every member
       // turns about its place and the rows keep their spacing whatever the
       // bodies; the pivoting left foot meets its turned place at its next step.
-      step("right", c + 8, at(next, -half, 0));
+      asked.right.push(step(c + 8, at(next, -half, 0)));
       frame = next;
     }
-    for (const side of ["left", "right"] as const) {
-      const list: IAutoMovieMotionHumanDanceFootKey[] = keys[side];
-      list[list.length - 1]!.leave = end;
+    function sealed(
+      list: readonly IAutoMovieMotionHumanDanceFootKey[],
+    ): IAutoMovieMotionHumanDanceFootKey[] {
+      return list.map(
+        (
+          key: IAutoMovieMotionHumanDanceFootKey,
+          i: number,
+        ): IAutoMovieMotionHumanDanceFootKey => ({
+          ...key,
+          leave:
+            i + 1 < list.length
+              ? Math.max(key.time, Math.min(key.leave, list[i + 1]!.time - travel))
+              : end,
+        }),
+      );
     }
-    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
+    const keys: Record<
+      AutoMovieHumanSide,
+      IAutoMovieMotionHumanDanceFootKey[]
+    > = { left: sealed(asked.left), right: sealed(asked.right) };
+    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
       body,
-      {},
-      { shoulder: 10, raise: 15, elbow: 40 },
-    ).joints;
+    )({}, { shoulder: 10, raise: 15, elbow: 40 }).joints;
     return {
-      duration: end,
+      end: end,
       left: keys.left,
       right: keys.right,
       // The hips ride over the feet; the caller sets them (`DanceFootwork.over`).
-      hips: (): IAutoMovieVector3 => frame.origin,
+      hips: (): IAutoMovieVector3 => origin,
       yaw: (t: number): number => {
         let yaw: number = posture.yaw;
         for (const turn of turns)
-          if (t >= turn.to) yaw = turn.yaw + 90;
-          else if (t > turn.from)
+          if (t >= turn.end) yaw = turn.yaw + 90;
+          else if (t > turn.start)
             yaw =
-              turn.yaw +
-              90 * AutoMovieEngineMotionSampling.minimumJerkShare((t - turn.from) / (turn.to - turn.from));
+              turn.yaw + 90 * share((t - turn.start) / (turn.end - turn.start));
         return yaw;
       },
       joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,
@@ -216,12 +228,12 @@ export namespace groupDanceLine {
     /*
      * When it starts, action seconds.
      */
-    from: number;
+    start: number;
 
     /*
      * When it ends.
      */
-    to: number;
+    end: number;
 
     /*
      * The heading before it, degrees.
@@ -237,7 +249,7 @@ export namespace groupDanceLine {
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanDanceFootKey {
     return {
-      at: 0,
+      time: 0,
       leave: Infinity,
       place: {
         ankle: entry.feet[side].ankle,

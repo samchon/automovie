@@ -5,8 +5,9 @@ import * as THREE from "three";
  * to bend.
  * Returns: The shared texture; consumers borrow it and never dispose it.
  */
-export const getOverlayFlatNormal: () => THREE.DataTexture =
-  (): THREE.DataTexture => FLAT;
+export function getOverlayFlatNormal(): THREE.DataTexture {
+  return FLAT;
+}
 
 /*
  * The one flat normal texel, made when the module loads.

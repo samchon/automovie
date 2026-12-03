@@ -44,9 +44,7 @@ export namespace AutoMovieHumanHandSkinTargets {
    * solve's targets move by the skin's ratio to the inputs, in
    * {@link SKIN_ROUNDS} rounds; the ratio of skin to chain changes little with
    * the scales, so each round shrinks the miss severalfold. Measured in the
-   * left frame for either side, since the right is its reflection; cached per
-   * mirror-free inputs, so one side serves the other's mirror image, and
-   * because the skeleton asks for the same bones first.
+   * left frame for either side, since the right is its reflection.
    */
   export function skinTargets(
     calibration: IAutoMovieHumanBodyCalibration,
@@ -55,15 +53,15 @@ export namespace AutoMovieHumanHandSkinTargets {
     circumference: number,
     wristTape: number,
     makeArm: IAutoMovieHumanHandSkinTargets.SkinTargetsMakeArm,
-    key: string,
   ): IAutoMovieHumanHandSkinTargets.ISkinTargetsResult {
-    const found: ISkinTargetsFound | undefined =
-      TARGETS.get(key);
-    if (found !== undefined) return found;
-    const targets: ISkinTargets = {
+    const targets: IAutoMovieHumanHandSkinTargets.ISkinTargetsResult = {
       breadth: given.breadth,
       girth: circumference,
     };
+    const events: IAutoMovieHumanBranchEvent[] =
+      AutoMovieHumanHandSkinTargetsData.events(hand).filter(
+        (event): boolean => event.parent === "hand.left.1",
+      );
     for (let round: number = 0; round < SKIN_ROUNDS; round++) {
       const { measures, law, joints } = AutoMovieHumanHandSkinTargetsData.solve(
         hand,
@@ -95,10 +93,7 @@ export namespace AutoMovieHumanHandSkinTargets {
       const mesh = AutoMovieHumanBodySurface.generate({
         ...calibration,
         chains,
-        events: AutoMovieHumanHandSkinTargetsData.events().filter(
-          (e: IAutoMovieHumanBranchEvent): boolean =>
-            e.parent === "hand.left.1",
-        ),
+        events,
         poles: hand.digits.slice(1).map(
           (
             _: IAutoMovieHumanHandDigit,
@@ -125,8 +120,6 @@ export namespace AutoMovieHumanHandSkinTargets {
       targets.breadth *= given.breadth / skin.breadth;
       targets.girth *= circumference / skin.girth;
     }
-    if (TARGETS.size > 64) TARGETS.clear();
-    TARGETS.set(key, targets);
     return targets;
   }
 
@@ -137,16 +130,6 @@ export namespace AutoMovieHumanHandSkinTargets {
    */
   const SKIN_ROUNDS: number = 2;
 
-  /*
-   * Knuckle targets already solved, by side and hand inputs.
-   */
-  const TARGETS: Map<string, ITargetsEntry> = new Map();
-
-  interface ISkinTargetsFound { breadth: number; girth: number }
-
-  interface ISkinTargets { breadth: number; girth: number }
-
-  interface ITargetsEntry { breadth: number; girth: number }
 }
 
 type Vec3 = AutoMovieVector3Tuple;

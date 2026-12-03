@@ -18,12 +18,12 @@ export namespace IAutoMoviePhysicalSimulationInput {
    *
    * Sample k supplies continuous poses at k/rate seconds but its discrete
    * policy owns the preceding interval [(k-1)/rate,k/rate); sample zero
-   * initializes ownership. AutoMovieEnginePhysicalSimulation clones targets before
-   * admission and identity hashing; physical target fitting may derive
+   * initializes ownership. AutoMovieEnginePhysicalSimulation clones targets
+   * before admission and identity hashing; physical target fitting may derive
    * different motor goals without rewriting these authored samples.
-   * admitPhysicalTargets requires complete segment coverage, finite positions,
-   * unit quaternions and strengths in [0,1]. dynamicSegments must explicitly
-   * include descendants of every selected parent.
+   * admitPhysicalTargets requires complete segment coverage, unit quaternions
+   * and strengths in [0,1]. dynamicSegments must explicitly include descendants
+   * of every selected parent.
    */
   export interface ITarget {
     /**
@@ -124,14 +124,12 @@ export namespace IAutoMoviePhysicalSimulationInput {
      * native/display trajectory with continuous relative pose and velocity;
      * defaults to 0.2.
      */
-    handoffSeconds?: number;
+    handoffDuration?: number;
 
     /**
      * Admitted native residuals at return entry. Defaults to contactTolerance
-     * metres and 64 double-precision ulps of radians, the rounding
-     * post-stabilization at return entry leaves. Return never increases the
-     * declared envelope; inherited anchor error decays without a pose
-     * discontinuity.
+     * metres and 64 double-precision ulps of radians. The return begins from
+     * the solved pose and velocity and checks them against the declared envelope.
      */
     handoffLimits?: IBodyHandoffLimits;
 
@@ -152,7 +150,7 @@ export namespace IAutoMoviePhysicalSimulationInput {
     maximumRootForce: number;
 
     /** Post-contact softening duration, seconds. */
-    complianceSeconds: number;
+    complianceDuration: number;
 
     /** Tracking fraction while the region is compliant, in [0,1]. */
     complianceStrength: number;
@@ -201,7 +199,7 @@ export namespace IAutoMoviePhysicalSimulationInput {
   }
 
   /** The supportTracking object of {@link IBody}. */
-  export type IBodySupportTracking = {
+  export interface IBodySupportTracking {
     /** Actual support owners and their bone-local endpoints. */
     pattern: IAutoMovieFootfallPattern;
 
@@ -215,22 +213,22 @@ export namespace IAutoMoviePhysicalSimulationInput {
     maximumForce: number;
 
     /**
-     * Per-cache-interval actual-root support IK iterations, 0..64; defaults
-     * to 24. Zero selects force-only endpoint control.
+     * Per-cache-interval actual-root support IK iterations, 0..64; defaults to
+     * 24. Zero selects force-only endpoint control.
      */
     iterations?: number;
 
     /** Metre IK early-out residual; defaults to 0.001. */
     tolerance?: number;
-  };
+  }
 
   /** The releaseOnContact object of {@link IBody}. */
-  export type IBodyReleaseOnContact = {
+  export interface IBodyReleaseOnContact {
     /** Inclusive first local simulation second. */
-    earliest: number;
+    start: number;
 
     /** Inclusive last local simulation second. */
-    latest: number;
+    end: number;
 
     /** Receiving shape ids from this body's profile. */
     shapes: string[];
@@ -240,19 +238,19 @@ export namespace IAutoMoviePhysicalSimulationInput {
 
     /** Contacting shape ids from the other body's profile. */
     otherShapes: string[];
-  };
+  }
 
   /** The selfAvoidance object of {@link IBody}. */
-  export type IBodySelfAvoidance = {
+  export interface IBodySelfAvoidance {
     /** Total bounded geometric updates, 1..64. */
     iterations: number;
 
     /** Positive metre residual tolerance. */
     tolerance: number;
-  };
+  }
 
   /** The rootTorque object of {@link IBody}. */
-  export type IBodyRootTorque = {
+  export interface IBodyRootTorque {
     /** N m/rad. */
     stiffness: number;
 
@@ -261,19 +259,19 @@ export namespace IAutoMoviePhysicalSimulationInput {
 
     /** N m per world axis. */
     maximumTorque: number;
-  };
+  }
 
   /** The handoffLimits object of {@link IBody}. */
-  export type IBodyHandoffLimits = {
+  export interface IBodyHandoffLimits {
     /**
-     * Maximum inherited linear constraint error, metres, including fixed
-     * pivots and contact penetration beyond admitted material compression.
+     * Maximum inherited linear constraint error, metres, including fixed pivots
+     * and contact penetration beyond admitted material compression.
      */
     maximumLinearError: number;
 
     /** Maximum inherited angular-limit violation, radians. */
     maximumJointViolation: number;
-  };
+  }
 
   /**
    * Complete sampled scene and explicit work budgets for deterministic
@@ -284,7 +282,7 @@ export namespace IAutoMoviePhysicalSimulationInput {
    * maximumSteps. AutoMovieEnginePhysicalSimulation owns a clone with defaults
    * applied; settings, profiles, targets and impulses participate in content
    * identity and checkpoint compatibility. admitPhysicalSimulation checks
-   * finite scalars, floor dimensions, population and clock budgets before world
+   * scalars, floor dimensions, population and clock budgets before world
    * allocation. Empty arrays are valid where no body or impulse is needed;
    * invalid references or budgets throw.
    */
@@ -314,6 +312,29 @@ export namespace IAutoMoviePhysicalSimulationInput {
     /** Contact spring frequency, Hz; defaults to 240. */
     contactFrequency?: number;
 
+    /**
+     * How long a passive body must stay still before it settles, seconds;
+     * defaults to 0.5, Godot's `physics/3d/time_before_sleep`.
+     *
+     * A body is passive while its tracking is fully withdrawn and the solver
+     * owns all its segments. It is still at a cached frame when no point of it
+     * moves the contact tolerance in one cached interval, `(|v| + |w| r) / rate
+     * <= contactTolerance` for every segment with `r` the farthest reach of its
+     * colliders' bounds from its centre of mass. Unsettled bodies whose
+     * collider bounds overlap, the floor aside, form an island, which is still
+     * when every member is passive and still; one holding a kinematic body or a
+     * collider no body owns never is. An island still at every cached frame of
+     * this span settles whole: each member's pose holds bit for bit from that
+     * frame, with zero velocities, its contacts with the floor and with settled
+     * bodies keep their last measured sample, and the solver stops integrating
+     * it. A settled body wakes, from the held pose at rest, when it stops being
+     * passive, an impulse strikes it, or another unsettled body's collider
+     * bounds reach its own at a substep's predicted poses, and a woken body
+     * wakes the settled bodies its bounds reach in turn. A span longer than the
+     * film never settles a body.
+     */
+    settleDuration?: number;
+
     /** World gravitational acceleration, m/s². */
     gravity: IAutoMovieVector3;
 
@@ -330,31 +351,7 @@ export namespace IAutoMoviePhysicalSimulationInput {
     bodies: IAutoMoviePhysicalSimulationInput.IBody[];
 
     /** Explicit impulses, including declared mixed-mode boundary events. */
-    impulses: {
-      /**
-       * Cached interval index in 1..duration*rate. Applied once before that
-       * interval's first native integration step, at its starting boundary.
-       */
-      step: number;
-
-      /** Admitted scene body receiving the impulse. */
-      body: string;
-
-      /** Segment id within that body's physical profile. */
-      bone: string;
-
-      /**
-       * Finite world linear impulse in N s before the body's exaggerated-mode
-       * impulse factor.
-       */
-      impulse: IAutoMovieVector3;
-
-      /**
-       * Finite world application point in metres; its offset from COM also
-       * generates angular impulse.
-       */
-      point: IAutoMovieVector3;
-    }[];
+    impulses: IInputImpulse[];
 
     /**
      * Positive safe-integer number of cached intervals between complete
@@ -382,40 +379,34 @@ export namespace IAutoMoviePhysicalSimulationInput {
   }
 
   /** The floorBounds object of {@link IInput}. */
-  export type IInputFloorBounds = {
+  export interface IInputFloorBounds {
     /** Lower horizontal coordinates, metres. */
-    min: {
-      /**
-       * Finite lower world X extent of the floor, metres; strictly below
-       * max.x.
-       */
-      x: number;
-
-      /**
-       * Finite lower world Z extent of the floor, metres; strictly below
-       * max.z.
-       */
-      z: number;
-    };
+    min: IInputFloorBoundsMin;
 
     /** Upper horizontal coordinates, metres. */
-    max: {
-      /**
-       * Finite upper world X extent of the floor, metres; strictly above
-       * min.x.
-       */
-      x: number;
-
-      /**
-       * Finite upper world Z extent of the floor, metres; strictly above
-       * min.z.
-       */
-      z: number;
-    };
+    max: IInputFloorBoundsMax;
 
     /** Positive solid floor depth below its top, metres. */
     thickness: number;
-  };
+  }
+
+  /** The floor's upper horizontal corner, world metres. */
+  export interface IInputFloorBoundsMax {
+    /** Finite upper world X extent of the floor, metres; strictly above min.x. */
+    x: number;
+
+    /** Finite upper world Z extent of the floor, metres; strictly above min.z. */
+    z: number;
+  }
+
+  /** The floor's lower horizontal corner, world metres. */
+  export interface IInputFloorBoundsMin {
+    /** Finite lower world X extent of the floor, metres; strictly below max.x. */
+    x: number;
+
+    /** Finite lower world Z extent of the floor, metres; strictly below max.z. */
+    z: number;
+  }
 
   /**
    * A joint tracking error and requested-torque saturation diagnostic at one
@@ -431,7 +422,7 @@ export namespace IAutoMoviePhysicalSimulationInput {
    */
   export interface IDiagnostic {
     /** Film second. */
-    seconds: number;
+    time: number;
 
     /** Scene body. */
     body: string;
@@ -444,5 +435,32 @@ export namespace IAutoMoviePhysicalSimulationInput {
 
     /** Coordinates whose pre-solve PD demand exceeds the enforced torque cap. */
     saturated: ("x" | "y" | "z")[];
+  }
+
+  /** One element of `impulses` of `IInput`. */
+  export interface IInputImpulse {
+    /**
+     * Cached interval index in 1..duration*rate. Applied once before that
+     * interval's first native integration step, at its starting boundary.
+     */
+    step: number;
+
+    /** Admitted scene body receiving the impulse. */
+    body: string;
+
+    /** Segment id within that body's physical profile. */
+    bone: string;
+
+    /**
+     * Finite world linear impulse in N s before the body's exaggerated-mode
+     * impulse factor.
+     */
+    impulse: IAutoMovieVector3;
+
+    /**
+     * Finite world application point in metres; its offset from COM also
+     * generates angular impulse.
+     */
+    point: IAutoMovieVector3;
   }
 }

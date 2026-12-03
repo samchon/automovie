@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryAtlasCounts } from "..";
+import type { IAutoMovieRealizeBicubicAtlas64 } from "..";
 
 /** Atlas domain completion and numerical approximation diagnostics. */
 
@@ -13,5 +13,5 @@ export interface IAutoMovieRecoveryAtlasRealization {
   diagnostics: string[];
 
   /** Actual numerical populations and maximum error bound. */
-  counts: IAutoMovieRecoveryAtlasCounts;
+  counts: IAutoMovieRealizeBicubicAtlas64.IResultCounts;
 }

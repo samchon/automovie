@@ -20,9 +20,19 @@ import { AutoMovieHumanFootJunction } from "./AutoMovieHumanFootJunction";
  * at the point copy through `AutoMovieHumanSeam.adopt`, so they meet G2.
  */
 export namespace AutoMovieHumanFootSectionJets {
-  /** The jets of a section's five points. */
-  export function of(
+  /** Prepare the heel corner before reading the jets of a section's five points. */
+  export function prepareJets(
+    corner: number,
+  ): (input: IAutoMovieHumanFootSectionJets.IInput) => IAutoMovieHumanFootSectionJets.IJets {
+    const weight: (height: number) => number =
+      AutoMovieHumanFootEdgeHandover.prepareCorner(corner);
+    return (input: IAutoMovieHumanFootSectionJets.IInput): IAutoMovieHumanFootSectionJets.IJets =>
+      readJets(input, weight);
+  }
+
+  function readJets(
     input: IAutoMovieHumanFootSectionJets.IInput,
+    weight: (height: number) => number,
   ): IAutoMovieHumanFootSectionJets.IJets {
     const p: IAutoMovieHumanFootSectionJets.IPoints = input.points;
     const right: AutoMovieVector2Tuple = [1, 0];
@@ -37,16 +47,16 @@ export namespace AutoMovieHumanFootSectionJets {
     }
 
     // The contact edges leave the floor round the heel's corner.
+    const lateral: number = weight(input.heights.lateral);
     const tl: AutoMovieVector2Tuple = AutoMovieHumanFootEdgeHandover.tangent(
-      input.heights.lateral,
-      input.corner,
+      lateral,
       p.lateral,
       p.contactLateral,
       p.contactMedial,
     );
+    const medial: number = weight(input.heights.medial);
     const tm: AutoMovieVector2Tuple = AutoMovieHumanFootEdgeHandover.tangent(
-      input.heights.medial,
-      input.corner,
+      medial,
       p.contactLateral,
       p.contactMedial,
       p.medial,
@@ -80,26 +90,20 @@ export namespace AutoMovieHumanFootSectionJets {
       contactLateral: jet(
         p.contactLateral,
         tl,
-        AutoMovieHumanFootEdgeHandover.curvature(
-          input.heights.lateral,
-          input.corner,
+        lateral *
           AutoMovieHumanFootJunction.curvature(p.contactLateral, tl, [
             p.lateral,
             p.contactMedial,
           ]),
-        ),
       ),
       contactMedial: jet(
         p.contactMedial,
         tm,
-        AutoMovieHumanFootEdgeHandover.curvature(
-          input.heights.medial,
-          input.corner,
+        medial *
           AutoMovieHumanFootJunction.curvature(p.contactMedial, tm, [
             p.contactLateral,
             p.medial,
           ]),
-        ),
       ),
     };
   }

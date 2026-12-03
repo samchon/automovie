@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineSabineConstant,
   AutoMovieEngineAnalysis,
+  AutoMovieEngineSabineConstant,
 } from "@automovie/engine";
 import type {
   AutoMovieAnalysisDomain,
@@ -13,18 +13,29 @@ import { TestValidator } from "@nestia/e2e";
 
 import { namedFacts, nclose } from "./predicates";
 
-/** Execute the next ordered assertions of test_analysis_room_acoustics.
+/**
+ * Execute the next ordered assertions of test_analysis_room_acoustics.
  *
  * Scenarios:
- * 1. the declared room reports Sabine, the room constant and the composite loss.
- * 2. the receiver reads the direct field plus the diffuse field exactly.
- * 3. no source and no receiver gap the level metrics for their own reasons.
- * 4. a perfectly absorbent and a perfectly reflective room each gap every diffuse-field result.
- * 5. a room that absorbs almost everything still has a reverberation time.
- * 6. a source whose power underflows to no energy leaves a gap, not minus infinity.
  *
- * The declared Sabine model gives absorption 100*0.5=50m2, T60=0.161*100/50=0.322s and room constant 100m2. Area-weighted transmission of the authored 30/10dB partitions gives 20dB, while the authored source/receiver yields 80+10log10(0.06+0.04)=70dB. These diffuse-room approximations and tolerances do not certify measured acoustics or STI.
- * Working room/receiver contrasts with missing sources/receivers, absorption endpoints 0 and 1, near-perfect absorption and finite power whose linear energy underflows. Part2 owns overflow, target/warning distinctions and partition absence; Part3 owns malformed request fields.
+ * 1. The declared room reports Sabine, the room constant and the composite loss.
+ * 2. The receiver reads the direct field plus the diffuse field exactly.
+ * 3. No source and no receiver gap the level metrics for their own reasons.
+ * 4. A perfectly absorbent and a perfectly reflective room each gap every
+ *    diffuse-field result.
+ * 5. A room that absorbs almost everything still has a reverberation time.
+ * 6. A source whose power underflows to no energy leaves a gap, not minus
+ *    infinity.
+ *
+ * The declared Sabine model gives absorption 100_0.5=50m2,
+ * T60=0.161_100/50=0.322s and room constant 100m2. Area-weighted transmission
+ * of the authored 30/10dB partitions gives 20dB, while the authored
+ * source/receiver yields 80+10log10(0.06+0.04)=70dB. These diffuse-room
+ * approximations and tolerances do not certify measured acoustics or STI.
+ * Working room/receiver contrasts with missing sources/receivers, absorption
+ * endpoints 0 and 1, near-perfect absorption and finite power whose linear
+ * energy underflows. Part2 owns overflow, target/warning distinctions and
+ * partition absence; Part3 owns malformed request fields.
  */
 export function assertAnalysisRoomAcousticsPart1(): {
   study: (
@@ -33,56 +44,54 @@ export function assertAnalysisRoomAcousticsPart1(): {
   metrics: (run: IAutoMovieAnalysisRun) => IAutoMovieAnalysisMetric[];
   statusOf: (run: IAutoMovieAnalysisRun, key: string) => string;
 } {
-  const request: (
-    overrides?: Partial<IAutoMovieAcousticRequest>,
-  ) => IAutoMovieAcousticRequest = (
+  function request(
     overrides: Partial<IAutoMovieAcousticRequest> = {},
-  ): IAutoMovieAcousticRequest => ({
-    id: "hall-acoustics",
-    subject: "space:hall",
-    inputRevision: "r7",
-    volume: 100,
-    surfaces: [{ id: "boundaries", area: 100, absorption: 0.5 }],
-    partitions: [
-      { id: "wall", area: 10, transmissionLoss: 30 },
-      { id: "door", area: 1, transmissionLoss: 10 },
-    ],
-    sources: [
-      {
-        id: "fan",
-        position: { x: 0, y: 0, z: 0 },
-        soundPower: 80,
-        directivity: 0.24 * Math.PI,
-      },
-    ],
-    receivers: [{ id: "desk", position: { x: 1, y: 0, z: 0 } }],
-    targets: [],
-    ...overrides,
-  });
-  const study: (
-    overrides?: Partial<IAutoMovieAcousticRequest>,
-  ) => IAutoMovieAnalysisRun = (
+  ): IAutoMovieAcousticRequest {
+    return {
+      id: "hall-acoustics",
+      subject: "space:hall",
+      inputRevision: "r7",
+      volume: 100,
+      surfaces: [{ id: "boundaries", area: 100, absorption: 0.5 }],
+      partitions: [
+        { id: "wall", area: 10, transmissionLoss: 30 },
+        { id: "door", area: 1, transmissionLoss: 10 },
+      ],
+      sources: [
+        {
+          id: "fan",
+          position: { x: 0, y: 0, z: 0 },
+          soundPower: 80,
+          directivity: 0.24 * Math.PI,
+        },
+      ],
+      receivers: [{ id: "desk", position: { x: 1, y: 0, z: 0 } }],
+      targets: [],
+      ...overrides,
+    };
+  }
+  function study(
     overrides: Partial<IAutoMovieAcousticRequest> = {},
-  ): IAutoMovieAnalysisRun =>
-    AutoMovieEngineAnalysis.acoustics({ request: request(overrides) });
-  const metrics: (run: IAutoMovieAnalysisRun) => IAutoMovieAnalysisMetric[] = (
-    run: IAutoMovieAnalysisRun,
-  ): IAutoMovieAnalysisMetric[] =>
-    run.outcome.status === "solved" ? run.outcome.metrics : [];
-  const of: (run: IAutoMovieAnalysisRun, key: string) => number | null = (
-    run: IAutoMovieAnalysisRun,
-    key: string,
-  ): number | null =>
-    metrics(run).find(
-      (metric: IAutoMovieAnalysisMetric): boolean => metric.key === key,
-    )?.value ?? null;
-  const statusOf: (run: IAutoMovieAnalysisRun, key: string) => string = (
-    run: IAutoMovieAnalysisRun,
-    key: string,
-  ): string =>
-    metrics(run).find(
-      (metric: IAutoMovieAnalysisMetric): boolean => metric.key === key,
-    )?.status ?? "absent";
+  ): IAutoMovieAnalysisRun {
+    return AutoMovieEngineAnalysis.acoustics({ request: request(overrides) });
+  }
+  function metrics(run: IAutoMovieAnalysisRun): IAutoMovieAnalysisMetric[] {
+    return run.outcome.success ? run.outcome.metrics : [];
+  }
+  function of(run: IAutoMovieAnalysisRun, key: string): number | null {
+    return (
+      metrics(run).find(
+        (metric: IAutoMovieAnalysisMetric): boolean => metric.key === key,
+      )?.value ?? null
+    );
+  }
+  function statusOf(run: IAutoMovieAnalysisRun, key: string): string {
+    return (
+      metrics(run).find(
+        (metric: IAutoMovieAnalysisMetric): boolean => metric.key === key,
+      )?.status ?? "absent"
+    );
+  }
 
   const hall: IAutoMovieAnalysisRun = study();
   TestValidator.predicate(
@@ -105,15 +114,14 @@ export function assertAnalysisRoomAcousticsPart1(): {
         constant: of(hall, "room.constant"),
         transmission: of(hall, "partition.compositeTransmissionLoss"),
         speech: statusOf(hall, "room.speechTransmissionIndex"),
-        fields:
-          hall.outcome.status === "solved"
-            ? hall.outcome.samples.map(
-                (sample: IAutoMovieAnalysisSample): string[] => [
-                  sample.id,
-                  sample.key,
-                ],
-              )
-            : [],
+        fields: hall.outcome.success
+          ? hall.outcome.samples.map(
+              (sample: IAutoMovieAnalysisSample): string[] => [
+                sample.id,
+                sample.key,
+              ],
+            )
+          : [],
       };
       return (
         typeof observed === "object" &&
@@ -170,7 +178,7 @@ export function assertAnalysisRoomAcousticsPart1(): {
         "sample",
         (): boolean =>
           nclose(
-            hall.outcome.status === "solved"
+            hall.outcome.success
               ? (hall.outcome.samples[0]?.value ?? Number.NaN)
               : Number.NaN,
             70,
@@ -198,9 +206,7 @@ export function assertAnalysisRoomAcousticsPart1(): {
                 metric.key === "room.soundPressureLevel",
             )
             ?.gap?.reason.includes("no noise source"),
-          silent.outcome.status === "solved"
-            ? silent.outcome.samples.length
-            : -1,
+          silent.outcome.success ? silent.outcome.samples.length : -1,
         ],
         unheard: [
           statusOf(unheard, "room.soundPressureLevel.max"),
@@ -210,9 +216,7 @@ export function assertAnalysisRoomAcousticsPart1(): {
                 metric.key === "room.soundPressureLevel.max",
             )
             ?.gap?.reason.includes("no receiver"),
-          unheard.outcome.status === "solved"
-            ? unheard.outcome.samples.length
-            : -1,
+          unheard.outcome.success ? unheard.outcome.samples.length : -1,
         ],
       };
       return (
@@ -244,18 +248,17 @@ export function assertAnalysisRoomAcousticsPart1(): {
   const reflective: IAutoMovieAnalysisRun = study({
     surfaces: [{ id: "boundaries", area: 100, absorption: 0 }],
   });
-  const reasonOf: (
+  function reasonOf(
     run: IAutoMovieAnalysisRun,
     key: string,
     phrase: string,
-  ) => boolean = (
-    run: IAutoMovieAnalysisRun,
-    key: string,
-    phrase: string,
-  ): boolean =>
-    metrics(run)
-      .find((metric: IAutoMovieAnalysisMetric): boolean => metric.key === key)
-      ?.gap?.reason.includes(phrase) ?? false;
+  ): boolean {
+    return (
+      metrics(run)
+        .find((metric: IAutoMovieAnalysisMetric): boolean => metric.key === key)
+        ?.gap?.reason.includes(phrase) ?? false
+    );
+  }
   TestValidator.predicate(
     "a perfectly absorbent and a perfectly reflective room each gap every diffuse-field result",
     ((): boolean => {
@@ -362,7 +365,7 @@ export function assertAnalysisRoomAcousticsPart1(): {
             metric.key === "room.soundPressureLevel",
         )
         ?.gap?.reason.includes("no acoustic energy at all"),
-      samples: mute.outcome.status === "solved" ? mute.outcome.samples : null,
+      samples: mute.outcome.success ? mute.outcome.samples : null,
     },
     { level: "not-run", max: "not-run", reason: true, samples: [] },
   );

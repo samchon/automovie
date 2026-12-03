@@ -11,7 +11,7 @@ export namespace IAutoMovieMotionHumanWorkoutPlace {
    * action's context, the kind, the standing posture the exercise is entered
    * from, the first key, and the prop's place when one bears the body.
    */
-  export type IOfProps = {
+  export interface IOfProps {
     /**
      * Borrowed body and entry state used to find an admissible exercise
      * placement.
@@ -28,5 +28,5 @@ export namespace IAutoMovieMotionHumanWorkoutPlace {
      * externally supplied bearing point.
      */
     borne: IAutoMovieVector3 | null;
-  };
+  }
 }

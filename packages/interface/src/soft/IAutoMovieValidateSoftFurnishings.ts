@@ -25,7 +25,7 @@ export namespace IAutoMovieValidateSoftFurnishings {
    * Inputs remain unchanged. Returned violations may retain offending values or
    * newly measured points; no state history or renderer resource is retained.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Previously admitted building whose id, spaces and element ids resolve
      * furnishing references and initial room containment.
@@ -51,5 +51,5 @@ export namespace IAutoMovieValidateSoftFurnishings {
      * it over the relevant wider set; domain validation always runs.
      */
     domainOwnership?: "validate" | "prevalidated" | undefined;
-  };
+  }
 }

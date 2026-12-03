@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProjection } from "@automovie/engine";
 import {
   IAutoMovieDeliveryCrop,
   type IAutoMovieResolvedCamera,
@@ -20,11 +20,8 @@ const RIGHT_HALF: IAutoMovieDeliveryCrop = {
   bottom: 1,
 };
 
-const segment: (
-  x: number,
-  crop: IAutoMovieDeliveryCrop | undefined,
-) => boolean = (x: number, crop: IAutoMovieDeliveryCrop | undefined): boolean =>
-  AutoMovieEngineFilm.intersectsPerspectiveFrustumSegment({
+function segment(x: number, crop: IAutoMovieDeliveryCrop | undefined): boolean {
+  return AutoMovieEngineProjection.intersectsPerspectiveFrustumSegment({
     camera: CAMERA,
     from: { x, y: 0, z: -2 },
     to: { x, y: 0.5, z: -2 },
@@ -34,12 +31,13 @@ const segment: (
     aspect: 1,
     crop,
   });
+}
 
-const verticalSegment: (
+function verticalSegment(
   y: number,
   crop: IAutoMovieDeliveryCrop | undefined,
-) => boolean = (y: number, crop: IAutoMovieDeliveryCrop | undefined): boolean =>
-  AutoMovieEngineFilm.intersectsPerspectiveFrustumSegment({
+): boolean {
+  return AutoMovieEngineProjection.intersectsPerspectiveFrustumSegment({
     camera: CAMERA,
     from: { x: 0, y, z: -2 },
     to: { x: 0.5, y, z: -2 },
@@ -49,6 +47,7 @@ const verticalSegment: (
     aspect: 1,
     crop,
   });
+}
 
 /**
  * Delivery crop is one validated gate across point and bounded projection.
@@ -61,30 +60,32 @@ const verticalSegment: (
  *    neighbour while the whole gate still accepts the crop-only negative.
  * 4. A bottom-half crop respects top-origin vertical edges and their negatives.
  * 5. Boxes and zero-radius spheres share the off-axis crop boundary.
- * 6. Five nonfinite, out-of-range, empty, or reversed crops throw.
+ * 6. Four out-of-range, empty, or reversed crops throw.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios cover the whole-gate default, detached crop edges, remapped coordinates, adjacent frustum boundaries and refused crop definitions.
+ * @evidence contracts/development/testing.md#behavioral-verification The test resolves crops and projects points, boxes and spheres through public camera methods. It checks full and cropped twins, both horizontal edges, top-origin vertical behavior and illegal windows.
+ * @evidence contracts/development/testing.md#independent-expectations The normalized right half includes both declared horizontal edges and excludes the neighboring positions beyond them. Remapping its interval to output NDC follows an affine map. A zero-radius sphere and degenerate box at the same authored location share the crop boundary.
  */
 export function test_engine_film_camera_delivery_crop(): void {
-  const whole: ReturnType<typeof AutoMovieEngineFilm.resolveAutoMovieDeliveryCrop> =
-    AutoMovieEngineFilm.resolveAutoMovieDeliveryCrop(undefined);
+  const whole: ReturnType<
+    typeof AutoMovieEngineProjection.resolveAutoMovieDeliveryCrop
+  > = AutoMovieEngineProjection.resolveAutoMovieDeliveryCrop(undefined);
   const explicitWhole: IAutoMovieDeliveryCrop = {
     left: 0,
     top: 0,
     right: 1,
     bottom: 1,
   };
-  const uncropped: ReturnType<typeof AutoMovieEngineFilm.projectToNdc> = AutoMovieEngineFilm.projectToNdc(
-    CAMERA,
-    { x: 0.5, y: 0.25, z: -1 },
-    1,
-    1,
-  );
-  const explicit: ReturnType<typeof AutoMovieEngineFilm.projectToNdc> = AutoMovieEngineFilm.projectToNdc(
-    CAMERA,
-    { x: 0.5, y: 0.25, z: -1 },
-    1,
-    1,
-    explicitWhole,
-  );
+  const uncropped: ReturnType<typeof AutoMovieEngineProjection.projectToNdc> =
+    AutoMovieEngineProjection.projectToNdc(CAMERA, { x: 0.5, y: 0.25, z: -1 }, 1, 1);
+  const explicit: ReturnType<typeof AutoMovieEngineProjection.projectToNdc> =
+    AutoMovieEngineProjection.projectToNdc(
+      CAMERA,
+      { x: 0.5, y: 0.25, z: -1 },
+      1,
+      1,
+      explicitWhole,
+    );
   TestValidator.predicate(
     "omitted and explicit whole crops are exact no-ops",
     test12ValuesClose(
@@ -99,15 +100,16 @@ export function test_engine_film_camera_delivery_crop(): void {
     right: 0.75,
     bottom: 0.75,
   };
-  const resolved: ReturnType<typeof AutoMovieEngineFilm.resolveAutoMovieDeliveryCrop> =
-    AutoMovieEngineFilm.resolveAutoMovieDeliveryCrop(source);
+  const resolved: ReturnType<
+    typeof AutoMovieEngineProjection.resolveAutoMovieDeliveryCrop
+  > = AutoMovieEngineProjection.resolveAutoMovieDeliveryCrop(source);
   source.left = 0;
   TestValidator.predicate(
     "a crop resolves by value and maps its window onto the complete output",
     test12ValuesClose(
       {
         resolved,
-        projected: AutoMovieEngineFilm.projectToNdc(
+        projected: AutoMovieEngineProjection.projectToNdc(
           CAMERA,
           { x: 0.5, y: 0.25, z: -1 },
           1,
@@ -172,7 +174,7 @@ export function test_engine_film_camera_delivery_crop(): void {
       [
         "boxAtCropEdge",
         (): boolean =>
-          AutoMovieEngineFilm.intersectsPerspectiveFrustumBox({
+          AutoMovieEngineProjection.intersectsPerspectiveFrustumBox({
             camera: CAMERA,
             min: { x: 0, y: -0.1, z: -2.1 },
             max: { x: 0.1, y: 0.1, z: -1.9 },
@@ -186,7 +188,7 @@ export function test_engine_film_camera_delivery_crop(): void {
       [
         "boxOutsideCrop",
         (): boolean =>
-          AutoMovieEngineFilm.intersectsPerspectiveFrustumBox({
+          AutoMovieEngineProjection.intersectsPerspectiveFrustumBox({
             camera: CAMERA,
             min: { x: -0.2, y: -0.1, z: -2.1 },
             max: { x: -0.1, y: 0.1, z: -1.9 },
@@ -200,7 +202,7 @@ export function test_engine_film_camera_delivery_crop(): void {
       [
         "sphereAtCropEdge",
         (): boolean =>
-          AutoMovieEngineFilm.intersectsPerspectiveFrustumSphere({
+          AutoMovieEngineProjection.intersectsPerspectiveFrustumSphere({
             camera: CAMERA,
             center: { x: 0, y: 0, z: -2 },
             radius: 0,
@@ -214,7 +216,7 @@ export function test_engine_film_camera_delivery_crop(): void {
       [
         "sphereOutsideCrop",
         (): boolean =>
-          AutoMovieEngineFilm.intersectsPerspectiveFrustumSphere({
+          AutoMovieEngineProjection.intersectsPerspectiveFrustumSphere({
             camera: CAMERA,
             center: { x: -0.001, y: 0, z: -2 },
             radius: 0,
@@ -235,7 +237,6 @@ export function test_engine_film_camera_delivery_crop(): void {
   );
 
   const invalid: IAutoMovieDeliveryCrop[] = [
-    { left: Number.NaN, top: 0, right: 1, bottom: 1 },
     { left: -0.1, top: 0, right: 1, bottom: 1 },
     { left: 0, top: 0, right: 1.1, bottom: 1 },
     { left: 0.5, top: 0, right: 0.5, bottom: 1 },
@@ -245,8 +246,9 @@ export function test_engine_film_camera_delivery_crop(): void {
     "invalid and out-of-raster crop regions fail closed",
     invalid.every((crop: IAutoMovieDeliveryCrop): boolean =>
       throwsError(
-        (): ReturnType<typeof AutoMovieEngineFilm.resolveAutoMovieDeliveryCrop> =>
-          AutoMovieEngineFilm.resolveAutoMovieDeliveryCrop(crop),
+        (): ReturnType<
+          typeof AutoMovieEngineProjection.resolveAutoMovieDeliveryCrop
+        > => AutoMovieEngineProjection.resolveAutoMovieDeliveryCrop(crop),
       ),
     ),
   );

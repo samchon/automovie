@@ -15,6 +15,7 @@ import { AutoMovieHumanHeadDome } from "./AutoMovieHumanHeadDome";
 import { AutoMovieHumanHeadLipPart } from "./AutoMovieHumanHeadLipPart";
 import { AutoMovieHumanHeadMassPart } from "./AutoMovieHumanHeadMassPart";
 import { AutoMovieHumanHeadNosePart } from "./AutoMovieHumanHeadNosePart";
+import { AutoMovieHumanHeadLipContact } from "./AutoMovieHumanHeadLipContact";
 
 /**
  * The face's parts that join the head mass, each drawn from its views in its
@@ -105,7 +106,7 @@ export namespace AutoMovieHumanHeadFeatures {
      * demand.
      */
     function lipContact(): IAutoMovieHumanHeadLipContact.IContact {
-      contact ??= AutoMovieHumanHeadLipPart.contact(mass, plan.stomion);
+      contact ??= AutoMovieHumanHeadLipContact.create(mass, plan.stomion);
       return contact;
     }
 

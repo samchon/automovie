@@ -15,9 +15,10 @@ import { AutoMovieEngineLoftCoefficientSource } from "./AutoMovieEngineLoftCoeff
 import { AutoMovieEngineLoftFrameSource } from "./AutoMovieEngineLoftFrameSource";
 import { AutoMovieEngineLoftReliefCompose } from "./AutoMovieEngineLoftReliefCompose";
 import { AutoMovieEngineLoftSection } from "./AutoMovieEngineLoftSection";
-import { loftWorldJet } from "./construction/internal/loftWorldJet";
 import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
 import { AutoMovieEngineStationHermite } from "./AutoMovieEngineStationHermite";
+import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * A chain's surface point with its exact first and second derivatives in
@@ -85,7 +86,7 @@ export namespace AutoMovieEngineLoftJet {
       station.native === null
         ? section(station.controls!, n, t)
         : station.native(t);
-    const jet: IAutoMovieLoftSurfaceJet = loftWorldJet(local, f);
+    const jet: IAutoMovieLoftSurfaceJet = AutoMovieEngineConstruction.loftWorldJet(local, f);
 
     // The lift a shape law writes moves points along w = v x u by the station
     // Hermite of its values, quintic where it carries curvatures, as in AutoMovieEngineLoftChain.ring.
@@ -103,7 +104,10 @@ export namespace AutoMovieEngineLoftJet {
   export function normal(
     jet: IAutoMovieLoftSurfaceJet,
   ): AutoMovieVector3Tuple | null {
-    const n: AutoMovieVector3Tuple = cross(jet.t, jet.s);
+    const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+      jet.t,
+      jet.s,
+    );
     const l: number = Math.hypot(n[0], n[1], n[2]);
     return l > 1e-12 ? [n[0] / l, n[1] / l, n[2] / l] : null;
   }
@@ -172,14 +176,15 @@ export namespace AutoMovieEngineLoftJet {
    * A station's part of a jet: its section, plane and lift controls.
    */
   function stationOf(chain: IAutoMovieLoftChain, s: number): IStation {
-    const cap: IAutoMovieLoftCapRead.IJetResult = AutoMovieEngineLoftCapRead.jet(
-      chain,
-      s,
-    );
+    const cap: IAutoMovieLoftCapRead.IJetResult =
+      AutoMovieEngineLoftCapRead.jet(chain, s);
     if (cap !== null) {
       return { controls: null, ...cap };
     }
-    const [lo, hi]: [number, number] = AutoMovieEngineLoftChain.bracket(chain, s);
+    const [lo, hi]: [number, number] = AutoMovieEngineLoftChain.bracket(
+      chain,
+      s,
+    );
     const a: IAutoMovieLoftChain.ILayer = chain.layers[lo]!;
     const b: IAutoMovieLoftChain.ILayer = chain.layers[hi]!;
     const H: number = b.y - a.y;
@@ -274,7 +279,12 @@ export namespace AutoMovieEngineLoftJet {
         ...(quintic ? { curvature: b.liftCurvatures! } : {}),
       };
       const weights: number[][] = [0, 1, 2].map((order: number): number[] =>
-        AutoMovieEngineStationHermite.weights(u, H, order as 0 | 1 | 2, quintic),
+        AutoMovieEngineStationHermite.weights(
+          u,
+          H,
+          order as 0 | 1 | 2,
+          quintic,
+        ),
       );
       const rows: number[][] = weights.map((x: number[]): number[] => {
         if (lazy) return new Array<number>(2 * n);
@@ -293,12 +303,15 @@ export namespace AutoMovieEngineLoftJet {
         weights,
         c: rows,
         directions: [
-          cross(W[0]!, U[0]!),
-          sum(cross(W[1]!, U[0]!), cross(W[0]!, U[1]!)),
-          sum(
-            cross(W[2]!, U[0]!),
-            scale(cross(W[1]!, U[1]!), 2),
-            cross(W[0]!, U[2]!),
+          AutoMovieEngineSolidVector.cross(W[0]!, U[0]!),
+          AutoMovieEngineSolidVector.sum(
+            AutoMovieEngineSolidVector.cross(W[1]!, U[0]!),
+            AutoMovieEngineSolidVector.cross(W[0]!, U[1]!),
+          ),
+          AutoMovieEngineSolidVector.sum(
+            AutoMovieEngineSolidVector.cross(W[2]!, U[0]!),
+            scale(AutoMovieEngineSolidVector.cross(W[1]!, U[1]!), 2),
+            AutoMovieEngineSolidVector.cross(W[0]!, U[2]!),
           ),
         ],
       };
@@ -332,37 +345,32 @@ export namespace AutoMovieEngineLoftJet {
       if (station.filled[j] === 1) continue;
       for (let order: number = 0; order < 3; order++) {
         const w: number[] = controls.weights[order]!;
-        controls.c[order]![j] = scalar(controls.a, controls.b, w, j);
-        controls.c[order]![n + j] = scalar(controls.a, controls.b, w, n + j);
+        controls.c[order]![j] = AutoMovieEngineStationHermite.component(
+          controls.a,
+          controls.b,
+          w,
+          j,
+        );
+        controls.c[order]![n + j] = AutoMovieEngineStationHermite.component(
+          controls.a,
+          controls.b,
+          w,
+          n + j,
+        );
         if (station.lift !== undefined) {
           const l: ILift = station.lift;
-          const value: number = scalar(l.a, l.b, l.weights[order]!, j);
+          const value: number = AutoMovieEngineStationHermite.component(
+            l.a,
+            l.b,
+            l.weights[order]!,
+            j,
+          );
           l.c[order]![j] = value;
           l.c[order]![n + j] = value;
         }
       }
       station.filled[j] = 1;
     }
-  }
-
-  /*
-   * One component, in exactly StationHermite.combine's left-associated
-   * summation order.
-   */
-  function scalar(
-    a: IAutoMovieStationHermite.IEnd,
-    b: IAutoMovieStationHermite.IEnd,
-    w: readonly number[],
-    k: number,
-  ): number {
-    return (
-      w[0]! * a.value[k]! +
-      w[1]! * a.slope[k]! +
-      (a.curvature === undefined ? 0 : w[2]! * a.curvature[k]!) +
-      (b.curvature === undefined ? 0 : w[3]! * b.curvature[k]!) +
-      w[4]! * b.slope[k]! +
-      w[5]! * b.value[k]!
-    );
   }
 }
 
@@ -376,7 +384,7 @@ type J = [number, number, number, number, number, number];
  * basis.
  */
 function section(
-  controls: { c: number[][] },
+  controls: ISectionControls,
   n: number,
   t: number,
 ): IAutoMovieLoftSectionJet {
@@ -400,7 +408,7 @@ function section(
  */
 function lift(
   jet: IAutoMovieLoftSurfaceJet,
-  prepared: { c: number[][]; directions: AutoMovieVector3Tuple[] },
+  prepared: ILiftPrepared,
   n: number,
   t: number,
 ): void {
@@ -413,26 +421,25 @@ function lift(
     AutoMovieVector3Tuple,
     AutoMovieVector3Tuple,
   ];
-  jet.p = sum(jet.p, scale(w0, h[0]![0]));
-  jet.s = sum(jet.s, scale(w0, h[1]![0]), scale(w1, h[0]![0]));
-  jet.t = sum(jet.t, scale(w0, h[0]![2]));
-  jet.ss = sum(
+  jet.p = AutoMovieEngineSolidVector.sum(jet.p, scale(w0, h[0]![0]));
+  jet.s = AutoMovieEngineSolidVector.sum(
+    jet.s,
+    scale(w0, h[1]![0]),
+    scale(w1, h[0]![0]),
+  );
+  jet.t = AutoMovieEngineSolidVector.sum(jet.t, scale(w0, h[0]![2]));
+  jet.ss = AutoMovieEngineSolidVector.sum(
     jet.ss,
     scale(w0, h[2]![0]),
     scale(w1, 2 * h[1]![0]),
     scale(w2, h[0]![0]),
   );
-  jet.st = sum(jet.st, scale(w0, h[1]![2]), scale(w1, h[0]![2]));
-  jet.tt = sum(jet.tt, scale(w0, h[0]![4]));
-}
-
-/*
- * Sum of vectors.
- */
-function sum(...vs: AutoMovieVector3Tuple[]): AutoMovieVector3Tuple {
-  const out: AutoMovieVector3Tuple = [0, 0, 0];
-  for (const v of vs) for (let k: number = 0; k < 3; k++) out[k] += v[k]!;
-  return out;
+  jet.st = AutoMovieEngineSolidVector.sum(
+    jet.st,
+    scale(w0, h[1]![2]),
+    scale(w1, h[0]![2]),
+  );
+  jet.tt = AutoMovieEngineSolidVector.sum(jet.tt, scale(w0, h[0]![4]));
 }
 
 /*
@@ -442,16 +449,11 @@ function scale(v: readonly number[], k: number): AutoMovieVector3Tuple {
   return [v[0]! * k, v[1]! * k, v[2]! * k];
 }
 
-/*
- * Cross product.
- */
-function cross(
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-): AutoMovieVector3Tuple {
-  return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
+interface ISectionControls {
+  c: number[][];
+}
+
+interface ILiftPrepared {
+  c: number[][];
+  directions: AutoMovieVector3Tuple[];
 }

@@ -1,7 +1,10 @@
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { AutoMovieSolidChartVector4 } from "./AutoMovieSolidChartVector4";
 import type { IAutoMovieLoftContract } from "./IAutoMovieLoftContract";
-import type { IAutoMovieSolidAtlas } from "./IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidHost } from "./IAutoMovieSolidHost";
+import type { IAutoMovieSolidIntersectionParameterAngle } from "./IAutoMovieSolidIntersectionParameterAngle";
+import type { IAutoMovieSolidIntersectionParameterArc } from "./IAutoMovieSolidIntersectionParameterArc";
+import type { IAutoMovieSolidIntersectionParameterPhase } from "./IAutoMovieSolidIntersectionParameterPhase";
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /**
@@ -76,47 +79,10 @@ export namespace IAutoMovieSolidIntersection {
   }
 
   /** The curve's parameter. */
-  export type Parameter =
-    | {
-        /**
-         * Uses the part's v directly as t; the current one-turn trace advances
-         * t by 2pi, so this mode requires a compatible radian chart.
-         */
-        kind: "phase";
-      }
-    | {
-        /**
-         * Uses the rotating plane about centre as t in radians; the seed and
-         * continuation choose its local branch.
-         */
-        kind: "angle";
-
-        /** The footprint's centre, mm. */
-        centre: AutoMovieVector3Tuple;
-
-        /** The axis's direction, the host's outward normal there. */
-        normal: AutoMovieVector3Tuple;
-
-        /** The direction of `t = 0`; its part along `normal` is removed. */
-        reference: AutoMovieVector3Tuple;
-      }
-    | {
-        /**
-         * Requested arclength over the whole loop times a turn, for a long thin
-         * part lying along its host (a lid, a lip, a helix rim, a groove),
-         * whose half planes about one centre cross its curve twice. The loop is
-         * walked first by pseudo-arclength continuation (each step on the plane
-         * square to the curve's tangent at the predicted point). The accepted
-         * walk is sampled at uniform accumulated chord distances, and the
-         * current parameter uses its foot on the periodic cubic B-spline
-         * guide: `(P - Q(t)) . Q'(t) = 0`. The resulting parameter
-         * approximates the intersection's exact arclength.
-         */
-        kind: "arc";
-
-        /** Whether the part's rail leans along its station lines. */
-        lean?: boolean;
-      };
+  export type IParameter =
+    | IAutoMovieSolidIntersectionParameterPhase
+    | IAutoMovieSolidIntersectionParameterAngle
+    | IAutoMovieSolidIntersectionParameterArc;
 
   /** A traced closed loop. */
   export interface ICurve {
@@ -127,7 +93,7 @@ export namespace IAutoMovieSolidIntersection {
     host: string;
 
     /** The parameter it is traced by. */
-    parameter: IAutoMovieSolidIntersection.Parameter;
+    parameter: IAutoMovieSolidIntersection.IParameter;
 
     /**
      * Mutable points at uniform t from the seed over one 2pi turn, without a
@@ -166,13 +132,13 @@ export namespace IAutoMovieSolidIntersection {
     part: IAutoMovieSolidSurface;
 
     /** The host. */
-    host: IAutoMovieSolidSurface | IAutoMovieSolidAtlas;
+    host: IAutoMovieSolidHost.IInput;
 
     /** The seed: the part's phase and `[s, y, theta]` near the curve there. */
     seed: IInputSeed;
 
     /** The parameter; absent, the part's phase. */
-    parameter?: IAutoMovieSolidIntersection.Parameter;
+    parameter?: IAutoMovieSolidIntersection.IParameter;
 
     /** Traced points over one turn, at least 8. */
     count: number;
@@ -191,7 +157,7 @@ export namespace IAutoMovieSolidIntersection {
   }
 
   /** The seed object of {@link IInput}. */
-  export type IInputSeed = {
+  export interface IInputSeed {
     /**
      * Initial part v in its original periodic chart units; phase mode uses it
      * as the starting radian parameter.
@@ -208,11 +174,11 @@ export namespace IAutoMovieSolidIntersection {
     theta: number;
 
     /**
-     * Zero-based host atlas face index, default 0; callers must supply a
-     * valid index.
+     * Zero-based host atlas face index, default 0; callers must supply a valid
+     * index.
      */
     face?: number;
-  };
+  }
 
   /** A trace's result: the curve, or null with the diagnostics that say why. */
   export interface IResult {

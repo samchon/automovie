@@ -117,8 +117,6 @@
   "primitives": [
     { "layer": "compose", "symbol": "AutoMovieMotionHumanBend.ARMS", "tests": ["test_human_motion_core_closed_unions"] },
     { "layer": "compose", "symbol": "AutoMovieMotionHumanGaze.RECRUITS", "tests": ["test_human_motion_core_closed_unions"] },
-    { "layer": "compose", "symbol": "AutoMovieMotionHumanInterrupt.BLEND_NAMES", "tests": ["test_human_motion_core_closed_unions"] },
-    { "layer": "compose", "symbol": "AutoMovieMotionHumanInterrupt.WINDOWS", "tests": ["test_human_motion_core_closed_unions"] },
     { "layer": "compose", "symbol": "AutoMovieMotionHumanRange.LEVEL_NAMES", "tests": ["test_human_motion_core_closed_unions"] },
     { "layer": "compose", "symbol": "AutoMovieMotionHumanRange.MOTIONS", "tests": ["test_human_motion_core_closed_unions"] },
     { "layer": "compose", "symbol": "AutoMovieMotionHumanReach.LIMBS", "tests": ["test_human_motion_core_closed_unions"] },
@@ -523,23 +521,23 @@
     },
     {
       "layer": "compose",
-      "symbol": "AutoMovieMotionHumanCourse.STEP",
+      "symbol": "AutoMovieMotionHumanTrajectory.STEP",
       "tests": [
         "test_motion_compose_tables"
       ]
     },
     {
       "layer": "compose",
-      "symbol": "AutoMovieMotionHumanCourse.CORRECTIONS",
+      "symbol": "AutoMovieMotionHumanTrajectory.CORRECTIONS",
       "tests": [
         "test_motion_compose_tables"
       ]
     },
     {
       "layer": "compose",
-      "symbol": "AutoMovieMotionHumanCourse.solve",
+      "symbol": "AutoMovieMotionHumanTrajectory.solve",
       "tests": [
-        "test_human_motion_compose_course_m_average"
+        "test_human_motion_compose_trajectory_m_average"
       ]
     },
     {
@@ -642,27 +640,6 @@
     },
     {
       "layer": "compose",
-      "symbol": "AutoMovieMotionHumanInterrupt.BLENDS",
-      "tests": [
-        "test_motion_compose_tables"
-      ]
-    },
-    {
-      "layer": "compose",
-      "symbol": "AutoMovieMotionHumanInterrupt.row",
-      "tests": [
-        "test_motion_compose_interrupt"
-      ]
-    },
-    {
-      "layer": "compose",
-      "symbol": "AutoMovieMotionHumanInterrupt.table",
-      "tests": [
-        "test_motion_compose_interrupt"
-      ]
-    },
-    {
-      "layer": "compose",
       "symbol": "AutoMovieMotionHumanJoints.channels",
       "tests": [
         "test_motion_compose_parts"
@@ -684,7 +661,7 @@
     },
     {
       "layer": "compose",
-      "symbol": "AutoMovieMotionHumanLean.tilt",
+      "symbol": "HumanTrunkPose.tilt",
       "tests": [
         "test_human_motion_compose_lean_m_average",
         "test_motion_compose_goal"
@@ -692,7 +669,7 @@
     },
     {
       "layer": "compose",
-      "symbol": "AutoMovieMotionHumanLean.pivot",
+      "symbol": "HumanTrunkPose.pivot",
       "tests": [
         "test_human_motion_compose_lean_m_average",
         "test_human_motion_compose_reach_fit_m_average"
@@ -700,14 +677,14 @@
     },
     {
       "layer": "compose",
-      "symbol": "AutoMovieMotionHumanLean.sway",
+      "symbol": "HumanTrunkPose.sway",
       "tests": [
         "test_human_motion_compose_lean_m_average"
       ]
     },
     {
       "layer": "compose",
-      "symbol": "AutoMovieMotionHumanLean.tip",
+      "symbol": "HumanTrunkPose.tip",
       "tests": [
         "test_human_motion_compose_lean_m_average",
         "test_human_motion_compose_reach_fit_m_average"
@@ -715,7 +692,7 @@
     },
     {
       "layer": "compose",
-      "symbol": "AutoMovieMotionHumanLean.bow",
+      "symbol": "HumanTrunkPose.bow",
       "tests": [
         "test_human_motion_compose_lean_m_average"
       ]
@@ -2161,7 +2138,7 @@
       "layer": "posture",
       "symbol": "resolveHumanPosture.lower",
       "tests": [
-        "test_human_motion_compose_course_m_average",
+        "test_human_motion_compose_trajectory_m_average",
         "test_motion_posture_resolve_helpers"
       ]
     },
@@ -2217,7 +2194,7 @@
     { "layer": "compose", "symbol": "AutoMovieMotionHumanDrinkingSwivel.ranged", "tests": [] },
     { "layer": "compose", "symbol": "AutoMovieMotionHumanHand.prepareFingers", "tests": [] },
     { "layer": "compose", "symbol": "AutoMovieMotionHumanHand.prepareFingerWriter", "tests": [] },
-    { "layer": "compose", "symbol": "AutoMovieMotionHumanLean.about", "tests": [] },
+    { "layer": "compose", "symbol": "HumanTrunkPose.about", "tests": [] },
     { "layer": "compose", "symbol": "AutoMovieMotionHumanLeg.prepareArc", "tests": [] },
     { "layer": "compose", "symbol": "AutoMovieMotionHumanLeg.prepareGoal", "tests": [] },
     { "layer": "compose", "symbol": "AutoMovieMotionHumanLeg.preparePlacement", "tests": [] },

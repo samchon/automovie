@@ -1,5 +1,18 @@
-import { AutoMovieEngineVector3, AutoMovieEngineKinematics, AutoMovieEngineMotionTrajectory } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanSword, IAutoMovieMotionTarget, IAutoMovieSuperposeMinimumJerk, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanSword,
+  IAutoMovieMotionTarget,
+  IAutoMovieSuperposeMinimumJerk,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * How a blade's landing follows a target that moves after the attack is
@@ -51,32 +64,33 @@ export function HumanSwordFollow(
   // context.
   const point: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
     if (target.kind !== "person")
-      return context.aim(target, context.start + contact).point;
+      return context.prepareAim(target)(context.offset + contact).point;
     const other: IAutoMovieMotionHumanPerformerReader = context.performer(
       target.subject,
     );
     const region: IAutoMovieHumanoidSurfaces.IFrame =
       other.body.surfaces.regions[target.region];
-    return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+    return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       region,
-      other
-        .bones(
-          context.start + contact,
-          new Set<AutoMovieHumanoidBone>([region.bone]),
-        )
-        .get(region.bone)!,
+    )(
+      other.prepareBones([region.bone])(context.offset + contact)[
+        AutoMovieEngineBoneIndex[region.bone]
+      ]!,
     ).point;
   })();
   const unit: IAutoMovieSuperposeMinimumJerk.IUnit = {
     displacement: AutoMovieEngineVector3.subtract(point, planned),
     start: 0,
-    duration: contact,
+    end: contact,
   };
+  const course: ReturnType<
+    typeof AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition
+  > = AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition([
+    unit,
+  ]);
   return {
-    at: (seconds: number): IAutoMovieVector3 =>
-      seconds <= 0
-        ? { x: 0, y: 0, z: 0 }
-        : AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition({ x: 0, y: 0, z: 0 }, [unit], seconds),
+    at: (t: number): IAutoMovieVector3 =>
+      t < unit.start ? { x: 0, y: 0, z: 0 } : course({ x: 0, y: 0, z: 0 }, t),
   };
 }
 
@@ -92,6 +106,6 @@ export namespace HumanSwordFollow {
      * The displacement to add to the hand at a second since the action's start,
      * world metres.
      */
-    at: (seconds: number) => IAutoMovieVector3;
+    at: (t: number) => IAutoMovieVector3;
   }
 }

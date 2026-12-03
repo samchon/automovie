@@ -12,7 +12,14 @@ export type IAutoMovieArchetypeEnvironmentBuildingFootprint =
   | IAutoMovieDiscriminated<"rectangle", IRectangleFootprint>
   | IAutoMovieDiscriminated<"polygon", IPolygonFootprint>;
 
+/** A rectangle given by its lower-left corner and its size. */
 interface IRectangleFootprint {
+  /** Not admitted: a rectangle has no vertex list. */
+  readonly vertices?: never;
+
+  /** Not admitted: a rectangle has no holes. */
+  readonly holes?: never;
+
   /** Local X coordinate of the lower-left plan corner, in metres. */
   readonly x: number;
 
@@ -26,7 +33,20 @@ interface IRectangleFootprint {
   readonly depth: number;
 }
 
+/** A polygon given by its outer contour and optional holes. */
 interface IPolygonFootprint {
+  /** Not admitted: the vertices place a polygon. */
+  readonly x?: never;
+
+  /** Not admitted: the vertices place a polygon. */
+  readonly z?: never;
+
+  /** Not admitted: the vertices size a polygon. */
+  readonly width?: never;
+
+  /** Not admitted: the vertices size a polygon. */
+  readonly depth?: never;
+
   /** Ordered outer contour in local XZ metres; do not repeat the first point. */
   readonly vertices: readonly IAutoMovieArchetypeEnvironmentBuildingPoint[];
 

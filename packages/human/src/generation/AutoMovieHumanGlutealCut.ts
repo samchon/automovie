@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanGlutealCut,
   IAutoMovieLoftViewSource,
   IAutoMovieResult,
+  IAutoMovieResultFailure,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -246,7 +247,7 @@ function stations(
 /*
  * A failed cut read with its reason.
  */
-function fail(reason: string): IAutoMovieResult.IFailure {
+function fail(reason: string): IAutoMovieResultFailure {
   return { success: false, reason };
 }
 

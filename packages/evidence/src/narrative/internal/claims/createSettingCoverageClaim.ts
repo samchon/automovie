@@ -1,9 +1,9 @@
 import type { IEvidenceClaim, IEvidenceReference } from "@wrtnlabs/evidence";
 
-import type { IProductionConfigProps } from "../../IProductionConfigProps";
 import type { AutoMovieEvidenceProductionStage } from "../../AutoMovieEvidenceProductionStage";
-import { createNarrativeUnitFiles } from "../createNarrativeUnitFiles";
+import type { IProductionConfigProps } from "../IProductionConfigProps";
 import { constructionStage } from "../constructionStage";
+import { createNarrativeUnitFiles } from "../createNarrativeUnitFiles";
 import { createSettingReferences } from "../references/createSettingReferences";
 import { BODY_ROOT } from "../utilities/BODY_ROOT";
 
@@ -19,7 +19,10 @@ export function createSettingCoverageClaim(
   layer: "treatments" | "screenplay",
   canon: "settings" | "brief" = "settings",
 ): IEvidenceClaim | undefined {
-  const stage: AutoMovieEvidenceProductionStage = constructionStage(props, layer);
+  const stage: AutoMovieEvidenceProductionStage = constructionStage(
+    props,
+    layer,
+  );
   const reference: IEvidenceReference[] = createSettingReferences(
     props.location,
     canon,

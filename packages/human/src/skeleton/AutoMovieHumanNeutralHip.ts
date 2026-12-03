@@ -6,8 +6,8 @@ import type {
   IAutoMovieHumanNeutralHip,
 } from "@automovie/interface";
 
-import { AutoMovieHumanNeutralTurn as Turn } from "./AutoMovieHumanNeutralTurn";
-import { AutoMovieHumanSkeletonMath as Math3D } from "./AutoMovieHumanSkeletonMath";
+import { AutoMovieHumanNeutralTurn } from "./AutoMovieHumanNeutralTurn";
+import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
 
 /**
  * The hip's neutral: the thigh hanging under the hip centre at the least
@@ -54,7 +54,7 @@ export namespace AutoMovieHumanNeutralHip {
       return [0, -Math.cos(a), s * Math.sin(a)];
     }
     const plumb: IAutoMovieHumanNeutralHip.IOutput = {
-      turn: Turn.arc(bind, Turn.DOWN),
+      turn: AutoMovieHumanNeutralTurn.arc(bind, AutoMovieHumanNeutralTurn.DOWN),
       resting: 0,
     };
     if (leg === undefined || leg.stations.length < 2) return plumb;
@@ -72,12 +72,12 @@ export namespace AutoMovieHumanNeutralHip {
     // The bind's own abduction in the frontal plane bounds the scan.
     const limit: number = (Math.atan2(s * bind[2], -bind[1]) * 180) / Math.PI;
     for (let degrees: number = 0; degrees < limit; degrees += STEP) {
-      const turn: AutoMovieQuaternionTuple = Turn.arc(bind, target(degrees));
+      const turn: AutoMovieQuaternionTuple = AutoMovieHumanNeutralTurn.arc(bind, target(degrees));
       const clear: boolean = points.every(
         (p: AutoMovieVector3Tuple): boolean => {
-          const q: AutoMovieVector3Tuple = Math3D.add(
+          const q: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.add(
             hip,
-            Math3D.rotate(turn, Math3D.sub(p, hip)),
+            AutoMovieHumanSkeletonMath.rotate(turn, AutoMovieHumanSkeletonMath.sub(p, hip)),
           );
           return s * q[2] >= Math.min(0, s * p[2]);
         },
@@ -85,7 +85,7 @@ export namespace AutoMovieHumanNeutralHip {
       if (clear) return { turn, resting: degrees };
     }
     return {
-      turn: Turn.arc(bind, target(Math.max(0, limit))),
+      turn: AutoMovieHumanNeutralTurn.arc(bind, target(Math.max(0, limit))),
       resting: Math.max(0, limit),
     };
   }

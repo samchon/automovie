@@ -18,30 +18,35 @@ import { nclose } from "../../internal/nclose";
  *    source endpoints.
  * 2. A corner at a supplied break gives two exact primitives that keep each side's
  *    tangent, asking for both one-sided second-order jets.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names translation invariance and the one-sided tangent requirements for a declared corner.
+ * @evidence contracts/development/testing.md#behavioral-verification Queries a line shifted a million millimetres and a two-sided corner, then checks endpoints, arc count and recorded jet calls.
+ * @evidence contracts/development/testing.md#independent-expectations A line translation changes only position. The two nonparallel source derivatives at the supplied break identify the required incident tangents.
  */
 export function test_recovery_curves_approximate_conics_ahn_corners(): void {
   const options: IAutoMovieConicApproximation.IOptions =
     RecoveryConicSources.options();
 
   const line: IAutoMoviePlanarCurveSource = RecoveryConicSources.line;
-  const translated: IAutoMovieConicApproximation.IResult = AutoMovieRecoveryConicApproximation.approximateAhn(
-    {
-      ...line,
-      domain: { start: 0, end: 1 },
-      evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => [
-        1e6 + 2 * t,
-        -1e6 + 3 * t,
-      ],
-      derivative: (
-        _t: number,
-        order: 1 | 2 | 3 | 4 | 5,
-      ): Readonly<AutoMovieVector2Tuple> => (order === 1 ? [2, 3] : [0, 0]),
-    },
-    options,
-  );
+  const translated: IAutoMovieConicApproximation.IResult =
+    AutoMovieRecoveryConicApproximation.approximateAhn(
+      {
+        ...line,
+        domain: { start: 0, end: 1 },
+        evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => [
+          1e6 + 2 * t,
+          -1e6 + 3 * t,
+        ],
+        derivative: (
+          _t: number,
+          order: 1 | 2 | 3 | 4 | 5,
+        ): Readonly<AutoMovieVector2Tuple> => (order === 1 ? [2, 3] : [0, 0]),
+      },
+      options,
+    );
   TestValidator.equals(
     "translated line complete",
-    translated.status,
+    translated.success ? translated.type : "refused",
     "complete",
   );
   TestValidator.equals(
@@ -77,11 +82,13 @@ export function test_recovery_curves_approximate_conics_ahn_corners(): void {
           : [0, 0];
     },
   };
-  const cornered: IAutoMovieConicApproximation.IResult = AutoMovieRecoveryConicApproximation.approximateAhn(
-    corner,
-    options,
+  const cornered: IAutoMovieConicApproximation.IResult =
+    AutoMovieRecoveryConicApproximation.approximateAhn(corner, options);
+  TestValidator.equals(
+    "corner complete",
+    cornered.success ? cornered.type : "refused",
+    "complete",
   );
-  TestValidator.equals("corner complete", cornered.status, "complete");
   TestValidator.equals("corner exact primitives", cornered.arcs.length, 2);
   TestValidator.predicate(
     "corner left tangent preserved",

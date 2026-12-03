@@ -7,15 +7,11 @@ import type { IAutoMovieScenePayload } from "@automovie/interface";
  * The screenplay document and the caption join both name a scene by this one
  * slug, so a caption's scene label always matches the document's heading.
  */
-export const screenplaySceneSlug: (
+export function screenplaySceneSlug(
   payload: Pick<
     IAutoMovieScenePayload,
     "interiorExterior" | "location" | "timeOfDay"
   >,
-) => string = (
-  payload: Pick<
-    IAutoMovieScenePayload,
-    "interiorExterior" | "location" | "timeOfDay"
-  >,
-): string =>
-  `${payload.interiorExterior}. ${payload.location.toUpperCase()} - ${payload.timeOfDay.toUpperCase()}`;
+): string {
+  return `${payload.interiorExterior}. ${payload.location.toUpperCase()} - ${payload.timeOfDay.toUpperCase()}`;
+}

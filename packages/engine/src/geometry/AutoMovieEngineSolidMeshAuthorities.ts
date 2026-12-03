@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector2Tuple,
+  IAutoMovieResult,
   IAutoMovieSolidMesh,
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
@@ -59,15 +60,19 @@ export namespace AutoMovieEngineSolidMeshAuthorities {
     input: IAutoMovieSolidMesh.IFace,
     chart: Map<number, Readonly<AutoMovieVector2Tuple>>,
     period: number | undefined,
-  ): IAutoMovieSolidMeshConstraints.ISegment[] | string {
+  ): IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[]> {
     const declared: IAutoMovieSolidMesh.ILoop[] | undefined = input.domainLoops;
-    if (declared === undefined) return [];
+    if (declared === undefined) return { success: true, value: [] };
     const loops: readonly IAutoMovieSolidMesh.ILoop[] = declared;
-    if (loops.length === 0) return [];
-    const segments: IAutoMovieSolidMeshConstraints.ISegment[] | string =
-      collect(mesh, loops, chart, period);
-    if (typeof segments === "string")
-      return "face domain authorities: " + segments;
+    if (loops.length === 0) return { success: true, value: [] };
+    const segments: IAutoMovieResult<
+      IAutoMovieSolidMeshConstraints.ISegment[]
+    > = collect(mesh, loops, chart, period);
+    if (!segments.success)
+      return {
+        success: false,
+        reason: "face domain authorities: " + segments.reason,
+      };
     const low: number = input.stations[0]!;
     const high: number = input.stations[input.stations.length - 1]!;
     const first: number = input.phases[0]!;
@@ -78,7 +83,11 @@ export namespace AutoMovieEngineSolidMeshAuthorities {
           ? loop.kind !== "island"
           : loop.kind !== "start" && loop.kind !== "end"
       )
-        return "face domain authorities need a rectangle perimeter or actual periodic start/end role";
+        return {
+          success: false,
+          reason:
+            "face domain authorities need a rectangle perimeter or actual periodic start/end role",
+        };
       for (const p of loop.chart)
         if (
           p[0] < low ||
@@ -87,9 +96,13 @@ export namespace AutoMovieEngineSolidMeshAuthorities {
           (period !== undefined &&
             p[0] !== (loop.kind === "start" ? low : high))
         )
-          return "face domain authority is outside its declared sampling side";
+          return {
+            success: false,
+            reason:
+              "face domain authority is outside its declared sampling side",
+          };
     }
-    for (const edge of segments) {
+    for (const edge of segments.value) {
       const a: Readonly<AutoMovieVector2Tuple> = chart.get(edge.a)!;
       const b: Readonly<AutoMovieVector2Tuple> = chart.get(edge.b)!;
       if (
@@ -101,7 +114,11 @@ export namespace AutoMovieEngineSolidMeshAuthorities {
               (a[1] === last && b[1] === last)))
         )
       )
-        return "face domain authority segment crosses the original domain interior";
+        return {
+          success: false,
+          reason:
+            "face domain authority segment crosses the original domain interior",
+        };
     }
     return segments;
   }
@@ -116,7 +133,7 @@ export namespace AutoMovieEngineSolidMeshAuthorities {
     loops: readonly IAutoMovieSolidMesh.ILoop[],
     chart: Map<number, Readonly<AutoMovieVector2Tuple>>,
     period: number | undefined,
-  ): IAutoMovieSolidMeshConstraints.ISegment[] | string {
+  ): IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[]> {
     const result: IAutoMovieSolidMeshConstraints.ISegment[] = [];
     for (const loop of loops) {
       if (
@@ -126,12 +143,19 @@ export namespace AutoMovieEngineSolidMeshAuthorities {
           loop.vertices.length < 3) ||
         ((loop.kind === "start" || loop.kind === "end") && period === undefined)
       )
-        return "face trim needs matching nondegenerate indices/charts and a periodic winding kind";
+        return {
+          success: false,
+          reason:
+            "face trim needs matching nondegenerate indices/charts and a periodic winding kind",
+        };
       for (let k: number = 0; k < loop.vertices.length; k++) {
         const id: number = loop.vertices[k]!;
         const point: Readonly<AutoMovieVector2Tuple> = loop.chart[k]!;
         if (id < 0 || 3 * id + 2 >= mesh.positions.length)
-          return "face trim has an unavailable authoritative vertex";
+          return {
+            success: false,
+            reason: "face trim has an unavailable authoritative vertex",
+          };
         const known: Readonly<AutoMovieVector2Tuple> | undefined =
           chart.get(id);
         if (known === undefined) chart.set(id, [point[0], point[1]]);
@@ -142,7 +166,11 @@ export namespace AutoMovieEngineSolidMeshAuthorities {
               : Math.round((point[1] - known[1]) / period);
           const rebuilt: number = known[1] + turn * (period ?? 0);
           if (known[0] !== point[0] || point[1] !== rebuilt)
-            return "one authoritative vertex has inconsistent face charts; phase lifts must reproduce the original authority exactly";
+            return {
+              success: false,
+              reason:
+                "one authoritative vertex has inconsistent face charts; phase lifts must reproduce the original authority exactly",
+            };
         }
       }
       let winding: number = 0;
@@ -157,7 +185,10 @@ export namespace AutoMovieEngineSolidMeshAuthorities {
           !closing &&
           Math.abs(raw[1] - a[1]) > period / 2
         )
-          return "face trim primitive exceeds the local half-period family";
+          return {
+            success: false,
+            reason: "face trim primitive exceeds the local half-period family",
+          };
         const target: number = closing
           ? raw[1] + Math.round((a[1] - raw[1]) / period!) * period!
           : raw[1];
@@ -179,8 +210,11 @@ export namespace AutoMovieEngineSolidMeshAuthorities {
         (loop.kind === "start" || loop.kind === "end") &&
         Math.abs(winding) !== 1
       )
-        return "face winding trim must make exactly one period turn";
+        return {
+          success: false,
+          reason: "face winding trim must make exactly one period turn",
+        };
     }
-    return result;
+    return { success: true, value: result };
   }
 }

@@ -1,3 +1,5 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 /**
  * Finite ordered world-space subject box in metres, supplied by its numerical
  * owner. Zero extent is permitted; framing uses a conventional minimum
@@ -5,8 +7,8 @@
  */
 export interface IAutoMovieRenderViewerSubjectBounds {
   /** Lower world corner, in metres. */
-  min: { x: number; y: number; z: number };
+  min: IAutoMovieVector3;
 
   /** Upper world corner, in metres. */
-  max: { x: number; y: number; z: number };
+  max: IAutoMovieVector3;
 }

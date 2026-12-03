@@ -1,8 +1,12 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -120,38 +124,36 @@ export namespace HumanSwordLanding {
     props: IProps,
   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
     const { tool, back, target, reach, travel, posture }: IProps = props;
-    const leaning: (
-      lean: number,
-      turn: number,
-    ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame = (
+    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(target, reach),
+    );
+    const turning: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(travel);
+    const strain: ReturnType<typeof StrikingRoll.prepareStrain> =
+      StrikingRoll.prepareStrain(context, tool);
+    const leaning = (
       lean: number,
       turn: number,
     ): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
-      StrikingHeld.hand(
+      StrikingHeld.prepareHand(
         tool,
         back,
-        target,
         AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.fromAxisAngle(travel, turn),
+          turning(turn),
           AutoMovieEngineVector3.subtract(
-            AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(target, reach)),
+            toward,
             AutoMovieEngineVector3.scale(travel, lean),
           ),
         ),
         travel,
-      );
+      )(target);
     const turned: [number, number][] = TURNS.flatMap(
       (turn: number): [number, number][] =>
         LEANS.map((lean: number): [number, number] => [lean, turn]),
     )
       .map((values: [number, number]): [[number, number], number] => [
         values,
-        StrikingRoll.strain(
-          context,
-          tool,
-          leaning(values[0], values[1]),
-          posture,
-        ),
+        strain(leaning(values[0], values[1]), posture),
       ])
       .sort(
         (
@@ -162,9 +164,9 @@ export namespace HumanSwordLanding {
       .map((c: [[number, number], number]): [number, number] => c[0]);
     // The line leaned further, `tilt` degrees inside `cone`
     // toward `around`, and an edgeless tool rolled `roll` degrees about it.
-    const free = (
+    function free(
       values: readonly number[],
-    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
+    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
       const [lean, turn, roll, tilt, around] = values as readonly [
         number,
         number,
@@ -185,17 +187,22 @@ export namespace HumanSwordLanding {
         AutoMovieEngineVector3.cross(run, travel),
       );
       const leant: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.fromAxisAngle(run, around),
-        AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.fromAxisAngle(aside, tilt), run),
+        AutoMovieEngineQuaternion.prepareAxisAngle(run)(around),
+        AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.prepareAxisAngle(aside)(tilt),
+          run,
+        ),
       );
-      return StrikingHeld.hand(
+      return StrikingHeld.prepareHand(
         tool,
         back,
-        target,
         leant,
-        AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.fromAxisAngle(leant, roll), travel),
-      );
-    };
+        AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.prepareAxisAngle(leant)(roll),
+          travel,
+        ),
+      )(target);
+    }
     // Off the line: the line leaned inside the cone and an edgeless tool
     // rolled, the least strained first (`StrikingRoll.strain`), the
     // `StrikingRoll.TRIED` best of them.
@@ -216,14 +223,14 @@ export namespace HumanSwordLanding {
     const ranked: number[][] = off
       .map((values: number[]): [number[], number] => [
         values,
-        StrikingRoll.strain(context, tool, free(values), posture),
+        strain(free(values), posture),
       ])
       .sort(
         (x: [number[], number], y: [number[], number]): number => x[1] - y[1],
       )
       .slice(0, StrikingRoll.TRIED)
       .map((c: [number[], number]): number[] => c[0]);
-    return StrikingRoll.chosen(context, tool, {
+    return StrikingRoll.prepareChosen(context, tool, back)({
       frame: free,
       tried: [
         ...LEANS.map((lean: number): number[] => [lean, 0, 0, 0, 0]),
@@ -250,7 +257,6 @@ export namespace HumanSwordLanding {
         { kind: "bounded", step: TILT_STEP, least: 0, greatest: props.cone },
         { kind: "wrapped", step: 45, period: 360 },
       ],
-      back,
       posture,
     });
   }

@@ -3,7 +3,6 @@ import { Box3, BufferAttribute, Matrix4, Mesh, Plane, Vector3 } from "three";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import { clipInspectionPolygon } from "./clipInspectionPolygon";
 import { inspectionPlaneRoundingSlack } from "./inspectionPlaneRoundingSlack";
-import { isFloat32Point } from "../isFloat32Point";
 import { readDisplayedBox } from "./readDisplayedBox";
 import { readDrawnRanges } from "./readDrawnRanges";
 
@@ -32,16 +31,13 @@ export function measureCameraFrameEdgeSurface(
   const { meshes, sides, near, projection, triangleBudget }: IProps = props;
   if (triangleBudget < 0)
     return {
-      status: "unmeasured",
+      success: false,
+      type: "unmeasured",
       reason: "Invalid frame-edge triangle budget.",
     };
 
   // 1. Keep meshes that reach beyond the near plane and count their triangles.
-  const selected: {
-    mesh: Mesh;
-    ranges: readDrawnRanges.IRange[];
-    slack: number;
-  }[] = [];
+  const selected: IMeasureCameraFrameEdgeSurfaceSelectedItem[] = [];
   const world: Box3 = new Box3();
   let triangles: number = 0;
   for (const mesh of meshes) {
@@ -49,19 +45,21 @@ export function measureCameraFrameEdgeSurface(
       mesh.computeBoundingBox();
     else if (mesh.geometry.boundingBox === null)
       mesh.geometry.computeBoundingBox();
-    const local: Box3 | null = AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh)
+    const local: Box3 | null = AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(
+      mesh,
+    )
       ? mesh.boundingBox
       : mesh.geometry.boundingBox;
     if (local === null || local.isEmpty()) continue;
     world.copy(local).applyMatrix4(mesh.matrixWorld);
     if (innermost(world, near) <= 0) continue;
-    const ranges: readDrawnRanges.IRange[] =
-      readDrawnRanges(mesh);
+    const ranges: readDrawnRanges.IRange[] = readDrawnRanges(mesh);
     for (const range of ranges)
       triangles += Math.floor((range.end - range.start) / 3);
     if (triangles > triangleBudget)
       return {
-        status: "over-budget",
+        success: false,
+        type: "over-budget",
         reason: `Frame-edge check needs more than ${triangleBudget} triangles.`,
       };
 
@@ -85,7 +83,7 @@ export function measureCameraFrameEdgeSurface(
   const scratch: Vector3[] = Array.from({ length: 10 }, () => new Vector3());
   let total: number = 0;
   let inside: number = 0;
-  let cut: { opaque: boolean } | undefined;
+  let cut: IMeasureCameraFrameEdgeSurfaceCut | undefined;
   for (const { mesh, ranges, slack } of selected) {
     const index: BufferAttribute | null = mesh.geometry.index;
     for (const range of ranges) {
@@ -98,11 +96,6 @@ export function measureCameraFrameEdgeSurface(
           mesh
             .getVertexPosition(vertex, corners[k]!)
             .applyMatrix4(mesh.matrixWorld);
-          if (!isFloat32Point(corners[k]!))
-            return {
-              status: "unmeasured",
-              reason: "A drawn subject vertex is not finite.",
-            };
         }
         const count: number = clipInspectionPolygon(corners, 3, near, polygon);
         if (count < 3) continue;
@@ -125,9 +118,10 @@ export function measureCameraFrameEdgeSurface(
       }
     }
   }
-  if (cut === undefined) return { status: "clear", triangles };
+  if (cut === undefined) return { success: true, type: "clear", triangles };
   return {
-    status: "cut",
+    success: true,
+    type: "cut",
     triangles,
     opaque: cut.opaque,
     ...(total > 0 ? { fraction: Math.min(1, inside / total) } : {}),
@@ -142,65 +136,71 @@ export namespace measureCameraFrameEdgeSurface {
    * The subject's drawn surface against the sides of the frame.
    */
   export type IResult =
-    | {
-        /*
-         * Some drawn surface beyond the near plane lies outside a side plane.
-         */
-        status: "cut";
+    | measureCameraFrameEdgeSurface.IMeasured
+    | measureCameraFrameEdgeSurface.INone
+    | measureCameraFrameEdgeSurface.IDeferred
+    | measureCameraFrameEdgeSurface.IUnsupported;
 
-        /*
-         * Drawn triangles examined.
-         */
-        triangles: number;
+  export interface IMeasured {
+    /*
+     * Some drawn surface beyond the near plane lies outside a side plane.
+     */
+    success: true;
+    type: "cut";
+    /*
+     * Drawn triangles examined.
+     */
+    triangles: number;
+    /*
+     * Whether a cut vertex lies on an opaque stock surface; false means the
+     * cut part may be invisible anyway.
+     */
+    opaque: boolean;
+    /*
+     * Projected area inside the frame over the whole projected area, in [0,
+     * 1]; absent when the surface projects to no area.
+     */
+    fraction?: number;
+  }
 
-        /*
-         * Whether a cut vertex lies on an opaque stock surface; false means the
-         * cut part may be invisible anyway.
-         */
-        opaque: boolean;
+  export interface INone {
+    /*
+     * Every examined triangle beyond the near plane stays inside the four
+     * side planes.
+     */
+    success: true;
+    type: "clear";
+    /*
+     * Drawn triangles examined.
+     */
+    triangles: number;
+  }
 
-        /*
-         * Projected area inside the frame over the whole projected area, in [0,
-         * 1]; absent when the surface projects to no area.
-         */
-        fraction?: number;
-      }
-    | {
-        /*
-         * Every examined triangle beyond the near plane stays inside the four
-         * side planes.
-         */
-        status: "clear";
+  export interface IDeferred {
+    /*
+     * The drawn triangles exceed the caller's budget; a larger budget
+     * completes the check.
+     */
+    success: false;
+    type: "over-budget";
+    /*
+     * How far the budget fell short.
+     */
+    reason: string;
+  }
 
-        /*
-         * Drawn triangles examined.
-         */
-        triangles: number;
-      }
-    | {
-        /*
-         * The drawn triangles exceed the caller's budget; a larger budget
-         * completes the check.
-         */
-        status: "over-budget";
-
-        /*
-         * How far the budget fell short.
-         */
-        reason: string;
-      }
-    | {
-        /*
-         * The surface cannot be checked: an unreadable drawable, a non-finite
-         * vertex or an invalid budget.
-         */
-        status: "unmeasured";
-
-        /*
-         * Why the check cannot run.
-         */
-        reason: string;
-      };
+  export interface IUnsupported {
+    /*
+     * The surface cannot be checked: an unreadable drawable or an invalid
+     * budget.
+     */
+    success: false;
+    type: "unmeasured";
+    /*
+     * Why the check cannot run.
+     */
+    reason: string;
+  }
 }
 
 /*
@@ -287,4 +287,14 @@ interface IProps {
    * Largest number of drawn triangles this call may examine.
    */
   triangleBudget: number;
+}
+
+interface IMeasureCameraFrameEdgeSurfaceSelectedItem {
+  mesh: Mesh;
+  ranges: readDrawnRanges.IRange[];
+  slack: number;
+}
+
+interface IMeasureCameraFrameEdgeSurfaceCut {
+  opaque: boolean;
 }

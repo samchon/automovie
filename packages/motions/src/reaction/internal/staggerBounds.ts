@@ -1,10 +1,8 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanTiming } from "@automovie/interface";
-
-import { walk } from "../../gait/internal/walk";
-import { walkFoot } from "../../actions/internal/walkFoot";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
+import { WALK_FOOT_CLEARANCE } from "../../compose/locomotion/walkFoot";
 
 /*
  * The measured bounds and the model's own constants of a stagger's recovery
@@ -53,8 +51,8 @@ export namespace staggerBounds {
    */
   export const LANDING: IAutoMovieMotionHumanTiming.Span = {
     seconds:
-      motionHumanTiming.seconds(REACTION) +
-      motionHumanTiming.seconds(TRANSFER) +
+      humanTimingSeconds(REACTION) +
+      humanTimingSeconds(TRANSFER) +
       STEP_TIME.forward,
     source:
       "Cyr, Moglo and Smeesters 2005, ISB XXth Congress 401; Telonio, Cyr, Moglo and Smeesters 2005, ISB XXth Congress 430",
@@ -139,13 +137,13 @@ export namespace staggerBounds {
    * The least toe clearance of walking, metres (`walkFoot.CLEARANCE`): a
    * swinging foot rises this far before it travels.
    */
-  export const CLEARANCE: number = walkFoot.CLEARANCE;
+  export const CLEARANCE: number = WALK_FOOT_CLEARANCE;
 
   /*
    * A swing's lift at mid-swing, hip heights: a walking foot's
    * (`walk.walking`).
    */
-  export const LIFT: number = walk.walking(0).lift;
+  export const LIFT: number = walkWalking(0).lift;
 
   /*
    * Each arm's abduction as a balance reaction, degrees (Weerdesteyn, Laing and
@@ -169,7 +167,7 @@ export namespace staggerBounds {
 
   /*
    * The divergent component's feedback gain over the righting (provisional):
-   * its error from its course decays at this many times the pendulum's own rate
+   * its error from its trajectory decays at this many times the pendulum's own rate
    * (Englsberger, Ott and Albu-Schaffer 2015).
    */
   export const TRACKING: number = 1;

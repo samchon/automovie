@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineXpbdBody,
-  AutoMovieEngineQuaternion,
   AutoMovieEnginePhysicalStanceHip,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineXpbdBody,
 } from "@automovie/engine";
 import type {
   IAutoMovieFootfallPattern,
@@ -44,18 +44,22 @@ const REACH: number = 5e-4;
  *    the torque their aligned axes give and the trunk's inertia about them, and
  *    none against a lateral one; one stance hip has one either way; a trunk
  *    leaning toward the push has that much less angle left.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Identifies remaining hip-strategy reach, transient step triggers and directional moment capacity.
+ * @evidence contracts/development/testing.md#behavioral-verification Compares the reach law against a 1 kHz flywheel, varies excursion and progress for step decisions, and tests one and two stance hips.
+ * @evidence contracts/development/testing.md#independent-expectations The analytic Human reach is about 2 cm, so 0.9 of it returns and 1.1 diverges. Aligned hip axes can resist a forward push and lack the tested lateral capacity.
  */
 export function test_engine_physics_physical_stance_hip(): void {
   const failures: string[] = [];
-  const near = (
+  function near(
     name: string,
     actual: number,
     expected: number,
     tolerance: number,
-  ): void => {
+  ): void {
     if (!(Math.abs(actual - expected) <= tolerance))
       failures.push(`${name}: ${actual} against ${expected}`);
-  };
+  }
 
   // 1. The flywheel model against the closed form.
   const torque: number = 320;
@@ -76,9 +80,11 @@ export function test_engine_physics_physical_stance_hip(): void {
   const half: number = Math.sqrt((theta * inertia) / torque);
   const steps: number = Math.ceil(half / 0.001);
   const h: number = half / steps;
-  const flywheel = (
-    excess: number,
-  ): { excess: number; angle: number; rate: number } => {
+  function flywheel(excess: number): {
+    excess: number;
+    angle: number;
+    rate: number;
+  } {
     let e: number = excess;
     let angle: number = 0;
     let rate: number = 0;
@@ -92,7 +98,7 @@ export function test_engine_physics_physical_stance_hip(): void {
       angle += ((before + rate) / 2) * h;
     }
     return { excess: e, angle, rate };
-  };
+  }
   const inside = flywheel(0.9 * reach);
   const outside = flywheel(1.1 * reach);
   if (!(inside.excess < 0))
@@ -110,18 +116,17 @@ export function test_engine_physics_physical_stance_hip(): void {
     { x: -0.5, y: 0, z: 0.4 },
   ];
   const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const exceeds = (
+  function exceeds(
     z: number,
     angle: number,
     spin: IAutoMovieVector3 = still,
     margin: number = 0,
     previous?: number,
-  ): boolean =>
-    AutoMovieEnginePhysicalStanceHip.exceeds({
+  ): boolean {
+    return AutoMovieEnginePhysicalStanceHip.prepareExceeds(margin)({
       support,
       capture: { x: 0, y: 0, z },
       spin,
-      margin,
       reach: (): number =>
         AutoMovieEnginePhysicalStanceHip.hipReach({
           torque,
@@ -133,6 +138,7 @@ export function test_engine_physics_physical_stance_hip(): void {
         }),
       ...(previous !== undefined ? { previous } : {}),
     });
+  }
   // The quad recover stall: 6.5 cm past the support, its spin-free part 2 cm
   // inside, the excess not shrinking from one step to the next.
   const stall: IAutoMovieVector3 = { x: 0, y: 0, z: 0.085 };
@@ -158,15 +164,17 @@ export function test_engine_physics_physical_stance_hip(): void {
     AutoMovieEngineXpbdBody,
     "translation" | "rotation" | "worldCom" | "angvel"
   >;
-  const rigid = (
+  function rigid(
     position: IAutoMovieVector3,
     center: IAutoMovieVector3,
-  ): Rigid => ({
-    translation: (): IAutoMovieVector3 => position,
-    rotation: (): IAutoMovieQuaternion => identity,
-    worldCom: (): IAutoMovieVector3 => center,
-    angvel: (): IAutoMovieVector3 => zero,
-  });
+  ): Rigid {
+    return {
+      translation: (): IAutoMovieVector3 => position,
+      rotation: (): IAutoMovieQuaternion => identity,
+      worldCom: (): IAutoMovieVector3 => center,
+      angvel: (): IAutoMovieVector3 => zero,
+    };
+  }
   const segments: ReadonlyMap<string, Rigid> = new Map([
     ["pelvis", rigid({ x: 0, y: 1, z: 0 }, { x: 0, y: 1.3, z: 0 })],
     ["leftUpperLeg", rigid({ x: 0.1, y: 1, z: 0 }, { x: 0.1, y: 0.8, z: 0 })],
@@ -175,37 +183,43 @@ export function test_engine_physics_physical_stance_hip(): void {
       rigid({ x: -0.1, y: 1, z: 0 }, { x: -0.1, y: 0.8, z: 0 }),
     ],
   ]);
-  const axis = (
+  function axis(
     name: "x" | "z",
     maximumTorque: number,
     reverseTorque: number,
-  ): IAutoMoviePhysicalJointAxis => ({
-    axis: name,
-    minimum: -Math.PI,
-    maximum: Math.PI,
-    stiffness: 0,
-    damping: 0,
-    maximumTorque,
-    reverseTorque,
-    channel: name === "x" ? "flexion" : "abduction",
-  });
-  const hipJoint = (side: string, x: number): IAutoMoviePhysicalJoint => ({
-    id: `${side}Hip`,
-    parent: "pelvis",
-    child: `${side}UpperLeg`,
-    parentFrame: { position: { x, y: 0, z: 0 }, rotation: identity },
-    childFrame: { position: zero, rotation: identity },
-    axes: [axis("x", 160, 180), axis("z", 100, 85)],
-  });
-  const segment = (bone: string, mass: number): IAutoMoviePhysicalSegment => ({
-    bone,
-    neutral: { position: zero, rotation: identity },
-    mass,
-    centerOfMass: zero,
-    inertia: { x: 1, y: 1, z: 1 },
-    inertiaRotation: identity,
-    shapes: [],
-  });
+  ): IAutoMoviePhysicalJointAxis {
+    return {
+      axis: name,
+      minimum: -Math.PI,
+      maximum: Math.PI,
+      stiffness: 0,
+      damping: 0,
+      maximumTorque,
+      reverseTorque,
+      channel: name === "x" ? "flexion" : "abduction",
+    };
+  }
+  function hipJoint(side: string, x: number): IAutoMoviePhysicalJoint {
+    return {
+      id: `${side}Hip`,
+      parent: "pelvis",
+      child: `${side}UpperLeg`,
+      parentFrame: { position: { x, y: 0, z: 0 }, rotation: identity },
+      childFrame: { position: zero, rotation: identity },
+      axes: [axis("x", 160, 180), axis("z", 100, 85)],
+    };
+  }
+  function segment(bone: string, mass: number): IAutoMoviePhysicalSegment {
+    return {
+      bone,
+      neutral: { position: zero, rotation: identity },
+      mass,
+      centerOfMass: zero,
+      inertia: { x: 1, y: 1, z: 1 },
+      inertiaRotation: identity,
+      shapes: [],
+    };
+  }
   const profile: Pick<IAutoMoviePhysicalProfile, "joints" | "segments"> = {
     segments: [
       segment("pelvis", 50),
@@ -214,31 +228,36 @@ export function test_engine_physics_physical_stance_hip(): void {
     ],
     joints: [hipJoint("left", 0.1), hipJoint("right", -0.1)],
   };
-  const limb = (bone: string): IAutoMovieFootfallPattern["limbs"][number] => ({
-    bone,
-    chain: [bone],
-    phase: 0,
-    duty: 0.5,
-    offset: { forward: 0, left: 0 },
-    stride: [{ speed: 0, length: 0 }],
-  });
+  function limb(bone: string): IAutoMovieFootfallPattern["limbs"][number] {
+    return {
+      bone,
+      chain: [bone],
+      phase: 0,
+      duty: 0.5,
+      offset: { forward: 0, left: 0 },
+      stride: [{ speed: 0, length: 0 }],
+    };
+  }
   const limbs: IAutoMovieFootfallPattern["limbs"] = [
     limb("leftUpperLeg"),
     limb("rightUpperLeg"),
   ];
-  const capacity = (
+  const readHip = AutoMovieEnginePhysicalStanceHip.prepareHip({
+    profile,
+    limbs,
+    stance: limbs,
+  });
+  function capacity(
     stance: IAutoMovieFootfallPattern["limbs"],
     direction: IAutoMovieVector3,
     intended = identity,
-  ) =>
-    AutoMovieEnginePhysicalStanceHip.hip({
-      profile,
-      segments,
-      limbs,
-      stance,
-      direction,
+  ) {
+    return readHip({
+      segments: profile.segments.map(({ bone }) => segments.get(bone)!),
+      stance: stance.map((foot) => limbs.indexOf(foot)),
       intended,
-    });
+    })(direction);
+  }
   const forward = capacity(limbs, { x: 0, y: 0, z: 1 });
   if (!forward) failures.push("two hips side by side have no forward strategy");
   else {
@@ -269,7 +288,9 @@ export function test_engine_physics_physical_stance_hip(): void {
   const leaning = capacity(
     limbs,
     { x: 0, y: 0, z: 1 },
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, (-0.1 * 180) / Math.PI),
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+      (-0.1 * 180) / Math.PI,
+    ),
   );
   if (!leaning) failures.push("a leaning trunk has no forward strategy");
   else

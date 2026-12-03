@@ -1,12 +1,10 @@
 import {
   IAutoMovieMesh,
   type IAutoMovieResolvedPhysicalVertices,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { createMeshEdgeKey } from "../../math/internal/createMeshEdgeKey";
-import { resolveMeshPhysicalVertices } from "../../math/internal/resolveMeshPhysicalVertices";
-import { weldMeshVertices } from "../../math/internal/weldMeshVertices";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
 /*
  * Append shared welded edge-incidence, winding and optional boundary findings.
@@ -14,13 +12,13 @@ import { weldMeshVertices } from "../../math/internal/weldMeshVertices";
 export function appendMeshTopology(
   mesh: IAutoMovieMesh,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
   expectClosed: boolean,
 ): void {
   let physical: IAutoMovieResolvedPhysicalVertices | undefined;
   if (mesh.physicalVertices !== undefined) {
     try {
-      physical = resolveMeshPhysicalVertices(mesh);
+      physical = AutoMovieEngineMath.resolveMeshPhysicalVertices(mesh);
     } catch (error: unknown) {
       collector.push(
         "topology",
@@ -43,9 +41,8 @@ export function appendMeshTopology(
   // Legacy coordinates determine welding on every evaluation. Explicit aliases
   // have already agreed on that grid, while separate contact points stay apart.
   // Coordinate-collapsed triangles remain redundant independently of identity.
-  const coordinate: { labels: string[]; vertices: number[] } = weldMeshVertices(
-    mesh.positions,
-  );
+  const coordinate: IAppendMeshTopologyCoordinate =
+    AutoMovieEngineMath.weldMeshVertices(mesh.positions);
   const { labels, vertices }: { labels: string[]; vertices: number[] } =
     physical ?? coordinate;
   interface Direction {
@@ -61,7 +58,7 @@ export function appendMeshTopology(
     reverse?: Direction;
   }
   const edgeKey: (from: number, to: number) => string | number =
-    createMeshEdgeKey(labels.length);
+    AutoMovieEngineMath.createMeshEdgeKey(labels.length);
   const undirected: Map<string | number, Edge> = new Map<
     number | string,
     Edge
@@ -100,11 +97,11 @@ export function appendMeshTopology(
     }
   }
 
-  const label: (edge: Edge) => string = (edge: Edge): string => {
+  function label(edge: Edge): string {
     const a: string = labels[edge.low]!,
       b: string = labels[edge.high]!;
     return a < b ? `${a}|${b}` : `${b}|${a}`;
-  };
+  }
   for (const edge of undirected.values()) {
     const count: number = edge.count;
     if (count > 2)
@@ -136,4 +133,9 @@ export function appendMeshTopology(
           `a closed mesh has every edge shared by 2 triangles, but the edge (${label(edge)}) is a boundary (open) edge`,
           label(edge),
         );
+}
+
+interface IAppendMeshTopologyCoordinate {
+  labels: string[];
+  vertices: number[];
 }

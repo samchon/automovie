@@ -38,15 +38,4 @@ export namespace AutoMovieHumanSiteDefinition {
       diagnostics: prepared.diagnostics,
     };
   }
-
-  /** Preserve the original signed scalar declaration and qualified normalized jets at its actual parameter. */
-  export function outline(
-    input: Pick<
-      IAutoMovieHumanSectionSource,
-      "sites" | "pole" | "poleJets" | "ranges" | "parameter"
-    >,
-    quarter: 0 | 1 | 2 | 3,
-  ): IAutoMovieViewPart.IOutline {
-    return AutoMovieHumanSiteControls.outline(input, quarter);
-  }
 }

@@ -30,6 +30,10 @@ import { nclose } from "../../internal/nclose";
  * 4. The declared contact kind is admitted on each replacement graph. Its solver
  *    receipt draws one arrow per collider at the completed step, expires, then
  *    reappears at the same second when the capture seeks backwards.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Binds the actual replacement graph, restores retired masks and redraws native contact marks on reverse seek.
+ * @evidence contracts/development/testing.md#behavioral-verification Exercises draw inspection with prepared successive meshes, a failed async placement and seekable physics receipt marks.
+ * @evidence contracts/development/testing.md#independent-expectations Authored box corners give independent replacement bounds. The old and new mesh masks, absent failed overlay and known solver receipt times distinguish correct rebind from stale state.
  */
 export async function test_render_draw_replace_draw_inspection_draw_replaced_scene(): Promise<void> {
   const findings: string[] = [];
@@ -136,8 +140,8 @@ export async function test_render_draw_replace_draw_inspection_draw_replaced_sce
     );
 
     const sample: NonNullable<IAutoMovieContactReceipt["samples"]>[number] = {
-      seconds: 1,
-      duration: 0.25,
+      start: 1,
+      end: 1.25,
       impulse: 0.5,
       point: { x: 0, y: 0, z: 0 },
       normal: { x: 0, y: 1, z: 0 },
@@ -149,8 +153,8 @@ export async function test_render_draw_replace_draw_inspection_draw_replaced_sce
       source: "solver",
       a: { body: "floor", bone: "root", shape: "slab", material: "wood" },
       b: { body: "left", bone: "root", shape: "box", material: "wood" },
-      seconds: sample.seconds,
-      endSeconds: sample.seconds,
+      start: sample.start,
+      end: sample.start,
       impulse: sample.impulse,
       point: sample.point,
       normal: sample.normal,
@@ -162,6 +166,10 @@ export async function test_render_draw_replace_draw_inspection_draw_replaced_sce
       scene,
       markKinds: ["contact"],
     };
+    const contactsAt = AutoMovieEngineCompositionContact.prepareMarkContacts({
+      receipts: [receipt],
+      metresPerNewton: 0.125,
+    });
     // One contact draws the force on each of its two colliders.
     for (const [seconds, count] of [
       [0.75, 0],
@@ -175,11 +183,7 @@ export async function test_render_draw_replace_draw_inspection_draw_replaced_sce
         request: InspectionScene.ask({ marks: ["contact"] }),
         place: async (): Promise<IAutoMovieMark[]> => {
           await place();
-          return AutoMovieEngineCompositionContact.markContacts({
-            receipts: [receipt],
-            seconds,
-            metresPerNewton: 0.125,
-          });
+          return contactsAt(seconds);
         },
       });
       TestValidator.equals(

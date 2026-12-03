@@ -1,23 +1,22 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
-import {
-  humanFootOffset
-} from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
-import {
-  walkFootStance
-} from "../../../../../packages/motions/src/actions/internal/walkFootStance";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  WALK_FOOT_STANCE_STRIKE,
+  prepareWalkFootStance,
+} from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
+import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
+import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
+import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
 
 /** Rounding of a pivot's rotation and its read-back, degrees. */
 const DEGREES: number = 1e-9;
@@ -26,7 +25,7 @@ const DEGREES: number = 1e-9;
 const METRES: number = 1e-12;
 
 /**
- * `walkFootStance` rolls a stance foot through its rockers: from `STRIKE`
+ * `prepareWalkFootStance` rolls a stance foot through its rockers: from `STRIKE`
  * toes-up about the heel to flat over `HEEL_SHARE` of the stance, flat, then
  * about the ball to its push pitch at toe-off over the last `PUSH_SHARE`, the
  * toes extending by the pitch so they stay on the floor. Each rocker turns
@@ -46,28 +45,33 @@ const METRES: number = 1e-12;
  * 3. At toe-off it is at its push pitch, the toes extended by as much.
  * 4. Over the heel rocker the heel keeps its place, and over the forefoot rocker
  *    the ball keeps its place.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation A stance foot rocks over its heel and forefoot while their respective world contacts stay fixed.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls foot-rocker placement at strike, flat stance, toe-off and inside the two rocker windows on the stored sole geometry.
+ * @evidence contracts/development/testing.md#independent-expectations A fixed pivot carries the known local heel or ball to the same world point. The prescribed strike and 40-degree push fix the toe and foot orientation checks.
  */
 export async function test_motions_actions_walk_foot_stance(): Promise<void> {
-  const body: humanFootOffset.IBody = {
-    rest: new Map<AutoMovieHumanoidBone, IAutoMovieVector3>([
-      ["leftFoot", { x: 0.09, y: 0.08, z: 0 }],
-      ["leftToes", { x: 0.09, y: 0.02, z: 0.13 }],
-    ]),
+  const rest: (IAutoMovieVector3 | undefined)[] = [];
+  rest[AutoMovieEngineBoneIndex.leftFoot] = { x: 0.09, y: 0.08, z: 0 };
+  rest[AutoMovieEngineBoneIndex.leftToes] = { x: 0.09, y: 0.02, z: 0.13 };
+  const body: IHumanFootOffsetBody = {
+    rest,
     surfaces: (await humanFixture("m-average")).surfaces,
   };
   const flat: IAutoMovieMotionHumanFoot.IPlacement = {
     ankle: { x: 0.1, y: 0.08, z: 0.3 },
-    rotation: HumanFoot.rotation(0, 0),
+    rotation: HumanFootRotation(0, 0),
   };
   const foot: (seconds: number) => IAutoMovieMotionHumanWalkFoot.IFoot =
-    walkFootStance(body, "left", flat, 0, 1, 2, -40, 1);
-  const pitch: (seconds: number) => number = (seconds: number): number =>
-    HumanFoot.headingPitch(foot(seconds).placement.rotation).pitch;
+    prepareWalkFootStance(body, "left")(flat, 0, 1, 2, -40, 1);
+  function pitch(seconds: number): number {
+    return humanFootHeadingPitch(foot(seconds).placement.rotation).pitch;
+  }
 
   // 1. The strike.
   TestValidator.predicate(
     "toes-up at the strike",
-    nclose(pitch(1), walkFootStance.STRIKE, DEGREES) && foot(1).toes === 0,
+    nclose(pitch(1), WALK_FOOT_STANCE_STRIKE, DEGREES) && foot(1).toes === 0,
   );
 
   // 2. Flat between the rockers.
@@ -86,12 +90,14 @@ export async function test_motions_actions_walk_foot_stance(): Promise<void> {
   );
 
   // 4. No slide.
-  const heel: IAutoMovieVector3 = HumanFoot.point(body, "left", "heel", flat);
-  const ball: IAutoMovieVector3 = HumanFoot.point(body, "left", "mtp", flat);
+  const heelAt = prepareHumanFootPoint(body, "left", "heel")();
+  const ballAt = prepareHumanFootPoint(body, "left", "mtp")();
+  const heel: IAutoMovieVector3 = heelAt(flat);
+  const ball: IAutoMovieVector3 = ballAt(flat);
   TestValidator.predicate(
     "the heel holds over the heel rocker",
     vclose(
-      HumanFoot.point(body, "left", "heel", foot(1.05).placement),
+      heelAt(foot(1.05).placement),
       heel,
       METRES,
     ),
@@ -99,7 +105,7 @@ export async function test_motions_actions_walk_foot_stance(): Promise<void> {
   TestValidator.predicate(
     "the ball holds over the forefoot rocker",
     vclose(
-      HumanFoot.point(body, "left", "mtp", foot(1.8).placement),
+      ballAt(foot(1.8).placement),
       ball,
       METRES,
     ),

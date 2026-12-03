@@ -1,9 +1,9 @@
-import { AutoMovieHumanConicSection as S } from "./AutoMovieHumanConicSection";
+import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 import {
-  AutoMovieHumanNativeGirthClosure as Closure,
+  AutoMovieHumanNativeGirthClosure,
 } from "./AutoMovieHumanNativeGirthClosure";
 import {
-  AutoMovieHumanNativeSiteReaches as Reaches,
+  AutoMovieHumanNativeSiteReaches,
 } from "./AutoMovieHumanNativeSiteReaches";
 import type {
   AutoMovieVector2Tuple,
@@ -31,10 +31,10 @@ export namespace AutoMovieHumanNativeSiteSection {
     centre: AutoMovieVector2Tuple;
 
     /** The reaches the given section was laid at. */
-    from: Reaches.IReaches;
+    from: AutoMovieHumanNativeSiteReaches.IReaches;
 
     /** The person's reaches. */
-    to: Reaches.IReaches;
+    to: AutoMovieHumanNativeSiteReaches.IReaches;
 
     /** The person's girth at the site, a taut tape's length, mm; absent, the shares stay. */
     girth?: number;
@@ -75,23 +75,23 @@ export namespace AutoMovieHumanNativeSiteSection {
       throw new Error("site section: a reflected section takes one ratio for both side reaches");
 
     // The extremes, each carried about the centre; an unchanged site keeps the given numbers.
-    const names: readonly (keyof Reaches.IReaches)[] = ["front", "back", "lateral", "medial"];
-    const same: boolean = names.every((name: keyof Reaches.IReaches): boolean => site.from[name] === site.to[name]);
+    const names: readonly (keyof AutoMovieHumanNativeSiteReaches.IReaches)[] = ["front", "back", "lateral", "medial"];
+    const same: boolean = names.every((name: keyof AutoMovieHumanNativeSiteReaches.IReaches): boolean => site.from[name] === site.to[name]);
     let moved: readonly number[] = values;
     if (!same) {
-      const { at }: { at: number[] } = S.offsets(layout);
+      const { at }: { at: number[] } = AutoMovieHumanConicSection.offsets(layout);
       const out: number[] = [...values];
       layout.anchors.forEach((anchor: IAutoMovieHumanConicSection.IAnchor, k: number): void => {
         if (anchor.kind !== "u" && anchor.kind !== "v") return;
         const point: AutoMovieVector2Tuple = anchor.mid === true ? [values[at[k]!]!, 0] : [values[at[k]!]!, values[at[k]! + 1]!];
-        const carried: AutoMovieVector2Tuple = Reaches.extreme(point, anchor.kind, site.centre, site.from, site.to);
+        const carried: AutoMovieVector2Tuple = AutoMovieHumanNativeSiteReaches.extreme(point, anchor.kind, site.centre, site.from, site.to);
         out[at[k]!] = carried[0];
         if (anchor.mid !== true) out[at[k]! + 1] = carried[1];
       });
       moved = out;
     }
     if (site.girth === undefined) return { values: moved, fullness: 0 };
-    const closed: Closure.IClosed = Closure.solve(moved, layout, site.girth);
+    const closed: AutoMovieHumanNativeGirthClosure.IClosed = AutoMovieHumanNativeGirthClosure.solve(moved, layout, site.girth);
     return { values: closed.values, fullness: closed.fullness };
   }
 }

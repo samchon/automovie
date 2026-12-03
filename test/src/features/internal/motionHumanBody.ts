@@ -32,7 +32,11 @@ export function motionHumanBody(
       mass: person.mass,
       id: name,
     });
-  return AutoMovieMotionHumanBody.create(prepared.skeleton, prepared.profile);
+  return AutoMovieMotionHumanBody.create(
+    prepared.skeleton,
+    prepared.profile,
+    prepared.anthropometry,
+  );
 }
 
 /** Companion types and lists of {@link motionHumanBody}. */

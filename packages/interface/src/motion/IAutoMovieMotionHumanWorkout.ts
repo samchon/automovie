@@ -17,7 +17,7 @@ import type { IAutoMovieMotionHumanWorkoutStanding } from "./IAutoMovieMotionHum
  * and gets up again.
  *
  * The physics is kinematic and stated: every posture is a set of joint angles
- * and a whole-body tilt (`WorkoutKind`, `ExerciseKey`), passed through in joint
+ * and a whole-body tilt (`WorkoutKind`), passed through in joint
  * space on minimum-jerk progress, and the body is placed by what bears it. The
  * bones that bear (the toes of a push-up, the hands on a bar, the pelvis on a
  * bench, the feet of a squat) keep their mean place, so the body pivots about
@@ -95,7 +95,7 @@ export namespace IAutoMovieMotionHumanWorkout {
   }
 
   /** The on object of {@link IParams}. */
-  export type IParamsOn = {
+  export interface IParamsOn {
     /** Scene subject id of the exercise support prop. */
     prop: string;
     /** Affordance id on that prop used for the first contact. */
@@ -105,5 +105,5 @@ export namespace IAutoMovieMotionHumanWorkout {
      * the single-contact case.
      */
     other?: string;
-  };
+  }
 }

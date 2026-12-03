@@ -5,8 +5,9 @@ import type {
   IAutoMovieMotionHumanPickUpMoving,
 } from "@automovie/interface";
 
-import { pickUp } from "./pickUp";
+import { AutoMovieMotionHumanHandling } from "../AutoMovieMotionHumanHandling";
 import { pickUpIntercept } from "./pickUpIntercept";
+import { planPickUpGrasp } from "./planPickUpGrasp";
 
 /*
  * Intercept a mounted prop on a translating support at an authored time. The
@@ -17,8 +18,8 @@ import { pickUpIntercept } from "./pickUpIntercept";
 export const pickUpMoving: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPickUpMoving> =
   {
     name: "pickUpMoving",
-    family: pickUp.name,
-    interrupts: pickUp.interrupts,
+    family: "pickUp",
+    interrupts: AutoMovieMotionHumanHandling.pickUpCuts,
     plan: planPickUpMoving,
   };
 
@@ -32,5 +33,5 @@ function planPickUpMoving(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUpMoving>,
 ): IAutoMovieMotionHumanActionPlan {
   const { closeAt } = context.params;
-  return pickUp.planGrasp(context, pickUpIntercept(context, closeAt));
+  return planPickUpGrasp(context, pickUpIntercept(context, closeAt));
 }

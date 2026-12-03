@@ -1,82 +1,81 @@
-import type {
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanPosture,
-} from "@automovie/interface";
-import {
-  readPlacedHumanPosture
-} from "../../../../../packages/motions/src/perform/internal/readPlacedHumanPosture";
+import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-/**
- * A plan whose posture's root rises by a metre per plan second from `base`, so
- * the root's height names the local second read.
- */
-function rising(
-  duration: number,
-  base: number,
-): IAutoMovieMotionHumanActionPlan {
-  return {
-    duration,
-    events: [],
-    contacts: [],
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => ({
-      root: { x: 0, y: base + seconds, z: 0 },
-      yaw: 0,
-      pitch: 0,
-      roll: 0,
-      joints: {},
-      limbs: {},
-    }),
-  };
-}
+import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
+import { prepareReadHumanFrame } from "../../../../../packages/motions/src/perform/internal/readHumanFrame";
+import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
+import { nclose } from "../../internal/nclose";
+import { preparedCurve } from "../../internal/prepared/preparedCurve";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /**
- * `readPlacedHumanPosture` reads the last action entered by a film second at
- * its local second, held within its plan, and the person's initial posture
- * before any action.
+ * A displayed frame reads the entered action on its local clock and holds
+ * the action inside its authored endpoints.
  *
- * The person starts with the root at height 0; the first action enters at 1 s
- * and runs 1 s from a root at 10, the second enters at 2 s, starts at 2.25 s
- * (an entry blend before it) and runs 0.5 s from a root at 20.
+ * The first action enters at 1 s and rises one metre per second from height
+ * 10 m. The second enters at 2 s before its local zero at 2.25 s. It starts
+ * at height 20 m and rises at the same rate over 0.5 s. Its root track
+ * covers the lead-in, and its curve holds the first key before local zero.
  *
  * Scenarios:
  *
- * 1. Before any entry the initial posture is read.
- * 2. Within the first action its local second is read: 1.5 s reads 10.5.
- * 3. Between the second's entry and its start its first second is read: 20.
- * 4. Past the last action's end its final pose holds: 4 s reads 20.5.
+ * 1. Before either action enters the reader returns the initial posture.
+ * 2. At film second 1.5 the first action has risen by half a metre.
+ * 3. At second 2.1 the second action reads its initial height.
+ * 4. Past the final action's end it retains its height at action second 0.5.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the standing posture, entered action clock, delayed local zero and retained final pose.
+ * @evidence contracts/development/testing.md#behavioral-verification Composes two typed prepared actions and reads their displayed postures at the staged film seconds.
+ * @evidence contracts/development/testing.md#independent-expectations Root height is the authored base height plus local time clamped to the motion span: 10.5 at 1.5 s, 20 at 2.1 s and 20.5 after the last end.
  */
-export function test_motions_perform_placed_posture(): void {
-  const initial: IAutoMovieMotionHumanPosture = {
-    root: { x: 0, y: 0, z: 0 },
-    yaw: 0,
-    pitch: 0,
-    roll: 0,
-    joints: {},
-    limbs: {},
-  };
-  const person: readPlacedHumanPosture.IPlaced = {
-    initial,
-    segments: [
-      { entryTime: 1, start: 1, plan: rising(1, 10) },
-      { entryTime: 2, start: 2.25, plan: rising(0.5, 20) },
-    ],
-  };
-  const height = (seconds: number): number =>
-    readPlacedHumanPosture(person, seconds).root.y;
-
-  // 1. Before any entry.
-  TestValidator.predicate(
-    "the initial posture before any entry",
-    readPlacedHumanPosture(person, 0.5) === initial,
-  );
-
-  // 2. Within the first action.
-  TestValidator.equals("the first action's local second", height(1.5), 10.5);
-
-  // 3. Before the second's start.
-  TestValidator.equals("the second action's first second", height(2.1), 20);
-
-  // 4. Past the end.
-  TestValidator.equals("the final pose holds", height(4), 20.5);
+export async function test_motions_perform_placed_posture(): Promise<void> {
+  const { state } = await standingPerformanceState();
+  const person: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
+  const template: IAutoMovieMotionHumanSegment = person.segments[0]!;
+  const segments: readonly composeHumanSegment.ISegment[] = [
+    { offset: 1, entryTime: 1, duration: 1, base: 10 },
+    { offset: 2.25, entryTime: 2, duration: 0.5, base: 20 },
+  ].map(({ offset, entryTime, duration, base }, index) => ({
+    ...template,
+    index,
+    entry: index,
+    offset,
+    entryTime,
+    end: offset + duration,
+    motion: {
+      ...preparedMotion.of([
+        {
+          type: "root",
+          start: entryTime - offset,
+          end: duration,
+          position: preparedCurve.line(
+            duration,
+            [0, base, 0],
+            [0, base + duration, 0],
+          ),
+          rotation: preparedCurve.yaw(duration, 0),
+        },
+      ]),
+      end: duration,
+    },
+  }));
+  const placed: composeHumanSegment.IPerson = { ...person, segments };
+  const read = prepareReadHumanFrame({
+    ...person,
+    entered: undefined,
+    segments: segments.map((segment) => ({
+      ...segment,
+      composed: composeHumanSegment(placed, segment),
+    })),
+  });
+  for (const [time, height] of [
+    [0.5, person.initial.root.y],
+    [1.5, 10.5],
+    [2.1, 20],
+    [4, 20.5],
+  ] as const)
+    TestValidator.predicate(
+      `the expected root height at ${time} s`,
+      nclose(read(time).posture.root.y, height, 1e-9),
+    );
 }

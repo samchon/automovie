@@ -1,12 +1,10 @@
 import "@automovie/engine";
 
-import {
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import { GOAL_BANDS } from "../constants/GOAL_BANDS";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeGoal } from "../AutoMovieArchetypeGoal";
+import { GOAL_BANDS } from "../constants/GOAL_BANDS";
 import { GoalBuildData } from "./GoalBuildData";
 
 /*
@@ -48,19 +46,7 @@ export namespace GoalBuild {
   /*
    * The fixed FIVB top heights for the men's and women's volleyball nets.
    */
-  export const NETS: Readonly<
-    Partial<
-      Record<
-        AutoMovieArchetypeGoal.Kind,
-        Readonly<
-          Record<
-            AutoMovieArchetypeGoal.Net,
-            Readonly<Partial<Record<AutoMovieArchetypeGoal.Dimension, number>>>
-          >
-        >
-      >
-    >
-  > = {
+  export const NETS: typeof AutoMovieArchetypeGoal.NETS = {
     volleyballNet: { men: { height: 2.43 }, women: { height: 2.24 } },
   };
   /*
@@ -102,14 +88,17 @@ export namespace GoalBuild {
       ...draw.dimensions(BANDS[kind], BANDS),
       ...net.figures,
     };
-    const builder: AutoMovieArchetypeBuilder<Id, AutoMovieArchetypeGoal.Dimension> =
-      new AutoMovieArchetypeBuilder({
-        material: "composite",
-        id: params.id,
-        name:
-          net.name === undefined ? NAMES[kind] : `${net.name}'s ${NAMES[kind]}`,
-        draw,
-      });
+    const builder: AutoMovieArchetypeBuilder<
+      Id,
+      AutoMovieArchetypeGoal.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "composite",
+      acoustic: "metal",
+      id: params.id,
+      name:
+        net.name === undefined ? NAMES[kind] : `${net.name}'s ${NAMES[kind]}`,
+      draw,
+    });
     return { builder, d };
   }
 

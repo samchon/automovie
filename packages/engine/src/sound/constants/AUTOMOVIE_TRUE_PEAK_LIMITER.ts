@@ -13,7 +13,14 @@
  * individual waveform cycles. Both lengths are design choices of this limiter,
  * not measured values.
  */
-export const AUTOMOVIE_TRUE_PEAK_LIMITER: Readonly<{
+export const AUTOMOVIE_TRUE_PEAK_LIMITER: Readonly<IAutomovieTruePeakLimiter> =
+  {
+    ceilingMarginDb: 1,
+    lookAheadSeconds: 0.005,
+    releaseSeconds: 0.1,
+  };
+
+interface IAutomovieTruePeakLimiter {
   /*
    * Decibels between the maximum true peak and the limiter's ceiling.
    */
@@ -28,8 +35,4 @@ export const AUTOMOVIE_TRUE_PEAK_LIMITER: Readonly<{
    * Release time constant, in seconds.
    */
   releaseSeconds: number;
-}> = {
-  ceilingMarginDb: 1,
-  lookAheadSeconds: 0.005,
-  releaseSeconds: 0.1,
-};
+}

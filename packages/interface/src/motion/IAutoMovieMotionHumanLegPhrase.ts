@@ -9,9 +9,8 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
  * Leg phrases: one foot leaving and rejoining its stance on one clock, a lift,
- * a tap, a swing and a pivot, each built on the leg's own movement
- * (`AutoMovieMotionHumanLeg.place`) and its swing path
- * (`AutoMovieMotionHumanLeg.arc`).
+ * a tap, a swing and a pivot, each built on the leg's own movement and its
+ * swing path.
  */
 export namespace IAutoMovieMotionHumanLegPhrase {
   /**

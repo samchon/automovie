@@ -74,7 +74,7 @@ export namespace AutoMovieHumanHeadLayout {
    * World height of the adopted posterior C7 point, mm. NeckConstruction
    * closes its generating ring's mean from this named-point constraint.
    *
-   * @evidence contracts/common.md#principled-implementation Reads the public resolved cervicale height directly, instead of cancelling a derived neck-course ratio and then mistaking that value for a ring mean.
+   * @evidence contracts/common.md#principled-implementation Reads the public resolved cervicale height directly, instead of cancelling a derived neck-path ratio and then mistaking that value for a ring mean.
    * @evidence contracts/common.md#clear-and-simple-design One seat definition serves generation and standalone debug consumers.
    * @evidence contracts/common.md#prohibited-implementation-shortcuts Neither a person branch nor a mean-height clamp changes the named landmark.
    * @evidence contracts/common.md#meaningful-documentation Distinguishes the world named-point height from a nonplanar ring's mean.

@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJointAxis,
   IAutoMoviePhysicalProfile,
@@ -23,11 +27,11 @@ export function physicalMovingPair(
 ): IAutoMoviePhysicalSimulationInput.IBody {
   const prototype: IAutoMoviePhysicalSegment =
     PhysicalFixtures.sphere().segments[0]!;
-  const segment = (
+  function segment(
     bone: string,
     position: IAutoMovieRigidTransform["position"],
     centerOfMass: IAutoMovieRigidTransform["position"],
-  ): IAutoMoviePhysicalSegment => {
+  ): IAutoMoviePhysicalSegment {
     const out: IAutoMoviePhysicalSegment = {
       ...structuredClone(prototype),
       bone,
@@ -36,7 +40,7 @@ export function physicalMovingPair(
     };
     out.shapes[0]!.id = `${bone}-surface`;
     return out;
-  };
+  }
   const profile: IAutoMoviePhysicalProfile = {
     id: "moving-pair",
     mass: 2,
@@ -92,31 +96,50 @@ export function physicalMovingPair(
     maximumJointViolation: 0.0001,
   };
   body.selfAvoidance = { iterations: 1, tolerance: 0.0001 };
+  const aroundX = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 1,
+    y: 0,
+    z: 0,
+  });
+  const aroundY = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 1,
+    z: 0,
+  });
+  const aroundZ = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 0,
+    z: 1,
+  });
+  const parentAnchor = AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+    profile.joints[0]!.parentFrame.position,
+  );
   for (const [step, target] of body.targets.entries()) {
     target.strength = 1;
     const seconds: number = step / 120;
     const root: IAutoMovieRigidTransform = {
       position: { x: 0.4 * seconds, y: 2 + 0.05 * seconds, z: 0.02 * seconds },
       rotation: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 20 * seconds),
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 30 * seconds),
+        aroundX(20 * seconds),
+        aroundY(30 * seconds),
       ),
     };
-    const turned: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-      root.rotation,
+    const turned: IAutoMovieRigidTransform["rotation"] =
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 0, z: 1 },
-          12 * Math.sin(Math.PI * seconds),
+        root.rotation,
+        AutoMovieEngineQuaternion.multiply(
+          aroundZ(12 * Math.sin(Math.PI * seconds)),
+          aroundX(8 * seconds),
         ),
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 8 * seconds),
-      ),
-    );
+      );
     target.segments.root = root;
     target.segments.child = {
       position: AutoMovieEngineVector3.subtract(
-        AutoMovieEnginePhysics.physicalSupportPoint(root, profile.joints[0]!.parentFrame.position),
-        AutoMovieEngineQuaternion.rotateVector(turned, profile.joints[0]!.childFrame.position),
+        parentAnchor(root),
+        AutoMovieEngineQuaternion.rotateVector(
+          turned,
+          profile.joints[0]!.childFrame.position,
+        ),
       ),
       rotation: turned,
     };

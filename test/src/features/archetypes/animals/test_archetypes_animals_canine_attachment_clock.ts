@@ -1,4 +1,11 @@
-import { AutoMovieArchetypeQuadrupedBody as Body, AutoMovieArchetypeQuadrupedGait as Gait, AutoMovieArchetypeQuadrupedLocomotion, AutoMovieArchetypeQuadrupedMotion, AutoMovieArchetypeDog, AutoMovieArchetypeQuadruped } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeDog,
+  AutoMovieArchetypeQuadruped,
+  AutoMovieArchetypeQuadrupedBody as Body,
+  AutoMovieArchetypeQuadrupedGait as Gait,
+  AutoMovieArchetypeQuadrupedLocomotion,
+  AutoMovieArchetypeQuadrupedMotion,
+} from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -17,6 +24,10 @@ const CLOCK_ROUNDOFF: number = 32 * Number.EPSILON;
  *    lead carrier and source ownership.
  * 3. An authored 20-degree support nod peaks ten degrees nose-up at lift-off
  *    and moves the actual head and its carrier.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation States canine cohort clocks, both lead orders, fixed and lifted terminal support and the authored head nod.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds the pet, show and sled profiles, reads their gait clocks and solves the actual model. Checks footprint contact, unchanged link geometry, carried lead and the posed head.
+ * @evidence contracts/development/testing.md#independent-expectations Uses the fixture's observed timing rows and expected lead orders. Half of the authored 20 degree nod range is ten degrees, and the stated lift-off sample must turn nose-up.
  */
 export function test_archetypes_animals_canine_attachment_clock(): void {
   const findings: string[] = [];
@@ -58,12 +69,20 @@ export function test_archetypes_animals_canine_attachment_clock(): void {
     if (cohort === "pet") {
       const table: Gait.ITable = AutoMovieArchetypeQuadrupedLocomotion.admit(species.table);
       table.gaits.walk!.nod = { range: 20, timing: "support" };
-      const duty: number = 0.62 / 1.11;
-      const degrees: number = AutoMovieArchetypeQuadrupedMotion.nod(
-        { ...species, table }, { gait: "walk", lead: "left" }, duty, duty,
+      const liftOff: number = 0.62;
+      const stride: number = 1.11;
+      const duty: number = liftOff / stride;
+      const pitch: (phase: number) => number =
+        AutoMovieArchetypeQuadrupedMotion.prepareNod(
+          { ...species, table },
+          { gait: "walk", lead: "left" },
+          duty,
+        );
+      nod = pitch(duty);
+      TestValidator.predicate(
+        "an authored support nod reaches half its range at lift-off",
+        nclose(nod, -10, CLOCK_ROUNDOFF),
       );
-      TestValidator.equals("an authored support nod reaches half its range at lift-off", degrees, -10);
-      nod = degrees;
     }
     observeQuadrupedAttachment(dog, species, `dog/${cohort}`, findings, dog.dimensions.withersHeight!, nod);
   }

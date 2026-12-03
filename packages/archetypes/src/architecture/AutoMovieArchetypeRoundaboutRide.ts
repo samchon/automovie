@@ -26,10 +26,10 @@ export namespace AutoMovieArchetypeRoundaboutRide {
     /**
      * The disc's angle while the pusher holds it, degrees about `+y`.
      *
-     * @param seconds Ride seconds.
+     * @param t Ride second.
      * @returns The angle.
      */
-    driven(seconds: number): number;
+    driven(t: number): number;
     /** The ride second the pusher lets go. */
     release: number;
   }
@@ -41,16 +41,16 @@ export namespace AutoMovieArchetypeRoundaboutRide {
     /**
      * The disc's angle at a ride second, degrees about `+y`.
      *
-     * @param seconds Ride seconds.
+     * @param t Ride second.
      * @returns The angle.
      */
-    angle(seconds: number): number;
+    angle(t: number): number;
     /**
      * The disc model's world frame at a ride second.
      *
-     * @param seconds Ride seconds.
+     * @param t Ride second.
      * @returns The frame.
      */
-    disc(seconds: number): IAutoMovieTransform;
+    disc(t: number): IAutoMovieTransform;
   }
 }

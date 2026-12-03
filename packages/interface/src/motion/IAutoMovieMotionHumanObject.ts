@@ -1,10 +1,16 @@
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieAffordanceKind } from "../model/AutoMovieAffordanceKind";
 import type { IAutoMovieAffordance } from "../model/IAutoMovieAffordance";
 import type { IAutoMovieBody } from "../model/IAutoMovieBody";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
+import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieSoftCollider } from "../soft/IAutoMovieSoftCollider";
 import type { IAutoMovieSoftSolver } from "../soft/IAutoMovieSoftSolver";
+import type { IAutoMovieMotionHumanObjectLegacyPlacement } from "./IAutoMovieMotionHumanObjectLegacyPlacement";
+import type { IAutoMovieMotionHumanObjectPlacementSelection } from "./IAutoMovieMotionHumanObjectPlacementSelection";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 
 /**
@@ -19,6 +25,15 @@ import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
  * the contact the object names instead of to coordinates written by hand.
  */
 export namespace IAutoMovieMotionHumanObject {
+  /** Select the attachment frame for a held or worn prop. */
+  export interface IGrip {
+    /** Selects a grip socket when `bone` is omitted. */
+    readonly side: AutoMovieHumanSide;
+
+    /** Selects the worn bone's origin and axes, regardless of `side`. */
+    readonly bone?: AutoMovieHumanoidBone;
+  }
+
   /**
    * An object as a prop of a performance: actions aim at its contacts by their
    * ids, hands grasp its handles, and it rides the hand that holds it. What is
@@ -118,22 +133,102 @@ export namespace IAutoMovieMotionHumanObject {
    * `fixed` sets it as a fixture, which hands grip and never carry
    * (`IAutoMovieMotionHumanProp.fixed`).
    */
-  export type Placement = (
-    | IAutoMovieRigidTransform
-    | {
-        /**
-         * World floor point beneath the object's origin, metres; the object
-         * builder places its origin above this floor point.
-         */
-        at: IAutoMovieVector3;
-        /** Object yaw in degrees about world +Y. */
-        yaw: number;
-      }
-  ) & {
+  export type IPlacement =
+    | IAutoMovieMotionHumanObjectPlacementSelection
+    | IAutoMovieMotionHumanObjectLegacyPlacement;
+
+  interface IPlacementOptions {
     /**
      * Whether the object is immovable; omitted leaves the normal movable
      * placement behavior.
      */
     fixed?: boolean;
-  };
+  }
+
+  /** A placement given as a rigid transform, without the floor fields. */
+  export interface IRigidPlacementFields
+    extends IAutoMovieRigidTransform, IPlacementOptions {
+    at?: never;
+    yaw?: never;
+  }
+
+  /**
+   * A placement given as a floor point and yaw, without the rigid fields.
+   */
+  export interface IFloorPlacementFields extends IPlacementOptions {
+    position?: never;
+    rotation?: never;
+
+    /**
+     * World floor point beneath the object's origin, metres; the object builder
+     * places its origin above this floor point.
+     */
+    at: IAutoMovieVector3;
+
+    /** Object yaw in degrees about world +Y. */
+    yaw: number;
+  }
+
+  /** What a prop is asked to be (`AutoMovieMotionHumanObject.check`). */
+  export interface ICheck {
+    /** The prop's subject. */
+    prop: string;
+
+    /**
+     * What it must be: `ball`, a portable prop of one sphere; `portable`, one a
+     * hand may carry; `fixture`, one no hand carries. Any when absent.
+     */
+    kind?: "ball" | "portable" | "fixture";
+
+    /** The sites it must declare; none when absent. */
+    sites?: readonly string[];
+
+    /** The joint travels it must show at the second; none when absent. */
+    joints?: readonly IJointState[];
+
+    /** The hand that must hold it, or `none`; unchecked when absent. */
+    held?: AutoMovieHumanSide | "none";
+
+    /** The second, since the action's start; 0 when absent. */
+    time?: number;
+  }
+
+  /** A site read from a prop (`AutoMovieMotionHumanObject.site`). */
+  export interface ISite {
+    /** The prop's subject. */
+    prop: string;
+
+    /** The site's affordance id. */
+    site: string;
+
+    /** The kinds the act can use; any when absent. */
+    kinds?: readonly AutoMovieAffordanceKind[];
+
+    /** The template's input that named the site. */
+    axis: string;
+  }
+
+  /** A joint travel a prop must show. */
+  export interface IJointState {
+    /** The articulation's id. */
+    articulation: string;
+
+    /** Its travel, metres or degrees, within the film's tolerance. */
+    travel: number;
+  }
+
+  /** A point read against a prop's surface (`AutoMovieMotionHumanObject.over`). */
+  export interface IOver {
+    /** The prop's subject. */
+    prop: string;
+
+    /** The surface's site. */
+    site: string;
+
+    /** The frame whose origin is read. */
+    target: IAutoMovieMotionFrameTarget;
+
+    /** The second, since the action's start. */
+    time: number;
+  }
 }

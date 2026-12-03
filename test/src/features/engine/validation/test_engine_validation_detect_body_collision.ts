@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineCollision } from "@automovie/engine";
 import type {
   IAutoMovieBodyCollisionResult,
   IAutoMovieCollisionActor,
@@ -40,37 +40,44 @@ import {
  *    restitutions 0.8 and 0.75 bounce with impulse 0.192 and velocities 0.004
  *    and 0.064 m/s; restitution 0 deflects with impulse 0.12 and both 0.04 m/s;
  *    both keep the momentum 2 (0) + 3 (0) + 2 (0.1) = 0.2 kg m/s.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers capsule contact, static and moving impact, suppressed advisory output, separation and an invalid rate.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls detectBodyCollision on literal static capsule carriers and a linearly moving actor. It checks events and computed impacts under two restitution choices.
+ * @evidence contracts/development/testing.md#independent-expectations At one hertz the static overlap yields two contacts. The 2 and 3 kilogram masses and 0.1 metre-per-second closing speed give impulses 0.192 and 0.12. The resulting velocities preserve momentum 0.2.
  */
 export function test_engine_validation_detect_body_collision(): void {
-  const A = (
+  function A(
     body?: IAutoMovieCollisionActor["body"],
-  ): IAutoMovieCollisionActor =>
-    staticActor({
+  ): IAutoMovieCollisionActor {
+    return staticActor({
       node: "A",
       a: { x: 0, y: 0, z: 0 },
       b: { x: 1, y: 0, z: 0 },
       radius: 0.2,
       ...(body === undefined ? {} : { body }),
     });
-  const B = (
+  }
+  function B(
     y: number,
     body?: IAutoMovieCollisionActor["body"],
-  ): IAutoMovieCollisionActor =>
-    staticActor({
+  ): IAutoMovieCollisionActor {
+    return staticActor({
       node: "B",
       a: { x: 0.5, y, z: 0 },
       b: { x: 0.5, y: y + 0.4, z: 0 },
       radius: 0.2,
       ...(body === undefined ? {} : { body }),
     });
+  }
 
   // 1.
-  const hit: IAutoMovieBodyCollisionResult = AutoMovieEngineValidation.detectBodyCollision({
-    a: A({ mass: 2, centerOfMass: null, friction: 0.5, restitution: 0 }),
-    b: B(0.1, { mass: 3, centerOfMass: null, restitution: 0 }),
-    sampleRate: 1,
-    gainDegPerImpulse: 5,
-  });
+  const hit: IAutoMovieBodyCollisionResult =
+    AutoMovieEngineCollision.detectBodyCollision({
+      a: A({ mass: 2, centerOfMass: null, friction: 0.5, restitution: 0 }),
+      b: B(0.1, { mass: 3, centerOfMass: null, restitution: 0 }),
+      sampleRate: 1,
+      gainDegPerImpulse: 5,
+    });
   TestValidator.predicate(
     "two warnings",
     validationHasWarningCount("overlap", hit.validation, 2),
@@ -88,10 +95,11 @@ export function test_engine_validation_detect_body_collision(): void {
     hit.response !== null &&
       vclose(hit.response.impact.impulse, { x: 0, y: 0, z: 0 }),
   );
-  const apart: IAutoMovieBodyCollisionResult = AutoMovieEngineValidation.detectBodyCollision({
-    a: A(),
-    b: B(5),
-  });
+  const apart: IAutoMovieBodyCollisionResult =
+    AutoMovieEngineCollision.detectBodyCollision({
+      a: A(),
+      b: B(5),
+    });
   TestValidator.predicate(
     "apart quiet",
     validationHasNoWarnings("apart", apart.validation) &&
@@ -100,12 +108,13 @@ export function test_engine_validation_detect_body_collision(): void {
   );
 
   // 2.
-  const intended: IAutoMovieBodyCollisionResult = AutoMovieEngineValidation.detectBodyCollision({
-    a: A({ mass: 2, centerOfMass: null, friction: 0.5, restitution: 0 }),
-    b: B(0.1),
-    sampleRate: 1,
-    physicsIntent: "choreographed",
-  });
+  const intended: IAutoMovieBodyCollisionResult =
+    AutoMovieEngineCollision.detectBodyCollision({
+      a: A({ mass: 2, centerOfMass: null, friction: 0.5, restitution: 0 }),
+      b: B(0.1),
+      sampleRate: 1,
+      physicsIntent: "choreographed",
+    });
   TestValidator.predicate(
     "intent",
     validationHasNoWarnings("intent", intended.validation) &&
@@ -119,17 +128,18 @@ export function test_engine_validation_detect_body_collision(): void {
     centerOfMass: null,
     restitution: 0,
   };
-  const shared: IAutoMovieBodyCollisionResult = AutoMovieEngineValidation.detectBodyCollision({
-    a: A(unit),
-    b: staticActor({
-      node: "B",
-      a: { x: 0, y: 0, z: 0 },
-      b: { x: 0, y: 0, z: 1 },
-      radius: 0.2,
-      body: unit,
-    }),
-    sampleRate: 1,
-  });
+  const shared: IAutoMovieBodyCollisionResult =
+    AutoMovieEngineCollision.detectBodyCollision({
+      a: A(unit),
+      b: staticActor({
+        node: "B",
+        a: { x: 0, y: 0, z: 0 },
+        b: { x: 0, y: 0, z: 1 },
+        radius: 0.2,
+        body: unit,
+      }),
+      sampleRate: 1,
+    });
   TestValidator.predicate(
     "shared endpoint",
     validationHasWarnings("shared", shared.validation) &&
@@ -137,11 +147,12 @@ export function test_engine_validation_detect_body_collision(): void {
   );
 
   // 4.
-  const zero: IAutoMovieBodyCollisionResult = AutoMovieEngineValidation.detectBodyCollision({
-    a: A(),
-    b: B(5),
-    sampleRate: 0,
-  });
+  const zero: IAutoMovieBodyCollisionResult =
+    AutoMovieEngineCollision.detectBodyCollision({
+      a: A(),
+      b: B(5),
+      sampleRate: 0,
+    });
   TestValidator.predicate(
     "rate 0",
     zero.validation.success === false &&
@@ -149,11 +160,13 @@ export function test_engine_validation_detect_body_collision(): void {
   );
 
   // 5.
-  const root = (height: number): IAutoMovieTransform => ({
-    translation: { x: 0, y: height, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  });
+  function root(height: number): IAutoMovieTransform {
+    return {
+      translation: { x: 0, y: height, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    };
+  }
   for (const [ra, rb, kind, impulse, va, vb] of [
     [0.8, 0.75, "bounce", 0.192, 0.004, 0.064],
     [0, 0, "deflect", 0.12, 0.04, 0.04],
@@ -171,17 +184,18 @@ export function test_engine_validation_detect_body_collision(): void {
         { ...first, time: 1, pose: { ...first.pose, root: root(0.1) } },
       ],
     };
-    const result: IAutoMovieBodyCollisionResult = AutoMovieEngineValidation.detectBodyCollision({
-      a: moving,
-      b: staticActor({
-        node: "B",
-        a: { x: 0, y: 0.3, z: 0 },
-        b: { x: 1, y: 0.3, z: 0 },
-        radius: 0.2,
-        body: { mass: 3, centerOfMass: null, restitution: rb },
-      }),
-      sampleRate: 1,
-    });
+    const result: IAutoMovieBodyCollisionResult =
+      AutoMovieEngineCollision.detectBodyCollision({
+        a: moving,
+        b: staticActor({
+          node: "B",
+          a: { x: 0, y: 0.3, z: 0 },
+          b: { x: 1, y: 0.3, z: 0 },
+          radius: 0.2,
+          body: { mass: 3, centerOfMass: null, restitution: rb },
+        }),
+        sampleRate: 1,
+      });
     const r: IAutoMovieBodyCollisionResult["response"] = result.response;
     TestValidator.predicate(
       kind,

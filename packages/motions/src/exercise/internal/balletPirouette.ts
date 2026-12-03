@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -7,7 +12,7 @@ import type {
   IAutoMovieMotionHumanBallet,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDanceBeats,
-  IAutoMovieMotionHumanDanceCourse,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanFrame,
@@ -16,14 +21,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { ExerciseKey } from "./ExerciseKey";
+import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 import { balletPositions } from "./balletPositions";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
  * A pirouette from fourth. The dancer takes fourth in plié by the first beat,
@@ -65,17 +75,17 @@ export namespace balletPirouette {
   export const TOUCH: number = 0.06;
 
   /*
-   * The course of a pirouette.
+   * The trajectory of a pirouette.
    * Parameter context: The action's context.
    * Parameter beats: The beat clock.
    * Parameter turnout: Each foot's turn out, degrees.
-   * Returns: The course.
+   * Returns: The trajectory.
    */
-  export function course(
+  export function trajectory(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallet.IParams>,
     beats: IAutoMovieMotionHumanDanceBeats,
     turnout: number,
-  ): IAutoMovieMotionHumanDanceCourse {
+  ): IAutoMovieMotionHumanDanceTrajectory {
     const p: IAutoMovieMotionHumanBallet.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -95,7 +105,7 @@ export namespace balletPirouette {
     // together, the working foot in fourth for the whole held plie, never a
     // touch (Laws 1984, The Physics of Dance, ch. 3: the pirouette's
     // preparation from fourth).
-    const set: number = beats.at(1);
+    const set: number = danceGrooveEnvelope.setupEnd(beats);
     const prepared: number = set + beats.period;
     const risen: number = prepared + RISE * beats.period;
     const turned: number = risen + turns * beats.period;
@@ -107,92 +117,91 @@ export namespace balletPirouette {
     const away: number = working === "right" ? -1 : 1;
     const sense: number =
       (p.direction ?? "enDehors") === "enDehors" ? away : -away;
-    const yaw: (t: number) => number = (t: number): number =>
-      entry.yaw +
-      sense *
-        360 *
-        turns *
-        AutoMovieEngineMotionSampling.minimumJerkShare(clamp((t - risen) / (turned - risen)));
-    const lift: (t: number) => number = (t: number): number =>
-      t < prepared
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    function yaw(t: number): number {
+      return (
+        entry.yaw +
+        sense * 360 * turns * share(clamp((t - risen) / (turned - risen)))
+      );
+    }
+    function lift(t: number): number {
+      return t < prepared
         ? 0
         : t < risen
-          ? AutoMovieEngineMotionSampling.minimumJerkShare((t - prepared) / (risen - prepared))
+          ? share((t - prepared) / (risen - prepared))
           : t < turned
             ? 1
-            : 1 - AutoMovieEngineMotionSampling.minimumJerkShare(clamp((t - turned) / (landed - turned)));
-    const support: (t: number) => IAutoMovieMotionHumanFoot.IPlacement = (
-      t: number,
-    ): IAutoMovieMotionHumanFoot.IPlacement =>
-      balletPositions.risen(
-        body,
-        supporting,
-        fourth[supporting],
-        lift(t),
-        yaw(t) - entry.yaw,
-      );
+            : 1 - share(clamp((t - turned) / (landed - turned)));
+    }
+    const raise: ReturnType<typeof balletPositions.prepareRisen> =
+      balletPositions.prepareRisen(body, supporting, fourth[supporting]);
+    function support(t: number): IAutoMovieMotionHumanFoot.IPlacement {
+      return raise(lift(t), yaw(t) - entry.yaw);
+    }
 
     const standing: IAutoMovieVector3 = balletPositions.hips(body, entry);
     const depth: number = balletPositions.drop(body);
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       fourth.left.ankle,
       fourth.right.ankle,
-      0.5,
-    );
-    const entered: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    )(0.5);
+    const entered: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       context.entry.feet.left.ankle,
       context.entry.feet.right.ankle,
-      0.5,
-    );
-    const ball: IAutoMovieVector3 = HumanFoot.point(
+    )(0.5);
+    const ball: IAutoMovieVector3 = prepareHumanFootPoint(
       body,
       supporting,
       "ball",
-      fourth[supporting],
-    );
+    )()(fourth[supporting]);
     const rise: number = support(risen).ankle.y - fourth[supporting].ankle.y;
     const over: IAutoMovieVector3 = {
       x: ball.x,
       y: standing.y + rise,
       z: ball.z,
     };
-    const plie: (share: number) => IAutoMovieVector3 = (
-      share: number,
-    ): IAutoMovieVector3 => ({
-      x: standing.x + (middle.x - entered.x) * share,
-      y: standing.y - depth * share,
-      z: standing.z + (middle.z - entered.z) * share,
-    });
+    function plie(ratio: number): IAutoMovieVector3 {
+      return {
+        x: standing.x + (middle.x - entered.x) * ratio,
+        y: standing.y - depth * ratio,
+        z: standing.z + (middle.z - entered.z) * ratio,
+      };
+    }
+    const deep: IAutoMovieVector3 = plie(1);
     // The legs straighten out of the closing plié only as far as both reach
     // their feet in fourth, which stand further apart than the entry's: each
     // hip joint over the plié's place at the end's heading stands no higher
     // over its ankle than the leg reaches at a planted knee's least flexion
-    // (`lowerHumanPosture.KNEE`).
+    // (`HUMAN_POSTURE_KNEE`).
     const reach: number = Math.sqrt(
       body.measure.thigh ** 2 +
         body.measure.shank ** 2 +
         2 *
           body.measure.thigh *
           body.measure.shank *
-          Math.cos((lowerHumanPosture.KNEE * Math.PI) / 180),
+          Math.cos((HUMAN_POSTURE_KNEE * Math.PI) / 180),
     );
+    const atEnd: ReturnType<typeof prepareHumanFramePoint> =
+      prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw: yaw(end) });
     const top: number = Math.min(
       standing.y,
       ...(["left", "right"] as const).map(
         (side: AutoMovieHumanSide): number => {
-          const offset: IAutoMovieVector3 = HumanFrame.point(
-            { origin: { x: 0, y: 0, z: 0 }, yaw: yaw(end) },
+          const offset: IAutoMovieVector3 = atEnd(
             AutoMovieEngineVector3.subtract(
-              body.rest.get(
-                side === "left" ? "leftUpperLeg" : "rightUpperLeg",
-              )!,
-              body.rest.get("hips")!,
+              body.rest[
+                AutoMovieEngineBoneIndex[
+                  side === "left" ? "leftUpperLeg" : "rightUpperLeg"
+                ]
+              ]!,
+              body.rest[AutoMovieEngineBoneIndex.hips]!,
             ),
           );
           const ankle: IAutoMovieVector3 = fourth[side].ankle;
           const across: number = Math.hypot(
-            plie(1).x + offset.x - ankle.x,
-            plie(1).z + offset.z - ankle.z,
+            deep.x + offset.x - ankle.x,
+            deep.z + offset.z - ankle.z,
           );
           return (
             ankle.y +
@@ -202,20 +211,20 @@ export namespace balletPirouette {
         },
       ),
     );
-    const hips: (t: number) => IAutoMovieVector3 = (
-      t: number,
-    ): IAutoMovieVector3 => {
-      if (t <= set) return plie(AutoMovieEngineMotionSampling.minimumJerkShare(t / set));
-      if (t <= prepared) return plie(1);
-      if (t <= risen) return AutoMovieEngineVector3.lerp(plie(1), over, lift(t));
+    const low: number = standing.y - depth;
+    const toOver: (ratio: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(deep, over);
+    const toDeep: (ratio: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(over, deep);
+    function hips(t: number): IAutoMovieVector3 {
+      if (t <= set) return plie(share(t / set));
+      if (t <= prepared) return { ...deep };
+      if (t <= risen) return toOver(lift(t));
       if (t <= turned) return over;
-      if (t <= landed) return AutoMovieEngineVector3.lerp(over, plie(1), 1 - lift(t));
-      const up: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        clamp((t - landed) / (end - landed)),
-      );
-      const low: number = standing.y - depth;
-      return { ...plie(1), y: low + (Math.max(low, top) - low) * up };
-    };
+      if (t <= landed) return toDeep(1 - lift(t));
+      const up: number = share(clamp((t - landed) / (end - landed)));
+      return { ...deep, y: low + (Math.max(low, top) - low) * up };
+    }
 
     // The retiré is a configuration of the working leg, not a foot pose:
     // fitted once, on the risen stance, so the pointed toe lands on a point
@@ -223,13 +232,38 @@ export namespace balletPirouette {
     // fits the risen supporting leg). The foot that configuration places is
     // the gesture's, carried with the hips through the turn, so the leg can
     // always reach it.
-    const rest: IAutoMovieVector3 = body.rest.get("hips")!;
+    const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
     const leg: AutoMovieHumanoidBone =
       working === "left" ? "leftUpperLeg" : "rightUpperLeg";
     const foot: AutoMovieHumanoidBone =
       working === "left" ? "leftFoot" : "rightFoot";
     const shin: AutoMovieHumanoidBone =
       supporting === "left" ? "leftLowerLeg" : "rightLowerLeg";
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
+    const kneeBones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      body,
+      [shin],
+    );
+    const hipBones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      body,
+      [leg],
+    );
+    const footBones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      body,
+      [foot],
+    );
+    const bendOf: ReturnType<typeof AutoMovieMotionHumanBend.prepareKnee> =
+      AutoMovieMotionHumanBend.prepareKnee(body, supporting);
+    const toePoint: ReturnType<ReturnType<typeof prepareHumanFootPoint>> =
+      prepareHumanFootPoint(body, working, "toe")();
+    const toeOffset: IAutoMovieVector3 = prepareHumanFootOffset(
+      body,
+      working,
+      "toe",
+    )();
+    const turnAbout: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
     const shaped: IAutoMovieMotionHumanFoot.IPlacement =
       ((): IAutoMovieMotionHumanFoot.IPlacement => {
         const heading: number = yaw(risen);
@@ -239,10 +273,10 @@ export namespace balletPirouette {
         };
         const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           frame.origin,
-          HumanFrame.point(
-            { origin: { x: 0, y: 0, z: 0 }, yaw: heading },
-            rest,
-          ),
+          prepareHumanFramePoint({
+            origin: { x: 0, y: 0, z: 0 },
+            yaw: heading,
+          })(rest),
         );
         const pointed: IAutoMovieMotionHumanPosture = {
           ...entry,
@@ -256,62 +290,48 @@ export namespace balletPirouette {
         // at the foot's own heading), so the point before it is before the
         // knee shown.
         const risenFoot: IAutoMovieMotionHumanFoot.IPlacement = support(risen);
-        const knee: IAutoMovieVector3 = poseBones(
-          body,
-          resolveHumanPosture(body, {
+        const knee: IAutoMovieVector3 = kneeBones(
+          resolve({
             ...pointed,
             limbs: {
               [`${supporting}Leg`]: {
                 point: risenFoot.ankle,
                 rotation: risenFoot.rotation,
-                bend: AutoMovieMotionHumanBend.knee(
-                  body,
-                  pointed,
-                  supporting,
-                  HumanFoot.heading(risenFoot.rotation),
-                ),
+                bend: bendOf(pointed, humanFootHeading(risenFoot.rotation)),
               },
             },
-          }),
-          undefined,
-          new Set<AutoMovieHumanoidBone>([shin]),
-        ).get(shin)!.worldPosition;
-        const target: IAutoMovieVector3 = HumanFrame.point(
-          { origin: knee, yaw: heading },
-          { x: 0, y: 0, z: TOUCH * body.measure.stature },
-        );
+          }).pose,
+        )[AutoMovieEngineBoneIndex[shin]]!.worldPosition;
+        const target: IAutoMovieVector3 = prepareHumanFramePoint({
+          origin: knee,
+          yaw: heading,
+        })({ x: 0, y: 0, z: TOUCH * body.measure.stature });
         // The working leg is the rig's own analytic two-bone fit of an ankle
         // goal, the knee bent toward the turned-out side (`TURNOUT` from the
         // heading) and the foot pointed by `POINT`, so the pointed toe lands
         // on the point before the knee, not on the nearest of a grid of
         // configurations.
-        const hip: IAutoMovieVector3 = poseBones(
-          body,
-          resolveHumanPosture(body, pointed),
-          undefined,
-          new Set<AutoMovieHumanoidBone>([leg]),
-        ).get(leg)!.worldPosition;
+        const hip: IAutoMovieVector3 = hipBones(resolve(pointed).pose)[
+          AutoMovieEngineBoneIndex[leg]
+        ]!.worldPosition;
         const pole: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
           hip,
-          HumanFrame.forward(
+          humanFrameForward(
             heading + (working === "right" ? -TURNOUT : TURNOUT),
           ),
           body.measure.thigh,
         );
-        const fitted = (
+        function fitted(
           goal: IAutoMovieHumanLimbGoal,
-        ): IAutoMovieMotionHumanFoot.IPlacement => {
-          const posed: IAutoMovieResolvedBone = poseBones(
-            body,
-            resolveHumanPosture(body, {
+        ): IAutoMovieMotionHumanFoot.IPlacement {
+          const posed: IAutoMovieResolvedBone = footBones(
+            resolve({
               ...pointed,
               limbs: { [`${working}Leg`]: goal },
-            }),
-            undefined,
-            new Set<AutoMovieHumanoidBone>([foot]),
-          ).get(foot)!;
+            }).pose,
+          )[AutoMovieEngineBoneIndex[foot]]!;
           return { ankle: posed.worldPosition, rotation: posed.worldRotation };
-        };
+        }
         // The pointed foot as the fit turns it with the ankle on the point,
         // then the ankle moved by that foot's toe offset with the foot's turn
         // held, so the toe itself lands on the point.
@@ -323,73 +343,59 @@ export namespace balletPirouette {
           point: AutoMovieEngineVector3.subtract(
             target,
             AutoMovieEngineVector3.subtract(
-              HumanFoot.point(body, working, "toe", first),
+              toePoint(first),
               first.ankle,
             ),
           ),
           rotation: first.rotation,
           // Where the ankle's range keeps the turn from being met, the foot
           // turns about its toe, which stays on the point.
-          contact: HumanFoot.offset(body, working, "toe"),
+          contact: toeOffset,
           bend: pole,
         }); // Held in the hips' frame on the risen stance.
         return {
-          ankle: HumanFrame.local(frame, best.ankle),
+          ankle: prepareHumanFrameLocal(frame)(best.ankle),
           rotation: AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, -heading),
+            turnAbout(-heading),
             best.rotation,
           ),
         };
       })();
-    const retire: (t: number) => IAutoMovieMotionHumanFoot.IPlacement = (
-      t: number,
-    ): IAutoMovieMotionHumanFoot.IPlacement => ({
-      ankle: HumanFrame.point({ origin: hips(t), yaw: yaw(t) }, shaped.ankle),
-      rotation: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw(t)),
-        shaped.rotation,
-      ),
-    });
-    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
+    function retire(t: number): IAutoMovieMotionHumanFoot.IPlacement {
+      const heading: number = yaw(t);
+      return {
+        ankle: prepareHumanFramePoint({ origin: hips(t), yaw: heading })(
+          shaped.ankle,
+        ),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          turnAbout(heading),
+          shaped.rotation,
+        ),
+      };
+    }
+    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
       body,
-      {},
-      { shoulder: 60, raise: 15, elbow: 50 },
-    ).joints;
+    )({}, { shoulder: 60, raise: 15, elbow: 50 }).joints;
     const clearance: number = 0.03 * body.measure.stature;
-    const stood: (
+    function stood(
       side: AutoMovieHumanSide,
       leave: number,
-    ) => IAutoMovieMotionHumanDanceFootKey = (
-      side: AutoMovieHumanSide,
-      leave: number,
-    ): IAutoMovieMotionHumanDanceFootKey => ({
-      at: 0,
-      leave,
-      place: {
-        ankle: context.entry.feet[side].ankle,
-        rotation: context.entry.feet[side].rotation,
-      },
-      bears: true,
-      clearance: 0,
-    });
-    const course: IAutoMovieMotionHumanDanceCourse = {
-      duration: end,
-      left: [],
-      right: [],
-      hips,
-      yaw,
-      joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,
-      instants: [
-        { name: "prepare", seconds: prepared },
-        { name: "turn", seconds: risen },
-        { name: "land", seconds: turned },
-        { name: "relax", seconds: landed },
-      ],
-    };
-    course[supporting] = [
+    ): IAutoMovieMotionHumanDanceFootKey {
+      return {
+        time: 0,
+        leave,
+        place: {
+          ankle: context.entry.feet[side].ankle,
+          rotation: context.entry.feet[side].rotation,
+        },
+        bears: true,
+        clearance: 0,
+      };
+    }
+    const supportingKeys: IAutoMovieMotionHumanDanceFootKey[] = [
       stood(supporting, 0.05 * set),
       {
-        at: 0.45 * set,
+        time: 0.45 * set,
         leave: end,
         place: fourth[supporting],
         bears: true,
@@ -397,17 +403,17 @@ export namespace balletPirouette {
         hold: support,
       },
     ];
-    course[working] = [
+    const workingKeys: IAutoMovieMotionHumanDanceFootKey[] = [
       stood(working, 0.55 * set),
       {
-        at: 0.95 * set,
+        time: 0.95 * set,
         leave: prepared,
         place: fourth[working],
         bears: true,
         clearance,
       },
       {
-        at: risen,
+        time: risen,
         leave: turned,
         place: retire(risen),
         bears: false,
@@ -415,20 +421,33 @@ export namespace balletPirouette {
         hold: retire,
       },
       {
-        at: landed,
+        time: landed,
         leave: end,
         place: fourth[working],
         bears: true,
         clearance,
       },
     ];
-    return course;
+    return {
+      end: end,
+      left: supporting === "left" ? supportingKeys : workingKeys,
+      right: supporting === "left" ? workingKeys : supportingKeys,
+      hips,
+      yaw,
+      joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,
+      instants: [
+        { name: "prepare", time: prepared },
+        { name: "turn", time: risen },
+        { name: "land", time: turned },
+        { name: "relax", time: landed },
+      ],
+    };
   }
 
   /*
-   * A share held within [0, 1].
+   * A ratio held within [0, 1].
    */
-  function clamp(share: number): number {
-    return Math.max(0, Math.min(1, share));
+  function clamp(ratio: number): number {
+    return Math.max(0, Math.min(1, ratio));
   }
 }

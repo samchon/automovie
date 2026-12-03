@@ -3,13 +3,12 @@ export namespace IAutoMoviePhysicalJointEffort {
   /**
    * Effective tracking fraction of one joint motor at one native tick.
    *
-   * An explicit per-joint override replaces the body's effort; a joint inside a
-   * moving recovery limb takes the balance policy's joint fraction; a joint
-   * whose child received a disturbance stays compliant, multiplied by the
-   * declared compliance fraction, until its softening deadline has passed. The
-   * factors are independent, so they multiply.
+   * An explicit per-joint override replaces the body's effort. A joint in a
+   * moving recovery limb also takes the balance policy's joint fraction. If
+   * the current tick is strictly before the child's softening deadline, the
+   * joint effort is further multiplied by the declared compliance fraction.
    */
-  export type IInput = {
+  export interface IInput {
     /** Body tracking fraction for this interval, in [0, 1]. */ effort: number;
     /** Explicit per-joint fraction, when the target declares one. */ override?: number;
     /**
@@ -17,10 +16,9 @@ export namespace IAutoMoviePhysicalJointEffort {
      * recovery limb.
      */ recovery?: number;
     /**
-     * Seconds until which the joint's child stays softened; absent when it
-     * never was.
-     */ softenedUntil?: number;
-    /** Current native tick time, seconds. */ seconds: number;
+     * Exclusive end time of the child's softening interval, in seconds.
+     */ softenedEnd?: number;
+    /** Current native tick time, seconds. */ time: number;
     /** Tracking fraction while compliant, in [0, 1]. */ compliance: number;
-  };
+  }
 }

@@ -1,13 +1,13 @@
 import type {
   IAutoMovieRecoveryChartBatch,
-  IAutoMovieRecoveryChartBoundaryChordsRefinementOperation,
+  IAutoMovieRecoveryChartBoundaryChordsRefinement,
   IAutoMovieRecoveryChartBoundaryNetwork,
   IAutoMovieRecoveryChartSurface,
 } from "@automovie/interface";
 
-import { RecoveryChartBoundaryNetwork as N } from "./RecoveryChartBoundaryNetwork";
-import { AutoMovieRecoveryChartSurface as F } from "../../geometry/AutoMovieRecoveryChartSurface";
-import { refineRecoveryChartBoundaryChords as R } from "../../geometry/internal/refineRecoveryChartBoundaryChords";
+import { AutoMovieRecoveryChartSurface } from "../../geometry/AutoMovieRecoveryChartSurface";
+import { AutoMovieRecoveryShape } from "../../geometry/AutoMovieRecoveryShape";
+import { AutoMovieRecoveryObservation } from "../AutoMovieRecoveryObservation";
 
 /*
  * Fit a selected private chart batch after one common boundary-network pass.
@@ -19,12 +19,12 @@ import { refineRecoveryChartBoundaryChords as R } from "../../geometry/internal/
  * Failed maps and fits remain local results and never supply a source mesh.
  */
 export function* RecoveryChartBatch(
-  input: Parameters<IAutoMovieRecoveryChartBatch.Operation>[0],
-): ReturnType<IAutoMovieRecoveryChartBatch.Operation> {
-  let network: ReturnType<IAutoMovieRecoveryChartBoundaryNetwork.Operation>,
+  input: IAutoMovieRecoveryChartBatch.IInput,
+): Generator<IAutoMovieRecoveryChartBatch.IResult, void, void> {
+  let network: IAutoMovieRecoveryChartBoundaryNetwork.IResult,
     sharedBoundaryQualified: boolean = true;
   try {
-    network = N({ charts: input.charts, owner: input.owner });
+    network = AutoMovieRecoveryObservation.reconcileChartBoundaryNetwork({ charts: input.charts, owner: input.owner });
   } catch (failure: unknown) {
     sharedBoundaryQualified = false;
     network = {
@@ -36,11 +36,10 @@ export function* RecoveryChartBatch(
     };
     for (const prepared of input.charts)
       try {
-        const independent: ReturnType<IAutoMovieRecoveryChartBoundaryNetwork.Operation> =
-          N({
-            charts: [prepared],
-            owner: input.owner,
-          });
+        const independent: IAutoMovieRecoveryChartBoundaryNetwork.IResult = AutoMovieRecoveryObservation.reconcileChartBoundaryNetwork({
+          charts: [prepared],
+          owner: input.owner,
+        });
         network.charts.push(...independent.charts);
         network.maximumPointChangeMm = Math.max(
           network.maximumPointChangeMm,
@@ -49,6 +48,8 @@ export function* RecoveryChartBatch(
         network.diagnostics.push(...independent.diagnostics);
       } catch (error: unknown) {
         yield {
+          success: false,
+          type: "boundary-network-refused",
           name: prepared.name,
           chart: null,
           fit: null,
@@ -61,14 +62,14 @@ export function* RecoveryChartBatch(
   }
   for (const chart of network.charts)
     try {
-      const refined: ReturnType<IAutoMovieRecoveryChartBoundaryChordsRefinementOperation.Operation> =
-        R({
+      const refined: IAutoMovieRecoveryChartBoundaryChordsRefinement.IResult =
+        AutoMovieRecoveryShape.refineChartBoundaryChords({
           verticesMm: chart.verticesMm,
           triangles: chart.triangles,
           vertexKeys: chart.physicalKeys,
           sides: chart.sides,
         });
-      const fit: ReturnType<IAutoMovieRecoveryChartSurface.Fit> = F.fit({
+      const fit: IAutoMovieRecoveryChartSurface.IFitResult = AutoMovieRecoveryChartSurface.fit({
         ...input.fit,
         name: chart.name,
         verticesMm: refined.verticesMm,
@@ -77,6 +78,7 @@ export function* RecoveryChartBatch(
         boundaries: chart.boundaries,
       });
       yield {
+        success: true,
         name: chart.name,
         chart: {
           ...chart,
@@ -92,6 +94,8 @@ export function* RecoveryChartBatch(
       };
     } catch (failure: unknown) {
       yield {
+        success: false,
+        type: "chart-fit-refused",
         name: chart.name,
         chart,
         fit: null,

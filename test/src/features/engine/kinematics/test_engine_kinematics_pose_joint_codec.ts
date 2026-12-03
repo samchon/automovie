@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieBone,
   IAutoMovieJointConstraint,
@@ -7,9 +7,11 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieEngineKinematics.poseJointCodec(rig?)` maps a joint's clinical angles to its bone-local
- * rotation and back on one rig, and says whether a joint is free about all
- * three axes; `AutoMovieEngineKinematics.indexPoseJoints(pose)` indexes a pose's angle triples.
+ * `AutoMovieEngineKinematics.preparePoseJointCodec(rig?)` maps a joint's clinical
+ * angles to its bone-local rotation and back on one rig, and says whether a
+ * joint is free about all three axes;
+ * `AutoMovieEngineKinematics.indexPoseJoints(pose)` indexes a pose's angle
+ * triples.
  *
  * Scenarios:
  *
@@ -17,15 +19,18 @@ import { TestValidator } from "@nestia/e2e";
  *    1e-9, and every joint is a ball.
  * 2. On a rig whose hips declare a box with all three axes free, the hips are a
  *    ball; the spine declaring a zero twist range is not.
- * 3. `prepare` returns one codec on every call.
- * 4. `index` keeps the last duplicate and reads null angles as 0.
+ * 3. `index` keeps the last duplicate and reads null angles as 0.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers clinical angle conversion, free versus gated joints, prepared identity and duplicate indexing.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the codec with and without an authored rig, prepares it for repeated access and indexes a pose with repeated bones and null fields.
+ * @evidence contracts/development/testing.md#independent-expectations The input triple is the round-trip reference. A fully free box admits all three axes while zero twist does not. The later duplicate supplies the retained values and null fields map to zero.
  */
 export function test_engine_kinematics_pose_joint_codec(): void {
   // 1.
-  const plain = AutoMovieEngineKinematics.poseJointCodec();
+  const plain = AutoMovieEngineKinematics.preparePoseJointCodec();
   const back: number[] = plain.angles(
-    "leftUpperArm",
-    plain.rotation("leftUpperArm", [30, 20, 10]),
+    AutoMovieEngineBoneIndex.leftUpperArm,
+    plain.rotation(AutoMovieEngineBoneIndex.leftUpperArm, [30, 20, 10]),
   );
   TestValidator.predicate(
     "round trip",
@@ -33,45 +38,45 @@ export function test_engine_kinematics_pose_joint_codec(): void {
       (x: number, i: number): boolean => Math.abs(back[i]! - x) <= 1e-9,
     ),
   );
-  TestValidator.equals("ball", plain.ball("leftLowerLeg"), true);
+  TestValidator.equals("ball", plain.ball(AutoMovieEngineBoneIndex.leftLowerLeg), true);
 
   // 2.
-  const box = (twist: number): IAutoMovieJointConstraint => ({
-    flexion: { min: -40, max: 40 },
-    abduction: { min: -30, max: 30 },
-    twist: { min: -twist, max: twist },
-  });
-  const bone = (
+  function box(twist: number): IAutoMovieJointConstraint {
+    return {
+      flexion: { min: -40, max: 40 },
+      abduction: { min: -30, max: 30 },
+      twist: { min: -twist, max: twist },
+    };
+  }
+  function bone(
     name: "hips" | "spine",
     constraint: IAutoMovieJointConstraint,
-  ): IAutoMovieBone => ({
-    bone: name,
-    parent: name === "hips" ? null : "hips",
-    rest: {
-      translation: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    constraint,
-  });
+  ): IAutoMovieBone {
+    return {
+      bone: name,
+      parent: name === "hips" ? null : "hips",
+      rest: {
+        translation: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      constraint,
+    };
+  }
   const rig: IAutoMoviePoseRig = {
     skeleton: {
       id: "rig",
       bones: [bone("hips", box(20)), bone("spine", box(0))],
     },
   };
-  const codec = AutoMovieEngineKinematics.poseJointCodec(rig);
+  const codec = AutoMovieEngineKinematics.preparePoseJointCodec(rig);
   TestValidator.equals(
     "free and fixed",
-    [codec.ball("hips"), codec.ball("spine")],
+    [codec.ball(AutoMovieEngineBoneIndex.hips), codec.ball(AutoMovieEngineBoneIndex.spine)],
     [true, false],
   );
 
   // 3.
-  const prepared = AutoMovieEngineKinematics.preparePoseJointCodec();
-  TestValidator.predicate("one codec", prepared() === prepared());
-
-  // 4.
   const indexed = AutoMovieEngineKinematics.indexPoseJoints({
     skeleton: "rig",
     root: null,
@@ -83,10 +88,7 @@ export function test_engine_kinematics_pose_joint_codec(): void {
   });
   TestValidator.equals(
     "index",
-    [...indexed.entries()],
-    [
-      ["hips", [7, 8, 9]],
-      ["spine", [0, 5, 0]],
-    ],
+    [indexed[AutoMovieEngineBoneIndex.hips], indexed[AutoMovieEngineBoneIndex.spine]],
+    [[7, 8, 9], [0, 5, 0]],
   );
 }

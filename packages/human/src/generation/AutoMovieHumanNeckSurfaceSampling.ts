@@ -8,7 +8,7 @@ import type {
 
 /**
  * Source evaluation and physical copying for the prepared exterior descriptor.
- * Course selection and the public descriptor remain owned by NeckSurface.
+ * Path selection and the public descriptor remain owned by NeckSurface.
  *
  * @evidence contracts/common.md#principled-implementation Existing loft evaluation supplies unmodified points, frame and lift; source measurements remain separate from display polygon geometry.
  * @evidence contracts/common.md#clear-and-simple-design Sampling and unit conversion share one owner while band selection and public types stay in NeckSurface; the reverse dependency is type-only.

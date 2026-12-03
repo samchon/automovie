@@ -1,3 +1,4 @@
+import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMoviePhysicalProfile } from "../physics/IAutoMoviePhysicalProfile";
@@ -10,7 +11,6 @@ import type { IAutoMovieSkeletonTopology } from "../pose/IAutoMovieSkeletonTopol
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieBodyMeasure } from "../skeleton/IAutoMovieBodyMeasure";
 import type { IAutoMovieBone } from "../skeleton/IAutoMovieBone";
-import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMoviePrepareChainConstants } from "./IAutoMoviePrepareChainConstants";
 import type { IAutoMovieMotionHumanStandUpright } from "./IAutoMovieMotionHumanStandUpright";
 import type { IAutoMovieMotionHumanAuditTangleModel } from "./IAutoMovieMotionHumanAuditTangleModel";
@@ -32,6 +32,9 @@ import type { IAutoMovieMotionHumanLimbReads } from "./IAutoMovieMotionHumanLimb
 export interface IAutoMovieMotionHumanBody {
   /** The canonical rig at its T-pose rest. */
   skeleton: IAutoMovieSkeleton;
+
+  /** The body this one's ranges were narrowed from; absent, it is its own. */
+  source?: IAutoMovieMotionHumanBody;
 
   /** The physical profile on the rig's bones. */
   profile: IAutoMoviePhysicalProfile;
@@ -81,7 +84,7 @@ export interface IAutoMovieMotionHumanBody {
    * (`humanSettledJoints`), read once from the rig: a plain displayed pose
    * keeps their records through its final clamp.
    */
-  settled: ReadonlySet<AutoMovieHumanoidBone>;
+  settled: readonly AutoMovieHumanoidBone[];
 
   /**
    * What each limb's fit reads of a pose (`humanLimbReads`), read once from the
@@ -92,8 +95,7 @@ export interface IAutoMovieMotionHumanBody {
   reads: IAutoMovieMotionHumanLimbReads.IReads;
 
   /**
-   * The model the tangle audit reads a pose against
-   * (`AutoMovieMotionHumanAuditTangleModel.build`): each collider segment's
+   * The model the tangle audit reads a pose against: each collider segment's
    * probes, the related pairs, the rest and quiet-stance placements and every
    * ordered pair's reference depths, built once when the body is made from its
    * quiet stance.
@@ -101,9 +103,8 @@ export interface IAutoMovieMotionHumanBody {
   tangle: IAutoMovieMotionHumanAuditTangleModel.IModel;
 
   /**
-   * The rig's bound demand of every bone a collider rides
-   * (`HumanColliders.bones`), made once when the body is made: a whole-body
-   * reader of the colliders or the mass (`HumanBalance.centre`) reads a pose
+   * The rig's bound demand of every bone a collider rides, made once when the
+   * body is made: a whole-body reader of the colliders or the mass reads a pose
    * through it.
    */
   colliderBones: IAutoMovieSkeletonPoseResolution.IBoneDemand;
@@ -139,13 +140,13 @@ export interface IAutoMovieMotionHumanBody {
   >;
 
   /** Rest joint positions, canonical metres. */
-  rest: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>;
+  rest: readonly (IAutoMovieVector3 | undefined)[];
 
   /**
    * The rig's bone records by name, the first record of each name in the rig's
    * order, indexed once with the body.
    */
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieBone>;
+  bones: readonly (IAutoMovieBone | undefined)[];
 
   /**
    * Each side's shoulder clinical angles, degrees, of its unloaded hanging arm

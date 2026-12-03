@@ -1,6 +1,11 @@
-import LZString from "lz-string";
 import { AutoMovieEngineScheduleCut } from "@automovie/engine";
-
+import type {
+  IAutoMovieHumanForceSite,
+  IAutoMovieIntent,
+  IAutoMovieMotionHumanForceImpulseInput,
+  IAutoMovieMotionHumanImpulse,
+} from "@automovie/interface";
+import LZString from "lz-string";
 import type { IPlaygroundComposition } from "./structures/IPlaygroundComposition";
 
 /**
@@ -41,8 +46,8 @@ export namespace PlaygroundAddress {
    * @returns The composition with numeric object seeds, or null when the
    *   fragment carries none. A saved text seed is read as the same number that
    *   the former model producer received.
-   * @throws {Error} When the fragment's composition or a cut cannot be read,
-   *   or is of another version, naming the version it needs.
+   * @throws {Error} When the fragment's composition or a cut cannot be read, or
+   *   is of another version, naming the version it needs.
    */
   export function decode(hash: string): IPlaygroundComposition | null {
     const text: string | null = new URLSearchParams(
@@ -88,6 +93,9 @@ export namespace PlaygroundAddress {
     return normalizeCuts({
       ...composition,
       ...(objects === undefined ? {} : { objects }),
+      ...(composition.forces === undefined
+        ? {}
+        : { forces: migrateForces(composition.forces) }),
     });
   }
 
@@ -114,11 +122,31 @@ export namespace PlaygroundAddress {
       ...action,
       ...(action.until === undefined
         ? {}
-        : { until: AutoMovieEngineScheduleCut.normalize(action.until) }),
+        : { until: savedCut(action.until) }),
       ...(action.over === undefined
         ? {}
         : { over: action.over.map(normalizeAction) }),
     };
+  }
+
+  /** Convert the shapes saved by the website before the SDK required tagged cuts. */
+  function savedCut(value: unknown): IAutoMovieIntent.IUntil {
+    if (record(value)) {
+      const keys: string[] = Object.keys(value);
+      if (keys.length === 1 && !("type" in value)) {
+        if ("share" in value)
+          return AutoMovieEngineScheduleCut.normalize({ type: "share", ratio: value.share });
+        if ("event" in value)
+          return AutoMovieEngineScheduleCut.normalize({ type: "event", event: value.event });
+        if ("proximity" in value)
+          return AutoMovieEngineScheduleCut.normalize({ type: "proximity", proximity: value.proximity });
+      }
+      if (!("type" in value) && "of" in value && "event" in value)
+        return AutoMovieEngineScheduleCut.normalize({ ...value, type: "anchor-event" });
+      if (keys.length === 2 && value.type === "share" && "share" in value)
+        return AutoMovieEngineScheduleCut.normalize({ type: "share", ratio: value.share });
+    }
+    return AutoMovieEngineScheduleCut.normalize(value);
   }
 
   /**
@@ -170,153 +198,242 @@ export namespace PlaygroundAddress {
   }
 
   /** Whether a value is a plain object, which every record of a composition is. */
-  const record: (value: unknown) => value is Record<string, unknown> = (
-    value: unknown,
-  ): value is Record<string, unknown> =>
-    typeof value === "object" && value !== null && !Array.isArray(value);
+  function record(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+  }
 
   /**
    * Whether a subject or anatomical token names something rather than empty
    * text.
    */
-  const token: (value: unknown) => boolean = (value: unknown): boolean =>
-    typeof value === "string" && value.trim().length !== 0;
+  function token(value: unknown): boolean {
+    return typeof value === "string" && value.trim().length !== 0;
+  }
+
+  /**
+   * Whether a parsed JSON value is a number; JSON grammar admits no NaN or
+   * Infinity.
+   */
+  function numeric(value: unknown): boolean {
+    return typeof value === "number";
+  }
 
   /**
    * Whether a value is a finite world vector, so damaged impulse data cannot
    * turn into an unforced stance.
    */
-  const vector: (value: unknown) => boolean = (value: unknown): boolean =>
-    record(value) &&
-    ["x", "y", "z"].every(
-      (axis: string): boolean =>
-        typeof value[axis] === "number" && Number.isFinite(value[axis]),
+  function vector(value: unknown): boolean {
+    return (
+      record(value) &&
+      ["x", "y", "z"].every((axis: string): boolean => numeric(value[axis]))
     );
+  }
 
   /**
    * Check the serialized shape; the public type owns the authored region and
    * bone vocabulary.
    */
-  const impulse: (value: unknown) => boolean = (value: unknown): boolean =>
-    record(value) &&
-    value.kind === "impulse" &&
-    token(value.subject) &&
-    typeof value.seconds === "number" &&
-    Number.isFinite(value.seconds) &&
-    (token(value.at) ||
-      (record(value.at) && token(value.at.bone) && vector(value.at.point))) &&
-    vector(value.impulse);
+  function impulse(value: unknown): boolean {
+    return (
+      record(value) &&
+      value.kind === "impulse" &&
+      token(value.subject) &&
+      (numeric(value.time) ? value.seconds === undefined : value.time === undefined && numeric(value.seconds)) &&
+      site(value.at) &&
+      vector(value.impulse)
+    );
+  }
+
+  /**
+   * Whether a force site is a tagged region or bone point, or a form saved
+   * before the tag: a region name or an untagged bone point.
+   */
+  function site(value: unknown): boolean {
+    if (token(value)) return true;
+    if (!record(value)) return false;
+    if (value.type === "region") return token(value.region);
+    return (
+      (value.type === "bone" || value.type === undefined) &&
+      token(value.bone) &&
+      vector(value.point)
+    );
+  }
+
+  /** Read saved impulses with their sites under the tags the performance takes. */
+  function migrateForces(
+    forces: readonly IAutoMovieMotionHumanForceImpulseInput[],
+  ): IAutoMovieMotionHumanImpulse[] {
+    return forces.map(
+      ({
+        seconds, time, at, ...force
+      }: IAutoMovieMotionHumanForceImpulseInput & { seconds?: number }): IAutoMovieMotionHumanImpulse => ({
+        ...force,
+        time: time ?? seconds!,
+        at: taggedSite(at),
+      }),
+    );
+  }
+
+  /** A site's tagged form; a region name is the region shorthand. */
+  function taggedSite(
+    at: IAutoMovieHumanForceSite.Input,
+  ): IAutoMovieHumanForceSite {
+    if (typeof at === "string") return { type: "region", region: at };
+    if (at.type !== undefined) return at;
+    return { type: "bone", bone: at.bone, point: at.point };
+  }
 
   /**
    * Whether a value has the members the editor reads of an action, through the
    * actions performed over it.
    */
-  const action: (value: unknown) => boolean = (value: unknown): boolean =>
-    record(value) &&
-    typeof value.name === "string" &&
-    record(value.params) &&
-    (value.over === undefined ||
-      (Array.isArray(value.over) && value.over.every(action)));
-
-  /** Whether a value is a quaternion's four numbers. */
-  const quaternion: (value: unknown) => boolean = (value: unknown): boolean =>
-    record(value) &&
-    ["x", "y", "z", "w"].every(
-      (k: string): boolean => typeof value[k] === "number",
-    );
-
-  /** Admit a serialized native path before the SDK validates its geometry. */
-  function course(value: unknown): boolean {
+  function action(value: unknown): boolean {
     return (
       record(value) &&
-      (value.kind === undefined || value.kind === "course") &&
-      Number.isFinite(value.cruise) &&
+      typeof value.name === "string" &&
+      record(value.params) &&
+      (value.over === undefined ||
+        (Array.isArray(value.over) && value.over.every(action)))
+    );
+  }
+
+  /** Whether a value is a quaternion's four numbers. */
+  function quaternion(value: unknown): boolean {
+    return (
+      record(value) &&
+      ["x", "y", "z", "w"].every(
+        (k: string): boolean => typeof value[k] === "number",
+      )
+    );
+  }
+
+  /** Admit a serialized native path before the SDK validates its geometry. */
+  function trajectory(value: unknown): boolean {
+    return (
+      record(value) &&
+      (value.kind === undefined || value.kind === "trajectory") &&
+      numeric(value.cruise) &&
       Array.isArray(value.legs) &&
       value.legs.every(
         (leg: unknown): boolean =>
           record(leg) &&
           (leg.kind === "straight"
-            ? Number.isFinite(leg.length)
-            : leg.kind === "turn" &&
-              Number.isFinite(leg.radius) &&
-              Number.isFinite(leg.angle)),
+            ? numeric(leg.length)
+            : leg.kind === "turn" && numeric(leg.radius) && numeric(leg.angle)),
       ) &&
-      ["acceleration", "deceleration", "startSpeed", "endSpeed", "at"].every(
+      ["acceleration", "deceleration", "startSpeed", "endSpeed"].every(
         (field: string): boolean =>
-          value[field] === undefined || Number.isFinite(value[field]),
+          value[field] === undefined || numeric(value[field]),
       ) &&
+      (value.at === undefined || seconds(value.at)) &&
       (value.speeds === undefined ||
-        (Array.isArray(value.speeds) && value.speeds.every(Number.isFinite)))
+        (Array.isArray(value.speeds) && value.speeds.every(numeric)))
     );
   }
 
-  const object: (value: unknown) => value is IPlaygroundComposition.IObject = (
-    value: unknown,
-  ): value is IPlaygroundComposition.IObject =>
-    record(value) &&
-    typeof value.subject === "string" &&
-    typeof value.producer === "string" &&
-    (value.kind === undefined || typeof value.kind === "string") &&
-    (value.seed === undefined || typeof value.seed === "number") &&
-    (value.params === undefined ||
-      (record(value.params) &&
-        Object.values(value.params).every(
-          (n: unknown): boolean =>
-            typeof n === "number" || typeof n === "string",
-        ))) &&
-    typeof value.x === "number" &&
-    typeof value.z === "number" &&
-    (value.y === undefined || typeof value.y === "number") &&
-    (value.rotation === undefined || quaternion(value.rotation)) &&
-    (value.course === undefined || course(value.course)) &&
-    (value.aidWalk === undefined ||
-      (record(value.aidWalk) && token(value.aidWalk.subject))) &&
-    (value.joints === undefined ||
-      (value.course !== undefined &&
-        record(value.joints) &&
-        Object.values(value.joints).every(
-          (keys: unknown) =>
-            Array.isArray(keys) &&
-            keys.every(
-              (key: unknown) =>
-                record(key) &&
-                Number.isFinite(key.seconds) &&
-                Number.isFinite(key.value),
-            ),
-        ))) &&
-    (value.worn === undefined ||
-      (record(value.worn) &&
-        typeof value.worn.subject === "string" &&
-        typeof value.worn.bone === "string" &&
-        record(value.worn.offset) &&
-        record(value.worn.offset.position) &&
-        ["x", "y", "z"].every(
-          (k: string): boolean =>
-            typeof (
-              value.worn as { offset: { position: Record<string, unknown> } }
-            ).offset.position[k] === "number",
-        ) &&
-        quaternion(value.worn.offset.rotation))) &&
-    (value.fixed === undefined || typeof value.fixed === "boolean") &&
-    (value.sheath === undefined ||
-      (record(value.sheath) &&
-        value.worn === undefined &&
-        ["carrier", "mouth", "tip", "handle"].every(
-          (k: string): boolean =>
-            typeof (value.sheath as Record<string, unknown>)[k] === "string",
-        ) &&
-        typeof value.sheath.clearance === "number")) &&
-    typeof value.yaw === "number";
+  /**
+   * Admit a film second or the action instants it is the latest of
+   * (`IPlaygroundComposition.Seconds`).
+   */
+  function seconds(value: unknown): boolean {
+    return (
+      numeric(value) ||
+      (Array.isArray(value) &&
+        value.length !== 0 &&
+        value.every(
+          (instant: unknown): boolean =>
+            record(instant) &&
+            typeof instant.of === "string" &&
+            typeof instant.event === "string" &&
+            (instant.offset === undefined || numeric(instant.offset)),
+        ))
+    );
+  }
+
+  function object(value: unknown): value is IPlaygroundComposition.IObject {
+    return (
+      record(value) &&
+      typeof value.subject === "string" &&
+      typeof value.producer === "string" &&
+      (value.kind === undefined || typeof value.kind === "string") &&
+      (value.seed === undefined || typeof value.seed === "number") &&
+      (value.params === undefined ||
+        (record(value.params) &&
+          Object.values(value.params).every(
+            (n: unknown): boolean =>
+              typeof n === "number" || typeof n === "string",
+          ))) &&
+      typeof value.x === "number" &&
+      typeof value.z === "number" &&
+      (value.y === undefined || typeof value.y === "number") &&
+      (value.rotation === undefined || quaternion(value.rotation)) &&
+      (value.trajectory === undefined || trajectory(value.trajectory)) &&
+      (value.aidWalk === undefined ||
+        (record(value.aidWalk) && token(value.aidWalk.subject))) &&
+      (value.joints === undefined ||
+        (value.trajectory !== undefined &&
+          record(value.joints) &&
+          Object.values(value.joints).every(
+            (keys: unknown) =>
+              Array.isArray(keys) &&
+              keys.every(
+                (key: unknown) =>
+                  record(key) && seconds(key.seconds) && numeric(key.value),
+              ),
+          ))) &&
+      (value.worn === undefined ||
+        (record(value.worn) &&
+          typeof value.worn.subject === "string" &&
+          typeof value.worn.bone === "string" &&
+          record(value.worn.offset) &&
+          record(value.worn.offset.position) &&
+          ["x", "y", "z"].every(
+            (k: string): boolean =>
+              typeof (
+                value.worn as { offset: { position: Record<string, unknown> } }
+              ).offset.position[k] === "number",
+          ) &&
+          quaternion(value.worn.offset.rotation) &&
+          (value.worn.hip === undefined ||
+            (record(value.worn.hip) &&
+              (value.worn.hip.side === "left" ||
+                value.worn.hip.side === "right") &&
+              numeric(value.worn.hip.height) &&
+              numeric(value.worn.hip.ahead) &&
+              numeric(value.worn.hip.room) &&
+              record(value.worn.hip.mouth) &&
+              ["x", "y", "z"].every((k: string): boolean =>
+                numeric(
+                  (value.worn as { hip: { mouth: Record<string, unknown> } })
+                    .hip.mouth[k],
+                ),
+              ))))) &&
+      (value.fixed === undefined || typeof value.fixed === "boolean") &&
+      (value.sheath === undefined ||
+        (record(value.sheath) &&
+          value.worn === undefined &&
+          ["carrier", "mouth", "tip", "handle"].every(
+            (k: string): boolean =>
+              typeof (value.sheath as Record<string, unknown>)[k] === "string",
+          ) &&
+          typeof value.sheath.clearance === "number")) &&
+      typeof value.yaw === "number"
+    );
+  }
 
   /** Whether a value has the members the editor reads of a performer. */
-  const performer: (value: unknown) => boolean = (value: unknown): boolean =>
-    record(value) &&
-    typeof value.subject === "string" &&
-    typeof value.body === "string" &&
-    typeof value.x === "number" &&
-    typeof value.z === "number" &&
-    typeof value.yaw === "number" &&
-    typeof value.proficiency === "string" &&
-    Array.isArray(value.actions) &&
-    value.actions.every(action);
+  function performer(value: unknown): boolean {
+    return (
+      record(value) &&
+      typeof value.subject === "string" &&
+      typeof value.body === "string" &&
+      typeof value.x === "number" &&
+      typeof value.z === "number" &&
+      (value.y === undefined || typeof value.y === "number") &&
+      typeof value.yaw === "number" &&
+      typeof value.proficiency === "string" &&
+      Array.isArray(value.actions) &&
+      value.actions.every(action)
+    );
+  }
 }

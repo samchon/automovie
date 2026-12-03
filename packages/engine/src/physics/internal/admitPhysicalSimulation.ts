@@ -1,9 +1,10 @@
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
 import { admitPhysicalBody } from "./admitPhysicalBody";
-import { admitPhysicalReleasePolicy } from "./admitPhysicalReleasePolicy";
 import { admitPhysicalTargets } from "./admitPhysicalTargets";
-import { validatePhysicalProfile } from "./validatePhysicalProfile";
+import { preparePhysicalContactBindingAdmission } from "./preparePhysicalContactBindingAdmission";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
 
 /*
  * Admit complete populations, floor dimensions and work budgets before identity
@@ -38,27 +39,31 @@ export function admitPhysicalSimulation(
     input.yieldEvery <= 0
   )
     throw new Error("Invalid fixed-step settings or work budget");
-  const ids: Set<string> = new Set();
+
   let segments: number = 0;
-  for (const body of input.bodies) {
+  for (const [index, body] of input.bodies.entries()) {
     if (
       !body.id.trim() ||
       body.id.includes("/") ||
       body.id === "floor" ||
-      ids.has(body.id)
+      input.bodies
+        .slice(0, index)
+        .some((earlier): boolean => earlier.id === body.id)
     )
       throw new Error("Invalid physical body id");
-    ids.add(body.id);
-    const errors: string[] = validatePhysicalProfile(body.profile);
+
+    const errors: string[] = AutoMovieEnginePhysics.validatePhysicalProfile(body.profile);
     if (errors.length) throw new Error(body.id + ": " + errors.join(", "));
     segments += body.profile.segments.length;
   }
   if (segments > input.maximumSegments)
     throw new Error("Simulation segment budget exceeded");
+  const admission: ReturnType<typeof preparePhysicalContactBindingAdmission> =
+    preparePhysicalContactBindingAdmission(input.bodies);
   for (const body of input.bodies) {
     admitPhysicalBody(input, body);
-    admitPhysicalReleasePolicy(input, body);
-    admitPhysicalTargets(input, body);
+    AutoMovieEnginePhysicalTracking.admitReleasePolicy(input, body);
+    admitPhysicalTargets(input, body, admission);
   }
   for (const impulse of input.impulses) {
     const body: IAutoMoviePhysicalSimulationInput.IBody | undefined =

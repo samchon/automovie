@@ -1,4 +1,8 @@
-import { AutoMovieEngineMatrix4, AutoMovieEngineQuaternion, AutoMovieEngineResolve } from "@automovie/engine";
+import {
+  AutoMovieEngineMatrix4,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineResolve,
+} from "@automovie/engine";
 import {
   IAutoMovieAimDriver,
   type IAutoMovieDriver,
@@ -18,59 +22,54 @@ const IDENTITY: IAutoMovieTransform = {
   scale: { x: 1, y: 1, z: 1 },
 };
 
-const W: (x: number, y: number, z: number) => number[] = (
-  x: number,
-  y: number,
-  z: number,
-): number[] =>
-  AutoMovieEngineMatrix4.compose(
+function W(x: number, y: number, z: number): number[] {
+  return AutoMovieEngineMatrix4.compose(
     { x, y, z },
     { x: 0, y: 0, z: 0, w: 1 },
     { x: 1, y: 1, z: 1 },
   );
+}
 
-const aim: (over: Partial<IAutoMovieAimDriver>) => IAutoMovieAimDriver = (
-  over: Partial<IAutoMovieAimDriver>,
-): IAutoMovieAimDriver => ({
-  type: "aim",
-  owner: "o",
-  target: "t",
-  aimAxis: { x: 0, y: 0, z: -1 },
-  upAxis: { x: 0, y: 1, z: 0 },
-  worldUp: { x: 0, y: 1, z: 0 },
-  influence: 1,
-  ...over,
-});
+function aim(over: Partial<IAutoMovieAimDriver>): IAutoMovieAimDriver {
+  return {
+    type: "aim",
+    owner: "o",
+    target: "t",
+    aimAxis: { x: 0, y: 0, z: -1 },
+    upAxis: { x: 0, y: 1, z: 0 },
+    worldUp: { x: 0, y: 1, z: 0 },
+    influence: 1,
+    ...over,
+  };
+}
 
 /** Where the owner's aim axis points after the driver runs. */
-const aimedDir: (
+function aimedDir(
   world: Map<string, number[]>,
   aimAxis: IAutoMovieVector3,
-) => IAutoMovieVector3 = (
-  world: Map<string, number[]>,
-  aimAxis: IAutoMovieVector3,
-): IAutoMovieVector3 =>
-  AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineMatrix4.decompose(world.get("o")!).rotation, aimAxis);
+): IAutoMovieVector3 {
+  return AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineMatrix4.decompose(world.get("o")!).rotation,
+    aimAxis,
+  );
+}
 
-const runAim: (
+function runAim(
   d: IAutoMovieAimDriver,
   ownerPos: IAutoMovieVector3,
   targetPos: IAutoMovieVector3,
-) => Map<string, number[]> = (
-  d: IAutoMovieAimDriver,
-  ownerPos: IAutoMovieVector3,
-  targetPos: IAutoMovieVector3,
-): Map<string, number[]> => {
+): Map<string, number[]> {
   const world: Map<string, number[]> = new Map<string, number[]>([
     ["o", W(ownerPos.x, ownerPos.y, ownerPos.z)],
     ["t", W(targetPos.x, targetPos.y, targetPos.z)],
   ]);
   AutoMovieEngineResolve.resolveWorldDrivers([d], world, new Map(), new Map());
   return world;
-};
+}
 
 /**
- * World aim drivers orient an owner's aim axis toward a target, use worldUp for roll where defined, blend by influence and recompose descendants.
+ * World aim drivers orient an owner's aim axis toward a target, use worldUp for
+ * roll where defined, blend by influence and recompose descendants.
  *
  * Scenarios:
  *
@@ -85,16 +84,14 @@ const runAim: (
  *    (antiparallel, for two axis choices) all resolve to pointing at the
  *    target.
  * 6. With a child node, the owner's rotation recomposes the child's world.
- * 7. A twoBone descriptor with only two chain nodes remains deferred because
- *    the analytic solve requires three; supported IK drivers are applied.
+ * 7. A twoBone descriptor with only two chain nodes remains deferred because the
+ *    analytic solve requires three; supported IK drivers are applied.
  * 8. Invalid influence values reject before world lookup can run.
  * 9. Invalid aim basis vectors reject before world lookup can run.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Applies actual aim world drivers and observes aimed direction, partial roll behavior, zero influence, changed descendants, adjacency order and short-chain deferral; invalid vectors/influence and missing map inputs must throw.
  * @evidence contracts/development/testing.md#independent-expectations Authored target axes determine aimed directions, zero influence preserves the rest negative-Z axis and parent declarations determine child order; descendant movement and up-y>0.5 are deliberately partial oracles rather than exact full world transforms.
- * @evidence contracts/development/testing.md#distinguishing-cases Ordinary/vertical/parallel/antiparallel targets, degenerate up choice, zero influence, children and a short twoBone descriptor contrast aim/update/deferral branches with malformed inputs; analytic/iterative IK solutions have their own tests.
- * @evidence contracts/development/testing.md#execution-ownership The named test_resolve_world_drivers entry directly executes synchronous portable CPU driver/matrix semantics using existing scene records, with no live Human viewer or physical-pixel assertion.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 9 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Aiming `−Z` at a target on `+X` rotates the owner so its aim axis points).
+ * @evidence contracts/development/common.md#meaningful-documentation Aim, aligned and opposed targets, roll fallbacks, zero influence and child recomposition exercise world rotation. The short IK chain defers and invalid input refuses.
  */
 export function test_resolve_world_drivers(): void {
   // 1. aim −Z at +X: aim axis → +X, up stays up
@@ -191,8 +188,15 @@ export function test_resolve_world_drivers(): void {
     string,
     IAutoMovieTransform
   >([["c", trs(0, 2, 0)]]);
-  AutoMovieEngineResolve.resolveWorldDrivers([aim({})], world, localById, AutoMovieEngineResolve.childrenIndex(nodes));
-  const childPos: IAutoMovieVector3 = AutoMovieEngineMatrix4.position(world.get("c")!);
+  AutoMovieEngineResolve.resolveWorldDrivers(
+    [aim({})],
+    world,
+    localById,
+    AutoMovieEngineResolve.childrenIndex(nodes),
+  );
+  const childPos: IAutoMovieVector3 = AutoMovieEngineMatrix4.position(
+    world.get("c")!,
+  );
   TestValidator.predicate(
     "child recomposed off the rotated owner",
     !vclose(childPos, { x: 0, y: 2, z: 0 }, 1e-3),
@@ -208,15 +212,16 @@ export function test_resolve_world_drivers(): void {
     iterations: null,
     influence: 1,
   };
-  const deferred: IAutoMovieDriver[] = AutoMovieEngineResolve.resolveWorldDrivers(
-    [aim({}), ik],
-    new Map([
-      ["o", W(0, 0, 0)],
-      ["t", W(5, 0, 0)],
-    ]),
-    new Map(),
-    new Map(),
-  );
+  const deferred: IAutoMovieDriver[] =
+    AutoMovieEngineResolve.resolveWorldDrivers(
+      [aim({}), ik],
+      new Map([
+        ["o", W(0, 0, 0)],
+        ["t", W(5, 0, 0)],
+      ]),
+      new Map(),
+      new Map(),
+    );
   TestValidator.equals("ik deferred", deferred.length, 1);
   TestValidator.equals("ik is the deferred one", deferred[0]!.type, "ik");
 
@@ -342,24 +347,24 @@ export function test_resolve_world_drivers(): void {
   );
 }
 
-const node: (id: string) => IAutoMovieNode = (id: string): IAutoMovieNode => ({
-  id,
-  name: null,
-  parent: null,
-  kind: "group",
-  transform: IDENTITY,
-  mesh: null,
-  camera: null,
-  light: null,
-  skin: null,
-});
+function node(id: string): IAutoMovieNode {
+  return {
+    id,
+    name: null,
+    parent: null,
+    kind: "group",
+    transform: IDENTITY,
+    mesh: null,
+    camera: null,
+    light: null,
+    skin: null,
+  };
+}
 
-const trs: (x: number, y: number, z: number) => IAutoMovieTransform = (
-  x: number,
-  y: number,
-  z: number,
-): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+function trs(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}

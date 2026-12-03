@@ -1,4 +1,5 @@
 import type {
+  AutoMovieAcousticMaterial,
   IAutoMovieAffordance,
   IAutoMovieBody,
   IAutoMovieMaterial,
@@ -9,8 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ArchetypeBody } from "./internal/ArchetypeBody";
-import { ArchetypeShapes } from "./internal/ArchetypeShapes";
 import { AutoMovieArchetypeArticulation } from "./AutoMovieArchetypeArticulation";
 import type { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
 import type { AutoMovieArchetypeDrawSession } from "./AutoMovieArchetypeDrawSession";
@@ -18,13 +17,16 @@ import { AutoMovieArchetypeFracture } from "./AutoMovieArchetypeFracture";
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeFriction } from "./AutoMovieArchetypeFriction";
 import { AutoMovieArchetypeMass } from "./AutoMovieArchetypeMass";
-import type { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
+import { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSite } from "./AutoMovieArchetypeSite";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeProps } from "./IAutoMovieArchetypeProps";
+import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
+import { ArchetypeBody } from "./internal/ArchetypeBody";
+import { ArchetypeShapes } from "./internal/ArchetypeShapes";
 import { archetypeAffordance } from "./internal/archetypeAffordance";
-import { poseArchetype } from "./internal/poseArchetype";
+import { preparePoseArchetype } from "./internal/poseArchetype";
 import { reposeArchetype } from "./internal/reposeArchetype";
 
 /**
@@ -103,11 +105,37 @@ export class AutoMovieArchetype<
   /** The few flat materials the parts cite. */
   public readonly materials: IAutoMovieMaterial[];
 
+  /**
+   * The class the model sounds as when struck, so its contacts get their foley
+   * without the production declaring one; undefined for a body that is no
+   * struck solid.
+   */
+  public readonly acoustic: AutoMovieAcousticMaterial | undefined;
+
   /** Always null: no binary payload backs an archetype. */
   public readonly asset: null = null;
 
   /** What the producer built, at rest. */
   readonly #rest: AutoMovieArchetype.IProps<Id, Dimension, Physical>;
+
+  /** Local shape data shared by this model's articulation states. */
+  readonly #readShapes: ArchetypeShapes.Reader | undefined;
+
+  /** The rest model's fixed articulation inputs. */
+  readonly #pose: ReturnType<typeof preparePoseArchetype<Id>>;
+
+  /** The colliders at this model's current placements. */
+  readonly #shapes: (() => IAutoMoviePhysicalShape[]) | undefined;
+
+  /** Local shape data for a subclass that creates a new articulation state. */
+  protected get preparedShapes(): ArchetypeShapes.Reader | undefined {
+    return this.#readShapes;
+  }
+
+  /** The fixed pose reader for a subclass with the same rest model. */
+  protected get preparedPose(): ReturnType<typeof preparePoseArchetype<Id>> {
+    return this.#pose;
+  }
 
   /** The travel of each articulation that is away from rest. */
   readonly #state: Partial<Record<Id, number>>;
@@ -121,6 +149,8 @@ export class AutoMovieArchetype<
    * @param props The archetype at rest; the records are kept, not copied, so a
    *   producer hands over ownership.
    * @param state The travel of each articulation; at rest when absent.
+   * @param readShapes The shape reader from the model's earlier pose.
+   * @param pose The pose reader for the same rest model.
    * @throws {AutoMovieArchetypeRefusal} Through the articulation and
    *   {@link AutoMovieArchetypeSpan.pose} owners for unsupported travels,
    *   invalid line geometry or incompatible held contacts.
@@ -128,9 +158,11 @@ export class AutoMovieArchetype<
   public constructor(
     props: AutoMovieArchetype.IProps<Id, Dimension, Physical>,
     state: Partial<Record<Id, number>> = {},
+    readShapes?: ArchetypeShapes.Reader,
+    pose?: ReturnType<typeof preparePoseArchetype<Id>>,
   ) {
-    const posed: ReturnType<typeof poseArchetype<Id>> = poseArchetype(
-      props,
+    this.#pose = pose ?? preparePoseArchetype(props);
+    const posed = this.#pose(
       AutoMovieArchetypeArticulation.travels(state),
     );
     this.id = props.id;
@@ -140,7 +172,17 @@ export class AutoMovieArchetype<
     this.body = ArchetypeBody<Physical>(props);
     this.affordances = posed.affordances;
     this.materials = props.materials;
+    this.acoustic = props.acoustic;
     this.#rest = props;
+    this.#readShapes =
+      props.properties === null
+        ? undefined
+        : (readShapes ?? ArchetypeShapes.prepare(props.parts, props.cells));
+    this.#shapes = this.#readShapes?.(
+      this.parts,
+      props.parts,
+      props.spans.length !== 0,
+    );
     this.#state = { ...state };
   }
 
@@ -170,6 +212,29 @@ export class AutoMovieArchetype<
   /** Rest mass, centre of mass and inertia, or null for a visual-only model. */
   public get properties(): Physical {
     return this.#rest.properties;
+  }
+
+  /**
+   * Each part's own mass, kilograms, by part id, under the producer's total
+   * mass and its measured or volume shares (`AutoMovieArchetypeMass.parts`);
+   * a part without solid volume weighs nothing. The masses sum to
+   * `properties.mass`.
+   *
+   * Use it to weigh a group of parts, such as the parts one link of the
+   * model's entity carries (`IAutoMovieLinkBody`), without re-deriving the
+   * producer's mass distribution.
+   */
+  public get masses(): Readonly<Record<string, number>> {
+    return this.#rest.masses;
+  }
+
+  /**
+   * What the producer built the model from (`IAutoMovieArchetypeRecord`), kept
+   * through every pose and articulation; undefined for a producer that
+   * publishes none.
+   */
+  public get record(): IAutoMovieArchetypeRecord | undefined {
+    return this.#rest.record;
   }
 
   /** Producer-owned convex wall cells, shared with placed assemblies. */
@@ -328,7 +393,12 @@ export class AutoMovieArchetype<
   public articulate(
     state: Partial<Record<Id, number>>,
   ): AutoMovieArchetype<Id, Dimension, Physical> {
-    return new AutoMovieArchetype<Id, Dimension, Physical>(this.#rest, state);
+    return new AutoMovieArchetype<Id, Dimension, Physical>(
+      this.#rest,
+      state,
+      this.#readShapes,
+      this.#pose,
+    );
   }
 
   /**
@@ -342,20 +412,26 @@ export class AutoMovieArchetype<
       AutoMovieArchetypeMass.IProperties | null
     >,
   ): ReturnType<typeof AutoMovieArchetypeArticulation.prepare> | undefined {
-    if (!(#rest in model)) return undefined;
-    if (Object.getPrototypeOf(model) !== AutoMovieArchetype.prototype)
+    if (
+      !AutoMovieArchetype.#usesDefaultArticulation(model) ||
+      model.#rest.spans.length
+    )
       return undefined;
-    if (Object.hasOwn(model, "articulate")) return undefined;
-    if (model.#rest.spans.length) return undefined;
-    return AutoMovieArchetypeArticulation.prepare(
-      model.#rest.archetype,
-      model.#rest,
+    return model.#pose.project;
+  }
+
+  static #usesDefaultArticulation(model: object): boolean {
+    return (
+      #rest in model &&
+      Object.getPrototypeOf(model) === AutoMovieArchetype.prototype &&
+      !Object.hasOwn(model, "articulate")
     );
   }
 
   /**
    * Prepare a model-space reader for a single named contact at absolute
-   * travels. Flexible spans and overridden posers use the full model adapter.
+   * travels. Spans can share the direct reader while their anchors stay in the
+   * frames the model already admitted. Held span contacts use the full pose.
    */
   public prepareArticulateSite():
     | ((
@@ -363,9 +439,38 @@ export class AutoMovieArchetype<
         state: Readonly<Partial<Record<string, number>>>,
       ) => IAutoMovieAffordance | undefined)
     | undefined {
-    const project: ReturnType<typeof AutoMovieArchetype.projection> =
-      AutoMovieArchetype.projection(this);
-    if (project === undefined) return undefined;
+    if (!AutoMovieArchetype.#usesDefaultArticulation(this)) return undefined;
+    const spans: readonly AutoMovieArchetypeSpan.ISpan[] = this.#rest.spans;
+    const spanGuard =
+      spans.length === 0
+        ? undefined
+        : {
+            anchors: new Map<string, IAutoMovieTransform>(),
+            held: new Set<string>(),
+          };
+    const project = this.#pose.project;
+    if (spanGuard !== undefined) {
+      // Read the admitted pose from independent inputs; followers are resolved
+      // again by the same travel rules.
+      const inputs: Map<string, number> = new Map();
+      for (const contact of this.#rest.affordances) {
+        const travel: number = this.#travels.get(contact.id) ?? 0;
+        if (contact.follows === undefined && travel !== 0)
+          inputs.set(contact.id, travel);
+      }
+      const admitted: AutoMovieArchetypeArticulation.IProjection =
+        project(inputs);
+      for (const span of spans)
+        for (const end of [span.from, span.to]) {
+          if (end.type === "part") return undefined;
+          if (end.overhang !== undefined) spanGuard.held.add(end.affordance);
+          if (!spanGuard.anchors.has(end.affordance))
+            spanGuard.anchors.set(
+              end.affordance,
+              admitted.frame(end.affordance)!,
+            );
+        }
+    }
     const contacts: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
       this.#rest.affordances.map(
         (contact: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [
@@ -379,10 +484,14 @@ export class AutoMovieArchetype<
       state: Readonly<Partial<Record<string, number>>>,
     ): IAutoMovieAffordance | undefined => {
       const contact: IAutoMovieAffordance | undefined = contacts.get(id);
-      if (contact === undefined) return undefined;
+      if (contact === undefined || spanGuard?.held.has(id)) return undefined;
       const pose: AutoMovieArchetypeArticulation.IProjection = project(
         AutoMovieArchetypeArticulation.travels(state),
       );
+      if (spanGuard !== undefined)
+        for (const [anchor, admitted] of spanGuard.anchors)
+          if (!sameCarrierFrame(admitted, pose.frame(anchor)!))
+            return undefined;
       return { ...contact, frame: pose.frame(id)! };
     };
   }
@@ -396,16 +505,25 @@ export class AutoMovieArchetype<
    *
    * @param parts The parts in the new pose, in the model's space; the same ids
    *   as this archetype's.
-   * @param frames Complete carrier contact frames, or omitted to retain rest
+   * @param frames Complete carrier contact frames, one at the place of each
+   *   contact in this archetype's affordances, or omitted to retain rest
    *   origins; explicit held-span tangents are derived afterward.
+   * @param reshape For a pose that changes the shape the producer generated,
+   *   such as a breathing barrel: the producer's record at that shape and the
+   *   convex cells it generates, replacing the rest cells of the same part ids,
+   *   each binding its part's new geometry. The rest mass properties are kept.
+   *   Absent for a pose that only moves parts.
    * @returns A new archetype at rest in that pose; this one is unchanged.
    */
   public reposed(
     parts: IAutoMovieModelPart[],
-    frames?: ReadonlyMap<string, IAutoMovieTransform>,
+    frames?: readonly IAutoMovieTransform[],
+    reshape?: AutoMovieArchetype.IReshape,
   ): AutoMovieArchetype<Id, Dimension, Physical> {
     return new AutoMovieArchetype<Id, Dimension, Physical>(
-      reposeArchetype(this.#rest, parts, frames),
+      reposeArchetype(this.#rest, parts, frames, reshape),
+      {},
+      reshape === undefined ? this.#readShapes : undefined,
     );
   }
 
@@ -442,7 +560,7 @@ export class AutoMovieArchetype<
         part,
         this.#rest.surfaces,
       );
-    return AutoMovieArchetypeFriction.pair(
+    return AutoMovieArchetypeMaterial.friction(
       material,
       against,
       this.#rest.archetype,
@@ -457,9 +575,7 @@ export class AutoMovieArchetype<
    *   model.
    */
   public shapes(): IAutoMoviePhysicalShape[] {
-    return this.#rest.properties === null
-      ? []
-      : ArchetypeShapes.of(this.parts, this.#rest.cells);
+    return this.#shapes?.() ?? [];
   }
 
   /**
@@ -519,6 +635,25 @@ export class AutoMovieArchetype<
   }
 }
 
+/* Compare the anchor origin and the rigid frame a held span reads. */
+function sameCarrierFrame(
+  left: IAutoMovieTransform,
+  right: IAutoMovieTransform,
+): boolean {
+  return (
+    Object.is(left.translation.x, right.translation.x) &&
+    Object.is(left.translation.y, right.translation.y) &&
+    Object.is(left.translation.z, right.translation.z) &&
+    Object.is(left.rotation.x, right.rotation.x) &&
+    Object.is(left.rotation.y, right.rotation.y) &&
+    Object.is(left.rotation.z, right.rotation.z) &&
+    Object.is(left.rotation.w, right.rotation.w) &&
+    Object.is(left.scale.x, right.scale.x) &&
+    Object.is(left.scale.y, right.scale.y) &&
+    Object.is(left.scale.z, right.scale.z)
+  );
+}
+
 /** Companion types of {@link AutoMovieArchetype}. */
 export namespace AutoMovieArchetype {
   /**
@@ -531,4 +666,19 @@ export namespace AutoMovieArchetype {
     Physical extends AutoMovieArchetypeMass.IProperties | null =
       AutoMovieArchetypeMass.IProperties,
   > = IAutoMovieArchetypeProps<Id, Dimension, Physical>;
+
+  /**
+   * A pose's change to the shape its producer generated (`reposed`): the
+   * producer's record at the new shape and the convex cells it generates.
+   */
+  export interface IReshape {
+    /** The producer's record at the new shape. */
+    record: IAutoMovieArchetypeRecord;
+
+    /**
+     * The convex cells the record generates, replacing the rest cells of the
+     * same part ids; each binds its part's new geometry.
+     */
+    cells: AutoMovieArchetypeConvexCell.Table;
+  }
 }

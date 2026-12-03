@@ -13,13 +13,17 @@ export interface IAutoMovieSetPieceSupport {
    * The verdict:
    *
    * - `resting`: the piece's underside is within the tolerance of a walkable
-   *   surface or another piece's box top under its footprint;
+   *   surface or of an upward face another piece's triangles offer under its
+   *   footprint, such as a chair's seat or a bookcase's shelf;
    * - `wall-borne`: it does not rest, but its back box face is within the
    *   tolerance of the wall a furnishing `wall` relation placed it on;
-   * - `floating`: the nearest support under it is more than the tolerance below
-   *   its underside, or nothing lies under or over it;
-   * - `sunk`: nothing is under it, and the lowest support over its underside is
-   *   more than the tolerance above it;
+   * - `hanging`: it neither rests nor is wall-borne, but its box top is within
+   *   the tolerance of a downward face another piece's triangles offer over its
+   *   footprint, such as a ceiling slab's underside;
+   * - `floating`: the support nearest its underside is more than the tolerance
+   *   below it, or nothing lies under or over it;
+   * - `sunk`: the support nearest its underside is more than the tolerance above
+   *   it;
    * - `unresolved`: its model has no measurable rest extent;
    * - `declared`: it is a prop with a declared placement, which prop placement
    *   validation judges instead.
@@ -30,6 +34,7 @@ export interface IAutoMovieSetPieceSupport {
   status:
     | "resting"
     | "wall-borne"
+    | "hanging"
     | "floating"
     | "sunk"
     | "unresolved"
@@ -38,15 +43,17 @@ export interface IAutoMovieSetPieceSupport {
   /**
    * Signed gap in metres: the underside's height above the chosen support,
    * negative when sunk into it; for `wall-borne`, the back face's distance out
-   * from the wall. Null for `declared` and `unresolved`, for a `floating` piece
-   * with nothing under or over it, and for a building body the sweep reports
-   * without a gap.
+   * from the wall; for `hanging`, the underside's height above the piece's box
+   * top, negative when the top pierces it. Null for `declared` and
+   * `unresolved`, for a `floating` piece with nothing under or over it, and for
+   * a building body the sweep reports without a gap.
    */
   gap: number | null;
 
   /**
    * The chosen support: a walkable surface id, a staged node, a wall id for
-   * `wall-borne` or a building body's element id; null when there is none.
+   * `wall-borne`, the staged node hung from for `hanging`, or a building body's
+   * element id; null when there is none.
    */
   support: string | null;
 }

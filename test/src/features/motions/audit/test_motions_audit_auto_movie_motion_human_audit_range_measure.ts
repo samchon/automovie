@@ -1,12 +1,10 @@
-﻿import type {
+import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanAuditRange,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditRange
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditRange";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanAuditRange } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditRange";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a subtraction, degrees. */
@@ -18,8 +16,9 @@ const ROUNDING: number = 1e-9;
  * distance to the nearer bound, an angle on an axis the joint lacks by its
  * magnitude; `share` is the part of the grid's instants with some joint past.
  *
- * The elbow's row (`AutoMovieEngineDefaultHumanoidRom.leftLowerArm`) allows flexion 0 to 150
- * degrees and no abduction (the elbow is a hinge, AAOS norms).
+ * The elbow's row (`AutoMovieEngineDefaultHumanoidRom.leftLowerArm`) allows
+ * flexion 0 to 150 degrees and no abduction (the elbow is a hinge, AAOS
+ * norms).
  *
  * Scenarios, 1 s read at 4 Hz (five instants):
  *
@@ -30,18 +29,24 @@ const ROUNDING: number = 1e-9;
  *    instant.
  * 4. A joint the table does not list (the hips, whose turn is the root's) is
  *    unconstrained.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names admissible flexion, a late overshoot, an unavailable axis and an unlisted bone.
+ * @evidence contracts/development/testing.md#behavioral-verification Supplies authored displayed elbow and hips angles to AuditRange.measure on a one-second four-Hz grid.
+ * @evidence contracts/development/testing.md#independent-expectations Flexion 160 exceeds the upper limit 150 by ten degrees from 0.5 s, giving three of five samples. A five-degree angle on the absent axis overshoots by its full size at every sample.
  */
 export function test_motions_audit_auto_movie_motion_human_audit_range_measure(): void {
-  const posed = (
+  function posed(
     joint: (t: number) => IAutoMovieJointPose,
-  ): IAutoMovieMotionHumanAuditRange.IPosed => ({
-    duration: 1,
-    pose: (_subject: string, t: number) => ({
-      skeleton: "humanoid",
-      root: null,
-      joints: [joint(t)],
-    }),
-  });
+  ): IAutoMovieMotionHumanAuditRange.IPosed {
+    return {
+      end: 1,
+      pose: () => (t: number) => ({
+        skeleton: "humanoid",
+        root: null,
+        joints: [joint(t)],
+      }),
+    };
+  }
   const elbow =
     (flexion: number, abduction: number | null) => (): IAutoMovieJointPose => ({
       bone: "leftLowerArm",
@@ -52,7 +57,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_range_measure()
   TestValidator.equals(
     "within range",
     AutoMovieMotionHumanAuditRange.measure(posed(elbow(90, null)), "a", 4),
-    { overshoot: { value: 0, seconds: 0, where: "none" }, share: 0 },
+    { overshoot: { value: 0, time: 0, where: "none" }, share: 0 },
   );
   const bent: IAutoMovieMotionHumanAuditRange.IResult =
     AutoMovieMotionHumanAuditRange.measure(
@@ -70,7 +75,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_range_measure()
   TestValidator.predicate(
     "past its flexion",
     nclose(bent.overshoot.value, 10, ROUNDING) &&
-      bent.overshoot.seconds === 0.5 &&
+      bent.overshoot.time === 0.5 &&
       bent.overshoot.where === "leftLowerArm flexion" &&
       nclose(bent.share, 0.6, ROUNDING),
   );

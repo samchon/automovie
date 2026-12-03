@@ -1,21 +1,18 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ADA_RANGES } from "./constants/ADA_RANGES";
 
-/** Creates a deterministic control fixture and exposes its construction parameters. */
+/**
+ * Creates a deterministic control fixture and exposes its construction
+ * parameters.
+ */
 export namespace AutoMovieArchetypeControl {
   /**
    * A hand control on a panel: a ball lever or a selector dial.
@@ -31,16 +28,16 @@ export namespace AutoMovieArchetypeControl {
    *   turn about `+Z`; the shaft states no travel, since no source read gives a
    *   lever's throw.
    * - A dial is a selector head, its handle standing proud of the panel; `dial`
-   *   turns it about `+Z` by the maker's 45 degrees, and as far the other way as
-   *   its `reverse`.
+   *   turns it about `+Z` by the maker's 45 degrees, and as far the other way
+   *   as its `reverse`.
    *
    * @param params The kind, a lever's model and any dimension the author fixes.
    * @param seed The seed that draws a lever's model when it is not given and
-   *   every dimension left free inside its band; absent, the first lever and the
-   *   middle of each band.
+   *   every dimension left free inside its band; absent, the first lever and
+   *   the middle of each band.
    * @returns The control.
-   * @throws {AutoMovieArchetypeRefusal} For a lever the sheet does not list, a
-   *   lever named for a dial, or a fixed dimension outside its band.
+   * @throws {AutoMovieArchetypeRefusal} For a lever the sheet does not list or
+   *   a fixed dimension outside its band.
    */
   export function create(
     params: AutoMovieArchetypeControl.IParams,
@@ -56,22 +53,7 @@ export namespace AutoMovieArchetypeControl {
         seed,
         params,
       );
-    const kind: AutoMovieArchetypeControl.Kind = ArchetypeDraw.choice(
-      "control",
-      "kind",
-      params.kind,
-      AutoMovieArchetypeControl.KINDS,
-    );
-    if (kind === "dial" && params.lever !== undefined)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "control",
-        axis: "lever",
-        value: params.lever,
-        feasible: null,
-        reason: "a dial has no lever",
-        fix: "leave lever out for a dial",
-      });
+    const kind: AutoMovieArchetypeControl.Kind = params.kind;
     const d: Record<"height", number> = draw.dimensions(
       AutoMovieArchetypeControl.BANDS,
     );
@@ -80,26 +62,32 @@ export namespace AutoMovieArchetypeControl {
       AutoMovieArchetypeControl.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: kind === "lever" ? "ball lever" : "selector dial",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
     const y: number = d.height;
     const black: string = "#1d1d1d";
     if (kind === "dial") {
       const head: number = AutoMovieArchetypeControl.SELECTOR.head;
       const proud: number = AutoMovieArchetypeControl.SELECTOR.proud;
-      builder.rod("head", head / 2, v(0, y, 0), v(0, y, proud), {
-        color: black,
-      });
+      builder.rod(
+        "head",
+        head / 2,
+        AutoMovieEngineVector3.create(0, y, 0),
+        AutoMovieEngineVector3.create(0, y, proud),
+        {
+          color: black,
+        },
+      );
       builder.affordance({
         id: "dial",
         kind: "knob",
         frame: AutoMovieArchetypeFrame.facing(
-          v(0, y, proud),
-          v(0, 0, 1),
-          v(1, 0, 0),
+          AutoMovieEngineVector3.create(0, y, proud),
+          AutoMovieEngineVector3.create(0, 0, 1),
+          AutoMovieEngineVector3.create(1, 0, 0),
         ),
         extent: null,
         grip: "precision",
@@ -109,12 +97,7 @@ export namespace AutoMovieArchetypeControl {
       });
       return builder.build(AutoMovieArchetypeControl.SELECTOR.mass);
     }
-    const model: {
-      name: AutoMovieArchetypeControl.Lever | undefined;
-      figures: Readonly<
-        Partial<Record<AutoMovieArchetypeControl.Dimension, number>>
-      >;
-    } = draw.model<AutoMovieArchetypeControl.Lever>(
+    const model: ICreateModel = draw.model<AutoMovieArchetypeControl.Lever>(
       "lever",
       params.lever,
       AutoMovieArchetypeControl.LEVERS,
@@ -130,22 +113,34 @@ export namespace AutoMovieArchetypeControl {
       mass: model.figures.mass!,
     };
     const rise: number = RISE * AutoMovieArchetypeUnits.DEGREE;
-    const hub: ReturnType<typeof v> = v(0, y, lever.bore / 2);
-    const knob: ReturnType<typeof v> = v(
-      0,
-      y + lever.length * Math.cos(rise),
-      lever.bore / 2 + lever.length * Math.sin(rise),
-    );
+    const hub: ReturnType<typeof AutoMovieEngineVector3.create> =
+      AutoMovieEngineVector3.create(0, y, lever.bore / 2);
+    const knob: ReturnType<typeof AutoMovieEngineVector3.create> =
+      AutoMovieEngineVector3.create(
+        0,
+        y + lever.length * Math.cos(rise),
+        lever.bore / 2 + lever.length * Math.sin(rise),
+      );
     const steel: string = "#2b2b2e";
-    builder.rod("hub", lever.hub / 2, v(0, y, 0), v(0, y, lever.bore), {
-      color: steel,
-    });
+    builder.rod(
+      "hub",
+      lever.hub / 2,
+      AutoMovieEngineVector3.create(0, y, 0),
+      AutoMovieEngineVector3.create(0, y, lever.bore),
+      {
+        color: steel,
+      },
+    );
     builder.rod("arm", lever.arm / 2, hub, knob, { color: steel });
     builder.ball("ball", lever.knob / 2, knob, { color: black });
     builder.affordance({
       id: "shaft",
       kind: "knob",
-      frame: AutoMovieArchetypeFrame.facing(v(0, y, 0), v(0, 0, 1), v(1, 0, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, y, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
       extent: null,
       parts: ["hub", "arm", "ball"],
     });
@@ -153,7 +148,11 @@ export namespace AutoMovieArchetypeControl {
       id: "knob",
       kind: "handle",
       symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(knob, v(0, 0, 1), v(1, 0, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        knob,
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
       extent: null,
       grip: "power",
       aperture: lever.knob,
@@ -162,7 +161,13 @@ export namespace AutoMovieArchetypeControl {
     return builder.build(lever.mass);
   }
 
-  /** The kinds of control. */
+  /**
+   * The kinds of panel control:
+   *
+   * - `lever`: a ball lever whose hub turns on a shaft, one of the maker's five
+   *   levers.
+   * - `dial`: a selector dial with a handle standing proud of the panel.
+   */
   export type Kind = "lever" | "dial";
 
   /** Every kind, for a caller that reads one at run time. */
@@ -208,12 +213,7 @@ export namespace AutoMovieArchetypeControl {
    * "3 positions +/- 45°", product weight 0.04 kg
    * (https://assets.cef.co.uk/downloads/pdg/tele_zb4bd3_datasheet/tele_zb4bd3_datasheet.pdf).
    */
-  export const SELECTOR: Readonly<{
-    head: number;
-    proud: number;
-    turn: number;
-    mass: number;
-  }> = {
+  export const SELECTOR: Readonly<ISelector> = {
     head: 28.5 * AutoMovieArchetypeUnits.MILLIMETRE,
     proud: 27 * AutoMovieArchetypeUnits.MILLIMETRE,
     turn: 45,
@@ -250,15 +250,21 @@ export namespace AutoMovieArchetypeControl {
   };
 
   /** The parameters: the kind, and the height fixed to a value inside its band. */
-  export interface IParams extends Partial<Record<"height", number>> {
-    /** Which control. */
-    kind: Kind;
+  export type IParams = ILeverParams | IDialParams;
 
-    /** A lever's model; drawn from the seed when absent. A dial has none. */
-    lever?: Lever;
+  /** A DIN 6337 lever, optionally with a fixed lever model. */
+  export interface ILeverParams extends ISharedParams {
+    /** Selects a DIN 6337 lever. */
+    kind: "lever";
+  }
 
-    /** The model's id, unique in a scene; `control` when absent. */
-    id?: string;
+  /** A selector dial, which has no lever model. */
+  export interface IDialParams extends ISharedParams {
+    /** Selects a selector dial. */
+    kind: "dial";
+
+    /** A dial has no lever model. */
+    lever?: never;
   }
 
   /** The band of the free dimension. */
@@ -269,6 +275,47 @@ export namespace AutoMovieArchetypeControl {
       ADA_RANGES.reach.source,
     ),
   };
+
+  /**
+   * The measured selector dial `SELECTOR`: its head size, how far it stands
+   * proud, its turn and its weight.
+   */
+  export interface ISelector {
+    /** The head's width across, metres. */
+    head: number;
+
+    /** How far the head stands proud of the panel, metres. */
+    proud: number;
+
+    /** The turn to each side of centre, degrees. */
+    turn: number;
+
+    /** The product's weight, kilograms. */
+    mass: number;
+  }
+
+  /**
+   * The parameters a lever and a dial share. `height`, in metres, overrides the
+   * control's height; out of its band it is refused, and when absent it is
+   * drawn from the seed.
+   */
+  interface ISharedParams extends Partial<Record<"height", number>> {
+    /** Which control. */
+    kind: Kind;
+
+    /** A lever's model; drawn from the seed when absent. A dial has none. */
+    lever?: Lever;
+
+    /** The model's id, unique in a scene; `control` when absent. */
+    id?: string;
+  }
+
+  interface ICreateModel {
+    name: AutoMovieArchetypeControl.Lever | undefined;
+    figures: Readonly<
+      Partial<Record<AutoMovieArchetypeControl.Dimension, number>>
+    >;
+  }
 }
 
 /*
@@ -296,13 +343,12 @@ function row(
   bore: number,
   grams: number,
 ): Readonly<Record<AutoMovieArchetypeControl.LeverDimension, number>> {
-  const mm: number = AutoMovieArchetypeUnits.MILLIMETRE;
   return {
-    length: length * mm,
-    knob: knob * mm,
-    arm: arm * mm,
-    hub: hub * mm,
-    bore: bore * mm,
+    length: length * AutoMovieArchetypeUnits.MILLIMETRE,
+    knob: knob * AutoMovieArchetypeUnits.MILLIMETRE,
+    arm: arm * AutoMovieArchetypeUnits.MILLIMETRE,
+    hub: hub * AutoMovieArchetypeUnits.MILLIMETRE,
+    bore: bore * AutoMovieArchetypeUnits.MILLIMETRE,
     mass: grams / 1000,
   };
 }

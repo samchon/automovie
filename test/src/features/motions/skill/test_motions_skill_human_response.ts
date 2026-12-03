@@ -18,17 +18,22 @@ import { nclose } from "../../internal/nclose";
 const ROUNDING: number = 32 * Number.EPSILON;
 
 /**
- * Resolve a staged cue's latency on its declared clock.
+ * Check how skill, cue lead and input kind affect response latency.
  *
  * Scenarios:
  *
- * 1. A zero-quantile acoustic draw for an elite performer keeps its 0.18 s mean.
- *    An advance cue subtracts the elite's 0.05 s lead.
- * 2. Negative normal draws hit the distinct floor for reactions and authored
- *    delays, even with the same noise source.
+ * 1. With a centred draw, read the heard band's median, 0.183 s ·
+ *    exp(−σ² / 2) with σ = √ln(1 + 0.207²), and a prepared response 0.05 s
+ *    shorter.
+ * 2. Use the same early draw for a reaction and an authored wait. The
+ *    reaction floors at 0.1 s and the authored wait at zero.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The cases specify clock units, lead and both distinct latency floors.
+ * @evidence contracts/development/testing.md#behavioral-verification The latency resolver receives explicit fixture draws and the two supported input kinds.
+ * @evidence contracts/development/testing.md#independent-expectations A uniform of one half is the zero of the truncated normal, so the log-normal gives its median, computed here from the band's mean and coefficient of variation; the 0.05 s lead subtracts directly. The lower bounds are supplied as literal expectations.
  */
 export function test_motions_skill_human_response(): void {
-  const elite: IAutoMovieMotionHumanSkill = HumanSkill.resolve({ p: 1 }, "cue");
+  const elite: IAutoMovieMotionHumanSkill = HumanSkill.resolve({ type: "continuous", p: 1 }, "cue");
   const source: IAutoMovieRandom = AutoMovieEngineRandom.createRandom("0000000000000000");
   const centered: IAutoMovieRandom = {
     ...source,
@@ -38,16 +43,17 @@ export function test_motions_skill_human_response(): void {
     ...source,
     float: (index: number): number => [0.125, 0.5, 0][index]!,
   };
+  const median: number = 0.183 * Math.exp(-Math.log(1 + 0.207 ** 2) / 2);
   TestValidator.predicate(
     "an announced cue contributes only its own preparation lead",
     nclose(
       HumanResponse.latency(elite, centered, "reaction", false, undefined),
-      0.18,
+      median,
       ROUNDING,
     ) &&
       nclose(
         HumanResponse.latency(elite, centered, "reaction", true, undefined),
-        0.13,
+        median - 0.05,
         ROUNDING,
       ),
   );

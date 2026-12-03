@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionHumanBearing } from "./IAutoMovieMotionHumanBearing";
 import type { IAutoMovieMotionHumanCarried } from "./IAutoMovieMotionHumanCarried";
 
 /**
@@ -16,7 +17,8 @@ import type { IAutoMovieMotionHumanCarried } from "./IAutoMovieMotionHumanCarrie
  *   through it (`perturb`) with the author's outcome, turning over the throw's
  *   fulcrum on the thrower when thrown. The pull itself is the performance's
  *   force input (`IAutoMovieMotionHumanPerformance.IInput.forces`, sized by
- *   `HumanForceExchange.breaking` or `pull`), since a force starts no action.
+ *   `AutoMovieMotionHumanForce.breaking` or `pull`), since a force starts no
+ *   action.
  *
  * The fulcrum of each throw is the thrower's region the thrown body turns over
  * in the throw's common description: seoi-nage over the upper back and
@@ -44,7 +46,7 @@ export namespace IAutoMovieMotionHumanCoupled {
     carry?: IAutoMovieMotionHumanCarried.Carry;
 
     /**
-     * Seconds carried; 2 s when absent (`HumanCarriedBorne`, provisional: no
+     * Seconds carried; 2 s when absent (provisional: no
      * study of a carry's length). It is the whole span of the pair's coupled
      * meeting, lift and set-down included.
      */
@@ -58,6 +60,12 @@ export namespace IAutoMovieMotionHumanCoupled {
 
     /** Seconds of the set-down within `hold`. Omit it to end in the carry. */
     setDown?: number;
+
+    /**
+     * How the set-down ends: on the feet, or laid on the floor for an assisted
+     * lowering; on the feet when absent.
+     */
+    down?: IAutoMovieMotionHumanBearing.ICoupleDown;
 
     /** Kilograms the borne person carries besides their body; none when absent. */
     mass?: number;

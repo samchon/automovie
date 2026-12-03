@@ -1,6 +1,7 @@
-import type { AutoMovieArchetype } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { createCarriage } from "./cart/createCarriage";
+import { buildCartCarriage } from "./internal/buildCartCarriage";
+import { buildCartConstruction } from "./internal/buildCartConstruction";
 
 /** Canonical producer and authoring contract for Carriage. */
 export namespace AutoMovieArchetypeCarriage {
@@ -12,10 +13,11 @@ export namespace AutoMovieArchetypeCarriage {
    *
    * @param params The scene identity and the dimensions and catalogue choices
    *   this carrier admits.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
   export function create(
     params: AutoMovieArchetypeCarriage.IParams = {},
@@ -24,10 +26,13 @@ export namespace AutoMovieArchetypeCarriage {
     AutoMovieArchetypeCarriage.Affordance,
     AutoMovieArchetypeCarriage.Dimension
   > {
-    return createCarriage(params, seed);
+    return buildCartConstruction("carriage", params, seed, buildCartCarriage);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The read broughams, each picked whole: `brewster`, Brewster's,
+   * `minerStevens`, Miner and Stevens', and `peters`, Peters'.
+   */
   export type Model = "brewster" | "minerStevens" | "peters";
 
   /**
@@ -44,10 +49,11 @@ export namespace AutoMovieArchetypeCarriage {
     | "width";
 
   /**
-   * The createCart contact set its shared construction types. This producer
-   * builds box, coupling, drawbarPitch, frontAxle, frontLeftSpin,
-   * frontRightSpin, leftAperture, leftDoor, rearLeftSpin, rearRightSpin,
-   * rightAperture, rightDoor, seat.
+   * The carts' shared affordance ids, documented on
+   * `AutoMovieArchetypeCart.Affordance`. This producer builds `box`,
+   * `coupling`, `drawbarPitch`, `frontAxle`, `frontLeftSpin`, `frontRightSpin`,
+   * `rearLeftSpin`, `rearRightSpin`, `leftDoor`, `rightDoor`, `leftAperture`,
+   * `rightAperture` and `seat`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 

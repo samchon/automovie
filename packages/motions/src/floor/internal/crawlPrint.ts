@@ -1,11 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanCrawl,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { crawlFeet } from "./crawlFeet";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A limb's print on the floor frame: its nominal place moved along the heading
@@ -17,21 +14,23 @@ import { crawlFeet } from "./crawlFeet";
  */
 export function crawlPrint(
   prepared: crawlPrint.IPrepared,
-): (limb: IAutoMovieMotionHumanCrawl.Limb, j: number) => IAutoMovieVector3 {
-  const { frame, nominal, stride, landed, centred }: crawlPrint.IPrepared =
-    prepared;
+): (
+  at: IAutoMovieVector3,
+  centred: (j: number) => number,
+) => (j: number) => IAutoMovieVector3 {
+  const { frame, stride, landed }: crawlPrint.IPrepared = prepared;
+  const point = prepareHumanFramePoint(frame);
   return (
-    limb: IAutoMovieMotionHumanCrawl.Limb,
-    j: number,
-  ): IAutoMovieVector3 =>
-    HumanFrame.point(
-      frame,
-      AutoMovieEngineVector3.add(nominal[limb], {
-        x: 0,
-        y: 0,
-        z: stride * (j === 0 ? landed : centred(limb, j)),
-      }),
-    );
+    at,
+    centred,
+  ) => (j: number): IAutoMovieVector3 =>
+      point(
+        AutoMovieEngineVector3.add(at, {
+          x: 0,
+          y: 0,
+          z: stride * (j === 0 ? landed : centred(j)),
+        }),
+      );
 }
 
 /*
@@ -48,11 +47,6 @@ export namespace crawlPrint {
     frame: ReturnType<typeof crawlFeet.planted>["frame"];
 
     /*
-     * The `nominal` `crawl.plan` prepared.
-     */
-    nominal: Record<IAutoMovieMotionHumanCrawl.Limb, IAutoMovieVector3>;
-
-    /*
      * The `stride` `crawl.plan` prepared.
      */
     stride: number;
@@ -62,9 +56,5 @@ export namespace crawlPrint {
      */
     landed: number;
 
-    /*
-     * The `centred` `crawl.plan` prepared.
-     */
-    centred: (limb: IAutoMovieMotionHumanCrawl.Limb, j: number) => number;
   }
 }

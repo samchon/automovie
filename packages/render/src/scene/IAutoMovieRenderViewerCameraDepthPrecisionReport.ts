@@ -3,20 +3,20 @@ export interface IAutoMovieRenderViewerCameraDepthPrecisionReport {
   /** Stable resolved camera identity. */
   camera: string;
 
-  /** Authored near distance in camera-space metres, or null when non-finite. */
-  sourceNear: number | null;
+  /** Authored near distance in camera-space metres. */
+  sourceNear: number;
 
-  /** Authored far distance in camera-space metres, or null when non-finite. */
-  sourceFar: number | null;
+  /** Authored far distance in camera-space metres; infinity is unbounded. */
+  sourceFar: number;
 
-  /** Near distance installed on the Three camera, or null when non-finite. */
-  realizedNear: number | null;
+  /** Near distance installed on the Three camera. */
+  realizedNear: number;
 
-  /** Far distance installed on the Three camera, or null when non-finite. */
-  realizedFar: number | null;
+  /** Far distance installed on the Three camera; infinity is unbounded. */
+  realizedFar: number;
 
-  /** Authored minimum fixed-point depth bits, or null when non-finite. */
-  minimumDepthBits: number | null;
+  /** Authored minimum fixed-point depth bits. */
+  minimumDepthBits: number;
 
   /** Current draw framebuffer's `DEPTH_BITS`, or null when non-numeric. */
   observedDepthBits: number | null;

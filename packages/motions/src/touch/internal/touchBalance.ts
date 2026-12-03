@@ -4,18 +4,20 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTouchStance,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
-import { AutoMovieMotionHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
-import { HumanBalance } from "../../everyday/internal/HumanBalance";
+import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
+import { prepareHumanBalanceShift } from "../../compose/internal/humanBalanceShift";
 import { prepareHumanTrunkBalance } from "../../everyday/internal/prepareHumanTrunkBalance";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 
 /*
  * Prepare the requested correction for a grounded touch. The stance is already
@@ -23,11 +25,11 @@ import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSa
  * corrected body, and the existing hip or lumbar balance owner sees that arm's
  * geometric demand when it places the mass.
  *
- * A hip correction's shift, a search (`HumanBalance.shift`), is solved here on
+ * A hip correction's shift, a search (`humanBalanceShift`), is solved here on
  * the stance as written at knots AutoKnots places over the window (Vitenti et
- * al. 2024, arXiv:2412.13423; `prepareHumanSampledCourse`), each of the clock's
- * instants inside it a knot, and read between those knots from a knot course
- * (`prepareHumanKnotCourse`, a minimum-jerk path after Flash and Hogan 1985, J.
+ * al. 2024, arXiv:2412.13423; `prepareHumanSampledTrajectory`), each of the clock's
+ * instants inside it a knot, and read between those knots from a knot trajectory
+ * (`prepareHumanKnotTrajectory`, a minimum-jerk path after Flash and Hogan 1985, J.
  * Neurosci. 5(7):1688), so a read searches nothing.
  * Parameter body: The canonical body.
  * Parameter window: The admitted action-local balance window.
@@ -40,47 +42,52 @@ import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSa
  */
 export function touchBalance(
   body: IAutoMovieMotionHumanBody,
-  window: HumanPhysics.Window,
+  window: IAutoMovieMotionHumanBalance.Window,
   side: AutoMovieHumanSide,
   arm: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieHumanLimbGoal,
   clock: IAutoMovieMotionClock,
   written: () => IAutoMovieMotionHumanActionPlan,
 ): IAutoMovieMotionHumanTouchStance.ICorrection | undefined {
   if (window === null) return undefined;
-  const weighed = (
+  const key: `${AutoMovieHumanSide}Arm` = `${side}Arm`;
+  const weightAt: ReturnType<typeof HumanPhysics.prepareWeightAt> =
+    HumanPhysics.prepareWeightAt(window);
+  function weighed(
     posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture => ({
-    ...posture,
-    limbs: { ...posture.limbs, [`${side}Arm`]: arm(posture) },
-  });
-  const moved = (
+  ): IAutoMovieMotionHumanPosture {
+    return {
+      ...posture,
+      limbs: { ...posture.limbs, [key]: arm(posture) },
+    };
+  }
+  function moved(
     posture: IAutoMovieMotionHumanPosture,
     back: number,
-  ): IAutoMovieMotionHumanPosture =>
-    AutoMovieMotionHumanRoot.place(posture, {
+  ): IAutoMovieMotionHumanPosture {
+    return placeHumanRoot(posture, {
       point: { x: 0, y: 0, z: -back },
       yaw: 0,
     });
+  }
   if (window.by === "trunk") {
     // The lumbar correction, solved at the knots on the stance as written
-    // there and read from their course (`prepareHumanPostureCorrection`).
+    // there and read from their trajectory (`prepareHumanPostureCorrection`).
     const trunk: ReturnType<typeof prepareHumanTrunkBalance> =
       prepareHumanTrunkBalance(body);
     const stance: IAutoMovieMotionHumanActionPlan = written();
-    const course: ReturnType<typeof prepareHumanPostureCorrection> =
+    const trajectory: ReturnType<typeof prepareHumanPostureCorrection> =
       prepareHumanPostureCorrection(
-        (seconds: number): IAutoMovieMotionHumanPosture =>
-          stance.posture(seconds),
+        (t: number): IAutoMovieMotionHumanPosture => stance.posture(t),
         window,
         clock.instants.map(
           (instant: IAutoMovieMotionClock["instants"][number]): number =>
-            instant.seconds,
+            instant.time,
         ),
         (
           posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
         ): IAutoMovieMotionHumanPosture => {
-          const weight: number = HumanPhysics.weightAt(window, seconds);
+          const weight: number = weightAt(t);
           return weight === 0
             ? posture
             : {
@@ -89,54 +96,53 @@ export function touchBalance(
               };
         },
         {
-          root: HumanBalance.TOLERANCE,
+          root: HUMAN_BALANCE_TOLERANCE,
           angle: AutoMovieEngineRomTolerance,
-          step: AutoMovieMotionHumanArmCourse.STEP,
+          step: HUMAN_ARM_TRAJECTORY_STEP,
         },
       );
     return {
       channel: "trunk",
       write: (
         posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
-      ): IAutoMovieMotionHumanPosture => course(posture, seconds),
+        t: number,
+      ): IAutoMovieMotionHumanPosture => trajectory(posture, t),
     };
   }
   // The hip shift, on the stance as written there, at knots AutoKnots
   // places over the window (Vitenti et al. 2024, arXiv:2412.13423) to the
-  // balance search's own resolution (`HumanBalance.TOLERANCE`), a knot at
+  // balance search's own resolution (`HUMAN_BALANCE_TOLERANCE`), a knot at
   // each of the clock's instants, where the touch's phase changes.
   const stance: IAutoMovieMotionHumanActionPlan = written();
-  const shift: (seconds: number) => number[] = prepareHumanSampledCourse({
-    from: window.from,
-    to: window.to,
+  const balance = prepareHumanBalanceShift(body);
+  const shift: (t: number) => number[] = prepareHumanSampledTrajectory({
+    start: window.start,
+    end: window.end,
     marks: clock.instants.map(
       (instant: IAutoMovieMotionClock["instants"][number]): number =>
-        instant.seconds,
+        instant.time,
     ),
     sample: (t: number): number[] => {
       const at: IAutoMovieMotionHumanPosture = weighed(stance.posture(t));
       return [
-        HumanBalance.shift(
-          body,
+        balance(
           (back: number): IAutoMovieMotionHumanPosture => moved(at, back),
         ),
       ];
     },
-    tolerance: { kind: "absolute", absolute: HumanBalance.TOLERANCE },
-    step: AutoMovieMotionHumanArmCourse.STEP,
+    tolerance: { kind: "absolute", absolute: HUMAN_BALANCE_TOLERANCE },
+    step: HUMAN_ARM_TRAJECTORY_STEP,
   });
   return {
     channel: "root",
     write: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionHumanPosture => {
-      const back: number =
-        shift(seconds)[0]! * HumanPhysics.weightAt(window, seconds);
+      const back: number = shift(t)[0]! * weightAt(t);
       return back === 0
         ? posture
-        : { ...posture, root: moved(weighed(posture), back).root };
+        : { ...posture, root: moved(posture, back).root };
     },
   };
 }

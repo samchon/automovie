@@ -1,14 +1,12 @@
 import type { IAutoMovieBuiltEnvironment } from "@automovie/interface";
 
-/** Build the original room, track, stand-pipe, floor and convex-cell fixture. Root/track/stand-pipe deliberately share one fresh identity transform within each call; semantic=true omits convex cells. Defaults, metre extents and shallow reference sharing are preserved without geometric admission. */
-export const roomEnvironment: (props?: {
-  id?: string;
-  space?: string;
-  half?: number;
-  floor?: number;
-  ceiling?: number;
-  semantic?: boolean;
-}) => IAutoMovieBuiltEnvironment = (
+/**
+ * Build the original room, track, stand-pipe, floor and convex-cell fixture.
+ * Root/track/stand-pipe deliberately share one fresh identity transform within
+ * each call; semantic=true omits convex cells. Defaults, metre extents and
+ * shallow reference sharing are preserved without geometric admission.
+ */
+export function roomEnvironment(
   props: {
     id?: string;
     space?: string;
@@ -21,7 +19,7 @@ export const roomEnvironment: (props?: {
     /** Leave the logical space purely semantic (no convex cells). */
     semantic?: boolean;
   } = {},
-): IAutoMovieBuiltEnvironment => {
+): IAutoMovieBuiltEnvironment {
   const id: string = props.id ?? "suite";
   const space: string = props.space ?? "suite-room";
   const half: number = props.half ?? 8;
@@ -116,4 +114,4 @@ export const roomEnvironment: (props?: {
     ],
     walkable: ["room-floor"],
   };
-};
+}

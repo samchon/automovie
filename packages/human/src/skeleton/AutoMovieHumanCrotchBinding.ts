@@ -8,12 +8,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanLimbCapsule } from "./AutoMovieHumanLimbCapsule";
-import { AutoMovieHumanSkeletonMath as Math3D } from "./AutoMovieHumanSkeletonMath";
+import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
 import { AutoMovieHumanSkinStep } from "./AutoMovieHumanSkinStep";
 
 /**
- * The crotch region: where the legs part below the pelvis, and the inner
- * thigh below it.
+ * The crotch region: where the legs part below the pelvis, and the inner thigh
+ * below it.
  *
  * Above the crotch the two sides are one skin, which the midline holds
  * ({@link AutoMovieHumanGroinBinding}). Below it the legs are apart, so the
@@ -23,7 +23,10 @@ import { AutoMovieHumanSkinStep } from "./AutoMovieHumanSkinStep";
  * the inner knee on the pelvis.
  */
 export namespace AutoMovieHumanCrotchBinding {
-  /** Where a thigh has left the crotch, in skin depths at the hip below the hip (convention). */
+  /**
+   * Where a thigh has left the crotch, in skin depths at the hip below the hip
+   * (convention).
+   */
   export const CROTCH: number = 1.7;
 
   /** Least half of that release, in skin depths at the hip (convention). */
@@ -54,7 +57,8 @@ export namespace AutoMovieHumanCrotchBinding {
   }
 
   /**
-   * A thigh's release before it is placed: a plane `CROTCH` depths down the thigh.
+   * A thigh's release before it is placed: a plane `CROTCH` depths down the
+   * thigh.
    *
    * @param hip The hip's centre, metres.
    * @param along The thigh's unit direction.
@@ -67,7 +71,7 @@ export namespace AutoMovieHumanCrotchBinding {
     reach: number,
   ): IAutoMovieHumanBindingPlane {
     return {
-      at: Math3D.add(hip, Math3D.times(along, CROTCH * reach)),
+      at: AutoMovieHumanSkeletonMath.add(hip, AutoMovieHumanSkeletonMath.times(along, CROTCH * reach)),
       normal: along,
       half: CROTCH_RAMP * reach,
       step: AutoMovieHumanSkinStep.slide,
@@ -75,8 +79,8 @@ export namespace AutoMovieHumanCrotchBinding {
   }
 
   /**
-   * Place a thigh limb's release below the crotch, from its hip's ramp and
-   * its knee's.
+   * Place a thigh limb's release below the crotch, from its hip's ramp and its
+   * knee's.
    *
    * @param limb The upper leg limb; its `clear` plane is moved and widened.
    * @param crotch The crotch's height, metres; infinity places nothing.
@@ -88,7 +92,7 @@ export namespace AutoMovieHumanCrotchBinding {
     ramp: number | undefined,
   ): void {
     const clear: IAutoMovieHumanBindingPlane | null = limb.clear;
-    if (clear === null || !Number.isFinite(crotch)) return;
+    if (clear === null || crotch === Infinity) return;
     const knee: IAutoMovieHumanBindingLimb | undefined = limb.kids.find(
       (k: IAutoMovieHumanBindingLimb): boolean => k.planes.length !== 0,
     );
@@ -129,11 +133,11 @@ export namespace AutoMovieHumanCrotchBinding {
     // The crotch's distance down the thigh from the hip's centre, metres; the
     // release starts there (`below + half` is its middle) and its full width
     // fits between the crotch and the knee ramp's start (derived).
-    const r: AutoMovieVector3Tuple = Math3D.sub([hip[0], crotch, 0], hip);
+    const r: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.sub([hip[0], crotch, 0], hip);
     const below: number = r[0] * along[0] + r[1] * along[1] + r[2] * along[2];
     const room: number = (length - below - knee) / 2;
     const half: number = Math.max(least, Math.min(ramp, room));
-    return { at: Math3D.add(hip, Math3D.times(along, below + half)), half };
+    return { at: AutoMovieHumanSkeletonMath.add(hip, AutoMovieHumanSkeletonMath.times(along, below + half)), half };
   }
 }
 

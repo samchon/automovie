@@ -37,16 +37,16 @@ const AIDS: readonly IAidStage[] = [
 
 /** One route starts, changes heading and comes to a grounded stop. */
 const ROUTE: readonly IAutoMovieMotionHumanAidWalk.IStation[] = [
-  { x: 0, z: 0.18, seconds: 0.84 },
-  { x: 0.035, z: 0.36, turn: 16, seconds: 0.9 },
-  { x: 0.095, z: 0.51, turn: 25, seconds: 1.05 },
+  { x: 0, z: 0.18, duration: 0.84 },
+  { x: 0.035, z: 0.36, turn: 16, duration: 0.9 },
+  { x: 0.095, z: 0.51, turn: 25, duration: 1.05 },
 ];
 
 /** The walker route keeps each bilateral lift within a short staged reach. */
 const WALKER_ROUTE: typeof ROUTE = [
-  { x: 0, z: 0.12, seconds: 0.84 },
-  { x: 0.018, z: 0.24, turn: 8, seconds: 0.9 },
-  { x: 0.049, z: 0.34, turn: 15, seconds: 1.05 },
+  { x: 0, z: 0.12, duration: 0.84 },
+  { x: 0.018, z: 0.24, turn: 8, duration: 0.9 },
+  { x: 0.049, z: 0.34, turn: 15, duration: 1.05 },
 ];
 
 /**
@@ -128,7 +128,7 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
           from: { prop: "chair", point: "seat" },
           to: { prop: "bed", point: "rightSide", along: -0.66 },
           clasp: { x: -0.2, y: 0.88, z: -0.43 },
-          seconds: 0.55,
+          duration: 0.55,
         },
       ),
     ],

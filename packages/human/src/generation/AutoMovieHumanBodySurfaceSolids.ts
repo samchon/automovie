@@ -1,6 +1,8 @@
 import {
   AutoMovieEngineSolidChain,
   AutoMovieEngineSolidMesh,
+  AutoMovieEngineSolidMeshTessellate,
+  AutoMovieEngineSolidMeshWrite,
   AutoMovieEngineSolidVector,
 } from "@automovie/engine";
 import type {
@@ -17,8 +19,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanLoftMesh } from "../lofting/AutoMovieHumanLoftMesh";
-import { AutoMovieHumanLoftStations } from "../lofting/AutoMovieHumanLoftStations";
 import { AutoMovieHumanBodySurfaceRead } from "./AutoMovieHumanBodySurfaceRead";
+import { AutoMovieEngineLoftStations } from "@automovie/engine";
 
 /**
  * The skin of the solids: every chain a merge or diff names, and every face of
@@ -33,7 +35,7 @@ import { AutoMovieHumanBodySurfaceRead } from "./AutoMovieHumanBodySurfaceRead";
  * every rail that lies on it. A face's end that an event owns (a contact ring
  * of the ring loft, today's neck on a new trunk) keeps that ring: the face
  * stops a station short and its edge is bridged to the ring's shared vertices
- * (`AutoMovieEngineSolidMesh.bridge`), so the two tessellations meet watertight. A
+ * (`AutoMovieEngineSolidMeshTessellate.bridge`), so the two tessellations meet watertight. A
  * face's end left open by its trims closes on the chain's pole by a fan, the
  * apex's phase Infinity as for every pole of the body. Every other vertex carries
  * `[chain, station, phase]` on the chain that evaluated it, the blend's on its
@@ -119,7 +121,7 @@ export namespace AutoMovieHumanBodySurfaceSolids {
         continue;
       }
       groups.push({ name: `${m.blend}/solid`, start: mesh.indices.length });
-      const joined: IAutoMovieSolidMesh.IJoined = AutoMovieEngineSolidMesh.seam(
+      const joined: IAutoMovieSolidMesh.IJoined = AutoMovieEngineSolidMeshTessellate.seam(
         mesh,
         {
           host,
@@ -143,11 +145,11 @@ export namespace AutoMovieHumanBodySurfaceSolids {
         (p: { chain: string; chart: [number, number] }): number | null => {
           const s: IAutoMovieSolidSurface | null = surface(p.chain);
           if (s === null) return null;
-          return AutoMovieEngineSolidMesh.vertex(
+          return AutoMovieEngineSolidMeshWrite.vertex(
             mesh,
             s.point?.(p.chart[0], p.chart[1]) ??
               s.jet(p.chart[0], p.chart[1]).p,
-            AutoMovieEngineSolidMesh.owner(mesh, s),
+            AutoMovieEngineSolidMeshWrite.owner(mesh, s),
             p.chart[0],
             p.chart[1],
           );
@@ -200,8 +202,7 @@ export namespace AutoMovieHumanBodySurfaceSolids {
     // step by the events' ring loft) keeps that ring: the face's grid stops
     // one station short of it and its edge there is bridged to the ring's
     // shared vertices.
-    const poles: IDrawPole[] =
-      [];
+    const poles: IDrawPole[] = [];
     const bridges: IDrawBridge[] = [];
     for (const [name, trims] of loops) {
       const chain: IAutoMovieLoftChain = context.chains.get(name)!;
@@ -233,7 +234,7 @@ export namespace AutoMovieHumanBodySurfaceSolids {
       // Retained positive cap sections share the actual public Point0 owner.
       // Only the exact collapsed tips are left to the endpoint fan; event
       // boundaries do not restore an end that assembly already cut away.
-      let stations: number[] = AutoMovieHumanLoftStations.bisect(
+      let stations: number[] = AutoMovieEngineLoftStations.bisect(
         chain,
         grid?.stations[0] ?? bottomTip ?? first,
         grid?.stations[1] ?? topTip ?? last,
@@ -265,16 +266,19 @@ export namespace AutoMovieHumanBodySurfaceSolids {
                   (chain.samples - 1)),
       );
       groups.push({ name: `${name}/solid`, start: mesh.indices.length });
-      const open: IAutoMovieSolidMesh.IOpen[] = AutoMovieEngineSolidMesh.face(mesh, {
-        surface: s,
-        stations,
-        phases,
-        loops: trims,
-        domainLoops: domains.get(name),
-        inverted: inverted.has(name),
-        onFailure: (detail: string): void =>
-          report("face triangulation", `${name}: ${detail}`),
-      });
+      const open: IAutoMovieSolidMesh.IOpen[] = AutoMovieEngineSolidMesh.face(
+        mesh,
+        {
+          surface: s,
+          stations,
+          phases,
+          loops: trims,
+          domainLoops: domains.get(name),
+          inverted: inverted.has(name),
+          onFailure: (detail: string): void =>
+            report("face triangulation", `${name}: ${detail}`),
+        },
+      );
 
       // An open end meets its event's ring, closes on the chain's pole, or is reported.
       for (const boundary of open) {
@@ -327,7 +331,7 @@ export namespace AutoMovieHumanBodySurfaceSolids {
             apex,
           ],
         );
-        AutoMovieEngineSolidMesh.close(mesh, fan, s, inverted.has(name));
+        AutoMovieEngineSolidMeshTessellate.close(mesh, fan, s, inverted.has(name));
       }
     }
 
@@ -368,7 +372,7 @@ export namespace AutoMovieHumanBodySurfaceSolids {
     };
     for (const b of bridges) {
       AutoMovieHumanLoftMesh.group(context.mesh, `${b.chain}/solid`);
-      const band: [number, number, number][] = AutoMovieEngineSolidMesh.bridge(
+      const band: [number, number, number][] = AutoMovieEngineSolidMeshTessellate.bridge(
         view,
         b.ring,
         b.cycle.map((v: number): number => v + offset),
@@ -379,9 +383,17 @@ export namespace AutoMovieHumanBodySurfaceSolids {
     return diagnostics;
   }
 
-  interface IDrawGroup { name: string; start: number }
+  interface IDrawGroup {
+    name: string;
+    start: number;
+  }
 
-  interface IDrawPole { at: number; chain: string; station: number; point: Vec3 }
+  interface IDrawPole {
+    at: number;
+    chain: string;
+    station: number;
+    point: Vec3;
+  }
 
   interface IDrawBridge {
     chain: string;
@@ -390,7 +402,10 @@ export namespace AutoMovieHumanBodySurfaceSolids {
     out: Vec3;
   }
 
-  interface IDrawRings { bottom: number[] | null; top: number[] | null }
+  interface IDrawRings {
+    bottom: number[] | null;
+    top: number[] | null;
+  }
 }
 
 type Vec3 = AutoMovieVector3Tuple;

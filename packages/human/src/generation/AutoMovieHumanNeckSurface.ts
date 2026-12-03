@@ -14,25 +14,25 @@ import { AutoMovieHumanNeckSurfaceSampling } from "./AutoMovieHumanNeckSurfaceSa
  * The display band starts at the shoulder envelope's top mean height and uses
  * the public neck-length input as its requested height. This is an explicit
  * display convention, not a recovered menton or clinical neck landmark.
- * Continuous source centre-height selects its intermediate and upper courses; a
- * tilted course is not a horizontal surface cut. The skeleton's radii, joint
+ * Continuous source centre-height selects its intermediate and upper paths; a
+ * tilted path is not a horizontal surface cut. The skeleton's radii, joint
  * centres and clinical pose channels remain separate. Two further actual head
- * courses retain the existing one-third/two-thirds display heights toward the
+ * paths retain the existing one-third/two-thirds display heights toward the
  * source crown pole. No circle or horizontal radial direction replaces their
  * source shape. Both sides are sampled from the prepared full outline without
  * an independent reflection or fit.
  *
- * @evidence contracts/common.md#principled-implementation Actual source courses preserve the prepared exterior inside a requested-length display band; centre-height crossings assume no hidden reversal within a principal interval.
+ * @evidence contracts/common.md#principled-implementation Actual source paths preserve the prepared exterior inside a requested-length display band; centre-height crossings assume no hidden reversal within a principal interval.
  * @evidence contracts/common.md#clear-and-simple-design One producer owns source addresses, measurements and the small display copy; the polygon consumer receives points rather than fitting another neck.
  * @evidence contracts/common.md#prohibited-implementation-shortcuts The prepared body supplies every physical point; public targets, skeletal radii and head bevel dimensions do not resize them.
- * @evidence contracts/common.md#meaningful-documentation The namespace distinguishes source courses, display conventions, physical units and clinical measurements.
+ * @evidence contracts/common.md#meaningful-documentation The namespace distinguishes source paths, display conventions, physical units and clinical measurements.
  * @evidence contracts/performance.md#efficient-algorithms Preparation measures the actual lower ring and resolves five crossings over principal intervals; six display rings and one pole are returned.
  * @evidence contracts/performance.md#reuse-equivalent-work The caller supplies its already calibrated body and prepares this copy once per fixed body; the producer performs no BodyLaw call.
  * @evidence contracts/performance.md#bound-retention-and-release-resources The producer retains no body or cache; its caller owns six rings, a pole and scalar metadata after temporary measurements are released.
  */
 export namespace AutoMovieHumanNeckSurface {
   /**
-   * Copy four neck courses, two head courses and the prepared source crown.
+   * Copy four neck paths, two head paths and the prepared source crown.
    *
    * Principal intervals only bracket the continuous centre-height root; their
    * spacing never selects the resulting station. Bisection resolves a bracket
@@ -52,10 +52,10 @@ export namespace AutoMovieHumanNeckSurface {
    * These fractions are display sampling positions, not anatomical landmarks.
    * The head keeps its existing one-third/two-thirds heights between the copied
    * neck top and actual head.upper crown pole; the final height is that pole,
-   * not a finite ring. Per-course material phases and projected-polygon zipper
+   * not a finite ring. Per-path material phases and projected-polygon zipper
    * coordinates are separate because source chain charts need not coincide.
    *
-   * Course lookup scans L principal intervals and performs at most 64
+   * Path lookup scans L principal intervals and performs at most 64
    * evaluations per crossing; only six eight-point rings and their metadata
    * survive. Dense measurement rings are temporary. No parameter, body or cache
    * is retained. A missing or non-positive public length is unsupported here.
@@ -65,7 +65,7 @@ export namespace AutoMovieHumanNeckSurface {
    * @param publicTargetCircumferenceMm Public physical mm, separate from source
    *   C.
    * @param publicLengthMm Public physical mm defining the display band height.
-   * @evidence contracts/common.md#principled-implementation The actual shoulder-top mean height and public neck length define an explicit display band; continuous Loft.axis crossings select actual source courses, with the stated crossing limitations.
+   * @evidence contracts/common.md#principled-implementation The actual shoulder-top mean height and public neck length define an explicit display band; continuous Loft.axis crossings select actual source paths, with the stated crossing limitations.
    * @evidence contracts/common.md#clear-and-simple-design The function coordinates existing loft evaluation and returns six small sections and a terminal point without another calibration, anatomical landmark detector or rig path.
    * @evidence contracts/common.md#prohibited-implementation-shortcuts No fixture address, circumference adjustment, head-bevel clamp or skeletal-radius fallback supplies geometry; requested-length display sampling is explicitly distinguished from anatomical recovery.
    * @evidence contracts/common.md#meaningful-documentation The comment states the display convention, numerical tolerance, crossing premise, units, costs and unsupported cases.
@@ -119,9 +119,9 @@ export namespace AutoMovieHumanNeckSurface {
     const middleHeight: number = lowerHeight + length / 2;
     const upperTubeHeight: number = lowerHeight + (3 * length) / 4;
     const topHeight: number = lowerHeight + length;
-    const middle: ICourse = course(chains, middleHeight);
-    const upperTube: ICourse = course(chains, upperTubeHeight);
-    const top: ICourse = course(chains, topHeight);
+    const middle: IPath = path(chains, middleHeight);
+    const upperTube: IPath = path(chains, upperTubeHeight);
+    const top: IPath = path(chains, topHeight);
     const sections: IAutoMovieHumanNeckSurface.ISection[] = [
       lower,
       AutoMovieHumanNeckSurfaceSampling.section(
@@ -177,7 +177,7 @@ export namespace AutoMovieHumanNeckSurface {
     ] = [1, 2].map((index: number): IAutoMovieHumanNeckSurface.ISection => {
       const height: number =
         neckTopHeight + ((crown.point[1] - neckTopHeight) * index) / 3;
-      const at: ICourse = course(headChains, height);
+      const at: IPath = path(headChains, height);
       return AutoMovieHumanNeckSurfaceSampling.section(
         at.chain,
         at.station,
@@ -217,7 +217,7 @@ export namespace AutoMovieHumanNeckSurface {
 /*
  * One continuous source address found by centre-height crossing.
  */
-interface ICourse {
+interface IPath {
   /*
    * Actual chain owning the address.
    */
@@ -235,15 +235,15 @@ interface ICourse {
  * is retained once. Distinct chain addresses remain distinct and are refused as
  * ambiguous, even when their heights happen to agree.
  */
-function course(
+function path(
   chains: readonly IAutoMovieLoftChain[],
   height: number,
-): ICourse {
-  const roots: ICourse[] = [];
+): IPath {
+  const roots: IPath[] = [];
   function add(chain: IAutoMovieLoftChain, station: number): void {
     if (
       !roots.some(
-        (root: ICourse): boolean =>
+        (root: IPath): boolean =>
           root.chain === chain && Math.abs(root.station - station) <= 1e-6,
       )
     )

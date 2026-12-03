@@ -1,6 +1,6 @@
 import type {
   IAutoMovieModel,
-  IAutoMovieRecoveryAtlasPrimitiveRange,
+  IAutoMovieRealizeBicubicAtlas64,
   IAutoMovieRecoveryAtlasRealization,
 } from "..";
 
@@ -23,5 +23,5 @@ export interface IAutoMovieRecoveryAtlasCompilation {
   realization: IAutoMovieRecoveryAtlasRealization;
 
   /** Generated triangle ownership and local chart intervals. */
-  primitiveRanges: IAutoMovieRecoveryAtlasPrimitiveRange[];
+  primitiveRanges: IAutoMovieRealizeBicubicAtlas64.IPrimitiveRange[];
 }

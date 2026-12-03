@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineBeat,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import {
   type IAutoMovieBeatEndActorState,
   type IAutoMovieBeatEndState,
@@ -18,26 +21,26 @@ import {
 } from "../../internal/fixtures";
 import { nclose, throwsError, vclose } from "../../internal/predicates";
 
-const transform: (
-  translation: IAutoMovieTransform["translation"],
-  rotation?: IAutoMovieTransform["rotation"],
-) => IAutoMovieTransform = (
+function transform(
   translation: IAutoMovieTransform["translation"],
   rotation: IAutoMovieTransform["rotation"] = IDENTITY_TRANSFORM.rotation,
-): IAutoMovieTransform => ({
-  translation,
-  rotation,
-  scale: { x: 1, y: 1, z: 1 },
-});
+): IAutoMovieTransform {
+  return {
+    translation,
+    rotation,
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
-const rootAt: (
-  translation: IAutoMovieTransform["translation"],
-  yaw?: number,
-) => IAutoMovieTransform = (
+function rootAt(
   translation: IAutoMovieTransform["translation"],
   yaw: number = 0,
-): IAutoMovieTransform =>
-  transform(translation, AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw));
+): IAutoMovieTransform {
+  return transform(
+    translation,
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw),
+  );
+}
 
 const walkingMotion: IAutoMovieMotion = {
   ...makeMotion(
@@ -83,7 +86,7 @@ const scene: IAutoMovieScene = {
       model: "guard",
       transform: transform(
         { x: 0, y: 0, z: 2 },
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 180),
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
       ),
       motion: null,
       pose: makePose([joint("leftLowerArm", { flexion: 45 })]),
@@ -138,9 +141,13 @@ const shot: IAutoMovieShot = {
  *    in scene order under the supplied beat and shot ids.
  * 5. A referenced walk missing from the supplied motions throws its named
  *    missing-motion Error.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios cover each actor motion case, folded root transform, missing clip refusal and stable snapshot order and IDs.
+ * @evidence contracts/development/testing.md#behavioral-verification The test calls resolveBeatEnd with performed, held, scene-motion and resting nodes. It checks the resulting transform, pose and clock records, then removes the referenced walk to check the boundary error.
+ * @evidence contracts/development/testing.md#independent-expectations The shot duration and offset set the hero's local time to one second. The authored walk reaches two metres and a 90-degree turn there. The held guard has one authored joint and the crowd clip clamps to its last joint pose at the sampled scene time.
  */
 export function test_engine_film_beat_end(): void {
-  const end: IAutoMovieBeatEndState = AutoMovieEngineFilm.resolveBeatEnd({
+  const end: IAutoMovieBeatEndState = AutoMovieEngineBeat.resolveBeatEnd({
     beat: "beat-1",
     scene,
     shot,
@@ -156,7 +163,7 @@ export function test_engine_film_beat_end(): void {
 
   const hero: IAutoMovieBeatEndActorState = end.actors[0]!;
   TestValidator.equals("hero motion id", hero.motion, "walk");
-  TestValidator.predicate("hero local time", nclose(hero.localTime, 1));
+  TestValidator.predicate("hero clip-local time", nclose(hero.time, 1));
   TestValidator.predicate(
     "hero root folded into world position",
     vclose(hero.transform.translation, { x: 12, y: 0, z: 0 }),
@@ -182,7 +189,7 @@ export function test_engine_film_beat_end(): void {
 
   const crowd: IAutoMovieBeatEndActorState = end.actors[2]!;
   TestValidator.equals("scene-level motion is sampled", crowd.motion, "idle");
-  TestValidator.predicate("crowd local time", nclose(crowd.localTime, 2));
+  TestValidator.predicate("crowd clip-local time", nclose(crowd.time, 2));
   TestValidator.equals(
     "crowd clip clamps to last pose",
     {
@@ -217,7 +224,12 @@ export function test_engine_film_beat_end(): void {
     "missing motion throws",
     throwsError(
       (): IAutoMovieBeatEndState =>
-        AutoMovieEngineFilm.resolveBeatEnd({ beat: "beat-1", scene, shot, motions: [idleMotion] }),
+        AutoMovieEngineBeat.resolveBeatEnd({
+          beat: "beat-1",
+          scene,
+          shot,
+          motions: [idleMotion],
+        }),
       'motion "walk" was not provided',
     ),
   );

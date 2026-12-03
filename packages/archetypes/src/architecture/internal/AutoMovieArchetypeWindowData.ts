@@ -1,11 +1,7 @@
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeWindow } from "../AutoMovieArchetypeWindow";
-
-import {
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeUnits,
-} from "../../core/index";
-
 import { ADA_RANGES } from "../constants/ADA_RANGES";
 
 export namespace AutoMovieArchetypeWindowData {
@@ -24,24 +20,25 @@ export namespace AutoMovieArchetypeWindowData {
   /*
    * The bands every window shares.
    */
-  export const SHARED: Readonly<Partial<Record<AutoMovieArchetypeWindow.Dimension, IAutoMovieArchetypeBand>>> =
-    {
-      width: AutoMovieArchetypeBand.metres(0.6, 1.2, SIZE, true),
-      height: AutoMovieArchetypeBand.metres(0.9, 1.2, SIZE, true),
-      sillHeight: AutoMovieArchetypeBand.metres(
-        24 * AutoMovieArchetypeUnits.INCH,
-        0.914,
-        SILL,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        40,
-        90,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    };
+  export const SHARED: Readonly<
+    Partial<Record<AutoMovieArchetypeWindow.Dimension, IAutoMovieArchetypeBand>>
+  > = {
+    width: AutoMovieArchetypeBand.metres(0.6, 1.2, SIZE, true),
+    height: AutoMovieArchetypeBand.metres(0.9, 1.2, SIZE, true),
+    sillHeight: AutoMovieArchetypeBand.metres(
+      24 * AutoMovieArchetypeUnits.INCH,
+      0.914,
+      SILL,
+      true,
+    ),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      40,
+      90,
+      AutoMovieArchetypeBand.TYPICAL_MASS,
+      true,
+    ),
+  };
 
   /*
    * The band of a handle that stands at a height of its own, on a stile.

@@ -8,39 +8,53 @@ import { TestValidator } from "@nestia/e2e";
  *
  * Scenarios:
  *
- * 1. `AutoMovieRenderBudgetPreflight.budgetEvidence` sorts the shots by id,
- *    takes the worst status (`within` < `incomplete` < `not-run` < `over`), is
- *    `not-run` with
- *    no shot, is not budgeted without budgets, and digests the same input to
- *    the same text and a changed status to another.
- * 2. `AutoMovieRenderBudgetPreflight.budgetRefusal` is null when nothing is
- *    over, and names each over-budget shot, with the tier, when one is.
+ * 1. `AutoMovieRenderBudgetPreflight.budgetEvidence` sorts the shots by id, takes
+ *    the worst status (`within` < `incomplete` < `not-run` < `over`), is
+ *    `not-run` with no shot, is not budgeted without budgets, and digests the
+ *    same input to the same text and a changed status to another.
+ * 2. `AutoMovieRenderBudgetPreflight.budgetRefusal` is null when nothing is over,
+ *    and names each over-budget shot, with the tier, when one is.
  * 3. `AutoMovieRenderBudgetPreflight.targetRendererOfGraphics` is null without
  *    graphics and names blank fields `unknown`.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines per-shot ordering, severity rollup, digest updates, over-budget refusal and renderer identity fallback.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds evidence from reordered and changed shot states, checks missing budget and graphics cases and reads a refusal for over-budget shots.
+ * @evidence contracts/development/testing.md#independent-expectations Authored status ordering makes over the worst. Repeated input preserves its digest while changed status changes it, and the refusal names the requested tier and actual offending shots.
  */
 export function test_render_render_budget_preflight_evidence(): void {
-  const assessment = (
+  function assessment(
     shot: string,
     status: IAutoMovieRenderBudgetAssessment["status"],
-  ): IAutoMovieRenderBudgetAssessment => ({
-    shot,
-    status,
-    reason: null,
-    report: null,
-    inventory: null,
-    mask: null,
-    target: null,
-  });
-  const evidence = (...assessments: IAutoMovieRenderBudgetAssessment[]) =>
-    AutoMovieRenderBudgetPreflight.budgetEvidence({
+  ): IAutoMovieRenderBudgetAssessment {
+    return {
+      shot,
+      status,
+      reason: null,
+      report: null,
+      inventory: null,
+      mask: null,
+      target: null,
+    };
+  }
+  function evidence(...assessments: IAutoMovieRenderBudgetAssessment[]) {
+    return AutoMovieRenderBudgetPreflight.budgetEvidence({
       tier: "final",
       budgets: undefined,
       assessments,
     });
-  const mixed = evidence(assessment("b", "within"), assessment("a", "incomplete"));
+  }
+  const mixed = evidence(
+    assessment("b", "within"),
+    assessment("a", "incomplete"),
+  );
   TestValidator.equals(
     "sorted and worst",
-    [mixed.shots.map((shot): string => shot.shot), mixed.status, mixed.budgeted, mixed.declaredTiers],
+    [
+      mixed.shots.map((shot): string => shot.shot),
+      mixed.status,
+      mixed.budgeted,
+      mixed.declaredTiers,
+    ],
     [["a", "b"], "incomplete", false, []],
   );
   TestValidator.equals("empty", evidence().status, "not-run");
@@ -56,7 +70,8 @@ export function test_render_render_budget_preflight_evidence(): void {
   );
   TestValidator.predicate(
     "digest follows status",
-    evidence(assessment("a", "within")).digest !== evidence(assessment("a", "over")).digest,
+    evidence(assessment("a", "within")).digest !==
+      evidence(assessment("a", "over")).digest,
   );
 
   TestValidator.equals(

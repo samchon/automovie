@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineProductionValidation } from "@automovie/engine";
 import {
   IAutoMovieMotion,
   IAutoMovieScene,
@@ -40,7 +40,7 @@ const walk: IAutoMovieMotion = {
       ),
     ],
     1,
-    true,
+    "repeat",
   ),
   id: "walk",
 };
@@ -50,15 +50,13 @@ const walk: IAutoMovieMotion = {
  * 0.5 s beat advances the hero one metre (x = 2t), so its END is `stagedX + 1`
  * and its OPENING is `stagedX`.
  */
-const beatProps: (
+function beatProps(
   beat: string,
   stagedX: number,
   duration: number,
-) => Parameters<typeof AutoMovieEngineValidation.validateFilmContinuity>[0]["beats"][number] = (
-  beat: string,
-  stagedX: number,
-  duration: number,
-): Parameters<typeof AutoMovieEngineValidation.validateFilmContinuity>[0]["beats"][number] => {
+): Parameters<
+  typeof AutoMovieEngineProductionValidation.validateFilmContinuity
+>[0]["beats"][number] {
   const scene: IAutoMovieScene = {
     id: "scene",
     name: null,
@@ -88,7 +86,7 @@ const beatProps: (
     duration,
   };
   return { beat, scene, shot, motions: [walk] };
-};
+}
 
 /**
  * The whole-film continuity linter (#1172): walk the film in playback order and
@@ -107,32 +105,40 @@ const beatProps: (
  *    warns at that cut's opening translation path, keyed by beat index.
  * 4. A nonsensical tolerance is a range error that short-circuits before any
  *    snapshot is compared.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios distinguish no-cut films from resumed and one-metre-drift cuts and name the early invalid-tolerance check.
+ * @evidence contracts/development/testing.md#behavioral-verification The test passes authored beat arrays through validateFilmContinuity and inspects warnings and paths. It varies only the next beat's starting position and supplies a separate invalid tolerance case.
+ * @evidence contracts/development/testing.md#independent-expectations An empty or single-beat sequence has no adjacent pair. The fixture ends its first walk at x = 1, so a second beat staged at x = 1 resumes and one staged at x = 0 drifts by one metre at the next translation path.
  */
 export function test_engine_film_continuity_walk(): void {
   TestValidator.equals(
     "an empty film passes",
-    AutoMovieEngineValidation.validateFilmContinuity({ beats: [] }),
+    AutoMovieEngineProductionValidation.validateFilmContinuity({ beats: [] }),
     { success: true },
   );
   TestValidator.equals(
     "a single-beat film has no cut",
-    AutoMovieEngineValidation.validateFilmContinuity({ beats: [beatProps("b1", 0, 0.5)] }),
+    AutoMovieEngineProductionValidation.validateFilmContinuity({
+      beats: [beatProps("b1", 0, 0.5)],
+    }),
     { success: true },
   );
 
-  const resumed: ReturnType<typeof AutoMovieEngineValidation.validateFilmContinuity> =
-    AutoMovieEngineValidation.validateFilmContinuity({
-      beats: [beatProps("b1", 0, 0.5), beatProps("b2", 1, 0.5)],
-    });
+  const resumed: ReturnType<
+    typeof AutoMovieEngineProductionValidation.validateFilmContinuity
+  > = AutoMovieEngineProductionValidation.validateFilmContinuity({
+    beats: [beatProps("b1", 0, 0.5), beatProps("b2", 1, 0.5)],
+  });
   TestValidator.predicate(
     "a resumed cut has no drift",
     validationHasNoWarnings("resumed film cut", resumed),
   );
 
-  const drifted: ReturnType<typeof AutoMovieEngineValidation.validateFilmContinuity> =
-    AutoMovieEngineValidation.validateFilmContinuity({
-      beats: [beatProps("b1", 0, 0.5), beatProps("b2", 0, 0.5)],
-    });
+  const drifted: ReturnType<
+    typeof AutoMovieEngineProductionValidation.validateFilmContinuity
+  > = AutoMovieEngineProductionValidation.validateFilmContinuity({
+    beats: [beatProps("b1", 0, 0.5), beatProps("b2", 0, 0.5)],
+  });
   TestValidator.predicate(
     "a cut back to the origin warns, keyed by beat index",
     validationHasWarning(

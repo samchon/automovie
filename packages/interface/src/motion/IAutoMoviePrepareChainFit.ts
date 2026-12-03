@@ -24,7 +24,8 @@ export namespace IAutoMoviePrepareChainFit {
     /**
      * Exact gate overshoot scorer for this bone's fixed domain under the
      * original canonical scoring frame; the optional rotation is the one the
-     * angles were read from on that frame (`AutoMovieEngineKinematics.prepareJointRomScan`).
+     * angles were read from on that frame
+     * (`AutoMovieEngineKinematics.prepareJointRomScan`).
      */
     overshoot(
       bone: AutoMovieHumanoidBone,
@@ -32,8 +33,8 @@ export namespace IAutoMoviePrepareChainFit {
 
     /**
      * The same scorer of a bone gated by swing and twist, read from the
-     * rotation alone (`AutoMovieEngineKinematics.prepareRotatedJointRomScan`); null for a bone the gate
-     * does not hold.
+     * rotation alone (`AutoMovieEngineKinematics.prepareRotatedJointRomScan`);
+     * null for a bone the gate does not hold.
      */
     rotatedOvershoot(
       bone: AutoMovieHumanoidBone,
@@ -128,8 +129,8 @@ export namespace IAutoMoviePrepareChainFit {
      * result.
      */
     hingeRange(
-      read: () => { min: number; max: number } | null,
-    ): { min: number; max: number } | null;
+      read: () => IRigHingeRangeReadResult | null,
+    ): IRigHingeRangeResult | null;
 
     /**
      * The chain's upper joint frame under its swing-twist gate, with its swing
@@ -142,5 +143,23 @@ export namespace IAutoMoviePrepareChainFit {
      * failed.
      */
     hingedGeometry(): IAutoMovieHingedArmSwivel.IPrepared | null;
+  }
+
+  /** The result of the `read` argument of `IRig.hingeRange`. */
+  export interface IRigHingeRangeReadResult {
+    /** Least rotation about the mid joint's own hinge, radians. */
+    min: number;
+
+    /** Greatest rotation about the mid joint's own hinge, radians. */
+    max: number;
+  }
+
+  /** The result of `IRig.hingeRange`. */
+  export interface IRigHingeRangeResult {
+    /** Least rotation about the mid joint's own hinge, radians. */
+    min: number;
+
+    /** Greatest rotation about the mid joint's own hinge, radians. */
+    max: number;
   }
 }

@@ -1,11 +1,16 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
-import { HumanArmTrajectoryLimits } from "./HumanArmTrajectoryLimits";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
-import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
+import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
+import { HumanArmShapes } from "./HumanArmShapes";
+import { preparePlaceHumanArm } from "./placeHumanArm";
+import type { IHumanArmExcess } from "./IHumanArmExcess";
+import { prepareHumanArmTrajectoryLimits } from "./HumanArmTrajectoryLimits";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
+import { prepareNameArmTrajectoryPair } from "./nameArmTrajectoryPair";
+import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
+import type { IHumanArmViolation } from "./IHumanArmViolation";
 
 /*
  * How far the arms' configuration at a waypoint passes the tangle audit's
@@ -13,133 +18,284 @@ import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
  * configuration is valid where this is within `TOLERANCE`. One reading serves
  * the path planner's validity and the trajectory's refusal.
  * Parameter c: The context.
- * Parameter k: The waypoint whose base and allowances it is read against.
- * Parameter q: Each arm's coordinates.
- * Parameter forwardCertified: Whether a conservative interval bound already proves
- * the arm's forward surface probes clear; only that reading is then spared.
- * Reverse corners, crossings and joint ranges are always read at this
- * waypoint.
- * Parameter tasks: Whether the hold's task points (its site's limits and skin
- * distance) are read: true for the hold itself; false for a path planner's
- * approach state read at the hold's waypoint, which keeps its contact
- * allowances but not the task points that bind only the hold.
- * Returns: The largest excess, millimetres or coordinate units, and what it is.
+ * Returns: The preparation of a waypoint's reading, at the waypoint whose base
+ * and allowances it is read against; whether a conservative interval bound
+ * already proves the arm's forward surface probes clear, only that reading then
+ * spared (reverse corners, crossings and joint ranges are always read at this
+ * waypoint), false when absent. The hold also reads the site's limits and skin
+ * distance. The approach keeps its contact allowances. Each reader gives the
+ * largest excess, millimetres or coordinate units, and what it is, at each
+ * arm's coordinates and the receiver of every
+ * bound the pair readings settle a probe or a corner by (`IHumanArmExcess`), the
+ * margin a reading leaves for conservative advancement (`HumanArmMotionBound`).
  */
-export function HumanArmTrajectoryInvalid(
-  c: M.IContext,
-  k: number,
-  q: readonly (readonly number[])[],
-  forwardCertified: boolean = false,
-  tasks: boolean = true,
-): IOfResult {
-  const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = q.map(
+export function prepareHumanArmTrajectoryInvalid(
+  c: HumanArmTrajectoryModel.IContext,
+): (k: number, forwardCertified?: boolean) => IWaypoint {
+  const coordinates: readonly ReturnType<
+    typeof prepareHumanArmCoordinateExcess
+  >[] = c.setups.map(
     (
-      v: readonly number[],
+      _: IAutoMovieMotionHumanArmGeometry.ISetup,
       a: number,
-    ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-      G.placed(c.setups[a]!, c.frames[a]![k]!, v),
+    ): ReturnType<typeof prepareHumanArmCoordinateExcess> =>
+      prepareHumanArmCoordinateExcess(c, a),
   );
-  let worst: IOfWorst = { value: -Infinity, what: "" };
-  const note = (value: number, what: () => string): void => {
-    if (value > worst.value) worst = { value, what: what() };
-  };
-  q.forEach((v: readonly number[], a: number): void => {
-    const site: M.ISite | undefined = c.sites[a]![k];
-    if (
-      tasks &&
-      site !== undefined &&
-      (site.limits !== undefined || site.skinDistance !== undefined)
-    ) {
-      const at: P.ILocated = P.located(
-        c,
-        (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced => placed[arm]!,
-        a,
-        k,
-        site,
+  const placing: readonly ReturnType<typeof preparePlaceHumanArm>[] =
+    c.setups.map(
+      (
+        setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+      ): ReturnType<typeof preparePlaceHumanArm> =>
+        preparePlaceHumanArm(setup),
+    );
+  const namePair: ReturnType<typeof prepareNameArmTrajectoryPair> =
+    prepareNameArmTrajectoryPair(c);
+  const locate = c.setups.map((_, a: number) =>
+    HumanArmTrajectoryPairs.prepareLocated(c, a),
+  );
+  const deepestAt = c.setups.map((_, a: number) =>
+    HumanArmTrajectoryPairs.prepareDeepest(c, a, 0),
+  );
+  const embeddedAt = c.setups.map((_, a: number) =>
+    HumanArmTrajectoryOverlap.prepareEmbedded(c, a, 0),
+  );
+  const crossingAt =
+    c.setups.length === 2
+      ? HumanArmTrajectoryOverlap.prepareCrossing(c, 0)
+      : undefined;
+  return (
+    k: number,
+    forwardCertified: boolean = false,
+  ): IWaypoint => {
+    // Each arm's task points here, where they are read.
+    const held: readonly (ITask | undefined)[] = c.sites.map(
+      (
+        sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[],
+        a: number,
+      ): ITask | undefined => {
+        const site: HumanArmTrajectoryModel.ISite | undefined = sites[k];
+        return site !== undefined &&
+          (site.limits !== undefined || site.skinDistance !== undefined)
+          ? {
+              site,
+              limits: prepareHumanArmTrajectoryLimits(site, c.frames[a]![k]!),
+              locate: locate[a]!(k, site),
+            }
+          : undefined;
+      },
+    );
+    // Each arm placed in this waypoint's frame, and what its pairs, its
+    // embedded corners and the arms' crossings are read by.
+    const placeAt: readonly ReturnType<
+      ReturnType<typeof preparePlaceHumanArm>
+    >[] = placing.map(
+      (
+        place: ReturnType<typeof preparePlaceHumanArm>,
+        a: number,
+      ): ReturnType<ReturnType<typeof preparePlaceHumanArm>> =>
+        place(c.frames[a]![k]!),
+    );
+    const placeColliders = c.frames.map((frames) => HumanArmShapes.preparePlacedColliders(frames[k]!));
+    const deepest = forwardCertified
+      ? undefined
+      : deepestAt.map((at) => at(k));
+    const embedded = embeddedAt.map((at) => at(k));
+    const crossing = crossingAt?.(k);
+    function read(
+      q: readonly (readonly number[])[],
+      excess: IHumanArmExcess | undefined,
+      tasks: boolean,
+    ): IHumanArmViolation {
+      const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = q.map(
+        (
+          v: readonly number[],
+          a: number,
+        ): IAutoMovieMotionHumanArmGeometry.IPlaced => placeAt[a]!(v),
       );
-      for (const limit of HumanArmTrajectoryLimits(
-        site,
-        at,
-        placed[a]!,
-        c.frames[a]![k]!,
-      ))
-        note(
-          limit.distance - limit.allowance,
-          () =>
-            `a task point lies ${limit.distance.toFixed(1)} mm from its goal`,
-        );
+      const colliders: HumanArmShapes.IPlacedColliders[] = [];
+      let worst: IHumanArmViolation = { value: -Infinity, what: "" };
+      for (let a: number = 0; a < q.length; ++a) {
+        const task: ITask | undefined = tasks ? held[a] : undefined;
+        if (task !== undefined)
+          for (const limit of task.limits(
+            task.locate(
+              (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
+                placed[arm]!,
+            ),
+            placed[a]!,
+          ))
+            worst = worse(
+              worst,
+              limit.distance - limit.allowance,
+              () =>
+                `a task point lies ${limit.distance.toFixed(1)} mm from its goal`,
+            );
+        const shapes: HumanArmShapes.IPlacedColliders = placeColliders[a]!(placed[a]!);
+        colliders.push(shapes);
+        if (deepest !== undefined)
+          // Only a pair its bounds cannot show clear is read exactly: a
+          // validity reads past the bound alone (`HumanArmTrajectoryPairs.CUT`).
+          for (const pair of deepest[a]!(placed[a]!, undefined, excess, shapes))
+            worst = worse(
+              worst,
+              pair.short - HUMAN_ARM_TRAJECTORY_SKIN,
+              () =>
+                `${namePair(a, k, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
+            );
+        for (const pair of embedded[a]!(placed[a]!, excess, shapes))
+          worst = worse(
+            worst,
+            pair.short - HUMAN_ARM_TRAJECTORY_SKIN,
+            () =>
+              `the body's ${pair.bone} ${pair.short.toFixed(1)} mm inside the arm's ${pair.shape.bone}`,
+          );
+        for (const term of coordinates[a]!(q[a]!))
+          worst = worse(worst, term.value, () => term.what);
+      }
+      if (q.length === 2)
+        for (const pair of crossing!(placed[0]!, placed[1]!, excess, colliders))
+          worst = worse(
+            worst,
+            pair.short - HUMAN_ARM_TRAJECTORY_SKIN,
+            () =>
+              `probe ${pair.probe} of the ${pair.a === 0 ? "first" : "second"} arm ${pair.short.toFixed(1)} mm inside the other's ${pair.bone}`,
+          );
+      return worst;
     }
-    if (!forwardCertified)
-      // Only a pair its bounds cannot show clear is read exactly: a
-      // validity reads past the bound alone (`HumanArmTrajectoryPairs.CUT`).
-      for (const pair of P.deepest(c, a, k, placed[a]!, 0).values())
-        note(
-          pair.short - T.SKIN,
-          () =>
-            `${nameArmTrajectoryPair(c, a, k, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
-        );
-    for (const pair of P.embedded(c, a, k, placed[a]!, 0).values())
-      note(
-        pair.short - T.SKIN,
-        () =>
-          `the body's ${pair.bone} ${pair.short.toFixed(1)} mm inside the arm's ${pair.shape.bone}`,
-      );
-    c.free[a]!.forEach((d: number): void => {
-      const b: [number, number] | null | undefined = c.bounds[a]![d];
-      if (b !== null && b !== undefined)
-        note(
-          Math.max(b[0] - v[d]!, v[d]! - b[1]),
-          () => `coordinate ${d} out of its range`,
-        );
-    });
-    note(
-      Math.hypot(v[0]!, v[1]!) - HumanArmTrajectoryInvalid.swing(c, a),
-      () => "the swing out of its chart",
-    );
-  });
-  if (q.length === 2)
-    for (const pair of P.crossing(c, k, placed[0]!, placed[1]!, 0).values())
-      note(
-        pair.short - T.SKIN,
-        () =>
-          `probe ${pair.probe} of the ${pair.a === 0 ? "first" : "second"} arm ${pair.short.toFixed(1)} mm inside the other's ${pair.bone}`,
-      );
-  return worst;
+    return {
+      approach: (q, excess) => read(q, excess, false),
+      hold: (q, excess) => read(q, excess, true),
+    };
+  };
 }
 
+interface IWaypoint {
+  approach: IValidity;
+  hold: IValidity;
+}
+
+type IValidity = (
+  q: readonly (readonly number[])[],
+  excess?: IHumanArmExcess,
+) => IHumanArmViolation;
+
 /*
- * Configuration validity for the arm path and its refinement: the forward
- * surface probes, reverse body corners, two arms' crossings, hard task points
- * and joint ranges. A forward interval certificate spares only its own directed
- * probe reading; every other constraint is still checked at the actual inner
- * waypoint.
+ * An arm's task points at a hold waypoint.
  */
-export namespace HumanArmTrajectoryInvalid {
+interface ITask {
   /*
-   * The radius of an arm's chart disc in coordinate units: the chart's unit
-   * disc, widened to the rest and the back arm's own swing.
-   * Parameter c: The context.
-   * Parameter a: The arm.
-   * Returns: The radius.
+   * The site that names them.
    */
-  export function swing(
-    c: Pick<M.IContext, "rest" | "back">,
-    a: number,
-  ): number {
-    return Math.max(
-      G.SCALE,
-      Math.hypot(c.rest[a]![0]!, c.rest[a]![1]!),
-      Math.hypot(c.back[a]![0]!, c.back[a]![1]!),
-    );
-  }
+  site: HumanArmTrajectoryModel.ISite;
+
+  /*
+   * Their readings.
+   */
+  limits: ReturnType<typeof prepareHumanArmTrajectoryLimits>;
+
+  /*
+   * The site as the arms placed put it.
+   */
+  locate: ReturnType<ReturnType<typeof HumanArmTrajectoryPairs.prepareLocated>>;
 }
 
 /*
- * The record of `IOfWorst`'s site.
+ * The larger of a violation and a term, the violation where they are equal.
  */
-type IOfWorst = { value: number; what: string };
+function worse(
+  worst: IHumanArmViolation,
+  value: number,
+  what: () => string,
+): IHumanArmViolation {
+  return value > worst.value ? { value, what: what() } : worst;
+}
 
 /*
- * The record of `IOfResult`'s site.
+ * The coordinate terms of the reading, in its order: each free coordinate's
+ * excess over its hard range, then the chart's swing past its disc. They
+ * read the coordinates alone, so a state certified clear by its motion from
+ * another reading (`HumanArmMotionBound`) still reads them itself.
+ * Parameter c: The context.
+ * Parameter a: The arm.
+ * Returns: The reader of each term, coordinate units, and what it is, at the
+ * arm's coordinates.
  */
-type IOfResult = { value: number; what: string };
+export function prepareHumanArmCoordinateExcess(
+  c: Pick<
+    HumanArmTrajectoryModel.IContext,
+    "free" | "bounds" | "rest" | "back"
+  >,
+  a: number,
+): (v: readonly number[]) => IHumanArmViolation[] {
+  const boxed: readonly IBoxed[] = c.free[a]!.flatMap(
+    (d: number): IBoxed[] => {
+      const bound: [number, number] | null | undefined = c.bounds[a]![d];
+      return bound === null || bound === undefined
+        ? []
+        : [
+            {
+              coordinate: d,
+              least: bound[0],
+              greatest: bound[1],
+              what: `coordinate ${d} out of its range`,
+            },
+          ];
+    },
+  );
+  const radius: number = humanArmSwingRadius(c, a);
+  return (v: readonly number[]): IHumanArmViolation[] => [
+    ...boxed.map(
+      ({ coordinate, least, greatest, what }: IBoxed): IHumanArmViolation => ({
+        value: Math.max(least - v[coordinate]!, v[coordinate]! - greatest),
+        what,
+      }),
+    ),
+    {
+      value: Math.hypot(v[0]!, v[1]!) - radius,
+      what: "the swing out of its chart",
+    },
+  ];
+}
+
+/*
+ * A free coordinate with a hard range.
+ */
+interface IBoxed {
+  /*
+   * The coordinate.
+   */
+  coordinate: number;
+
+  /*
+   * Its least value.
+   */
+  least: number;
+
+  /*
+   * Its greatest value.
+   */
+  greatest: number;
+
+  /*
+   * What its excess is.
+   */
+  what: string;
+}
+
+/*
+ * The radius of an arm's chart disc in coordinate units: the chart's unit
+ * disc, widened to the rest and the back arm's own swing.
+ * Parameter c: The context.
+ * Parameter a: The arm.
+ * Returns: The radius.
+ */
+export function humanArmSwingRadius(
+  c: Pick<HumanArmTrajectoryModel.IContext, "rest" | "back">,
+  a: number,
+): number {
+  return Math.max(
+    HUMAN_ARM_CHART_SCALE,
+    Math.hypot(c.rest[a]![0]!, c.rest[a]![1]!),
+    Math.hypot(c.back[a]![0]!, c.back[a]![1]!),
+  );
+}

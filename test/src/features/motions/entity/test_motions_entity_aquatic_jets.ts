@@ -1,0 +1,131 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { IAutoMovieMotionFrameSample } from "@automovie/interface";
+import {
+  AutoMovieMotionJellyfish,
+  AutoMovieMotionSquid,
+} from "@automovie/motions";
+import { TestValidator } from "@nestia/e2e";
+
+import { nclose } from "../../internal/nclose";
+import { qclose } from "../../internal/qclose";
+import { vclose } from "../../internal/vclose";
+
+/**
+ * Stage bell and mantle pulses on authored straight world courses.
+ *
+ * Scenarios:
+ * 1. Two pulses publish written contraction, refill and coast times. The
+ *    deformation channel reaches full closure at refill and opens at coast.
+ * 2. Each body faces and advances along its authored course, with holds
+ *    outside the plan and pose replay after out-of-order reads.
+ * 3. Refill may consume all remaining time. A refill just beyond that limit
+ *    is refused on the refill axis by both templates.
+ */
+export function test_motions_entity_aquatic_jets(): void {
+  const bell: AutoMovieMotionJellyfish.IPulse = {
+    radius: 0.1,
+    depth: 0.08,
+    opening: 0.04,
+    mass: 1,
+    drag: 1,
+    period: 2,
+    contraction: 0.25,
+    refill: 0.25,
+    closing: 0.4,
+    start: 4,
+    count: 2,
+    origin: { x: 1, y: -2, z: 3 },
+    direction: { x: 0, y: 1, z: 0 },
+  };
+  const mantle: AutoMovieMotionSquid.IJet = {
+    ...bell,
+    radius: 0.07,
+    depth: 0.25,
+    opening: 0.025,
+    direction: { x: 1, y: 0, z: 0 },
+  };
+  const rows = [
+    {
+      name: "jellyfish",
+      prepare: AutoMovieMotionJellyfish.pulse,
+      props: bell,
+      axis: "y",
+    },
+    {
+      name: "squid",
+      prepare: AutoMovieMotionSquid.jet,
+      props: mantle,
+      axis: "x",
+    },
+  ] as const;
+  const labels: string[] = [
+    "contract0",
+    "refill0",
+    "coast0",
+    "contract1",
+    "refill1",
+    "coast1",
+  ];
+  const seconds: readonly number[] = [4, 4.5, 5, 6, 6.5, 7];
+  for (const { name, prepare, props, axis } of rows) {
+    const result: ReturnType<typeof prepare> = prepare(props);
+    if (!result.success) throw new Error(result.fix);
+    const plan: typeof result.value = result.value;
+    TestValidator.equals(
+      `${name} pulse cues`,
+      plan.instants.map(({ label }): string => label),
+      labels,
+    );
+    TestValidator.predicate(
+      `${name} pulse times and excursion follows the authored shares`,
+      nclose(plan.start, 4) &&
+        nclose(plan.end, 8) &&
+        seconds.every((t, i): boolean => nclose(plan.instants[i]!.time, t)) &&
+        nclose(plan.closing(4.5), 1) && nclose(plan.closing(5), 0) &&
+        nclose(plan.closing(6.5), 1) && nclose(plan.closing(7), 0),
+    );
+
+    const entry: IAutoMovieMotionFrameSample = plan.at(4);
+    const middle: IAutoMovieMotionFrameSample = plan.at(5.5);
+    const finish: IAutoMovieMotionFrameSample = plan.at(8);
+    const replay: IAutoMovieMotionFrameSample = plan.at(5.5);
+    TestValidator.predicate(
+      `${name} faces and advances along its course`,
+      vclose(entry.transform.position, props.origin) &&
+        vclose(
+          AutoMovieEngineQuaternion.rotateVector(middle.transform.rotation, {
+            x: 0,
+            y: 0,
+            z: 1,
+          }),
+          props.direction,
+        ) &&
+        middle.transform.position[axis] > props.origin[axis] &&
+        finish.transform.position[axis] > middle.transform.position[axis] &&
+        vclose(finish.transform.position, {
+          ...props.origin,
+          [axis]: finish.transform.position[axis],
+        }),
+    );
+    TestValidator.predicate(
+      `${name} holds endpoints and replays its pose`,
+      vclose(plan.at(3).transform.position, entry.transform.position) &&
+        vclose(plan.at(9).transform.position, finish.transform.position) &&
+        vclose(replay.transform.position, middle.transform.position) &&
+        qclose(replay.transform.rotation, middle.transform.rotation),
+    );
+
+    const fullRefill: ReturnType<typeof prepare> = prepare({
+      ...props,
+      refill: 0.75,
+    });
+    const overrun: ReturnType<typeof prepare> = prepare({
+      ...props,
+      refill: 0.751,
+    });
+    TestValidator.predicate(
+      `${name} admits a refill through the end of the pulse and refuses an overrun`,
+      fullRefill.success && !overrun.success && overrun.axis === "refill",
+    );
+  }
+}

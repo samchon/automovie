@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMoviePoseResolution } from "../pose/IAutoMoviePoseResolution";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
@@ -21,13 +20,13 @@ import type { IAutoMovieMotionHumanPrimitive } from "./IAutoMovieMotionHumanPrim
  * first.
  */
 export namespace IAutoMovieMotionHumanLeanInto {
-  /** What a lean is solved from. */
+  /**
+   * What a lean is prepared from; the posture the body stands in before it
+   * leans is the last stage's.
+   */
   export interface IProps {
     /** The body. */
     body: IAutoMovieMotionHumanBody;
-
-    /** The posture the body stands in before it leans. */
-    standing: IAutoMovieMotionHumanPosture;
 
     /**
      * Whether the hips move back by the balance shift of the lean
@@ -58,7 +57,7 @@ export namespace IAutoMovieMotionHumanLeanInto {
      */
     wrist: (
       posture: IAutoMovieMotionHumanPosture,
-      progress: number,
+      ratio: number,
     ) => IAutoMovieVector3;
 
     /**
@@ -84,8 +83,7 @@ export namespace IAutoMovieMotionHumanLeanInto {
      */
     pitch: (
       posture: IAutoMovieMotionHumanPosture,
-      progress: number,
-      resolution?: IAutoMoviePoseResolution.ISource,
+      ratio: number,
     ) => number;
 
     /**

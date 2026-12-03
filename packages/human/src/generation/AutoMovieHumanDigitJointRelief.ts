@@ -37,7 +37,11 @@ export namespace AutoMovieHumanDigitJointRelief {
     input: IAutoMovieHumanDigitJointRelief.IInput,
     s: number,
   ): number {
-    return SHARE * input.radius * bump((s - input.at) / input.half).value;
+    return (
+      SHARE *
+      input.radius *
+      AutoMovieHumanHandWindow.bump((s - input.at) / input.half).value
+    );
   }
 
   /**
@@ -51,10 +55,10 @@ export namespace AutoMovieHumanDigitJointRelief {
     s: number,
   ): number {
     return (
-      (SHARE * input.radius * bump((s - input.at) / input.half).slope) /
+      (SHARE *
+        input.radius *
+        AutoMovieHumanHandWindow.bump((s - input.at) / input.half).slope) /
       input.half
     );
   }
 }
-
-const { bump }: typeof AutoMovieHumanHandWindow = AutoMovieHumanHandWindow;

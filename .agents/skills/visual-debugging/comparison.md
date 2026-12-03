@@ -17,9 +17,9 @@ Compare matching cells so only the factor under study differs.
 
 ## Matched cells
 
-Match subject, time or pose, resolved camera, light, pass and raster size. Reuse the earlier camera from its record. Measure pixel differences within one renderer backend. Compare different backends side by side.
+Match subject, time or pose, resolved camera, light, pass and raster size, reusing the earlier camera from its record. Measure pixel differences within one renderer backend, and compare different backends side by side.
 
-Report each unmatched cell and its cause.
+Report each unmatched cell with its cause.
 
 ## Reading the difference
 
@@ -30,4 +30,4 @@ Report each unmatched cell and its cause.
 | Difference image | Pixel changes, including unintended ones |
 | A measured difference per cell | Which pairs to open first |
 
-Use measured differences to prioritize inspection. Inspect even identical output. Treat unexplained differences outside the target region as regressions.
+Use measured differences to order inspection, and inspect even identical output. Treat an unexplained difference outside the target region as a regression.

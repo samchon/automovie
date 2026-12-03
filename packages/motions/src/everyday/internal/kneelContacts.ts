@@ -29,33 +29,27 @@ import { prepareKneelFoot } from "./prepareKneelFoot";
 export function kneelContacts(
   context: Pick<IAutoMovieMotionHumanActionContext, "entry">,
   keys: readonly kneelKeys.IKey[],
-  phases: readonly IKneelContactsPhasesItem[],
+  phases: readonly IKneelContactsSpanPhase[],
   clock: IAutoMovieMotionClock,
   k: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanContactWindow[] {
-  const contacts: IAutoMovieMotionHumanContactWindow[] = [];
-  const span: (
+  // The windows of one part, found by a walk along the phases.
+  function span(
     part: IAutoMovieMotionHumanContactWindow["part"],
     kind: IAutoMovieMotionHumanContactWindow["kind"],
-    support: IAutoMovieMotionHumanContactWindow.Support,
-    bears: (phase: ISpanBearsPhase) => boolean,
-    lands?: (phase: ISpanLandsPhase) => number,
-    leaves?: (phase: ISpanLeavesPhase) => number,
-  ) => void = (
-    part: IAutoMovieMotionHumanContactWindow["part"],
-    kind: IAutoMovieMotionHumanContactWindow["kind"],
-    support: IAutoMovieMotionHumanContactWindow.Support,
-    bears: (phase: ISpanBearsPhase2) => boolean,
-    lands?: (phase: ISpanLandsPhase2) => number,
-    leaves?: (phase: ISpanLeavesPhase2) => number,
-  ): void => {
+    support: IAutoMovieMotionHumanContactWindow.ISupport,
+    bears: (phase: IKneelContactsPhase4) => boolean,
+    lands?: (phase: IKneelContactsPhase4) => number,
+    leaves?: (phase: IKneelContactsPhase4) => number,
+  ): IAutoMovieMotionHumanContactWindow[] {
+    const contacts: IAutoMovieMotionHumanContactWindow[] = [];
     let open: number | undefined;
     phases.forEach((phase: IKneelContactsSpanPhase, i: number): void => {
       const on: boolean = bears(phase);
-      const t: number = clock.at(phase.name) / clock.duration;
+      const t: number = clock.time(phase.name) / clock.end;
       const next: number =
         i + 1 < phases.length
-          ? clock.at(phases[i + 1]!.name) / clock.duration
+          ? clock.time(phases[i + 1]!.name) / clock.end
           : 1;
       if (on && open === undefined) open = t;
       // A foot that leaves on its toe pads bears until it lifts.
@@ -63,8 +57,8 @@ export function kneelContacts(
         contacts.push({
           part,
           kind,
-          from: open,
-          to: t + (leaves?.(phase) ?? 0) * (next - t),
+          start: open,
+          end: t + (leaves?.(phase) ?? 0) * (next - t),
           support,
         });
         open = undefined;
@@ -74,41 +68,46 @@ export function kneelContacts(
       if (!on && strike < 1) open = t + strike * (next - t);
     });
     if (open !== undefined)
-      contacts.push({ part, kind, from: open, to: 1, support });
-  };
-  for (const side of ["left", "right"] as const) {
-    const floor: IAutoMovieMotionHumanContactWindow.Support =
+      contacts.push({ part, kind, start: open, end: 1, support });
+    return contacts;
+  }
+  return (["left", "right"] as const).flatMap(
+    (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] => {
+    const floor: IAutoMovieMotionHumanContactWindow.ISupport =
       HumanSupportFrame.contact(context, `${side}Foot`);
-    span(
+    const feet: IAutoMovieMotionHumanContactWindow[] = span(
       `${side}Foot`,
       "plant",
       floor,
-      (phase: IKneelContactsPhase): boolean =>
+      (phase: IKneelContactsPhase4): boolean =>
         kneelKeys.still(
           keys[phase.from]!.feet[side],
           keys[phase.to]!.feet[side],
         ),
-      (phase: IKneelContactsPhase2): number =>
+      (phase: IKneelContactsPhase4): number =>
         prepareKneelFoot.arrival(
           keys[phase.from]!.feet[side],
           keys[phase.to]!.feet[side],
         ),
-      (phase: IKneelContactsPhase3): number =>
+      (phase: IKneelContactsPhase4): number =>
         prepareKneelFoot.departure(
           keys[phase.from]!.feet[side],
           keys[phase.to]!.feet[side],
         ),
     );
     const down: number = side === k ? 2 : 3;
-    span(
-      `${side}LowerLeg`,
-      "bear",
-      floor,
-      (phase: IKneelContactsPhase4): boolean =>
-        Math.min(phase.from, phase.to) >= down,
-    );
-  }
-  return contacts;
+    return [
+      ...feet,
+      ...span(
+        `${side}LowerLeg`,
+        "bear",
+        floor,
+        (phase: IKneelContactsPhase4): boolean =>
+          Math.min(phase.from, phase.to) >= down,
+      ),
+    ];
+    },
+  );
 }
 
 /*
@@ -116,57 +115,10 @@ export function kneelContacts(
  */
 type IKneelContactsPhase4 = { from: number; to: number };
 
-/*
- * The record of `IKneelContactsPhase3`'s site.
- */
-type IKneelContactsPhase3 = { from: number; to: number };
 
-/*
- * The record of `IKneelContactsPhase2`'s site.
- */
-type IKneelContactsPhase2 = { from: number; to: number };
 
-/*
- * The record of `IKneelContactsPhase`'s site.
- */
-type IKneelContactsPhase = { from: number; to: number };
 
 /*
  * The record of `IKneelContactsSpanPhase`'s site.
  */
 type IKneelContactsSpanPhase = { name: string; from: number; to: number };
-
-/*
- * The record of `ISpanLeavesPhase2`'s site.
- */
-type ISpanLeavesPhase2 = { from: number; to: number };
-
-/*
- * The record of `ISpanLandsPhase2`'s site.
- */
-type ISpanLandsPhase2 = { from: number; to: number };
-
-/*
- * The record of `ISpanBearsPhase2`'s site.
- */
-type ISpanBearsPhase2 = { from: number; to: number };
-
-/*
- * The record of `ISpanLeavesPhase`'s site.
- */
-type ISpanLeavesPhase = { from: number; to: number };
-
-/*
- * The record of `ISpanLandsPhase`'s site.
- */
-type ISpanLandsPhase = { from: number; to: number };
-
-/*
- * The record of `ISpanBearsPhase`'s site.
- */
-type ISpanBearsPhase = { from: number; to: number };
-
-/*
- * The record of `IKneelContactsPhasesItem`'s site.
- */
-type IKneelContactsPhasesItem = { name: string; from: number; to: number };

@@ -39,10 +39,10 @@ interface IBuildRecord {
 
 /**
  * Function and branch coverage of package directories by the selected tests,
- * using package component tests by default. Run
- * `pnpm test:coverage --root <path> [--root <path>...]
- * [--missed] [--json <file>] [--include <terms>...] [--exclude <terms>...]`,
- * each root a directory or a file relative to the repository.
+ * using package component tests by default. Run `pnpm test:coverage --root
+ * <path> [--root <path>...] [--missed] [--json <file>] [--include <terms>...]
+ * [--exclude <terms>...]`, each root a directory or a file relative to the
+ * repository.
  *
  * The tests run once through the bundled runner (`esbuild.config.mts`), with
  * esbuild's tree shaking off so every module a test imports keeps all its
@@ -51,8 +51,8 @@ interface IBuildRecord {
  * (`NODE_V8_COVERAGE`). Each chunk's coverage is attributed to the modules it
  * holds (`measureModuleCoverage`); a module under a root that no chunk holds
  * counts every function and arm unreached (`listUnloadedCoverage`). Without an
- * `--include` the runner selects component tests named for their owning
- * package when that package has an Evidence configuration.
+ * `--include` the runner selects component tests named for their owning package
+ * when that package has an Evidence configuration.
  *
  * The report lists each module with targets, sorted by path, its reached
  * functions and branch arms over their totals, then each root's totals. The
@@ -148,14 +148,12 @@ function collect(
   build: string,
 ): IModuleCoverage[] {
   const merged: Map<string, IModuleCoverage> = new Map();
-  const inScope: (comment: string) => string | null = (
-    comment: string,
-  ): string | null => {
+  function inScope(comment: string): string | null {
     const file: string = normal(path.resolve(tests, comment));
     return options.roots.some((r: string): boolean => within(r, file))
       ? file
       : null;
-  };
+  }
   const record: string = path.join(build, "build.json");
   if (fs.existsSync(record) && fs.existsSync(v8)) {
     const built: IBuildRecord = JSON.parse(fs.readFileSync(record, "utf8"));
@@ -247,9 +245,7 @@ function print(
   root: string,
   modules: readonly IModuleCoverage[],
 ): void {
-  const share: (targets: readonly IModuleCoverage.ITarget[]) => string = (
-    targets: readonly IModuleCoverage.ITarget[],
-  ): string => {
+  function share(targets: readonly IModuleCoverage.ITarget[]): string {
     const reached: number = targets.filter(
       (target: IModuleCoverage.ITarget): boolean => target.covered,
     ).length;
@@ -258,7 +254,7 @@ function print(
         ? "   -  "
         : `${((100 * reached) / targets.length).toFixed(1).padStart(5)}%`;
     return `${`${reached}/${targets.length}`.padStart(9)} ${rate}`;
-  };
+  }
   const top: string = normal(root);
   console.log("\n        functions          branches   module");
   for (const module of modules) {

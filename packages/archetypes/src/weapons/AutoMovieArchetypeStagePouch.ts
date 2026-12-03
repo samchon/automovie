@@ -1,6 +1,7 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStagePouch as createStagePouchImplementation } from "./internal/createStagePouch";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
+import { StageCarrierConstruction } from "./internal/StageCarrierConstruction";
+import { CartridgeBox } from "./internal/CartridgeBox";
 
 /** Public operations for Auto Movie Archetype Stage Pouch. */
 export namespace AutoMovieArchetypeStagePouch {
@@ -12,13 +13,32 @@ export namespace AutoMovieArchetypeStagePouch {
    *
    * @param params The scene id, optional display dimensions and this carrier's
    *   own fit options.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params?: AutoMovieArchetypeStagePouch.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeStagePouch.Affordance, AutoMovieArchetypeStagePouch.Dimension> {
-    return createStagePouchImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeStagePouch.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStagePouch.Affordance,
+    AutoMovieArchetypeStagePouch.Dimension
+  > {
+    return StageCarrierConstruction(
+      "pouch",
+      params,
+      seed,
+      (builder, d, slots) => {
+        CartridgeBox.lay(
+          builder,
+          d,
+          slots,
+          StageCarrierConstruction.facingWearer,
+        );
+      },
+    );
   }
 
   /**
@@ -28,15 +48,18 @@ export namespace AutoMovieArchetypeStagePouch {
   export type Dimension = "depth" | "length" | "mass" | "thickness" | "width";
 
   /**
-   * The createHolster contact set its shared construction types. This producer
-   * builds belt, lid, slot1, slot10, slot11, slot12, slot13, slot14, slot15,
-   * slot16, slot17, slot18, slot19, slot2, slot20, slot3, slot4, slot5, slot6,
-   * slot7, slot8, slot9, strap.
+   * The carriers' shared affordance ids, documented on
+   * `AutoMovieArchetypeHolster.Affordance`. This producer builds `belt`,
+   * `strap`, `lid` and the twenty slots `slot1` to `slot20`.
    */
   export type Affordance = AutoMovieArchetypeHolster.Affordance;
 
-  /** The model identity, dimensions. */
+  /**
+   * The model's scene id and overrides of the pouch's length, thickness, depth,
+   * width and mass.
+   */
   export type IParams = Pick<
     AutoMovieArchetypeHolster.IParams,
     "id" | "length" | "thickness" | "depth" | "width" | "mass"
-  >;}
+  >;
+}

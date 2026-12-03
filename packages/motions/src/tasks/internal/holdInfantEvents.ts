@@ -8,7 +8,7 @@ import type { IAutoMovieMotionEvent } from "@automovie/interface";
  * Parameter duration: The hold's whole seconds.
  * Parameter rate: Pats a second.
  * Parameter pats: Whether the other palm pats.
- * Returns: The events, by share of the hold.
+ * Returns: The events, in local seconds.
  */
 export function holdInfantEvents(
   settle: number,
@@ -17,11 +17,11 @@ export function holdInfantEvents(
   pats: boolean,
 ): IAutoMovieMotionEvent[] {
   const events: IAutoMovieMotionEvent[] = [
-    { name: "held", share: settle / duration },
+    { name: "held", time: settle },
   ];
   if (pats)
     for (let k: number = 1; settle + k / rate <= duration; k++)
-      events.push({ name: `pat${k}`, share: (settle + k / rate) / duration });
-  events.push({ name: "relax", share: 1 });
+      events.push({ name: `pat${k}`, time: (settle + k / rate) });
+  events.push({ name: "relax", time: duration });
   return events;
 }

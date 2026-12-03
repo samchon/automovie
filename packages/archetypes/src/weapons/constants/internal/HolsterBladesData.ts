@@ -1,9 +1,6 @@
+import { AutoMovieArchetypeBand } from "../../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHolster } from "../../AutoMovieArchetypeHolster";
-import {
-  AutoMovieArchetypeBand,
-  type IAutoMovieArchetypeBand,
-} from "../../../core";
-
 import { AutoMovieArchetypeSword } from "../../AutoMovieArchetypeSword";
 
 export namespace HolsterBladesData {
@@ -17,7 +14,7 @@ export namespace HolsterBladesData {
    * How much longer and wider than its blade a scabbard or a sheath is made,
    * metres: Wulflund's 1.5 and 2 cm.
    */
-  export const FIT: Readonly<{ length: number; width: number }> = {
+  export const FIT: Readonly<IFit> = {
     length: 0.015,
     width: 0.02,
   };
@@ -26,30 +23,36 @@ export namespace HolsterBladesData {
    * A scabbard's or a sheath's length and width made to one of `createSword`'s
    * read swords, whole.
    */
-  export const madeTo = (
+  export function madeTo(
     name: string,
     sword: Readonly<Partial<Record<AutoMovieArchetypeSword.Dimension, number>>>,
-  ): AutoMovieArchetypeHolster.Fitted => ({
-    length: AutoMovieArchetypeBand.metres(
-      sword.bladeLength! + FIT.length,
-      sword.bladeLength! + FIT.length,
-      `${WULFLUND}, on the ${name}'s read ${sword.bladeLength} m blade`,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      sword.bladeWidth! + FIT.width,
-      sword.bladeWidth! + FIT.width,
-      `${WULFLUND}, on the ${name}'s read ${sword.bladeWidth} m blade width`,
-    ),
-  });
+  ): AutoMovieArchetypeHolster.Fitted {
+    return {
+      length: AutoMovieArchetypeBand.metres(
+        sword.bladeLength! + FIT.length,
+        sword.bladeLength! + FIT.length,
+        `${WULFLUND}, on the ${name}'s read ${sword.bladeLength} m blade`,
+      ),
+      width: AutoMovieArchetypeBand.metres(
+        sword.bladeWidth! + FIT.width,
+        sword.bladeWidth! + FIT.width,
+        `${WULFLUND}, on the ${name}'s read ${sword.bladeWidth} m blade width`,
+      ),
+    };
+  }
 
   /*
    * A scabbard's or a sheath's length and width made to a blade of one of
    * `createSword`'s kinds, its bands moved out by the fit, provisional where the
    * blade's are.
    */
-  export const madeFor = (kind: AutoMovieArchetypeSword.Kind): AutoMovieArchetypeHolster.Fitted => {
+  export function madeFor(
+    kind: AutoMovieArchetypeSword.Kind,
+  ): AutoMovieArchetypeHolster.Fitted {
     const blade: Readonly<
-      Partial<Record<AutoMovieArchetypeSword.Dimension, IAutoMovieArchetypeBand>>
+      Partial<
+        Record<AutoMovieArchetypeSword.Dimension, IAutoMovieArchetypeBand>
+      >
     > = AutoMovieArchetypeSword.BANDS[kind];
     const length: IAutoMovieArchetypeBand = blade.bladeLength!;
     const width: IAutoMovieArchetypeBand = blade.bladeWidth!;
@@ -67,5 +70,11 @@ export namespace HolsterBladesData {
         width.provisional,
       ),
     };
-  };
+  }
+
+  /** The `FIT`. */
+  export interface IFit {
+    length: number;
+    width: number;
+  }
 }

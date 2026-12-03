@@ -18,35 +18,82 @@ export function prepareHumanShapeBlend(
   from: Readonly<IAutoMovieMotionHumanPosture["joints"]>,
   to: Readonly<IAutoMovieMotionHumanPosture["joints"]>,
 ): (weight: number) => IAutoMovieMotionHumanPosture["joints"] {
-  const keys: IKey[] = [
-    ...new Set([...Object.keys(from), ...Object.keys(to)]),
-  ].map((name: string): IKey => {
-    const bone: AutoMovieHumanoidBone = name as AutoMovieHumanoidBone;
+  const keys: IKey[] = bonesOf(from, to).map((bone): IKey => {
     const a: readonly [number, number, number] = from[bone] ?? ZERO;
     const b: readonly [number, number, number] = to[bone] ?? ZERO;
     return {
       bone,
       origin: [a[0], a[1], a[2]],
-      difference: [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+      difference: difference(a, b),
     };
   });
   return (weight: number): IAutoMovieMotionHumanPosture["joints"] => {
     const out: IAutoMovieMotionHumanPosture["joints"] = {};
     for (const { bone, origin, difference } of keys)
-      out[bone] = [
-        origin[0] + difference[0] * weight,
-        origin[1] + difference[1] * weight,
-        origin[2] + difference[2] * weight,
-      ];
+      out[bone] = blend(origin, difference[0], difference[1], difference[2], weight);
     return out;
   };
 }
 
 /*
- * One bone's first-shape angles and second-minus-first difference, clinical
- * degrees.
+ * Bind the source angles and output bone order for a moving target whose bone
+ * names are known in preparation.
  */
-interface IKey {
+export function prepareHumanShapeBlendTo(
+  from: Readonly<IAutoMovieMotionHumanPosture["joints"]>,
+  targetShape: Readonly<IAutoMovieMotionHumanPosture["joints"]>,
+): (
+  weight: number,
+  to: Readonly<IAutoMovieMotionHumanPosture["joints"]>,
+) => IAutoMovieMotionHumanPosture["joints"] {
+  const origins: IOrigin[] = bonesOf(from, targetShape).map((bone): IOrigin => {
+    const a: readonly [number, number, number] = from[bone] ?? ZERO;
+    return { bone, origin: [a[0], a[1], a[2]] };
+  });
+  return (weight, to): IAutoMovieMotionHumanPosture["joints"] => {
+    const out: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const { bone, origin } of origins) {
+      const target: readonly [number, number, number] = to[bone] ?? ZERO;
+      out[bone] = blend(
+        origin,
+        target[0] - origin[0],
+        target[1] - origin[1],
+        target[2] - origin[2],
+        weight,
+      );
+    }
+    return out;
+  };
+}
+
+function bonesOf(
+  from: Readonly<IAutoMovieMotionHumanPosture["joints"]>,
+  to: Readonly<IAutoMovieMotionHumanPosture["joints"]>,
+): AutoMovieHumanoidBone[] {
+  return Object.keys({ ...from, ...to }) as AutoMovieHumanoidBone[];
+}
+
+function difference(
+  a: readonly [number, number, number],
+  b: readonly [number, number, number],
+): readonly [number, number, number] {
+  return [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+}
+
+function blend(
+  a: readonly [number, number, number],
+  x: number,
+  y: number,
+  z: number,
+  weight: number,
+): readonly [number, number, number] {
+  return [a[0] + x * weight, a[1] + y * weight, a[2] + z * weight];
+}
+
+/*
+ * One bone's first-shape angles, clinical degrees.
+ */
+interface IOrigin {
   /*
    * The bone.
    */
@@ -56,7 +103,12 @@ interface IKey {
    * The first shape's three clinical angles.
    */
   origin: readonly [number, number, number];
+}
 
+/*
+ * One bone's fixed blend operands, clinical degrees.
+ */
+interface IKey extends IOrigin {
   /*
    * The second shape's angles less the first's.
    */

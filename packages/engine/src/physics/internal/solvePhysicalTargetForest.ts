@@ -9,65 +9,39 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { PHYSICAL_TARGET_LIMITS } from "./PHYSICAL_TARGET_LIMITS";
-import { projectPhysicalJointRotation } from "./projectPhysicalJointRotation";
-import { setPhysicalTargetJointRotation } from "./setPhysicalTargetJointRotation";
-import { solvePhysicalTargetStep } from "./solvePhysicalTargetStep";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
- * Fit metre residuals across one or more fixed-root articulation trees. The
- * caller supplies admitted topology and globally unique joint and bone names.
- * Coordinates are bounded joint radians. The projected poses keep each pivot.
+ * Prepare the fit of metre residuals across one or more fixed-root articulation
+ * trees. The caller supplies admitted topology and globally unique joint and
+ * bone names. Coordinates are bounded joint radians. The projected poses keep
+ * each pivot.
+ * Returns: The fit of one moment's targets, given its residual and
+ * linearization.
  */
-export function solvePhysicalTargetForest(
-  input: IPhysicalTargetForestInput,
-): IPhysicalTargetForestResult {
-  if (
-    input.iterations < 1 ||
-    input.iterations > 64 ||
-    input.tolerance <= 0 ||
-    !input.bones.length ||
-    input.bones.some(
-      (bone: string): boolean =>
-        !input.segments.some(
-          (segment: Pick<IAutoMoviePhysicalSegment, "bone">): boolean =>
-            segment.bone === bone,
-        ),
-    )
-  )
-    throw new Error("Invalid articulated target solve");
-  const selected: Set<string> = new Set(input.bones);
-  let rows: number | undefined;
-  /*
-   * Residual dimensions and finiteness remain invariant during every probe.
-   */
-  const measure: (
-    poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-  ) => number[] = (
-    poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-  ): number[] => {
-    const result: number[] = input.measure(poses);
-    if (
-      !result.length ||
-      result.length > PHYSICAL_TARGET_LIMITS.rows ||
-      (rows !== undefined && rows !== result.length)
-    )
-      throw new Error("Invalid articulated target residual budget");
-    rows = result.length;
-    return result;
-  };
-  const joints: IAutoMoviePhysicalJoint[] = input.joints.filter(
-    (joint: IAutoMoviePhysicalJoint): boolean => selected.has(joint.child),
+export function prepareSolvePhysicalTargetForest(
+  fixed: Pick<IPhysicalTargetForestInput, "segments" | "joints" | "bones">,
+): (
+  moment: Omit<IPhysicalTargetForestInput, "segments" | "joints" | "bones">,
+) => IPhysicalTargetForestResult {
+  // Whether every fitted bone is a declared segment.
+  const declared: boolean =
+    fixed.bones.length !== 0 &&
+    fixed.bones.every((bone: string): boolean =>
+      fixed.segments.some(
+        (segment: Pick<IAutoMoviePhysicalSegment, "bone">): boolean =>
+          segment.bone === bone,
+      ),
+    );
+  const joints: IAutoMoviePhysicalJoint[] = fixed.joints.filter(
+    (joint: IAutoMoviePhysicalJoint): boolean =>
+      fixed.bones.includes(joint.child),
   );
-  const coordinates: {
-    joint: IAutoMoviePhysicalJoint;
-    axis: IAutoMoviePhysicalJointAxis;
-  }[] = joints.flatMap(
+  const coordinates: ISolvePhysicalTargetForestCoordinate[] = joints.flatMap(
     (
       joint: IAutoMoviePhysicalJoint,
-    ): {
-      joint: IAutoMoviePhysicalJoint;
-      axis: IAutoMoviePhysicalJointAxis;
-    }[] =>
+      at: number,
+    ): ISolvePhysicalTargetForestCoordinate[] =>
       joint.axes
         .filter(
           (axis: IAutoMoviePhysicalJointAxis): boolean =>
@@ -76,43 +50,40 @@ export function solvePhysicalTargetForest(
         .map(
           (
             axis: IAutoMoviePhysicalJointAxis,
-          ): {
-            joint: IAutoMoviePhysicalJoint;
-            axis: IAutoMoviePhysicalJointAxis;
-          } => ({
-            joint,
-            axis,
-          }),
+          ): ISolvePhysicalTargetForestCoordinate => ({ at, joint, axis }),
         ),
   );
+  // The bones each joint carries and its coordinates' places, in the joints'
+  // order.
+  const descendants: string[][] = joints.map(
+    (joint: IAutoMoviePhysicalJoint): string[] =>
+      subtree(fixed.joints, joint.child),
+  );
+  const places: number[][] = joints.map((): number[] => []);
+  for (const [index, { at }] of coordinates.entries()) places[at]!.push(index);
+  const build: (
+    input: Omit<IPhysicalTargetForestInput, "segments" | "joints" | "bones">,
+    parameters: readonly number[],
+    base?: Readonly<Record<string, IAutoMovieRigidTransform>>,
+    previous?: readonly number[],
+  ) => Record<string, IAutoMovieRigidTransform> = prepareBuild(
+    joints,
+    coordinates,
+    places,
+    descendants,
+  );
+  return (
+    input: Omit<IPhysicalTargetForestInput, "segments" | "joints" | "bones">,
+  ): IPhysicalTargetForestResult => {
+  if (
+    input.iterations < 1 ||
+    input.iterations > 64 ||
+    input.tolerance <= 0 ||
+    !declared
+  )
+    throw new Error("Invalid articulated target solve");
   if (coordinates.length > PHYSICAL_TARGET_LIMITS.coordinates)
     throw new Error("Articulated target coordinate budget exceeded");
-  const children: Map<string, string[]> = new Map();
-  for (const joint of input.joints) {
-    const branch: string[] = children.get(joint.parent) ?? [];
-    branch.push(joint.child);
-    children.set(joint.parent, branch);
-  }
-  const subtrees: Map<string, string[]> = new Map();
-  const descendants: Map<string, string[]> = new Map(
-    joints.map((joint: IAutoMoviePhysicalJoint): [string, string[]] => [
-      joint.id,
-      subtree(joint.child),
-    ]),
-  );
-  const movedByJoint: Map<
-    IAutoMoviePhysicalJoint,
-    ReadonlySet<string>
-  > = new Map(
-    joints.map(
-      (
-        joint: IAutoMoviePhysicalJoint,
-      ): [IAutoMoviePhysicalJoint, ReadonlySet<string>] => [
-        joint,
-        new Set(descendants.get(joint.id)!),
-      ],
-    ),
-  );
   let values: number[] = coordinates.map(
     ({
       joint,
@@ -143,8 +114,18 @@ export function solvePhysicalTargetForest(
       return Math.max(axis.minimum, Math.min(axis.maximum, angle));
     },
   );
-  let targets: Record<string, IAutoMovieRigidTransform> = build(values);
-  let errors: number[] = measure(targets);
+  let targets: Record<string, IAutoMovieRigidTransform> = build(input, values);
+  let errors: number[] = admitResidual(input.measure(targets));
+  // Residual dimensions remain invariant during every probe.
+  const rows: number = errors.length;
+  function measure(
+    poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
+  ): number[] {
+    const result: number[] = admitResidual(input.measure(poses));
+    if (result.length !== rows)
+      throw new Error("Invalid articulated target residual budget");
+    return result;
+  }
   let iterations: number = 0;
   while (
     iterations < input.iterations &&
@@ -154,7 +135,7 @@ export function solvePhysicalTargetForest(
     iterations++;
     const model: (
       poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-      moved?: ReadonlySet<string>,
+      moved?: readonly string[],
     ) => number[] = input.linearize?.(targets) ?? measure;
     const baseline: number[] = model(targets);
     if (baseline.length !== errors.length)
@@ -165,8 +146,8 @@ export function solvePhysicalTargetForest(
     // while a coordinate changes side, so its model is exact to first order
     // in the orthant the step lands in (the orthant-wise linearization of
     // Andrew and Gao 2007).
-    const probe = (index: number, direction: number): number[] => {
-      const { joint, axis }: (typeof coordinates)[number] = coordinates[index]!;
+    function probe(index: number, direction: number): number[] {
+      const { at, axis }: (typeof coordinates)[number] = coordinates[index]!;
       const room: number =
         direction > 0
           ? axis.maximum - values[index]!
@@ -185,21 +166,18 @@ export function solvePhysicalTargetForest(
       const shifted: number[] = [...values];
       shifted[index] = shifted[index]! + step;
       const residual: number[] = model(
-        build(shifted, targets, values),
-        movedByJoint.get(joint),
+        build(input, shifted, targets, values),
+        descendants[at]!,
       );
       if (residual.length !== errors.length)
         throw new Error("Invalid articulated target linearization");
       return residual.map(
         (value: number, row: number): number => (value - baseline[row]!) / step,
       );
-    };
+    }
     const forward: number[][] = coordinates.map(
       (_: (typeof coordinates)[number], index: number): number[] =>
         probe(index, 1),
-    );
-    const backward: (number[] | undefined)[] = coordinates.map(
-      (): undefined => undefined,
     );
     const bounds: IAutoMovieSolvePhysicalTargetStep.IInput["coordinates"] =
       coordinates.map(
@@ -212,18 +190,22 @@ export function solvePhysicalTargetForest(
           maximum: axis.maximum,
         }),
       );
-    const solve = (columns: number[][]): number[] =>
-      solvePhysicalTargetStep({
+    function solve(columns: number[][]): number[] {
+      return AutoMovieEnginePhysics.solvePhysicalTargetStep({
         columns,
         errors,
         coordinates: bounds,
         damping: 0.001,
       });
+    }
     // The ordinary step reads every slope forward; when no backtrack of it
     // lowers the measured residual, the one-sided step is tried.
     const plain: number[] = solve(forward);
-    const oneSided = (): number[] => {
+    function oneSided(): number[] {
       const sides: number[] = coordinates.map((): number => 1);
+      const backward: (number[] | undefined)[] = coordinates.map(
+        (): undefined => undefined,
+      );
       let delta: number[] = plain;
       for (let round: number = 0; round < coordinates.length; round++) {
         let changed: boolean = false;
@@ -231,7 +213,8 @@ export function solvePhysicalTargetForest(
           const side: number = delta[index]! < 0 ? -1 : 1;
           if (side === sides[index]) continue;
           sides[index] = side;
-          if (side < 0) backward[index] ??= probe(index, -1);
+          if (side < 0 && backward[index] === undefined)
+            backward[index] = probe(index, -1);
           changed = true;
         }
         if (!changed) break;
@@ -247,7 +230,7 @@ export function solvePhysicalTargetForest(
       return delta.map((value: number, index: number): number =>
         (value < 0 ? -1 : 1) === sides[index] ? value : 0,
       );
-    };
+    }
     let accepted: boolean = false;
     const before: number = Math.hypot(...errors);
     for (const direction of [(): number[] => plain, oneSided]) {
@@ -268,6 +251,7 @@ export function solvePhysicalTargetForest(
             ),
         );
         const poses: Record<string, IAutoMovieRigidTransform> = build(
+          input,
           candidate,
           targets,
           values,
@@ -290,45 +274,65 @@ export function solvePhysicalTargetForest(
       break;
   }
   return { targets, residual: Math.hypot(...errors), iterations };
+  };
+}
 
-  /*
-   * Compile each actual tree branch once for this admitted profile invocation.
-   */
-  function subtree(bone: string): string[] {
-    const previous: string[] | undefined = subtrees.get(bone);
-    if (previous) return previous;
-    const result: string[] = [
-      bone,
-      ...(children.get(bone) ?? []).flatMap((child: string): string[] =>
-        subtree(child),
-      ),
-    ];
-    subtrees.set(bone, result);
-    return result;
-  }
+/*
+ * Admit a residual's dimension.
+ */
+function admitResidual(residual: number[]): number[] {
+  if (!residual.length || residual.length > PHYSICAL_TARGET_LIMITS.rows)
+    throw new Error("Invalid articulated target residual budget");
+  return residual;
+}
 
-  /*
-   * Admit the seed once, then own only branches changed from the accepted pose.
-   * The shared setter replaces vectors on mutable pose shells, so unchanged
-   * accepted branches remain borrowed and untouched.
-   */
-  function build(
+/*
+ * A bone and every bone below it, depth first.
+ */
+function subtree(
+  joints: readonly IAutoMoviePhysicalJoint[],
+  bone: string,
+): string[] {
+  return [
+    bone,
+    ...joints
+      .filter((joint): boolean => joint.parent === bone)
+      .flatMap((joint): string[] => subtree(joints, joint.child)),
+  ];
+}
+
+/*
+ * Prepare the poses of a candidate. They admit the seed once, then own only
+ * branches changed from the accepted pose. The shared setter replaces vectors on
+ * mutable pose shells, so unchanged accepted branches remain borrowed and
+ * untouched.
+ */
+function prepareBuild(
+  joints: readonly IAutoMoviePhysicalJoint[],
+  coordinates: readonly ISolvePhysicalTargetForestCoordinate[],
+  places: readonly (readonly number[])[],
+  descendants: readonly string[][],
+): (
+  input: Pick<IPhysicalTargetForestInput, "targets">,
+  parameters: readonly number[],
+  base?: Readonly<Record<string, IAutoMovieRigidTransform>>,
+  previous?: readonly number[],
+) => Record<string, IAutoMovieRigidTransform> {
+  const updates = joints.map((joint, index) => ({
+    project: AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(joint),
+    set: AutoMovieEnginePhysics.prepareSetPhysicalTargetJointRotation(joint, descendants[index]!),
+  }));
+  return (
+    input: Pick<IPhysicalTargetForestInput, "targets">,
     parameters: readonly number[],
     base?: Readonly<Record<string, IAutoMovieRigidTransform>>,
     previous?: readonly number[],
-  ): Record<string, IAutoMovieRigidTransform> {
-    const changed: Set<IAutoMoviePhysicalJoint> = new Set(
-      coordinates.flatMap(
-        (
-          coordinate: (typeof coordinates)[number],
-          index: number,
-        ): IAutoMoviePhysicalJoint[] =>
-          previous === undefined || parameters[index] !== previous[index]
-            ? [coordinate.joint]
-            : [],
-      ),
-    );
-    const poses: Record<string, IAutoMovieRigidTransform> = base
+  ): Record<string, IAutoMovieRigidTransform> => {
+    const changed: boolean[] = joints.map((): boolean => false);
+    for (const [index, { at }] of coordinates.entries())
+      if (previous === undefined || parameters[index] !== previous[index])
+        changed[at] = true;
+    let poses: Record<string, IAutoMovieRigidTransform> = base
       ? { ...base }
       : Object.fromEntries(
           Object.entries(input.targets).map(
@@ -344,37 +348,29 @@ export function solvePhysicalTargetForest(
             ],
           ),
         );
-    if (base) {
-      const owned: Set<string> = new Set();
-      for (const joint of changed)
-        for (const bone of descendants.get(joint.id)!)
-          if (!owned.has(bone)) {
-            poses[bone] = { ...base[bone]! };
-            owned.add(bone);
-          }
-    }
-    for (const joint of joints) {
-      if (base && !changed.has(joint)) continue;
+    if (base)
+      for (const [at, bones] of descendants.entries())
+        if (changed[at])
+          for (const bone of bones) poses[bone] = { ...base[bone]! };
+    for (const [at, update] of updates.entries()) {
+      if (base && !changed[at]) continue;
       const relative: IAutoMovieRigidTransform["rotation"] = {
         x: 0,
         y: 0,
         z: 0,
         w: 1,
       };
-      for (let index: number = 0; index < coordinates.length; index++)
-        if (coordinates[index]!.joint === joint)
-          relative[coordinates[index]!.axis.axis] = Math.tan(
-            Math.max(
-              -Math.PI + 1e-12,
-              Math.min(Math.PI - 1e-12, parameters[index]!),
-            ) / 2,
-          );
+      for (const index of places[at]!)
+        relative[coordinates[index]!.axis.axis] = Math.tan(
+          Math.max(
+            -Math.PI + 1e-12,
+            Math.min(Math.PI - 1e-12, parameters[index]!),
+          ) / 2,
+        );
       const norm: number = Math.hypot(relative.x, relative.y, relative.z, 1);
-      setPhysicalTargetJointRotation(
+      poses = update.set(
         poses,
-        joint,
-        descendants.get(joint.id)!,
-        projectPhysicalJointRotation(joint, {
+        update.project({
           x: relative.x / norm,
           y: relative.y / norm,
           z: relative.z / norm,
@@ -383,7 +379,7 @@ export function solvePhysicalTargetForest(
       );
     }
     return poses;
-  }
+  };
 }
 
 /*
@@ -404,3 +400,12 @@ type IPhysicalTargetForestResult =
   IAutoMovieSolvePhysicalArticulationTargets.IResult & {
     readonly iterations: number;
   };
+
+interface ISolvePhysicalTargetForestCoordinate {
+  /*
+   * The joint's position among the selected joints.
+   */
+  at: number;
+  joint: IAutoMoviePhysicalJoint;
+  axis: IAutoMoviePhysicalJointAxis;
+}

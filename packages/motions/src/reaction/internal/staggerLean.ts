@@ -1,17 +1,19 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { walkReach } from "../../actions/internal/walkReach";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { staggerBounds } from "./staggerBounds";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
+import { WALK_REACH_EXTENSION } from "../../compose/locomotion/walkReach";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A stagger's trunk and the root that carries it, as prepared curves of the
- * recovery's courses (`staggerRecover`).
+ * recovery's trajectories (`staggerRecover`).
  *
  * The trunk bends about the hips against the fall, the hip strategy (Horak and
  * Nashner 1986, J Neurophysiol 55:1369), which counter-rotates the upper body
@@ -36,10 +38,10 @@ import { staggerBounds } from "./staggerBounds";
  * shift that follows it (`staggerBounds.REACTION`, `staggerBounds.TRANSFER`),
  * so it starts from the entry's upright trunk.
  *
- * The root carries the centre of mass on its course less the shift the trunk's
+ * The root carries the centre of mass on its trajectory less the shift the trunk's
  * tilt makes of it, the measured shift per sine of pitch and roll
  * (`staggerKnots.bending`), so the displayed centre of mass keeps the
- * pendulum's course whatever the trunk does.
+ * pendulum's trajectory whatever the trunk does.
  * Parameter body: The body.
  * Parameter entry: The posture the push meets.
  * Parameter walk: The centre of mass's travel, the extrapolated centre of mass on
@@ -56,24 +58,23 @@ export function staggerLean(
   entry: IAutoMovieMotionHumanActionContext["entry"],
   walk: IStaggerLeanWalk,
   bend: Record<StaggerLeanBendEntry, IAutoMovieVector3>,
-): (seconds: number) => IStaggerLeanResult {
-  const forward: IAutoMovieVector3 = HumanFrame.point(
-    { origin: { x: 0, y: 0, z: 0 }, yaw: entry.posture.yaw },
-    { x: 0, y: 0, z: 1 },
-  );
+): (t: number) => IStaggerLeanResult2 {
+  const forward: IAutoMovieVector3 = prepareHumanFramePoint({
+    origin: { x: 0, y: 0, z: 0 },
+    yaw: entry.posture.yaw,
+  })({ x: 0, y: 0, z: 1 });
   const across: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
   const length: number = staggerBounds.PENDULUM * body.measure.hipHeight;
-  const onset: number = motionHumanTiming.seconds(
-    staggerBounds.REACTION,
-  );
-  const rise: number = motionHumanTiming.seconds(
-    staggerBounds.TRANSFER,
-  );
-  const rolling: number = AutoMovieEngineVector3.dot(bend.roll, across) < 0 ? -1 : 1;
+  const onset: number = humanTimingSeconds(staggerBounds.REACTION);
+  const rise: number = humanTimingSeconds(staggerBounds.TRANSFER);
+  const rolling: number =
+    AutoMovieEngineVector3.dot(bend.roll, across) < 0 ? -1 : 1;
   const root: IAutoMovieVector3 = entry.posture.root;
-  return (seconds: number): IStaggerLeanResult2 => {
-    const travel: IAutoMovieVector3 = walk.course(seconds);
-    const xi: IAutoMovieVector3 = walk.extrapolated(seconds);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  return (t: number): IStaggerLeanResult2 => {
+    const travel: IAutoMovieVector3 = walk.trajectory(t);
+    const xi: IAutoMovieVector3 = walk.extrapolated(t);
 
     // The lead v / omega0 of the extrapolated centre of mass over the centre.
     const lead: IAutoMovieVector3 = {
@@ -82,26 +83,26 @@ export function staggerLean(
       z: xi.z - (walk.centre.z + travel.z),
     };
     const size: number = AutoMovieEngineVector3.length(lead);
-    const ease: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, (seconds - onset) / rise)),
+    const ease: number = share(
+      Math.min(1, Math.max(0, (t - onset) / rise)),
     );
     const angle: number =
       size > 0
         ? ease *
           Math.min(
-            walkReach.EXTENSION,
+            WALK_REACH_EXTENSION,
             (Math.atan(size / length) * 180) / Math.PI,
           )
         : 0;
-    const against: (axis: IAutoMovieVector3) => number = (
-      axis: IAutoMovieVector3,
-    ): number => (size > 0 ? -AutoMovieEngineVector3.dot(lead, axis) / size : 0);
+    function against(axis: IAutoMovieVector3): number {
+      return size > 0 ? -AutoMovieEngineVector3.dot(lead, axis) / size : 0;
+    }
     const trunk: IStaggerLeanTrunk = {
       pitch: angle * against(forward),
       roll: rolling * angle * against(across),
     };
 
-    // The root carries the centre on its course less the trunk's shift.
+    // The root carries the centre on its trajectory less the trunk's shift.
     const p: number = Math.sin((trunk.pitch * Math.PI) / 180);
     const r: number = Math.sin((trunk.roll * Math.PI) / 180);
     return {
@@ -125,29 +126,13 @@ type IStaggerLeanTrunk = { pitch: number; roll: number };
  * The record of `IStaggerLeanResult2`'s site.
  */
 type IStaggerLeanResult2 = {
-  trunk: IStaggerLeanTrunkResult2;
+  trunk: IStaggerLeanTrunk;
   root: IAutoMovieVector3;
   ease: number;
 };
 
-/*
- * The record of `IStaggerLeanTrunkResult2`'s site.
- */
-type IStaggerLeanTrunkResult2 = { pitch: number; roll: number };
 
-/*
- * The record of `IStaggerLeanResult`'s site.
- */
-type IStaggerLeanResult = {
-  trunk: IStaggerLeanTrunkResult;
-  root: IAutoMovieVector3;
-  ease: number;
-};
 
-/*
- * The record of `IStaggerLeanTrunkResult`'s site.
- */
-type IStaggerLeanTrunkResult = { pitch: number; roll: number };
 
 /*
  * The alternatives of `StaggerLeanBendEntry`'s site.
@@ -158,7 +143,7 @@ type StaggerLeanBendEntry = "pitch" | "roll";
  * The record of `IStaggerLeanWalk`'s site.
  */
 type IStaggerLeanWalk = {
-  course: (seconds: number) => IAutoMovieVector3;
-  extrapolated: (seconds: number) => IAutoMovieVector3;
+  trajectory: (t: number) => IAutoMovieVector3;
+  extrapolated: (t: number) => IAutoMovieVector3;
   centre: IAutoMovieVector3;
 };

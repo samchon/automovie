@@ -2,13 +2,12 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
-
-import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 
 /*
  * Prepare the workout's floor penetration over its observed colliders: how far
@@ -23,37 +22,20 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  */
 export function workoutFloorClearance(
   body: IAutoMovieMotionHumanBody,
-  requested: ReadonlySet<AutoMovieHumanoidBone>,
+  requested: readonly AutoMovieHumanoidBone[],
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  projection?: ReturnType<typeof prepareHumanPostureProjection>,
+  projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => number {
-  const frames: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
-    body,
-    requested,
-  );
-  const minimum: ReturnType<typeof HumanColliders.prepareMinima> =
-    HumanColliders.prepareMinima(body, [requested]);
+  const frames: IHumanPoseBones = preparePoseBones(body, requested);
+  const minimum: ReturnType<typeof prepareHumanColliderMinima> =
+    prepareHumanColliderMinima(body, [requested]);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
   ): number => {
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
-      prepareHumanPoseResolution(resolution);
-    const bones: ReturnType<typeof poseBones> = frames(
-      resolveHumanPosture.seeded(
-        body,
-        posture,
-        undefined,
-        undefined,
-        read,
-        undefined,
-        projection,
-      ).pose,
-      read(),
-    );
+    const bones: IAutoMovieResolvedBones = frames(resolve(posture).pose);
     return -Math.min(0, minimum(bones)[0]!);
   };
 }

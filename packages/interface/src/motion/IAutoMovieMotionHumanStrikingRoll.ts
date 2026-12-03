@@ -34,7 +34,7 @@ export namespace IAutoMovieMotionHumanStrikingRoll {
     tried: readonly (readonly number[])[];
 
     /** Each value's freedom: its bounds or period and its refinement step. */
-    freedoms: readonly IAutoMovieMotionHumanFreedomChoice.Freedom[];
+    freedoms: readonly IAutoMovieMotionHumanFreedomChoice.IFreedom[];
 
     /** The point of the tool the pose keeps, metres behind its working point. */
     back: number;

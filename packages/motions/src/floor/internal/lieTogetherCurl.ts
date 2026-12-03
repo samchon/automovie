@@ -1,15 +1,20 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 
 /*
  * The curl of a spooning body onto its partner's back: the lumbar spine flexes
@@ -67,18 +72,15 @@ export namespace lieTogetherCurl {
     target: IAutoMovieVector3,
     normal: IAutoMovieVector3,
     partner: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
   ): ICurl {
-    const own: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      HumanTrunk.resolve(
-        body,
-        posture,
-        undefined,
-        undefined,
-        new Set<AutoMovieHumanoidBone>(["spine", "chest", "neck", "head"]),
-      );
-    const at = (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-      own.get(bone)!.worldPosition;
+    const own: IAutoMovieResolvedBones = prepareResolveHumanTrunk(
+      body,
+      ["spine", "chest", "neck", "head"],
+    )(posture);
+    function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+      return own[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+    }
 
     // The trunk's frame at the lumbar joint: its long axis, its front
     // (toward the partner's back) and its left, the axis of its flexion.
@@ -88,73 +90,93 @@ export namespace lieTogetherCurl {
     );
     const toward: IAutoMovieVector3 = { x: -normal.x, y: 0, z: -normal.z };
     const front: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(toward, AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(toward, axis))),
+      AutoMovieEngineVector3.subtract(
+        toward,
+        AutoMovieEngineVector3.scale(
+          axis,
+          AutoMovieEngineVector3.dot(toward, axis),
+        ),
+      ),
     );
     const left: IAutoMovieVector3 = AutoMovieEngineVector3.cross(axis, front);
 
     // The flexion that brings the sternum's reach toward the back to the
     // target's, on its circle about the lumbar joint.
-    const sternum: IAutoMovieVector3 = HumanTrunk.region(
-      body,
-      posture,
-      "sternum",
-    ).point;
-    const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(sternum, pivot);
+    const sternum: IAutoMovieVector3 =
+      prepareHumanTrunkRegion({ body, region: "sternum" })(posture).point;
+    const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      sternum,
+      pivot,
+    );
     const up: number = AutoMovieEngineVector3.dot(arm, axis);
     const out: number = AutoMovieEngineVector3.dot(arm, front);
     const goal: number = Math.max(
       -1,
       Math.min(
         1,
-        (out + AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(target, sternum), front)) /
+        (out +
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(target, sternum),
+            front,
+          )) /
           Math.hypot(up, out),
       ),
     );
     const flexion: number = Math.max(
       0,
       Math.min(
-        AutoMovieMotionHumanRange.degrees("spine", "flexion", "full"),
+        prepareHumanRangeDegrees("spine", "flexion")("full"),
         ((Math.asin(goal) - Math.atan2(out, up)) * 180) / Math.PI,
       ),
     );
 
     // The head's centre turned with the trunk: the curl shrinks to the share
     // of the head's approach that leaves the two heads' radii apart.
-    const centre = (
+    function centre(
       head: IAutoMovieVector3,
       neck: IAutoMovieVector3,
       radius: number,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         head,
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(head, neck)), radius),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.normalize(
+            AutoMovieEngineVector3.subtract(head, neck),
+          ),
+          radius,
+        ),
       );
-    const turned = (
+    }
+    const rotate = AutoMovieEngineQuaternion.prepareAxisAngle(left);
+    function turned(
       degrees: number,
       point: IAutoMovieVector3,
-    ): IAutoMovieVector3 => {
-      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        left,
-        degrees,
-      );
+    ): IAutoMovieVector3 {
+      const turn: IAutoMovieQuaternion = rotate(degrees);
       return AutoMovieEngineVector3.add(
         pivot,
-        AutoMovieEngineQuaternion.rotateVector(turn, AutoMovieEngineVector3.subtract(point, pivot)),
+        AutoMovieEngineQuaternion.rotateVector(
+          turn,
+          AutoMovieEngineVector3.subtract(point, pivot),
+        ),
       );
-    };
+    }
     const mine: IAutoMovieVector3 = centre(
       at("head"),
       at("neck"),
       body.measure.headRadius,
     );
     const theirs: IAutoMovieVector3 = centre(
-      bones.get("head")!.worldPosition,
-      bones.get("neck")!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.head]!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.neck]!.worldPosition,
       partner.measure.headRadius,
     );
     const clear: number = body.measure.headRadius + partner.measure.headRadius;
     const before: number = AutoMovieEngineVector3.distance(mine, theirs);
-    const after: number = AutoMovieEngineVector3.distance(turned(flexion, mine), theirs);
+    const after: number = AutoMovieEngineVector3.distance(
+      turned(flexion, mine),
+      theirs,
+    );
     const share: number =
       after >= clear
         ? 1
@@ -176,32 +198,43 @@ export namespace lieTogetherCurl {
     );
     return {
       flexion: kept,
-      shift: AutoMovieEngineVector3.scale(across, AutoMovieEngineVector3.dot(miss, across)),
+      shift: AutoMovieEngineVector3.scale(
+        across,
+        AutoMovieEngineVector3.dot(miss, across),
+      ),
     };
   }
 
   /*
-   * A posture curled by a share of a curl.
-   * Parameter posture: The posture.
+   * Prepare a posture curled by a ratio of a curl.
    * Parameter curl: The curl.
-   * Parameter share: Its share, 0 to 1.
-   * Returns: The curled posture.
+   * Returns: A reader of the curled posture from the posture and the ratio, 0
+   * to 1.
    */
-  export function apply(
-    posture: IAutoMovieMotionHumanPosture,
+  export function prepareApply(
     curl: ICurl,
-    share: number,
-  ): IAutoMovieMotionHumanPosture {
-    if (curl.flexion === 0) return posture;
-    const was: readonly [number, number, number] = posture.joints.spine ?? [
-      0, 0, 0,
-    ];
-    return {
-      ...posture,
-      joints: {
-        ...posture.joints,
-        spine: [was[0] + curl.flexion * share, was[1], was[2]],
-      },
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+    ratio: number,
+  ) => IAutoMovieMotionHumanPosture {
+    if (curl.flexion === 0)
+      return (
+        posture: IAutoMovieMotionHumanPosture,
+      ): IAutoMovieMotionHumanPosture => posture;
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      ratio: number,
+    ): IAutoMovieMotionHumanPosture => {
+      const was: readonly [number, number, number] = posture.joints.spine ?? [
+        0, 0, 0,
+      ];
+      return {
+        ...posture,
+        joints: {
+          ...posture.joints,
+          spine: [was[0] + curl.flexion * ratio, was[1], was[2]],
+        },
+      };
     };
   }
 }

@@ -137,7 +137,7 @@ export namespace IAutoMovieHumanHeadPrior {
   /** Ratios from public inputs to places the inputs do not define. */
   export interface IRatios {
     /**
-     * Menton above the neck ring, per neck length. The neck length is a course,
+     * Menton above the neck ring, per neck length. The neck length is a path,
      * not a landmark difference, so this places the head on it. Observed.
      */
     neck: number;
@@ -183,12 +183,7 @@ export namespace IAutoMovieHumanHeadPrior {
      * Burstone 1980: 3 (1), 2 (1)); section relief reuses them as explicit
      * shape priors, not achieved personal peaks or border directions.
      */
-    lips: {
-      /** Upper lip's clinical peak-protrusion prior, millimetres. */
-      upper: number;
-      /** Lower lip's clinical peak-protrusion prior, millimetres. */
-      lower: number;
-    };
+    lips: IProfileLips;
 
     /**
      * Sublabiale behind the li-pg line, millimetres: Legan and Burstone 1980's
@@ -217,6 +212,17 @@ export namespace IAutoMovieHumanHeadPrior {
      * 0.882 in men.
      */
     bridge: number;
+  }
+
+  /**
+   * Clinical lip peak-protrusion priors perpendicular to the Sn-Pg' line, in
+   * millimetres: Legan and Burstone 1980.
+   */
+  export interface IProfileLips {
+    /** Upper lip's clinical peak-protrusion prior, millimetres. */
+    upper: number;
+    /** Lower lip's clinical peak-protrusion prior, millimetres. */
+    lower: number;
   }
 
   /** The face's frame beside the midline, per its own measures. */

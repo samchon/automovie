@@ -27,96 +27,71 @@ export function markMotionCaptureCase(
   props: IAutoMovieMotionHumanMotionCaptureOverlays,
 ): IAutoMovieMark[] {
   // A kind per colour, labelled by the overlays drawn in it.
-  const uses: Map<number, Set<string>> = new Map();
-  const use: (color: number, what: string) => void = (
-    color: number,
-    what: string,
-  ): void => {
-    const known: Set<string> | undefined = uses.get(color);
-    if (known === undefined) uses.set(color, new Set([what]));
-    else known.add(what);
-  };
+  const colors: Record<number, "trail" | "target" | "trail and target"> = {};
   for (const trail of props.trails)
-    if (trail.points.length !== 0) use(trail.color, "trail");
-  for (const target of props.targets) use(target.color, "target");
-  const kind: (
-    color: number,
-  ) => Pick<IAutoMovieMark, MarkMotionCaptureCaseKind> = (
-    color: number,
-  ): Pick<IAutoMovieMark, MarkMotionCaptureCaseKindResult> => {
-    const hex: string = color.toString(16).padStart(6, "0");
-    return {
+    if (trail.points.length !== 0) colors[trail.color] = "trail";
+  for (const target of props.targets)
+    colors[target.color] =
+      colors[target.color] === undefined || colors[target.color] === "target"
+        ? "target"
+        : "trail and target";
+  const kinds: Record<number, Pick<IAutoMovieMark, "kind" | "label">> = {};
+  for (const [color, used] of Object.entries(colors)) {
+    const hex: string = Number(color).toString(16).padStart(6, "0");
+    kinds[Number(color)] = {
       kind: `case/${hex}`,
-      label: `${[...uses.get(color)!].join(" and ")} ${hex}`,
-      color,
+      label: `${used} ${hex}`,
     };
-  };
-  const flat: (points: readonly IAutoMovieVector3[]) => number[] = (
-    points: readonly IAutoMovieVector3[],
-  ): number[] =>
-    points.flatMap((p: IAutoMovieVector3): number[] => [p.x, p.y, p.z]);
+  }
+  function flat(points: readonly IAutoMovieVector3[]): number[] {
+    return points.flatMap((p: IAutoMovieVector3): number[] => [p.x, p.y, p.z]);
+  }
 
   const marks: IAutoMovieMark[] = [];
-  props.trails.forEach(
-    (
-      trail: IAutoMovieMotionHumanMotionCaptureOverlays["trails"][number],
-      index: number,
-    ): void => {
-      if (trail.points.length === 0) return;
+  for (const [index, trail] of props.trails.entries()) {
+    if (trail.points.length === 0) continue;
+    marks.push({
+      path: `case/trail/${index}`,
+      ...kinds[trail.color]!,
+      color: trail.color,
+      shape:
+        trail.points.length === 1
+          ? { type: "points", points: flat(trail.points) }
+          : { type: "polyline", points: flat(trail.points), closed: false },
+      flagged: false,
+      anchor: null,
+    });
+  }
+  for (const [index, target] of props.targets.entries())
+    marks.push({
+      path: `case/target/${index}`,
+      ...kinds[target.color]!,
+      color: target.color,
+      shape: { type: "points", points: flat([target.at]) },
+      flagged: false,
+      anchor: null,
+    });
+  for (const [index, set] of props.drift.entries()) {
+    const within: IAutoMovieVector3[] = [];
+    const beyond: IAutoMovieVector3[] = [];
+    for (const sample of set.samples)
+      (sample.drift > set.limit ? beyond : within).push(sample.at);
+    for (const [flagged, samples] of [
+      [false, within],
+      [true, beyond],
+    ] as const) {
+      if (samples.length === 0) continue;
       marks.push({
-        path: `case/trail/${index}`,
-        ...kind(trail.color),
-        shape:
-          trail.points.length === 1
-            ? { type: "points", points: flat(trail.points) }
-            : { type: "polyline", points: flat(trail.points), closed: false },
-        flagged: false,
+        path: `case/drift/${index}/${flagged ? "beyond" : "within"}`,
+        kind: "case/drift",
+        label: "drift",
+        color: DRIFT,
+        shape: { type: "points", points: flat(samples) },
+        flagged,
         anchor: null,
       });
-    },
-  );
-  props.targets.forEach(
-    (
-      target: IAutoMovieMotionHumanMotionCaptureOverlays["targets"][number],
-      index: number,
-    ): void => {
-      marks.push({
-        path: `case/target/${index}`,
-        ...kind(target.color),
-        shape: { type: "points", points: flat([target.at]) },
-        flagged: false,
-        anchor: null,
-      });
-    },
-  );
-  props.drift.forEach(
-    (
-      set: IAutoMovieMotionHumanMotionCaptureOverlays["drift"][number],
-      index: number,
-    ): void => {
-      for (const beyond of [false, true]) {
-        const samples: IAutoMovieVector3[] = set.samples
-          .filter(
-            (sample: IMarkMotionCaptureCaseSamplesSample): boolean =>
-              sample.drift > set.limit === beyond,
-          )
-          .map(
-            (sample: IMarkMotionCaptureCaseSamplesSample2): IAutoMovieVector3 =>
-              sample.at,
-          );
-        if (samples.length === 0) continue;
-        marks.push({
-          path: `case/drift/${index}/${beyond ? "beyond" : "within"}`,
-          kind: "case/drift",
-          label: "drift",
-          color: DRIFT,
-          shape: { type: "points", points: flat(samples) },
-          flagged: beyond,
-          anchor: null,
-        });
-      }
-    },
-  );
+    }
+  }
   return marks;
 }
 /*
@@ -124,29 +99,3 @@ export function markMotionCaptureCase(
  * reserves for nothing.
  */
 const DRIFT: number = 0x7b4fa8;
-
-/*
- * The record of `IMarkMotionCaptureCaseSamplesSample2`'s site.
- */
-type IMarkMotionCaptureCaseSamplesSample2 = {
-  at: IAutoMovieVector3;
-  drift: number;
-};
-
-/*
- * The record of `IMarkMotionCaptureCaseSamplesSample`'s site.
- */
-type IMarkMotionCaptureCaseSamplesSample = {
-  at: IAutoMovieVector3;
-  drift: number;
-};
-
-/*
- * The alternatives of `MarkMotionCaptureCaseKindResult`'s site.
- */
-type MarkMotionCaptureCaseKindResult = "kind" | "label" | "color";
-
-/*
- * The alternatives of `MarkMotionCaptureCaseKind`'s site.
- */
-type MarkMotionCaptureCaseKind = "kind" | "label" | "color";

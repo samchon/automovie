@@ -1,10 +1,9 @@
 import type {
-  AutoMovieHumanSex as AutoMovieHumanSexType,
+  AutoMovieHumanSex,
   IAutoMovieHumanFacePlan,
   IAutoMovieHumanHeadIdentity,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSex } from "../typings/AutoMovieHumanSex";
 import { AutoMovieHumanHeadArcs } from "./AutoMovieHumanHeadArcs";
 
 /**
@@ -50,9 +49,9 @@ export namespace AutoMovieHumanFacePlan {
    */
   export function exponent(
     head: IAutoMovieHumanHeadIdentity,
-    sex: AutoMovieHumanSexType,
+    sex: AutoMovieHumanSex,
   ): number {
-    const norm: IExponentNorm = NORMS[sex === AutoMovieHumanSex.Female ? 0 : 1];
+    const norm: IExponentNorm = NORMS[sex === "female" ? 0 : 1];
     const scale: number = head.faceWidth / norm.zy;
     const a: number = (scale * norm.tt) / 2;
     const b: number =

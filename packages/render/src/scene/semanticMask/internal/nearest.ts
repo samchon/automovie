@@ -6,13 +6,10 @@ import type * as THREE from "three";
  * descendant inherits its closest root's identity; an unclaimed chain returns
  * undefined so the caller can count and paint reserved background.
  */
-export const nearest: (
+export function nearest(
   object: THREE.Object3D,
   roots: ReadonlyMap<THREE.Object3D, IAutoMovieSemanticMaskEntry>,
-) => IAutoMovieSemanticMaskEntry | undefined = (
-  object: THREE.Object3D,
-  roots: ReadonlyMap<THREE.Object3D, IAutoMovieSemanticMaskEntry>,
-): IAutoMovieSemanticMaskEntry | undefined => {
+): IAutoMovieSemanticMaskEntry | undefined {
   let current: THREE.Object3D | null = object;
   while (current !== null) {
     const entry: IAutoMovieSemanticMaskEntry | undefined = roots.get(current);
@@ -20,4 +17,4 @@ export const nearest: (
     current = current.parent;
   }
   return undefined;
-};
+}

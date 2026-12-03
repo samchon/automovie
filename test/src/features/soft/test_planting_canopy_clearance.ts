@@ -20,35 +20,32 @@ import {
  *
  * Scenarios:
  *
- * 1. A vertical stem of radius 1/4 crosses a room's X/Z half-width 1/5;
- *    radius 1/8 is a valid adjacent case.
- * 2. An identity-oriented leaf card of full width 1/2 crosses the same wall;
- *    width 1/4 fits. Its centres lie on the zero-X trunk in both cases.
- * 3. Full per-axis member scale doubles the narrow card's X extent and must
- *    refuse it, while the same unit-scale member remains admitted.
- * 4. Growth zero has no stem/card volume to reject, and semantic-only space
- *    has no geometric containment claim to enforce.
+ * 1. A vertical stem of radius 1/4 crosses a room's X/Z half-width 1/5; radius 1/8
+ *    is a valid adjacent case.
+ * 2. An identity-oriented leaf card of full width 1/2 crosses the same wall; width
+ *    1/4 fits. Its centres lie on the zero-X trunk in both cases.
+ * 3. Full per-axis member scale doubles the narrow card's X extent and must refuse
+ *    it, while the same unit-scale member remains admitted.
+ * 4. Growth zero has no stem/card volume to reject, and semantic-only space has no
+ *    geometric containment claim to enforce.
  *
  * @evidence contracts/development/testing.md#behavioral-verification The real installation validator joins authored room, domain and cluster records; cluster-path refusal catches endpoint-only canopy measurement while the adjacent admitted cases catch unconditional rejection.
  * @evidence contracts/development/testing.md#independent-expectations A vertical cylinder's X radius is its authored radius, and an identity unit XY card's half-width is authored width/2. Comparing these quantities to the independent room half-width 1/5 requires no call to the canopy measurement under test.
- * @evidence contracts/development/testing.md#distinguishing-cases Thick/thin stems, wide/narrow cards, unit/doubled X member scale, zero growth and semantic-only space distinguish actual visible extent from centreline/origin containment; pruning and general reference admission remain in their owning tests.
- * @evidence contracts/development/testing.md#execution-ownership Portable CPU unit discovered as test_planting_canopy_clearance; existing authored-record fixtures and the product validator own all cases, without a viewer, browser, mock geometry or GPU process.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A vertical stem of radius 1/4 crosses a room's X/Z half-width 1/5;).
+ * @evidence contracts/development/common.md#meaningful-documentation Stem radii, card widths and per-axis scale distinguish fitting canopy from wall intersections. Dormant growth and semantic space exercise cases without a geometric extent restriction.
  */
 export function test_planting_canopy_clearance(): void {
   const base: IAutoMoviePlantingDomain = plantingRecipe();
 
-  /** One admitted vertical trunk, with optional identity leaf cards and no jitter. */
-  const domain: (
-    radius: number,
-    width: number | null,
-    stage?: number,
-  ) => IAutoMoviePlantingDomain = (
+  /**
+   * One admitted vertical trunk, with optional identity leaf cards and no
+   * jitter.
+   */
+  function domain(
     radius: number,
     width: number | null,
     stage: number = 1,
-  ): IAutoMoviePlantingDomain =>
-    plantingRecipe({
+  ): IAutoMoviePlantingDomain {
+    return plantingRecipe({
       structure: { ...base.structure, levels: 1, radius },
       growth: { stage, onset: 0 },
       foliage:
@@ -62,17 +59,14 @@ export function test_planting_canopy_clearance(): void {
               rollJitter: 0,
             },
     });
+  }
 
   /** Validate one fixed-origin member against an independently authored box. */
-  const check: (
-    recipe: IAutoMoviePlantingDomain,
-    xScale?: number,
-    semantic?: boolean,
-  ) => IAutoMovieValidation = (
+  function check(
     recipe: IAutoMoviePlantingDomain,
     xScale: number = 1,
     semantic: boolean = false,
-  ): IAutoMovieValidation => {
+  ): IAutoMovieValidation {
     const cluster: IAutoMoviePlantingCluster = plantingCluster({
       count: 1,
       extent: { x: 0, z: 0 },
@@ -89,7 +83,7 @@ export function test_planting_canopy_clearance(): void {
       clusters: [cluster],
       domains: [recipe],
     });
-  };
+  }
   TestValidator.predicate(
     "stem radial extent crosses its room wall",
     hasViolation(

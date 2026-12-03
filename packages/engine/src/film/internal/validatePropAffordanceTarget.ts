@@ -1,33 +1,34 @@
 import {
   AutoMovieAffordanceKind,
   IAutoMovieAffordance,
-  IAutoMoviePropRelationTarget,
+  type IAutoMoviePropRelationTargetPropAffordance,
   type IAutoMovieValidatePropAffordanceTarget,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-/*
+/**
  * Gate one relation that cites another prop's declared contact point.
  *
- * The cited prop must differ from the citing one and be declared exactly once,
- * its model must declare the cited affordance, and that affordance must have
- * the kind the relation needs: `stack-top` to rest on (`on-support`), `socket`
- * to attach, `hook` to hang (`suspended`). The first failing rule is reported
- * under `<path>.target.prop` or `<path>.target.affordance` and the rest are not
- * judged, because each depends on the one before.
- * Parameter props.relation: The relation whose target is checked; its kind picks
- * the affordance kind.
- * Parameter props.target: The relation's prop-affordance target.
- * Parameter props.path: Violation path of the relation.
- * Parameter props.node: Node id of the citing prop.
- * Parameter props.matches: Every registry prop declaring the cited node.
- * Parameter out: Collector the violations are appended to.
+ * The cited prop must differ from the citing one and be declared exactly
+ * once, its model must declare the cited affordance, and that affordance must
+ * have the kind the relation needs: `stack-top` to rest on (`on-support`),
+ * `socket` to attach, `hook` to hang (`suspended`). The first failing rule is
+ * reported under `<path>.target.prop` or `<path>.target.affordance` and the
+ * rest are not judged, because each depends on the one before.
+ *
+ * @param props.relation The relation whose target is checked; its kind picks
+ *   the affordance kind.
+ * @param props.target The relation's prop-affordance target.
+ * @param props.path Violation path of the relation.
+ * @param props.node Node id of the citing prop.
+ * @param props.matches Every registry prop declaring the cited node.
+ * @param out Collector the violations are appended to.
  */
 export function validatePropAffordanceTarget(
   props: IAutoMovieValidatePropAffordanceTarget.IProps,
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendSink,
 ): void {
-  const target: IAutoMoviePropRelationTarget.IPropAffordance = props.target;
+  const target: IAutoMoviePropRelationTargetPropAffordance = props.target;
   if (target.prop === props.node) {
     out.push(
       "type",

@@ -1,8 +1,8 @@
 import {
+  AutoMovieArchetypeBoat,
   AutoMovieArchetypeCar,
   AutoMovieArchetypeMotorcycle,
   AutoMovieArchetypeRefusal,
-  AutoMovieArchetypeBoat,
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
@@ -18,14 +18,17 @@ const LB: number = 0.45359237;
  * A tyre's outer diameter from its size, metres, worked here: the rim plus
  * twice the width times the aspect ratio.
  */
-const tyre = (width: number, aspect: number, rim: number): number =>
-  rim * IN + (2 * width * aspect) / 100000;
+function tyre(width: number, aspect: number, rim: number): number {
+  return rim * IN + (2 * width * aspect) / 100000;
+}
 
 /** A vehicle's built figures for some dimensions, in order. */
-const figures = (
+function figures(
   dimensions: Readonly<Partial<Record<string, number>>>,
   names: readonly string[],
-): number[] => names.map((n: string): number => dimensions[n]!);
+): number[] {
+  return names.map((n: string): number => dimensions[n]!);
+}
 
 /**
  * A vehicle is one read model whole: every seed's figures are all one model's,
@@ -47,11 +50,9 @@ const figures = (
  * 4. Fixing a dimension the picked model supplies, a hatchback's length, is
  *    refused at that dimension, never dropped.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Produces each vehicle for 200 seeds and compares the figures it was built at with every read model's; a draw that mixes two models, or a model that never appears, is caught.
- * @evidence contracts/development/testing.md#independent-expectations The models' figures are written here from their sources (Honda UK's pages, the Toyota infoboxes, Ford's Transit Custom and Ranger specifications and a dealer's L2 guide, Yamaha's MT-07 factsheet, the boat designers' and canoe makers' pages), the tyres' diameters worked from their sizes here.
- * @evidence contracts/development/testing.md#distinguishing-cases Every car class, both motorcycle kinds, and the rowboats and canoes with every layup.
- * @evidence contracts/development/testing.md#execution-ownership A unit test over in-memory models, discovered by its exported name; it starts no host.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the four scenarios and what each pins.
+ * @evidence contracts/development/common.md#meaningful-documentation Identifies the automobile, motorcycle and boat catalogue sweeps and the refusal for fixing a model-owned length.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds each vehicle for 200 seeds and measures its assembled body, wheels or hull and mass. Each tuple must match one complete entry and the sweep must reach the allowed catalogue entries.
+ * @evidence contracts/development/testing.md#independent-expectations Uses the stated manufacturer and designer model dimensions as literal tuples. Nominal tyre sizes determine their diameters, and the selected catalogue entry supplies the hatchback length.
  */
 export function test_archetype_vehicle_models(): void {
   const car =
@@ -79,20 +80,21 @@ export function test_archetype_vehicle_models(): void {
     ): ((seed: number) => number[]) =>
     (seed: number): number[] =>
       figures(AutoMovieArchetypeBoat.create({ kind }, seed).dimensions, names);
-  const canoe = (
+  function canoe(
     length: number,
     beam: number,
     depth: number,
     ends: number,
     masses: readonly number[],
-  ): number[][] =>
-    masses.map((m: number): number[] => [
+  ): number[][] {
+    return masses.map((m: number): number[] => [
       length * IN,
       beam * IN,
       depth * IN,
       ends * IN,
       m * LB,
     ]);
+  }
   // A dimension a picked model supplies is the model's own: fixing it is refused, never dropped.
   let refused: unknown = null;
   try {

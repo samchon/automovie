@@ -4,7 +4,7 @@
 
 Identify the fixed conditions, the delegated choices and what supplied material must keep, and study what [when to study](research.md#when-to-study) assigns to direction. Changing a user-fixed condition needs the user's authority.
 
-When the premise is delegated, compare materially different directions, distinguished by situation, pursuit, forces, progression or ending, and choose the one that best serves the commission, settling as far as delegation allows:
+When the premise is delegated, compare materially different directions, distinguished by situation, pursuit, forces, progression or ending. Choose the one that best serves the commission, settling as far as delegation allows:
 
 - who or what the audience follows, the starting situation and destination
 - consequential choices and their costs

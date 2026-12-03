@@ -33,8 +33,6 @@ export function planDeliveryDecode(
     0,
     Math.floor((freezeSeconds - seconds / frames) * 1_000_000) - 1,
   );
-  if (!Number.isSafeInteger(detectorMicroseconds))
-    throw new Error("The delivery freeze detector duration is invalid");
 
   return [
     ...planDeliveryInput(path, inputOptions),

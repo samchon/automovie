@@ -54,7 +54,7 @@ export namespace IAutoMovieHumanF1Frames {
    * @param L The landmark table the rules read; absent, f1's own at the
    *   reference pose.
    */
-  export type IJointLandmarks = {
+  export interface IJointLandmarks {
     /** Reference joint `upperarm_r`. */
     upperarm: AutoMovieVector3Tuple;
 
@@ -150,101 +150,101 @@ export namespace IAutoMovieHumanF1Frames {
 
     /**
      * The far point of the index finger's pad: the skin's farthest point along
-     * its last segment, within 6 mm of that segment's line. Its course aims at
+     * its last segment, within 6 mm of that segment's line. Its path aims at
      * it.
      */
     indexPad: AutoMovieVector3Tuple;
 
     /**
      * The far point of the middle finger's pad: the skin's farthest point along
-     * its last segment, within 6 mm of that segment's line. Its course aims at
+     * its last segment, within 6 mm of that segment's line. Its path aims at
      * it.
      */
     middlePad: AutoMovieVector3Tuple;
 
     /**
      * The far point of the ring finger's pad: the skin's farthest point along
-     * its last segment, within 6 mm of that segment's line. Its course aims at
+     * its last segment, within 6 mm of that segment's line. Its path aims at
      * it.
      */
     ringPad: AutoMovieVector3Tuple;
 
     /**
      * The far point of the pinky finger's pad: the skin's farthest point along
-     * its last segment, within 6 mm of that segment's line. Its course aims at
+     * its last segment, within 6 mm of that segment's line. Its path aims at
      * it.
      */
     pinkyPad: AutoMovieVector3Tuple;
 
     /**
      * The far point of the thumb's pad: the skin's farthest point along its
-     * last segment, within 6 mm of that segment's line. Its course aims at it.
+     * last segment, within 6 mm of that segment's line. Its path aims at it.
      */
     thumbPad: AutoMovieVector3Tuple;
 
     /**
      * The far point of the big toe's pad: the skin's farthest point along its
-     * last segment, within 6 mm of that segment's line. Its course aims at it.
+     * last segment, within 6 mm of that segment's line. Its path aims at it.
      */
     bigtoePad: AutoMovieVector3Tuple;
 
     /**
      * The far point of the index toe's pad: the skin's farthest point along its
-     * last segment, within 6 mm of that segment's line. Its course aims at it.
+     * last segment, within 6 mm of that segment's line. Its path aims at it.
      */
     indextoePad: AutoMovieVector3Tuple;
 
     /**
      * The far point of the middle toe's pad: the skin's farthest point along
-     * its last segment, within 6 mm of that segment's line. Its course aims at
+     * its last segment, within 6 mm of that segment's line. Its path aims at
      * it.
      */
     middletoePad: AutoMovieVector3Tuple;
 
     /**
      * The far point of the ring toe's pad: the skin's farthest point along its
-     * last segment, within 6 mm of that segment's line. Its course aims at it.
+     * last segment, within 6 mm of that segment's line. Its path aims at it.
      */
     ringtoePad: AutoMovieVector3Tuple;
 
     /**
      * The far point of the little toe's pad: the skin's farthest point along
-     * its last segment, within 6 mm of that segment's line. Its course aims at
+     * its last segment, within 6 mm of that segment's line. Its path aims at
      * it.
      */
     littletoePad: AutoMovieVector3Tuple;
 
     /**
-     * The ear's plate's course, along the auricle's long axis from below the
+     * The ear's plate's path, along the auricle's long axis from below the
      * lobule to above the helix's top, through the middle of the plate's lens
      * at each station: the lens is the auricle's cranial skin and the floor of
-     * its hollows, read off the reference's sections square to the course
+     * its hollows, read off the reference's sections square to the path
      * (`FamilyConicBody.ts plate --kernels`, which also gives each lens's
      * centroid in its chart). Laid through those centroids where it can be,
      * with the turn at 1,566 mm 2 mm farther back than they stand, since there
-     * the lens is 4 mm thin and the course fell on its floor, and its last leg
+     * the lens is 4 mm thin and the path fell on its floor, and its last leg
      * aimed 5 mm behind the top lenses' centroids: on the leg through them (to
      * [13, 1600, 80.5]) the planes leaned 30 degrees forward and three of them
      * cut the helix's front limb with the plate, a lens three times as long.
-     * The last centre stands under the helix's top (its course 88.6 mm out at
+     * The last centre stands under the helix's top (its path 88.6 mm out at
      * 1,599.3 mm), so the plate's top cap closes into the tube: ended at [8,
      * 1602, 80.5] the cap closed 8 mm inside the tube's line and its square end
      * showed under the helix's arch (`ear.left`). Every section holds the
-     * course.
+     * path.
      */
     plate: AutoMovieVector3Tuple[];
 
     /**
-     * Where the breast's course starts, inside the chest 30 mm behind the
+     * Where the breast's path starts, inside the chest 30 mm behind the
      * dome's top along the skin's normal there: the top is the skin's point
      * farthest along that normal, and the normal the vector area of the skin
      * within 12 mm of the top.
      */
     breastRoot: AutoMovieVector3Tuple;
 
-    /** Where the breast's course ends, along the same normal 8 mm past the top. */
+    /** Where the breast's path ends, along the same normal 8 mm past the top. */
     breastTip: AutoMovieVector3Tuple;
-  };
+  }
 
   /**
    * The L argument of AutoMovieHumanF1Frames.segments. Every segment
@@ -255,7 +255,7 @@ export namespace IAutoMovieHumanF1Frames {
    * @param L The landmark table the rules read; absent, f1's own at the
    *   reference pose.
    */
-  export type ILandmarks = {
+  export interface ILandmarks {
     /**
      * EL, the lateral humeral epicondyle (Wu et al. 2005, 2.3.4): on the skin's
      * section through the elbow centre (`lowerarm_r`) square to the humerus's
@@ -374,5 +374,5 @@ export namespace IAutoMovieHumanF1Frames {
 
     /** Exocanthion, the outer corner of the +Z eye. */
     exocanthion: AutoMovieVector3Tuple;
-  };
+  }
 }

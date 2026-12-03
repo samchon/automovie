@@ -17,9 +17,8 @@ export interface IAutoMovieResolveOutput {
   violations: IAutoMovieResolveViolation[];
 
   /**
-   * Drivers not advanced by this pass: springs without state/dt and malformed
-   * two-bone chains. The returned array keeps their borrowed descriptors
-   * visible.
+   * Drivers not advanced by this pass: malformed two-bone chains. The returned
+   * array keeps their borrowed descriptors visible.
    */
   deferredDrivers: IAutoMovieDriver[];
 }

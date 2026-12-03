@@ -7,8 +7,8 @@ description: Changes and validates AutoMovie code, tests, workflows and package 
 
 | Read | For |
 | --- | --- |
+| [Workflow](workflow.md) | Research, develop and test a mission's whole scope |
 | [Conventions](convention.md) | Write and organize source or JSDoc |
-| [Repair](repair.md) | Changing existing behavior |
-| [Testing](testing.md) | Adding or changing tests |
-| [Validation](validation.md) | Running checks or finishing a change |
-| [Contracts](../contracts/SKILL.md) | Answering declaration and test checklists |
+| [Repair](repair.md) | Change existing behavior |
+| [Testing](testing.md) | Write or run tests and checks, or finish a change |
+| [Contracts](../contracts/SKILL.md) | Answer declaration and test checklists |

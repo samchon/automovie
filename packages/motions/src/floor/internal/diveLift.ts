@@ -32,19 +32,13 @@ export function diveLift(prepared: diveLift.IPrepared): dive.Lift {
     ) {
       const after: dive.Lift = excess(rolled(now));
       if (after.left <= 0 && after.right <= 0) break;
-      const step: (side: AutoMovieHumanSide) => number = (
-        side: AutoMovieHumanSide,
-      ): number => {
+      function step(side: AutoMovieHumanSide): number {
         if (after[side] <= 0) return now[side];
         const run: number = now[side] - before[side];
-        const slope: number =
-          run === 0 ? 0 : (over[side] - after[side]) / run;
+        const slope: number = run === 0 ? 0 : (over[side] - after[side]) / run;
         // A roll that did not lower the ankle is stepped by the excess.
-        return (
-          now[side] +
-          after[side] / (slope > 0 ? slope : 1)
-        );
-      };
+        return now[side] + after[side] / (slope > 0 ? slope : 1);
+      }
       const next: dive.Lift = { left: step("left"), right: step("right") };
       before = now;
       over = after;

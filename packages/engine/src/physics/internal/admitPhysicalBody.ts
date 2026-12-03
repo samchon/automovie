@@ -1,7 +1,6 @@
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
-
-import { admitPhysicalSupportPattern } from "./admitPhysicalSupportPattern";
 import { resolvePhysicalPerformanceMode } from "./resolvePhysicalPerformanceMode";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Admit one body's declared controller policy independently of its sampled
@@ -11,10 +10,12 @@ export function admitPhysicalBody(
   input: IAutoMoviePhysicalSimulationInput.IInput,
   body: IAutoMoviePhysicalSimulationInput.IBody,
 ): void {
-  const positive: (value: number) => boolean = (value: number): boolean =>
-    value > 0;
-  const nonnegative: (value: number) => boolean = (value: number): boolean =>
-    value >= 0;
+  function positive(value: number): boolean {
+    return value > 0;
+  }
+  function nonnegative(value: number): boolean {
+    return value >= 0;
+  }
   resolvePhysicalPerformanceMode(body.mode);
   const gravity: number =
     body.mode.kind === "exaggerated" ? body.mode.gravity : 1;
@@ -27,7 +28,7 @@ export function admitPhysicalBody(
   }
   if (body.maximumBindings! < 1 || body.maximumBindings! > 256)
     throw new Error(`${body.id}: invalid contact binding budget`);
-  if (body.handoffSeconds! <= 0)
+  if (body.handoffDuration! <= 0)
     throw new Error(`${body.id}: invalid ownership handoff duration`);
   if (
     !body.handoffLimits ||
@@ -73,7 +74,7 @@ export function admitPhysicalBody(
       body.rootStiffness,
       body.rootDamping,
       body.maximumRootForce,
-      body.complianceSeconds,
+      body.complianceDuration,
       body.complianceStrength,
     ].every(nonnegative) ||
     body.complianceStrength > 1 ||
@@ -91,7 +92,7 @@ export function admitPhysicalBody(
     const policy: NonNullable<
       IAutoMoviePhysicalSimulationInput.IBody["supportTracking"]
     > = body.supportTracking;
-    admitPhysicalSupportPattern(body.profile, policy.pattern, false);
+    AutoMovieEnginePhysics.admitPhysicalSupportPattern(body.profile, policy.pattern, false);
     if (
       ![policy.stiffness, policy.damping, policy.maximumForce].every(
         positive,
@@ -106,9 +107,9 @@ export function admitPhysicalBody(
     const policy: NonNullable<
       IAutoMoviePhysicalSimulationInput.IBody["balance"]
     > = body.balance;
-    admitPhysicalSupportPattern(body.profile, policy.pattern, true);
+    AutoMovieEnginePhysics.admitPhysicalSupportPattern(body.profile, policy.pattern, true);
     if (
-      !(Math.abs(input.gravity.y * gravity) > 0) ||
+      Math.abs(input.gravity.y * gravity) <= 0 ||
       ![
         policy.maximumStep,
         policy.duration,
@@ -128,8 +129,8 @@ export function admitPhysicalBody(
     )
       throw new Error(`${body.id}: invalid bracing recovery envelope`);
     if (
-      (policy.reactionSeconds !== undefined &&
-        !nonnegative(policy.reactionSeconds)) ||
+      (policy.reactionDelay !== undefined &&
+        !nonnegative(policy.reactionDelay)) ||
       (policy.iterations !== undefined &&
         (policy.iterations < 1 || policy.iterations > 64)) ||
       (policy.targetTolerance !== undefined &&

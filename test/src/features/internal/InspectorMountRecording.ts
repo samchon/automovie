@@ -47,6 +47,9 @@ export namespace InspectorMountRecording {
     /** How many times a frame was rendered. */
     public renders: number = 0;
 
+    /** Every camera submitted to the renderer, in order. */
+    public readonly cameras: THREE.Camera[] = [];
+
     /** How many times the renderer was disposed. */
     public disposed: number = 0;
 
@@ -66,9 +69,10 @@ export namespace InspectorMountRecording {
       this.target_ = target;
     }
 
-    /** Count one render. */
-    public render(): void {
+    /** Count one render and record its camera. */
+    public render(_scene: THREE.Object3D, camera: THREE.Camera): void {
       ++this.renders;
+      this.cameras.push(camera);
     }
 
     /** Ignore the pixel ratio. */

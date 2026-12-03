@@ -1,4 +1,7 @@
-import { AutoMovieEngineBuiltEnvironment, AutoMovieEngineArchitecture } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineBuiltEnvironment,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvelopeFace,
   IAutoMovieBuiltEnvironment,
@@ -16,9 +19,14 @@ import { namedFacts, nclose, vclose } from "../internal/predicates";
 /**
  * The exposed envelope is what encloses one space, read from its own geometry.
  *
- * An exposed separation names exactly one known space and carries a face. The query classifies its transformed normal and uses a positive containment probe to choose its sign; this box fixture supplies independently known inward/outward directions.
+ * An exposed separation names exactly one known space and carries a face. The
+ * query classifies its transformed normal and uses a positive containment probe
+ * to choose its sign; this box fixture supplies independently known
+ * inward/outward directions.
  *
- * The inward-frame case separates the reported normal from the authored frame direction. The ordinary wall/roof/floor kinds here do not independently distinguish a normal classifier from a kind-based classifier.
+ * The inward-frame case separates the reported normal from the authored frame
+ * direction. The ordinary wall/roof/floor kinds here do not independently
+ * distinguish a normal classifier from a kind-based classifier.
  *
  * Scenarios:
  *
@@ -26,30 +34,30 @@ import { namedFacts, nclose, vclose } from "../internal/predicates";
  *    the engine accepts.
  * 2. Its six enclosing separations come back in boundary-id order, each with the
  *    building and space that own it.
- * 3. Four wall faces read as `facade`, the ceiling slab as `roof`, and the
- *    ground slab as `underside`, from their normals alone.
+ * 3. Four wall faces read as `facade`, the ceiling slab as `roof`, and the ground
+ *    slab as `underside`, from their normals alone.
  * 4. The east wall's world outline, centroid and outward normal equal the metres
  *    typed by hand from the fixture's own frame.
  * 5. A separation between two spaces, a separation carrying no face, one that
  *    encloses no space at all, and one citing a space the record does not hold
  *    are all absent, because none of the four is an exposed face of anything.
- * 6. A face whose authored `+Z` points into its own space is reported pointing
- *    out of it.
+ * 6. A face whose authored `+Z` points into its own space is reported pointing out
+ *    of it.
  * 7. A face whose outline encloses no area still reports a centroid, taken from
  *    the mean of its own points.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls real envelope extraction on an admitted rectangular hall and a deliberately malformed extraction-only record, observing ordered identities, aspect, transformed vertices, centroid and normal. This catches missing faces, wrong transforms and direction/classification errors without claiming validator admission for the malformed record.
  * @evidence contracts/development/testing.md#independent-expectations Hand-authored hall dimensions and the east-wall frame determine its four world corners and midpoint; cell interior versus exterior determines the normal, and horizontal up/down normals determine roof/underside. The degenerate line's authored points independently determine its mean; no output snapshot supplies these values.
- * @evidence contracts/development/testing.md#distinguishing-cases Retains six admitted faces, two-space/internal, missing-face, zero-space and unknown-space omissions, an inward frame and a zero-area outline. This test covers envelope extraction rather than validating every malformed boundary, independently separating classification from conventional kind labels, or proving rendered camera appearance.
- * @evidence contracts/development/testing.md#execution-ownership The synchronous discoverable test_architecture_envelope_faces entry owns all cases and invokes portable engine functions with local data and shared fixtures; it opens no host, process, browser or GPU and performs no native build.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 7 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: The rectangular hall is a legal building, so the rule is read off a record).
+ * @evidence contracts/development/common.md#meaningful-documentation The hall produces ordered facades, roof and slab. The east wall pins outline, centroid and outward direction, and internal, missing and area-free faces exercise selection and fallback.
  */
 export function test_architecture_envelope_faces(): void {
   const record: IAutoMovieBuiltEnvironment = rectangularBuilding();
 
   TestValidator.equals(
     "the rectangular hall is a legal building",
-    AutoMovieEngineArchitecture.validateBuiltEnvironment({ environment: record }).success,
+    AutoMovieEngineArchitecture.validateBuiltEnvironment({
+      environment: record,
+    }).success,
     true,
   );
 
@@ -209,12 +217,16 @@ export function test_architecture_envelope_faces(): void {
 }
 
 /**
- * One deliberately malformed record holding every separation that is not a face.
+ * One deliberately malformed record holding every separation that is not a
+ * face.
  *
- * It includes an unknown space and an unowned separation, so no scenario asks this extraction-only fixture to pass validation. Four omitted separations and two awkward exposed faces distinguish membership, orientation and centroid behavior.
+ * It includes an unknown space and an unowned separation, so no scenario asks
+ * this extraction-only fixture to pass validation. Four omitted separations and
+ * two awkward exposed faces distinguish membership, orientation and centroid
+ * behavior.
  */
-const oddBoundaries: () => IAutoMovieBuiltEnvironment =
-  (): IAutoMovieBuiltEnvironment => ({
+function oddBoundaries(): IAutoMovieBuiltEnvironment {
+  return {
     version: 1,
     id: "odd",
     units: "meter",
@@ -343,4 +355,5 @@ const oddBoundaries: () => IAutoMovieBuiltEnvironment =
     connectors: [],
     surfaces: [],
     walkable: [],
-  });
+  };
+}

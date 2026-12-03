@@ -4,4 +4,4 @@
  * baked-follow velocity so a mounted rider's end velocity uses the same
  * window.
  */
-export const AutoMovieEngineVelocityDt = 1 / 24;
+export const AutoMovieEngineVelocityDt: number = 1 / 24;

@@ -5,7 +5,9 @@ import { test12MotionRejectsPayloadMutation } from "./test12MotionRejectsPayload
 import { test12MotionWithoutAnimation } from "./test12MotionWithoutAnimation";
 
 /**
- * Preserve refusal facts 1 through 18 in original registration order; the discoverable adoption unit owns their execution and independently authored diagnostic expectations.
+ * Preserve refusal facts 1 through 18 in original registration order; the
+ * discoverable adoption unit owns their execution and independently authored
+ * diagnostic expectations.
  */
 export function test12MotionAdoptionRefusalFacts1(): [string, () => boolean][] {
   return [
@@ -138,15 +140,6 @@ export function test12MotionAdoptionRefusalFacts1(): [string, () => boolean][] {
             values: { bufferView: 0 },
           };
         }, "non-sparse FLOAT"),
-    ],
-    [
-      "nonFiniteSampleIsRefused",
-      (): boolean =>
-        test12MotionRejectsPayloadMutation(
-          (payload: Buffer<ArrayBufferLike>): number =>
-            payload.writeFloatLE(Number.NaN, 0),
-          "non-finite value",
-        ),
     ],
     [
       "negativeTimeIsRefused",

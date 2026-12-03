@@ -1,13 +1,23 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieProjectile } from "../physics/IAutoMovieProjectile";
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
-import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanThrowObjectForm } from "./IAutoMovieMotionHumanThrowObjectForm";
 import type { IAutoMovieMotionHumanThrowObjectLever } from "./IAutoMovieMotionHumanThrowObjectLever";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
+import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
-/** The parameters of a throw (`IAutoMovieMotionHumanThrowObjectParams`). */
+/**
+ * A one-handed throw that releases a held prop toward a target.
+ *
+ * Use `AutoMovieMotionHumanThrowCatch.throwObject` in a chain for a throw from
+ * a held stance or over a carrier. The plan reports `windup`, `cocked`,
+ * `release`, `followThrough` and `recover`. A held prop goes into flight at
+ * `release`; an empty-hand throw reports its path for a rehearsed catch. The
+ * throw refuses an unreachable release angle or a named prop or implement whose
+ * held state cannot supply the release. Choose a reachable angle and take the
+ * prop or implement in the throwing hand before the throw.
+ */
 export interface IAutoMovieMotionHumanThrowObjectParams {
-  /** Where the object goes. */
+  /** The target to reach on the ballistic path. */
   target: IAutoMovieMotionTarget;
 
   /**
@@ -15,7 +25,8 @@ export interface IAutoMovieMotionHumanThrowObjectParams {
    * and the trunk's turn and tilt
    * ({@link IAutoMovieMotionHumanThrowObjectForm.Style} gives each style's angle
    * and windup, provisional). The speed follows from the distance and the angle
-   * by the range equation, so a farther target is a faster throw.
+   * by the range equation, so a farther target is a faster throw. An `underarm`
+   * throw releases at the throwing-side hip's height.
    */
   style?: IAutoMovieMotionHumanThrowObjectForm.Style;
 
@@ -41,7 +52,7 @@ export interface IAutoMovieMotionHumanThrowObjectParams {
    * (`throwObjectLever.spin`); its release rotation kept when absent.
    */
   attitude?:
-    | IAutoMovieProjectile.Attitude
+    | IAutoMovieProjectile.IAttitude
     | IAutoMovieMotionHumanThrowObjectLever.ITurns;
 
   /**
@@ -51,6 +62,11 @@ export interface IAutoMovieMotionHumanThrowObjectParams {
    */
   implement?: IAutoMovieMotionHumanThrowObjectLever.IImplement;
 
-  /** How it is performed. */
+  /**
+   * How the throw prepares and recovers. `pace` retimes the free movement. The
+   * acceleration and release windows follow the planned trajectory and keep
+   * their time. A nonzero manner `variation` uses the action's seed; the launch
+   * still passes through the target at the requested angle.
+   */
   manner?: IAutoMovieMotionManner;
 }

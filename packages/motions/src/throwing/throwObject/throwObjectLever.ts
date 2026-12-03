@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -31,13 +34,12 @@ export function throwObjectLever(
   // else the grip itself.
   const tip: IAutoMovieVector3 =
     props.implement !== undefined
-      ? StrikingHeld(props.context, props.side, props.implement.prop, {
+      ? StrikingHeld.of(props.context, props.side, props.implement.prop, {
           tip: props.implement.point,
         }).tip
       : props.prop !== undefined &&
           props.context.entry.holds[props.side] === props.prop
-        ? motionHumanHeld(props.context, props.side, props.prop).frame
-            .position
+        ? motionHumanHeld(props.context, props.side, props.prop).frame.position
         : { x: 0, y: 0, z: 0 };
 
   // The working point where the hand's grip at the release holds it.
@@ -45,17 +47,17 @@ export function throwObjectLever(
     props.release,
     AutoMovieEngineQuaternion.rotateVector(props.held, tip),
   );
-  const velocity: IAutoMovieVector3 | undefined = throwObjectLaunch.aimed(
-    point,
-    props.target,
-    props.degrees,
-  );
+  const velocity: IAutoMovieVector3 | undefined =
+    throwObjectLaunch.prepareAimed(props.degrees)(point, props.target);
   if (velocity === undefined) return undefined;
 
   // The least turn about the shoulder that carries the velocity's part
   // square to the lever, w = (r x v) / |r|^2; its part along the lever is
   // the velocity every point of the lever shares.
-  const lever: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, props.shoulder);
+  const lever: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    point,
+    props.shoulder,
+  );
   const turn: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.cross(lever, velocity),
     1 / AutoMovieEngineVector3.dot(lever, lever),
@@ -74,7 +76,10 @@ export function throwObjectLever(
       ? velocity
       : AutoMovieEngineVector3.add(
           shared,
-          AutoMovieEngineVector3.cross(turn, AutoMovieEngineVector3.subtract(props.release, props.shoulder)),
+          AutoMovieEngineVector3.cross(
+            turn,
+            AutoMovieEngineVector3.subtract(props.release, props.shoulder),
+          ),
         );
   return {
     point,
@@ -85,12 +90,24 @@ export function throwObjectLever(
     rotation:
       props.implement === undefined
         ? (): IAutoMovieQuaternion => props.held
-        : (carried: number): IAutoMovieQuaternion =>
-            AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.fromAxisAngle(axis, (omega * carried * 180) / Math.PI),
-              props.held,
-            ),
+        : prepareRotation(axis, omega, props.held),
   };
+}
+
+/*
+ * The hand's rotation as the lever turns it, at seconds from the release.
+ */
+function prepareRotation(
+  axis: IAutoMovieVector3,
+  omega: number,
+  held: IAutoMovieQuaternion,
+): (t: number) => IAutoMovieQuaternion {
+  const turned = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+  return (t: number): IAutoMovieQuaternion =>
+    AutoMovieEngineQuaternion.multiply(
+      turned((omega * t * 180) / Math.PI),
+      held,
+    );
 }
 
 /*
@@ -156,7 +173,7 @@ export namespace throwObjectLever {
     /*
      * The hand's rotation a second count from the release within the carry.
      */
-    rotation: (carried: number) => IAutoMovieQuaternion;
+    rotation: (t: number) => IAutoMovieQuaternion;
   }
 
   /*
@@ -179,13 +196,13 @@ export namespace throwObjectLever {
     prop: string,
     lever: ILever,
     target: IAutoMovieVector3,
-  ): IAutoMovieProjectile.Attitude {
-    const seconds: number =
+  ): IAutoMovieProjectile.IAttitude {
+    const duration: number =
       Math.hypot(target.x - lever.point.x, target.z - lever.point.z) /
       Math.hypot(lever.velocity.x, lever.velocity.z);
     const halves: number = Math.max(
       1,
-      Math.round((lever.omega * seconds) / Math.PI),
+      Math.round((lever.omega * duration) / Math.PI),
     );
     const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       lever.rotation(0),
@@ -193,8 +210,11 @@ export namespace throwObjectLever {
     );
     return {
       kind: "spin",
-      axis: AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.inverse(frame), lever.axis),
-      rate: (halves * 180) / seconds,
+      axis: AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(frame),
+        lever.axis,
+      ),
+      rate: (halves * 180) / duration,
     };
   }
 }

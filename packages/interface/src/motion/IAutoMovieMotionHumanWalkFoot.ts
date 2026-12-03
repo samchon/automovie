@@ -19,7 +19,7 @@ import type { IAutoMovieMotionHumanFoot } from "./IAutoMovieMotionHumanFoot";
  * zero, Winter 1992), and raised further wherever the toe or heel would come
  * within `CLEARANCE` of the floor. The travel, the turn and the descent of the
  * placements end early, at the share of the swing where the lift has fallen to
- * the contact height of the floor (`AutoMovieMotionHumanAuditContact.HEIGHT`,
+ * the contact height of the floor (`HumanFoot.BEARING`,
  * half the minimum toe clearance): in terminal swing the foot comes to rest
  * over its landing and only then sets down, the heel's horizontal velocity
  * falling through terminal swing as it descends (Winter 1992), so no sole is on
@@ -39,7 +39,7 @@ export namespace IAutoMovieMotionHumanWalkFoot {
   }
 
   /** The swing object of {@link IScheduled}. */
-  export type IScheduledSwing = {
+  export interface IScheduledSwing {
     /**
      * Progress through this foot's swing, from 0 at toe-off to 1 at heel
      * strike.
@@ -49,7 +49,7 @@ export namespace IAutoMovieMotionHumanWalkFoot {
     off: number;
     /** Heel-strike instant in action-local seconds. */
     on: number;
-  };
+  }
 
   /** A foot's placement and toes at an instant. */
   export interface IFoot {

@@ -4,21 +4,11 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * A grid of measurement points on one plane, rectangular when its two axes are
  * perpendicular.
  *
- * The grid is stated in the plane's own axes rather than in world axes, so a
- * sloped roof light, a tilted desk and a wall panel are all one shape. Samples
- * sit at cell centres, which is what keeps a 1x1 grid a measurement of the
- * middle of the plane instead of a measurement of its corner.
- *
- * A plane has two faces and only one of them is measured: the one the
- * right-handed cross product of {@link axisU} and {@link axisV} points toward.
- * Swapping the two axes, or reversing either, measures the other face, which is
- * the difference between a desk that reads the sky and a desk that reads the
- * floor. The order is a declaration rather than a detail, so it is never
- * inferred from which answer looks brighter.
- *
- * Both axes are normalized before use, so their lengths do not matter, and they
- * are not orthogonalized: two non-perpendicular axes give a parallelogram grid.
- * A grid may hold at most `AutoMovieEngineAnalysisMaxSamples` cells.
+ * The grid is stated in the plane's own axes, so sloped and wall surfaces share
+ * one shape. Samples sit at cell centres. Only one face is measured: the one
+ * `cross(axisU, axisV)` points toward, and the axis order is declared, never
+ * inferred. Axes are normalized but not orthogonalized; a grid holds at most
+ * `AutoMovieEngineAnalysisMaxSamples` cells.
  */
 export interface IAutoMovieAnalysisWorkplane {
   /** World-space corner the grid grows from, in metres; every axis finite. */

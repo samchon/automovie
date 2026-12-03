@@ -1,24 +1,12 @@
-import type { AutoMovieHumanoidBone, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
-import {
-  StanceVerdicts
-} from "../../../../../packages/motions/src/executable/cases/StanceVerdicts";
+import type {
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { StanceVerdicts } from "../../../../../packages/motions/src/executable/cases/StanceVerdicts";
 import { nclose } from "../../internal/nclose";
-
-/** A resolved bone at a world point, unturned. */
-const at = (
-  bone: AutoMovieHumanoidBone,
-  worldPosition: IAutoMovieVector3,
-): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
-  bone,
-  {
-    bone,
-    localRotation: { x: 0, y: 0, z: 0, w: 1 },
-    worldPosition,
-    worldRotation: { x: 0, y: 0, z: 0, w: 1 },
-  },
-];
+import { resolvedBones } from "../../internal/resolvedBones";
 
 /**
  * The stance captures' verdicts: a joint's displayed clinical angles and the
@@ -30,10 +18,14 @@ const at = (
  *    pose omits reads zeros.
  * 2. A hip at 1 m, a knee at 0.5 m and the ankle swung forward to a right angle
  *    include 90 degrees at the knee.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines default joint channel readings and the geometric included angle of a displayed limb.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads present, null and absent joint axes, then measures a knee in an independently laid right-angle fixture.
+ * @evidence contracts/development/testing.md#independent-expectations The supplied flexion 40° remains and unset axes give zero. Perpendicular hip and ankle rays at the knee produce 90°.
  */
 export function test_motions_executable_stance_verdicts(): void {
   const shown: Pick<Parameters<typeof StanceVerdicts.joint>[0], "pose"> = {
-    pose: (): IAutoMoviePose => ({
+    pose: () => (): IAutoMoviePose => ({
       skeleton: "s",
       root: null,
       joints: [
@@ -52,24 +44,21 @@ export function test_motions_executable_stance_verdicts(): void {
       [0, 0, 0],
     ],
   );
+  const bones: IAutoMovieResolvedBones = resolvedBones([
+    ["leftUpperLeg", { x: 0, y: 1, z: 0 }],
+    ["leftLowerLeg", { x: 0, y: 0.5, z: 0 }],
+    ["leftFoot", { x: 0, y: 0.5, z: 0.5 }],
+  ]);
   TestValidator.predicate(
     "the right angle at the knee",
     nclose(
-      StanceVerdicts.included(
-        {
-          bones: (): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-            new Map([
-              at("leftUpperLeg", { x: 0, y: 1, z: 0 }),
-              at("leftLowerLeg", { x: 0, y: 0.5, z: 0 }),
-              at("leftFoot", { x: 0, y: 0.5, z: 0.5 }),
-            ]),
-        },
+      StanceVerdicts.prepareIncluded(
+        { bones: () => () => bones },
         "a",
         "leftUpperLeg",
         "leftLowerLeg",
         "leftFoot",
-        0,
-      ),
+      )(0),
       90,
       1e-9,
     ),

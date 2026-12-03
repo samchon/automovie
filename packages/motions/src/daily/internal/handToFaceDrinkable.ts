@@ -3,6 +3,8 @@ import type {
   IAutoMovieMotionHumanGraspUse,
 } from "@automovie/interface";
 
+import { graspUseRegion } from "../../handling/internal/graspUseRegion";
+
 /*
  * Whether a grip was chosen for a use at a region of the face (`handToFace`):
  * its `use` brings the working point to that region, the mouth named as `mouth`
@@ -15,7 +17,5 @@ export function handToFaceDrinkable(
   use: IAutoMovieMotionHumanGraspUse.IUse | undefined,
   region: AutoMovieHumanoidRegion,
 ): boolean {
-  if (use === undefined || use.at === undefined || use.at === "ahead")
-    return false;
-  return use.at === "mouth" ? region === "mouth" : use.at.region === region;
+  return graspUseRegion(use?.at) === region;
 }

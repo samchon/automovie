@@ -5,11 +5,11 @@ import type { IAutoMoviePhysicsCache } from "./IAutoMoviePhysicsCache";
 /**
  * Completed fixed-step simulation and its solver-free replay data.
  *
- * AutoMovieEnginePhysicalSimulation.compute admits an owned clone of sampled inputs,
- * applies simulation defaults, and publishes this view after completion.
- * Cancellation or native failure rejects without a partial successful result.
- * Native worlds and event queues are released before the promise settles;
- * opaque checkpoint bytes remain in the cache.
+ * AutoMovieEnginePhysicalSimulation.compute admits an owned clone of sampled
+ * inputs, applies simulation defaults, and publishes this view after
+ * completion. Cancellation or native failure rejects without a partial
+ * successful result. Native worlds and event queues are released before the
+ * promise settles; opaque checkpoint bytes remain in the cache.
  */
 export interface IAutoMoviePhysicalSimulation {
   /**
@@ -27,9 +27,13 @@ export interface IAutoMoviePhysicalSimulation {
   readonly cache: IAutoMoviePhysicsCache;
 
   /**
-   * Fixed output intervals recomputed by the run creating this instance,
-   * excluding reused intervals. Each counts once despite native substeps.
-   * Exact-identity reuse returns the previous instance and its original count.
+   * Fixed output intervals the solver recomputed in the run creating this
+   * instance, excluding reused intervals. Each counts once despite native
+   * substeps. An interval through which every simulated body stays settled
+   * integrates no dynamic body and does not count, even while kinematic bodies
+   * follow their targets through it
+   * (`IAutoMoviePhysicalSimulationInput.IInput.settleSeconds`). Exact-identity
+   * reuse returns the previous instance and its original count.
    */
   readonly recomputedSteps: number;
 
@@ -49,10 +53,10 @@ export interface IAutoMoviePhysicalSimulation {
 
   /**
    * Read each joint's shortest authored-relative angular error in radians at
-   * finite film seconds in [0,input.duration]. Saturation entries come from the
-   * latest completed output step. Returns new diagnostics and saturation
-   * arrays. Invalid time or incomplete cache throws in cache.at. Recovery
-   * targets may intentionally differ from the original authored goal.
+   * film seconds in [0,input.duration]. Saturation entries come from the latest
+   * completed output step. Returns new diagnostics and saturation arrays.
+   * Invalid time or incomplete cache throws in cache.at. Recovery targets may
+   * intentionally differ from the original authored goal.
    */
-  trackingAt(seconds: number): IAutoMoviePhysicalSimulationInput.IDiagnostic[];
+  trackingAt(t: number): IAutoMoviePhysicalSimulationInput.IDiagnostic[];
 }

@@ -16,13 +16,13 @@ Write action with a clear actor, target and result. Give speech and text the idi
 
 ## Beat decisions
 
-Can the next author stage the exchange from its cue through its outcome?
+Does the text establish the exchange's cause, changes of state and constraints on how the audience reads it?
 
-Establish opening light, camera and sound. Identify the places, people and objects the action tracks by subject record or scene-local name. Give starting positions, possessions, entrances and consequential routes, barriers and sightlines. Group other dressing and crowds.
+Identify the people, places and objects the action tracks. Follow the opening state, who can see or hear the cue, who responds and what changes. Track position, gaze, possession and condition where a later beat depends on them.
 
-Follow the exchange from cue to response. Show who acts, why and what changes, including participants whose movement or held position affects someone else's choice and objects that support or obstruct it. Track position, gaze, possession and state across cuts. For skilled practice, identify the observation supporting the action, spacing, pace and response. For a programmed performance, choose actions the installed vocabulary can express or a studied motion law supports.
+For skilled practice, cite the observation supporting the decisive action, space, pace or response. Identify an essential cue whose feasibility in the commissioned representation remains open.
 
-Record changes to the view and sound. A new shot gives its size and subject under [beat records](../../../story/layers/notation.md#records). Choose expressions the representation can show and identify any reaction reserved for a generation prompt. Specify exact synchronization where a line, lyric, count or edit depends on it. Code derives coordinates, offsets and other exact timings.
+Locate missing detail that makes causality, continuity or a fixed requirement ambiguous. Flag a specified movement, view or timing that constrains staging without changing the scene's meaning, effect or requirements.
 
 ## Performance timing
 
@@ -80,10 +80,10 @@ Place cues, action and delivery where they clarify what prompted the line or fol
 
 What does each exchange accomplish through its wording and the listener's response?
 
-Check for speakers explaining what they both already know, arguments recited as lists, theme declarations, action repeated in words and exposition that displaces a revealing reply. Preserve what each speaker wants, knows and discloses. A marked speech habit, a lie or a direct explanation may be exactly what the situation calls for.
+Check for speakers explaining what they both already know and for arguments recited as lists. Check also for theme declarations, action repeated in words and exposition that displaces a revealing reply. Preserve what each speaker wants, knows and discloses. A marked speech habit, a lie or a direct explanation may be exactly what the situation calls for.
 
 ## Execution rhythm
 
 Do action, speech, directions, silence and interruptions make the passage playable at its intended pace and pressure?
 
-Read through the turns, including simultaneous actions. Look for uniform beats, a gesture or delivery label on every line, decisive dialogue buried in explanation and summary in place of an exchange. Preserve staging, sound, viewpoint and inherited outcomes. Judge urgency, comedy, weight and stillness by what the performance conveys.
+Read through the turns, including simultaneous actions. Look for uniform beats, a gesture or delivery label on every line, decisive dialogue buried in explanation and summary in place of an exchange. Preserve the cues, viewpoint and outcomes the scene depends on. Judge urgency, comedy, weight and stillness by what the written exchange conveys.

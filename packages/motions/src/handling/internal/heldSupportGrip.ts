@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -10,14 +14,15 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { poseBones } from "../../posture/internal/poseBones";
-import { HumanGrasp } from "./HumanGrasp";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { HUMAN_GRASP_TURNS } from "../../compose/internal/HumanGrasp";
 import { HumanGraspUse } from "./HumanGraspUse";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The search a held support's grip runs: grip stations along the support's
@@ -60,14 +65,14 @@ export namespace heldSupportGrip {
     length: number,
   ): Iterable<IStation> {
     for (const tilt of HumanGraspUse.OBLIQUE)
-      yield { grip: middle, station: 0, tilt, turns: HumanGrasp.TURNS };
-    if (!(length > 0)) return;
+      yield { grip: middle, station: 0, tilt, turns: HUMAN_GRASP_TURNS };
+    if (length <= 0) return;
 
-    const turns: number[] = HumanGrasp.TURNS.flatMap(
+    const turns: number[] = HUMAN_GRASP_TURNS.flatMap(
       (turn: number, index: number): number[] =>
         index === 0
           ? [turn]
-          : [(HumanGrasp.TURNS[index - 1]! + turn) / 2, turn],
+          : [(HUMAN_GRASP_TURNS[index - 1]! + turn) / 2, turn],
     );
     for (const station of [-0.25, 0.25, -0.5, 0.5]) {
       const grip: IAutoMovieMotionHumanGrasp.ITarget = {
@@ -101,10 +106,10 @@ export namespace heldSupportGrip {
    */
   export function handMaterial(
     body: IAutoMovieMotionHumanBody,
-    bones: ReturnType<typeof poseBones>,
+    bones: IAutoMovieResolvedBones,
     hand: AutoMovieHumanoidBone,
   ): IMaterial[] {
-    return HumanColliders.placed(body, bones)
+    return prepareHumanColliderPlacement(body)(bones)
       .filter(
         (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
           AutoMovieMotionHumanAuditTangleModel.group(segment.bone) === hand,
@@ -129,11 +134,9 @@ export namespace heldSupportGrip {
     side: AutoMovieHumanSide,
   ): (wrist: IAutoMovieMotionHumanHand.IWrist) => IMaterial[] {
     const hand: AutoMovieHumanoidBone = `${side}Hand`;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      pose,
-    );
-    const reference: IAutoMovieResolvedBone = bones.get(hand)!;
+    const bones: IAutoMovieResolvedBones = preparePoseBones(body)(pose);
+    const reference: IAutoMovieResolvedBone =
+      bones[AutoMovieEngineBoneIndex[hand]]!;
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       reference.worldRotation,
     );
@@ -142,9 +145,15 @@ export namespace heldSupportGrip {
         const pose: IAutoMovieRigidTransform = {
           position: AutoMovieEngineQuaternion.rotateVector(
             inverse,
-            AutoMovieEngineVector3.subtract(segment.pose.position, reference.worldPosition),
+            AutoMovieEngineVector3.subtract(
+              segment.pose.position,
+              reference.worldPosition,
+            ),
           ),
-          rotation: AutoMovieEngineQuaternion.multiply(inverse, segment.pose.rotation),
+          rotation: AutoMovieEngineQuaternion.multiply(
+            inverse,
+            segment.pose.rotation,
+          ),
         };
         return { shape: segment.shape, pose };
       },
@@ -156,9 +165,15 @@ export namespace heldSupportGrip {
           pose: {
             position: AutoMovieEngineVector3.add(
               wrist.point,
-              AutoMovieEngineQuaternion.rotateVector(wrist.rotation, part.pose.position),
+              AutoMovieEngineQuaternion.rotateVector(
+                wrist.rotation,
+                part.pose.position,
+              ),
             ),
-            rotation: AutoMovieEngineQuaternion.multiply(wrist.rotation, part.pose.rotation),
+            rotation: AutoMovieEngineQuaternion.multiply(
+              wrist.rotation,
+              part.pose.rotation,
+            ),
           },
         }),
       );

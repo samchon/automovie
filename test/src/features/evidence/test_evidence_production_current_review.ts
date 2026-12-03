@@ -1,13 +1,4 @@
 import type {
-  IProductionConfigProps
-} from "../../../../packages/evidence/src/narrative/IProductionConfigProps";
-import {
-  createProductionClaims
-} from "../../../../packages/evidence/src/narrative/internal/createProductionClaims";
-import {
-  createProductionConfig
-} from "../../../../packages/evidence/src/narrative/internal/createProductionConfig";
-import type {
   IEvidenceCheckAnalysis,
   IEvidenceClaim,
 } from "@wrtnlabs/evidence";
@@ -15,22 +6,26 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
+import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
+import { collectProductionClaims } from "../../../../packages/evidence/src/narrative/internal/collectProductionClaims";
+import { createGraphConfig } from "../../../../packages/evidence/src/narrative/internal/createGraphConfig";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 
 /**
- * Current reviews replace legacy rounds as one exclusive, scope-bound population.
+ * Current reviews replace legacy rounds as one exclusive, scope-bound
+ * population.
  *
  * Scenarios:
+ *
  * 1. The highest numeric legacy round remains valid without current files.
  * 2. A current unit or verdict selects the direct root without legacy backfill.
  * 3. Invalid current bytes and changed authored action remain unapproved.
- * 4. Disabled passes preserve their native selection flags; absent reviews remain an inactive population.
+ * 4. Disabled passes leave old review files unread, even malformed ones.
+ *    Active passes select nothing before a review exists.
  * 5. Out-of-scope pilot files do not replace legacy; missing H2 coverage fails.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Uses actual native graph evaluation to check current versus legacy review selection, unreadable captures, fingerprint staleness and missing H2 coverage, with exact selected-root assertions.
  * @evidence contracts/development/testing.md#independent-expectations The supported route requires either the direct current population or the largest numeric legacy round, never their union; both independent review and verdict remain necessary for approval. Literal fixture action changes and an omitted authored H2 independently require stale or incomplete review, while native fingerprints remain opaque tokens supplied by the existing certification helper.
- * @evidence contracts/development/testing.md#distinguishing-cases Current and legacy files distinguish exclusive selection; invalid bytes and an action edit distinguish extraction completeness from fingerprint freshness. Round 2 versus 10 distinguishes numeric ordering, and an exact pilot with a second H2 distinguishes selected population and missing coverage.
- * @evidence contracts/development/testing.md#execution-ownership The exported asynchronous entry owns two temporary roots, evaluates real Markdown graphs in process, changes only its fixture documents and removes both roots in finally. It starts no compiler, process, browser or installation and replaces no foreign method or global.
  * @evidence contracts/development/common.md#meaningful-documentation Lists the 5 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: The highest numeric legacy round remains valid without current files.).
  */
 export async function test_evidence_production_current_review(): Promise<void> {
@@ -45,18 +40,19 @@ export async function test_evidence_production_current_review(): Promise<void> {
     const base: string = path.join(root, "docs/review/draft/screenplay");
     const unit: string = ProductionWorkflowFixture.scene("short");
     const verdict: string = "verdict/index.md";
-    const inspect: () => Promise<IEvidenceCheckAnalysis> =
-      async (): Promise<IEvidenceCheckAnalysis> =>
-        ProductionWorkflowFixture.evaluate(
-          root,
-          createProductionConfig(props).claims,
-        );
-    const selected: () => IEvidenceClaim[] = (): IEvidenceClaim[] =>
-      createProductionClaims(props).filter(
+    async function inspect(): Promise<IEvidenceCheckAnalysis> {
+      return ProductionWorkflowFixture.evaluate(
+        root,
+        createGraphConfig(props).claims,
+      );
+    }
+    function selected(): IEvidenceClaim[] {
+      return collectProductionClaims(props).filter(
         (claim: IEvidenceClaim): boolean =>
           (claim.name?.startsWith("screenplay construction review") ?? false) ||
           (claim.name?.startsWith("screenplay construction verdict") ?? false),
       );
+    }
 
     // Numeric legacy selection remains supported even beside a broken older round.
     fs.cpSync(path.join(base, "round-1"), path.join(base, "round-10"), {
@@ -98,7 +94,12 @@ export async function test_evidence_production_current_review(): Promise<void> {
       path.join(base, "round-10", verdict),
       path.join(base, verdict),
     );
-    assert.equal((await inspect()).report.success, true);
+    const current: IEvidenceCheckAnalysis = await inspect();
+    assert.equal(
+      current.report.success,
+      true,
+      JSON.stringify(current.report.diagnostics),
+    );
 
     // A valid old population cannot conceal unreadable current input or staleness.
     fs.writeFileSync(path.join(base, unit), Buffer.from([0xff]));
@@ -131,11 +132,7 @@ export async function test_evidence_production_current_review(): Promise<void> {
 
     // Scope and stage remain independent of the selected review representation.
     props.construction.screenplay = "disabled";
-    assert.ok(
-      selected().every(
-        (claim: IEvidenceClaim): boolean => claim.disabled === true,
-      ),
-    );
+    assert.equal(selected().length, 0);
     props.construction.screenplay = "evidence";
     for (const round of ["round-1", "round-2", "round-10"])
       fs.rmSync(path.join(base, round), { recursive: true });
@@ -145,6 +142,15 @@ export async function test_evidence_production_current_review(): Promise<void> {
       "A file is not a review round.",
     );
     assert.throws((): IEvidenceClaim[] => selected(), /must be a directory/);
+    props.construction.screenplay = "disabled";
+    assert.equal(selected().length, 0);
+    props.construction.brief = "disabled";
+    const closed: IEvidenceCheckAnalysis = await inspect();
+    assert.equal(
+      closed.report.success,
+      true,
+      JSON.stringify(closed.report.diagnostics),
+    );
 
     // Canonical admission observes the pilot's exact file population.
     const pilot: IProductionConfigProps =
@@ -173,7 +179,7 @@ export async function test_evidence_production_current_review(): Promise<void> {
       "docs/review/draft/scripts/002-part/001-scene.md",
       "# Outside this pilot\n\n## Arrival\n\nNot selected.\n",
     );
-    const pilotClaim: IEvidenceClaim | undefined = createProductionClaims(
+    const pilotClaim: IEvidenceClaim | undefined = collectProductionClaims(
       pilot,
     ).find(
       (claim: IEvidenceClaim): boolean =>
@@ -187,7 +193,7 @@ export async function test_evidence_production_current_review(): Promise<void> {
       review,
     );
     await ProductionWorkflowFixture.certify(pilotRoot, pilot);
-    const currentClaim: IEvidenceClaim | undefined = createProductionClaims(
+    const currentClaim: IEvidenceClaim | undefined = collectProductionClaims(
       pilot,
     ).find(
       (claim: IEvidenceClaim): boolean =>

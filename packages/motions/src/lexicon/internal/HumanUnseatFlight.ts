@@ -20,23 +20,23 @@ export function HumanUnseatFlight(
   // In the push phase the height above the landing is drop + vy t + (py / (2 TAKE) - g / 2) t^2.
   const a: number = push.y / (2 * HumanUnseatFlight.TAKE) - g / 2;
   const early: number | undefined = first(a, velocity.y, drop);
+  const position: (t: number) => IAutoMovieVector3 = preparePosition(
+    origin,
+    velocity,
+    push,
+  );
   let land: number;
   if (drop <= 0) land = 0;
   else if (early !== undefined && early <= HumanUnseatFlight.TAKE) land = early;
   else {
-    const top: IAutoMovieVector3 = position(
-      origin,
-      velocity,
-      push,
-      HumanUnseatFlight.TAKE,
-    );
+    const top: IAutoMovieVector3 = position(HumanUnseatFlight.TAKE);
     const rise: number = velocity.y + push.y - g * HumanUnseatFlight.TAKE;
     land =
       HumanUnseatFlight.TAKE +
       (rise + Math.sqrt(rise * rise + 2 * g * (top.y - floor))) / g;
   }
   const landed: IAutoMovieVector3 = {
-    ...position(origin, velocity, push, land),
+    ...position(land),
     y: floor,
   };
   const level: IAutoMovieVector3 = {
@@ -117,44 +117,48 @@ export namespace HumanUnseatFlight {
    * The root at a second after the release: flying until the landing, then
    * sliding to a stop.
    * Parameter flight: The flight.
-   * Parameter t: Seconds from the release.
-   * Returns: World metres.
+   * Returns: A reader of seconds from the release, giving world metres.
    */
-  export function at(flight: IFlight, t: number): IAutoMovieVector3 {
-    if (t <= flight.land)
-      return position(
-        flight.origin,
-        flight.velocity,
-        flight.push,
-        Math.max(0, t),
-      );
-    const s: number = Math.min(flight.stop, t - flight.land);
+  export function prepareAt(
+    flight: IFlight,
+  ): (t: number) => IAutoMovieVector3 {
+    const flying: (t: number) => IAutoMovieVector3 = preparePosition(
+      flight.origin,
+      flight.velocity,
+      flight.push,
+    );
     const speed: number = AutoMovieEngineVector3.length(flight.slide);
-    if (speed < 1e-9) return flight.landed;
-    const run: number =
-      speed * s - 0.5 * FRICTION * AutoMovieEngineGravity.STANDARD * s * s;
-    return AutoMovieEngineVector3.add(flight.landed, AutoMovieEngineVector3.scale(flight.slide, run / speed));
+    return (t: number): IAutoMovieVector3 => {
+      if (t <= flight.land) return flying(Math.max(0, t));
+      const s: number = Math.min(flight.stop, t - flight.land);
+      if (speed < 1e-9) return flight.landed;
+      const run: number =
+        speed * s - 0.5 * FRICTION * AutoMovieEngineGravity.STANDARD * s * s;
+      return AutoMovieEngineVector3.add(flight.landed, AutoMovieEngineVector3.scale(flight.slide, run / speed));
+    };
   }
 }
 
 /*
  * The projectile with a push built over `TAKE`, at `t` seconds.
  */
-function position(
+function preparePosition(
   origin: IAutoMovieVector3,
   velocity: IAutoMovieVector3,
   push: IAutoMovieVector3,
-  t: number,
-): IAutoMovieVector3 {
+): (t: number) => IAutoMovieVector3 {
   const g: number = AutoMovieEngineGravity.STANDARD;
-  const built: number = Math.min(t, HumanUnseatFlight.TAKE);
-  const after: number = Math.max(0, t - HumanUnseatFlight.TAKE);
-  // The push's displacement: t^2 / (2 TAKE) while it builds, then its full velocity.
-  const pushed: number = (built * built) / (2 * HumanUnseatFlight.TAKE) + after;
-  return {
-    x: origin.x + velocity.x * t + push.x * pushed,
-    y: origin.y + velocity.y * t + push.y * pushed - 0.5 * g * t * t,
-    z: origin.z + velocity.z * t + push.z * pushed,
+  return (t: number): IAutoMovieVector3 => {
+    const built: number = Math.min(t, HumanUnseatFlight.TAKE);
+    const after: number = Math.max(0, t - HumanUnseatFlight.TAKE);
+    // The push's displacement: t^2 / (2 TAKE) while it builds, then its full velocity.
+    const pushed: number =
+      (built * built) / (2 * HumanUnseatFlight.TAKE) + after;
+    return {
+      x: origin.x + velocity.x * t + push.x * pushed,
+      y: origin.y + velocity.y * t + push.y * pushed - 0.5 * g * t * t,
+      z: origin.z + velocity.z * t + push.z * pushed,
+    };
   };
 }
 
@@ -165,9 +169,8 @@ function first(a: number, b: number, c: number): number | undefined {
   if (Math.abs(a) < 1e-12) return b < 0 ? -c / b : undefined;
   const d: number = b * b - 4 * a * c;
   if (d < 0) return undefined;
-  const roots: number[] = [
-    (-b + Math.sqrt(d)) / (2 * a),
-    (-b - Math.sqrt(d)) / (2 * a),
-  ].filter((t: number): boolean => t > 0);
-  return roots.length === 0 ? undefined : Math.min(...roots);
+  const near: number = (-b + Math.sqrt(d)) / (2 * a);
+  const far: number = (-b - Math.sqrt(d)) / (2 * a);
+  if (near > 0) return far > 0 ? Math.min(near, far) : near;
+  return far > 0 ? far : undefined;
 }

@@ -1,7 +1,7 @@
-import type {
-  IAutoMovieMotionHumanChainCore,
-  IAutoMovieMotionHumanRitual,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanRitual } from "@automovie/interface";
+
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 
 /*
  * Append a kneeling prayer: both knees down with the palms together before the
@@ -16,18 +16,27 @@ import type {
  * absent. A chain that prays more than once gives each prayer its own.
  * Returns: The chain with the prayer appended.
  */
-export function kneelingPrayer<Chain extends IAutoMovieMotionHumanChainCore>(
+export function kneelingPrayer<Chain extends AutoMovieMotionHumanChainCore>(
   chain: Chain,
   params: IAutoMovieMotionHumanRitual.IKneelingPrayer,
   anchor: string = "kneelingPrayer",
 ): Chain {
   const hold: number = params.hold;
   return chain
-    .act("kneel", { kind: "both", hold, rise: true }, anchor)
+    .play({
+      name: "kneel",
+      template: AutoMovieMotionHumanEveryday.kneel,
+      params: { kind: "both", hold, rise: true },
+      anchor,
+    })
     .over(
-      (overlay: Chain): IAutoMovieMotionHumanChainCore =>
+      (overlay: Chain): AutoMovieMotionHumanChainCore =>
         overlay
-          .act("gesture", { kind: "palmsTogether", hold })
+          .play({
+            name: "gesture",
+            template: AutoMovieMotionHumanEveryday.gesture,
+            params: { kind: "palmsTogether", hold },
+          })
           .sync({ of: anchor, event: "settled", align: "strokeEnd" }),
     );
 }

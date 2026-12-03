@@ -1,5 +1,5 @@
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import type {
   IAutoMovieHumanNail,
   IAutoMovieHumanNailLoop,
@@ -40,7 +40,7 @@ export namespace AutoMovieHumanNailLoop {
     // The plate's own chart point `[u, v]` of its ring at a station and a phase.
     function ring(station: number, phase: number): [number, number] {
       const frame: IAutoMovieLoftSectionFrame = axis.at(station);
-      const p: number[] = AutoMovieEngineLoftChain.point(plate, station, phase);
+      const p: number[] = AutoMovieEngineLoftPoint.point(plate, station, phase);
       const d: number[] = [0, 1, 2].map((k: number): number => p[k]! - frame.origin[k]!);
       return [d[0]! * frame.u[0] + d[1]! * frame.u[1] + d[2]! * frame.u[2], d[0]! * frame.v[0] + d[1]! * frame.v[1] + d[2]! * frame.v[2]];
     }
@@ -48,7 +48,7 @@ export namespace AutoMovieHumanNailLoop {
     // upper face stands under or over it (past the plate's ends or its sides).
     function over(p: readonly number[]): ICreateOverResult | null {
       // The station whose section plane holds the point: from its place along the first stretch, by the fixed point of its distance
-      // along the course's own direction there, since the course turns past the free edge.
+      // along the path's own direction there, since the path turns past the free edge.
       let station: number = Math.max(from + 1e-6, Math.min(to - 1e-6, [0, 1, 2].reduce((sum: number, k: number): number => sum + (p[k]! - start.origin[k]!) * along[k]!, 0)));
       for (let i: number = 0; i < 16; ++i) {
         const here: IAutoMovieLoftSectionFrame = axis.at(station);
@@ -81,7 +81,7 @@ export namespace AutoMovieHumanNailLoop {
     // Inside the curve the skin lies under the plate's face; outside it stands over it, or no face is there.
     function outside(clock: number, share: number): boolean {
       const [s, t]: [number, number] = chart(clock, share);
-      const found: ICreateFound | null = over(AutoMovieEngineLoftChain.point(host, s, t));
+      const found: ICreateFound | null = over(AutoMovieEngineLoftPoint.point(host, s, t));
       return found === null || found.gap > 0;
     }
     const shape: number[] = [];
@@ -100,7 +100,7 @@ export namespace AutoMovieHumanNailLoop {
       shape.push(a);
     }
     const [s, t]: [number, number] = chart(0, shape[0]!);
-    const seed: ICreateSeed | null = over(AutoMovieEngineLoftChain.point(host, s, t));
+    const seed: ICreateSeed | null = over(AutoMovieEngineLoftPoint.point(host, s, t));
     if (seed === null) throw new Error("nail loop: " + nail.plate.name + "'s curve has no point on the plate at clock 0");
     return {
       centre: [centre[0] / 1000, centre[1]],

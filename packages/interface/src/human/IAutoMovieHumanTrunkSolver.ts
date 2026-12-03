@@ -9,7 +9,7 @@ import type { IAutoMovieHumanTrunkNeckSeat } from "./IAutoMovieHumanTrunkNeckSea
 export namespace IAutoMovieHumanTrunkSolver {
   /** The fixed inputs of a solve. */
   export interface IFixed {
-    /** The person's tapes, courses and controls in calibration millimetres. */
+    /** The person's tapes, paths and controls in calibration millimetres. */
     inputs: IAutoMovieHumanTrunkInputs;
 
     /** Stature in calibration millimetres. */

@@ -12,7 +12,7 @@ import type { IAutoMoviePropSpec } from "../harness/IAutoMoviePropSpec";
  * through the staged piece's position, rotation (or `facingDeg` about `+Y`) and
  * scale, and taking their world-axis-aligned bounds. `validatePropPlacements`
  * reports a clearance that overlaps another staged prop's occupancy, and skips
- * an entry whose authored box is not finite, which it refuses separately.
+ * an entry whose authored box it refuses separately.
  */
 export interface IAutoMoviePropClearanceBounds extends IAutoMoviePropBox {
   /** Id of the `placement.clearance` entry this box came from. */
@@ -41,7 +41,7 @@ export namespace IAutoMoviePropClearanceBounds {
    * instead of letting `validatePropPlacements` name it. A prop with no
    * placement or no clearance answers an empty list.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed registry entry containing model-local placement.clearance boxes.
      * Missing placement or clearance yields no boxes.
@@ -53,5 +53,5 @@ export namespace IAutoMoviePropClearanceBounds {
      * is the caller's obligation.
      */
     piece: IAutoMovieStageSetPiece;
-  };
+  }
 }

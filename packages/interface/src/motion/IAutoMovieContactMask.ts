@@ -1,13 +1,21 @@
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /** Data and callback contracts shared by the ContactMask operations. */
 export namespace IAutoMovieContactMask {
   /**
+   * A per-frame lookup entry carrying only an effector's resolved position,
+   * accepted in place of a complete resolved bone.
+   */
+  export type IResolvedPosition = {
+    worldPosition: IAutoMovieVector3;
+  };
+
+  /**
    * Classify each resolved effector sample as stance when its model-frame Y is
    * at or below sampled ground plus finite nonnegative tolerance. Missing
-   * effectors are false; nonfinite sampled ground throws and callback
-   * exceptions propagate.
+   * effectors are false; callback exceptions propagate.
    */
   export type IProps = {
     /** End-effector bone judged against the ground. */
@@ -18,10 +26,7 @@ export namespace IAutoMovieContactMask {
      * accepted.
      */
     resolved: ReadonlyArray<
-      ReadonlyMap<
-        AutoMovieHumanoidBone,
-        IAutoMovieResolvedBone | Pick<IAutoMovieResolvedBone, "worldPosition">
-      >
+      readonly (IAutoMovieResolvedBone | IResolvedPosition | undefined)[]
     >;
 
     /** Ground height at a plan position. */

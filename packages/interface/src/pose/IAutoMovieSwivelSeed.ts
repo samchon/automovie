@@ -1,3 +1,4 @@
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieSwivelArcs } from "./IAutoMovieSwivelArcs";
 
 /**
@@ -19,7 +20,10 @@ export interface IAutoMovieSwivelSeed {
 
   /**
    * The mid bone's distal twist the fit chose (a forearm's pronation), clinical
-   * degrees; absent for a chain without one. A fit continued from the seed
+   * degrees; absent for a chain without one. A prescribed placement from the
+   * seed (`IAutoMovieSwivelNear.prescribed`) places the mid bone at this twist,
+   * clamped to its range, with no solve, so a caller reads it from its twist
+   * curve between keys as it reads the swivel. A fit continued from the seed
    * keeps the twist nearest it (Tolani, Goswami and Badler 2000: the feasible
    * value nearest the previous solution), since the elbow's hinge leaves the
    * twist to be derived from the asked rotation afresh, and where that rotation
@@ -57,8 +61,34 @@ export interface IAutoMovieSwivelSeed {
    * while the seed lies outside every one, or its `admitted` arc, where no
    * admitted arc overlaps it. No swivel connected to the seed is then within
    * the root's limits or takes the requested end rotation, and the fit only
-   * refined the seed. The course continuing such fits refuses there or plans
-   * the span, never jumps; absent, the intervals held.
+   * refined the seed. The trajectory continuing such fits refuses there or plans
+   * the span, never jumps, except where no swivel takes the rotation at all
+   * (`unreached`); absent, the intervals held.
    */
   vanished?: boolean;
+
+  /**
+   * Whether the `admitted` arc vanished because no swivel at all takes the
+   * requested end rotation at this fit's target: at every swivel of the bend
+   * branch the end joint's box or the mid segment's twist range refuses it, so
+   * no elbow path, connected to the seed or not, holds the hand's asked turn
+   * there. The refined seed is then the continuation itself, with no other path
+   * to jump to, so a trajectory may continue on it with the rotation giving way.
+   * Set only with `vanished`; absent where an admitted arc still exists on
+   * another elbow path, or where the arc held.
+   */
+  unreached?: true;
+
+  /**
+   * Where a leg's fit aimed its ankle to keep the goal's contact
+   * (`IAutoMovieHumanLimbGoal.contact`) under the foot turn the ankle's range
+   * left it: the aimed point's offset from the goal's point, metres, in the
+   * frame of the goal's requested rotation, the fixed point the contact re-aim
+   * reached. A leg's fit continued from the seed starts its re-aim there, so it
+   * holds the contact in one fit while the reached turn changes little, and
+   * keeps that start only where its swivel stays inside the bracket the seed's
+   * continuation refines; otherwise it re-aims from the goal's point. Absent
+   * where the fit kept no contact or is not a leg's.
+   */
+  aim?: IAutoMovieVector3;
 }

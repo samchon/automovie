@@ -27,6 +27,10 @@ const ROUNDING: number = 1e-12;
  * 4. Two support points are a segment, no area: a point on it is no margin and a
  *    point beside it is outside by its distance.
  * 5. No support point is refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers signed support margins in XZ, zero on the boundary, degenerate support and empty-input refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls resolveAutoMovieCenterOfMassMargin on an unordered square with extra heights and an interior support point, then on a segment and an empty support.
+ * @evidence contracts/development/testing.md#independent-expectations The square centre is half a metre from its nearest edge. One point is a quarter metre outside and an exact edge point has zero margin. A segment has no interior area.
  */
 export function test_engine_kinematics_resolve_center_of_mass_margin(): void {
   const square: IAutoMovieVector3[] = [
@@ -36,33 +40,33 @@ export function test_engine_kinematics_resolve_center_of_mass_margin(): void {
     { x: 1, y: 0, z: 0 },
     { x: 0, y: 0.1, z: 1 },
   ];
-  const margin: typeof AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin;
+  const margin = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(square);
 
   TestValidator.predicate(
     "the centre at any height",
-    nclose(margin({ x: 0.5, y: 0, z: 0.5 }, square), 0.5, ROUNDING) &&
-      nclose(margin({ x: 0.5, y: 3, z: 0.5 }, square), 0.5, ROUNDING),
+    nclose(margin({ x: 0.5, y: 0, z: 0.5 }), 0.5, ROUNDING) &&
+      nclose(margin({ x: 0.5, y: 3, z: 0.5 }), 0.5, ROUNDING),
   );
   TestValidator.predicate(
     "beyond the far edge",
-    nclose(margin({ x: 0.5, y: 0, z: 1.25 }, square), -0.25, ROUNDING),
+    nclose(margin({ x: 0.5, y: 0, z: 1.25 }), -0.25, ROUNDING),
   );
   TestValidator.predicate(
     "on an edge",
-    nclose(margin({ x: 1, y: 0, z: 0.3 }, square), 0, ROUNDING),
+    nclose(margin({ x: 1, y: 0, z: 0.3 }), 0, ROUNDING),
   );
   const segment: IAutoMovieVector3[] = [
     { x: 0, y: 0, z: 0 },
     { x: 1, y: 0, z: 0 },
   ];
+  const segmentMargin = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(segment);
   TestValidator.predicate(
     "a segment has no inside",
-    nclose(margin({ x: 0.5, y: 0, z: 0 }, segment), 0, ROUNDING) &&
-      nclose(margin({ x: 0.5, y: 0, z: 0.2 }, segment), -0.2, ROUNDING),
+    nclose(segmentMargin({ x: 0.5, y: 0, z: 0 }), 0, ROUNDING) &&
+      nclose(segmentMargin({ x: 0.5, y: 0, z: 0.2 }), -0.2, ROUNDING),
   );
   TestValidator.predicate(
     "no support is refused",
-    throwsError(() => margin({ x: 0, y: 0, z: 0 }, [])),
+    throwsError(() => AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin([])),
   );
 }

@@ -1,10 +1,20 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
+import { prepareHumanPlacedShoulders } from "../../compose/internal/humanPlacedShoulders";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
 
 /*
  * Address a ball below the standing hand's reach: hinge the trunk forward at
@@ -31,10 +41,10 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * bed; 0 for none.
  * Parameter pelvisLimit: The pelvis's share limit passed to the trunk incline;
  * Infinity lets the pelvis tilt.
- * Returns: The address applied to a posture at a share from 0 to 1 of its full
+ * Returns: The address applied to a posture at a ratio from 0 to 1 of its full
  * depth.
  */
-export function addressPrecisionStroke(
+export function prepareAddressPrecisionStroke(
   body: IAutoMovieMotionHumanBody,
   entry: IAutoMovieMotionHumanPosture,
   feet: Readonly<
@@ -47,15 +57,34 @@ export function addressPrecisionStroke(
   pelvisLimit: number,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  share: number,
+  ratio: number,
 ) => IAutoMovieMotionHumanPosture {
+  const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> =
+    prepareHumanTrunkPoseIncline();
+  const shoulders: ReturnType<typeof prepareHumanPlacedShoulders> =
+    prepareHumanPlacedShoulders(body);
+  // The upper arms' and the upper legs' joints, each prepared with its bone.
+  const upperArm: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof prepareHumanPlacedJoint>
+  > = {
+    left: prepareHumanPlacedJoint(body, "leftUpperArm"),
+    right: prepareHumanPlacedJoint(body, "rightUpperArm"),
+  };
+  const upperLeg: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof prepareHumanPlacedJoint>
+  > = {
+    left: prepareHumanPlacedJoint(body, "leftUpperLeg"),
+    right: prepareHumanPlacedJoint(body, "rightUpperLeg"),
+  };
   // The incline bends the spine in the joints and returns the pelvis's
   // share as a pitch the posture carries.
-  const tip = (
+  function tip(
     posture: IAutoMovieMotionHumanPosture,
     angle: number,
-  ): IAutoMovieMotionHumanPosture => {
-    const bent: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
+  ): IAutoMovieMotionHumanPosture {
+    const bent: ReturnType<typeof incline> = incline(
       posture.joints,
       angle,
       pelvisLimit,
@@ -65,53 +94,47 @@ export function addressPrecisionStroke(
       pitch: posture.pitch + bent.pitch,
       joints: bent.joints,
     };
-  };
-  const inclined = (angle: number): IAutoMovieMotionHumanPosture =>
-    tip(entry, angle);
-  const standing: IAutoMovieVector3 = AutoMovieMotionHumanPlaced.shoulders(
-    body,
-    entry,
-  );
+  }
+  function inclined(angle: number): IAutoMovieMotionHumanPosture {
+    return tip(entry, angle);
+  }
+  const standing: IAutoMovieVector3 = shoulders(entry);
 
   // The pelvis moves back by the shoulders' forward travel, so the
   // shoulders stay over the standing base as the trunk tips.
-  const back = (angle: number): IAutoMovieVector3 => {
-    const tipped: IAutoMovieVector3 = AutoMovieMotionHumanPlaced.shoulders(
-      body,
-      inclined(angle),
-    );
+  function back(angle: number): IAutoMovieVector3 {
+    const tipped: IAutoMovieVector3 = shoulders(inclined(angle));
     return { x: standing.x - tipped.x, y: 0, z: standing.z - tipped.z };
-  };
+  }
   const reach: number = ARM * (body.measure.upperArm + body.measure.forearm);
-  const short = (
+  function short(
     angle: number,
     hand: AutoMovieHumanSide,
     point: IAutoMovieVector3,
-  ): number =>
-    AutoMovieEngineVector3.distance(
-      AutoMovieEngineVector3.add(
-        AutoMovieMotionHumanPlaced.joint(
-          body,
-          inclined(angle),
-          `${hand}UpperArm`,
+  ): number {
+    return (
+      AutoMovieEngineVector3.distance(
+        AutoMovieEngineVector3.add(
+          upperArm[hand](inclined(angle)),
+          back(angle),
         ),
-        back(angle),
-      ),
-      point,
-    ) - reach;
+        point,
+      ) - reach
+    );
+  }
 
   // A bridged stroke needs both hands in reach: the grip and the bridge.
-  const gap = (angle: number): number =>
-    bridge === undefined
+  function gap(angle: number): number {
+    return bridge === undefined
       ? short(angle, side, grip)
       : Math.max(
           short(angle, side, grip),
           short(angle, side === "right" ? "left" : "right", bridge),
         );
+  }
   // A forward hinge lowers the shoulders, so it helps only a grip below the
   // striking shoulder; an overhead contact keeps the standing trunk.
-  const low: boolean =
-    grip.y < AutoMovieMotionHumanPlaced.joint(body, entry, `${side}UpperArm`).y;
+  const low: boolean = grip.y < upperArm[side](entry).y;
   let hinge: number = least;
   if (low && gap(least) > 0)
     if (gap(LIMIT) > 0) hinge = LIMIT;
@@ -138,11 +161,18 @@ export function addressPrecisionStroke(
   // the centre of mass stays over the base it balanced on standing (the hip
   // strategy: the pelvis shifts against the trunk's lean, Horak and Nashner
   // 1986).
-  const centre = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-      body.massModel,
-      poseBones(body, resolveHumanPosture(body, posture)),
-    );
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const readBones: ReturnType<typeof preparePoseBones> =
+    preparePoseBones(body);
+  const massAt: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+    body.massModel,
+  );
+  function centre(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+    return massAt(readBones(resolve(posture).pose));
+  }
   const kept: IAutoMovieVector3 = back(hinge);
   const stood: IAutoMovieVector3 = centre(entry);
   const leaned: IAutoMovieVector3 = centre({
@@ -161,7 +191,7 @@ export function addressPrecisionStroke(
   let drop: number = 0;
   for (const leg of ["left", "right"] as const) {
     const hip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieMotionHumanPlaced.joint(body, inclined(hinge), `${leg}UpperLeg`),
+      upperLeg[leg](inclined(hinge)),
       shift,
     );
     const ankle: IAutoMovieVector3 = feet[leg].ankle;
@@ -175,14 +205,17 @@ export function addressPrecisionStroke(
   const move: IAutoMovieVector3 = { ...shift, y: -drop };
   return (
     posture: IAutoMovieMotionHumanPosture,
-    share: number,
+    ratio: number,
   ): IAutoMovieMotionHumanPosture =>
     tip(
       {
         ...posture,
-        root: AutoMovieEngineVector3.add(posture.root, AutoMovieEngineVector3.scale(move, share)),
+        root: AutoMovieEngineVector3.add(
+          posture.root,
+          AutoMovieEngineVector3.scale(move, ratio),
+        ),
       },
-      hinge * share,
+      hinge * ratio,
     );
 }
 

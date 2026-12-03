@@ -1,10 +1,9 @@
 import {
   AutoMovieHumanoidBone,
-  type IAutoMovieAxisFrame,
   type IAutoMovieRestFrame,
 } from "@automovie/interface";
-import { HumanoidRestFrameData } from "./internal/HumanoidRestFrameData";
 
+import { HumanoidRestFrameData } from "./internal/HumanoidRestFrameData";
 
 /**
  * Rest frames for the **canonical T-pose humanoid**: one clinical convention on
@@ -56,35 +55,42 @@ import { HumanoidRestFrameData } from "./internal/HumanoidRestFrameData";
  */
 export const AutoMovieEngineHumanoidRestFrame: Partial<
   Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>
-> = ((): Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>> => {
-  const table: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>> = {};
-  const set = (
-    bone: string,
-    axis: keyof IAutoMovieRestFrame,
-    frame: IAutoMovieAxisFrame,
-  ): void => {
-    const key: AutoMovieHumanoidBone = bone as AutoMovieHumanoidBone;
-    table[key] = { ...table[key], [axis]: frame };
-  };
-  // arms: flexion about Y and abduction about Z, except on the hand's basis
-  for (const bone of ["Shoulder", "UpperArm", "LowerArm"]) {
-    set(`left${bone}`, "flexion", HumanoidRestFrameData.REVERSED);
-    set(`right${bone}`, "abduction", HumanoidRestFrameData.REVERSED);
-  }
+> = {
+  // arms: flexion about Y and abduction about Z, except on the hand's basis;
   // upper arm twist about X turns the front of either arm downward: internal
-  set("leftUpperArm", "twist", HumanoidRestFrameData.REVERSED);
-  set("rightUpperArm", "twist", HumanoidRestFrameData.REVERSED);
+  leftShoulder: { flexion: HumanoidRestFrameData.REVERSED },
+  rightShoulder: { abduction: HumanoidRestFrameData.REVERSED },
+  leftUpperArm: {
+    flexion: HumanoidRestFrameData.REVERSED,
+    twist: HumanoidRestFrameData.REVERSED,
+    abduction: { sign: 1, neutral: 90 },
+  },
+  rightUpperArm: {
+    abduction: { sign: -1, neutral: 90 },
+    twist: HumanoidRestFrameData.REVERSED,
+  },
+  leftLowerArm: { flexion: HumanoidRestFrameData.REVERSED },
+  rightLowerArm: { abduction: HumanoidRestFrameData.REVERSED },
   // hand and fingers: flexion about Z, abduction about Y
-  for (const bone of HumanoidRestFrameData.HAND) {
-    set(`left${bone}`, "flexion", HumanoidRestFrameData.REVERSED);
-    set(`left${bone}`, "abduction", HumanoidRestFrameData.REVERSED);
-  }
+  leftHand: HumanoidRestFrameData.LEFT_HAND,
+  leftThumbMetacarpal: HumanoidRestFrameData.LEFT_HAND,
+  leftThumbProximal: HumanoidRestFrameData.LEFT_HAND,
+  leftThumbDistal: HumanoidRestFrameData.LEFT_HAND,
+  leftIndexProximal: HumanoidRestFrameData.LEFT_HAND,
+  leftIndexIntermediate: HumanoidRestFrameData.LEFT_HAND,
+  leftIndexDistal: HumanoidRestFrameData.LEFT_HAND,
+  leftMiddleProximal: HumanoidRestFrameData.LEFT_HAND,
+  leftMiddleIntermediate: HumanoidRestFrameData.LEFT_HAND,
+  leftMiddleDistal: HumanoidRestFrameData.LEFT_HAND,
+  leftRingProximal: HumanoidRestFrameData.LEFT_HAND,
+  leftRingIntermediate: HumanoidRestFrameData.LEFT_HAND,
+  leftRingDistal: HumanoidRestFrameData.LEFT_HAND,
+  leftLittleProximal: HumanoidRestFrameData.LEFT_HAND,
+  leftLittleIntermediate: HumanoidRestFrameData.LEFT_HAND,
+  leftLittleDistal: HumanoidRestFrameData.LEFT_HAND,
   // legs: abduction about Z and twist about Y
-  for (const bone of HumanoidRestFrameData.LEG) {
-    set(`right${bone}`, "abduction", HumanoidRestFrameData.REVERSED);
-    set(`right${bone}`, "twist", HumanoidRestFrameData.REVERSED);
-  }
-  set("leftUpperArm", "abduction", { sign: 1, neutral: 90 });
-  set("rightUpperArm", "abduction", { sign: -1, neutral: 90 });
-  return table;
-})();
+  rightUpperLeg: HumanoidRestFrameData.RIGHT_LEG,
+  rightLowerLeg: HumanoidRestFrameData.RIGHT_LEG,
+  rightFoot: HumanoidRestFrameData.RIGHT_LEG,
+  rightToes: HumanoidRestFrameData.RIGHT_LEG,
+};

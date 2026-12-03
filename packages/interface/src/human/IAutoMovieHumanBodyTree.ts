@@ -42,7 +42,7 @@ export namespace IAutoMovieHumanBodyTree {
   }
 
   /** The search object of {@link IFold}. */
-  export type IFoldSearch = {
+  export interface IFoldSearch {
     /**
      * Section phase in radians, increasing according to the source curve's
      * orientation.
@@ -58,7 +58,7 @@ export namespace IAutoMovieHumanBodyTree {
      * station span.
      */
     to: number;
-  };
+  }
 
   /** The joins' trace limits and sampling, millimetres and radians. */
   export interface ILimits {

@@ -1,8 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
@@ -14,16 +16,16 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanStuntFall,
+  IAutoMovieMotionHumanStuntFallStairs,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { lieDown } from "../../floor/internal/lieDown";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareHumanShapeBlendTo } from "../../posture/internal/prepareHumanShapeBlend";
 import { stuntFallPose } from "./stuntFallPose";
+import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
 
 /*
  * Fall down a staircase from the tread the performer stands on: a tumble on the
@@ -42,11 +44,11 @@ import { stuntFallPose } from "./stuntFallPose";
  */
 export function stuntFallStairs(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStuntFall.IParams>,
-  p: IAutoMovieMotionHumanStuntFall.IStairs,
+  p: IAutoMovieMotionHumanStuntFallStairs,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.stairs);
-  const world: IAutoMovieRigidTransform = reader.frame(context.start);
+  const world: IAutoMovieRigidTransform = reader.frame(context.offset);
   const steps: ITread[] = (reader.prop.affordances ?? [])
     .filter((item: IAutoMovieAffordance): boolean => /^step\d+$/.test(item.id))
     .map(
@@ -54,7 +56,10 @@ export function stuntFallStairs(
         id: item.id,
         centre: AutoMovieEngineVector3.add(
           world.position,
-          AutoMovieEngineQuaternion.rotateVector(world.rotation, item.frame.translation),
+          AutoMovieEngineQuaternion.rotateVector(
+            world.rotation,
+            item.frame.translation,
+          ),
         ),
         depth: item.depth ?? 0,
       }),
@@ -64,13 +69,12 @@ export function stuntFallStairs(
     throw refusal(p.stairs, "the prop has no stair steps");
 
   // The treads below the soles, highest first, and the floor beyond them.
-  const entry: ReturnType<typeof poseBones> = poseBones(
-    body,
+  const entry: IAutoMovieResolvedBones = preparePoseBones(body)(
     context.entry.pose,
   );
   const sole: number = Math.min(
-    entry.get("leftToes")!.worldPosition.y,
-    entry.get("rightToes")!.worldPosition.y,
+    entry[AutoMovieEngineBoneIndex.leftToes]!.worldPosition.y,
+    entry[AutoMovieEngineBoneIndex.rightToes]!.worldPosition.y,
   );
   const below: ITread[] = steps
     .filter((tread: ITread): boolean => tread.centre.y < sole - 0.05)
@@ -87,18 +91,24 @@ export function stuntFallStairs(
   });
   // The surface points the body rests on: the tread under the hips, each
   // lower nosing, and the floor past the flight.
-  const nosing: (tread: ITread) => IAutoMovieVector3 = (
-    tread: ITread,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(tread.centre, AutoMovieEngineVector3.scale(downhill, tread.depth / 2));
-  const hips0: IAutoMovieVector3 = entry.get("hips")!.worldPosition;
+  function nosing(tread: ITread): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      tread.centre,
+      AutoMovieEngineVector3.scale(downhill, tread.depth / 2),
+    );
+  }
+  const hips0: IAutoMovieVector3 =
+    entry[AutoMovieEngineBoneIndex.hips]!.worldPosition;
   const path: IAutoMovieVector3[] = [
     { ...hips0, y: sole },
     ...below.map(nosing),
   ];
   const last: IAutoMovieVector3 = path.at(-1)!;
   path.push({
-    ...AutoMovieEngineVector3.add(last, AutoMovieEngineVector3.scale(downhill, RUNOUT)),
+    ...AutoMovieEngineVector3.add(
+      last,
+      AutoMovieEngineVector3.scale(downhill, RUNOUT),
+    ),
     y: world.position.y,
   });
 
@@ -110,7 +120,10 @@ export function stuntFallStairs(
   // The body has come down onto the tread; it slides on from rest.
   let speed: number = 0;
   for (let i: number = 1; i < path.length; i++) {
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(path[i]!, path[i - 1]!);
+    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      path[i]!,
+      path[i - 1]!,
+    );
     const length: number = AutoMovieEngineVector3.length(delta);
     const slope: number = Math.atan2(-delta.y, Math.hypot(delta.x, delta.z));
     const accel: number = g * (Math.sin(slope) - mu * Math.cos(slope));
@@ -134,16 +147,18 @@ export function stuntFallStairs(
 
   // Feet first down the flight, the head uphill.
   const yaw: number = (Math.atan2(downhill.x, downhill.z) * 180) / Math.PI;
-  const pose = (
+  function pose(
     position: IAutoMovieMotionHumanLieDown.IPose,
-  ): IAutoMovieMotionHumanPosture => ({
-    root: { x: 0, y: 0, z: 0 },
-    yaw,
-    pitch: position.pitch,
-    roll: position.roll,
-    joints: position.joints,
-    limbs: {},
-  });
+  ): IAutoMovieMotionHumanPosture {
+    return {
+      root: { x: 0, y: 0, z: 0 },
+      yaw,
+      pitch: position.pitch,
+      roll: position.roll,
+      joints: position.joints,
+      limbs: {},
+    };
+  }
   // A tumbling body braces with its arms out, the same on its back and its
   // side, so the roll turns the trunk and legs and never whips the arms.
   const braced: IAutoMovieMotionHumanPosture["joints"] = {
@@ -153,80 +168,95 @@ export function stuntFallStairs(
     rightLowerArm: [30, 0, 0],
   };
   const lying: IAutoMovieMotionHumanPosture = pose(
-    p.slide === true ? lieDown.POSES.sit : lieDown.POSES.supine,
+    p.slide === true ? LIE_DOWN_POSES_POSES.sit : LIE_DOWN_POSES_POSES.supine,
   );
   const resting: IAutoMovieMotionHumanPosture =
     p.slide === true
       ? lying
       : { ...lying, joints: { ...lying.joints, ...braced } };
-  const rolled: IAutoMovieMotionHumanPosture = pose(lieDown.POSES.lateralLeft);
+  const rolled: IAutoMovieMotionHumanPosture = pose(
+    LIE_DOWN_POSES_POSES.lateralLeft,
+  );
   const side: IAutoMovieMotionHumanPosture = {
     ...rolled,
     joints: { ...rolled.joints, ...braced },
   };
-  const blend: ReturnType<typeof prepareHumanShapeBlend> =
-    prepareHumanShapeBlend(resting.joints, side.joints);
+  const rolling: ReturnType<typeof stuntFallPose.prepareBlendLive<number>> =
+    stuntFallPose.prepareBlendLive<number>(resting, side, {
+      fromPitch: (pitch): number => pitch,
+    });
+  const enteringJoints: ReturnType<typeof prepareHumanShapeBlendTo> =
+    prepareHumanShapeBlendTo(context.entry.posture.joints, {
+      ...resting.joints,
+      ...side.joints,
+    });
+  const entering: ReturnType<
+    typeof stuntFallPose.prepareBlendLive<IAutoMovieMotionHumanPosture>
+  > = stuntFallPose.prepareBlendLive<IAutoMovieMotionHumanPosture>(
+    context.entry.posture,
+    side,
+    {
+      toRoot: (placed): IAutoMovieVector3 => placed.root,
+      toYaw: (placed): number => placed.yaw,
+      toPitch: (placed): number => placed.pitch,
+      toRoll: (placed): number => placed.roll,
+      jointsAt: (weight, placed): IAutoMovieMotionHumanPosture["joints"] =>
+        enteringJoints(weight, placed.joints),
+    },
+  );
   const restOn: ReturnType<typeof stuntFallPose.prepareRest> =
     stuntFallPose.prepareRest(body);
-  const endAt = (i: number): number => times[i + 1]!;
-  const surfaceAt: (t: number) => IAutoMovieVector3 = (
-    t: number,
-  ): IAutoMovieVector3 => {
-    const k: number = PreparedHumanIntervals.upperBound(
-      times.length - 2,
-      endAt,
-      t,
-    );
-    const span: number = times[k + 1]! - times[k]!;
-    const w: number =
-      span > 0 ? Math.max(0, Math.min(1, (t - times[k]!) / span)) : 1;
-    return AutoMovieEngineVector3.lerp(path[k]!, path[k + 1]!, w);
-  };
+  const surfaceAt: (t: number) => IAutoMovieVector3 = prepareSurface(
+    times,
+    path,
+  );
+  const slides: boolean = p.slide === true;
+  const slidePose: IAutoMovieMotionHumanPosture | undefined = slides
+    ? rolling(0, resting.pitch)
+    : undefined;
+  const tumble: number = end - FALL;
+  const landing: number = times.at(-2)!;
+  const run: number = end - landing;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    seconds: number,
+    t: number,
   ): IAutoMovieMotionHumanPosture => {
-    const t: number = Math.max(0, Math.min(duration, seconds));
-    const surface: IAutoMovieVector3 = surfaceAt(Math.min(t, end));
+    const clamped: number = Math.max(0, Math.min(duration, t));
+    const surface: IAutoMovieVector3 = surfaceAt(Math.min(clamped, end));
     // A tumble turns from the back onto the side and back once over the
     // flight, slowly enough that no limb swings out and back between two
     // frames; the slide stays seated.
-    const turn: number =
-      p.slide === true
-        ? 0
-        : 0.5 -
-          0.5 *
-            Math.cos(
-              2 * Math.PI * Math.max(0, Math.min(1, (t - FALL) / (end - FALL))),
-            );
-    const into: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, t / FALL));
+    const turn: number = slides
+      ? 0
+      : 0.5 -
+        0.5 *
+          Math.cos(2 * Math.PI * Math.max(0, Math.min(1, (clamped - FALL) / tumble)));
+    const into: number = share(Math.min(1, clamped / FALL));
     // On its back the body lies along the flight, the head uphill, so it is
     // its back that rests on the nosings and not its heels a leg further
     // down; it lies level again over the run to the floor.
-    const level: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.max(0, Math.min(1, (t - times.at(-2)!) / (end - times.at(-2)!))),
+    const level: number = share(
+      Math.max(0, Math.min(1, (clamped - landing) / run)),
     );
-    const tilt: number = p.slide === true ? 0 : slope * (1 - level);
-    const along: IAutoMovieMotionHumanPosture = {
-      ...resting,
-      pitch: resting.pitch + tilt,
-    };
+    const tilt: number = slides ? 0 : slope * (1 - level);
+    const pitch: number = resting.pitch + tilt;
     // The plane of the nosings under the body, tilted down the flight.
     const r: number = (tilt * Math.PI) / 180;
+    const sine: number = Math.sin(r);
     const normal: IAutoMovieVector3 = {
-      x: downhill.x * Math.sin(r),
+      x: downhill.x * sine,
       y: Math.cos(r),
-      z: downhill.z * Math.sin(r),
+      z: downhill.z * sine,
     };
     // The blend of the back and the side rests its own furthest collider on
     // that plane, so it never dips into the tread between the two.
     const placed: IAutoMovieMotionHumanPosture = restOn(
-      stuntFallPose.blend(along, side, turn, blend(turn)),
+      slidePose ?? rolling(turn, pitch),
       surface,
       normal,
     );
-    return into >= 1
-      ? placed
-      : stuntFallPose.blend(context.entry.posture, placed, into);
+    return into >= 1 ? placed : entering(into, placed);
   };
 
   const part: IAutoMovieMotionHumanContactWindow["part"] =
@@ -238,26 +268,26 @@ export function stuntFallStairs(
       part,
       kind,
       support: { kind: "prop", subject: p.stairs },
-      from: Math.max(0, times[i + 1]! - 0.05) / duration,
-      to: Math.min(times[i + 2] ?? end, times[i + 1]! + 0.12) / duration,
+      start: Math.max(0, times[i + 1]! - 0.05) / duration,
+      end: Math.min(times[i + 2] ?? end, times[i + 1]! + 0.12) / duration,
     }),
   );
   contacts.push({
     part,
     kind,
     support: { kind: "ground" },
-    from: end / duration,
-    to: 1,
+    start: end / duration,
+    end: 1,
   });
   return {
-    duration,
+    end: duration,
     events: [
-      { name: "fall", share: 0 },
+      { name: "fall", time: 0 },
       ...below.map((tread: ITread, i: number) => ({
         name: `${tread.id}Contact`,
-        share: times[i + 1]! / duration,
+        time: times[i + 1]!,
       })),
-      { name: "rest", share: end / duration },
+      { name: "rest", time: end },
     ],
     contacts,
     base: { kind: p.slide === true ? "seated" : "lying" },
@@ -299,6 +329,67 @@ const FALL: number = 0.6;
  * Seconds the body settles after its last contact (provisional).
  */
 const SETTLE: number = 0.6;
+
+/*
+ * Prepare the surface point the body rests on, along the path between its
+ * contact arrivals.
+ * Parameter times: The arrival second at each path point, the first the fall's
+ * end.
+ * Parameter path: The surface points: the tread under the hips, each lower
+ * nosing and the floor past the flight.
+ * Returns: The reader of the surface point by a second.
+ */
+function prepareSurface(
+  times: readonly number[],
+  path: readonly IAutoMovieVector3[],
+): (t: number) => IAutoMovieVector3 {
+  const stretches: IStretch[] = path.slice(0, -1).map(
+    (from: IAutoMovieVector3, k: number): IStretch => ({
+      start: times[k]!,
+      end: times[k + 1]!,
+      span: times[k + 1]! - times[k]!,
+      read: AutoMovieEngineVector3.prepareLerp(from, path[k + 1]!),
+    }),
+  );
+  const locate: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      times.length - 2,
+      (index: number): number => stretches[index]!.end,
+    );
+  return (t: number): IAutoMovieVector3 => {
+    const stretch: IStretch = stretches[locate(t)]!;
+    const w: number =
+      stretch.span > 0
+        ? Math.max(0, Math.min(1, (t - stretch.start) / stretch.span))
+        : 1;
+    return stretch.read(w);
+  };
+}
+
+/*
+ * One stretch of the path and the seconds it takes.
+ */
+interface IStretch {
+  /*
+   * The arrival second at its first point.
+   */
+  start: number;
+
+  /*
+   * The arrival second at its last point.
+   */
+  end: number;
+
+  /*
+   * Its seconds.
+   */
+  span: number;
+
+  /*
+   * The point along it, at the interpolation ratio.
+   */
+  read: (u: number) => IAutoMovieVector3;
+}
 
 /*
  * A stair tread in world metres.

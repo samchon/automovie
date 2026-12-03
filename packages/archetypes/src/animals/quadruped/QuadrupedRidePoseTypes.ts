@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedLimb } from "../AutoMovieArchetypeQuadrupedLimb";
-import { AutoMovieArchetypeQuadrupedRootRange } from "../AutoMovieArchetypeQuadrupedRootRange";
+import type { QuadrupedLimb } from "./QuadrupedLimb";
 import type { QuadrupedPosePlan } from "./QuadrupedPosePlan";
+import { QuadrupedRootRange } from "./QuadrupedRootRange";
 import { QuadrupedScapula } from "./QuadrupedScapula";
 
 /*
@@ -28,7 +28,7 @@ export namespace QuadrupedRidePoseTypes {
     /*
      * Chain and terminal-axis binding used for this sample.
      */
-    solver: AutoMovieArchetypeQuadrupedLimb.IOriented;
+    solver: QuadrupedLimb.IOriented;
     /*
      * Terminal endpoint, already including its sole clearance.
      */
@@ -48,13 +48,18 @@ export namespace QuadrupedRidePoseTypes {
     /*
      * The root constraint this target yields, read again once the root is chosen.
      */
-    constraint: AutoMovieArchetypeQuadrupedRootRange.IConstraint;
+    constraint: QuadrupedRootRange.IConstraint;
   }
 
   /*
    * A contact a body bone carries, with its neutral frame.
    */
   export interface ICarried {
+    /*
+     * The contact's id.
+     */
+    id: string;
+
     /*
      * The carrying bone.
      */
@@ -67,6 +72,11 @@ export namespace QuadrupedRidePoseTypes {
   }
 
   /*
+   * Each limb's target, at the limb's name.
+   */
+  export type Targets = Record<AutoMovieArchetypeQuadrupedBody.Limb, Target>;
+
+  /*
    * What four goals settle under one nod before any chain is solved
    * (`QuadrupedRidePose.prepare`'s `settle`).
    */
@@ -74,7 +84,7 @@ export namespace QuadrupedRidePoseTypes {
     /*
      * The axial goals: the neck's nod.
      */
-    axial: Map<QuadrupedPosePlan.Axial, QuadrupedPosePlan.Goal>;
+    axial: QuadrupedPosePlan.Goals;
 
     /*
      * The body's frames at the nod, before the root is chosen.
@@ -84,7 +94,7 @@ export namespace QuadrupedRidePoseTypes {
     /*
      * Each limb's target, its constraint relaxed.
      */
-    targets: Map<AutoMovieArchetypeQuadrupedBody.Limb, Target>;
+    targets: Targets;
 
     /*
      * The body floor's lowest root translation, metres.
@@ -99,7 +109,7 @@ export namespace QuadrupedRidePoseTypes {
     /*
      * The common root interval.
      */
-    range: AutoMovieArchetypeQuadrupedRootRange.IRange;
+    range: QuadrupedRootRange.IRange;
 
     /*
      * An axial bar's goal turned by an angle about model X.

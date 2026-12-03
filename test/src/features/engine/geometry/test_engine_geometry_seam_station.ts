@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineNaturalSpline,
   AutoMovieEngineSeamStation,
+  AutoMovieEngineStationHermite,
 } from "@automovie/engine";
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -8,11 +9,11 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `AutoMovieEngineSeamStation` is the station rule along a chain: `curvatures` and
- * `slopes` are the natural cubic spline's second and first derivatives at the
- * stations for every column, `continuous` puts them on a chain's layers except
- * the kept ones, and `copy` signs a shared owner layer into a neighbour's
- * station direction.
+ * `AutoMovieEngineSeamStation` is the station rule along a chain: `curvatures`
+ * and `slopes` are the natural cubic spline's second and first derivatives at
+ * the stations for every column, `continuous` puts them on a chain's layers
+ * except the kept ones, and `copy` signs a shared owner layer into a
+ * neighbour's station direction.
  *
  * Fixture: stations 0, 1, 3, 4 with columns (0, 2, 1, 3) and the constant 1,
  * the same knots `AutoMovieEngineNaturalSpline` reads independently.
@@ -29,6 +30,10 @@ import { throwsError } from "../../internal/throwsError";
  *    unframed owner's plane is the horizontal plane at its station; an owner
  *    without jets is refused.
  * 4. `flat` and `unflat` are inverse.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names natural spline derivatives, protected layers, signed frame copying and flattened values.
+ * @evidence contracts/development/testing.md#behavioral-verification Computes the station derivatives, reapplies them to authored layers and tests the reverse direction, absent jets and data conversion.
+ * @evidence contracts/development/testing.md#independent-expectations The four stated knots give natural end curvatures zero and interior values ±3.75. Reversing coordinate direction changes first-derivative sign and preserves second derivatives.
  */
 export function test_engine_geometry_seam_station(): void {
   const t: number[] = [0, 1, 3, 4];
@@ -38,12 +43,13 @@ export function test_engine_geometry_seam_station(): void {
     [1, 1],
     [3, 1],
   ];
-  const near = (
+  function near(
     a: readonly number[],
     b: readonly number[],
     e: number = 1e-12,
-  ): boolean =>
-    a.every((x: number, i: number): boolean => Math.abs(x - b[i]!) <= e);
+  ): boolean {
+    return a.every((x: number, i: number): boolean => Math.abs(x - b[i]!) <= e);
+  }
   const spline = AutoMovieEngineNaturalSpline.create(t, [0, 2, 1, 3]);
 
   // 1.
@@ -61,17 +67,20 @@ export function test_engine_geometry_seam_station(): void {
     near(
       S.map((r) => r[0]!),
       t.map(
-        (x: number): number => AutoMovieEngineNaturalSpline.derivative(spline, x)[0],
+        (x: number): number =>
+          AutoMovieEngineNaturalSpline.derivative(spline, x)[0],
       ),
     ) && S.every((r) => Math.abs(r[1]!) <= 1e-15),
   );
 
   // 2.
-  const layer = (y: number, c: number[]): IAutoMovieLoftChain.ILayer => ({
-    y,
-    coefficients: c,
-    slopes: [0, 0],
-  });
+  function layer(y: number, c: number[]): IAutoMovieLoftChain.ILayer {
+    return {
+      y,
+      coefficients: c,
+      slopes: [0, 0],
+    };
+  }
   const chain: IAutoMovieLoftChain = {
     name: "seam",
     basis: "spline",
@@ -83,7 +92,8 @@ export function test_engine_geometry_seam_station(): void {
         layer(y, values[k]!),
     ),
   };
-  const solved: IAutoMovieLoftChain = AutoMovieEngineSeamStation.continuous(chain);
+  const solved: IAutoMovieLoftChain =
+    AutoMovieEngineSeamStation.continuous(chain);
   TestValidator.predicate(
     "continuous",
     solved.layers.every(
@@ -162,7 +172,9 @@ export function test_engine_geometry_seam_station(): void {
   // 4.
   TestValidator.equals(
     "flat",
-    AutoMovieEngineSeamStation.unflat(AutoMovieEngineSeamStation.flat(frame)),
+    AutoMovieEngineStationHermite.unflat(
+      AutoMovieEngineStationHermite.flat(frame),
+    ),
     frame,
   );
 }

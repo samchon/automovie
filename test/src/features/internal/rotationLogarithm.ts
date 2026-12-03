@@ -4,13 +4,10 @@ import type {
 } from "@automovie/interface";
 
 /** The rotation vector taking one unit orientation to a later one, in its frame. */
-export const rotationLogarithm: (
+export function rotationLogarithm(
   at: IAutoMovieQuaternion,
   later: IAutoMovieQuaternion,
-) => IAutoMovieVector3 = (
-  at: IAutoMovieQuaternion,
-  later: IAutoMovieQuaternion,
-): IAutoMovieVector3 => {
+): IAutoMovieVector3 {
   const x: number =
     at.w * later.x - at.x * later.w - at.y * later.z + at.z * later.y;
   const y: number =
@@ -24,4 +21,4 @@ export const rotationLogarithm: (
     (w < 0 ? -1 : 1) *
     (sine === 0 ? 2 : (2 * Math.atan2(sine, Math.abs(w))) / sine);
   return { x: factor * x, y: factor * y, z: factor * z };
-};
+}

@@ -1,7 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { type AutoMovieArchetypeBuilder, AutoMovieArchetypeFrame } from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEquine } from "../AutoMovieArchetypeEquine";
 import type { QuadrupedAttachments } from "../quadruped/QuadrupedAttachments";
 
@@ -25,7 +29,8 @@ export function EquineSaddleTree(
   >,
   props: EquineSaddleTree.IProps,
 ): EquineSaddleTree.IBar {
-  const { centre, top, length, bar, barrel, share }: EquineSaddleTree.IProps = props;
+  const { centre, top, length, bar, barrel, share }: EquineSaddleTree.IProps =
+    props;
   const rear: number = centre - length / 2;
   const front: number = centre + length / 2;
   const rise: number = STOCK.gripRise + STOCK.gripRadius;
@@ -37,42 +42,52 @@ export function EquineSaddleTree(
   const waist: number = TREE.twist / 2;
   const color: string = "#4a3324";
   const skin: AutoMovieArchetypeBuilder.IOptions = { color, share: 0 };
-  const section = (z: number, edge: number, peak: number): ISection => ({
-    z,
-    half: edge,
-    bottom,
-    top: peak,
-  });
+  function section(z: number, edge: number, peak: number): ISection {
+    return {
+      z,
+      half: edge,
+      bottom,
+      top: peak,
+    };
+  }
   const sittingBack: ISection = section(panBack, half, top);
   const sittingFront: ISection = section(panFront, half, top);
   const twist: ISection = section(bar, waist, top);
   const pommelBase: ISection = section(front - rise, waist, top);
-  const points = (station: ISection): IAutoMovieVector3[] =>
-    [-station.half, station.half].flatMap(
+  function points(station: ISection): IAutoMovieVector3[] {
+    return [-station.half, station.half].flatMap(
       (x: number): IAutoMovieVector3[] => [
         AutoMovieEngineVector3.create(x, station.bottom, station.z),
         AutoMovieEngineVector3.create(x, station.top, station.z),
       ],
     );
-  const join = (id: string, a: ISection, b: ISection): void => {
+  }
+  function join(id: string, a: ISection, b: ISection): void {
     builder.convex(id, [...points(a), ...points(b)], undefined, skin);
-  };
+  }
 
   builder.box(
     "saddle",
     AutoMovieEngineVector3.create(width, top - bottom, panFront - panBack),
-    AutoMovieEngineVector3.create(0, (top + bottom) / 2, (panFront + panBack) / 2),
+    AutoMovieEngineVector3.create(
+      0,
+      (top + bottom) / 2,
+      (panFront + panBack) / 2,
+    ),
     { color, share },
   );
   builder.affordance({
     id: "seat",
     kind: "seat",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, top, panFront)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, top, panFront),
+    ),
     extent: null,
     depth: panFront - panBack,
     width,
     astride: true,
     mount: "left",
+    footrests: props.footrests,
   });
   join("saddle-twist", sittingFront, twist);
   join("saddle-waist", twist, pommelBase);
@@ -81,13 +96,21 @@ export function EquineSaddleTree(
     pommelBase,
     section(front, props.trickGripHalf ?? waist, top + STOCK.gripRise),
   );
-  join("saddle-cantle", section(rear, STOCK.gripHalf, top + STOCK.gripRise), sittingBack);
+  join(
+    "saddle-cantle",
+    section(rear, STOCK.gripHalf, top + STOCK.gripRise),
+    sittingBack,
+  );
 
   for (const [id, z] of [
     ["pommel", front],
     ["cantle", rear],
   ] as const) {
-    const grip: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, top + STOCK.gripRise, z);
+    const grip: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      top + STOCK.gripRise,
+      z,
+    );
     builder.rod(
       id,
       STOCK.gripRadius,
@@ -108,29 +131,43 @@ export function EquineSaddleTree(
   }
 
   // Keep the rigid fitted panels outside the complete curved trunk. In each
-  // cross-section the bottom is tangent, so its edges cannot cut the barrel.
+  // cross-section the bottom is tangent to the barrel's oval, so its edges
+  // cannot cut the barrel. The tangent from the panels' bottom on the spine
+  // touches the oval at `reach` out from the median plane.
   const inner: number = CHANNEL / 2;
-  const radius: number = barrel.radius;
+  const flank: number = barrel.section.halfWidth;
+  const depth: number = barrel.section.halfDepth;
   const axis: number = barrel.from.y;
   const ceiling: number = bottom - axis;
-  const reach: number = radius * Math.sqrt(1 - (radius / ceiling) ** 2);
+  const reach: number = flank * Math.sqrt(1 - (depth / ceiling) ** 2);
   const bearing: number = Math.min((inner + waist) / 2, reach);
-  const vertical: number = Math.sqrt(radius * radius - bearing * bearing);
-  const panel = (a: ISection, b: ISection, name: string): void => {
+  const vertical: number = depth * Math.sqrt(1 - (bearing / flank) ** 2);
+  function panel(a: ISection, b: ISection, name: string): void {
     const from: number = Math.max(a.z, barrel.from.z);
     const to: number = Math.min(b.z, barrel.to.z);
-    if (!(to > from)) return;
+    if (to <= from) return;
     for (const side of [-1, 1]) {
-      const at = (z: number): IAutoMovieVector3[] => {
-        const edge: number = a.half + ((b.half - a.half) * (z - a.z)) / (b.z - a.z);
+      function at(z: number): IAutoMovieVector3[] {
+        const edge: number =
+          a.half + ((b.half - a.half) * (z - a.z)) / (b.z - a.z);
         return [inner, edge].flatMap((x: number): IAutoMovieVector3[] => {
-          const under: number = axis + (radius * radius - bearing * x) / vertical;
-          return [AutoMovieEngineVector3.create(side * x, under, z), AutoMovieEngineVector3.create(side * x, bottom, z)];
+          const under: number =
+            axis +
+            (depth * depth * (1 - (bearing * x) / (flank * flank))) / vertical;
+          return [
+            AutoMovieEngineVector3.create(side * x, under, z),
+            AutoMovieEngineVector3.create(side * x, bottom, z),
+          ];
         });
-      };
-      builder.convex(`saddle-panel-${name}-${side}`, [...at(from), ...at(to)], undefined, skin);
+      }
+      builder.convex(
+        `saddle-panel-${name}-${side}`,
+        [...at(from), ...at(to)],
+        undefined,
+        skin,
+      );
     }
-  };
+  }
   panel(sittingBack, sittingFront, "pan");
   panel(sittingFront, twist, "waist");
 
@@ -166,9 +203,14 @@ export namespace EquineSaddleTree {
      */
     trickGripHalf: number | undefined;
     /*
+     * The treads the rider's feet rest in, by the rider's side
+     * (`IAutoMovieAffordance.footrests`): the stirrups the saddle hangs.
+     */
+    footrests: NonNullable<IAutoMovieAffordance["footrests"]>;
+    /*
      * Actual rendered barrel.
      */
-    barrel: QuadrupedAttachments.ICapsule;
+    barrel: QuadrupedAttachments.IBarrel;
     /*
      * Saddle mass as a percent of the horse's nominal mass.
      */
@@ -193,7 +235,7 @@ export namespace EquineSaddleTree {
 /*
  * Broad and waist widths shared by the French maker's jumping/dressage trees.
  */
-const TREE: Readonly<{ broad: number; twist: number }> = {
+const TREE: Readonly<ITree> = {
   broad: 0.26,
   twist: 0.125,
 };
@@ -206,7 +248,7 @@ const CHANNEL: number = 0.05;
 /*
  * The original saddle shell and its two grip bounds, in metres.
  */
-const STOCK: Readonly<{ deck: number; gripRadius: number; gripHalf: number; gripRise: number }> = {
+const STOCK: Readonly<IStock> = {
   deck: 0.04,
   gripRadius: 0.015,
   gripHalf: 0.06,
@@ -230,4 +272,16 @@ interface ISection {
    */
   bottom: number;
   top: number;
+}
+
+interface ITree {
+  broad: number;
+  twist: number;
+}
+
+interface IStock {
+  deck: number;
+  gripRadius: number;
+  gripHalf: number;
+  gripRise: number;
 }

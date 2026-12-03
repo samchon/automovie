@@ -15,7 +15,13 @@ import { TestValidator } from "@nestia/e2e";
  * 4. A sample larger than the population refuses.
  */
 export function test_recovery_internal_sample_camera_indices(): void {
-  const drawn: number[] = AutoMovieRecoveryCameraGeometry.sampleCameraIndices(20, 4, 7, 1, 3);
+  const drawn: number[] = AutoMovieRecoveryCameraGeometry.sampleCameraIndices(
+    20,
+    4,
+    7,
+    1,
+    3,
+  );
   TestValidator.predicate(
     "four distinct indices inside the population",
     drawn.length === 4 &&

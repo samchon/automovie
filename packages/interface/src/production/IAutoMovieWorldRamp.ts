@@ -1,7 +1,7 @@
 /** Centreline and elevation inputs for a rectangular world-plane ramp. */
 export namespace IAutoMovieWorldRamp {
   /** Construct a rectangular planar ramp from a centerline, width and rise. */
-  export type IInput = {
+  export interface IInput {
     /**
      * Nonblank surface identity; the constructor rejects whitespace-only text
      * and preserves spelling.
@@ -34,21 +34,21 @@ export namespace IAutoMovieWorldRamp {
      * direction changes it automatically.
      */
     walkable: boolean;
-  };
+  }
 
   /** The to object of {@link IInput}. */
-  export type IInputTo = {
+  export interface IInputTo {
     /** Centerline end world X in metres. */
     x: number;
     /** Centerline end world Z in metres. */
     z: number;
-  };
+  }
 
   /** The from object of {@link IInput}. */
-  export type IInputFrom = {
+  export interface IInputFrom {
     /** Centerline start world X in metres. */
     x: number;
     /** Centerline start world Z in metres. */
     z: number;
-  };
+  }
 }

@@ -33,18 +33,23 @@ export function sideRideGrips(
     humanPostureHeading(seated),
     { x: 0, y: 0, z: 1 },
   );
-  const sides: Partial<
-    Record<
-      AutoMovieHumanSide,
-      NonNullable<IAutoMovieMotionHumanMountRider.IHoldGrip["across"]>
-    >
-  > = {};
-  for (const side of ["left", "right"] as const) {
-    const grip: IAutoMovieMotionHumanMountRider.IHoldGrip | undefined =
-      grips[side];
-    if (grip?.axis === undefined) continue;
-    sides[side] =
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.cross(grip.axis, grip.normal), forward) < 0 ? -1 : 1;
+  // One grip's side: the fingers close over the axis crossed with the normal
+  // against the rider's forward.
+  function sideOf(
+    grip: IAutoMovieMotionHumanMountRider.IHoldGrip | undefined,
+  ): NonNullable<IAutoMovieMotionHumanMountRider.IHoldGrip["across"]> | undefined {
+    if (grip?.axis === undefined) return undefined;
+    return AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.cross(grip.axis, grip.normal),
+      forward,
+    ) < 0
+      ? -1
+      : 1;
   }
-  return sides;
+  const left = sideOf(grips.left);
+  const right = sideOf(grips.right);
+  return {
+    ...(left === undefined ? {} : { left }),
+    ...(right === undefined ? {} : { right }),
+  };
 }

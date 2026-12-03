@@ -1,14 +1,13 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
-import type { AutoMovieEngineXpbdSupportRows } from "./AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import { solveXpbdArticulation as Articulation } from "./internal/solveXpbdArticulation";
-import { solveXpbdArticulationContacts as Contacts } from "./internal/solveXpbdArticulationContacts";
-import { solveXpbdArticulationTask as Task } from "./internal/solveXpbdArticulationTask";
+import {
+  readXpbdArticulationContactResponse,
+} from "./internal/readXpbdArticulationContactResponse";
+import { solveXpbdArticulation } from "./internal/solveXpbdArticulation";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 
 /**
  * One articulation's impulse response by the articulated-body algorithm
@@ -42,8 +41,14 @@ export namespace AutoMovieEngineXpbdArticulation {
     /** The tree's bodies, the root first. */
     states: IState[];
 
-    /** The tree's joints, each after its parent's. */
+    /**
+     * The tree's joints, each after its parent's: the joint at a place carries
+     * the body at the next one.
+     */
     edges: IEdge[];
+
+    /** Each body's place in `states`, by its handle. */
+    places: (number | undefined)[];
   }
 
   /** One body of a tree. */
@@ -62,6 +67,9 @@ export namespace AutoMovieEngineXpbdArticulation {
 
     /** The child's index in the tree's states. */
     child: number;
+
+    /** The joint the edge is. */
+    joint: AutoMovieEngineXpbdJoint;
 
     /** The joint's free axes, in the profile's order. */
     axes: IAxis[];
@@ -165,7 +173,12 @@ export namespace AutoMovieEngineXpbdArticulation {
   /** Every jointed body's node and the joints outside the articulated forest. */
   export interface IForest {
     /** Every jointed body's node. */
-    nodes: ReadonlyMap<AutoMovieEngineXpbdBody, INode>;
+    nodes: readonly INode[];
+    /** Root nodes in body discovery order. */
+    roots: readonly INode[];
+
+    /** The root of each jointed body, by its handle. */
+    rootsByHandle: readonly (INode | undefined)[];
     /** The joints outside the forest, in creation order. */
     loops: readonly AutoMovieEngineXpbdJoint[];
   }
@@ -180,239 +193,195 @@ export namespace AutoMovieEngineXpbdArticulation {
     parent?: INode;
     /** Its child nodes, in joint creation order. */
     children: INode[];
+    /** The prepared tree at live poses, present on roots. */
+    readTree?: () => ITree;
   }
 
   /** Inputs for the support impulse room left by contact passes. */
   export interface IRoomInput {
     /** The support force bound, newtons. */
     force: number;
-    /** The substep, seconds. */
-    h: number;
     /** The impulse already given by contact passes, newton seconds. */
     given: number;
   }
 
-  /** An actuated axis between a pressed support and the tree root. */
-  export type IActuator = Contacts.IActuator;
-
-  /** A solved support response and the impulses to record. */
-  export type IHeld = Contacts.IHeld;
-
-  /** One support impulse to record on a contact. */
-  export type IRecord = Contacts.IRecord;
-
-  /** One contact row acting on a body in the tree. */
-  export type IRow = Contacts.IRow;
-
-  /** The rows and friction of one participating support patch. */
-  export type IPatch = Contacts.IPatch;
-
-  /** All support rows and patches for a tree. */
-  export type ISet = Contacts.ISet;
-
-  /** Two tangential values on a support patch. */
-  export type ISlip = Contacts.ISlip;
-
   /**
-   * Factor a tree's inward sweep.
-   *
-   * @param tree The tree.
-   * @param h The substep, seconds.
-   * @returns The factor, or null when a joint or root inertia is singular.
+   * One actuated axis between a pressed support and the root: a joint-impulse
+   * unknown.
    */
-  export function factor(tree: ITree, h: number): IFactor | null {
-    const inertia: number[][] = tree.states.map(
-      (state: IState): number[] => state.own,
-    );
-    const edges: IEdgeFactor[] = new Array<IEdgeFactor>(tree.edges.length);
-    for (let index: number = tree.edges.length - 1; index >= 0; --index) {
-      const edge: IEdge = tree.edges[index]!;
-      const child: number[] = inertia[edge.child]!;
-      // A locked axis leaves `S`: its column carries no articulated inertia
-      // (`U` zero), its row of `D` is the identity, so `D^-1` returns its
-      // prescribed rate, and the child's momentum along it is `held`.
-      const u: number[][] = edge.axes.map((axis: IAxis): number[] =>
-        axis.locked === true ? ZERO : multiply(child, axis.column),
-      );
-      const held: number[][] = edge.axes.map((axis: IAxis): number[] =>
-        axis.locked === true ? multiply(child, axis.column) : ZERO,
-      );
-      const damping: number[] = edge.axes.map((axis: IAxis): number =>
-        axis.motor !== undefined &&
-        axis.fixed === undefined &&
-        axis.locked !== true
-          ? h * axis.motor.damping
-          : 0,
-      );
-      // A locked axis's prescribed rate change brings its rate to zero.
-      const impulse: number[] = edge.axes.map((axis: IAxis): number =>
-        axis.locked === true
-          ? -axis.present
-          : (axis.fixed ??
-            (axis.motor !== undefined
-              ? h * axis.motor.damping * (axis.motor.speed - axis.present)
-              : 0)),
-      );
-      const solve: Solve | null =
-        edge.axes.length === 0
-          ? (right: readonly number[]): number[] => [...right]
-          : AutoMovieEngineMath.prepareLinearSystem(
-              edge.axes.map((row: IAxis, k: number): number[] =>
-                row.locked === true
-                  ? u.map((_: number[], l: number): number => (k === l ? 1 : 0))
-                  : u.map(
-                      (column: number[], l: number): number =>
-                        dot(row.column, column) + (k === l ? damping[k]! : 0),
-                    ),
-              ),
-            );
-      if (solve === null) return null;
-      // Rows of D^-1 U^T, solved one spatial coordinate at a time.
-      const columns: number[][] = SIX.map((m: number): number[] =>
-        solve(u.map((column: number[]): number => column[m]!)),
-      );
-      const gain: number[][] = edge.axes.map((_: IAxis, k: number): number[] =>
-        columns.map((column: number[]): number => column[k]!),
-      );
-      edges[index] = { u, held, gain, solve, damping, impulse };
-      inertia[edge.parent] = inertia[edge.parent]!.map(
-        (value: number, cell: number): number => {
-          const r: number = Math.floor(cell / 6);
-          const m: number = cell % 6;
-          let sum: number = value + child[cell]!;
-          for (let k: number = 0; k < u.length; ++k)
-            sum -= u[k]![r]! * gain[k]![m]!;
-          return sum;
-        },
-      );
-    }
-    if (!tree.free) return { edges };
-    const root: Solve | null = AutoMovieEngineMath.prepareLinearSystem(
-      SIX.map((r: number): number[] => inertia[0]!.slice(r * 6, r * 6 + 6)),
-    );
-    return root === null ? null : { edges, root };
+  export interface IActuator {
+    /**
+     * The edge's index in the tree's edges.
+     */
+    edge: number;
+
+    /**
+     * The axis's index in the edge's axes.
+     */
+    axis: number;
+
+    /**
+     * Its motor's cap toward the axis's positive direction over the substep,
+     * newton metre seconds.
+     */
+    cap: number;
+
+    /**
+     * Its motor's cap toward the axis's negative direction over the substep,
+     * newton metre seconds.
+     */
+    reverse: number;
   }
 
   /**
-   * One right-hand side through a factored tree.
-   *
-   * @param tree The tree.
-   * @param factored Its factor.
-   * @param drive Whether the motors' joint impulses act.
-   * @param external An external impulse on one body, if any.
-   * @param joint A further joint impulse on one axis, if any.
-   * @returns Every body's and axis's velocity change.
+   * A support solve: the combined response and the impulses to record on the
+   * contacts once it is final.
    */
-  export function propagate(
-    tree: ITree,
-    factored: IFactor,
-    drive: boolean,
-    external?: IExternal,
-    joint?: IJointImpulse,
-  ): IResponse {
-    const bias: number[][] = tree.states.map((): number[] => ZERO);
-    if (external !== undefined)
-      bias[external.state] = external.impulse.map(
-        (value: number): number => -value,
-      );
-    const drives: number[][] = new Array<number[]>(tree.edges.length);
-    for (let index: number = tree.edges.length - 1; index >= 0; --index) {
-      const edge: IEdge = tree.edges[index]!;
-      const f: IEdgeFactor = factored.edges[index]!;
-      // A locked axis moves by its prescribed rate change (with the motors'
-      // impulses, else none): the child's articulated momentum gains `I^A s`
-      // times it before the free axes and the parent read it.
-      const prescribed: number[] = edge.axes.map(
-        (axis: IAxis, k: number): number =>
-          axis.locked === true && drive ? f.impulse[k]! : 0,
-      );
-      const child: number[] = bias[edge.child]!.map(
-        (value: number, r: number): number => {
-          let sum: number = value;
-          for (let k: number = 0; k < prescribed.length; ++k)
-            sum += f.held[k]![r]! * prescribed[k]!;
-          return sum;
-        },
-      );
-      const d: number[] = f.solve(
-        edge.axes.map((axis: IAxis, k: number): number =>
-          axis.locked === true
-            ? prescribed[k]!
-            : (drive ? f.impulse[k]! : 0) +
-              (joint !== undefined && joint.edge === index && joint.axis === k
-                ? joint.impulse
-                : 0) -
-              dot(axis.column, child),
-        ),
-      );
-      drives[index] = d;
-      bias[edge.parent] = bias[edge.parent]!.map(
-        (value: number, r: number): number => {
-          let sum: number = value + child[r]!;
-          for (let k: number = 0; k < d.length; ++k) sum += f.u[k]![r]! * d[k]!;
-          return sum;
-        },
-      );
-    }
-    const change: number[][] = tree.states.map((): number[] => ZERO);
-    if (factored.root !== undefined)
-      change[0] = factored.root(
-        bias[0]!.map((value: number): number => -value),
-      );
-    const rates: number[][] = new Array<number[]>(tree.edges.length);
-    tree.edges.forEach((edge: IEdge, index: number): void => {
-      const f: IEdgeFactor = factored.edges[index]!;
-      const from: number[] = change[edge.parent]!;
-      const rate: number[] = drives[index]!.map(
-        (value: number, k: number): number => value - dot(f.gain[k]!, from),
-      );
-      rates[index] = rate;
-      change[edge.child] = from.map((value: number, r: number): number => {
-        let sum: number = value;
-        edge.axes.forEach((axis: IAxis, k: number): void => {
-          sum += axis.column[r]! * rate[k]!;
-        });
-        return sum;
-      });
-    });
-    return { change, rates };
+  export interface IHeld {
+    /**
+     * The motors' response with the supports' impulses added.
+     */
+    response: AutoMovieEngineXpbdArticulation.IResponse;
+
+    /**
+     * The supports' impulses to record on their contacts.
+     */
+    records: IRecord[];
   }
 
   /**
-   * A body's spatial inertia about `origin` in world axes, row-major 6x6 over
-   * (angular, linear): `[[I_c + m [c]x [c]x^T, m [c]x], [m [c]x^T, m E]]` with
-   * `c` its centre relative to `origin` (Featherstone 2008, eq. 2.63); zero for
-   * a kinematic body.
-   *
-   * @param body The body.
-   * @param origin The tree's origin, metres.
-   * @returns 36 numbers, row-major.
+   * One support impulse to record.
    */
-  export function spatialInertia(
-    body: AutoMovieEngineXpbdBody,
-    origin: IAutoMovieVector3,
-  ): number[] {
-    const result: number[] = new Array<number>(36).fill(0);
-    if (!body.dynamic) return result;
-    const m: number = body.mass();
-    const c: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(body.center, origin);
-    const offset: number[] = [c.x, c.y, c.z];
-    const cross: number[] = [0, -c.z, c.y, c.z, 0, -c.x, -c.y, c.x, 0];
-    for (let col: number = 0; col < 3; ++col) {
-      const rotational: IAutoMovieVector3 = body.worldInertia(
-        vector(IDENTITY, col * 3),
-      );
-      const values: number[] = [rotational.x, rotational.y, rotational.z];
-      for (let row: number = 0; row < 3; ++row) {
-        const shift: number =
-          (row === col ? AutoMovieEngineVector3.dot(c, c) : 0) - offset[row]! * offset[col]!;
-        result[row * 6 + col] = values[row]! + m * shift;
-        result[row * 6 + col + 3] = m * cross[row * 3 + col]!;
-        result[(row + 3) * 6 + col] = m * cross[col * 3 + row]!;
-        result[(row + 3) * 6 + col + 3] = row === col ? m : 0;
-      }
-    }
-    return result;
+  export interface IRecord {
+    /**
+     * The contact recorded on.
+     */
+    contact: AutoMovieEngineXpbdWorld.IContact;
+
+    /**
+     * Whether the impulse is a normal row's; a patch's tangential magnitude
+     * otherwise.
+     */
+    normal: boolean;
+
+    /**
+     * The impulse, newton seconds.
+     */
+    impulse: number;
+  }
+
+  /**
+   * One contact row: a unit force along a direction at a point of one tree
+   * body.
+   */
+  export interface IRow {
+    /**
+     * The body's index in the tree's states.
+     */
+    state: number;
+
+    /**
+     * The point relative to the tree's origin, metres.
+     */
+    point: IAutoMovieVector3;
+
+    /**
+     * Unit world direction of the force on the tree body.
+     */
+    direction: IAutoMovieVector3;
+
+    /**
+     * The least impulse of a normal row, newton seconds; absent for a
+     * tangential or torsional row.
+     */
+    lower?: number;
+
+    /**
+     * Whether the row is a unit moment about the direction, a patch's torsional
+     * friction, rather than a force at the point.
+     */
+    moment?: boolean;
+
+    /**
+     * The present velocity along the direction relative to the other side,
+     * metres per second.
+     */
+    velocity: number;
+
+    /**
+     * The contact the row records on: its point for a normal row, its patch's
+     * first otherwise.
+     */
+    contact: AutoMovieEngineXpbdWorld.IContact;
+  }
+
+  /**
+   * One taking-part patch's rows and friction.
+   */
+  export interface IPatch {
+    /**
+     * The patch's Coulomb coefficient.
+     */
+    friction: number;
+
+    /**
+     * The normal impulse the contact passes gave the patch this substep, `sum
+     * (lambda_n / h + velocity impulse)`, the part of the normal its whole
+     * friction is bounded by that the rows do not add, newton seconds.
+     */
+    normal: number;
+
+    /**
+     * The friction the contact passes already gave the tree body, on the two
+     * tangential rows' directions, newton seconds.
+     */
+    prior: ISlip;
+
+    /**
+     * Its normal rows' indices.
+     */
+    normals: number[];
+
+    /**
+     * Its two tangential rows' indices.
+     */
+    tangents: number[];
+
+    /**
+     * Its torsional row's index, when the set carries one.
+     */
+    torsion?: number;
+  }
+
+  /**
+   * The rows and patches of one tree.
+   */
+  export interface ISet {
+    /**
+     * Every row.
+     */
+    rows: IRow[];
+
+    /**
+     * Every patch.
+     */
+    patches: IPatch[];
+  }
+
+  /**
+   * A pair of values on a patch's two tangential rows: a sliding direction or a
+   * friction impulse.
+   */
+  export interface ISlip {
+    /**
+     * Along the first tangential row.
+     */
+    first: number;
+
+    /**
+     * Along the second tangential row.
+     */
+    second: number;
   }
 
   /**
@@ -427,26 +396,11 @@ export namespace AutoMovieEngineXpbdArticulation {
     point: IAutoMovieVector3,
     force: IAutoMovieVector3,
   ): number[] {
-    const moment: IAutoMovieVector3 = AutoMovieEngineVector3.cross(point, force);
-    return [moment.x, moment.y, moment.z, force.x, force.y, force.z];
-  }
-
-  /**
-   * The velocity change of a point under a body's spatial velocity change:
-   * `dv_O + dw x r`.
-   *
-   * @param change The body's spatial velocity change.
-   * @param point The point relative to the origin, metres.
-   * @returns Metres per second.
-   */
-  export function pointChange(
-    change: readonly number[],
-    point: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      vector(change, 3),
-      AutoMovieEngineVector3.cross(vector(change, 0), point),
+    const moment: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      point,
+      force,
     );
+    return [moment.x, moment.y, moment.z, force.x, force.y, force.z];
   }
 
   /**
@@ -462,14 +416,16 @@ export namespace AutoMovieEngineXpbdArticulation {
    *   contact passes gave the group, newton seconds.
    * @returns The impulse left, newton seconds.
    */
-  export function room(input: IRoomInput): number {
-    return Contacts.room(input);
+  export function prepareRoom(
+    h: number,
+  ): (input: AutoMovieEngineXpbdArticulation.IRoomInput) => number {
+    return (input) => Math.max(0, Math.max(0, input.force) * h - input.given);
   }
 
   /**
    * One support row's unit impulse in IHMC's whole-body objective
-   * (`AutoMovieEngineXpbdWorld.IObjective`): its force, its moment about the vertical
-   * through the centre of mass when the yaw rate is commanded (develop
+   * (`AutoMovieEngineXpbdWorld.IObjective`): its force, its moment about the
+   * vertical through the centre of mass when the yaw rate is commanded (develop
    * `LinearMomentumRateControlModule` l.421), and, when its body's contacts
    * count (`WrenchMatrixCalculator.getNextCenterOfPressureInput` l.269-281),
    * its moment about the desired centre of pressure, the two horizontal rows
@@ -490,46 +446,14 @@ export namespace AutoMovieEngineXpbdArticulation {
     body: AutoMovieEngineXpbdBody,
     objective: AutoMovieEngineXpbdWorld.IObjective,
   ): number[] {
-    return Contacts.objectiveRow(row, point, body, objective);
-  }
-
-  /**
-   * The motors' response with the tree held at its pressed supports.
-   *
-   * @param tree The tree.
-   * @param factored Its factor for this substep.
-   * @param base The motors' response as if the tree floated.
-   * @param contacts The step's contacts.
-   * @param h The substep, seconds.
-   * @param task The root's momentum task, when the supports should meet one.
-   * @param warm The tree's active sets from the previous substep, for the
-   *   task's cascade.
-   * @returns The combined response with the impulses to record; `base` itself,
-   *   recording nothing, when no support takes part or the rows are singular.
-   */
-  export function solve(
-    tree: ITree,
-    factored: IFactor,
-    base: IResponse,
-    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-    h: number,
-    task?: AutoMovieEngineXpbdWorld.IRootTask,
-    warm?: AutoMovieEngineXpbdSupportRows.IWarm,
-  ): IHeld {
-    return Contacts.solve(tree, factored, base, contacts, h, task, warm);
-  }
-
-  /**
-   * The base response plus each unknown's response times its impulse, and the
-   * support rows' records.
-   */
-  export function combine(
-    base: IResponse,
-    responses: readonly IResponse[],
-    x: readonly number[],
-    set: ISet,
-  ): IHeld {
-    return Contacts.combine(base, responses, x, set);
+    const bodies: readonly AutoMovieEngineXpbdBody[] | undefined =
+      objective.pressure?.bodies;
+    const counted: boolean = bodies === undefined || bodies.includes(body);
+    return readXpbdArticulationContactResponse.prepareObjectiveRow(objective)(
+      row,
+      point,
+      counted,
+    );
   }
 
   /**
@@ -540,70 +464,17 @@ export namespace AutoMovieEngineXpbdArticulation {
    *
    * @param held The solve to record.
    */
-  export function commit(held: IHeld): void {
-    Contacts.commit(held);
-  }
-
-  /**
-   * The supports and the motors solved with the root's task, the whole-body
-   * contact-wrench quadratic program of humanoid control (Herzog, Rotella,
-   * Mason, Grimminger, Schaal and Righetti 2016, "Momentum control with
-   * hierarchical inverse dynamics on a torque-controlled humanoid", eqs. 1 to
-   * 4; Wensing and Orin 2013, "Generation of dynamic humanoid behaviors through
-   * task-space control with conic optimization"), restricted to the root task
-   * and solved in factored form: the operational-space responses come from unit
-   * test impulses through the articulated-body factor, as Lilly and Orin's
-   * direct use of the articulated-body algorithm and Mirtich 1996 compute them
-   * (Wensing, Featherstone and Orin 2012 survey the family), not from the
-   * joint-space mass matrix.
-   *
-   * The unknowns are the support rows' impulses and one joint impulse per
-   * actuated axis between a pressed support, or a stance body the task names,
-   * and the root, each within its motor's cap on either direction. The support
-   * chains' own motor impulses leave the base response; what their PDs ask
-   * becomes motion instead, each axis's rate after the substep at its servo's
-   * speed, with the root's spin at the task's when it asks one. A bounded
-   * group's patches give at most its force over the substep. The cascade first
-   * brings the ground reaction, the contact passes' impulses plus the rows', as
-   * near the task's wrench over the substep as the contacts, cones, caps and
-   * bounds allow, then brings the motion as near its targets as it can without
-   * giving any of that up (`solveXpbdSupportCascade`).
-   *
-   * @returns The response with the impulses to record, or null when the cascade
-   *   has no feasible point.
-   */
-  export function solveTask(
-    tree: ITree,
-    factored: IFactor,
-    base: IResponse,
-    set: ISet,
-    h: number,
-    task: AutoMovieEngineXpbdWorld.IRootTask,
-    warm: AutoMovieEngineXpbdSupportRows.IWarm,
-  ): IHeld | null {
-    return Task.solveTask(tree, factored, base, set, h, task, warm);
-  }
-  /**
-   * Solve every motor-driven tree's motors at once and return the joints
-   * outside the forest (closing a loop or with a kinematic child), which the
-   * caller solves pair by pair.
-   *
-   * @param joints The world's joints, in creation order.
-   * @param h The substep, seconds.
-   * @param contacts The step's contacts, for the trees' supports.
-   * @param tasks The root tasks the trees' supports should meet, by root body.
-   * @param warm Each tree's warm start for its supports' cascade, by root body;
-   *   a tree's entry is created on its first task.
-   * @returns The joints outside the forest, in creation order.
-   */
-  export function motors(
-    joints: readonly AutoMovieEngineXpbdJoint[],
-    h: number,
-    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-    tasks: ReadonlyMap<AutoMovieEngineXpbdBody, AutoMovieEngineXpbdWorld.IRootTask>,
-    warm: Map<AutoMovieEngineXpbdBody, AutoMovieEngineXpbdSupportRows.IWarm>,
-  ): readonly AutoMovieEngineXpbdJoint[] {
-    return Articulation.motors(joints, h, contacts, tasks, warm);
+  export function commit(held: AutoMovieEngineXpbdArticulation.IHeld): void {
+    /*
+     * Record the supports' impulses on their contacts, so the step's receipts
+     * carry the momentum they gave: a normal row's impulse joins its point's
+     * velocity impulse, a patch's tangential impulse joins its dynamic friction
+     * impulse.
+     * Parameter held: The solve to record.
+     */
+    for (const record of held.records)
+      if (record.normal) record.contact.velocityImpulse += record.impulse;
+      else record.contact.tangentImpulse += record.impulse;
   }
 
   /**
@@ -618,87 +489,17 @@ export namespace AutoMovieEngineXpbdArticulation {
    * position pass to drag them after it. A body no joint attaches is its own
    * tree, and the change is the rigid body's own.
    *
-   * @param joints The world's joints, in creation order.
-   * @param body The struck body.
-   * @param point The world point the impulse acts at, metres.
-   * @param impulse The world linear impulse, newton seconds.
+   * @param forestAt The world's current forest.
+   * @returns A reader of the struck body, world point and world linear impulse.
    * @throws {Error} When the struck body's tree has a singular inertia.
    */
-  export function impulse(
-    joints: readonly AutoMovieEngineXpbdJoint[],
+  export function prepareImpulse(
+    forestAt: () => IForest,
+  ): (
     body: AutoMovieEngineXpbdBody,
     point: IAutoMovieVector3,
     impulse: IAutoMovieVector3,
-  ): void {
-    Articulation.impulse(joints, body, point, impulse);
+  ) => void {
+    return solveXpbdArticulation.prepareImpulse(forestAt);
   }
-
-  /**
-   * The world's forest: each joint whose child is dynamic, has no parent edge
-   * yet and lies in another tree than its parent becomes a tree edge.
-   *
-   * @param joints The world's joints, in creation order.
-   * @returns The forest's nodes and the joints outside it.
-   */
-  export function forest(joints: readonly AutoMovieEngineXpbdJoint[]): IForest {
-    return Articulation.forest(joints);
-  }
-
-  /** The node's root. */
-  export function root(node: INode): INode {
-    return Articulation.root(node);
-  }
-
-  /**
-   * A tree's states and edges, depth-first from its root so every edge follows
-   * its parent's.
-   */
-  export function build(
-    top: INode,
-    joints?: AutoMovieEngineXpbdJoint[],
-  ): ITree {
-    return Articulation.build(top, joints);
-  }
-
-  /*
-   * A row-major 6x6 matrix times a 6-vector.
-   */
-  function multiply(matrix: readonly number[], v: readonly number[]): number[] {
-    return SIX.map((r: number): number => {
-      let sum: number = 0;
-      for (let k: number = 0; k < 6; ++k) sum += matrix[r * 6 + k]! * v[k]!;
-      return sum;
-    });
-  }
-
-  /*
-   * The dot product of two equal-length arrays.
-   */
-  function dot(a: readonly number[], b: readonly number[]): number {
-    let sum: number = 0;
-    for (let k: number = 0; k < a.length; ++k) sum += a[k]! * b[k]!;
-    return sum;
-  }
-
-  /*
-   * Three entries of an array from `offset`.
-   */
-  function vector(v: readonly number[], offset: number): IAutoMovieVector3 {
-    return { x: v[offset]!, y: v[offset + 1]!, z: v[offset + 2]! };
-  }
-
-  /*
-   * The spatial coordinates' indices.
-   */
-  const SIX: readonly number[] = [0, 1, 2, 3, 4, 5];
-
-  /*
-   * The zero spatial vector; never mutated, every update builds a new array.
-   */
-  const ZERO: number[] = [0, 0, 0, 0, 0, 0];
-
-  /*
-   * The 3x3 identity's columns, concatenated.
-   */
-  const IDENTITY: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 }

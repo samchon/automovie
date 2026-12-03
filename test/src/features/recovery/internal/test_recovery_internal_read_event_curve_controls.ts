@@ -9,8 +9,8 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 
 /**
- * `AutoMovieRecoveryEventCurve.controls` gives the four controls of the part of a
- * native cubic that an occurrence uses: the whole net for [0, 1], the
+ * `AutoMovieRecoveryEventCurve.controls` gives the four controls of the part of
+ * a native cubic that an occurrence uses: the whole net for [0, 1], the
  * restriction for a sub-interval, and the reversed controls when it runs
  * backwards.
  *
@@ -24,6 +24,10 @@ import { nclose } from "../../internal/nclose";
  * 2. The interval [1/2, 1] gives x = 1.5, 2, 2.5, 3.
  * 3. The interval from 1 to 1/2 gives the same controls reversed.
  * 4. An empty interval is refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Specifies whole, restricted and reversed native cubic controls and empty interval refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads all three subinterval orientations from an explicit line and submits an empty interval.
+ * @evidence contracts/development/testing.md#independent-expectations The exact line x(t)=3t has evenly spaced cubic controls. Its upper half therefore gives x=1.5, 2, 2.5, 3.
  */
 export function test_recovery_internal_read_event_curve_controls(): void {
   const net: AutoMovieCubicBezierControls3 = [
@@ -41,40 +45,46 @@ export function test_recovery_internal_read_event_curve_controls(): void {
     phaseIntervals: [3],
     spans: [net],
   };
-  const piece = (
+  function piece(
     start: number,
     end: number,
-  ): IAutoMovieRecoveryEventCurvePiece => ({
-    source: {
-      authority: "arc",
-      curve,
-      endpointAuthorities: ["start", "end"],
-      start,
-      end,
-    },
-    width: 1,
-  });
-  const xs = (controls: AutoMovieCubicBezierControls3): number[] =>
-    controls.map((point: readonly number[]): number => point[0]!);
-  const close = (actual: number[], expected: number[]): boolean =>
-    actual.every((value: number, at: number): boolean =>
+  ): IAutoMovieRecoveryEventCurvePiece {
+    return {
+      source: {
+        authority: "arc",
+        curve,
+        endpointAuthorities: ["start", "end"],
+        start,
+        end,
+      },
+      width: 1,
+    };
+  }
+  function xs(controls: AutoMovieCubicBezierControls3): number[] {
+    return controls.map((point: readonly number[]): number => point[0]!);
+  }
+  function close(actual: number[], expected: number[]): boolean {
+    return actual.every((value: number, at: number): boolean =>
       nclose(value, expected[at]!, 1e-12),
     );
+  }
   TestValidator.predicate(
     "the whole curve",
     close(xs(AutoMovieRecoveryEventCurve.controls(piece(0, 1))), [0, 1, 2, 3]),
   );
   TestValidator.predicate(
     "the upper half",
-    close(xs(AutoMovieRecoveryEventCurve.controls(piece(0.5, 1))), [
-      1.5, 2, 2.5, 3,
-    ]),
+    close(
+      xs(AutoMovieRecoveryEventCurve.controls(piece(0.5, 1))),
+      [1.5, 2, 2.5, 3],
+    ),
   );
   TestValidator.predicate(
     "the upper half reversed",
-    close(xs(AutoMovieRecoveryEventCurve.controls(piece(1, 0.5))), [
-      3, 2.5, 2, 1.5,
-    ]),
+    close(
+      xs(AutoMovieRecoveryEventCurve.controls(piece(1, 0.5))),
+      [3, 2.5, 2, 1.5],
+    ),
   );
   TestValidator.error("an empty interval", (): unknown =>
     AutoMovieRecoveryEventCurve.controls(piece(0.5, 0.5)),

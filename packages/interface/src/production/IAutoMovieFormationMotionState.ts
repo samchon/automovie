@@ -9,11 +9,17 @@ export interface IAutoMovieFormationMotionState {
   facingOffsetDeg: number;
 
   /** Positive lateral and depth scale for bounded density deformation. */
-  spacingScale: {
+  spacingScale: IAutoMovieFormationMotionState.ISpacingScale;
+}
+
+/** Named shapes of `IAutoMovieFormationMotionState`. */
+export namespace IAutoMovieFormationMotionState {
+  /** The `spacingScale` of `IAutoMovieFormationMotionState`. */
+  export interface ISpacingScale {
     /** Left-to-right spacing multiplier. */
     lateral: number;
 
     /** Front-to-back spacing multiplier. */
     depth: number;
-  };
+  }
 }

@@ -24,10 +24,7 @@ const DOPRI5_D: readonly number[] = [
  * One step of x' = -x from 1 read at `theta` of it, by the published
  * coefficients.
  */
-export const dopri5Reference: (h: number, theta: number) => number = (
-  h: number,
-  theta: number,
-): number => {
+export function dopri5Reference(h: number, theta: number): number {
   const k: number[] = [];
   for (const row of DOPRI5_A)
     k.push(
@@ -52,4 +49,4 @@ export const dopri5Reference: (h: number, theta: number) => number = (
     );
   const rest: number = 1 - theta;
   return 1 + theta * (ydiff + rest * (bspl + theta * (third + rest * fourth)));
-};
+}

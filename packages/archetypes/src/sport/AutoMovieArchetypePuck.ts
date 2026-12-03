@@ -1,8 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../core";
-import { BallBuild } from "./internal/BallBuild";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
+import { BallBuild } from "./internal/BallBuild";
 
 /** Canonical producer and authoring contract for Puck. */
 export namespace AutoMovieArchetypePuck {
@@ -12,7 +13,18 @@ export namespace AutoMovieArchetypePuck {
    */
   export type Dimension = "diameter" | "length" | "mass";
 
-  /** The contacts used by floor, grip and strike motions. */
+  /**
+   * The affordance ids:
+   *
+   * - `grip`: the puck's centre, half its thickness above the ice, where one hand
+   *   closes on it across its thickness (`length`) in a power grip. Its `+Y`
+   *   points up and its `+X` along the model's `+X`.
+   * - `rim`: the puck's edge on `+Z` at half its thickness, the face a stick's
+   *   blade strikes. Its `+Y` points out along `+Z` and its `+X` along the
+   *   model's `+X`; the contact is the puck's diameter across and its thickness
+   *   deep.
+   * - `top`: the centre of the flat upper face, an unrotated frame with `+Y` up.
+   */
   export type Affordance = "grip" | "rim" | "top";
 
   /** The identifier, dimensions and choices of this shape. */
@@ -29,8 +41,8 @@ export namespace AutoMovieArchetypePuck {
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without a
-   *   seed.
+   * @param seed The seed for free dimensions. The band midpoints apply without
+   *   a seed.
    * @returns The model with its named contacts in its local frame.
    * @throws {AutoMovieArchetypeRefusal} When a supplied dimension or choice
    *   cannot be realized.
@@ -38,16 +50,15 @@ export namespace AutoMovieArchetypePuck {
   export function create(
     params: AutoMovieArchetypePuck.IParams = {},
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypePuck.Affordance, AutoMovieArchetypePuck.Dimension> {
+  ): AutoMovieArchetype<
+    AutoMovieArchetypePuck.Affordance,
+    AutoMovieArchetypePuck.Dimension
+  > {
     const {
       builder,
       d,
-    }: ReturnType<typeof BallBuild.draw<AutoMovieArchetypePuck.Affordance>> = BallBuild.draw(
-      "puck",
-      params,
-      seed,
-      "rubber",
-    );
+    }: ReturnType<typeof BallBuild.draw<AutoMovieArchetypePuck.Affordance>> =
+      BallBuild.draw("puck", params, seed, "rubber");
     const diameter: number = d.diameter!;
 
     const high: number = d.length!;

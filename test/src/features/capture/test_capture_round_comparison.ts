@@ -9,7 +9,11 @@ import type {
   IAutoMovieInspectionCamera,
   IAutoMovieRasterImage,
 } from "@automovie/interface";
-import { AutoMovieRenderCaptureFolder, AutoMovieRenderPicture, AutoMovieRenderCapture } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderCaptureFolder,
+  AutoMovieRenderPicture,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
 import { createCaptureMemory } from "./createCaptureMemory";
@@ -55,26 +59,20 @@ const SUBJECT: IAutoMovieCaptureSubject = {
  *    the ambiguity.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs real rounds through the public planner, folder and run against in-memory storage and reads the comparison in each record and the files written; a comparison over only the matching cells, one that measured across backends, or one that paired cells seen through different cameras fails.
- * @evidence contracts/development/testing.md#independent-expectations Every still is a flat colour this test chooses, so which pixels change, where, and whether hashes agree is known by hand; the pairing and unmatched rules are those of `.agents/skills/visual-debugging/comparison.md`.
- * @evidence contracts/development/testing.md#distinguishing-cases An unchanged pair, a one-pixel change, a cell only in the earlier round, a cell only in the later round, a backend change, a camera change, an earlier failure, and several same-time cells with either uniquely corresponding or ambiguous views. Folder refusals of a missing round are owned by `test_capture_folder_ownership`.
- * @evidence contracts/development/testing.md#execution-ownership A portable unit discovered as `test_capture_round_comparison`; it draws in memory.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the cases, each naming the input and the behavior it pins.
+ * @evidence contracts/development/testing.md#independent-expectations The test authors fixed raster colors and changes exactly one pixel. That pixel determines the changed count, bounds and highlighted difference. Literal camera descriptors, backends, times and views determine comparisons, side-by-side results and refusals.
+ * @evidence contracts/development/common.md#meaningful-documentation The fixtures include identical and changed stills, missing cells, backend and camera compatibility, failed draws, sheet layout and unique or ambiguous time pairing.
  */
 export async function test_capture_round_comparison(): Promise<void> {
   const memory: createCaptureMemory.IMemory = createCaptureMemory();
-  const capture: (
-    text: string,
-    draw: (cell: IAutoMovieCaptureCell) => IAutoMovieCaptureDrawing,
-    match?: "cell" | "time",
-  ) => Promise<
-    Extract<IAutoMovieCaptureRecord, { state: "complete" }>
-  > = async (
+  async function capture(
     text: string,
     draw: (cell: IAutoMovieCaptureCell) => IAutoMovieCaptureDrawing,
     match: "cell" | "time" = "cell",
-  ): Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> => {
+  ): Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> {
     const plan: IAutoMovieCapturePlan = AutoMovieRenderCapture.plan({
-      request: AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams(text)),
+      request: AutoMovieRenderCapture.parsePlanRequest(
+        new URLSearchParams(text),
+      ),
       subject: SUBJECT,
       cuts: [],
     });
@@ -92,16 +90,12 @@ export async function test_capture_round_comparison(): Promise<void> {
       revision: "r",
       match,
     });
-  };
-  const flat: (
-    changed: boolean,
-    backend?: string,
-    camera?: string | null,
-  ) => IAutoMovieCaptureDrawing = (
+  }
+  function flat(
     changed: boolean,
     backend: string = "cpu",
     camera: string | null = "0,0,4:0,0,0",
-  ): IAutoMovieCaptureDrawing => {
+  ): IAutoMovieCaptureDrawing {
     const pixels: Uint8ClampedArray = new Uint8ClampedArray(32 * 18 * 4);
     for (let offset: number = 0; offset < pixels.length; offset += 4)
       pixels.set([0, 90, 180, 255], offset);
@@ -112,17 +106,14 @@ export async function test_capture_round_comparison(): Promise<void> {
       backend,
       ...(camera === null ? {} : { camera }),
     };
-  };
-  const hash: (
+  }
+  function hash(
     record: Extract<IAutoMovieCaptureRecord, { state: "complete" }>,
     index: number,
-  ) => string = (
-    record: Extract<IAutoMovieCaptureRecord, { state: "complete" }>,
-    index: number,
-  ): string => {
+  ): string {
     const row: IAutoMovieCaptureCellRecord = record.rows[index]!;
-    return row.state === "drawn" ? row.hash : "";
-  };
+    return row.success ? row.hash : "";
+  }
 
   // 1. A cell missing in the second round.
   const before: Extract<IAutoMovieCaptureRecord, { state: "complete" }> =

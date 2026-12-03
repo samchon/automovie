@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -9,50 +12,47 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import type { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
+import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 
 /*
  * Test the available vertical leg travel above the two original ankle plants.
  * Parameter body: The measured leg lengths and knee domains.
- * Parameter keyed: The candidate trunk before the additional downward shift.
  * Parameter stance: The original ankle positions.
- * Parameter sink: The required downward travel in metres.
- * Parameter resolution: The call's FK reader.
- * Returns: Whether both hips remain above reachable planted ankles.
+ * Returns: Whether both hips of a candidate trunk remain above reachable
+ * planted ankles for the required downward travel in metres.
  */
-export function kissCanLower(
+export function prepareKissCanLower(
   body: IAutoMovieMotionHumanBody,
-  keyed: IAutoMovieMotionHumanPosture,
   stance: IAutoMovieMotionHumanRise.Stance,
-  sink: number,
-  resolution: ReturnType<typeof prepareHumanPoseResolution>,
-): boolean {
-  const hips: ReturnType<typeof HumanTrunk.resolve> = HumanTrunk.resolve(
-    body,
-    keyed,
-    keyed.joints,
-    resolution,
-    new Set<AutoMovieHumanoidBone>(["leftUpperLeg", "rightUpperLeg"]),
-  );
-  return (["left", "right"] as const).every(
-    (side: AutoMovieHumanSide): boolean => {
-      const name: AutoMovieHumanoidBone = `${side}LowerLeg`;
-      const range = AutoMovieEngineKinematics.getConstraint(
-        name,
-        readHumanBone(body, name)?.constraint ?? null,
-      )?.flexion;
-      if (range === null || range === undefined) return false;
-      const hip: IAutoMovieVector3 = hips.get(`${side}UpperLeg`)!.worldPosition;
-      const ankle: IAutoMovieVector3 = stance[side].ankle;
-      const slack: number = lowerHumanPosture.short(
-        body,
-        hip,
-        ankle,
-        range.max,
-      );
-      return hip.y - sink >= ankle.y && sink <= slack;
-    },
-  );
+): (keyed: IAutoMovieMotionHumanPosture, sink: number) => boolean {
+  const resolve = prepareResolveHumanTrunk(body, ["leftUpperLeg", "rightUpperLeg"]);
+  const short = prepareHumanPostureShort(body);
+  function prepareSide(
+    side: AutoMovieHumanSide,
+  ): (hips: ReturnType<typeof resolve>, sink: number) => boolean {
+    const name: AutoMovieHumanoidBone =
+      side === "left" ? "leftLowerLeg" : "rightLowerLeg";
+    const range = AutoMovieEngineKinematics.getConstraint(
+      name,
+      readHumanBone(body, name)?.constraint ?? null,
+    )?.flexion;
+    if (range === null || range === undefined) return (): boolean => false;
+    const index: number = side === "left"
+      ? AutoMovieEngineBoneIndex.leftUpperLeg
+      : AutoMovieEngineBoneIndex.rightUpperLeg;
+    const ankle: IAutoMovieVector3 = stance[side].ankle;
+    const slack = short(range.max);
+    return (hips: ReturnType<typeof resolve>, sink: number): boolean => {
+      const hip: IAutoMovieVector3 = hips[index]!.worldPosition;
+      const travel: number = slack(hip, ankle);
+      return hip.y - sink >= ankle.y && sink <= travel;
+    };
+  }
+  const left = prepareSide("left");
+  const right = prepareSide("right");
+  return (keyed: IAutoMovieMotionHumanPosture, sink: number): boolean => {
+    const hips = resolve(keyed, keyed.joints);
+    return left(hips, sink) && right(hips, sink);
+  };
 }

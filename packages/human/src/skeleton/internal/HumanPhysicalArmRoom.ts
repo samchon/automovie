@@ -1,9 +1,14 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieFitHumanPhysicalStandingPose,
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalJointAxis,
   IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -83,24 +88,31 @@ function openArm(
       ],
     ),
   );
-  const clear = (turned: Readonly<Record<string, IAutoMovieRigidTransform>>) =>
-    limbs.every((limb: IAutoMoviePhysicalSegment): boolean =>
-      rest.every(
-        (other: IAutoMoviePhysicalSegment): boolean =>
-          AutoMovieEnginePhysics.isPhysicalProfilePairExcluded(profile, limb.bone, other.bone) ||
-          limb.shapes.every((a): boolean =>
-            other.shapes.every(
-              (b): boolean =>
-                AutoMovieEnginePhysics.physicalShapePairDistance(
-                  turned[limb.bone]!,
-                  a,
-                  poses[other.bone]!,
-                  b,
-                ) >= clearance,
-            ),
+  const pairs = limbs.flatMap((limb: IAutoMoviePhysicalSegment) =>
+    rest.flatMap((other: IAutoMoviePhysicalSegment) =>
+      AutoMovieEnginePhysics.isPhysicalProfilePairExcluded(
+        profile,
+        limb.bone,
+        other.bone,
+      )
+        ? []
+        : limb.shapes.flatMap((a: IAutoMoviePhysicalShape) =>
+            other.shapes.map((b: IAutoMoviePhysicalShape) => ({
+              bone: limb.bone,
+              other: poses[other.bone]!,
+              distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(a, b),
+            })),
           ),
-      ),
+    ),
+  );
+  function clear(
+    turned: Readonly<Record<string, IAutoMovieRigidTransform>>,
+  ): boolean {
+    return pairs.every(
+      ({ bone, other, distance }): boolean =>
+        distance(turned[bone]!, other) >= clearance,
     );
+  }
   if (clear(original)) return true;
 
   const joint: IAutoMoviePhysicalJoint = profile.joints.find(
@@ -111,10 +123,9 @@ function openArm(
       axis.channel === `${root}.abduction`,
   );
   if (channel === undefined) return false;
-  const pivot: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
-    poses[root]!,
+  const pivot: IAutoMovieVector3 = AutoMovieEnginePhysics.preparePhysicalSupportPoint(
     joint.childFrame.position,
-  );
+  )(poses[root]!);
   const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.multiply(
       poses[joint.parent]!.rotation,
@@ -122,8 +133,9 @@ function openArm(
     ),
     { x: 0, y: 0, z: 0, [channel.axis]: 1 },
   );
-  const turn = (degrees: number): Record<string, IAutoMovieRigidTransform> => {
-    const by: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(axis, degrees);
+  const turnBy = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+  function turn(degrees: number): Record<string, IAutoMovieRigidTransform> {
+    const by: IAutoMovieQuaternion = turnBy(degrees);
     return Object.fromEntries(
       limbs.map(
         (
@@ -146,29 +158,27 @@ function openArm(
         },
       ),
     );
-  };
+  }
 
   // Outward is the sense that carries the elbow away from the pelvis's
   // vertical line; the bracket is the abduction range on that side.
-  const elbow = (
-    turned: Readonly<Record<string, IAutoMovieRigidTransform>>,
-  ) => {
-    const at: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
-      turned[`${side}LowerArm`]!,
-      profile.joints.find(
-        (candidate: IAutoMoviePhysicalJoint): boolean =>
-          candidate.child === `${side}LowerArm`,
-      )!.childFrame.position,
-    );
+  const lower: string = `${side}LowerArm`;
+  const elbowPoint = AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+    profile.joints.find(
+      (candidate: IAutoMoviePhysicalJoint): boolean => candidate.child === lower,
+    )!.childFrame.position,
+  );
+  function elbow(turned: Readonly<Record<string, IAutoMovieRigidTransform>>): number {
+    const at: IAutoMovieVector3 = elbowPoint(turned[lower]!);
     return Math.hypot(
       at.x - poses.hips!.position.x,
       at.z - poses.hips!.position.z,
     );
-  };
+  }
   const sense: number = elbow(turn(PROBE)) > elbow(turn(-PROBE)) ? 1 : -1;
   let high: number =
     ((sense > 0 ? channel.maximum : -channel.minimum) * 180) / Math.PI;
-  if (!(high > 0) || !clear(turn(sense * high))) return false;
+  if (high <= 0 || !clear(turn(sense * high))) return false;
   let low: number = 0;
   while (high - low > RESOLUTION) {
     const middle: number = (low + high) / 2;

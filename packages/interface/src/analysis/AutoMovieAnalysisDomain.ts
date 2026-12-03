@@ -1,13 +1,10 @@
 /**
- * Every analysis domain a run may answer for.
+ * Every analysis domain a run may answer for; the list is closed so rollups
+ * never silently drop an unknown domain.
  *
- * The list is closed because the report rolls up by domain and a rollup over an
- * open vocabulary silently loses whatever it has never heard of. Naming a
- * domain here is not a claim that it is solved: a domain with no adapter is
- * answered by an `unsupported` run.
- *
- * Reports roll up in the order of the engine's `AutoMovieEngineAnalysisDomains`
- * table, not the member order of this union.
+ * A domain with no adapter is answered by an `unsupported` run. Reports roll up
+ * in the order of `AutoMovieEngineAnalysisDomains`, not this union's member
+ * order.
  */
 export type AutoMovieAnalysisDomain =
   | "daylight"

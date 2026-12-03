@@ -1,52 +1,18 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-
+import type { IAutoMovieGaitTable } from "@automovie/interface";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 
 /*
  * Where a quadruped changes gait with its speed: each gait is changed into from
- * the one below at a change point its species' `Rule` gives, worked from the
- * animal's own dimensions, and past each point by the species' gap that keeps
- * the gait from flickering.
+ * the one below at the change point its species' rule
+ * (`IAutoMovieGaitTable.IChange`) gives, worked from the animal's own
+ * dimensions, and past each point by the species' gap that keeps the gait from
+ * flickering. A stated speed is an inclusive boundary; the other rules keep a
+ * strict upward boundary.
  */
 export namespace QuadrupedChange {
-  /**
-   * How a gait is changed into from the one below: froude on hip height, mass
-   * through a measured scaling law, overlap at the middle of common measured
-   * ranges, or speed at an inclusive declared reference-height boundary. A
-   * declared speed may be authored; its producer must distinguish that from a
-   * measured biological transition. Froude, mass and overlap keep their
-   * existing strict upward policy.
-   */
-  /** A change point scaled by the dimensionless Froude number. */
-  export interface IFroudeRule {
-    kind: "froude";
-    froude: number;
-  }
-
-  /** A change point scaled from a reference animal's mass and speed. */
-  export interface IMassRule {
-    kind: "mass";
-    speed: number;
-    mass: number;
-    exponent: number;
-  }
-
-  /** A change point scaled by the species' reference speed. */
-  export interface ISpeedRule {
-    kind: "speed";
-    speed: number;
-  }
-
-  /** A change point at the midpoint of overlapping gait speed ranges. */
-  export interface IOverlapRule {
-    kind: "overlap";
-  }
-
-  /** Closed gait-transition rules, distinguished by their authored kind. */
-  export type Rule = IFroudeRule | IMassRule | ISpeedRule | IOverlapRule;
-
   /*
    * The speed at which an animal changes between two neighbouring gaits.
    * Parameter species: The species.
@@ -68,15 +34,13 @@ export namespace QuadrupedChange {
     hip: number,
   ): number {
     // Every gait but the slowest states how it is changed into.
-    const rule: Rule = AutoMovieArchetypeQuadrupedGait.of(
-      species,
-      high,
-    ).change!;
-    if (rule.kind === "froude")
+    const rule: IAutoMovieGaitTable.IChange =
+      AutoMovieArchetypeQuadrupedGait.of(species, high).change!;
+    if (rule.type === "froude")
       return Math.sqrt(rule.froude * AutoMovieEngineGravity.STANDARD * hip);
-    if (rule.kind === "mass")
+    if (rule.type === "mass")
       return rule.speed * (dimensions.mass! / rule.mass) ** rule.exponent;
-    if (rule.kind === "speed")
+    if (rule.type === "speed")
       return (
         rule.speed *
         AutoMovieArchetypeQuadrupedGait.scale(
@@ -133,9 +97,9 @@ export namespace QuadrupedChange {
       const boundary: number =
         point(species, order[k]!, higher, dimensions, hip) + gap;
       const inclusive: boolean =
-        AutoMovieArchetypeQuadrupedGait.of(species, higher).change!.kind ===
+        AutoMovieArchetypeQuadrupedGait.of(species, higher).change!.type ===
         "speed";
-      if (!(inclusive ? speed >= boundary : speed > boundary)) break;
+      if (inclusive ? speed < boundary : speed <= boundary) break;
       k++;
     }
     while (

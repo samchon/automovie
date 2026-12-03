@@ -23,11 +23,11 @@ import type {
  * acyclic`.
  * Parameter collector: Sink that receives the violations.
  */
-export const appendGraphCycles = (
+export function appendGraphCycles(
   nodes: IAutoMovieAppendGraphCycles.INodes,
   message: string,
   collector: IAutoMovieViolationAppendSink,
-): void => {
+): void {
   type Node = (typeof nodes)[number];
   const byId: Map<string, Node> = new Map(
     nodes.map((node: Node): [string, Node] => [node.id, node]),
@@ -36,9 +36,18 @@ export const appendGraphCycles = (
   for (const start of nodes) {
     if (states.has(start.id)) continue;
     states.set(start.id, "visiting");
-    const stack: { node: Node; link: number }[] = [{ node: start, link: 0 }];
+
+    interface IStackItem {
+      node: Node;
+      link: number;
+    }
+    const stack: IStackItem[] = [{ node: start, link: 0 }];
     while (stack.length !== 0) {
-      const frame: { node: Node; link: number } = stack[stack.length - 1]!;
+      interface IFrame {
+        node: Node;
+        link: number;
+      }
+      const frame: IFrame = stack[stack.length - 1]!;
       if (frame.link === frame.node.links.length) {
         states.set(frame.node.id, "visited");
         stack.pop();
@@ -56,4 +65,4 @@ export const appendGraphCycles = (
       }
     }
   }
-};
+}

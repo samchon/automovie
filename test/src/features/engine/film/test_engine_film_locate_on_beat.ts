@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineStory } from "@automovie/engine";
 import {
   IAutoMovieConstraintViolation,
   IAutoMovieScriptNode,
@@ -7,8 +7,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import { createScriptTree } from "../../internal/createScriptTree";
 
-const sample: () => IAutoMovieConstraintViolation[] =
-  (): IAutoMovieConstraintViolation[] => [
+function sample(): IAutoMovieConstraintViolation[] {
+  return [
     {
       kind: "physics",
       severity: "warning",
@@ -24,6 +24,7 @@ const sample: () => IAutoMovieConstraintViolation[] =
       value: null,
     },
   ];
+}
 
 /**
  * Beat location preserves feedback fields and leaves original violations
@@ -35,15 +36,16 @@ const sample: () => IAutoMovieConstraintViolation[] =
  *    and path.
  * 2. Original records still have no node.
  * 3. A missing tree and an unclaimed beat leave both outputs unstamped.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the stamped beat-node and preserved feedback records, along with absent and unclaimed tree controls.
+ * @evidence contracts/development/testing.md#behavioral-verification The test passes two prepared feedback objects to the beat location owner and reads its output fields and input identities. It repeats the operation without a tree or relevant claim.
+ * @evidence contracts/development/testing.md#independent-expectations The authored graph alone maps the beat to b1. Both resulting records should keep their severity and path from the supplied violations, and the original records have no added node. An absent mapping supplies no replacement identity.
  */
 export function test_engine_film_locate_on_beat(): void {
   const tree: IAutoMovieScriptNode[] = createScriptTree();
   const violations: IAutoMovieConstraintViolation[] = sample();
-  const located: IAutoMovieConstraintViolation[] = AutoMovieEngineFilm.locateOnBeat(
-    violations,
-    tree,
-    "beat-1",
-  );
+  const located: IAutoMovieConstraintViolation[] =
+    AutoMovieEngineStory.locateOnBeat(violations, tree, "beat-1");
   TestValidator.equals(
     "every violation gains the beat node",
     located.map(
@@ -69,11 +71,8 @@ export function test_engine_film_locate_on_beat(): void {
     true,
   );
 
-  const treeless: IAutoMovieConstraintViolation[] = AutoMovieEngineFilm.locateOnBeat(
-    sample(),
-    null,
-    "beat-1",
-  );
+  const treeless: IAutoMovieConstraintViolation[] =
+    AutoMovieEngineStory.locateOnBeat(sample(), null, "beat-1");
   TestValidator.equals(
     "treeless call passes through unstamped",
     treeless.length === violations.length &&
@@ -83,11 +82,8 @@ export function test_engine_film_locate_on_beat(): void {
       ),
     true,
   );
-  const unclaimed: IAutoMovieConstraintViolation[] = AutoMovieEngineFilm.locateOnBeat(
-    sample(),
-    tree,
-    "beat-99",
-  );
+  const unclaimed: IAutoMovieConstraintViolation[] =
+    AutoMovieEngineStory.locateOnBeat(sample(), tree, "beat-99");
   TestValidator.equals(
     "unclaimed beat passes through unstamped",
     unclaimed.length === violations.length &&

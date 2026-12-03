@@ -1,21 +1,26 @@
-import { AutoMovieEnginePhysicalPlayback as Playback, AutoMovieEnginePhysicalSimulation as Simulation, AutoMovieEnginePhysics, AutoMovieEngineCompositionContact } from "@automovie/engine";
+import {
+  AutoMovieEngineCompositionContact,
+  AutoMovieEnginePhysics,
+  AutoMovieEnginePhysicalPlayback as Playback,
+  AutoMovieEnginePhysicalSimulation as Simulation,
+} from "@automovie/engine";
 import type {
   IAutoMovieContactReceipt,
   IAutoMovieDistributePhysicalSupportWrench,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieMark,
+  IAutoMovieMarkArrows,
   IAutoMoviePhysicalPlayback,
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePhysicalSupportWrench,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  type IAutoMovieRenderInspectionHandle,
   AutoMovieRenderDrawPlacement,
+  type IAutoMovieRenderInspectionHandle,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
-
 import { InspectionScene } from "../../internal/InspectionScene";
 import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
 import { nclose } from "../../internal/nclose";
@@ -53,6 +58,10 @@ import { singleMaterial } from "../../internal/singleMaterial";
  *    under their clamp label and it counts one support shortfall under its flag
  *    entry; seeking back to the falling frame clears both, and returning to the
  *    contact frame draws them again.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Draws solver contacts and allocated support in the correct directions, with clamping, shortfall flags and seek behavior.
+ * @evidence contracts/development/testing.md#behavioral-verification Simulates and replays a dropped rigid body, reads compliant contact ownership and feeds actual support allocation records through inspection.
+ * @evidence contracts/development/testing.md#independent-expectations The floor witness and paired opposite forces determine mark origin and direction. A 0.1 m clamp and the known friction cone bound lengths and support flags, with reverse seek replaying the same state.
  */
 export async function test_render_draw_replace_draw_inspection_physical_force_marks(): Promise<void> {
   const metresPerNewton: number = 0.001;
@@ -61,15 +70,13 @@ export async function test_render_draw_replace_draw_inspection_physical_force_ma
   const rigid: IAutoMoviePhysicalSimulationInput.IInput = drop(0, null);
   const playback: IAutoMoviePhysicalPlayback = await replay(rigid);
   const step: Step = firstActingStep(playback.contacts);
-  const contacts = (seconds: number): IAutoMovieMark[] =>
-    AutoMovieEngineCompositionContact.markContacts({
-      receipts: playback.contacts,
-      seconds,
-      metresPerNewton,
-    });
-  const touching: IAutoMovieMark[] = contacts(step.seconds);
+  const contacts = AutoMovieEngineCompositionContact.prepareMarkContacts({
+    receipts: playback.contacts,
+    metresPerNewton,
+  });
+  const touching: IAutoMovieMark[] = contacts(step.start);
   const [lifted, pressed] = ["ball/", "floor/"].map(
-    (prefix: string): IAutoMovieMark.IArrows =>
+    (prefix: string): IAutoMovieMarkArrows =>
       readMarkArrows(
         touching.find((mark: IAutoMovieMark): boolean =>
           mark.path.startsWith(prefix),
@@ -88,9 +95,9 @@ export async function test_render_draw_replace_draw_inspection_physical_force_ma
   );
   TestValidator.predicate(
     `the floor pushes the ball up from the floor witness, and the ball pushes the floor down: ${lifted!.origins.join(",")} / ${lifted!.vectors.join(",")}`,
-    step.seconds > 0.3 &&
+    step.start > 0.3 &&
       Math.abs(lifted!.origins[1]!) < 0.01 &&
-      nclose(length, (step.impulse / step.duration) * metresPerNewton, 1e-12) &&
+      nclose(length, (step.impulse / (step.end - step.start)) * metresPerNewton, 1e-12) &&
       lifted!.vectors[1]! > 0.999 * length &&
       [0, 1, 2].every((axis: number): boolean =>
         nclose(pressed!.vectors[axis]!, -lifted!.vectors[axis]!, 1e-15),
@@ -98,19 +105,17 @@ export async function test_render_draw_replace_draw_inspection_physical_force_ma
   );
 
   // The impact arrests about 4.2 m/s of a 1 kg ball within one 1/120 s step: hundreds of newtons against a 9.81 N weight.
-  const clamped = (seconds: number): IAutoMovieMark[] =>
-    AutoMovieEngineCompositionContact.markContacts({
-      receipts: playback.contacts,
-      seconds,
-      metresPerNewton,
-      maximumLength: 0.1,
-    });
-  const impact: IAutoMovieMark[] = clamped(step.seconds);
+  const clamped = AutoMovieEngineCompositionContact.prepareMarkContacts({
+    receipts: playback.contacts,
+    metresPerNewton,
+    maximumLength: 0.1,
+  });
+  const impact: IAutoMovieMark[] = clamped(step.start);
   TestValidator.equals(
     "the impact is clamped to 0.1 m and labelled, the following resting step is not",
     [
       impact.map((mark: IAutoMovieMark) => [mark.kind, mark.label]),
-      clamped(step.seconds + 1.5 * step.duration).map(
+      clamped(step.start + 1.5 * (step.end - step.start)).map(
         (mark: IAutoMovieMark) => mark.kind,
       ),
     ],
@@ -130,7 +135,7 @@ export async function test_render_draw_replace_draw_inspection_physical_force_ma
         nclose(Math.hypot(...vector), 0.1, 1e-12) &&
         (mark.path.startsWith("ball/") ? vector[1]! > 0 : vector[1]! < 0)
       );
-    }) && step.impulse / step.duration > 300,
+    }) && step.impulse / (step.end - step.start) > 300,
   );
 
   // 2. Solved force that no body received.
@@ -189,12 +194,13 @@ export async function test_render_draw_replace_draw_inspection_physical_force_ma
     for (const receipt of performance.contacts)
       for (const sample of receipt.samples ?? [])
         if (sample.impulse > 0 && sample.separation <= 0)
-          for (const mark of AutoMovieEngineCompositionContact.markContacts({
-            receipts: [receipt],
-            seconds: sample.seconds,
-            metresPerNewton,
-            ownership: performance.ownership,
-          }))
+          for (const mark of AutoMovieEngineCompositionContact.prepareMarkContacts(
+            {
+              receipts: [receipt],
+              metresPerNewton,
+              ownership: performance.ownership,
+            },
+          )(sample.start))
             result[mark.path.startsWith("ball/") ? "ball" : "floor"].push(
               mark.flagged,
             );
@@ -218,18 +224,18 @@ export async function test_render_draw_replace_draw_inspection_physical_force_ma
     { x: 0, y: 100, z: 0 },
     0,
   );
-  const supports = (
-    wrench: IAutoMoviePhysicalSupportWrench,
-  ): IAutoMovieMark[] =>
-    AutoMovieEngineCompositionContact.markSupportWrenches({
-      wrenches: [wrench],
-      seconds: wrench.seconds,
-      interval: 1 / 120,
-      metresPerNewton,
-    });
+  function supports(wrench: IAutoMoviePhysicalSupportWrench): IAutoMovieMark[] {
+    return AutoMovieEngineCompositionContact.prepareMarkSupportWrenches(
+      {
+        wrenches: [wrench],
+        interval: 1 / 120,
+        metresPerNewton,
+      },
+    )(wrench.time);
+  }
   const strained: IAutoMovieMark[] = supports(infeasible);
   const [carried, missing] = strained.map(
-    (mark: IAutoMovieMark): IAutoMovieMark.IArrows => readMarkArrows(mark),
+    (mark: IAutoMovieMark): IAutoMovieMarkArrows => readMarkArrows(mark),
   );
   TestValidator.equals(
     "feasible, infeasible and unsupported requests",
@@ -365,11 +371,12 @@ function drop(
 async function replay(
   input: IAutoMoviePhysicalSimulationInput.IInput,
 ): Promise<IAutoMoviePhysicalPlayback> {
+  const identity: string = Simulation.identity(input);
   const run: Awaited<ReturnType<typeof Simulation.compute>> =
     await Simulation.compute(input);
   return Playback.decode(
     await Playback.encode(run.cache, 4_000_000),
-    Simulation.inputDigest(input),
+    identity,
     { maximumBytes: 4_000_000, maximumFrames: 121, maximumSegments: 1 },
   );
 }
@@ -387,7 +394,7 @@ function firstActingStep(receipts: readonly IAutoMovieContactReceipt[]): Step {
     .filter(
       (sample: Step): boolean => sample.impulse > 0 && sample.separation <= 0,
     )
-    .sort((a: Step, b: Step): number => a.seconds - b.seconds);
+    .sort((a: Step, b: Step): number => a.start - b.start);
   if (steps.length === 0)
     throw new Error("The dropped ball recorded no acting solver step");
   return steps[0]!;
@@ -416,17 +423,18 @@ function allocate(
           friction: 0.5,
         }));
   const torque: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const result: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> =
-    AutoMovieEnginePhysics.distributePhysicalSupportWrench({
-      origin,
-      force,
-      torque,
-      maximumForce: 1000,
-      points,
-    });
+  const result: ReturnType<
+    typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench
+  > = AutoMovieEnginePhysics.distributePhysicalSupportWrench({
+    origin,
+    force,
+    torque,
+    maximumForce: 1000,
+    points,
+  });
   return {
     body: "ball",
-    seconds: 0.5,
+    time: 0.5,
     origin,
     requested: { force, torque },
     allocated: { force: result.force, torque: result.torque },

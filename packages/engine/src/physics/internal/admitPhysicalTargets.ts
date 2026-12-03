@@ -1,13 +1,11 @@
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalSegment,
-  IAutoMoviePhysicalShape,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-
-import { admitPhysicalContactBindings } from "./admitPhysicalContactBindings";
-import { inPhysicalFloorBounds } from "./inPhysicalFloorBounds";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import { preparePhysicalContactBindingAdmission } from "./preparePhysicalContactBindingAdmission";
 
 /*
  * Admit every sampled ownership, effort and world pose before target fitting or
@@ -16,7 +14,39 @@ import { inPhysicalFloorBounds } from "./inPhysicalFloorBounds";
 export function admitPhysicalTargets(
   input: IAutoMoviePhysicalSimulationInput.IInput,
   body: IAutoMoviePhysicalSimulationInput.IBody,
+  admission?: ReturnType<typeof preparePhysicalContactBindingAdmission>,
 ): void {
+  const bones: ReadonlySet<string> = new Set(body.profile.segments.map(
+    (segment: IAutoMoviePhysicalSegment): string => segment.bone,
+  ));
+  const joints: ReadonlySet<string> = new Set(body.profile.joints.map(
+    (joint: IAutoMoviePhysicalJoint): string => joint.id,
+  ));
+  const supports: ReadonlySet<string> = new Set((
+    body.supportTracking?.pattern.limbs ?? []
+  ).map((limb): string => limb.bone));
+  const recoveries: ReadonlySet<string> = new Set((
+    body.balance?.pattern.limbs ?? []
+  ).map((limb): string => limb.bone));
+  const placement = body.profile.segments.map((segment) => ({
+    bone: segment.bone,
+    inside: segment.shapes.map((shape) =>
+      AutoMovieEnginePhysics.prepareInPhysicalFloorBounds(shape, input.floorBounds),
+    ),
+  }));
+  if (body.targets.length === 0) return;
+  const admitRelationships = (
+    admission ?? preparePhysicalContactBindingAdmission(input.bodies)
+  ).forBody(body);
+  function strengths(
+    values: Record<string, number>,
+    names: ReadonlySet<string>,
+  ): boolean {
+    return Object.entries(values).every(
+      ([name, value]: [string, number]): boolean =>
+        names.has(name) && value >= 0 && value <= 1,
+    );
+  }
   for (const [step, target] of body.targets.entries()) {
     if (
       target.strength < 0 ||
@@ -24,47 +54,18 @@ export function admitPhysicalTargets(
       Object.keys(target.segments).length !== body.profile.segments.length
     )
       throw new Error(`${body.id}: invalid target at ${step}`);
-    if (
-      target.dynamicSegments !== undefined &&
-      (target.dynamicSegments.length > body.profile.segments.length ||
-        new Set(target.dynamicSegments).size !==
-          target.dynamicSegments.length ||
-        target.dynamicSegments.some(
-          (bone: string): boolean =>
-            !body.profile.segments.some(
-              (segment: IAutoMoviePhysicalSegment): boolean =>
-                segment.bone === bone,
-            ),
-        ) ||
+    if (target.dynamicSegments !== undefined) {
+      const selected: ReadonlySet<string> = new Set(target.dynamicSegments);
+      if (
+        selected.size !== target.dynamicSegments.length ||
+        target.dynamicSegments.some((bone): boolean => !bones.has(bone)) ||
         body.profile.joints.some(
-          (joint: IAutoMoviePhysicalJoint): boolean =>
-            target.dynamicSegments!.includes(joint.parent) &&
-            !target.dynamicSegments!.includes(joint.child),
-        ))
-    )
-      throw new Error(`${body.id}: invalid dynamic segment subtree at ${step}`);
-    admitPhysicalContactBindings(
-      input,
-      body,
-      target.bindings,
-      target.pointBounds,
-    );
-    const joints: Set<string> = new Set(
-      body.profile.joints.map(
-        (joint: IAutoMoviePhysicalJoint): string => joint.id,
-      ),
-    );
-    const strengths: (
-      values: Record<string, number>,
-      names: ReadonlySet<string>,
-    ) => boolean = (
-      values: Record<string, number>,
-      names: ReadonlySet<string>,
-    ): boolean =>
-      Object.entries(values).every(
-        ([name, value]: [string, number]): boolean =>
-          names.has(name) && value >= 0 && value <= 1,
-      );
+          (joint): boolean => selected.has(joint.parent) && !selected.has(joint.child),
+        )
+      )
+        throw new Error(`${body.id}: invalid dynamic segment subtree at ${step}`);
+    }
+    admitRelationships(target.bindings, target.pointBounds);
     if (
       target.jointStrength !== undefined &&
       !strengths(target.jointStrength, joints)
@@ -80,43 +81,26 @@ export function admitPhysicalTargets(
       );
     if (
       target.supportStrength !== undefined &&
-      !strengths(
-        target.supportStrength,
-        new Set(
-          body.supportTracking?.pattern.limbs.map(
-            (
-              limb: NonNullable<
-                IAutoMoviePhysicalSimulationInput.IBody["supportTracking"]
-              >["pattern"]["limbs"][number],
-            ): string => limb.bone,
-          ),
-        ),
-      )
+      !strengths(target.supportStrength, supports)
     )
       throw new Error(
         `${body.id}: invalid planted support strength at ${step}`,
       );
     if (
       target.unavailableSupports !== undefined &&
-      (new Set(target.unavailableSupports).size !==
-        target.unavailableSupports.length ||
+      (new Set(target.unavailableSupports).size !== target.unavailableSupports.length ||
         target.unavailableSupports.some(
-          (bone: string): boolean =>
-            !body.balance?.pattern.limbs.some(
-              (
-                limb: NonNullable<
-                  IAutoMoviePhysicalSimulationInput.IBody["balance"]
-                >["pattern"]["limbs"][number],
-              ): boolean => limb.bone === bone,
-            ),
+          (bone: string): boolean => !recoveries.has(bone),
         ))
     )
       throw new Error(
         `${body.id}: invalid reserved support endpoint at ${step}`,
       );
-    for (const segment of body.profile.segments) {
+    for (const segment of placement) {
       const pose: IAutoMovieRigidTransform | undefined =
-        target.segments[segment.bone];
+        Object.hasOwn(target.segments, segment.bone)
+          ? target.segments[segment.bone]
+          : undefined;
       if (
         pose === undefined ||
         Math.abs(
@@ -132,10 +116,7 @@ export function admitPhysicalTargets(
           `${body.id}/${segment.bone}: invalid native target at ${step}`,
         );
       if (
-        segment.shapes.some(
-          (shape: IAutoMoviePhysicalShape): boolean =>
-            !inPhysicalFloorBounds(pose, shape, input.floorBounds),
-        )
+        segment.inside.some((contains) => !contains(pose))
       )
         throw new Error(
           `${body.id}/${segment.bone}: target outside physical floor domain at ${step}`,

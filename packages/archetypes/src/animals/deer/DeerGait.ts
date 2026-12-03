@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeEquineGait } from "../AutoMovieArchetypeEquineGait";
-import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
+import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 import { DeerCohorts } from "./DeerCohorts";
 import { DeerGaitData } from "./internal/DeerGaitData";
 
@@ -37,6 +37,7 @@ export namespace DeerGait {
    * spread.
    */
   export const TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
+    limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
     order: ["walk"],
     gaits: {
       walk: {

@@ -3,12 +3,12 @@ import {
   AutoMovieEngineDefaultJointAxes,
   AutoMovieEngineHumanoidJointAxes,
   AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysicalHull,
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysicalHull,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -21,36 +21,27 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
-  IAutoMoviePhysicalProfile as P,
+  IAutoMoviePhysicalProfile,
 } from "@automovie/interface";
 
-import { AutoMovieHumanCanonicalSolids as Solids } from "./AutoMovieHumanCanonicalSolids";
+import { AutoMovieHumanCanonicalSolids } from "./AutoMovieHumanCanonicalSolids";
 import { AutoMovieHumanJointStrength } from "./internal/AutoMovieHumanJointStrength";
 
 /**
  * The contact and mass profile of a polygon man, built from the same joints and
  * girth radii its drawing is built from, at the canonical T-pose rest.
  *
- * Colliders are the drawn solids. The trunk, the neck, the head, each limb
- * segment, the palm, the rear foot and every toe phalanx collide as the convex
- * hulls of the very ring points the drawing lofts its mesh through
- * (`AutoMovieHumanCanonicalSolids`), so the collision surface is the drawn
- * surface: no corner stands outside what is seen and no drawn surface lies
- * outside its collider. A rig bone carries the hulls of every drawn module that
- * rides it: the foot its two modules through the subtalar and midfoot joints,
- * the toes bone every toe phalanx, so the toes bend at the ball as drawn. Each
- * phalanx of the hand is a capsule of its girth radius from its joint to its
- * child joint, a distal one ending with its cap on the fingertip, because a
- * curl solves its contact in closed form on capsules and the drawn phalanx is
- * that round.
+ * The trunk, neck, head, limbs, palm, rear foot and toe phalanges use convex
+ * hulls of the same ring vertices as the drawing. Where proportions change
+ * between rings, the convex faces and the loft's triangles can take different
+ * diagonals between those vertices. The foot carries the heel and midfoot
+ * modules, and the toes pivot at the ball with their phalanx hulls. The hand
+ * uses girth-radius capsules for its phalanges so the grasp solver can compute
+ * their contact in closed form.
  *
- * Each foot also carries one simulation-only collider (`contactShapes`), a flat
- * sole box from heel to ball (`soleOf`): the drawn heel and forefoot hulls each
- * meet the floor at a single vertex, so a foot planted on them stands on a line
- * and rolls about it. The sole box gives the planted foot a face, the way game
- * engines give a character's foot a simple contact body apart from its drawn
- * shape. It carries no mass and only the physical world reads it, so every
- * motion audit still reads the drawn hulls.
+ * A foot can also carry a simulation-only sole box in `contactShapes`. The box
+ * gives a planted foot a contact face across the heel and forefoot support
+ * points. It has no mass. The motion audits read the skin hulls.
  *
  * Masses are Dempster's shares of body mass as tabulated by Winter
  * (Biomechanics and Motor Control of Human Movement, 4th ed., table 4.1): hand
@@ -62,68 +53,74 @@ import { AutoMovieHumanJointStrength } from "./internal/AutoMovieHumanJointStren
  * Each segment's centre of mass and inertia are those of its colliders as
  * uniform solids, combined by the parallel-axis theorem, the way physics
  * engines derive inertia from shapes. Joints sit at each child joint with
- * identity frames; every clinical axis of `AutoMovieEngineDefaultHumanoidRom` becomes a
- * physical axis along its `AutoMovieEngineHumanoidJointAxes` direction with limits read
- * through `AutoMovieEngineHumanoidRestFrame`, so the physical zero is the T-pose. A drive's
- * strength is the person's peak joint torque where Harbo, Brincks and Andersen
- * (2012) measured the motion, each direction its own
- * (`AutoMovieHumanJointStrength`): hip and knee flexion and extension, ankle
- * dorsi- and plantar flexion, shoulder abduction and adduction, elbow and wrist
- * flexion and extension; the hip's abduction, adduction and rotations take
- * McNabb et al.'s (2024) per-kilogram means instead. The axes neither measured
- * keep an unsourced placeholder, 50 N m per downstream kilogram, still open.
- * Every drive is critically damped on the moment of inertia of the subtree it
- * turns about its axis, kd = 2 sqrt(kp I). Self-contact is excluded between
- * joint neighbours, among the palm and digits of one hand, between the abdomen
- * and each upper arm and between the two thighs. The last two are body pairs
- * that overlap in the reference pose: the shoulder lies inside the chest's
- * girth, so a hanging arm's root runs about 47 mm into the ring the chest
- * shares with the abdomen, and the hip joints sit closer together than a
- * thigh's root is wide, so the two roots cross the midline by 12 to 17 mm.
- * Neither overlap leaves within a natural arm or leg abduction, and left live,
- * the solver ejects those limbs on the first substep and splays the planted
- * feet. Disabling collision for pairs that overlap in the reference pose is the
- * standard practice (Unreal Engine's Physics Asset collision-disable table;
- * MuJoCo's `<contact> <exclude>` pairs). The known limitation: an upper arm
- * passes through the abdomen and a thigh through the other thigh, as in crossed
- * legs or a clinch, while every other pair, such as the shins with each other
- * and the forearms with the abdomen, still collides.
+ * identity frames; every clinical axis of `AutoMovieEngineDefaultHumanoidRom`
+ * becomes a physical axis along its `AutoMovieEngineHumanoidJointAxes`
+ * direction with limits read through `AutoMovieEngineHumanoidRestFrame`, so the
+ * physical zero is the T-pose. A drive's strength is the person's peak joint
+ * torque where Harbo, Brincks and Andersen (2012) measured the motion, each
+ * direction its own (`AutoMovieHumanJointStrength`): hip and knee flexion and
+ * extension, ankle dorsi- and plantar flexion, shoulder abduction and
+ * adduction, elbow and wrist flexion and extension; the hip's abduction,
+ * adduction and rotations take McNabb et al.'s (2024) per-kilogram means
+ * instead. The axes neither measured keep an unsourced placeholder, 50 N m per
+ * downstream kilogram, still open. Every drive is critically damped on the
+ * moment of inertia of the subtree it turns about its axis, kd = 2 sqrt(kp I).
+ * The profile excludes contact between adjacent modules and among the palm and
+ * digits of one hand. It also excludes each upper arm from the spine, the two
+ * thighs from each other, and each thumb metacarpal from its own forearm. These
+ * pairs can overlap near their joint roots in the stock pose or during ordinary
+ * articulation. The exclusions apply to the named segment pairs throughout the
+ * simulation.
  */
 export namespace AutoMovieHumanCanonicalProfile {
   /**
-   * Build the profile.
+   * Build the physical profile for a complete stock joint map at the canonical
+   * T-pose. The shape set contains visible-body ring hulls and hand capsules.
+   * Admitted foot supports are separate simulation-only contact shapes; they
+   * contribute no mass. The profile combines segment inertias and sets joint
+   * limits and drives on the canonical rest frames.
    *
-   * @param joints Every drawn Human joint by id, parent before child.
-   * @param mass Body mass, kilograms.
-   * @param id Profile id.
-   * @param person The person whose joint strength the drives take.
-   * @returns The profile on the rig's bones.
+   * @param joints Parent-first canonical rest joints, with centres, radii and
+   *   any heel planes in metres.
+   * @param mass Positive body mass in kilograms used to distribute segment
+   *   masses.
+   * @param id Identity carried by the returned profile.
+   * @param person Sex, height in metres and mass in kilograms used by the
+   *   joint-strength model.
+   * @returns Segment shapes, mass properties, mechanical joints and explicit
+   *   self-contact exclusions for the canonical body.
+   * @throws If a canonical joint referenced by the profile or a required
+   *   segment collider is missing.
    */
   export function build(
     joints: ReadonlyMap<string, IAutoMovieHumanCanonicalSolids.IJoint>,
     mass: number,
     id: string,
     person: AutoMovieHumanJointStrength.IPerson,
-  ): P {
-    const j = (name: string): IAutoMovieHumanCanonicalSolids.IJoint => {
+  ): IAutoMoviePhysicalProfile {
+    function j(name: string): IAutoMovieHumanCanonicalSolids.IJoint {
       const found: IAutoMovieHumanCanonicalSolids.IJoint | undefined =
         joints.get(name);
       if (found === undefined)
         throw new Error(`The polygon profile needs the joint ${name}`);
       return found;
-    };
-    const hulls: ReturnType<typeof AutoMovieEnginePhysicalHull.createShapeFactory> =
-      AutoMovieEnginePhysicalHull.createShapeFactory();
+    }
+    const hulls: ReturnType<
+      typeof AutoMovieEnginePhysicalHull.createShapeFactory
+    > = AutoMovieEnginePhysicalHull.createShapeFactory();
     const identity: IAutoMovieQuaternion = hulls.rotation;
-    const at = (name: string): IAutoMovieVector3 => j(name).position;
+    function at(name: string): IAutoMovieVector3 {
+      return j(name).position;
+    }
     // A rig bone's origin is its joint; the toes bone sits at the hallux's root.
-    const origin = (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-      at(bone.replace(/Toes$/u, "HalluxProximal"));
+    function origin(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+      return at(bone.replace(/Toes$/u, "HalluxProximal"));
+    }
     const parts: Map<AutoMovieHumanoidBone, IPart[]> = new Map();
-    const put = (bone: AutoMovieHumanoidBone, part: IPart): void => {
+    function put(bone: AutoMovieHumanoidBone, part: IPart): void {
       parts.set(bone, [...(parts.get(bone) ?? []), part]);
-    };
-    for (const solid of Solids.build(joints))
+    }
+    for (const solid of AutoMovieHumanCanonicalSolids.build(joints))
       put(solid.carrier, {
         shape: hulls.shape(
           solid.id,
@@ -140,26 +137,33 @@ export namespace AutoMovieHumanCanonicalProfile {
       });
     // A phalanx between two joints ends in the joints' balls; a distal one
     // ends with its cap on the fingertip.
-    const capsule = (
+    function capsule(
       bone: AutoMovieHumanoidBone,
       from: IAutoMovieVector3,
       end: IAutoMovieVector3,
       radius: number,
       tip: boolean,
-    ): void => {
-      const span: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(end, from));
+    ): void {
+      const span: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(end, from),
+      );
       const inward: number = tip ? Math.min(radius, span) : 0;
       const to: IAutoMovieVector3 =
         span > 1e-9
           ? AutoMovieEngineVector3.subtract(
               end,
-              AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(end, from), inward / span),
+              AutoMovieEngineVector3.scale(
+                AutoMovieEngineVector3.subtract(end, from),
+                inward / span,
+              ),
             )
           : end;
       const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
       const length: number = AutoMovieEngineVector3.length(axis);
       const rotation: IAutoMovieQuaternion =
-        length > 1e-9 ? AutoMovieEngineMath.rotationBetween({ x: 0, y: 1, z: 0 }, axis) : identity;
+        length > 1e-9
+          ? AutoMovieEngineMath.rotationBetween({ x: 0, y: 1, z: 0 }, axis)
+          : identity;
       const full: number = length + 2 * radius;
       const transverse: number = (3 * radius * radius + full * full) / 12;
       put(bone, {
@@ -168,7 +172,10 @@ export namespace AutoMovieHumanCanonicalProfile {
           material: "skin",
           transform: {
             position: AutoMovieEngineVector3.subtract(
-              AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(from, to), 0.5),
+              AutoMovieEngineVector3.scale(
+                AutoMovieEngineVector3.add(from, to),
+                0.5,
+              ),
               origin(bone),
             ),
             rotation,
@@ -182,7 +189,7 @@ export namespace AutoMovieHumanCanonicalProfile {
         inertia: { x: transverse, y: (radius * radius) / 2, z: transverse },
         inertiaRotation: rotation,
       });
-    };
+    }
 
     const parentOf: Partial<
       Record<AutoMovieHumanoidBone, AutoMovieHumanoidBone>
@@ -193,7 +200,7 @@ export namespace AutoMovieHumanCanonicalProfile {
       head: "neck",
     };
     // Each group of rig bones shares one Dempster share by collider volume.
-    const groups: { share: number; bones: AutoMovieHumanoidBone[] }[] = [
+    const groups: IBuildGroup[] = [
       { share: 0.142, bones: ["hips"] },
       { share: 0.139, bones: ["spine"] },
       { share: 0.216, bones: ["chest"] },
@@ -204,8 +211,9 @@ export namespace AutoMovieHumanCanonicalProfile {
     const soles: Map<AutoMovieHumanoidBone, IAutoMoviePhysicalShape> =
       new Map();
     for (const side of ["left", "right"] as const) {
-      const b = (name: string): AutoMovieHumanoidBone =>
-        `${side}${name}` as AutoMovieHumanoidBone;
+      function b(name: string): AutoMovieHumanoidBone {
+        return `${side}${name}` as AutoMovieHumanoidBone;
+      }
       const hand: AutoMovieHumanoidBone[] = [b("Hand")];
       for (const chain of DIGITS)
         chain.forEach((name: string, i: number): void => {
@@ -278,7 +286,10 @@ export namespace AutoMovieHumanCanonicalProfile {
                 ): IAutoMovieCombinePhysicalMassProperties.IPart => ({
                   mass: density * part.volume,
                   centerOfMass: part.shape.transform.position,
-                  inertia: AutoMovieEngineVector3.scale(part.inertia, density * part.volume),
+                  inertia: AutoMovieEngineVector3.scale(
+                    part.inertia,
+                    density * part.volume,
+                  ),
                   inertiaRotation: part.inertiaRotation,
                 }),
               ),
@@ -299,46 +310,59 @@ export namespace AutoMovieHumanCanonicalProfile {
       );
     }
 
-    const children = (bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone[] =>
-      (Object.keys(parentOf) as AutoMovieHumanoidBone[]).filter(
+    function children(bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone[] {
+      return (Object.keys(parentOf) as AutoMovieHumanoidBone[]).filter(
         (c: AutoMovieHumanoidBone): boolean => parentOf[c] === bone,
       );
-    const downstream = (bone: AutoMovieHumanoidBone): number =>
-      segments.find((s: IAutoMoviePhysicalSegment): boolean => s.bone === bone)!
-        .mass +
-      children(bone).reduce(
-        (sum: number, c: AutoMovieHumanoidBone): number => sum + downstream(c),
-        0,
+    }
+    function downstream(bone: AutoMovieHumanoidBone): number {
+      return (
+        segments.find(
+          (s: IAutoMoviePhysicalSegment): boolean => s.bone === bone,
+        )!.mass +
+        children(bone).reduce(
+          (sum: number, c: AutoMovieHumanoidBone): number =>
+            sum + downstream(c),
+          0,
+        )
       );
+    }
     // The moment of inertia of a joint's subtree about one of its axes through
     // its pivot, at the T-pose the axes are read on: each segment's principal
     // moments projected onto the axis, plus its mass at its centre's distance
     // from the axis (the parallel-axis theorem).
-    const inertiaAbout = (
+    function inertiaAbout(
       child: AutoMovieHumanoidBone,
       letter: IAutoMoviePhysicalJointAxis["axis"],
-    ): number => {
+    ): number {
       const pivot: IAutoMovieVector3 = origin(child);
       const axis: IAutoMovieVector3 = {
         x: letter === "x" ? 1 : 0,
         y: letter === "y" ? 1 : 0,
         z: letter === "z" ? 1 : 0,
       };
-      const of = (bone: AutoMovieHumanoidBone): number => {
+      function of(bone: AutoMovieHumanoidBone): number {
         const s: IAutoMoviePhysicalSegment = segments.find(
           (candidate: IAutoMoviePhysicalSegment): boolean =>
             candidate.bone === bone,
         )!;
-        const principal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(
-            AutoMovieEngineQuaternion.multiply(s.neutral.rotation, s.inertiaRotation),
-          ),
-          axis,
-        );
+        const principal: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieEngineQuaternion.inverse(
+              AutoMovieEngineQuaternion.multiply(
+                s.neutral.rotation,
+                s.inertiaRotation,
+              ),
+            ),
+            axis,
+          );
         const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           AutoMovieEngineVector3.add(
             s.neutral.position,
-            AutoMovieEngineQuaternion.rotateVector(s.neutral.rotation, s.centerOfMass),
+            AutoMovieEngineQuaternion.rotateVector(
+              s.neutral.rotation,
+              s.centerOfMass,
+            ),
           ),
           pivot,
         );
@@ -353,9 +377,9 @@ export namespace AutoMovieHumanCanonicalProfile {
             0,
           )
         );
-      };
+      }
       return of(child);
-    };
+    }
     const links: IAutoMoviePhysicalJoint[] = (
       Object.keys(parentOf) as AutoMovieHumanoidBone[]
     ).map((child: AutoMovieHumanoidBone): IAutoMoviePhysicalJoint => {
@@ -365,7 +389,10 @@ export namespace AutoMovieHumanCanonicalProfile {
         parent,
         child,
         parentFrame: {
-          position: AutoMovieEngineVector3.subtract(origin(child), origin(parent)),
+          position: AutoMovieEngineVector3.subtract(
+            origin(child),
+            origin(parent),
+          ),
           rotation: identity,
         },
         childFrame: { position: { x: 0, y: 0, z: 0 }, rotation: identity },
@@ -477,6 +504,11 @@ export namespace AutoMovieHumanCanonicalProfile {
         "Polygon-man contact profile: convex hulls of the drawn ring points with capsule phalanges, Dempster segment masses (Winter table 4.1), uniform-solid collider inertia.",
     };
   }
+
+  interface IBuildGroup {
+    share: number;
+    bones: AutoMovieHumanoidBone[];
+  }
 }
 
 /*
@@ -555,7 +587,10 @@ function soleOf(
     z: axis === "z" ? 1 : 0,
   };
   const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract({ x: 0, y: 1, z: 0 }, AutoMovieEngineVector3.scale(lateral, lateral.y)),
+    AutoMovieEngineVector3.subtract(
+      { x: 0, y: 1, z: 0 },
+      AutoMovieEngineVector3.scale(lateral, lateral.y),
+    ),
   );
   const forward: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, lateral);
   const vertices: ISoleVertex[] = [];
@@ -569,7 +604,7 @@ function soleOf(
     if (shape.kind !== "hull" || (!heel && !fore)) continue;
     const points: IAutoMovieVector3[] = shape.points.map(
       (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEnginePhysics.physicalSupportPoint(shape.transform, point),
+        AutoMovieEnginePhysics.preparePhysicalSupportPoint(point)(shape.transform),
     );
     for (const point of points) vertices.push({ point, heel });
     centroids.push(
@@ -607,7 +642,7 @@ function soleOf(
       const ds: number = s(b.point) - s(a.point);
       const dh: number = h(b.point) - h(a.point);
       const length: number = Math.hypot(ds, dh);
-      if (!(length > span)) continue;
+      if (length <= span) continue;
       // Each vertex's height above the line, times the line's length; a
       // vertex below it by more than rounding rules the pair out.
       const below: boolean = vertices.some(
@@ -628,7 +663,8 @@ function soleOf(
     ),
   );
   let normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(along, lateral);
-  if (AutoMovieEngineVector3.dot(normal, up) < 0) normal = AutoMovieEngineVector3.scale(normal, -1);
+  if (AutoMovieEngineVector3.dot(normal, up) < 0)
+    normal = AutoMovieEngineVector3.scale(normal, -1);
   const widths: number[] = vertices.map((v: ISoleVertex): number =>
     AutoMovieEngineVector3.dot(v.point, lateral),
   );
@@ -636,13 +672,19 @@ function soleOf(
   const high: number = Math.max(...widths);
   const thickness: number = Math.min(
     ...centroids.map((c: IAutoMovieVector3): number =>
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(c, best!.heel), normal),
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(c, best!.heel),
+        normal,
+      ),
     ),
   );
-  if (!(thickness > 0) || !(high > low)) return undefined;
+  if (thickness <= 0 || high <= low) return undefined;
   const base: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     best.heel,
-    AutoMovieEngineVector3.scale(lateral, (low + high) / 2 - AutoMovieEngineVector3.dot(best.heel, lateral)),
+    AutoMovieEngineVector3.scale(
+      lateral,
+      (low + high) / 2 - AutoMovieEngineVector3.dot(best.heel, lateral),
+    ),
   );
   const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     base,
@@ -658,15 +700,21 @@ function soleOf(
     { x: 0, y: 1, z: 0 },
     normal,
   );
-  const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(tilt, {
-    x: 1,
-    y: 0,
-    z: 0,
-  });
+  const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    tilt,
+    {
+      x: 1,
+      y: 0,
+      z: 0,
+    },
+  );
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineMath.rotationBetween(
       turned,
-      AutoMovieEngineVector3.scale(lateral, AutoMovieEngineVector3.dot(turned, lateral) < 0 ? -1 : 1),
+      AutoMovieEngineVector3.scale(
+        lateral,
+        AutoMovieEngineVector3.dot(turned, lateral) < 0 ? -1 : 1,
+      ),
     ),
     tilt,
   );
@@ -759,8 +807,12 @@ function axesOf(
       continue;
     const sign: number = Math.sign(d[letter]);
     const frame = AutoMovieEngineHumanoidRestFrame[bone]?.[clinical];
-    const physical = (c: number): number =>
-      (sign * AutoMovieEngineKinematics.toRigAngle(c, frame)! * Math.PI) / 180;
+    const rigAngle = AutoMovieEngineKinematics.prepareToRigAngle(frame);
+    function physical(c: number): number {
+      return (
+        (sign * rigAngle(c)! * Math.PI) / 180
+      );
+    }
     const ends: number[] = [physical(range.min), physical(range.max)].sort(
       (a: number, b: number): number => a - b,
     );

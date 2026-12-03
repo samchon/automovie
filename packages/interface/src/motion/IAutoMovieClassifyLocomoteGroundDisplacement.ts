@@ -4,7 +4,7 @@
  */
 export namespace IAutoMovieClassifyLocomoteGroundDisplacement {
   /**
-   * Classify an admitted finite root displacement in metres into no travel,
+   * Classify an admitted root displacement in metres into no travel,
    * vertical-only travel or ground-plan travel using the shared locomotion
    * epsilon.
    */

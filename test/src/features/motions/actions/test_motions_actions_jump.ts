@@ -1,16 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  jumpLandingHeading
-} from "../../../../../packages/motions/src/actions/internal/jumpLandingHeading";
-import {
-  jumpPath
-} from "../../../../../packages/motions/src/actions/internal/jumpPath";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { jumpLandingHeading } from "../../../../../packages/motions/src/compose/airborne/jumpLandingHeading";
 import { vclose } from "../../internal/vclose";
+import { prepareJumpPath } from "../../../../../packages/motions/src/compose/airborne/jumpPath";
 
 namespace part_jump_landing_heading {
   /**
@@ -43,17 +37,19 @@ namespace part_jump_landing_heading {
       ],
       [37, 127, 217],
     );
-    const refused = (
+    function refused(
       params: Parameters<typeof jumpLandingHeading>[0],
       axis: string,
-    ): boolean => {
+    ): boolean {
       try {
         jumpLandingHeading(params, 37);
       } catch (error: unknown) {
-        return error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
+        return (
+          error instanceof AutoMovieMotionHumanRefusal && error.axis === axis
+        );
       }
       return false;
-    };
+    }
     TestValidator.predicate(
       "half a somersault",
       refused({ to: floor, rotation: { somersault: 0.5 } }, "turns"),
@@ -93,7 +89,7 @@ namespace part_jump_path_prepare {
     const rest: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const p0: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const p1: IAutoMovieVector3 = { x: 1, y: 2, z: 3 };
-    const at: (t: number) => IAutoMovieVector3 = jumpPath.prepare(
+    const at: (t: number) => IAutoMovieVector3 = prepareJumpPath(
       p0,
       rest,
       p1,
@@ -115,7 +111,7 @@ namespace part_jump_path_prepare {
 
     // 3. Leaving at the given velocity.
     const v0: IAutoMovieVector3 = { x: 0.5, y: -1, z: 2 };
-    const moving: (t: number) => IAutoMovieVector3 = jumpPath.prepare(
+    const moving: (t: number) => IAutoMovieVector3 = prepareJumpPath(
       p0,
       v0,
       p1,
@@ -147,6 +143,10 @@ namespace part_jump_path_prepare {
  *   by its twist's fraction:
  * - `jump_path_prepare`: `jumpPath.prepare` draws the root on a quintic Hermite
  *   path between two points and velocities:
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Jump curves carry launch and landing velocities, with heading chosen within the landing foot room.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls jump path preparation and landing heading with fixed points, velocities, turn shares, and restricted support geometry.
+ * @evidence contracts/development/testing.md#independent-expectations The endpoint velocities and twist shares determine expected values before the interpolator is called. A constrained landing distinguishes lack of foot room from an ordinary turn.
  */
 export async function test_motions_actions_jump(): Promise<void> {
   part_jump_landing_heading.verify();

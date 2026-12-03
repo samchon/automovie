@@ -16,13 +16,13 @@ cd <directory>
 pnpm install
 ```
 
-The package name is `--name` when given and otherwise comes from the directory name. When the target is the current directory, `create` asks for a name. A non-empty target is refused unless `--force` is given, which replaces files at the same paths and keeps every other file.
+The package name is `--name` when given and otherwise comes from the directory name. When the target is the current directory, `create` asks for a name. A non-empty target is refused unless `--force` is given. It then replaces only AutoMovie's `AGENTS.md` and `.agents/`, writes missing files and keeps every other existing file, so your configuration and project files survive.
 
-The new production holds the instructions, the contracts, the configuration and an inspector page over an empty starter film. It holds no screenplay and no scene.
+The new production holds the instructions, the contracts, the configuration and an inspector page over an empty starter film. It holds no screenplay and no scene. Its `vite.config.ts` is a plain Vite config that imports nothing from AutoMovie; change it as in any project. AutoMovie's commands apply what their own pages need when they start Vite.
 
 ## A workspace
 
-A workspace keeps several productions under one `AGENTS.md`, `CLAUDE.md` and `.agents/skills`, with packages of its own for code they share:
+A workspace keeps several productions under one `AGENTS.md` and `.agents/skills`, with packages of its own for code they share:
 
 ```bash
 npx automovie create <directory> --workspace
@@ -38,7 +38,7 @@ The workspace layout has these locations:
 
 | Path | Holds |
 | --- | --- |
-| `AGENTS.md`, `CLAUDE.md`, `.agents/skills` | The skills and contracts every production follows |
+| `AGENTS.md`, `.agents/skills` | The skills and contracts every production follows |
 | `movies/shorts/<name>` | A short production |
 | `movies/series/<name>` | A series production |
 | `packages/<name>` | The workspace's own libraries that several productions import |
@@ -75,4 +75,4 @@ pnpm run review:setup
 
 ## Open it in your coding agent
 
-Open the production's directory in any coding agent that reads `AGENTS.md` or `CLAUDE.md`, and tell it what to make. [Your first film](/docs/first-film) describes that conversation and what the agent writes.
+Open the production's directory in a coding agent that reads `AGENTS.md` and tell it what to make. [Your first film](/docs/first-film) describes that conversation and what the agent writes.

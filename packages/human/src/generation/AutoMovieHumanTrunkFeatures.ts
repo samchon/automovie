@@ -23,7 +23,7 @@ import { AutoMovieHumanSpinalGroove } from "./AutoMovieHumanSpinalGroove";
 import { AutoMovieHumanSpinalProfile } from "./AutoMovieHumanSpinalProfile";
 import { AutoMovieHumanSternalNotch } from "./AutoMovieHumanSternalNotch";
 import { AutoMovieHumanSternalNotchProfile } from "./AutoMovieHumanSternalNotchProfile";
-import { AutoMovieHumanTrunkCourses } from "./AutoMovieHumanTrunkCourses";
+import { AutoMovieHumanTrunkPaths } from "./AutoMovieHumanTrunkPaths";
 import { AutoMovieHumanTrunkFeatureFrame } from "./AutoMovieHumanTrunkFeatureFrame";
 import { AutoMovieHumanTrunkQuadrant } from "./AutoMovieHumanTrunkQuadrant";
 import { AutoMovieHumanTrunkRing } from "./AutoMovieHumanTrunkRing";
@@ -83,7 +83,7 @@ export namespace AutoMovieHumanTrunkFeatures {
    */
   export function baseSurface(
     col: IAutoMovieHumanTrunkColumn.IColumn,
-  ): IAutoMovieHumanTrunkReliefNet.Base {
+  ): IAutoMovieHumanTrunkReliefNet.IBase {
     const rings: Map<number, number[]> = new Map();
     function at(y: number, t: number): [number, number, number] {
       let controls: number[] | undefined = rings.get(y);
@@ -126,7 +126,7 @@ export namespace AutoMovieHumanTrunkFeatures {
     const lateral: number = Math.min(0.8 * s.width, sites.bustSpan / 2);
 
     // The breast's own frame stands on the wall at the bust point, along the wall's normal.
-    const apex: [number, number, number] = AutoMovieHumanTrunkCourses.point(
+    const apex: [number, number, number] = AutoMovieHumanTrunkPaths.point(
       s,
       [],
       lateral,
@@ -190,7 +190,7 @@ export namespace AutoMovieHumanTrunkFeatures {
 
     // The gluteal mass's own frame stands on the back wall at the buttock point.
     const lateral: number = AutoMovieHumanGlutealDome.LATERAL * s.width;
-    const apex: [number, number, number] = AutoMovieHumanTrunkCourses.point(
+    const apex: [number, number, number] = AutoMovieHumanTrunkPaths.point(
       s,
       [],
       lateral,
@@ -256,7 +256,7 @@ export namespace AutoMovieHumanTrunkFeatures {
       ((AutoMovieHumanScapularMass.MEDIAL + AutoMovieHumanScapularMass.OUTER) /
         2) *
       s.width;
-    const centre: [number, number, number] = AutoMovieHumanTrunkCourses.point(
+    const centre: [number, number, number] = AutoMovieHumanTrunkPaths.point(
       s,
       [],
       lateral,
@@ -298,7 +298,7 @@ export namespace AutoMovieHumanTrunkFeatures {
     function rate(y: number, index: number): number {
       return AutoMovieHumanTrunkRing.speeds(col.at(y))[index]!;
     }
-    const base: IAutoMovieHumanTrunkReliefNet.Base = baseSurface(col);
+    const base: IAutoMovieHumanTrunkReliefNet.IBase = baseSurface(col);
     const to: number = sites.axilla - 1;
     const middle: number = (sites.furrowFrom + to) / 2;
     const notch: IAutoMovieHumanTrunkFeatureFrame.IFrame =

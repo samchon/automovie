@@ -1,6 +1,7 @@
 import type {
   IAutoMovieChannel,
   IAutoMovieNodeChannel,
+  IAutoMoviePointerChannel,
 } from "@automovie/interface";
 
 /*
@@ -13,8 +14,6 @@ export function channelValueWidth(
     ? NODE_CHANNEL_WIDTHS[channel.path]
     : CHANNEL_VALUE_WIDTHS[channel.valueType];
 }
-
-type IAutoMoviePointerChannel = Extract<IAutoMovieChannel, { kind: "pointer" }>;
 
 /*
  * Per-keyframe value width of the channels that fix one. `weights` is absent

@@ -93,7 +93,10 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
     ],
     [
       fixture("counter", "createTable", "counter", 0, 0.6, 180),
-      fixture("pan", "createVessel", "saucepan", 0.02, 0.39, 0, TOP),
+      // The pan stands on the stirring right hand's side, as the useTool law's
+      // own stir case stages it: stirred at the body's midline, the right
+      // forearm would cross the belly.
+      fixture("pan", "createVessel", "saucepan", -0.13, 0.39, 0, TOP),
       fixture("tray", "createTray", "tray", -0.31, 0.42, 0, TOP),
       {
         ...object("spoon", "createTool", "spoon", -0.18, 0.27, 0, TOP + 0.005, {
@@ -124,7 +127,13 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           hand: "right",
           lift: 0.29,
         }),
-        act("walk", { to: to(0.02, 0.08), facing: { yaw: 0 }, pace: "slow" }),
+        // Far enough back that the cloth's crossing to the port clears every
+        // stock body's chest; a shorter arm stoops to the drum floor.
+        act("walk", {
+          to: to(0.02, -0.08),
+          facing: { type: "yaw", yaw: 0 },
+          pace: "slow",
+        }),
         act("stand", { hold: 0.2 }),
         act("putDownAperture", {
           prop: "cloth",
@@ -132,11 +141,14 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
             prop: "washer",
             aperture: "loadOpening",
             point: "drumSeat",
-            approach: ["loadApproach", "loadAlign"],
             insertion: ["drumEntry"],
           },
         }),
-        act("walk", { to: to(0.12, -0.13), facing: { yaw: 0 }, pace: "slow" }),
+        act("walk", {
+          to: to(0.12, -0.13),
+          facing: { type: "yaw", yaw: 0 },
+          pace: "slow",
+        }),
         act("stand", { hold: 0.2 }),
         washerDoor("right", -94),
         act("stand", { hold: 0.3 }),

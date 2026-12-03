@@ -9,8 +9,8 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * that brings `upAxis` nearest to `worldUp`. The result is slerped from the
  * owner's composed rotation by `influence`, the owner's world position and
  * scale are kept, and its subtree recomposes. Channel limits run before this
- * pass, so they never clamp the aimed rotation. A non-finite or zero axis, or
- * an influence outside `[0, 1]`, throws.
+ * pass, so they never clamp the aimed rotation. A zero axis, or an influence
+ * outside `[0, 1]`, throws.
  *
  * When `worldUp` is parallel to the aim direction the twist is undefined and
  * skipped. A target at the owner's own position gives no direction, and the

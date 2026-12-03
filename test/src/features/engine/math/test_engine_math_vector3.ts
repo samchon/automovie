@@ -28,10 +28,15 @@ import { nclose, vclose } from "../../internal/predicates";
  *    an unrepresentable length, Infinity.
  * 5. Distance (1,2,3)-(4,6,3) is 5; one axis at 2^-600, 2^-500, 2^500, 2^600 has
  *    distance equal to that scale.
- * 6. `lerp` of (0,0,0)-(2,4,6) is the start at 0, the end at 1 and (1,2,3) at 0.5;
- *    `prepareLerp` of (1,2,3)-(5,-2,7) gives (7,-4,9), (2,1,4), (-1,4,1),
- *    (3,0,5) at 1.5, 0.25, -0.5, 0.5 in any order, keeps the copied endpoints
- *    when the inputs change afterwards, and issues independent records.
+ * 6. Prepared interpolation of (0,0,0)-(2,4,6) gives the start at 0, the end at
+ *    1 and (1,2,3) at 0.5. The path from (1,2,3) to (5,-2,7) gives (7,-4,9),
+ *    (2,1,4), (-1,4,1), (3,0,5) at 1.5, 0.25, -0.5, 0.5 in any order.
+ *    It keeps the copied endpoints when the inputs change afterwards and
+ *    issues independent records. A new preparation uses the edited endpoints.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers XYZ arithmetic, right-handed products, output aliasing, extreme norms and prepared interpolation ownership.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls AutoMovieEngineVector3 operations with typed literal vectors, extreme finite inputs and overlapping destinations. Prepared interpolation reads extrapolated and reordered progress after endpoint mutations.
+ * @evidence contracts/development/testing.md#independent-expectations Component arithmetic, the right-handed basis and 3-4-5 geometry give exact reference values. Axis and diagonal lengths set independent scale expectations, and explicit endpoint blends give the expected interpolation and extrapolation.
  */
 export function test_engine_math_vector3(): void {
   const a: IAutoMovieVector3 = AutoMovieEngineVector3.create(1, 2, 3);
@@ -193,13 +198,13 @@ export function test_engine_math_vector3(): void {
   // 6.
   const start: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0, 0);
   const end: IAutoMovieVector3 = AutoMovieEngineVector3.create(2, 4, 6);
-  TestValidator.equals("lerp 0", AutoMovieEngineVector3.lerp(start, end, 0), start);
-  TestValidator.equals("lerp 1", AutoMovieEngineVector3.lerp(start, end, 1), end);
-  TestValidator.equals("lerp half", AutoMovieEngineVector3.lerp(start, end, 0.5), {
-    x: 1,
-    y: 2,
-    z: 3,
-  });
+  const blend = AutoMovieEngineVector3.prepareLerp(start, end);
+  TestValidator.predicate("lerp 0", vclose(blend(0), start, 0));
+  TestValidator.predicate("lerp 1", vclose(blend(1), end, 0));
+  TestValidator.predicate(
+    "lerp half",
+    vclose(blend(0.5), { x: 1, y: 2, z: 3 }, 0),
+  );
   const from: IAutoMovieVector3 = { x: 1, y: 2, z: 3 };
   const to: IAutoMovieVector3 = { x: 5, y: -2, z: 7 };
   const read = AutoMovieEngineVector3.prepareLerp(from, to);
@@ -210,19 +215,26 @@ export function test_engine_math_vector3(): void {
     [0.5, { x: 3, y: 0, z: 5 }],
     [0.25, { x: 2, y: 1, z: 4 }],
   ];
+  // Each fixture coordinate and interpolation share is exactly representable.
   for (const [share, point] of expected)
-    TestValidator.equals(`prepared ${share}`, read(share), point);
+    TestValidator.predicate(`prepared ${share}`, vclose(read(share), point, 0));
   from.x = 99;
   from.z = -11;
   to.y = 88;
   to.z = 12;
-  TestValidator.equals("snapshot kept", read(0.25), { x: 2, y: 1, z: 4 });
-  TestValidator.equals("raw reads edits", AutoMovieEngineVector3.lerp(from, to, 0.25), {
-    x: 75.5,
-    y: 23.5,
-    z: -5.25,
-  });
+  TestValidator.predicate(
+    "snapshot kept",
+    vclose(read(0.25), { x: 2, y: 1, z: 4 }, 0),
+  );
+  const edited = AutoMovieEngineVector3.prepareLerp(from, to);
+  TestValidator.predicate(
+    "new preparation reads edits",
+    vclose(edited(0.25), { x: 75.5, y: 23.5, z: -5.25 }, 0),
+  );
   const earlier: IAutoMovieVector3 = read(0.25);
   earlier.x = 123;
-  TestValidator.equals("independent records", read(0.25), { x: 2, y: 1, z: 4 });
+  TestValidator.predicate(
+    "independent records",
+    vclose(read(0.25), { x: 2, y: 1, z: 4 }, 0),
+  );
 }

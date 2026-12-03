@@ -12,7 +12,7 @@ import type { AutoMovieViewerDisplay } from "../AutoMovieViewerDisplay";
 export function createViewerDisplayPublication(
   props: AutoMovieViewerDisplay.IPublicationRequest,
 ): AutoMovieViewerDisplay.IPublication {
-  let identity: { session: string; generation: number } | undefined;
+  let identity: ICreateViewerDisplayPublicationIdentity | undefined;
   let prepared: boolean = false;
   let disposed: boolean = false;
   return {
@@ -42,4 +42,9 @@ export function createViewerDisplayPublication(
       props.release();
     },
   };
+}
+
+interface ICreateViewerDisplayPublicationIdentity {
+  session: string;
+  generation: number;
 }

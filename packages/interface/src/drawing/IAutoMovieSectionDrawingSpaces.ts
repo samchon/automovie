@@ -18,7 +18,7 @@ export namespace IAutoMovieSectionDrawingSpaces {
    * index matches the environment, and that the frame is usable; it does not
    * revalidate or mutate the authored design.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Environment admitted by validateBuiltEnvironment; space cells and
      * boundary-material relations are read from this snapshot.
@@ -42,7 +42,7 @@ export namespace IAutoMovieSectionDrawingSpaces {
      * ids match nothing and are not diagnosed here.
      */
     spaces: ReadonlySet<string> | null;
-  };
+  }
 
   /**
    * Fresh mutable section regions and the facts deriveDrawing turns
@@ -60,7 +60,7 @@ export namespace IAutoMovieSectionDrawingSpaces {
    * contribute no vote, so a finish does not certify that every boundary has
    * material coverage.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Fresh mutable regions sorted by space then cell; empty when no selected
      * supported cell has a bounded section of at least three points before
@@ -86,5 +86,5 @@ export namespace IAutoMovieSectionDrawingSpaces {
      * 10 km clipping-window containment test; their polygons are omitted.
      */
     unbounded: number;
-  };
+  }
 }

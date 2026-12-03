@@ -1,10 +1,11 @@
 import {
-  AutoMovieEngineKinematics,
   AutoMovieEngineGravity,
+  AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieMotionHumanActionKey,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -19,21 +20,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
-import { lieDown } from "../../floor/internal/lieDown";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { knockdown } from "../../reaction/internal/knockdown";
 import { AthleticsRunUp } from "./AthleticsRunUp";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import { GymnasticsMat } from "./GymnasticsMat";
-import { GymnasticsTakeoff } from "./GymnasticsTakeoff";
+import { GymnasticsTakeoff, planTakeoff } from "./GymnasticsTakeoff";
 import { highJumpBar } from "./highJumpBar";
 import { highJumpFlight } from "./highJumpFlight";
 import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
+import { prepareHumanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
+import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
 
 /*
  * A high jump in the Fosbury flop: a one-foot take-off, a half turn that puts
@@ -96,8 +94,8 @@ export namespace AutoMovieMotionHumanHighJump {
    * Cancel table: once lying, into rising.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      rise: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [{ target: "rise", window: "fromRelax", blend: "smooth" }],
     });
 
   /*
@@ -137,8 +135,7 @@ export namespace AutoMovieMotionHumanHighJump {
   export function arched(
     body: IAutoMovieMotionHumanBody,
   ): IAutoMovieMotionHumanExerciseKey.IKey {
-    return ExerciseKey.from(
-      body,
+    return ExerciseKey.prepareFrom(body)(
       { spine: [-25, 0, 0], chest: [-20, 0, 0], neck: -30 },
       { hip: -20, knee: 80, ankle: -20, shoulder: 10, raise: 15, elbow: 20 },
     );
@@ -152,8 +149,7 @@ export namespace AutoMovieMotionHumanHighJump {
   export function piked(
     body: IAutoMovieMotionHumanBody,
   ): IAutoMovieMotionHumanExerciseKey.IKey {
-    return ExerciseKey.from(
-      body,
+    return ExerciseKey.prepareFrom(body)(
       { spine: [10, 0, 0], neck: 30 },
       { hip: 80, knee: 10, ankle: -20, shoulder: 10, raise: 15, elbow: 20 },
     );
@@ -197,7 +193,7 @@ export namespace AutoMovieMotionHumanHighJump {
     const surface: number = p.to.y;
     const cross: highJumpBar.IBar = highJumpBar(context, p.bar);
     const bar: number = cross.point.y;
-    const reserve: number = HumanBound.least(
+    const reserve: number = AutoMovieMotionHumanRefusal.Bound.least(
       "apexReserve",
       p.apexReserve ?? 0,
       0,
@@ -217,8 +213,13 @@ export namespace AutoMovieMotionHumanHighJump {
     /*
      * Bound the requested apex against the observed takeoff centre.
      */
-    const riseFrom: (height: number) => number = (height: number): number => {
-      HumanBound.above("bar", bar, height - reserve, "m");
+    function riseFrom(height: number): number {
+      AutoMovieMotionHumanRefusal.Bound.above(
+        "bar",
+        bar,
+        height - reserve,
+        "m",
+      );
       const speed: number = Math.sqrt(
         2 * AutoMovieEngineGravity.STANDARD * (apex - height),
       );
@@ -226,7 +227,13 @@ export namespace AutoMovieMotionHumanHighJump {
         const ceiling: number =
           height + (RISE * RISE) / (2 * AutoMovieEngineGravity.STANDARD);
         if (reserve > 0 && ceiling >= bar)
-          HumanBound.within("apexReserve", reserve, 0, ceiling - bar, "m");
+          AutoMovieMotionHumanRefusal.Bound.within(
+            "apexReserve",
+            reserve,
+            0,
+            ceiling - bar,
+            "m",
+          );
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "bar",
@@ -243,44 +250,39 @@ export namespace AutoMovieMotionHumanHighJump {
         });
       }
       return speed;
-    };
+    }
 
     // The centre's height lying on the back on the surface.
     const supine: IAutoMovieMotionHumanPosture = {
       root: { x: 0, y: 0, z: 0 },
       yaw: context.entry.posture.yaw,
-      pitch: lieDown.POSES.supine.pitch,
+      pitch: LIE_DOWN_POSES_POSES.supine.pitch,
       roll: 0,
-      joints: lieDown.POSES.supine.joints,
+      joints: LIE_DOWN_POSES_POSES.supine.joints,
       limbs: {},
     };
     const lying: number =
       surface +
       ((): number => {
-        const read: ReturnType<typeof prepareHumanPoseResolution> =
-          prepareHumanPoseResolution();
-        const projection: ReturnType<typeof prepareHumanPostureProjection> =
-          prepareHumanPostureProjection(body);
-        return GymnasticsFlight.centre(
+        const projection: IAutoMovieMotionHumanPosture.Projection =
+          body.projection;
+        return GymnasticsFlight.prepareCentre(
           body,
           model,
-          {
-            ...supine,
-            root: {
-              x: 0,
-              y: knockdown.rest(body, supine, read, projection),
-              z: 0,
-            },
+        )({
+          ...supine,
+          root: {
+            x: 0,
+            y: prepareHumanFloorRestHeight(body)(supine, projection),
+            z: 0,
           },
-          read,
-          projection,
-        ).y;
+        }).y;
       })();
 
     // The take-off: the centre reaches the requested apex and comes down at the
     // landing place at its lying height.
     const takeoff: IAutoMovieMotionHumanGymnasticsTakeoff.ITakeoff =
-      GymnasticsTakeoff(
+      planTakeoff(
         context,
         (centre: IAutoMovieVector3): IAutoMovieVector3 => {
           const vy: number = riseFrom(centre.y);
@@ -293,29 +295,27 @@ export namespace AutoMovieMotionHumanHighJump {
         },
         p.takeoffFoot ?? approach?.foot,
       );
-    const off: number = takeoff.seconds;
+    const off: number = takeoff.end;
     // The flight leaves from the take-off posture's own centre, so the body
     // does not step at the take-off where the push-off's flight, which the
     // launch is read from, does not meet its take-off pose. Its vertical
     // speed takes that centre to the requested apex.
-    const launchFrame: IPlanLaunchFrame = ((): IPlanLaunchFrameResult => {
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
-        prepareHumanPoseResolution();
-      const projection: ReturnType<typeof prepareHumanPostureProjection> =
-        prepareHumanPostureProjection(body);
-      const frozen: ReturnType<typeof GymnasticsFlight.freeze> =
-        GymnasticsFlight.freeze(
-          body,
-          takeoff.plan.posture(off, undefined, read, projection),
-          read,
-          projection,
-        );
+    const launchFrame: IPlanLaunchFrameResult = ((): IPlanLaunchFrameResult => {
+      const projection: IAutoMovieMotionHumanPosture.Projection =
+        body.projection;
+      const frozen: ReturnType<
+        ReturnType<typeof GymnasticsFlight.prepareFreeze>
+      > = GymnasticsFlight.prepareFreeze(body)(
+        takeoff.plan.posture(off, projection),
+      );
+      const centreOf: ReturnType<
+        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
+      > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+        model,
+      );
       return {
         posture: frozen.posture,
-        centre: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-          model,
-          body.colliderBones.map(frozen.pose, read()),
-        ),
+        centre: centreOf(body.colliderBones.map(frozen.pose)),
       };
     })();
     const from: IAutoMovieMotionHumanPosture = launchFrame.posture;
@@ -363,7 +363,11 @@ export namespace AutoMovieMotionHumanHighJump {
       body,
       model,
       from: flying(down),
-      velocity: { x: v.x, y: v.y - AutoMovieEngineGravity.STANDARD * down, z: v.z },
+      velocity: {
+        x: v.x,
+        y: v.y - AutoMovieEngineGravity.STANDARD * down,
+        z: v.z,
+      },
       height: surface,
     });
 
@@ -375,8 +379,8 @@ export namespace AutoMovieMotionHumanHighJump {
       {
         part: "back",
         kind: "lie",
-        from: touchdown / duration,
-        to: 1,
+        start: touchdown / duration,
+        end: 1,
         support:
           p.on === undefined
             ? { kind: "ground" }
@@ -384,11 +388,11 @@ export namespace AutoMovieMotionHumanHighJump {
       },
     ];
     const events: IAutoMovieMotionEvent[] = [
-      { name: "takeoff", share: off / duration },
-      { name: "apex", share: (off + rising) / duration },
-      { name: "touchdown", share: touchdown / duration },
-      { name: "settled", share: settled / duration },
-      { name: "relax", share: settled / duration },
+      { name: "takeoff", time: off },
+      { name: "apex", time: (off + rising) },
+      { name: "touchdown", time: touchdown },
+      { name: "settled", time: settled },
+      { name: "relax", time: settled },
     ];
     // A ballistic flight has constant horizontal velocity, so the plane
     // time is exact even when the authored apex falls before or after it.
@@ -399,43 +403,54 @@ export namespace AutoMovieMotionHumanHighJump {
     };
     const speed: number = AutoMovieEngineVector3.dot(v, normal);
     if (cross.length !== undefined && Math.abs(speed) > 1e-6) {
-      const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(cross.point, c0);
+      const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        cross.point,
+        c0,
+      );
       const seconds: number = AutoMovieEngineVector3.dot(away, normal) / speed;
       const axis: IAutoMovieVector3 = { ...cross.axis, y: 0 };
       const along: number = AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(AutoMovieEngineVector3.scale(v, seconds), away),
+        AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.scale(v, seconds),
+          away,
+        ),
         axis,
       );
       if (
         seconds > 0 &&
         off + seconds < touchdown &&
-        Math.abs(along) <= (cross.length * AutoMovieEngineVector3.dot(axis, axis)) / 2
+        Math.abs(along) <=
+          (cross.length * AutoMovieEngineVector3.dot(axis, axis)) / 2
       ) {
-        events.push({ name: "barCrossing", share: (off + seconds) / duration });
+        events.push({ name: "barCrossing", time: (off + seconds) });
         events.sort(
           (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-            a.share - b.share,
+            a.time - b.time,
         );
       }
     }
+    function preparePosture(
+      channels?: readonly AutoMovieMotionHumanChannel[],
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      const readTakeoff: IAutoMovieMotionHumanActionPlan.Read =
+        channels === undefined
+          ? takeoff.plan.posture
+          : (takeoff.plan.preparePosture?.(channels) ?? takeoff.plan.posture);
+      return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+        t = Math.min(duration, Math.max(0, t));
+        if (t <= off) return readTakeoff(t, projection, evaluation);
+        if (t < touchdown) return flying(t - off, projection);
+        return landing(t - touchdown, projection);
+      };
+    }
     return {
-      duration,
+      end: duration,
       events,
       contacts,
-      contact: off + rising,
+      contact: "apex",
       base: { kind: "lying" },
-      posture: (
-        seconds: number,
-        channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-      ): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
-        if (t <= off)
-          return takeoff.plan.posture(t, channels, resolution, projection);
-        if (t < touchdown) return flying(t - off, resolution, projection);
-        return landing(t - touchdown, resolution, projection);
-      },
+      posture: preparePosture(),
+      ...(takeoff.plan.preparePosture === undefined ? {} : { preparePosture }),
     };
   }
 }
@@ -449,14 +464,6 @@ type IPlanLaunchFrameResult = {
 };
 
 /*
- * The record of `IPlanLaunchFrame`'s site.
- */
-type IPlanLaunchFrame = {
-  posture: IAutoMovieMotionHumanPosture;
-  centre: IAutoMovieVector3;
-};
-
-/*
  * The alternatives of `CrossbarContext`'s site.
  */
-type CrossbarContext = "prop" | "start";
+type CrossbarContext = "prop" | "offset";

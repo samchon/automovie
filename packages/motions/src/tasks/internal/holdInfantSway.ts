@@ -12,19 +12,19 @@ import type {
  * Parameter rock: The authored rocking; none when absent.
  * Parameter toward: The hold's sideways unit axis.
  * Parameter settle: Seconds the arms take to bring the infant in.
- * Parameter seconds: Seconds into the hold.
- * Returns: The sway, world metres.
+ * Returns: The sway, world metres, at seconds `t` into the hold.
  */
-export function holdInfantSway(
+export function prepareHoldInfantSway(
   rock: IAutoMovieMotionHumanHoldInfant.IRock | undefined,
   toward: IAutoMovieVector3,
   settle: number,
-  seconds: number,
-): IAutoMovieVector3 {
-  if (rock === undefined) return { x: 0, y: 0, z: 0 };
-  return AutoMovieEngineVector3.scale(
-    toward,
-    rock.amplitude *
-      Math.sin(2 * Math.PI * rock.frequency * Math.max(0, seconds - settle)),
-  );
+): (t: number) => IAutoMovieVector3 {
+  if (rock === undefined)
+    return (): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0 });
+  const rate: number = 2 * Math.PI * rock.frequency;
+  return (t: number): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.scale(
+      toward,
+      rock.amplitude * Math.sin(rate * Math.max(0, t - settle)),
+    );
 }

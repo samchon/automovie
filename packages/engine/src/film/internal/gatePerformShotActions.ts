@@ -1,18 +1,19 @@
 import {
   IAutoMovieActionCall,
+  IAutoMovieVector3,
   type IAutoMovieEnginePerformShotActionPlan,
   type IAutoMovieEnginePerformShotGateContext,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { describeInvalidValue } from "../../validation/internal/describeInvalidValue";
-import { gatePerformShotStageAction } from "./gatePerformShotStageAction";
+import { AutoMovieEngineGate } from "../AutoMovieEngineGate";
+import { AutoMovieEngineShot } from "../AutoMovieEngineShot";
+import { gateActors } from "./gateActors";
+import { gateTiming } from "./gateTiming";
 import { performShotActors } from "./performShotActors";
-import { resolvePerformShotTarget } from "./resolvePerformShotTarget";
 import { validatePerformShotFraming } from "./validatePerformShotFraming";
 
-/*
+/**
  * Gate every action of a beat's performance against the staged world and sort
  * the list into the plan the later stages of `performShot` read.
  *
@@ -20,23 +21,24 @@ import { validatePerformShotFraming } from "./validatePerformShotFraming";
  *
  * - Its actor: an id or a non-empty list of distinct ids, each a staged node or
  *   camera, and a camera only for a `frame` action;
- * - Its timing: a start inside `[0, duration]`, a positive finite duration or
+ * - Its timing: a start inside `[0, duration]`, a positive duration or
  *   `"auto"`, a span inside the shot, an `"auto"` span that is not empty
  *   because it starts at the shot's end, and a positive integer `repeat`.
  *
- * A `frame` action must also state a usable framing and move, name exactly one
- * staged camera, and frame a subject that resolves. Only a follow move admits
- * finite nonnegative aim lookahead seconds. Ordinary focus and focal length are
- * gated as lens intents. Timed focus pulls resolve after object motion is
+ * A `frame` action must also state a usable framing and move, name exactly
+ * one staged camera, and frame a subject that resolves. Only a follow move
+ * admits nonnegative aim lookahead seconds. Ordinary focus and focal length
+ * are gated as lens intents. Timed focus pulls resolve after object motion is
  * available. The first camera a `frame` action names becomes the live camera,
  * and a second camera is refused, because a take has one live camera. Every
  * other action joins the stage list and is gated by
- * gatePerformShotStageAction. Violations go into the context's
+ * {@link gatePerformShotStageAction}. Violations go into the context's
  * collector; the plan can still contain actions with violations. performShot
  * consumes it only after the collector is clean.
- * Parameter context: The shot's staged tables and collector.
- * Parameter actions: The performing action list, the revise pass's when present.
- * Returns: The plan: live camera, stage list and its paths, and the jobs.
+ *
+ * @param context The shot's staged tables and collector.
+ * @param actions The performing action list, the revise pass's when present.
+ * @returns The plan: live camera, stage list and its paths, and the jobs.
  */
 export function gatePerformShotActions(
   context: IAutoMovieEnginePerformShotGateContext,
@@ -58,7 +60,7 @@ export function gatePerformShotActions(
     if (action.verb !== "frame") {
       plan.stageActions.push(action);
       plan.stageActionPaths.push(`${path}.region`);
-      gatePerformShotStageAction(context, plan, action, actors, index);
+      AutoMovieEngineGate.gatePerformShotStageAction(context, plan, action, actors, index);
       return;
     }
     validatePerformShotFraming(context.out, path, action.framing, action.move);
@@ -74,11 +76,11 @@ export function gatePerformShotActions(
         context.out.push(
           "range",
           `${path}.lookahead`,
-          `camera aim lookahead must be finite and nonnegative seconds, but was ${describeInvalidValue(action.lookahead)}`,
+          `camera aim lookahead must be nonnegative seconds, but was ${describeInvalidValue(action.lookahead)}`,
           action.lookahead,
         );
     }
-    const subject: IAutoMovieVector3 | null = resolvePerformShotTarget(
+    const subject: IAutoMovieVector3 | null = AutoMovieEngineShot.resolvePerformShotTarget(
       context,
       {
         target: action.on,
@@ -91,7 +93,7 @@ export function gatePerformShotActions(
     );
     // A timed pull resolves its lens subjects after motion is compiled.
     if (action.focus !== undefined && action.focusPull === undefined)
-      resolvePerformShotTarget(context, {
+      AutoMovieEngineShot.resolvePerformShotTarget(context, {
         target: action.focus,
         path: `${path}.focus`,
         label: "focus target",
@@ -99,18 +101,18 @@ export function gatePerformShotActions(
         seconds: 0,
         formationsFramed: true,
       });
-    if (action.focalLength !== undefined && !(action.focalLength > 0))
+    if (action.focalLength !== undefined && action.focalLength <= 0)
       context.out.push(
         "range",
         `${path}.focalLength`,
-        `a focal length must be a finite number > 0 mm, but was ${describeInvalidValue(action.focalLength)}`,
+        `a focal length must be > 0 mm, but was ${describeInvalidValue(action.focalLength)}`,
         action.focalLength,
       );
-    if (action.fNumber !== undefined && !(action.fNumber > 0))
+    if (action.fNumber !== undefined && action.fNumber <= 0)
       context.out.push(
         "range",
         `${path}.fNumber`,
-        `a lens stop must be a finite f-number > 0, but was ${describeInvalidValue(action.fNumber)}`,
+        `a lens stop must be an f-number > 0, but was ${describeInvalidValue(action.fNumber)}`,
         action.fNumber,
       );
     if (typeof action.actor !== "string")
@@ -138,105 +140,4 @@ export function gatePerformShotActions(
     if (subject !== null) plan.frames.push({ action, index });
   });
   return plan;
-}
-
-/*
- * Check an action's actor field and that every actor is staged.
- */
-function gateActors(
-  context: IAutoMovieEnginePerformShotGateContext,
-  action: IAutoMovieActionCall,
-  actors: readonly string[],
-  path: string,
-): void {
-  if (typeof action.actor !== "string") {
-    if (action.actor.length === 0)
-      context.out.push(
-        "type",
-        `${path}.actor`,
-        "an action actor list must name at least one staged scene node or camera",
-        action.actor,
-      );
-    const seen: Set<string> = new Set();
-    action.actor.forEach((actor: string, slot: number): void => {
-      if (seen.has(actor))
-        context.out.push(
-          "type",
-          `${path}.actor[${slot}]`,
-          `actor "${describeInvalidValue(actor)}" is duplicated in this action's actor list`,
-          actor,
-        );
-      seen.add(actor);
-    });
-  }
-  for (const actor of actors) {
-    const isNode: boolean = context.nodeIds.has(actor);
-    const isCamera: boolean = context.cameraIds.has(actor);
-    if (!isNode && !isCamera)
-      context.out.push(
-        "type",
-        `${path}.actor`,
-        `actor "${describeInvalidValue(actor)}" must be a staged scene node or camera`,
-        actor,
-      );
-    else if (action.verb !== "frame" && isCamera)
-      context.out.push(
-        "type",
-        `${path}.actor`,
-        `${AutoMovieEngineText.withArticle(action.verb)} action's actor must be a staged scene node, but "${describeInvalidValue(actor)}" is a camera`,
-        actor,
-      );
-  }
-}
-
-/*
- * Check an action's start, duration, span and repeat against the shot.
- */
-function gateTiming(
-  context: IAutoMovieEnginePerformShotGateContext,
-  action: IAutoMovieActionCall,
-  path: string,
-): void {
-  const duration: number = context.performance.duration;
-  if (action.start < 0 || action.start > duration)
-    context.out.push(
-      "range",
-      `${path}.start`,
-      `action start must be within [0, ${duration}] (the shot), but was ${describeInvalidValue(action.start)}`,
-      action.start,
-    );
-  if (action.duration === "auto") {
-    // An "auto" duration fills to the shot end, so an action starting exactly
-    // there has no span, and a zero-span coupling bakes duplicate key times
-    // that throw when sampled. A later start is already a start violation.
-    if (action.start === duration)
-      context.out.push(
-        "range",
-        `${path}.duration`,
-        `an "auto" duration leaves no span when the action starts at the shot end (${duration}s), start earlier`,
-        action.duration,
-      );
-  } else {
-    if (action.duration <= 0)
-      context.out.push(
-        "range",
-        `${path}.duration`,
-        `action duration must be a finite number > 0 seconds or "auto", but was ${describeInvalidValue(action.duration)}`,
-        action.duration,
-      );
-    if (action.start + action.duration > duration)
-      context.out.push(
-        "range",
-        `${path}.duration`,
-        `action span [${describeInvalidValue(action.start)}, ${action.start + action.duration}] must lie inside the shot [0, ${duration}]`,
-        action.duration,
-      );
-  }
-  if (action.repeat !== undefined && action.repeat < 1)
-    context.out.push(
-      "range",
-      `${path}.repeat`,
-      `action repeat must be a positive integer when present, but was ${describeInvalidValue(action.repeat)}`,
-      action.repeat,
-    );
 }

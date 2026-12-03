@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -19,7 +23,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { crutchSitPath } from "./crutchSitPath";
 
@@ -29,19 +33,26 @@ import { crutchSitPath } from "./crutchSitPath";
  * Returns: The kit.
  * When a crutch declares no grip or no tip.
  */
-export function crutchSitKit(
+export function prepareCrutchSitKit(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrutchSit>,
 ): crutchSitKit.IKit {
   const p: IAutoMovieMotionHumanCrutchSit = context.params;
   const body: IAutoMovieMotionHumanBody = context.body;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const injured: AutoMovieHumanSide = p.injured ?? "left";
-  const subject = (side: AutoMovieHumanSide): string =>
-    side === "left" ? p.left : p.right;
-  const affordances = (
+  // The injured leg's limb and its two joints, fixed by the side.
+  const bones: IInjuredLeg =
+    injured === "left"
+      ? { limb: "leftLeg", upper: "leftUpperLeg", lower: "leftLowerLeg" }
+      : { limb: "rightLeg", upper: "rightUpperLeg", lower: "rightLowerLeg" };
+  function subject(side: AutoMovieHumanSide): string {
+    return side === "left" ? p.left : p.right;
+  }
+  function affordances(
     side: AutoMovieHumanSide,
-  ): readonly IAutoMovieAffordance[] =>
-    context.prop(subject(side)).prop.affordances ?? [];
+  ): readonly IAutoMovieAffordance[] {
+    return context.prop(subject(side)).prop.affordances ?? [];
+  }
   return {
     body,
     entry,
@@ -54,25 +65,39 @@ export function crutchSitKit(
     subject,
     affordances,
     start: (side: AutoMovieHumanSide): IAutoMovieRigidTransform =>
-      context.prop(subject(side)).frame(context.start),
+      context.prop(subject(side)).frame(context.offset),
     goal: (
       hand: AutoMovieHumanSide,
+    ): ((
       held: IAutoMovieMotionHumanHeld.IHeld,
-      frame: IAutoMovieRigidTransform,
-    ): IAutoMovieHumanLimbGoal => {
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
-          frame.rotation,
-          AutoMovieEngineQuaternion.inverse(held.frame.rotation),
-        ),
-      );
-      const at: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        frame.position,
-        AutoMovieEngineQuaternion.rotateVector(rotation, held.frame.position),
-      );
-      return {
-        ...HumanHand.place(body, hand, "grip", at, rotation),
-        bend: AutoMovieMotionHumanBend.hang(body, entry, hand, 0.2),
+    ) => (frame: IAutoMovieRigidTransform) => IAutoMovieHumanLimbGoal) => {
+      const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
+        body,
+        hand,
+        0.2,
+      )(entry);
+      const place: ReturnType<typeof HumanHand.preparePlace> =
+        HumanHand.preparePlace(body, hand, "grip");
+      return (
+        held: IAutoMovieMotionHumanHeld.IHeld,
+      ): ((frame: IAutoMovieRigidTransform) => IAutoMovieHumanLimbGoal) => {
+        const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+          held.frame.rotation,
+        );
+        return (frame: IAutoMovieRigidTransform): IAutoMovieHumanLimbGoal => {
+          const rotation: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.normalize(
+              AutoMovieEngineQuaternion.multiply(frame.rotation, back),
+            );
+          const at: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+            frame.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              rotation,
+              held.frame.position,
+            ),
+          );
+          return { ...place(at, rotation), bend };
+        };
       };
     },
     write: (
@@ -85,29 +110,37 @@ export function crutchSitKit(
         leftArm: arms.left,
         rightArm: arms.right,
       };
-      delete limbs[`${injured}Leg`];
+      delete limbs[bones.limb];
       return {
         ...posture,
         limbs,
         joints: {
           ...posture.joints,
-          [`${injured}UpperLeg`]: [...leg.upper],
-          [`${injured}LowerLeg`]: [...leg.lower],
+          [bones.upper]: [...leg.upper],
+          [bones.lower]: [...leg.lower],
         },
       };
     },
     at: (plan: IAutoMovieMotionHumanActionPlan, name: string): number =>
-      plan.duration *
       (plan.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)
-        ?.share ?? 1),
+        ?.time ?? plan.end),
   };
+}
+
+/*
+ * The injured leg's limb and its upper and lower joints.
+ */
+interface IInjuredLeg {
+  limb: "leftLeg" | "rightLeg";
+  upper: "leftUpperLeg" | "rightUpperLeg";
+  lower: "leftLowerLeg" | "rightLowerLeg";
 }
 
 /*
  * What the crutch sit's two orders share: the sides, the crutches and their
  * staged frames, the hand goal that holds a crutch on a frame, the writing of
  * the arms and the injured leg over the body's posture, and the order's result
- * the law courses.
+ * the law trajectories.
  */
 export namespace crutchSitKit {
   /*
@@ -160,9 +193,9 @@ export namespace crutchSitKit {
      */
     goal: (
       hand: AutoMovieHumanSide,
+    ) => (
       held: IAutoMovieMotionHumanHeld.IHeld,
-      frame: IAutoMovieRigidTransform,
-    ) => IAutoMovieHumanLimbGoal;
+    ) => (frame: IAutoMovieRigidTransform) => IAutoMovieHumanLimbGoal;
 
     /*
      * The posture with both arms' goals and the injured leg's angles written
@@ -181,7 +214,7 @@ export namespace crutchSitKit {
   }
 
   /*
-   * One order's plan before the arms are coursed.
+   * One order's plan before the arms are traced.
    */
   export interface IOrder {
     /*
@@ -197,7 +230,7 @@ export namespace crutchSitKit {
     /*
      * The posture at a second, the arms' goals and the injured leg written.
      */
-    posture: (seconds: number) => IAutoMovieMotionHumanPosture;
+    posture: (t: number) => IAutoMovieMotionHumanPosture;
 
     /*
      * Contact windows.
@@ -265,64 +298,96 @@ export namespace crutchSitKit {
         AutoMovieEngineVector3.scale(lateral(posture.yaw, kit.injured), aside),
       ),
     );
-    return crutchSitPath.slid(
-      kit.crutch[side],
+    return crutchSitPath.prepareSlid(kit.crutch[side], ahead)(
       tip,
       AutoMovieEngineVector3.add(tip, { x: 0, y: 1, z: 0 }),
-      ahead,
     );
   }
 
   /*
-   * A held leg's angles on a minimum-jerk share between two.
-   * Parameter share: The share, clamped to 0 to 1.
+   * Prepare a held leg's angles on a minimum-jerk share between two.
    * Parameter from: The angles left.
    * Parameter to: The angles reached.
-   * Returns: The angles.
+   * Returns: The reader of the angles, from the ratio, clamped to 0 to 1.
    */
-  export function leg(
-    share: number,
+  export function prepareLeg(
     from: IAutoMovieHumanLimbReference,
     to: IAutoMovieHumanLimbReference,
-  ): IAutoMovieHumanLimbReference {
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, share)));
-    const mix = (
-      a: readonly [number, number, number],
-      b: readonly [number, number, number],
-    ): [number, number, number] => [
-      a[0] + (b[0] - a[0]) * s,
-      a[1] + (b[1] - a[1]) * s,
-      a[2] + (b[2] - a[2]) * s,
+  ): (ratio: number) => IAutoMovieHumanLimbReference {
+    const mixes: readonly IMix[] = [
+      prepareMix(from.upper, to.upper),
+      prepareMix(from.lower, to.lower),
     ];
-    return {
-      upper: mix(from.upper, to.upper),
-      lower: mix(from.lower, to.lower),
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (ratio: number): IAutoMovieHumanLimbReference => {
+      const s: number = share(Math.min(1, Math.max(0, ratio)));
+      return {
+        upper: mixes[0]!(s),
+        lower: mixes[1]!(s),
+      };
     };
   }
 
   /*
-   * A limb goal on a minimum-jerk share between two.
+   * Prepare a limb goal on a minimum-jerk share between two.
    * Parameter a: The goal left.
-   * Parameter b: The goal reached.
-   * Parameter share: The share, clamped to 0 to 1.
-   * Returns: The goal.
+   * Returns: The reader, from the goal reached, of the reader of the goal from
+   * the ratio, clamped to 0 to 1.
    */
-  export function blend(
+  export function prepareBlend(
     a: IAutoMovieHumanLimbGoal,
+  ): (
     b: IAutoMovieHumanLimbGoal,
-    share: number,
-  ): IAutoMovieHumanLimbGoal {
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, share)));
-    return {
-      ...b,
-      point: AutoMovieEngineVector3.lerp(a.point, b.point, s),
-      bend: AutoMovieEngineVector3.lerp(a.bend, b.bend, s),
-      rotation: AutoMovieEngineQuaternion.slerp(
-        a.rotation ?? AutoMovieEngineQuaternion.identity(),
-        b.rotation ?? AutoMovieEngineQuaternion.identity(),
-        s,
-      ),
+  ) => (ratio: number) => IAutoMovieHumanLimbGoal {
+    const left: IAutoMovieQuaternion =
+      a.rotation ?? AutoMovieEngineQuaternion.identity();
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (
+      b: IAutoMovieHumanLimbGoal,
+    ): ((ratio: number) => IAutoMovieHumanLimbGoal) => {
+      const point: (ratio: number) => IAutoMovieVector3 =
+        AutoMovieEngineVector3.prepareLerp(a.point, b.point);
+      const bend: (ratio: number) => IAutoMovieVector3 =
+        AutoMovieEngineVector3.prepareLerp(a.bend, b.bend);
+      const turn: (ratio: number) => IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.prepareSlerp(
+          left,
+          b.rotation ?? AutoMovieEngineQuaternion.identity(),
+        );
+      return (ratio: number): IAutoMovieHumanLimbGoal => {
+        const s: number = share(Math.min(1, Math.max(0, ratio)));
+        return {
+          ...b,
+          point: point(s),
+          bend: bend(s),
+          rotation: turn(s),
+        };
+      };
     };
+  }
+
+  /*
+   * The reader of the angles' mix between two sets on a share.
+   */
+  type IMix = (s: number) => [number, number, number];
+
+  /*
+   * Prepare the mix of three angles with their three differences.
+   */
+  function prepareMix(
+    a: readonly [number, number, number],
+    b: readonly [number, number, number],
+  ): IMix {
+    const d0: number = b[0] - a[0];
+    const d1: number = b[1] - a[1];
+    const d2: number = b[2] - a[2];
+    return (s: number): [number, number, number] => [
+      a[0] + d0 * s,
+      a[1] + d1 * s,
+      a[2] + d2 * s,
+    ];
   }
 
   /*

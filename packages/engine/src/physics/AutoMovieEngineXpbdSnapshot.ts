@@ -9,22 +9,28 @@ import type {
 import { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
+import type { AutoMovieEngineXpbdSupportRows } from "./AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import type { solveXpbdContacts } from "./internal/solveXpbdContacts";
-import type { solveXpbdSupportCascade } from "./internal/solveXpbdSupportCascade";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 
 /**
  * The complete state of an extended position-based dynamics world
- * (`AutoMovieEngineXpbdWorld`) as plain data: its settings and next handle, and every
- * body's pose, previous pose, velocities, mass properties, wrench and set
+ * (`AutoMovieEngineXpbdWorld`) as plain data: its settings and next handle, and
+ * every body's pose, previous pose, velocities, mass properties, wrench and set
  * kinematic pose, every collider's body, shape and material and every joint's
  * bodies, profile joint and motors, in creation order. Writing then reading
  * reproduces every float64 value and handle, so a restored world continues bit
  * for bit.
  */
 export namespace AutoMovieEngineXpbdSnapshot {
-  /** A world's complete state, as `AutoMovieEngineXpbdWorld.takeSnapshot` records it. */
+  /**
+   * A world's complete state, as `AutoMovieEngineXpbdWorld.takeSnapshot`
+   * records it.
+   */
   export interface IState {
+    /** Contact collider references are handles in version 2. */
+    format?: 2;
+
     /** World gravity. */
     gravity: IAutoMovieVector3;
 
@@ -104,18 +110,18 @@ export namespace AutoMovieEngineXpbdSnapshot {
     joint: IAutoMoviePhysicalJoint;
 
     /** Motors by axis. */
-    motors: [string, AutoMovieEngineXpbdJoint.IMotor][];
+    motors: (AutoMovieEngineXpbdJoint.IMotor | null)[];
   }
 
   /** One contact of the last step in a snapshot. */
   export interface IContactState extends Omit<
-    solveXpbdContacts.IContact,
+    AutoMovieEngineXpbdWorld.IContact,
     "a" | "b"
   > {
-    /** The first collider's handle. */
+    /** The first collider's handle in version 2. */
     a: number;
 
-    /** The second collider's handle. */
+    /** The second collider's handle in version 2. */
     b: number;
   }
 
@@ -127,43 +133,36 @@ export namespace AutoMovieEngineXpbdSnapshot {
    *   creation order.
    */
   export function write(world: AutoMovieEngineXpbdWorld): IState {
+    let next: number = 0;
+    for (const entries of [world.bodies, world.colliders, world.joints])
+      for (const { handle } of entries) next = Math.max(next, handle + 1);
     return {
+      format: 2,
       gravity: { ...world.gravity },
       settings: [
         world.timestep,
         world.allowedError,
         world.contactFrequency,
-        Math.max(
-          0,
-          ...world.bodies.map(
-            (body: AutoMovieEngineXpbdBody): number => body.handle + 1,
-          ),
-          ...world.colliders.map(
-            (collider: AutoMovieEngineXpbdCollider): number => collider.handle + 1,
-          ),
-          ...world.joints.map(
-            (joint: AutoMovieEngineXpbdJoint): number => joint.handle + 1,
-          ),
-        ),
+        next,
       ],
       bodies: world.bodies.map(
         (body: AutoMovieEngineXpbdBody): IBodyState => ({
           handle: body.handle,
           dynamic: body.dynamic,
           values: [
-            ...vector(body.center),
+            ...AutoMovieEngineVector3.toTuple(body.center),
             ...quaternion(body.orientation),
-            ...vector(body.previousCenter),
+            ...AutoMovieEngineVector3.toTuple(body.previousCenter),
             ...quaternion(body.previousOrientation),
-            ...vector(body.velocity),
-            ...vector(body.angularVelocity),
+            ...AutoMovieEngineVector3.toTuple(body.velocity),
+            ...AutoMovieEngineVector3.toTuple(body.angularVelocity),
             body.bodyMass,
-            ...vector(body.centerOfMass),
-            ...vector(body.inertia),
+            ...AutoMovieEngineVector3.toTuple(body.centerOfMass),
+            ...AutoMovieEngineVector3.toTuple(body.inertia),
             ...quaternion(body.inertiaRotation),
             body.gravityScale,
-            ...vector(body.force),
-            ...vector(body.torque),
+            ...AutoMovieEngineVector3.toTuple(body.force),
+            ...AutoMovieEngineVector3.toTuple(body.torque),
           ],
           next: body.next === undefined ? null : structuredClone(body.next),
         }),
@@ -181,30 +180,31 @@ export namespace AutoMovieEngineXpbdSnapshot {
           handle: joint.handle,
           bodies: [joint.parent.handle, joint.child.handle],
           joint: structuredClone(joint.joint),
-          motors: [...joint.motors].map(
-            ([axis, motor]: [string, AutoMovieEngineXpbdJoint.IMotor]): [
-              string,
-              AutoMovieEngineXpbdJoint.IMotor,
-            ] => [axis, { ...motor }],
+          motors: Array.from(
+            joint.motors,
+            (motor): AutoMovieEngineXpbdJoint.IMotor | null =>
+              motor === undefined ? null : { ...motor },
           ),
         }),
       ),
       contacts: world.lastContacts().map(
-        (contact: solveXpbdContacts.IContact): IContactState => ({
+        (contact: AutoMovieEngineXpbdWorld.IContact): IContactState => ({
           ...structuredClone({ ...contact, a: undefined, b: undefined }),
           a: contact.a.handle,
           b: contact.b.handle,
         }),
       ),
-      activeSets: [...world.activeSets].map(
-        ([body, warm]: [
-          AutoMovieEngineXpbdBody,
-          solveXpbdSupportCascade.IWarm,
-        ]): IActiveSetState => ({
-          body: body.handle,
-          first: [...warm.first],
-          second: [...warm.second],
-        }),
+      activeSets: world.bodies.flatMap(
+        (body: AutoMovieEngineXpbdBody): IActiveSetState[] =>
+          body.activeSet === undefined
+            ? []
+            : [
+                {
+                  body: body.handle,
+                  first: body.activeSet.first.map(writeWarmPlace),
+                  second: body.activeSet.second.map(writeWarmPlace),
+                },
+              ],
       ),
     };
   }
@@ -217,9 +217,11 @@ export namespace AutoMovieEngineXpbdSnapshot {
    * @param world An empty world built with the state's gravity.
    */
   export function read(state: IState, world: AutoMovieEngineXpbdWorld): void {
+    if (state.format !== undefined && state.format !== 2)
+      throw new Error("Unsupported XPBD snapshot format");
     [world.timestep, world.allowedError, world.contactFrequency] =
       state.settings;
-    const bodies: Map<number, AutoMovieEngineXpbdBody> = new Map();
+    const bodies: (AutoMovieEngineXpbdBody | undefined)[] = [];
     for (const entry of state.bodies) {
       const v: number[] = entry.values;
       const body: AutoMovieEngineXpbdBody = new AutoMovieEngineXpbdBody(
@@ -243,13 +245,13 @@ export namespace AutoMovieEngineXpbdSnapshot {
       body.torque = { x: v[35]!, y: v[36]!, z: v[37]! };
       body.next = entry.next ?? undefined;
       world.bodies.push(body);
-      bodies.set(entry.handle, body);
+      bodies[entry.handle] = body;
     }
     for (const entry of state.colliders)
       world.colliders.push(
         new AutoMovieEngineXpbdCollider(
           entry.handle,
-          bodies.get(entry.body)!,
+          bodies[entry.body]!,
           entry.shape,
           entry.material[0],
           entry.material[1],
@@ -259,35 +261,37 @@ export namespace AutoMovieEngineXpbdSnapshot {
     for (const entry of state.joints) {
       const joint: AutoMovieEngineXpbdJoint = new AutoMovieEngineXpbdJoint(
         entry.handle,
-        bodies.get(entry.bodies[0])!,
-        bodies.get(entry.bodies[1])!,
+        bodies[entry.bodies[0]]!,
+        bodies[entry.bodies[1]]!,
         entry.joint,
       );
-      for (const [axis, motor] of entry.motors) joint.motors.set(axis, motor);
-      world.joints.push(joint);
+      for (const [axis, motor] of entry.motors.entries())
+        if (motor !== null) joint.motors[axis] = motor;
+      world.adoptJoint(joint);
     }
-    const colliders: Map<number, AutoMovieEngineXpbdCollider> = new Map(
-      world.colliders.map(
-        (collider: AutoMovieEngineXpbdCollider): [number, AutoMovieEngineXpbdCollider] => [
-          collider.handle,
-          collider,
-        ],
-      ),
+    const colliders = new Map(
+      world.colliders.map((collider) => [collider.handle, collider] as const),
     );
+    const byIndex: boolean = legacyContactIndices(state, world, colliders);
+    function collider(reference: number): AutoMovieEngineXpbdCollider {
+      const found = byIndex ? world.colliders[reference] : colliders.get(reference);
+      if (found === undefined) throw new Error("Unknown XPBD snapshot collider");
+      return found;
+    }
     world.adoptContacts(
       state.contacts.map(
-        (entry: IContactState): solveXpbdContacts.IContact => ({
+        (entry: IContactState): AutoMovieEngineXpbdWorld.IContact => ({
           ...entry,
-          a: colliders.get(entry.a)!,
-          b: colliders.get(entry.b)!,
+          a: collider(entry.a),
+          b: collider(entry.b),
         }),
       ),
     );
     for (const entry of state.activeSets)
-      world.activeSets.set(bodies.get(entry.body)!, {
-        first: [...entry.first],
-        second: [...entry.second],
-      });
+      bodies[entry.body]!.activeSet = {
+        first: readWarmLevel(entry.first),
+        second: readWarmLevel(entry.second),
+      };
     world.resume(state.settings[3]);
   }
 
@@ -316,10 +320,64 @@ export namespace AutoMovieEngineXpbdSnapshot {
 }
 
 /*
- * A vector's components.
+ * Older snapshots used handles or indices without a discriminator. Restore
+ * only when the references identify one unambiguous set of colliders.
  */
-function vector(v: IAutoMovieVector3): [number, number, number] {
-  return [v.x, v.y, v.z];
+function legacyContactIndices(
+  state: AutoMovieEngineXpbdSnapshot.IState,
+  world: AutoMovieEngineXpbdWorld,
+  colliders: ReadonlyMap<number, AutoMovieEngineXpbdCollider>,
+): boolean {
+  if (state.format !== undefined) return false;
+  let indexed: boolean = true;
+  let handled: boolean = true;
+  let different: boolean = false;
+  for (const { a, b } of state.contacts)
+    for (const reference of [a, b]) {
+      const index = world.colliders[reference];
+      const handle = colliders.get(reference);
+      indexed &&= index !== undefined;
+      handled &&= handle !== undefined;
+      different ||= index !== handle;
+    }
+  if (indexed && handled && different)
+    throw new Error("Ambiguous legacy XPBD snapshot collider references");
+  return indexed;
+}
+
+/** Encode a warm row with the snapshot's existing key grammar. */
+function writeWarmPlace(
+  [kind, owner, group, row]: AutoMovieEngineXpbdSupportRows.WarmPlace,
+): string {
+  if (kind === 0) return `n${owner}.${group}:${row}`;
+  if (kind === 1)
+    return `p${owner}.${group}:${row < 2 ? -1 : 1}${row % 2 === 0 ? -1 : 1}`;
+  if (kind === 2) return `t${owner}.${group}:${row === 0 ? -1 : 1}`;
+  if (kind === 3) return `c${owner}:${group}${row === 0 ? "-" : "+"}`;
+  return `b${owner}`;
+}
+
+/** Read each snapshot key into the matching solver place once. */
+function readWarmLevel(keys: readonly string[]): AutoMovieEngineXpbdSupportRows.WarmPlace[] {
+  const active: AutoMovieEngineXpbdSupportRows.WarmPlace[] = [];
+  for (const key of keys) {
+    const patch = /^([npt])(\d+)\.(\d+):(-?\d+(?:-\d+)?)$/.exec(key);
+    if (patch !== null) {
+      const [kind, owner, group, row] = patch.slice(1);
+      if (kind === "n") active.push([0, Number(owner), Number(group), Number(row)]);
+      else if (kind === "p") {
+        const place = ["-1-1", "-11", "1-1", "11"].indexOf(row!);
+        if (place >= 0) active.push([1, Number(owner), Number(group), place]);
+      } else if (row === "-1" || row === "1")
+        active.push([2, Number(owner), Number(group), row === "-1" ? 0 : 1]);
+      continue;
+    }
+    const cap = /^c(\d+):(\d+)([-+])$/.exec(key);
+    if (cap !== null) active.push([3, Number(cap[1]), Number(cap[2]), cap[3] === "-" ? 0 : 1]);
+    const bound = /^b(\d+)$/.exec(key);
+    if (bound !== null) active.push([4, Number(bound[1]), 0, 0]);
+  }
+  return active;
 }
 
 /*

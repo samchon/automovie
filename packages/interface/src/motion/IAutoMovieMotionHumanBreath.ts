@@ -57,10 +57,10 @@ export namespace IAutoMovieMotionHumanBreath {
   /** One bout of exertion, from `from` to `at`. */
   export interface IExertion {
     /** Film second the bout starts; under way since before the film when absent. */
-    from?: number;
+    start?: number;
 
     /** Film second the bout ends and recovery starts. */
-    at: number;
+    end: number;
 
     /** Level in [0, 1]: 0 at rest, 1 at hard exercise. */
     level: number;
@@ -68,20 +68,4 @@ export namespace IAutoMovieMotionHumanBreath {
     /** Recovery seconds; 60 when absent, the onset's span (Whipp and Ward 1990). */
     recovery?: number;
   }
-
-  /**
-   * The breathing state at a film second. Result returned by HumanBreath.state.
-   * The rate, the cycle phase and the lung volume in tidal breaths.
-   */
-  export type IStateResult = {
-    /** Instantaneous breathing rate in breaths per minute. */
-    rate: number;
-    /**
-     * Integrated breathing phase in cycles, including the performer's
-     * deterministic phase offset.
-     */
-    phase: number;
-    /** Tidal breath volume relative to the resting breath volume. */
-    volume: number;
-  };
 }

@@ -2,15 +2,13 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  HumanPostureRaw
-} from "../../../../../packages/motions/src/posture/internal/HumanPostureRaw";
-import {
-  createHumanPostureCurve
-} from "../../../../../packages/motions/src/posture/internal/createHumanPostureCurve";
+import { createHumanPostureCurve } from "../../../../../packages/motions/src/posture/internal/createHumanPostureCurve";
 import { TestValidator } from "@nestia/e2e";
 
 import { vclose } from "../../internal/vclose";
+import { humanPostureRawEligible } from "../../../../../packages/motions/src/posture/internal/humanPostureRawEligible";
+import { prepareHumanPostureRawTranslated } from "../../../../../packages/motions/src/posture/internal/humanPostureRawTranslated";
+import { humanPostureRawFree } from "../../../../../packages/motions/src/posture/internal/humanPostureRawFree";
 
 /** World coordinates stay below 3 m across one subtraction and one addition. */
 const TRANSLATION_ROUNDING: number = 6 * Number.EPSILON;
@@ -52,18 +50,22 @@ const POSTURE: IAutoMovieMotionHumanPosture = {
  * 4. Two limb keys sharing one goal retain that one goal and translate it once.
  * 5. A constant curve returns equal, distinct copies, unaffected by the input's or
  *    a read's later change.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines raw translation eligibility, bone-owned and world goals, shared reference ownership and constant-curve copies.
+ * @evidence contracts/development/testing.md#behavioral-verification Checks free and constrained poses, translates before reading world and attached targets, and changes source and returned constant values.
+ * @evidence contracts/development/testing.md#independent-expectations The requested displacement (1, 0, 2) moves each world target exactly once even if aliased. Bone-local targets stay equal and copied reads retain the saved posture.
  */
 export function test_motions_posture_posture_raw(): void {
   // 1. Eligibility.
   TestValidator.predicate(
     "free legs only",
-    HumanPostureRaw.eligible(POSTURE) &&
-      !HumanPostureRaw.eligible({
+    humanPostureRawEligible(POSTURE) &&
+      !humanPostureRawEligible({
         ...POSTURE,
         limbs: { leftLeg: { ...leg(0.1), planted: true } },
       }) &&
-      !HumanPostureRaw.eligible({ ...POSTURE, limbs: { leftArm: leg(0.3) } }) &&
-      !HumanPostureRaw.eligible({ ...POSTURE, digits: {} }),
+      !humanPostureRawEligible({ ...POSTURE, limbs: { leftArm: leg(0.3) } }) &&
+      !humanPostureRawEligible({ ...POSTURE, digits: {} }),
   );
   const contexts: Partial<IAutoMovieHumanLimbGoal>[] = [
     { elbow: "placed" },
@@ -81,62 +83,85 @@ export function test_motions_posture_posture_raw(): void {
   ];
   TestValidator.predicate(
     "every solving context makes a goal not free",
-    HumanPostureRaw.free(leg(0)) &&
+    humanPostureRawFree(leg(0)) &&
       contexts.every(
         (context: Partial<IAutoMovieHumanLimbGoal>): boolean =>
-          !HumanPostureRaw.free({ ...leg(0), ...context }),
+          !humanPostureRawFree({ ...leg(0), ...context }),
       ),
   );
 
   // 2. Translated.
-  const moved: IAutoMovieMotionHumanPosture = HumanPostureRaw.translated(
+  const moved: IAutoMovieMotionHumanPosture = prepareHumanPostureRawTranslated(
     POSTURE,
-    {
-      x: 1,
-      y: 0.9,
-      z: 2,
-    },
-  );
+  )({
+    x: 1,
+    y: 0.9,
+    z: 2,
+  });
   TestValidator.predicate(
     "every world goal and the turn moved with the root",
     vclose(moved.root, { x: 1, y: 0.9, z: 2 }, 0) &&
-      vclose(moved.limbs.leftLeg!.point, { x: 1.1, y: 0.1, z: 2 }, TRANSLATION_ROUNDING) &&
-      vclose(moved.limbs.rightLeg!.bend, { x: 0.9, y: 0.5, z: 2.4 }, TRANSLATION_ROUNDING) &&
-      vclose(moved.rotation!.about, { x: 1, y: 1, z: 2 }, TRANSLATION_ROUNDING) &&
+      vclose(
+        moved.limbs.leftLeg!.point,
+        { x: 1.1, y: 0.1, z: 2 },
+        TRANSLATION_ROUNDING,
+      ) &&
+      vclose(
+        moved.limbs.rightLeg!.bend,
+        { x: 0.9, y: 0.5, z: 2.4 },
+        TRANSLATION_ROUNDING,
+      ) &&
+      vclose(
+        moved.rotation!.about,
+        { x: 1, y: 1, z: 2 },
+        TRANSLATION_ROUNDING,
+      ) &&
       moved.joints.spine![0] === 5 &&
       POSTURE.limbs.leftLeg!.point.x === 0.1 &&
       POSTURE.root.x === 0,
   );
 
   // 3. A goal on a bone.
-  const riding: IAutoMovieMotionHumanPosture = HumanPostureRaw.translated(
+  const riding: IAutoMovieMotionHumanPosture = prepareHumanPostureRawTranslated(
     {
       ...POSTURE,
       limbs: { leftLeg: { ...leg(0.1), on: "hips" } },
       digits: {
         leftIndex: { point: { x: 0.3, y: 1, z: 0.2 }, surface: "tip" },
-        leftThumb: { point: { x: 0.3, y: 1, z: 0.2 }, surface: "pad", on: "hips" },
+        leftThumb: {
+          point: { x: 0.3, y: 1, z: 0.2 },
+          surface: "pad",
+          on: "hips",
+        },
       },
     },
-    { x: 1, y: 0.9, z: 2 },
-  );
+  )({ x: 1, y: 0.9, z: 2 });
   TestValidator.predicate(
     "a goal on a bone stays, a world digit goal moves",
     vclose(riding.limbs.leftLeg!.point, { x: 0.1, y: 0.1, z: 0 }, 0) &&
-      vclose(riding.digits!.leftIndex!.point, { x: 1.3, y: 1, z: 2.2 }, TRANSLATION_ROUNDING) &&
+      vclose(
+        riding.digits!.leftIndex!.point,
+        { x: 1.3, y: 1, z: 2.2 },
+        TRANSLATION_ROUNDING,
+      ) &&
       vclose(riding.digits!.leftThumb!.point, { x: 0.3, y: 1, z: 0.2 }, 0),
   );
 
   // 4. An aliased goal.
   const shared: IAutoMovieHumanLimbGoal = leg(0.25);
-  const aliased: IAutoMovieMotionHumanPosture = HumanPostureRaw.translated(
-    { ...POSTURE, limbs: { leftLeg: shared, rightLeg: shared } },
-    { x: 1, y: 0.9, z: 2 },
-  );
+  const aliased: IAutoMovieMotionHumanPosture =
+    prepareHumanPostureRawTranslated({
+      ...POSTURE,
+      limbs: { leftLeg: shared, rightLeg: shared },
+    })({ x: 1, y: 0.9, z: 2 });
   TestValidator.predicate(
     "a shared world goal moves exactly once",
     aliased.limbs.leftLeg === aliased.limbs.rightLeg &&
-      vclose(aliased.limbs.leftLeg!.point, { x: 1.25, y: 0.1, z: 2 }, TRANSLATION_ROUNDING),
+      vclose(
+        aliased.limbs.leftLeg!.point,
+        { x: 1.25, y: 0.1, z: 2 },
+        TRANSLATION_ROUNDING,
+      ),
   );
 
   // 5. A constant curve.

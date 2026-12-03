@@ -1,8 +1,8 @@
 import {
-  type AutoMovieEngineXpbdBody,
-  type AutoMovieEngineXpbdWorld,
   AutoMovieEngineXpbdArticulation,
+  type AutoMovieEngineXpbdBody,
   AutoMovieEngineXpbdSupportRows,
+  type AutoMovieEngineXpbdWorld,
 } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
@@ -24,10 +24,16 @@ import { TestValidator } from "@nestia/e2e";
  *    the edge x = 0.1, 0 and 10; four feet at (+-0.1, +-0.2) with the point at
  *    (0.05, 0.05) share 4.375, 3.125, 1.875 and 0.625, and with it on the edge
  *    x = 0.1, 5, 5, 0 and 0.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Identifies spatial row contributions and target pressure splits for two and four planted feet.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds normal, tangential and irrelevant-body rows, then solves for interior and edge pressure targets on both contact patterns.
+ * @evidence contracts/development/testing.md#independent-expectations The lever arm gives the stated row moments. A 10 N·s command at x = 0.05 shares 2.5/7.5 between two feet, and the edge allocates 0/10.
  */
 export function test_engine_physics_solve_xpbd_support_cascade(): void {
   const failures: string[] = [];
-  const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
+  function near(a: number, b: number): boolean {
+    return Math.abs(a - b) < 1e-6;
+  }
   const counted = {} as AutoMovieEngineXpbdBody;
   const other = {} as AutoMovieEngineXpbdBody;
   const objective: AutoMovieEngineXpbdWorld.IObjective = {
@@ -39,13 +45,15 @@ export function test_engine_physics_solve_xpbd_support_cascade(): void {
       bodies: [counted],
     },
   };
-  const row = (direction: {
+  function row(direction: {
     x: number;
     y: number;
     z: number;
-  }): Pick<AutoMovieEngineXpbdArticulation.IRow, "direction"> => ({
-    direction,
-  });
+  }): Pick<AutoMovieEngineXpbdArticulation.IRow, "direction"> {
+    return {
+      direction,
+    };
+  }
 
   // 1. The rows.
   const normal: number[] = AutoMovieEngineXpbdArticulation.objectiveRow(
@@ -91,19 +99,24 @@ export function test_engine_physics_solve_xpbd_support_cascade(): void {
   // the rows sum n = 10, sum n x = 10 cop_x, sum n z = 10 cop_z.
   // The unknowns' sqrt(eps) regularization weighs against the vertical row's
   // 0.02, so the split is met to a few micro newton seconds.
-  const close = (a: number, b: number): boolean => Math.abs(a - b) < 1e-4;
-  const realize = (
+  function close(a: number, b: number): boolean {
+    return Math.abs(a - b) < 1e-4;
+  }
+  function realize(
     name: string,
     feet: readonly { x: number; z: number }[],
     cop: { x: number; z: number },
     expected: readonly number[],
-  ): void => {
+  ): void {
     const plain: AutoMovieEngineXpbdWorld.IObjective = {
       force: { x: 0.5, y: 0.02, z: 0.5 },
       pressure: { point: { x: cop.x, y: 0, z: cop.z }, weight: 15 },
     };
     const rows: AutoMovieEngineXpbdSupportRows.IRow[] = feet.map(
-      (foot: { x: number; z: number }): AutoMovieEngineXpbdSupportRows.IRow => ({
+      (foot: {
+        x: number;
+        z: number;
+      }): AutoMovieEngineXpbdSupportRows.IRow => ({
         state: 0,
         point: { x: foot.x, y: 0, z: foot.z },
         direction: { x: 0, y: 1, z: 0 },
@@ -135,18 +148,22 @@ export function test_engine_physics_solve_xpbd_support_cascade(): void {
       failures.push(`${name}: no solution`);
       return;
     }
-    const total: number = x.reduce((sum: number, n: number) => sum + n, 0);
-    const at = (key: "x" | "z"): number =>
-      x.reduce(
-        (sum: number, n: number, i: number) => sum + n * feet[i]![key],
-        0,
-      ) / total;
+    const loads: number[] = x;
+    const total: number = loads.reduce((sum: number, n: number) => sum + n, 0);
+    function at(key: "x" | "z"): number {
+      return (
+        loads.reduce(
+          (sum: number, n: number, i: number) => sum + n * feet[i]![key],
+          0,
+        ) / total
+      );
+    }
     if (!close(total, 10)) failures.push(`${name}: carries ${total} of 10`);
     if (!close(at("x"), cop.x) || !close(at("z"), cop.z))
       failures.push(`${name}: centre of pressure (${at("x")}, ${at("z")})`);
     if (!x.every((n: number, i: number): boolean => close(n, expected[i]!)))
       failures.push(`${name}: split ${JSON.stringify(x)}`);
-  };
+  }
   realize(
     "two feet",
     [

@@ -30,35 +30,38 @@ export namespace IAutoMovieValidatePropPlacementGeometry {
    * it, and a passage the prop fills is not reported as one it blocks.
    * Violations go to `out` in prop declaration order within each check.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Every registry entry in declaration order, with what the registry gate
      * resolved for it.
      */
-    entries: readonly {
-      /** The registry's prop. */
-      prop: IAutoMoviePropSpec;
-
-      /** Its index in the registry, for violation paths. */
-      index: number;
-
-      /** The one set piece staging it, or `undefined` when zero or several do. */
-      piece: IAutoMovieStageSetPiece | undefined;
-
-      /** Whether `forgeProp` accepted it. */
-      forged: boolean;
-
-      /** Whether its node is declared once. */
-      unique: boolean;
-
-      /** The uniquely declared environment of its `in-space` target, or `null`. */
-      located: IAutoMovieBuiltEnvironment | null;
-    }[];
+    entries: readonly IPropsEntry[];
 
     /** Built environments by id, holding only ids declared exactly once. */
     environments: ReadonlyMap<string, IAutoMovieBuiltEnvironment>;
 
     /** Collector the violations are appended to. */
     out: IAutoMovieViolationAppendSink;
-  };
+  }
+
+  /** One element of `entries` of `IProps`. */
+  export interface IPropsEntry {
+    /** The registry's prop. */
+    prop: IAutoMoviePropSpec;
+
+    /** Its index in the registry, for violation paths. */
+    index: number;
+
+    /** The one set piece staging it, or `undefined` when zero or several do. */
+    piece: IAutoMovieStageSetPiece | undefined;
+
+    /** Whether `forgeProp` accepted it. */
+    forged: boolean;
+
+    /** Whether its node is declared once. */
+    unique: boolean;
+
+    /** The uniquely declared environment of its `in-space` target, or `null`. */
+    located: IAutoMovieBuiltEnvironment | null;
+  }
 }

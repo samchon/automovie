@@ -5,4 +5,4 @@
  * any room or material, which is why it lives in the solver rather than in a
  * table a production would have to supply.
  */
-export const AutoMovieEngineSabineConstant = 0.161;
+export const AutoMovieEngineSabineConstant: number = 0.161;

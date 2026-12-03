@@ -1,4 +1,7 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineSplineCurve } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineSplineCurve,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanBodyRoots,
   IAutoMovieHumanLoftApertureConstruction,
@@ -79,29 +82,28 @@ export namespace AutoMovieHumanBodyRoots {
     loop: IAutoMovieHumanBodyRoots.StationLoop,
     t: number,
   ): number {
-    // A loop never changes once built, so its samples are ordered by phase once.
-    let sorted: [number, number][] | undefined = SORTED.get(loop);
-    if (sorted === undefined) {
-      sorted = loop
-        .map((p: [number, number]): [number, number] => [wrap(p[1]), p[0]])
-        .sort(
-          (a: [number, number], b: [number, number]): number => a[0] - b[0],
-        );
-      SORTED.set(loop, sorted);
-    }
-    const x: number = wrap(t);
-    let k: number = sorted.findIndex(
-      (p: [number, number]): boolean => p[0] > x,
-    );
-    if (k < 0) k = 0;
-    const b: [number, number] = sorted[k]!;
-    const a: [number, number] =
-      sorted[(k - 1 + sorted.length) % sorted.length]!;
-    let span: number = b[0] - a[0];
-    let off: number = x - a[0];
-    if (span <= 0) span += 2 * Math.PI;
-    if (off < 0) off += 2 * Math.PI;
-    return a[1] + (b[1] - a[1]) * (span > 0 ? off / span : 0);
+    return prepareStation(loop)(t);
+  }
+
+  /** Order a winding loop once for its station reads. */
+  export function prepareStation(
+    loop: IAutoMovieHumanBodyRoots.StationLoop,
+  ): (t: number) => number {
+    const sorted: [number, number][] = loop
+      .map((p: [number, number]): [number, number] => [wrap(p[1]), p[0]])
+      .sort((a, b): number => a[0] - b[0]);
+    return (t: number): number => {
+      const x: number = wrap(t);
+      let k: number = sorted.findIndex((p): boolean => p[0] > x);
+      if (k < 0) k = 0;
+      const b: [number, number] = sorted[k]!;
+      const a: [number, number] = sorted[(k - 1 + sorted.length) % sorted.length]!;
+      let span: number = b[0] - a[0];
+      let off: number = x - a[0];
+      if (span <= 0) span += 2 * Math.PI;
+      if (off < 0) off += 2 * Math.PI;
+      return a[1] + (b[1] - a[1]) * (span > 0 ? off / span : 0);
+    };
   }
 
   /**
@@ -113,46 +115,42 @@ export namespace AutoMovieHumanBodyRoots {
     s: number,
     t: number,
   ): boolean {
-    // A loop never changes once built, so its mean phase and station range
-    // are read once; a station outside the range crosses no edge.
-    let shape: IShape | undefined = SHAPES.get(loop);
-    if (shape === undefined) {
-      let low: number = Infinity;
-      let high: number = -Infinity;
-      for (const p of loop) {
-        low = Math.min(low, p[0]);
-        high = Math.max(high, p[0]);
+    return prepareInside(loop)(s, t);
+  }
+
+  /** Bind a root loop's phase centre and station range for cell queries. */
+  export function prepareInside(
+    loop: IAutoMovieHumanBodyRoots.InsideLoop,
+  ): (s: number, t: number) => boolean {
+    let low: number = Infinity;
+    let high: number = -Infinity;
+    let sum: number = 0;
+    for (const [station, phase] of loop) {
+      low = Math.min(low, station);
+      high = Math.max(high, station);
+      sum += phase;
+    }
+    const centre: number = sum / loop.length;
+    return (s: number, t: number): boolean => {
+      if (s >= high || s < low) return false;
+      const phase: number =
+        t + 2 * Math.PI * Math.round((centre - t) / (2 * Math.PI));
+      let crossings: boolean = false;
+      for (
+        let i: number = 0, j: number = loop.length - 1;
+        i < loop.length;
+        j = i++
+      ) {
+        const a: [number, number] = loop[i]!;
+        const b: [number, number] = loop[j]!;
+        if (
+          a[0] > s !== b[0] > s &&
+          phase < ((b[1] - a[1]) * (s - a[0])) / (b[0] - a[0]) + a[1]
+        )
+          crossings = !crossings;
       }
-      shape = {
-        centre:
-          loop.reduce(
-            (sum: number, p: [number, number]): number => sum + p[1],
-            0,
-          ) / loop.length,
-        low,
-        high,
-      };
-      SHAPES.set(loop, shape);
-    }
-    if (s >= shape.high || s < shape.low) return false;
-    const centre: number = shape.centre;
-    const phase: number =
-      t + 2 * Math.PI * Math.round((centre - t) / (2 * Math.PI));
-    let crossings: boolean = false;
-    for (
-      let i: number = 0, j: number = loop.length - 1;
-      i < loop.length;
-      j = i++
-    ) {
-      const a: [number, number] = loop[i]!;
-      const b: [number, number] = loop[j]!;
-      if (
-        a[0] > s !== b[0] > s &&
-        phase < ((b[1] - a[1]) * (s - a[0])) / (b[0] - a[0]) + a[1]
-      )
-        crossings = !crossings;
-    }
-    return crossings;
+      return crossings;
+    };
   }
 
   /**
@@ -267,7 +265,7 @@ export namespace AutoMovieHumanBodyRoots {
     const y0: number = chain.layers[0]!.y;
     const y1: number = chain.layers[chain.layers.length - 1]!.y;
     function project(s: number, t: number): [number, number, number] {
-      const p: V = at(chain, s, t);
+      const p: V = AutoMovieHumanBodyStrip.surface(chain, s, t);
       return [
         dot(p, outline.lateral),
         dot(p, outline.up),
@@ -328,16 +326,30 @@ export namespace AutoMovieHumanBodyRoots {
   }
 
   /** {@link seam}, for openings. */
-  export const zip = seam;
+  export function zip(
+    mesh: IAutoMovieHumanLoftMesh.IContext,
+    inner: readonly number[],
+    innerCharts: readonly [number, number][],
+    outer: readonly number[],
+    outerCharts: readonly [number, number][],
+    period?: number,
+  ): void {
+    return seam(mesh, inner, innerCharts, outer, outerCharts, period);
+  }
 
   /** {@link oriented}, for openings. */
-  export const orient = oriented;
+  export function orient(
+    mesh: IAutoMovieHumanLoftMesh.IContext,
+    reference: V,
+    emit: () => void,
+  ): void {
+    return oriented(mesh, reference, emit);
+  }
 
   /** Outward unit normal of a chain at a chart point. */
-  export const outward = normal;
-
-  /** Outward first and second derivatives of a chain across a loop, by arc length. */
-  export const across = AutoMovieHumanBodyStrip.across;
+  export function outward(chain: IAutoMovieLoftChain, s: number, t: number): V {
+    return normal(chain, s, t);
+  }
 
   /*
    * Rings of the strip between its edges, plus one.
@@ -361,37 +373,6 @@ function sub(a: V, b: V): V {
 }
 
 /*
- * A loop's mean phase and station range.
- */
-interface IShape {
-  /*
-   * Mean phase, radians.
-   */
-  centre: number;
-
-  /*
-   * Least station, mm.
-   */
-  low: number;
-
-  /*
-   * Greatest station, mm.
-   */
-  high: number;
-}
-
-/*
- * Each loop's mean phase and station range, read once.
- */
-const SHAPES: WeakMap<readonly [number, number][], IShape> = new WeakMap();
-
-/*
- * Each loop's samples as `[phase, station]` ordered by phase, read once.
- */
-const SORTED: WeakMap<readonly [number, number][], [number, number][]> =
-  new WeakMap();
-
-/*
  * Phase reduced to `[0, 2 pi)`.
  */
 function wrap(t: number): number {
@@ -413,27 +394,30 @@ function polygonArea(loop: readonly [number, number][]): number {
 }
 
 /*
- * Surface point of a chain at a chart point, the station clamped into it.
- */
-const at: (chain: IAutoMovieLoftChain, s: number, t: number) => V =
-  AutoMovieHumanBodyStrip.surface;
-
-/*
  * Unit outward surface normal of a chain at a chart point: away from its axis.
  */
 function normal(chain: IAutoMovieLoftChain, s: number, t: number): V {
-  const ds: V = sub(at(chain, s + H, t), at(chain, s - H, t));
-  const dt: V = sub(at(chain, s, t + 1e-3), at(chain, s, t - 1e-3));
+  const ds: V = sub(
+    AutoMovieHumanBodyStrip.surface(chain, s + H, t),
+    AutoMovieHumanBodyStrip.surface(chain, s - H, t),
+  );
+  const dt: V = sub(
+    AutoMovieHumanBodyStrip.surface(chain, s, t + 1e-3),
+    AutoMovieHumanBodyStrip.surface(chain, s, t - 1e-3),
+  );
   const n: V = [
     dt[1] * ds[2] - dt[2] * ds[1],
     dt[2] * ds[0] - dt[0] * ds[2],
     dt[0] * ds[1] - dt[1] * ds[0],
   ];
   const l: number = Math.hypot(...n) || 1;
-  const p: V = at(chain, s, t);
+  const p: V = AutoMovieHumanBodyStrip.surface(chain, s, t);
   const y0: number = chain.layers[0]!.y;
   const y1: number = chain.layers[chain.layers.length - 1]!.y;
-  const c: V = AutoMovieEngineLoftChain.axis(chain, Math.min(y1, Math.max(y0, s)));
+  const c: V = AutoMovieEngineLoftChain.axis(
+    chain,
+    Math.min(y1, Math.max(y0, s)),
+  );
   const sign: number =
     (p[0] - c[0]) * n[0] + (p[1] - c[1]) * n[1] + (p[2] - c[2]) * n[2] < 0
       ? -1
@@ -579,10 +563,12 @@ function phaseSeam(
   outerCharts: readonly [number, number][],
 ): void {
   function rising(charts: readonly [number, number][]): boolean {
-    return charts.reduce((a: number, p: [number, number], i: number): number => {
-      const q: [number, number] = charts[(i + 1) % charts.length]!;
-      return a + Math.atan2(Math.sin(q[1] - p[1]), Math.cos(q[1] - p[1]));
-    }, 0) >= 0;
+    return (
+      charts.reduce((a: number, p: [number, number], i: number): number => {
+        const q: [number, number] = charts[(i + 1) % charts.length]!;
+        return a + Math.atan2(Math.sin(q[1] - p[1]), Math.cos(q[1] - p[1]));
+      }, 0) >= 0
+    );
   }
   let innerVertices: number[] = [...inner];
   let I: [number, number][] = [...innerCharts];

@@ -14,7 +14,7 @@ export function buildTennisNet(
   post: number,
   cordDiameter: number,
   strapWidth: number,
-): { twine: IAutoMovieMesh; tape: IAutoMovieMesh } {
+): IBuildTennisNetResult {
   const tapeCentre: number = centre + (cordDiameter - TAPE) / 2;
   const tapePost: number = post + (cordDiameter - TAPE) / 2;
   const bottom: number = TWINE / 2;
@@ -83,3 +83,8 @@ const TWINE: number = 0.0035;
  * Visible tape width in metres, inside ITF Rule 1's 50 to 63.5 mm band.
  */
 const TAPE: number = 0.055;
+
+interface IBuildTennisNetResult {
+  twine: IAutoMovieMesh;
+  tape: IAutoMovieMesh;
+}

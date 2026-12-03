@@ -62,7 +62,7 @@ export namespace IAutoMovieMotionHumanAuditTangle {
     depth: number;
 
     /** The film second of that depth; zero for a single pose. */
-    seconds: number;
+    time: number;
   }
 
   /**
@@ -78,5 +78,22 @@ export namespace IAutoMovieMotionHumanAuditTangle {
      * deepest instant, deepest first.
      */
     pairs: IAutoMovieMotionHumanAuditTangle.IPair[];
+  }
+
+  /**
+   * Which of one arm's segments a reading of that arm reads, against which of
+   * the body's, and how much depth past each probe's reference it allows: an
+   * elbow search reads only the segments its choice moves against the trunk,
+   * up to the skin the arm's trajectory admits.
+   */
+  export interface IAmong {
+    /** The arm's bones whose segments are read. */
+    segments: readonly AutoMovieHumanoidBone[];
+
+    /** The body's bones whose segments they are read against. */
+    obstacles: readonly AutoMovieHumanoidBone[];
+
+    /** The depth past each probe's reference that reads as clear, metres. */
+    allowance: number;
   }
 }

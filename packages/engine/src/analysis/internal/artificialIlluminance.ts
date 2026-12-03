@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { rayObstructed } from "./rayObstructed";
+import { AutoMovieEngineEnvironment } from "../AutoMovieEngineEnvironment";
 
 /*
  * Sum the point-light illuminance `I * cos / r^2` of every luminaire that faces
@@ -24,14 +24,9 @@ import { rayObstructed } from "./rayObstructed";
  * occluding solids, and the study's warning list and coincident-fitting set.
  * Returns: The artificial illuminance at the point, lux.
  */
-export function artificialIlluminance(props: {
-  point: IAutoMovieVector3;
-  normal: IAutoMovieVector3;
-  luminaires: readonly IAutoMovieAnalysisLuminaire[];
-  solids: readonly IAutoMovieAnalysisSolid[];
-  warnings: IAutoMovieAnalysisWarning[];
-  coincident: Set<string>;
-}): number {
+export function artificialIlluminance(
+  props: IArtificialIlluminanceProps,
+): number {
   let total: number = 0;
   for (const luminaire of props.luminaires) {
     const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -53,11 +48,15 @@ export function artificialIlluminance(props: {
       }
       continue;
     }
-    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(offset);
-    const incidence: number = AutoMovieEngineVector3.dot(props.normal, direction);
+    const direction: IAutoMovieVector3 =
+      AutoMovieEngineVector3.normalize(offset);
+    const incidence: number = AutoMovieEngineVector3.dot(
+      props.normal,
+      direction,
+    );
     if (incidence <= 0) continue;
     if (
-      rayObstructed({
+      AutoMovieEngineEnvironment.rayObstructed({
         origin: props.point,
         direction,
         solids: props.solids,
@@ -74,3 +73,12 @@ export function artificialIlluminance(props: {
  * Distances this short or shorter put a fitting on the sample point.
  */
 const EPSILON: number = 1e-12;
+
+interface IArtificialIlluminanceProps {
+  point: IAutoMovieVector3;
+  normal: IAutoMovieVector3;
+  luminaires: readonly IAutoMovieAnalysisLuminaire[];
+  solids: readonly IAutoMovieAnalysisSolid[];
+  warnings: IAutoMovieAnalysisWarning[];
+  coincident: Set<string>;
+}

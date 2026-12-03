@@ -18,37 +18,37 @@ import { TestValidator } from "@nestia/e2e";
  *    side. A violated lower side (-1e-6, minimum 0) gives [1e-4] for a probe of
  *    1e-4; a violated upper side (1e-6, maximum 0) gives [-1e-4] for a probe of
  *    -1e-4; a narrow interval (-1e-4, [0, 1e-6]) gives [1e-4, 0].
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Distinguishes active lower and upper residuals, equality, omitted bounds and probes crossing strict slack boundaries.
+ * @evidence contracts/development/testing.md#behavioral-verification Freezes rows at scalar lower, upper, equal and inactive conditions and evaluates them on independent probes.
+ * @evidence contracts/development/testing.md#independent-expectations Subtracting the relevant bound gives the expected residual. A 1e-4 equality probe yields unit derivative, while slack and exact inequality edges stay zero.
  */
 export function test_engine_physics_linearize_interval(): void {
-  TestValidator.equals("above", AutoMovieEnginePhysics.linearizePhysicalInterval(5, 0, 3)(4), [0, 1]);
-  TestValidator.equals(
-    "below",
-    AutoMovieEnginePhysics.linearizePhysicalInterval(-1, 0, 3)(0.5),
-    [0.5, 0],
-  );
-  TestValidator.equals("inside", AutoMovieEnginePhysics.linearizePhysicalInterval(1, 0, 3)(9), [0, 0]);
+  const bounded = AutoMovieEnginePhysics.prepareLinearizePhysicalInterval(0, 3);
+  TestValidator.equals("above", bounded(5)(4), [0, 1]);
+  TestValidator.equals("below", bounded(-1)(0.5), [0.5, 0]);
+  TestValidator.equals("inside", bounded(1)(9), [0, 0]);
   TestValidator.equals(
     "equality",
-    AutoMovieEnginePhysics.linearizePhysicalInterval(2, 2, 2)(7),
+    AutoMovieEnginePhysics.prepareLinearizePhysicalInterval(2, 2)(2)(7),
     [5, 0],
   );
   TestValidator.equals(
     "only maximum",
-    AutoMovieEnginePhysics.linearizePhysicalInterval(5, undefined, 3)(4),
+    AutoMovieEnginePhysics.prepareLinearizePhysicalInterval(undefined, 3)(5)(4),
     [1],
   );
   TestValidator.equals(
     "only minimum",
-    AutoMovieEnginePhysics.linearizePhysicalInterval(-1, 0, undefined)(0.5),
+    AutoMovieEnginePhysics.prepareLinearizePhysicalInterval(0, undefined)(-1)(
+      0.5,
+    ),
     [0.5],
   );
   const delta: number = 1e-4;
   for (const value of [-1e-6, 1e-6]) {
-    const model: (probe: number) => number[] = AutoMovieEnginePhysics.linearizePhysicalInterval(
-      value,
-      0,
-      0,
-    );
+    const model: (probe: number) => number[] =
+      AutoMovieEnginePhysics.prepareLinearizePhysicalInterval(0, 0)(value);
     const before: number[] = model(value);
     const after: number[] = model(value + delta);
     const derivative: number[] = after.map(
@@ -61,27 +61,28 @@ export function test_engine_physics_linearize_interval(): void {
     );
   }
   for (const value of [0, 0.5, 1]) {
-    const model: (probe: number) => number[] = AutoMovieEnginePhysics.linearizePhysicalInterval(
-      value,
-      0,
-      1,
-    );
+    const model: (probe: number) => number[] =
+      AutoMovieEnginePhysics.prepareLinearizePhysicalInterval(0, 1)(value);
     TestValidator.equals("slack before", model(value - delta), [0, 0]);
     TestValidator.equals("slack after", model(value + delta), [0, 0]);
   }
   TestValidator.equals(
     "violated lower",
-    AutoMovieEnginePhysics.linearizePhysicalInterval(-1e-6, 0)(delta),
+    AutoMovieEnginePhysics.prepareLinearizePhysicalInterval(0)(-1e-6)(delta),
     [delta],
   );
   TestValidator.equals(
     "violated upper",
-    AutoMovieEnginePhysics.linearizePhysicalInterval(1e-6, undefined, 0)(-delta),
+    AutoMovieEnginePhysics.prepareLinearizePhysicalInterval(undefined, 0)(1e-6)(
+      -delta,
+    ),
     [-delta],
   );
   TestValidator.equals(
     "narrow",
-    AutoMovieEnginePhysics.linearizePhysicalInterval(-delta, 0, 1e-6)(delta),
+    AutoMovieEnginePhysics.prepareLinearizePhysicalInterval(0, 1e-6)(-delta)(
+      delta,
+    ),
     [delta, 0],
   );
 }

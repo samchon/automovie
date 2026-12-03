@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineFluid,
-} from "@automovie/engine";
+import { AutoMovieEngineFluid } from "@automovie/engine";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidState,
@@ -16,8 +14,12 @@ const PILLAR_COLUMN: number = 3;
 const PILLAR_ROW: number = 3;
 const PILLAR: number = PILLAR_ROW * COLUMNS + PILLAR_COLUMN;
 
-/** Build the original 6x6 fed basin with one dry solid interior cell and fresh depth/solid arrays; the owning entry observes all four reflecting pillar faces. */
-const withPillar: () => IAutoMovieFluidDomain = (): IAutoMovieFluidDomain => {
+/**
+ * Build the original 6x6 fed basin with one dry solid interior cell and fresh
+ * depth/solid arrays; the owning entry observes all four reflecting pillar
+ * faces.
+ */
+function withPillar(): IAutoMovieFluidDomain {
   const solid: boolean[] = new Array<boolean>(COLUMNS * ROWS).fill(false);
   solid[PILLAR] = true;
   const depth: number[] = new Array<number>(COLUMNS * ROWS).fill(0.25);
@@ -42,13 +44,16 @@ const withPillar: () => IAutoMovieFluidDomain = (): IAutoMovieFluidDomain => {
       ],
     },
   });
-};
+}
 
 /**
  * A solid cell is a pier standing in the pond: it holds no water, every face
  * touching it reflects, and the flow routes around it instead of through it.
  *
- * The interior pillar exposes all four adjacent faces rather than sharing a grid boundary. Nonzero pillar depth or an adjacent velocity at steps 1, 60 or 400 fails an independent zero witness; temporary departures between those observations are not tested.
+ * The interior pillar exposes all four adjacent faces rather than sharing a
+ * grid boundary. Nonzero pillar depth or an adjacent velocity at steps 1, 60 or
+ * 400 fails an independent zero witness; temporary departures between those
+ * observations are not tested.
  *
  * Scenarios:
  *
@@ -62,9 +67,7 @@ const withPillar: () => IAutoMovieFluidDomain = (): IAutoMovieFluidDomain => {
  *
  * @evidence contracts/development/testing.md#behavioral-verification Simulates a fed basin with a central solid pillar at steps 1, 60 and 400, requiring zero pillar depth and all four adjacent velocities while flow reaches behind it and volume closes.
  * @evidence contracts/development/testing.md#independent-expectations A solid cell holds no water and every adjacent face reflects; authored depth times cell area plus booked source determines volume, with no implementation output used to manufacture the expected dry faces.
- * @evidence contracts/development/testing.md#distinguishing-cases Keeps the interior obstacle exposed on all four sides, the downstream wet cell and sampled mass balance; boundary walls, raised dry bed and larger channel circulation are separate entries.
- * @evidence contracts/development/testing.md#execution-ownership The named synchronous unit owns the three portable CPU simulations and field assertions through actual engine calls, without mesh generation, renderer or real host.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: The pillar holds exactly zero water at every sampled step, even while a jet).
+ * @evidence contracts/development/common.md#meaningful-documentation The pillar and its four faces stay dry and still, while water reaches behind it. The fed basin closes its volume ledger around the obstacle.
  */
 export function test_fluid_obstacle_pillar(): void {
   const domain: ReturnType<typeof withPillar> = withPillar();
@@ -73,7 +76,9 @@ export function test_fluid_obstacle_pillar(): void {
     0,
   );
   const states: IAutoMovieFluidState[] = [1, 60, 400].map(
-    (step: number): ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =>
+    (
+      step: number,
+    ): ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =>
       AutoMovieEngineFluid.simulateFluidDomain(domain, step),
   );
   const last: IAutoMovieFluidState = states[states.length - 1];

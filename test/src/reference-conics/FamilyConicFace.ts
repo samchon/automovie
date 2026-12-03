@@ -16,7 +16,7 @@ import type {
   IAutoMovieLoftViewFullSource,
 } from "@automovie/interface";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 /**
  * Readings of the f1 reference head for `packages/human/docs/techniques/face-one-shot.md`: instruments only, nothing here is read by the
@@ -38,7 +38,7 @@ import path from "node:path";
  * thickness of what hangs over and the air under it.
  *
  * `--radial --origin=<x,y,z> --axis=<x,y,z> --up=<x,y,z> --stations=<s0,s1> [--phases=<deg,deg>] [--rmax] [--step] [--dphi]`: rays square
- * to a trial course from its points. A family's section is star-shaped about its course when every such ray meets the skin once
+ * to a trial path from its points. A family's section is star-shaped about its path when every such ray meets the skin once
  * (lofting.md, One section family); a ray that meets it three times is folded, and one that meets nothing is open. Printed as the cast's.
  *
  * `--wedge --plane=<x|y|z> --at=<mm,...> --box=<u0,u1,v0,v1> [--out=<u,v>] [--least=<deg>]`: the turns of the skin in a plane cut
@@ -450,7 +450,7 @@ namespace FamilyConicFace {
     return [`cast along ${fixed(d, 3)} over a ${fixed(a, 3)} from ${a0} to ${a1} and b ${fixed(b, 3)} from ${b0} to ${b1}, origin ${fixed(origin)}, every ${step} mm; entries within ${depth} mm behind the first`, ...report(cells, ["a", "b"], at, Number(option("cluster") ?? 4))];
   }
 
-  /** `--radial`: rays square to a trial course. */
+  /** `--radial`: rays square to a trial path. */
   function radial(skin: IMesh): string[] {
     const origin: V = vector("origin", "0,0,0");
     const axis: V = unit(vector("axis", "0,1,0"));
@@ -489,7 +489,7 @@ namespace FamilyConicFace {
         };
       }),
     );
-    const out: string[] = [`rays square to the course from ${fixed(origin)} along ${fixed(axis, 3)}, phase 0 toward ${fixed(u, 3)} and 90 toward ${fixed(v, 3)}, stations ${s0} to ${s1} every ${step} mm, phases ${p0} to ${p1} every ${dphi} degrees, reach ${rmax} mm`];
+    const out: string[] = [`rays square to the path from ${fixed(origin)} along ${fixed(axis, 3)}, phase 0 toward ${fixed(u, 3)} and 90 toward ${fixed(v, 3)}, stations ${s0} to ${s1} every ${step} mm, phases ${p0} to ${p1} every ${dphi} degrees, reach ${rmax} mm`];
     out.push(...report(cells, ["station", "phase"], at, Number(option("cluster") ?? 4)));
     out.push("", "station | rays that meet the skin once | more | none | first crossing least..greatest mm");
     cells.forEach((row: ICell[], j: number): void => {
@@ -610,7 +610,7 @@ namespace FamilyConicFace {
     NodeCanvasRaster.initialize();
     const written: string[] = [];
     for (const view of (option("views") ?? "front,left").split(",")) {
-      const file: string = path.join(folder, `${label}.${view}.png`);
+      const file: string = nodePath.join(folder, `${label}.${view}.png`);
       await fs.writeFile(file, NodeCanvasRaster.render(NodeCanvasCamera.fit(view, bounds, 900, 900), [mesh], curves, "depth", `f1 | ${option("mesh") === "trunk" ? "generated trunk family alone" : "reference"} | ${label} | ${view}`).png);
       written.push(file);
     }
@@ -825,7 +825,7 @@ namespace FamilyConicFace {
    * `--divides [--neck=<x,y,z>]`: the head's dividing surfaces built from the landmarks by `AutoMovieHumanF1FaceCentres`, and whose skin
    * each makes it: of the outer skin's vertices on +Z above the ring, how many each part of `FamilyConicHeadParts.build` keeps by its clip, how many
    * two parts both keep and how many none keeps, with each set's box. Two parts that both keep a vertex would fit that skin twice.
-   * `--neck` is the neck's base centre the course starts from (the joints batch's reading).
+   * `--neck` is the neck's base centre the path starts from (the joints batch's reading).
    */
   function divides(mesh: IMesh, found: number[][], skin: IMesh): string[] {
     const m: ILandmarks = landmarks(mesh, found, skin);
@@ -837,7 +837,7 @@ namespace FamilyConicFace {
     const out: string[] = Object.entries(m).map(([name, p]: [string, V]): string => `${name} ${fixed(p)}`);
     out.push(
       "",
-      `head origin ${fixed(origin)}; course ${fixed(ring.normal, 4)}; ring at station ${ring.station.toFixed(1)} through ${fixed(ring.point)}`,
+      `head origin ${fixed(origin)}; path ${fixed(ring.normal, 4)}; ring at station ${ring.station.toFixed(1)} through ${fixed(ring.point)}`,
       `eye frame: canthal line ${fixed(frame.axes[2], 3)} (tilt ${((Math.asin(frame.axes[2][1]) * 180) / Math.PI).toFixed(1)} degrees), forward ${fixed(frame.axes[0], 3)}`,
       `mouth line: origin ${fixed(mouth.frame.origin)}, half length ${mouth.half.toFixed(1)} mm`,
       "",
@@ -966,10 +966,10 @@ namespace FamilyConicFace {
   }
 
   /**
-   * The nose's lines by station, in the nose's own frame: the course parallel to subnasale to nasion through the median point level with
-   * the alar bases, stations along it from subnasale's level, every 4 mm; in the cut square to the course there, the median outline
-   * (the dorsum or the columella: the greatest distance ahead of the course on the median plane), the side outline (the greatest
-   * distance from the median plane of the skin more than 2 mm ahead of the course), and the groove beside the nose (the sharpest valley
+   * The nose's lines by station, in the nose's own frame: the path parallel to subnasale to nasion through the median point level with
+   * the alar bases, stations along it from subnasale's level, every 4 mm; in the cut square to the path there, the median outline
+   * (the dorsum or the columella: the greatest distance ahead of the path on the median plane), the side outline (the greatest
+   * distance from the median plane of the skin more than 2 mm ahead of the path), and the groove beside the nose (the sharpest valley
    * of the cut on +Z, its floor and its turn at 6 mm).
    */
   function noseLines(mesh: IMesh, found: number[][], skin: IMesh): string[] {
@@ -980,7 +980,7 @@ namespace FamilyConicFace {
     const root: V = [m.alarBase[0], m.alarBase[1], 0];
     const base: number = dot(sub(m.subnasale, root), axis);
     const length: number = dot(sub(m.nasion, m.subnasale), axis);
-    const out: string[] = [`nose frame: course from ${fixed(root)} along ${fixed(axis, 3)}, forward ${fixed(forward, 3)}; subnasale to nasion ${length.toFixed(1)} mm`, "station from subnasale | median outline ahead of the course | side outline from the median plane | groove: ahead, from the median plane, turn deg"];
+    const out: string[] = [`nose frame: path from ${fixed(root)} along ${fixed(axis, 3)}, forward ${fixed(forward, 3)}; subnasale to nasion ${length.toFixed(1)} mm`, "station from subnasale | median outline ahead of the path | side outline from the median plane | groove: ahead, from the median plane, turn deg"];
     for (let s: number = -4; s <= length + 4 + 1e-9; s += 4) {
       const frame: { origin: V; u: V; v: V } = { origin: along(root, axis, base + s), u: forward, v: [0, 0, 1] };
       const chains: { points: [number, number][]; closed: boolean }[] = R.chains(skin, frame);
@@ -998,21 +998,21 @@ namespace FamilyConicFace {
 
   /** Run the one mode the arguments name and write its report. */
   export async function main(): Promise<void> {
-    const root: string = path.resolve(process.cwd(), "..");
+    const root: string = nodePath.resolve(process.cwd(), "..");
     const label: string = option("label") ?? "reading";
     const source: R.ISource = await R.load(root);
     const loaded: { positions: ArrayLike<number>; indices: ArrayLike<number> } = option("source") === "all" ? source.all : source.head;
     const mesh: IMesh = option("mesh") === "trunk" ? lofted() : { positions: Array.from(loaded.positions), indices: Array.from(loaded.indices) };
     const found: number[][] = components(mesh);
     const kept: IMesh = part(mesh, numbers("keep", "0").flatMap((k: number): number[] => found[k] ?? []));
-    const folder: string = path.join(root, OUT);
+    const folder: string = nodePath.join(root, OUT);
     await fs.mkdir(folder, { recursive: true });
 
     // `--outer`: only the kept triangles that see the outside past the pieces `--behind` names (default the skin and both eyeballs); the list is computed once and kept beside the reports.
     let skin: IMesh = kept;
     if (process.argv.includes("--outer")) {
       const behind: string = option("behind") ?? "0,2,3";
-      const cache: string = path.join(folder, `outer.${option("source") ?? "head"}.${(option("keep") ?? "0").replaceAll(",", "-")}.${behind.replaceAll(",", "-")}.json`);
+      const cache: string = nodePath.join(folder, `outer.${option("source") ?? "head"}.${(option("keep") ?? "0").replaceAll(",", "-")}.${behind.replaceAll(",", "-")}.json`);
       const stored: string | null = await fs.readFile(cache, "utf8").catch((): null => null);
       const indices: number[] = stored !== null ? (JSON.parse(stored) as number[]) : outer(kept, part(mesh, behind.split(",").flatMap((k: string): number[] => found[Number(k)] ?? [])));
       if (stored === null) await fs.writeFile(cache, JSON.stringify(indices));
@@ -1039,7 +1039,7 @@ namespace FamilyConicFace {
               : process.argv.includes("--stills")
                 ? await stills(skin, folder, label)
                 : ["no mode named"];
-    await fs.writeFile(path.join(folder, label + ".txt"), [process.argv.slice(2).join(" "), "", ...lines].join("\n") + "\n");
+    await fs.writeFile(nodePath.join(folder, label + ".txt"), [process.argv.slice(2).join(" "), "", ...lines].join("\n") + "\n");
     process.stdout.write(lines.slice(0, 12).join("\n") + "\n");
   }
 }

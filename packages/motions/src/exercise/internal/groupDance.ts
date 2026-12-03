@@ -1,21 +1,22 @@
 import type {
   AutoMovieMotionHumanActionKey,
+  IAutoMovieMotionClockInstant,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanDanceBeats,
-  IAutoMovieMotionHumanDanceCourse,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanGroupDance,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { DanceFootwork } from "./DanceFootwork";
 import { dance } from "./dance";
 import { groupDanceCircle } from "./groupDanceCircle";
 import { groupDanceConga } from "./groupDanceConga";
 import { groupDanceLine } from "./groupDanceLine";
 import { prepareDanceBeats } from "./prepareDanceBeats";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Social group dances on one shared beat: the line dance (`groupDanceLine`),
@@ -39,11 +40,13 @@ export namespace groupDance {
    * Cancel table: from the last beat, into standing, walking or another dance.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      stand: ["fromRelax", "smooth"],
-      groupDance: ["fromRelax", "smooth"],
-      dance: ["fromRelax", "smooth"],
-      walk: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "stand", window: "fromRelax", blend: "smooth" },
+        { target: "groupDance", window: "fromRelax", blend: "smooth" },
+        { target: "dance", window: "fromRelax", blend: "smooth" },
+        { target: "walk", window: "fromRelax", blend: "smooth" },
+      ],
     });
 
   /*
@@ -84,17 +87,23 @@ export namespace groupDance {
       "kind" | "repeats" | "vary"
     >,
   ): ICount {
-    const repeats: number = HumanBound.whole("repeats", p.repeats ?? 1);
+    const repeats: number = AutoMovieMotionHumanRefusal.Bound.whole("repeats", p.repeats ?? 1);
     const vary: number = p.vary ?? 0.02;
-    HumanBound.least("vary", vary, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("vary", vary, 0, "s");
     return { repeats, vary, counts: (p.kind === "conga" ? 4 : 8) * repeats };
   }
-  /*
-   * Plan a member's part in a group dance.
-   * Parameter context: The member's context.
-   * Returns: The plan.
-   * When the tempo, the repeats or the variation is not
-   * admitted, or the dance's own geometry refuses.
+  /**
+   * Plan one member of a line, circle or conga dance.
+   *
+   * One repeat takes four beats in conga and eight in line or circle. The
+   * member's `beat1` onward and `relax` share one seeded shift, bounded by
+   * `vary` seconds and the room before the first beat. Joined circle hands
+   * follow the shared score.
+   *
+   * @param context The member, figure, cue track and named neighbours.
+   * @returns The member's plan with foot and partner contacts.
+   * @throws {AutoMovieMotionHumanRefusal} For inadmissible beat timing,
+   *   repeats or variation, or unreachable figure and partner geometry.
    */
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGroupDance.IParams>,
@@ -107,35 +116,50 @@ export namespace groupDance {
       counts,
       p.lock,
     );
-    const offset: number =
-      vary * (2 * context.random("groupDance").float(0) - 1);
+    const draw: number = 2 * context.random("groupDance").float(0) - 1;
+    const offset: number = draw * (draw < 0 ? Math.min(vary, shared.lead) : vary);
     const beats: IAutoMovieMotionHumanDanceBeats = {
       ...shared,
       lead: shared.lead + offset,
       at: (k: number): number => shared.at(k) + offset,
     };
-    const course: IAutoMovieMotionHumanDanceCourse =
+    const built: IAutoMovieMotionHumanDanceTrajectory =
       p.kind === "line"
-        ? groupDanceLine.course(context.body, context.entry, beats, repeats)
+        ? groupDanceLine.trajectory(context.body, context.entry, beats, repeats)
         : p.kind === "circle"
-          ? groupDanceCircle.course(context, beats, shared)
-          : groupDanceConga.course(context, beats, repeats);
-    for (let k: number = 1; k <= beats.count; k++)
-      course.instants.push({ name: `beat${k}`, seconds: beats.at(k) });
-    course.instants.push({ name: "relax", seconds: beats.at(beats.count) });
+          ? groupDanceCircle.trajectory(context, beats, shared)
+          : groupDanceConga.trajectory(context, beats, repeats);
+    const trajectory: IAutoMovieMotionHumanDanceTrajectory = {
+      ...built,
+      instants: [
+        ...built.instants,
+        ...Array.from(
+          { length: beats.count },
+          (_: unknown, i: number): IAutoMovieMotionClockInstant => ({
+            name: `beat${i + 1}`,
+            time: beats.at(i + 1),
+          }),
+        ),
+        { name: "relax", time: beats.at(beats.count) },
+      ],
+    };
+    const support = { kind: "ground" } as const;
+    const feet = DanceFootwork.prepareFeet(context.body, trajectory, support);
     return DanceFootwork.compose(
       context.body,
       context.entry.posture,
       {
-        ...course,
+        ...trajectory,
         hips: DanceFootwork.over(
           context.body,
           context.entry,
-          course,
+          trajectory.yaw,
+          feet,
           CROUCH * context.body.measure.stature,
         ),
       },
-      { kind: "ground" },
+      support,
+      feet,
     );
   }
 }

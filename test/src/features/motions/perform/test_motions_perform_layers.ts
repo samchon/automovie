@@ -1,20 +1,14 @@
 import type {
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPerformanceState,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
-import {
-  HumanPerformanceLayers
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceLayers";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  HumanSegment
-} from "../../../../../packages/motions/src/perform/internal/HumanSegment";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPerformanceLayers } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceLayers";
+import { HumanSegmentClock } from "../../../../../packages/motions/src/perform/internal/HumanSegmentClock";
+import { sourceHumanLayers } from "../../../../../packages/motions/src/perform/internal/sourceHumanLayers";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
 /**
@@ -49,47 +43,85 @@ const INSTANT: number = 1e-12;
  * 6. `window` refuses an empty window, a layer writing the right arm while an
  *    action grips with the right hand there, and an anchor an action has; a
  *    grip outside the window is no conflict.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Scheduled instants come from literal seconds, tracks, placed layers or anchored actions. Window cases cover fade, generated layers, conflicts and omissions.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the layer instant and window owners on a staged performance with named cues, an already placed layer, and anchored actions. It observes returned seconds, placed layer records, the published cues on the declared layer, and the refused windows.
+ * @evidence contracts/development/testing.md#independent-expectations The second drum beat at 2 s plus offset 0.5 gives 2.5. The wave has origin 0.8 s, so its half-share peak lies at 1.8 s. Ordinary and clipped ends are 2.6 and 2.2. The whole-film window caps the requested fade at half the film length.
  */
 export async function test_motions_perform_layers(): Promise<void> {
   const { state } = await standingPerformanceState();
-  const person: IAutoMovieMotionHumanSegment.IPerson =
-    state.people.get("actor")!;
+  const person: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
   const template: IAutoMovieMotionHumanSegment = person.segments[0]!;
-  const wave: IAutoMovieMotionHumanSegment & { subject: string } = {
+  const wave: IAutoMovieMotionHumanPerformanceState.IPlacedSubject = {
     ...template,
     subject: "actor",
+    id: "wave",
     entry: 99,
     entryTime: 1,
-    start: 0.8,
+    offset: 0.8,
     end: 2.6,
-    plan: {
-      ...template.plan,
-      duration: 2,
-      events: [{ name: "peak", share: 0.5 }],
+    motion: {
+      ...template.motion,
+      end: 2,
+      events: [{ name: "peak", time: 1 }],
     },
+  };
+  const sway: IAutoMovieMotionHumanLayer = {
+    name: "sway",
+    channels: ["trunk"],
+    prepare: () => ({ ...template.motion, tracks: [] }),
+  };
+  const swayed: IAutoMovieMotionHumanLayer.IInput = {
+    type: "value",
+    layer: sway,
+    anchor: "sway",
+    start: 4,
+    end: 6,
+    fade: 0.5,
   };
   const self: IAutoMovieMotionHumanPerformanceState = {
     ...state,
-    anchors: new Map([["wave", wave]]),
+    anchors: [wave],
     cues: {
       drums: [
-        { name: "beat", seconds: 1 },
-        { name: "beat", seconds: 2 },
+        { name: "beat", time: 1 },
+        { name: "beat", time: 2 },
       ],
     },
-    layered: new Map([
-      ["sway", HumanPerformanceLayers.instants(4, 6, 0.5)],
-      ["later", []],
-    ]),
-    clipped: new Map(),
+    layered: sourceHumanLayers({
+      actor: [swayed, { layer: sway, anchor: "later" }],
+    }),
+    clipped: [],
   };
-  const at = (
+  const layers = self.layered[0]!.layers;
+  layers[0]!.cues = HumanPerformanceLayers.instants(4, 6, 0.5);
+  layers[1]!.cues = [];
+  function at(
     instant: Parameters<typeof HumanPerformanceLayers.instant>[1],
     within: IAutoMovieMotionHumanPerformanceState = self,
-  ): number => HumanPerformanceLayers.instant(within, instant);
+  ): number {
+    return HumanPerformanceLayers.instant(within, instant);
+  }
 
   // 1. A number.
   TestValidator.equals("a second", at(1.25), 1.25);
+
+  TestValidator.equals(
+    "tagged film seconds keep the same clock",
+    at({ type: "film", time: 1.25 }),
+    1.25,
+  );
+  TestValidator.equals(
+    "a tagged reference keeps the same occurrence and offset",
+    at({
+      type: "reference",
+      of: "drums",
+      event: "beat",
+      index: 1,
+      offset: 0.5,
+    }),
+    2.5,
+  );
 
   // 2. Tracks.
   TestValidator.predicate(
@@ -102,8 +134,8 @@ export async function test_motions_perform_layers(): Promise<void> {
   // 3. An anchored action.
   const cut: IAutoMovieMotionHumanPerformanceState = {
     ...self,
-    anchors: new Map([["wave", { ...wave, entry: 0 }]]),
-    clipped: new Map([[0, 2.2]]),
+    anchors: [{ ...wave, entry: 0 }],
+    clipped: [2.2],
   };
   TestValidator.predicate(
     "an anchored action's instants",
@@ -145,51 +177,72 @@ export async function test_motions_perform_layers(): Promise<void> {
   );
 
   // 5. Windows.
-  const sway: IAutoMovieMotionHumanLayer = {
-    name: "sway",
-    channels: ["trunk"],
-    apply: (posture: IAutoMovieMotionHumanPosture) => posture,
-  };
   const free: IAutoMovieMotionHumanSegment.IPerson = {
     ...person,
     segments: [],
   };
   const fresh: IAutoMovieMotionHumanPerformanceState = {
     ...self,
-    layered: new Map(),
+    layered: sourceHumanLayers({ actor: [{ layer: sway, anchor: "swayed" }] }),
   };
+  const window = fresh.layered[0]!.layers[0]!;
+  window.cues = [];
   const placed = HumanPerformanceLayers.window(fresh, free, {
+    type: "value",
     layer: sway,
-    from: 1,
-    to: 3,
+    start: 1,
+    end: 3,
     fade: 0.5,
     anchor: "swayed",
   });
   const whole = HumanPerformanceLayers.window(fresh, free, {
-    layer: (window: IAutoMovieMotionHumanLayer.IWindow) => ({
+    type: "factory",
+    factory: (window: IAutoMovieMotionHumanLayer.IWindow) => ({
       ...sway,
-      name: `sway ${window.from}-${window.to}`,
+      name: `sway ${window.start}-${window.end}`,
     }),
     fade: 100,
   });
   const fallback = HumanPerformanceLayers.window(fresh, free, {
     layer: sway,
-    from: 1,
-    to: 1 + 4 * HumanSegment.FADE,
+    start: 1,
+    end: 1 + 4 * HumanSegmentClock.FADE,
   });
   TestValidator.predicate(
     "placed windows",
-    placed.from === 1 &&
-      placed.to === 3 &&
+    placed.start === 1 &&
+      placed.end === 3 &&
       placed.fade === 0.5 &&
       placed.layer === sway &&
-      JSON.stringify(fresh.layered.get("swayed")) ===
-        JSON.stringify(HumanPerformanceLayers.instants(1, 3, 0.5)) &&
-      whole.from === 0 &&
-      whole.to === self.schedule.duration &&
-      near(whole.fade, self.schedule.duration / 2) &&
-      whole.layer.name === `sway 0-${self.schedule.duration}` &&
-      near(fallback.fade, HumanSegment.FADE),
+      whole.start === 0 &&
+      whole.end === self.schedule.end &&
+      near(whole.fade, self.schedule.end / 2) &&
+      whole.layer.name === `sway 0-${self.schedule.end}` &&
+      near(fallback.fade, HumanSegmentClock.FADE),
+  );
+
+  TestValidator.equals("published cue times", window.cues, [
+    { name: "onset", time: 1 },
+    { name: "full", time: 1.5 },
+    { name: "offset", time: 2.5 },
+    { name: "end", time: 3 },
+  ]);
+
+  const savedFactory: IAutoMovieMotionHumanLayer.LayerFactory = () => sway;
+  const sources = sourceHumanLayers({
+    actor: [sway, { layer: sway, start: 1 }, { layer: savedFactory, end: 3 }],
+  })[0]!.layers.map(({ source }) => source);
+  TestValidator.predicate(
+    "saved whole-film, window value and factory sources keep order and timing",
+    sources?.length === 3 &&
+      sources[0]?.type === "wholeFilm" &&
+      sources[0].layer === sway &&
+      sources[1]?.type === "value" &&
+      sources[1].layer === sway &&
+      sources[1].start === 1 &&
+      sources[2]?.type === "factory" &&
+      sources[2].factory === savedFactory &&
+      sources[2].end === 3,
   );
 
   // 6. Window refusals.
@@ -199,17 +252,17 @@ export async function test_motions_perform_layers(): Promise<void> {
       {
         ...template,
         entryTime: 0,
-        start: 0,
+        offset: 0,
         end: 2,
-        plan: {
-          ...template.plan,
-          duration: 2,
+        motion: {
+          ...template.motion,
+          end: 2,
           contacts: [
             {
               part: "rightHand",
               kind: "grip",
-              from: 0.5,
-              to: 0.75,
+              start: 0.5,
+              end: 0.75,
               support: { kind: "prop", subject: "cup" },
             },
           ],
@@ -224,8 +277,8 @@ export async function test_motions_perform_layers(): Promise<void> {
       () =>
         HumanPerformanceLayers.window(fresh, free, {
           layer: sway,
-          from: 2,
-          to: 2,
+          start: 2,
+          end: 2,
         }),
       (error: AutoMovieMotionHumanRefusal): boolean =>
         error.axis === "layers" && error.kind === "parameter",
@@ -234,8 +287,8 @@ export async function test_motions_perform_layers(): Promise<void> {
         () =>
           HumanPerformanceLayers.window(fresh, gripping, {
             layer: arm,
-            from: 0,
-            to: 1.2,
+            start: 0,
+            end: 1.2,
           }),
         (error: AutoMovieMotionHumanRefusal): boolean =>
           error.kind === "channel" && error.performer === "actor",
@@ -244,8 +297,8 @@ export async function test_motions_perform_layers(): Promise<void> {
         () =>
           HumanPerformanceLayers.window(fresh, free, {
             layer: sway,
-            from: 0,
-            to: 1,
+            start: 0,
+            end: 1,
             anchor: "wave",
           }),
         (error: AutoMovieMotionHumanRefusal): boolean =>
@@ -253,14 +306,14 @@ export async function test_motions_perform_layers(): Promise<void> {
       ) &&
       HumanPerformanceLayers.window(fresh, gripping, {
         layer: arm,
-        from: 1.5,
-        to: 3,
-      }).from === 1.5 &&
+        start: 1.5,
+        end: 3,
+      }).start === 1.5 &&
       HumanPerformanceLayers.window(fresh, gripping, {
         layer: sway,
-        from: 0,
-        to: 3,
-      }).to === 3,
+        start: 0,
+        end: 3,
+      }).end === 3,
   );
 }
 

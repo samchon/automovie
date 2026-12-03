@@ -24,45 +24,62 @@ export namespace hingedChainSide {
   /*
    * A lower bound of twice the hint-side term over a swivel interval: at the
    * peak when the interval holds it, else at the nearer end.
-   * Parameter offset: The mid joint's offset across the axis at a swivel, degrees.
    * Parameter side: The unit hint direction across the axis.
-   * Returns: The bound over `low` to `high` degrees; zero for a limb straight
+   * Returns: A reader, by the mid joint's offset across the axis at a swivel,
+   * degrees, of the bound over `low` to `high` degrees; zero for a limb straight
    * to within rounding.
    */
-  export function bound(
-    offset: (swivel: number) => IAutoMovieVector3,
+  export function prepareBound(
     side: IAutoMovieVector3,
-  ): (low: number, high: number) => number {
-    const circle: ICircle | null = read(offset, side);
-    if (circle === null) return (): number => 0;
-    const { off, reach, phase }: ICircle = circle;
-    const weight: number = 2 * Math.min(1, off / SIDED);
-    const cos = (degrees: number): number =>
-      Math.cos((degrees * Math.PI) / 180);
-    return (low: number, high: number): number => {
-      const next: number = phase + 360 * Math.ceil((low - phase) / 360);
-      const top: number =
-        high - low >= 360 || next <= high
-          ? reach
-          : reach * Math.max(cos(low - phase), cos(high - phase));
-      return Math.max(0, weight * (1 - top) - ROUNDING);
+  ): (
+    offset: (swivel: number) => IAutoMovieVector3,
+  ) => (low: number, high: number) => number {
+    const read: (
+      offset: (swivel: number) => IAutoMovieVector3,
+    ) => ICircle | null = prepareRead(side);
+    return (
+      offset: (swivel: number) => IAutoMovieVector3,
+    ): ((low: number, high: number) => number) => {
+      const circle: ICircle | null = read(offset);
+      if (circle === null) return (): number => 0;
+      const { off, reach, phase }: ICircle = circle;
+      const weight: number = 2 * Math.min(1, off / SIDED);
+      return (low: number, high: number): number => {
+        const next: number = phase + 360 * Math.ceil((low - phase) / 360);
+        const top: number =
+          high - low >= 360 || next <= high
+            ? reach
+            : reach * Math.max(cosine(low - phase), cosine(high - phase));
+        return Math.max(0, weight * (1 - top) - ROUNDING);
+      };
     };
   }
 
   /*
    * The swivel at which the hint-side term is least, the pole of two-bone IK.
-   * Parameter offset: The mid joint's offset across the axis at a swivel, degrees.
    * Parameter side: The unit hint direction across the axis.
-   * Returns: The phase `p`, degrees in [0, 360); null for a limb straight to
+   * Returns: A reader, by the mid joint's offset across the axis at a swivel,
+   * degrees, of the phase `p`, degrees in [0, 360); null for a limb straight to
    * within rounding.
    */
-  export function peak(
-    offset: (swivel: number) => IAutoMovieVector3,
+  export function preparePeak(
     side: IAutoMovieVector3,
-  ): number | null {
-    const circle: ICircle | null = read(offset, side);
-    return circle === null ? null : ((circle.phase % 360) + 360) % 360;
+  ): (offset: (swivel: number) => IAutoMovieVector3) => number | null {
+    const read: (
+      offset: (swivel: number) => IAutoMovieVector3,
+    ) => ICircle | null = prepareRead(side);
+    return (offset: (swivel: number) => IAutoMovieVector3): number | null => {
+      const circle: ICircle | null = read(offset);
+      return circle === null ? null : ((circle.phase % 360) + 360) % 360;
+    };
   }
+}
+
+/*
+ * The cosine of an angle in degrees.
+ */
+function cosine(degrees: number): number {
+  return Math.cos((degrees * Math.PI) / 180);
 }
 
 /*
@@ -95,23 +112,24 @@ interface ICircle {
 }
 
 /*
- * The circle from the offsets at 0 and 90 degrees; null for a limb straight to
- * within rounding.
+ * A reader of the circle from the offsets at 0 and 90 degrees; null for a limb
+ * straight to within rounding.
  */
-function read(
-  offset: (swivel: number) => IAutoMovieVector3,
+function prepareRead(
   side: IAutoMovieVector3,
-): ICircle | null {
-  const zero: IAutoMovieVector3 = offset(0);
-  const quarter: IAutoMovieVector3 = offset(90);
-  const off: number = AutoMovieEngineVector3.length(zero);
-  const across: number = AutoMovieEngineVector3.length(quarter);
-  if (!(off >= 1e-9 && across >= 1e-9)) return null;
-  const a: number = AutoMovieEngineVector3.dot(zero, side) / off;
-  const b: number = AutoMovieEngineVector3.dot(quarter, side) / across;
-  return {
-    off,
-    reach: Math.hypot(a, b),
-    phase: (Math.atan2(b, a) * 180) / Math.PI,
+): (offset: (swivel: number) => IAutoMovieVector3) => ICircle | null {
+  return (offset: (swivel: number) => IAutoMovieVector3): ICircle | null => {
+    const zero: IAutoMovieVector3 = offset(0);
+    const quarter: IAutoMovieVector3 = offset(90);
+    const off: number = AutoMovieEngineVector3.length(zero);
+    const across: number = AutoMovieEngineVector3.length(quarter);
+    if (off < 1e-9 || across < 1e-9) return null;
+    const a: number = AutoMovieEngineVector3.dot(zero, side) / off;
+    const b: number = AutoMovieEngineVector3.dot(quarter, side) / across;
+    return {
+      off,
+      reach: Math.hypot(a, b),
+      phase: (Math.atan2(b, a) * 180) / Math.PI,
+    };
   };
 }

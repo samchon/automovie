@@ -4,12 +4,12 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import { AutoMovieRenderCollisionSource } from "../AutoMovieRenderCollisionSource";
+import { AutoMovieRenderSceneRenderMode } from "../AutoMovieRenderSceneRenderMode";
+import { AutoMovieRenderSceneShadow } from "../AutoMovieRenderSceneShadow";
 import type { IAutoMovieRenderSceneSoftProps } from "../IAutoMovieRenderSceneSoftProps";
 import type { IAutoMovieRenderSoftBodyObject } from "../IAutoMovieRenderSoftBodyObject";
-import { applyShadowParticipation } from "./applyShadowParticipation";
 import { buildSoftBodyObject } from "./buildSoftBodyObject";
-import { AutoMovieRenderCollisionSource } from "../AutoMovieRenderCollisionSource";
-import { restoreRenderModeOnce } from "./restoreRenderModeOnce";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 import { softPropCordSurface } from "./softPropCordSurface";
 
@@ -55,7 +55,7 @@ export function buildSceneSoftProps(
             buildSoftBodyObject(frame);
           projection.object.name = `soft:${subject}`;
           mounted.set(subject, projection);
-          applyShadowParticipation(projection.object);
+          AutoMovieRenderSceneShadow.applyParticipation(projection.object);
           scene.add(projection.object);
         }
         // Placed collision checks read the same particles the tube was drawn through.
@@ -75,7 +75,7 @@ export function buildSceneSoftProps(
         }
       restoreRenderModeState(removals);
     },
-    dispose: restoreRenderModeOnce((): void => {
+    dispose: AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
       closed = true;
       const removals: (() => void)[] = [];
       for (const projection of mounted.values())

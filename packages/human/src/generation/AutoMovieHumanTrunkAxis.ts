@@ -1,12 +1,14 @@
 import {
   AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewParameter,
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanTrunkAxis,
+  IAutoMovieResult,
+  IAutoMovieResultFailure,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieHumanConstructionView } from "./AutoMovieHumanConstructionView";
@@ -86,7 +88,7 @@ export namespace AutoMovieHumanTrunkAxis {
       const knot: IAutoMovieViewPart.IKnot | undefined = world.knots.find(
         (k: IAutoMovieViewPart.IKnot): boolean => k.station === station,
       );
-      const reading = AutoMovieEngineViewOutline.at(radial, station);
+      const reading = AutoMovieEngineViewOutlineRead.at(radial, station);
       if (!reading.success) return reading;
       if (knot === undefined) return fail("Trunk back misses its radial closing station");
       if (knot.jet === undefined)
@@ -111,8 +113,8 @@ export namespace AutoMovieHumanTrunkAxis {
       knots: [],
     };
     for (const station of stations) {
-      const aResult = AutoMovieEngineViewOutline.at(prepared, station);
-      const bResult = AutoMovieEngineViewOutline.at(radial, station);
+      const aResult = AutoMovieEngineViewOutlineRead.at(prepared, station);
+      const bResult = AutoMovieEngineViewOutlineRead.at(radial, station);
       if (!aResult.success) return aResult;
       if (!bResult.success) return bResult;
       const a = aResult.value;
@@ -174,6 +176,6 @@ export namespace AutoMovieHumanTrunkAxis {
 /*
  * A refused trunk axis with its reason.
  */
-function fail(reason: string): IAutoMovieResult.IFailure {
+function fail(reason: string): IAutoMovieResultFailure {
   return { success: false, reason };
 }

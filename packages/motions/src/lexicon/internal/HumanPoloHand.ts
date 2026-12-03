@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -8,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * Read a held tool in the hand's rest frame.
@@ -24,7 +28,7 @@ export function HumanPoloHand(
   const asked: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   const fingers: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(
-      HumanHand.rotation(side, {
+      HumanHand.prepareRotation(side)({
         fingers: asked,
         palm: { x: 0, y: -1, z: 0 },
       }),
@@ -34,11 +38,14 @@ export function HumanPoloHand(
   const shaft: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(
       tool.axis,
-      AutoMovieEngineVector3.scale(fingers, AutoMovieEngineVector3.dot(tool.axis, fingers)),
+      AutoMovieEngineVector3.scale(
+        fingers,
+        AutoMovieEngineVector3.dot(tool.axis, fingers),
+      ),
     ),
   );
   const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    HumanHand.offset(body, side, "grip").point,
+    HumanHand.prepareOffset(body, side, "grip")().point,
     tool.tip,
   );
   return {
@@ -46,7 +53,10 @@ export function HumanPoloHand(
     shaft,
     along: AutoMovieEngineVector3.dot(point, fingers),
     out: AutoMovieEngineVector3.dot(point, shaft),
-    across: AutoMovieEngineVector3.dot(point, AutoMovieEngineVector3.cross(fingers, shaft)),
+    across: AutoMovieEngineVector3.dot(
+      point,
+      AutoMovieEngineVector3.cross(fingers, shaft),
+    ),
   };
 }
 
@@ -143,53 +153,71 @@ export namespace HumanPoloHand {
    * Parameter deviation: The wrist's deviation, radians, positive ulnar.
    * Returns: The wrist, the hand's rotation and the working point.
    */
-  export function place(
+  export function preparePlace(
     hand: IHand,
     plane: IPlane,
+  ): (
     shoulder: IAutoMovieVector3,
     wrist: number,
     arm: number,
     deviation: number,
-  ): IStation {
-    const r: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(plane.u, Math.cos(arm)),
-      AutoMovieEngineVector3.scale(plane.w, Math.sin(arm)),
+  ) => IStation {
+    const off: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      plane.normal,
+      hand.across,
     );
-    const a: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(plane.u, -Math.sin(arm)),
-      AutoMovieEngineVector3.scale(plane.w, Math.cos(arm)),
+    const back: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      plane.normal,
+      -hand.across,
     );
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.scale(r, Math.cos(deviation)),
-      AutoMovieEngineVector3.scale(a, Math.sin(deviation)),
-    );
-    const shaft: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(r, Math.sin(deviation)),
-        AutoMovieEngineVector3.scale(a, Math.cos(deviation)),
-      ),
-      -1,
-    );
-    const joint: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(shoulder, AutoMovieEngineVector3.scale(plane.normal, hand.across)),
-      AutoMovieEngineVector3.scale(r, wrist),
-    );
-    return {
-      wrist: joint,
-      rotation: HumanHand.align(
-        { normal: hand.fingers, forward: hand.shaft },
-        { normal: toward, forward: shaft },
-      ),
-      head: AutoMovieEngineVector3.add(
-        joint,
+    const align: ReturnType<typeof prepareAlignHumanHandSurface> =
+      prepareAlignHumanHandSurface({
+        normal: hand.fingers,
+        forward: hand.shaft,
+      });
+    return (
+      shoulder: IAutoMovieVector3,
+      wrist: number,
+      arm: number,
+      deviation: number,
+    ): IStation => {
+      const r: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(plane.u, Math.cos(arm)),
+        AutoMovieEngineVector3.scale(plane.w, Math.sin(arm)),
+      );
+      const a: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(plane.u, -Math.sin(arm)),
+        AutoMovieEngineVector3.scale(plane.w, Math.cos(arm)),
+      );
+      const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.scale(r, Math.cos(deviation)),
+        AutoMovieEngineVector3.scale(a, Math.sin(deviation)),
+      );
+      const shaft: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(toward, hand.along),
-            AutoMovieEngineVector3.scale(shaft, hand.out),
-          ),
-          AutoMovieEngineVector3.scale(plane.normal, -hand.across),
+          AutoMovieEngineVector3.scale(r, Math.sin(deviation)),
+          AutoMovieEngineVector3.scale(a, Math.cos(deviation)),
         ),
-      ),
+        -1,
+      );
+      const joint: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.add(shoulder, off),
+        AutoMovieEngineVector3.scale(r, wrist),
+      );
+      return {
+        wrist: joint,
+        rotation: align({ normal: toward, forward: shaft }),
+        head: AutoMovieEngineVector3.add(
+          joint,
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.add(
+              AutoMovieEngineVector3.scale(toward, hand.along),
+              AutoMovieEngineVector3.scale(shaft, hand.out),
+            ),
+            back,
+          ),
+        ),
+      };
     };
   }
 
@@ -238,14 +266,14 @@ export namespace HumanPoloHand {
    * Parameter hand: The held tool in the hand's frame.
    * Parameter wrist: The wrist's distance from the shoulder, metres.
    * Parameter distance: The working point's distance asked, metres.
-   * Returns: The deviation, radians, positive ulnar; NaN when no deviation
+   * Returns: The deviation, radians, positive ulnar; null when no deviation
    * gives that distance.
    */
   export function deviation(
     hand: IHand,
     wrist: number,
     distance: number,
-  ): number {
+  ): number | null {
     const cosine: number =
       (distance * distance -
         wrist * wrist -
@@ -254,6 +282,6 @@ export namespace HumanPoloHand {
       (2 * wrist * Math.hypot(hand.along, hand.out));
     return Math.abs(cosine) <= 1
       ? Math.acos(cosine) - Math.atan2(hand.out, hand.along)
-      : NaN;
+      : null;
   }
 }

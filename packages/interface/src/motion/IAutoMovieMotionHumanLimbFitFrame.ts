@@ -11,7 +11,7 @@ import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
  * the frame is the fit solved in the world, moved. The fitted pose is handed
  * back with the caller's own root, since a limb fit changes the limb's joints
  * and not the root; its seed (the swivel and branch of
- * `fitSeededChainToTarget`) lives in the chain root's bone-local frame, which a
+ * `prepareFitSeededChainToTarget`) lives in the chain root's bone-local frame, which a
  * turn about +Y and a floor translation leave as they are, so it is handed back
  * unchanged. A goal attached to a bone (`on`), or kept clear of or resting on
  * other bodies' colliders (`clear`, `rests`), names world things the frame

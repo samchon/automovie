@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmAngles,
@@ -9,8 +12,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { prepareHumanPlacedWrist } from "../../compose/internal/humanPlacedWrist";
+import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 
 /*
  * The arms of the cross-body shoulder stretch (`stretch`): the stretched arm
@@ -24,11 +31,11 @@ export namespace stretchCrossBody {
   /*
    * The two arms' primitives.
    * Parameter props: The body, the stretched side, the stretch's seconds, each
-   * arm's resting angles, the weight over time and the heading's forward.
+   * arm's resting angles, the weight over time and the entry heading.
    * Returns: The primitives.
    */
   export function arms(props: IArmsProps): IAutoMovieMotionHumanPrimitive[] {
-    const { body, side, rest, weight, forward } = props;
+    const { body, side, rest, weight, forward, yaw } = props;
     const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
     const other: AutoMovieHumanSide = side === "right" ? "left" : "right";
     const sign: number = side === "left" ? 1 : -1;
@@ -37,35 +44,61 @@ export namespace stretchCrossBody {
       y: m.shoulderHeight,
       z: 0.35 * (m.upperArm + m.forearm),
     };
-    const shoulderRest: IAutoMovieVector3 = body.rest.get(`${side}UpperArm`)!;
+    const shoulderRest: IAutoMovieVector3 =
+      body.rest[
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftUpperArm
+          : AutoMovieEngineBoneIndex.rightUpperArm
+      ]!;
     const pressure: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       forward,
       m.forearmRadius + m.upperArmRadius,
     );
-    const frame: (
+    const back: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
+    const across: IAutoMovieVector3 = { x: -sign, y: 0, z: 0 };
+    // Bind the target geometry once, as Godot's animation mixer binds its
+    // track cache before playback. The sampled root still places both points.
+    const fixed: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw,
+    });
+    const facing: IAutoMovieVector3 = fixed.direction(back);
+    const fingers: IAutoMovieVector3 = fixed.direction(across);
+    const palm: ReturnType<ReturnType<typeof HumanHand.prepareOffset>> =
+      HumanHand.prepareOffset(body, side, "palm", "flat")();
+    const wrist: ReturnType<typeof prepareHumanHandSurface> =
+      prepareHumanHandSurface(
+        palm.point,
+        prepareAlignHumanHandSurface(palm)({
+          normal: facing,
+          forward: fingers,
+        }),
+      );
+    const wristOf: ReturnType<typeof prepareHumanPlacedWrist> =
+      prepareHumanPlacedWrist(body, side);
+    function frame(
       posture: IAutoMovieMotionHumanPosture,
-    ) => ReturnType<typeof HumanFrame.prepare> = (
+    ): ReturnType<typeof prepareHumanFrame> {
+      return Object.is(posture.yaw, yaw)
+        ? fixed
+        : prepareHumanFrame({ origin: posture.root, yaw: posture.yaw });
+    }
+    function reach(
       posture: IAutoMovieMotionHumanPosture,
-    ): ReturnType<typeof HumanFrame.prepare> =>
-      HumanFrame.prepare({ origin: posture.root, yaw: posture.yaw });
-    const reach: (
-      posture: IAutoMovieMotionHumanPosture,
-      floor: ReturnType<typeof HumanFrame.prepare>,
-    ) => IAutoMovieVector3 = (
-      posture: IAutoMovieMotionHumanPosture,
-      floor: ReturnType<typeof HumanFrame.prepare>,
-    ): IAutoMovieVector3 =>
-      floor.point(target, {
+      floor: ReturnType<typeof prepareHumanFrame>,
+    ): IAutoMovieVector3 {
+      return floor.point(target, {
         x: posture.root.x,
         y: 0,
         z: posture.root.z,
       });
+    }
     return [
-      ...AutoMovieMotionHumanPlaced.arm({
+      ...humanPlacedArm({
         body,
         side,
-        from: 0,
-        to: props.duration,
+        start: 0,
+        end: props.duration,
         rest: rest(side),
         weight,
         // The wrist, not the palm, is carried past the other shoulder: the
@@ -73,38 +106,46 @@ export namespace stretchCrossBody {
         place: (
           posture: IAutoMovieMotionHumanPosture,
         ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => {
-          const floor: ReturnType<typeof HumanFrame.prepare> = frame(posture);
-          const at: Parameters<typeof AutoMovieMotionHumanPlaced.wrist>[2] = {
+          const floor: ReturnType<typeof prepareHumanFrame> = frame(posture);
+          const at: Parameters<typeof wristOf>[0] = {
             point: reach(posture, floor),
-            facing: floor.direction({ x: 0, y: 0, z: -1 }),
-            forward: floor.direction({ x: -sign, y: 0, z: 0 }),
+            facing: floor === fixed ? { ...facing } : floor.direction(back),
+            forward: floor === fixed ? { ...fingers } : floor.direction(across),
           };
           const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
             at.point,
-            AutoMovieMotionHumanPlaced.wrist(body, side, at),
+            floor === fixed
+              ? wrist(at.point).point
+              : wristOf(at),
           );
           return { ...at, point: AutoMovieEngineVector3.add(at.point, off) };
         },
         bend: "forward",
       }),
-      ...AutoMovieMotionHumanPlaced.arm({
+      ...humanPlacedArm({
         body,
         side: other,
-        from: 0,
-        to: props.duration,
+        start: 0,
+        end: props.duration,
         rest: rest(other),
         weight,
         place: (
           posture: IAutoMovieMotionHumanPosture,
         ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => {
-          const floor: ReturnType<typeof HumanFrame.prepare> = frame(posture);
-          const shoulder: IAutoMovieVector3 = floor.point(shoulderRest);
+          const floor: ReturnType<typeof prepareHumanFrame> = frame(posture);
+          const shoulder: IAutoMovieVector3 = floor.point(
+            shoulderRest,
+            posture.root,
+          );
           return {
             point: AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.lerp(reach(posture, floor), shoulder, 0.45),
+              AutoMovieEngineVector3.prepareLerp(
+                reach(posture, floor),
+                shoulder,
+              )(0.45),
               pressure,
             ),
-            facing: floor.direction({ x: 0, y: 0, z: -1 }),
+            facing: floor === fixed ? { ...facing } : floor.direction(back),
           };
         },
         bend: "folded",
@@ -121,6 +162,7 @@ type IArmsProps = {
   side: AutoMovieHumanSide;
   duration: number;
   rest: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanArmAngles.IAngles;
-  weight: (seconds: number) => number;
+  weight: (t: number) => number;
   forward: IAutoMovieVector3;
+  yaw: number;
 };

@@ -5,9 +5,9 @@ import type {
   IAutoMovieDrawnPass,
 } from "@automovie/interface";
 import {
-  AutoMovieRenderMp4SrgbColour,
   AutoMovieRenderDelivery,
   AutoMovieRenderDraw,
+  AutoMovieRenderMp4SrgbColour,
   AutoMovieRenderVideo,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
@@ -39,11 +39,9 @@ import { writeDeliveryMp4Header } from "../internal/writeDeliveryMp4Header";
  *    and `controls/` byte for byte and installs a `blocked` report whose
  *    `source.sha256` differs from the kept film's.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Runs the CLI render with render's real composer and validators over a fake draw session and FFmpeg boundary and reads the published folder; channels left in staging, a record bound to another film, digests of other bytes or a blocked attempt that replaced the channels fails.
- * @evidence contracts/development/testing.md#independent-expectations Digests are recomputed with Node's SHA-256 over the published files; the default folder is the documented `media/automovie/<film>/videos`; the blocked file differs from the conforming one only in the colour range the profile check reads.
- * @evidence contracts/development/testing.md#distinguishing-cases An explicit and a default folder, a published and a blocked attempt, and admitted against refused pass lists; drawing order and conventions are owned by `test_draw_drawn_video_passes`.
- * @evidence contracts/development/testing.md#execution-ownership A portable unit discovered as `test_cli_render_control_channels`; it owns an isolated temporary directory and runs no FFmpeg, browser or device.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each naming the input and the behavior it pins.
+ * @evidence contracts/development/common.md#meaningful-documentation Describes guide-pass admission, default and explicit channel locations, file identity and preservation on blocked delivery.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls guide-pass admission and runs the CLI render with draw and encoder fixtures. Reads the installed channel records and frame files, then checks both old products and the blocked attempt's report after a limited-range refusal.
+ * @evidence contracts/development/testing.md#independent-expectations Uses literal ordered pass names, the documented default folder, and SHA-256 computed independently from the written film and frame bytes. A single limited-range header supplies the refusal.
  */
 export async function test_cli_render_control_channels(): Promise<void> {
   // 1. Admission.
@@ -59,14 +57,17 @@ export async function test_cli_render_control_channels(): Promise<void> {
   ] as const)
     TestValidator.predicate(
       `${passes.join(",")} is refused`,
-      throwsError((): unknown => AutoMovieRenderDraw.admitControlPasses(passes), reason),
+      throwsError(
+        (): unknown => AutoMovieRenderDraw.admitControlPasses(passes),
+        reason,
+      ),
     );
 
   const root: string = await fs.mkdtemp(
     path.join(os.tmpdir(), "automovie-controls-"),
   );
-  const header: (fullRange: boolean) => Buffer = (fullRange: boolean): Buffer =>
-    writeDeliveryMp4Header({
+  function header(fullRange: boolean): Buffer {
+    return writeDeliveryMp4Header({
       movieTimescale: 4,
       video: {
         timescale: 4,
@@ -78,77 +79,77 @@ export async function test_cli_render_control_channels(): Promise<void> {
         colour: { primaries: 1, transfer: 13, matrix: 1, fullRange },
       },
     });
+  }
   let encoded: Buffer = header(true);
-  const fixture: (
+  function fixture(
     out?: string,
-  ) => Parameters<typeof AutoMovieCliRender.renderVideo>[0] = (
-    out?: string,
-  ): Parameters<typeof AutoMovieCliRender.renderVideo>[0] => ({
-    host: {
-      render: {
-        AutoMovieRenderVideo,
-        createAutoMovieLoudnessMeter: AutoMovieEngineSound.createLoudnessMeter,
-        AutoMovieRenderMp4SrgbColour,
-        AutoMovieRenderDelivery,
-      },
-      session: async () => ({
-        backend: "fixture",
-        subject: {
-          name: "test",
-          durationSeconds: 1,
-          fps: 4,
-          width: 2,
-          height: 2,
-          views: [],
-          marks: [],
-          drawables: [],
+  ): Parameters<typeof AutoMovieCliRender.renderVideo>[0] {
+    return {
+      host: {
+        render: {
+          AutoMovieRenderVideo,
+          createAutoMovieLoudnessMeter:
+            AutoMovieEngineSound.createLoudnessMeter,
+          AutoMovieRenderMp4SrgbColour,
+          AutoMovieRenderDelivery,
         },
-        frame: async (
-          _seconds: number,
-          passes: readonly AutoMovieInspectionShade[],
-        ): Promise<IAutoMovieDrawnPass[]> =>
-          passes.map(
-            (
-              pass: AutoMovieInspectionShade,
-              slot: number,
-            ): IAutoMovieDrawnPass => ({
-              pass,
-              picture: {
-                width: 2,
-                height: 2,
-                pixels: new Uint8ClampedArray(16).fill(255 - slot * 60),
-              },
-              ...(pass === "mask" ? { semanticMask: null } : {}),
-            }),
-          ),
-        // No sound list, so the dialogue mouths are never handed.
-        speak: async (): Promise<void> => {},
-        close: async (): Promise<void> => {},
-      }),
-    },
-    subject: null,
-    root,
-    ...(out === undefined ? {} : { out }),
-    props: null,
-    ffmpeg: "fixture-ffmpeg",
-    passes: ["depth", "mask"],
-  });
-  const run: NonNullable<Parameters<typeof AutoMovieCliRender.renderVideo>[1]> = async (
-    _binary,
-    args,
-  ) => {
+        session: async () => ({
+          backend: "fixture",
+          subject: {
+            name: "test",
+            durationSeconds: 1,
+            fps: 4,
+            width: 2,
+            height: 2,
+            views: [],
+            marks: [],
+            drawables: [],
+          },
+          frame: async (
+            _seconds: number,
+            passes: readonly AutoMovieInspectionShade[],
+          ): Promise<IAutoMovieDrawnPass[]> =>
+            passes.map(
+              (
+                pass: AutoMovieInspectionShade,
+                slot: number,
+              ): IAutoMovieDrawnPass => ({
+                pass,
+                picture: {
+                  width: 2,
+                  height: 2,
+                  pixels: new Uint8ClampedArray(16).fill(255 - slot * 60),
+                },
+                ...(pass === "mask" ? { semanticMask: null } : {}),
+              }),
+            ),
+          // No sound list, so the dialogue mouths are never handed.
+          speak: async (): Promise<void> => {},
+          close: async (): Promise<void> => {},
+        }),
+      },
+      subject: null,
+      root,
+      ...(out === undefined ? {} : { out }),
+      props: null,
+      ffmpeg: "fixture-ffmpeg",
+      passes: ["depth", "mask"],
+    };
+  }
+  const run: NonNullable<
+    Parameters<typeof AutoMovieCliRender.renderVideo>[1]
+  > = async (_binary, args) => {
     if (!args.includes("-xerror")) {
       await fs.writeFile(args.at(-1)!, encoded);
       return "";
     }
     return videoLog();
   };
-  const sha256: (bytes: Buffer) => string = (bytes: Buffer): string =>
-    createHash("sha256").update(bytes).digest("hex");
-  const readFolder: (folder: string) => Promise<Map<string, Buffer>> = async (
-    folder: string,
-  ): Promise<Map<string, Buffer>> =>
-    new Map(
+  function sha256(bytes: Buffer): string {
+    return createHash("sha256").update(bytes).digest("hex");
+  }
+  async function readFolder(folder: string): Promise<Map<string, Buffer>> {
+    return new Map(
       await Promise.all(
         (await fs.readdir(folder)).map(
           async (name: string): Promise<[string, Buffer]> => [
@@ -158,6 +159,7 @@ export async function test_cli_render_control_channels(): Promise<void> {
         ),
       ),
     );
+  }
 
   try {
     // 2. Published into --out.
@@ -230,7 +232,10 @@ export async function test_cli_render_control_channels(): Promise<void> {
     // 4. A blocked attempt keeps the former film and channels.
     const keptFilm: Buffer = await fs.readFile(path.join(out, "film.mp4"));
     encoded = header(false);
-    const published: boolean = await AutoMovieCliRender.renderVideo(fixture("out"), run)
+    const published: boolean = await AutoMovieCliRender.renderVideo(
+      fixture("out"),
+      run,
+    )
       .then((): boolean => true)
       .catch((): boolean => false);
     if (published) throw new Error("A limited-range file was published");

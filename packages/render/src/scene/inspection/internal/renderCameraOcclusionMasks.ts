@@ -34,8 +34,7 @@ export function renderCameraOcclusionMasks(
   } = props;
   const context: WebGLRenderingContext | WebGL2RenderingContext =
     renderer.getContext();
-  const restoreFramebuffer: () => void =
-    captureFramebufferRestore(renderer);
+  const restoreFramebuffer: () => void = captureFramebufferRestore(renderer);
   const background: THREE.Scene["background"] = scene.background;
   const renderTarget: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(
     region.width,
@@ -91,15 +90,13 @@ export function renderCameraOcclusionMasks(
       context.getParameter(context.DEPTH_BITS) !== depthBits
     )
       return {
-        status: "unsupported",
+        success: false,
         reason: "delivery scratch depth precision mismatch",
       };
     const bytes: Uint8Array = new Uint8Array(region.width * region.height * 4);
-    const read: (
+    function read(
       isolated?: Uint8Array,
-    ) => ReturnType<typeof countCameraOcclusionPixels> = (
-      isolated?: Uint8Array,
-    ): ReturnType<typeof countCameraOcclusionPixels> => {
+    ): ReturnType<typeof countCameraOcclusionPixels> {
       bytes.fill(127);
       renderer.render(scene, camera);
       renderer.readRenderTargetPixels(
@@ -117,36 +114,36 @@ export function renderCameraOcclusionMasks(
         factor,
         isolated,
       });
-    };
+    }
     scene.background = new THREE.Color(0x000000);
     for (const drawable of drawables) {
       drawable.mesh.material = drawable.required ? white : black;
       if (!drawable.required) drawable.mesh.layers.mask = 0;
     }
-    const isolated: ReturnType<typeof countCameraOcclusionPixels> =
-      read();
+    const isolated: ReturnType<typeof countCameraOcclusionPixels> = read();
     if (isolated === undefined)
       return {
-        status: "unsupported",
+        success: false,
         reason: "invalid isolated delivery pixels",
       };
     if (passes === 1 || isolated.count === 0)
       return {
-        status: "measured",
+        success: true,
         passes: 1,
         pixels: { isolated: isolated.count, visible: isolated.count },
       };
     for (const drawable of drawables)
       drawable.mesh.layers.mask = drawable.layers;
-    const composite: ReturnType<typeof countCameraOcclusionPixels> =
-      read(isolated.occupancy);
+    const composite: ReturnType<typeof countCameraOcclusionPixels> = read(
+      isolated.occupancy,
+    );
     if (composite === undefined)
       return {
-        status: "unsupported",
+        success: false,
         reason: "composite pixels fall outside the isolated subject",
       };
     return {
-      status: "measured",
+      success: true,
       passes,
       pixels: { isolated: isolated.count, visible: composite.count },
     };

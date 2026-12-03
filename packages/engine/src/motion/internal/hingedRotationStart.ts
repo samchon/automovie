@@ -1,8 +1,10 @@
-import type { IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMoviePreparedChainPlant,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
-import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
+import type { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { prepareChainPlant } from "./prepareChainPlant";
 
 /*
  * The swivel at which a hinged chain's end joint needs the least articulation
@@ -10,7 +12,7 @@ import { prepareChainPlant } from "./prepareChainPlant";
  *
  * On one bend branch the root's bone-local rotation is a first harmonic of the
  * half swivel, `upper(s) = cos(s/2) C + sin(s/2) S`
- * (`AutoMovieEngineHingedArmSwivel.IHarmonic`), and the mid rotation is fixed. A unit
+ * (`IAutoMovieHingedArmSwivel.IHarmonic`), and the mid rotation is fixed. A unit
  * quaternion's inverse is its conjugate, which is linear, so the end joint's
  * required bone-local articulation `restInv (W upper(s) Lr lower)^-1 R` is
  * `cos(s/2) X + sin(s/2) Y`, with `X` and `Y` its values at swivels 0 and 180
@@ -22,36 +24,72 @@ import { prepareChainPlant } from "./prepareChainPlant";
  * then met.
  * Parameter prepared: The chain's preparation: the root's world rotation, the mid
  * joint's rest rotation and the end joint's base rotation.
- * Parameter posed: The branch's poser, bone-local root and mid rotations at a
- * swivel in degrees.
- * Parameter wanted: The requested world rotation of the end joint.
- * Returns: The swivel, degrees in [0, 360); null when the articulation's scalar
- * part vanishes at both swivels read, so no direction is preferred.
+ * Returns: A reader, by the requested world rotation of the end joint and then
+ * the branch's poser, bone-local root and mid rotations at a swivel in degrees,
+ * of the swivel, degrees in [0, 360); null when the articulation's scalar part
+ * vanishes at both swivels read, so no direction is preferred.
  */
-export function hingedRotationStart(
+export function prepareHingedRotationStart(
   prepared: Pick<
-    NonNullable<ReturnType<typeof prepareChainPlant>>,
+    IAutoMoviePreparedChainPlant,
     "upper" | "lowerRotation" | "effectorBaseRotation"
   >,
-  posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+): (
   wanted: IAutoMovieQuaternion,
-): number | null {
-  const zero: ReturnType<ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>> = posed(0);
-  const into: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(prepared.upper.worldRotation),
-    AutoMovieEngineQuaternion.normalize(wanted),
+) => (
+  posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+) => number | null {
+  const intoUpper: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    prepared.upper.worldRotation,
   );
-  const out: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(prepared.effectorBaseRotation),
-    AutoMovieEngineQuaternion.inverse(AutoMovieEngineQuaternion.multiply(prepared.lowerRotation, zero.lower)),
+  const intoEffector: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    prepared.effectorBaseRotation,
   );
-  const local = (upper: IAutoMovieQuaternion): IAutoMovieQuaternion =>
+  return (
+    wanted: IAutoMovieQuaternion,
+  ): ((
+    posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+  ) => number | null) => {
+    const into: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      intoUpper,
+      AutoMovieEngineQuaternion.normalize(wanted),
+    );
+    return (
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+    ): number | null => {
+      const zero: AutoMovieEngineHingedArmSwivel.IPoseResult = posed(0);
+      const out: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        intoEffector,
+        AutoMovieEngineQuaternion.inverse(
+          AutoMovieEngineQuaternion.multiply(
+            prepared.lowerRotation,
+            zero.lower,
+          ),
+        ),
+      );
+      const local: (upper: IAutoMovieQuaternion) => IAutoMovieQuaternion =
+        prepareLocal(out, into);
+      const a: number = local(zero.upper).w;
+      const b: number = local(posed(180).upper).w;
+      if (Math.hypot(a, b) <= 1e-12) return null;
+      return ((((2 * Math.atan2(b, a) * 180) / Math.PI) % 360) + 360) % 360;
+    };
+  };
+}
+
+/*
+ * A reader of the end joint's articulation by the root's rotation.
+ */
+function prepareLocal(
+  out: IAutoMovieQuaternion,
+  into: IAutoMovieQuaternion,
+): (upper: IAutoMovieQuaternion) => IAutoMovieQuaternion {
+  return (upper: IAutoMovieQuaternion): IAutoMovieQuaternion =>
     AutoMovieEngineQuaternion.multiply(
       out,
-      AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.inverse(upper), into),
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.inverse(upper),
+        into,
+      ),
     );
-  const a: number = local(zero.upper).w;
-  const b: number = local(posed(180).upper).w;
-  if (!(Math.hypot(a, b) > 1e-12)) return null;
-  return ((((2 * Math.atan2(b, a) * 180) / Math.PI) % 360) + 360) % 360;
 }

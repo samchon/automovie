@@ -1,6 +1,11 @@
-import type { IAutoMovieJointPose } from "@automovie/interface";
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody, AutoMovieArchetypeQuadrupedSkeleton, AutoMovieArchetypeHorse } from "../../animals";
+import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
 import { EquineHarness } from "../../animals/equine/EquineHarness";
 import { EquineSaddle } from "../../animals/equine/EquineSaddle";
 import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
@@ -14,48 +19,50 @@ import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 export function archetypeCaptureAnimals(): Readonly<
   Record<string, archetypeCaptureCatalog.ISubject>
 > {
-  const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> = AutoMovieArchetypeHorse.create(
-    { tack: "both" },
-    12,
-  );
+  const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
+    AutoMovieArchetypeHorse.create({ tack: "both" }, 12);
   const bones: Set<string> = new Set(
-    AutoMovieArchetypeQuadrupedSkeleton.of(horse).bones.map(
+    AutoMovieArchetypeQuadrupedSkeleton.prepareOf(horse)(horse).bones.map(
       (
         bone: ReturnType<
-          typeof AutoMovieArchetypeQuadrupedSkeleton.of
+          ReturnType<typeof AutoMovieArchetypeQuadrupedSkeleton.prepareOf>
         >["bones"][number],
       ): string => bone.bone,
     ),
   );
-  const parts: Record<string, AutoMovieArchetypeQuadrupedBody.Bone> = {};
-  const contacts: Record<string, AutoMovieArchetypeQuadrupedBody.Bone> = {};
-  const head: Set<string> = new Set([
-    ...EquineHarness.HEAD,
-    ...EquineSaddle.HEAD,
-  ]);
-  for (const part of horse.parts)
-    if (!bones.has(part.id))
-      parts[part.id] = head.has(part.id) ? "head" : "trunk";
-  for (const contact of horse.affordances) contacts[contact.id] = "trunk";
+  const head: readonly string[] = [...EquineHarness.HEAD, ...EquineSaddle.HEAD];
+  // The carrier of each part and contact at its place; a bone part has none.
+  const parts: (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[] =
+    horse.parts.map(
+      (part: IAutoMovieModelPart): AutoMovieArchetypeQuadrupedBody.Bone | undefined =>
+        bones.has(part.id) ? undefined : head.includes(part.id) ? "head" : "trunk",
+    );
+  const contacts: AutoMovieArchetypeQuadrupedBody.Bone[] =
+    horse.affordances.map(
+      (): AutoMovieArchetypeQuadrupedBody.Bone => "trunk",
+    );
 
   /*
    * An authored test angle isolates each axial control without changing the
    * rest input.
    */
-  const turn: (
+  function turn(
     bone: AutoMovieArchetypeQuadrupedBody.Bone,
-  ) => ReturnType<typeof AutoMovieArchetypeHorse.create> = (
-    bone: AutoMovieArchetypeQuadrupedBody.Bone,
-  ): ReturnType<typeof AutoMovieArchetypeHorse.create> =>
-    AutoMovieArchetypeQuadrupedSkeleton.pose(
+  ): ReturnType<typeof AutoMovieArchetypeHorse.create> {
+    const joints: Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">[] =
+      [];
+    joints[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = {
+      flexion: 20,
+      abduction: 0,
+      twist: 0,
+    };
+    return AutoMovieArchetypeQuadrupedSkeleton.pose(
       horse,
-      new Map<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">
-      >([[bone, { flexion: 20, abduction: 0, twist: 0 }]]),
+      joints,
       parts,
       contacts,
     );
+  }
   const subject: archetypeCaptureCatalog.ISubject =
     archetypeCaptureSubject.still({
       "horse-rest": horse,

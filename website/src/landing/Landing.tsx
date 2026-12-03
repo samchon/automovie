@@ -377,8 +377,8 @@ export function Landing(): ReactElement {
           </li>
           <li>
             <p>
-              Open it in a coding agent that reads AGENTS.md or CLAUDE.md, and
-              say what to make.
+              Open it in a coding agent that reads AGENTS.md and say what to
+              make.
             </p>
             <blockquote className="am-prompt">
               Write a three-minute short about two sparring partners whose

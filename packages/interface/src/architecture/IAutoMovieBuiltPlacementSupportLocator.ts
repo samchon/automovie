@@ -1,4 +1,5 @@
 import type { IAutoMovieBuiltPlacementBodyLocator } from "./IAutoMovieBuiltPlacementBodyLocator";
+import type { IAutoMovieBuiltPlacementSupportLocatorSurface } from "./IAutoMovieBuiltPlacementSupportLocatorSurface";
 
 /**
  * A named target against which a building body's support can be checked.
@@ -13,10 +14,4 @@ import type { IAutoMovieBuiltPlacementBodyLocator } from "./IAutoMovieBuiltPlace
  */
 export type IAutoMovieBuiltPlacementSupportLocator =
   | IAutoMovieBuiltPlacementBodyLocator
-  | {
-      /** Address an authored support surface and its height rule. */
-      kind: "surface";
-
-      /** Stable surface identity inside the queried built environment. */
-      id: string;
-    };
+  | IAutoMovieBuiltPlacementSupportLocatorSurface;

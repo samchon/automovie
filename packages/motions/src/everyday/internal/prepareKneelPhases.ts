@@ -9,7 +9,7 @@ import { kneelKeys } from "./kneelKeys";
 import { prepareKneelFoot } from "./prepareKneelFoot";
 
 /*
- * Prepare the two foot courses and fixed root line or seated-back arc for each
+ * Prepare the two foot trajectories and fixed root line or seated-back arc for each
  * existing kneeling phase. The clock and body solves retain their owners.
  * Parameter body: The unchanged body used by every phase.
  * Parameter keys: The immutable solved authored keys.
@@ -82,8 +82,8 @@ interface IPhase {
   feet: Record<AutoMovieHumanSide, ReturnType<typeof prepareKneelFoot>>;
 
   /*
-   * The fixed line or seated-back arc, absent while the dynamic balance course
+   * The fixed line or seated-back arc, absent while the dynamic balance trajectory
    * owns the root.
    */
-  root?: (share: number) => IAutoMovieVector3;
+  root?: (ratio: number) => IAutoMovieVector3;
 }

@@ -7,10 +7,10 @@ import type { IAutoMovieHumanHeadEarRidge } from "./IAutoMovieHumanHeadEarRidge"
  */
 export namespace IAutoMovieHumanHeadEarRidgeAxis {
   /**
-   * Result of AutoMovieHumanHeadEarRidgeAxis.of. Keep course points while a
+   * Result of AutoMovieHumanHeadEarRidgeAxis.of. Keep path points while a
    * borrowed fork owns its entire initial plane.
    */
-  export type IOfResult = {
+  export interface IOfResult {
     /**
      * Continuous ridge axis in calibration millimetres, evaluated in the
      * original ear frame.
@@ -21,5 +21,5 @@ export namespace IAutoMovieHumanHeadEarRidgeAxis {
      * coordinates.
      */
     coordinates: IAutoMovieHumanHeadEarRidge.IRidge["coordinates"];
-  };
+  }
 }

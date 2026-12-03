@@ -30,7 +30,7 @@ Measured 2026-11-17 by `test/src/reference-conics/FamilyConicArmscyeJoin.ts` on 
 
 ## Today's construction
 
-The trunk's sections are clipped at the sagittal plane 151 mm from the median plane. The arm's course leaves through two thorax datums square to that plane; its first knot stands at station 32 (z = 153) and its rail at 42. A port band spans from a recorded loop on the trunk's chart (a centre, two semi-axes and one share per clock) to the arm's rail, and a cutter family digs the slit under the arm out of the band.
+The trunk's sections are clipped at the sagittal plane 151 mm from the median plane. The arm's path leaves through two thorax datums square to that plane; its first knot stands at station 32 (z = 153) and its rail at 42. A port band spans from a recorded loop on the trunk's chart (a centre, two semi-axes and one share per clock) to the arm's rail, and a cutter family digs the slit under the arm out of the band.
 
 For a person the recorded loop is re-levelled per clock in the arm's caliper frame at station 42 (`AutoMovieHumanF1NativeRootLevel`). f1's frame is bit-identical to the recorded basis, so f1 never runs that solve. A person whose arm frame tilts by 0.07 degrees (an upper arm 0.9 times as long) is refused under the arm, where the level is not monotone along the control's ray: recorded level 0.25538, 0.25671 in the tilted frame, 0.26078 at the loop's centre. The refusal is one-sided: the same tilt of the other sign (an upper arm 1.1 times as long) is solved.
 
@@ -52,7 +52,7 @@ In the arm's first section plane (z = 153, leaning 1.4 degrees from sagittal):
 | Upper arc: anterior fold, cap, posterior fold | trunk stations 530 to 620, front and back | The trunk's skin cut by the plane and the arm's section stand 0.1 to 1.0 mm apart, the trunk outside, their normals turned 1 to 10 degrees. One line, drawn twice. |
 | The same arc, round the arm's first ring | arm phases 190 to 350 degrees | The ring stands 0.02 to 1.7 mm from the trunk's skin and changes side seven times, at 1.6 to 4.8 degrees. A trace has no transversal contact to follow. |
 | Fold feet | arm phases 10 to 40 and 170 to 180 degrees | The arm's wall leaves the trunk's solid 1.2 to 3.8 mm past its first station, at 23 to 70 degrees. |
-| Under the arm | arm phases 50 to 160 degrees | The arm's first ring stands outside the trunk's solid by 2.1 to 8.6 mm: at that ring the walls do not meet, and they do a few millimetres inward of it (below). The plane's cut of the trunk runs inside the arm's tube there (radius 1 to 12 mm about the arm's course against the arm's 39 to 41). |
+| Under the arm | arm phases 50 to 160 degrees | The arm's first ring stands outside the trunk's solid by 2.1 to 8.6 mm: at that ring the walls do not meet, and they do a few millimetres inward of it (below). The plane's cut of the trunk runs inside the arm's tube there (radius 1 to 12 mm about the arm's path against the arm's 39 to 41). |
 
 Farther out the upper arc opens: at z = 158 the gap reaches 2.7 mm at the cap, at z = 163 it reaches 4.4 mm.
 
@@ -91,7 +91,7 @@ Taken from `AutoMovieEngineConstructionSharedLoop.create`, `AutoMovieEngineSolid
 ## Order of work
 
 1. **The trunk under the arm.** Fit the trunk's wall at the shoulder to the skin with the arm left out by the plane's far side only above the folds, so a wall stands under the arm for the arm's wall to cross. Today's clip at 151 mm leaves the tape hull to bridge there.
-2. **The arm's root.** Carry the arm's sections inward of the plane and centre their course on the sections; take the upper arc of the section in the plane from the trunk's cut.
+2. **The arm's root.** Carry the arm's sections inward of the plane and centre their path on the sections; take the upper arc of the section in the plane from the trunk's cut.
 3. **The loop by rule.** Generate it for the person from the two sources: the plane's cut above the fold points, the walls' crossing below them. `FamilyConicArmscyeRule.ts` holds the candidate planes and the accepted landmarks as checks.
 4. **The join.** Declare it on that loop with fold widths; state the fold's radius at the fold feet and under the arm in the thorax's frame; where the walls face each other past the cap the kernel reports `cleft`, which is the slit of a hanging arm and stays two sheets.
 5. **Remove** the axilla cutter, the recorded loop, `AutoMovieHumanF1NativeRootLevel` for this joint, the arm's rail tables and their readers.

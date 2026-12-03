@@ -1,9 +1,11 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-/** Emit the existing cells' exposed outward unit-square faces in their original order; split coordinates exercise exact positional welding, with owned buffers and no appearance attributes. */
-export const createSignedVoxelUnion: (cells: number[][]) => IAutoMovieMesh = (
-  cells: number[][],
-): IAutoMovieMesh => {
+/**
+ * Emit the existing cells' exposed outward unit-square faces in their original
+ * order; split coordinates exercise exact positional welding, with owned
+ * buffers and no appearance attributes.
+ */
+export function createSignedVoxelUnion(cells: number[][]): IAutoMovieMesh {
   const positions: number[] = [],
     indices: number[] = [];
   const occupied: Set<string> = new Set(
@@ -41,4 +43,4 @@ export const createSignedVoxelUnion: (cells: number[][]) => IAutoMovieMesh = (
           );
       }
   return { positions, indices, normals: null, uvs: null, skin: null };
-};
+}

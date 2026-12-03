@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineProductionValidation } from "@automovie/engine";
 import type { IAutoMovieCameraInspection } from "@automovie/interface";
 import { AutoMovieRenderInspectionCamera } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
@@ -27,21 +27,9 @@ import { nclose } from "../../internal/predicates";
  * 3. An exact 25/100 pixel loss passes an inclusive 25% threshold and fails a
  *    lower threshold. Zero and invalid pixel counts have distinct states.
  *
- * Changed aspect and crop, a box outside each depth bound, sparse occlusion
- * with static opaque geometry, alpha-test uncertainty and matched pixel counts.
- * degrees and depth five, the wide half-width is ten and the square half-width
- * is five. A point at x over depth d projects to x / d against the square edge
- * at 1: the x 3.5 m box reaches 4 / 4.5 = 0.889, the x 5 m box 5.5 / 4.5 =
- * 1.222, and the x 6.5 m box's most inward corner 6 / 5.5 = 1.091. The crop
- * ends at the optical axis. The opaque wall is nearer than the subject, spans
- * its projection before sliding, and covers only its left side after sliding. A
- * 100-pixel silhouette with 75 remaining has exactly 25% occlusion. equality is
- * compared with a strict exceedance. Boxes inside, across and beyond the right
- * edge separate the three side grades. A partially hidden box has both ray
- * outcomes and an opaque wall never manufactures pixel counts. geometry and
- * math directly in a deterministic unit without a GL context, server, film
- * synthesis or browser. inputs, measured units and all outcomes with
- * independent geometric oracles.
+ * @evidence contracts/development/common.md#meaningful-documentation Describes distinct framing, ray and native pixel outcomes and the absent renderer boundary.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public camera observer on a posed scene, applies crop and material changes, and checks the classification of supplied exact counts and native measurement refusal without a renderer.
+ * @evidence contracts/development/testing.md#independent-expectations A 90-degree square lens projects x over depth. The unit boxes at x 3.5, 5 and 6.5 m consequently lie inside, across and outside its right side. The near rigid wall blocks every sampled ray before sliding. Losing 25 of 100 pixels meets an inclusive 25% threshold, and the Viewer cannot supply native mask pixels.
  */
 export function test_render_scene_observe_camera_inspection(): void {
   const scene: Scene = new Scene();
@@ -50,10 +38,16 @@ export function test_render_scene_observe_camera_inspection(): void {
   const beauty: MeshBasicMaterial = new MeshBasicMaterial();
   const target: Mesh = new Mesh(geometry, beauty);
   scene.add(target);
-  const observe = (
+  function observe(
     triangleBudget: number = 0,
-  ): IAutoMovieCameraInspection.IResult =>
-    AutoMovieRenderInspectionCamera.observe({ scene, camera, target, triangleBudget });
+  ): IAutoMovieCameraInspection.IResult {
+    return AutoMovieRenderInspectionCamera.observe({
+      scene,
+      camera,
+      target,
+      triangleBudget,
+    });
+  }
 
   target.position.set(7, 0, -5);
   TestValidator.equals("wide delivered framing", observe().framing, "possible");
@@ -63,6 +57,25 @@ export function test_render_scene_observe_camera_inspection(): void {
     "square delivery excludes target",
     observe().framing,
     "outside",
+  );
+  TestValidator.equals(
+    "interactive preview cannot supply native pixel counts",
+    AutoMovieRenderInspectionCamera.measurePlacedPixels(
+      {
+        scene,
+        camera,
+        width: 80,
+        height: 60,
+        mode: "viewer",
+        time: { filmTime: 0 },
+      },
+      target,
+    ),
+    {
+      success: false,
+      reason:
+        "Native placed pixels require a capture or delivery renderer audit.",
+    },
   );
   for (const [x, framing] of [
     [3.5, "possible"],
@@ -110,7 +123,7 @@ export function test_render_scene_observe_camera_inspection(): void {
   wall.position.set(0, 0, -3);
   wall.scale.set(2, 2, 0.1);
   scene.add(wall);
-  const blocked: IAutoMovieCameraInspection.Occlusion = observe(24).occlusion;
+  const blocked: IAutoMovieCameraInspection.IOcclusion = observe(24).occlusion;
   TestValidator.predicate(
     "opaque wall gives bounded blocked witnesses",
     blocked.status === "witnesses" &&
@@ -125,7 +138,7 @@ export function test_render_scene_observe_camera_inspection(): void {
     "unmeasured",
   );
   wall.position.x = -1.05;
-  const partial: IAutoMovieCameraInspection.Occlusion = observe(24).occlusion;
+  const partial: IAutoMovieCameraInspection.IOcclusion = observe(24).occlusion;
   TestValidator.predicate(
     "part of the action remains visible",
     partial.status === "witnesses" &&
@@ -139,22 +152,23 @@ export function test_render_scene_observe_camera_inspection(): void {
     "unmeasured",
   );
 
-  const exact = (
+  function exact(
     isolated: number,
     visible: number,
     maxOcclusionRatio: number,
-  ): IAutoMovieCameraInspection.Occlusion =>
-    AutoMovieEngineValidation.classifyAutoMovieCameraInspection({
+  ): IAutoMovieCameraInspection.IOcclusion {
+    return AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
       framing: "possible",
       maxOcclusionRatio,
       pixels: { isolated, visible },
     }).occlusion;
+  }
   TestValidator.equals(
     "inclusive authored pixel limit",
     exact(100, 75, 0.25).status,
     "within-limit",
   );
-  const exceeded: IAutoMovieCameraInspection.Occlusion = exact(100, 75, 0.2);
+  const exceeded: IAutoMovieCameraInspection.IOcclusion = exact(100, 75, 0.2);
   TestValidator.predicate(
     "pixel ratio above limit",
     exceeded.status === "above-limit" && nclose(exceeded.ratio, 0.25),
@@ -168,6 +182,12 @@ export function test_render_scene_observe_camera_inspection(): void {
     "non-matching count cannot measure",
     exact(20, 21, 0).status,
     "unmeasured",
+  );
+  camera.projectionMatrix.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+  TestValidator.equals(
+    "degenerate projection proves no framing",
+    observe().framing,
+    "unavailable",
   );
 
   geometry.dispose();

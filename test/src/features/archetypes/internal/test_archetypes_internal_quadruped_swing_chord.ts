@@ -1,12 +1,10 @@
-import {
-  QuadrupedSwingChord
-} from "../../../../../packages/archetypes/src/animals/quadruped/QuadrupedSwingChord";
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { QuadrupedSwingChord } from "../../../../../packages/archetypes/src/animals/quadruped/QuadrupedSwingChord";
 import { vclose } from "../../internal/vclose";
 
 /**
@@ -26,6 +24,10 @@ const POSITION_ROUNDING: number = 64 * 20 * Number.EPSILON;
  *    the world chord.
  * 2. At a quarter, the body path receives √2 − 1/2 of horizontal weight. Each
  *    endpoint settles on its original foothold.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation States the two foot frames, horizontal blend, retained world height and exact foot anchors.
+ * @evidence contracts/development/testing.md#behavioral-verification Samples the actual carried swing at each endpoint, the quarter and midpoint. Observes model-space transport and world-space vertical interpolation at different weights.
+ * @evidence contracts/development/testing.md#independent-expectations A quarter-turn maps the two local midpoint coordinates to world X 9.5 and Z 19. The original foothold heights average to 6 independently of the carried body's height.
  */
 export function test_archetypes_internal_quadruped_swing_chord(): void {
   const released: IAutoMovieTransform = {
@@ -44,27 +46,35 @@ export function test_archetypes_internal_quadruped_swing_chord(): void {
   };
   const lift: IAutoMovieVector3 = { x: 3, y: 5, z: -1 };
   const land: IAutoMovieVector3 = { x: -1, y: 7, z: 2 };
-  const sample = (amount: number): IAutoMovieVector3 =>
-    QuadrupedSwingChord.carried(current, lift, released, land, touched, amount);
+  const carried = QuadrupedSwingChord.prepareCarried(
+    lift,
+    released,
+    land,
+    touched,
+  );
   TestValidator.predicate(
     "body-carried midpoint with world height",
-    vclose(sample(1 / 2), { x: 19 / 2, y: 6, z: 19 }, POSITION_ROUNDING),
+    vclose(
+      carried(current, 1 / 2),
+      { x: 19 / 2, y: 6, z: 19 },
+      POSITION_ROUNDING,
+    ),
   );
   const weight: number = Math.SQRT2 - 1 / 2;
   TestValidator.predicate(
     "quarter swings between world and body",
     vclose(
-      sample(1 / 4),
+      carried(current, 1 / 4),
       { x: 2 + weight * (35 / 4), y: 11 / 2, z: -1 / 4 + weight * (77 / 4) },
       POSITION_ROUNDING,
     ),
   );
   TestValidator.predicate(
     "lift stays anchored",
-    vclose(sample(0), lift, POSITION_ROUNDING),
+    vclose(carried(current, 0), lift, POSITION_ROUNDING),
   );
   TestValidator.predicate(
     "landing stays anchored",
-    vclose(sample(1), land, POSITION_ROUNDING),
+    vclose(carried(current, 1), land, POSITION_ROUNDING),
   );
 }

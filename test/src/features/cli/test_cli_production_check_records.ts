@@ -5,8 +5,15 @@ import type {
   IAutoMovieCapturePlan,
   IAutoMovieCaptureRecord,
   IAutoMovieProductionCheck,
+  IAutoMovieProductionCheckCapture,
+  IAutoMovieProductionCheckDelivery,
+  IAutoMovieProductionCheckMeasurement,
 } from "@automovie/interface";
-import { AutoMovieRenderCaptureFolder, AutoMovieRenderPicture, AutoMovieRenderCapture } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderCaptureFolder,
+  AutoMovieRenderPicture,
+} from "@automovie/render";
 import { AutoMovieCliProduction } from "automovie";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -33,12 +40,13 @@ import * as path from "node:path";
  *    required controls by digest. A malformed output path or audit digest
  *    leaves the result unobserved. Replaced bytes or old controls are stale and
  *    a newer blocked attempt leaves the previous output available for repair.
+ * 5. A corrected sample can be verified on its own interval. Retiming changes
+ *    comparison scope, and a selected native frame and an off-grid instant
+ *    retain separate observations. Replacing a still's alpha is a byte change.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the selected scope, artifact identity and preserved blocked-attempt behavior.
- * @evidence contracts/development/testing.md#behavioral-verification Reads retained capture and delivery inputs through the shared evaluator used by the CLI.
- * @evidence contracts/development/testing.md#independent-expectations The fixture supplies individual checked frames, unmatched observations and independently hashed literal publication bytes.
- * @evidence contracts/development/testing.md#distinguishing-cases Contrasts root and nested legacy captures, sealed shared and external files, one sample and two, matched and mixed views or passes, and current, stale and blocked delivery.
- * @evidence contracts/development/testing.md#execution-ownership The CLI test owns a temporary Git fixture and launches no graphics, encoding or browser process.
+ * @evidence contracts/development/common.md#meaningful-documentation Names capture selection, clock and shared-input scope, still identity, and the current, stale and blocked delivery cases.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls AutoMovieCliProduction.runCheck on typed capture, measurement and delivery inputs in a temporary Git checkout. The fixture writes retained records and uses the capture owner with small typed draw inputs for compared rounds.
+ * @evidence contracts/development/testing.md#independent-expectations The frame checks require the specified view, pass, occurrence and number of adjacent samples. A supplied off-grid finding belongs to its selected second. The temporary checkout distinguishes named sibling input changes from external paths. Independent SHA-256 digests of the fixture bytes predict the current, replaced and stale-control verdicts.
  */
 export async function test_cli_production_check_records(): Promise<void> {
   const scratch: string = await fs.mkdtemp(
@@ -47,11 +55,12 @@ export async function test_cli_production_check_records(): Promise<void> {
   const root: string = path.join(scratch, "checkout");
   try {
     await fs.mkdir(root);
-    const git = (...args: string[]): string =>
-      execFileSync("git", ["-C", root, ...args], {
+    function git(...args: string[]): string {
+      return execFileSync("git", ["-C", root, ...args], {
         encoding: "utf8",
         windowsHide: true,
       }).trim();
+    }
     git("init", "--quiet", "--template=");
     const revision: string = git(
       "-c",
@@ -71,12 +80,12 @@ export async function test_cli_production_check_records(): Promise<void> {
       "/*.png\n/record.json\n/captures/\n/movies/episode/*.png\n/movies/episode/record.json\n",
     );
 
-    const assess = async (
+    async function assess(
       project: string,
-      check: IAutoMovieProductionCheck.Check,
+      check: IAutoMovieProductionCheck.ICheck,
       run: boolean = false,
-    ): Promise<IAutoMovieProductionCheck.IReport> =>
-      AutoMovieCliProduction.runCheck({
+    ): Promise<IAutoMovieProductionCheck.IReport> {
+      return AutoMovieCliProduction.runCheck({
         root: project,
         env: {},
         targets: [
@@ -84,17 +93,19 @@ export async function test_cli_production_check_records(): Promise<void> {
         ],
         options: { subjects: ["walk"], only: [], require: "handoff", run },
       });
-    const verify = async (
-      check: IAutoMovieProductionCheck.Check,
-    ): Promise<IAutoMovieProductionCheck.IResult> =>
-      (await assess(root, check)).items[0]!;
-    const verifyCapture = async (
-      check: IAutoMovieProductionCheck.ICapture,
+    }
+    async function verify(
+      check: IAutoMovieProductionCheck.ICheck,
+    ): Promise<IAutoMovieProductionCheck.IResult> {
+      return (await assess(root, check)).items[0]!;
+    }
+    async function verifyCapture(
+      check: IAutoMovieProductionCheckCapture,
       record: unknown,
-    ): Promise<IAutoMovieProductionCheck.IResult> => {
+    ): Promise<IAutoMovieProductionCheck.IResult> {
       await fs.writeFile(path.join(root, check.record), JSON.stringify(record));
       return verify(check);
-    };
+    }
     const picture = {
       width: 32,
       height: 18,
@@ -104,7 +115,7 @@ export async function test_cli_production_check_records(): Promise<void> {
       await AutoMovieRenderPicture.encodeRasterPng(picture);
     await fs.writeFile(path.join(root, "one.png"), png);
     await fs.writeFile(path.join(root, "two.png"), png);
-    const still: IAutoMovieProductionCheck.ICapture = {
+    const still: IAutoMovieProductionCheckCapture = {
       id: "support",
       title: "Foot rests on its support",
       scope: "front view at zero seconds",
@@ -117,16 +128,16 @@ export async function test_cli_production_check_records(): Promise<void> {
       diagnostic: { check: "support", key: "foot" },
       at: { type: "second", second: 0 },
     };
-    const interval: IAutoMovieProductionCheck.ICapture = {
+    const interval: IAutoMovieProductionCheckCapture = {
       ...still,
       at: { type: "frames", fromFrame: 0, endFrame: 2 },
     };
-    const first = { filmSeconds: 0, outputFrame: 0 };
-    const last = { filmSeconds: 0.5, outputFrame: 1 };
+    const first = { filmTime: 0, outputFrame: 0 };
+    const last = { filmTime: 0.5, outputFrame: 1 };
     const firstRow = {
       view: "front",
       pass: "beauty",
-      state: "drawn",
+      success: true,
       file: "one.png",
       hash: AutoMovieRenderPicture.hashRasterImage(picture),
       time: { seconds: 0, frame: 0 },
@@ -144,7 +155,7 @@ export async function test_cli_production_check_records(): Promise<void> {
       coverage: {
         check: "support",
         key: "foot",
-        status: "checked",
+        success: true,
         required: true,
       },
     };
@@ -156,16 +167,6 @@ export async function test_cli_production_check_records(): Promise<void> {
       diagnostics: { episodes: [], coverage: [checked] },
     };
     assert.equal((await verifyCapture(still, single)).state, "passed");
-    const legacy: unknown = { second: 0 };
-    assert.equal(
-      (
-        await verify({
-          ...still,
-          at: legacy as IAutoMovieProductionCheck.ICaptureTime,
-        })
-      ).state,
-      "passed",
-    );
     const onePath: string = path.join(root, "one.png");
     await fs.writeFile(onePath, "corrupt still");
     const corrupt: string = (await verifyCapture(still, single)).state;
@@ -200,18 +201,6 @@ export async function test_cli_production_check_records(): Promise<void> {
     assert.equal(incomplete.state, "unobserved");
     assert.match(incomplete.message, /Only 1\/2 requested samples/u);
 
-    for (const conflicting of [
-      { second: 0, fromFrame: 0, endFrame: 2 },
-      { type: "second", second: 0, fromFrame: 0 },
-    ]) {
-      const refused: IAutoMovieProductionCheck.IReport = await assess(root, {
-        ...still,
-        at: conflicting as unknown as IAutoMovieProductionCheck.ICaptureTime,
-      });
-      assert.equal(refused.items[0]?.state, "unobserved");
-      assert.match(refused.items[0]?.message ?? "", /exactly one/u);
-      assert.equal(refused.blocked, true);
-    }
     const adjacent = {
       ...single,
       rows: [firstRow, lastRow],
@@ -227,7 +216,7 @@ export async function test_cli_production_check_records(): Promise<void> {
           ...adjacent,
           comparison: {
             findings: {
-              state: "compared",
+              success: true,
               entries: [
                 {
                   state: "unmatched",
@@ -244,13 +233,15 @@ export async function test_cli_production_check_records(): Promise<void> {
       "unobserved",
     );
 
-    const drawRound = async (
+    async function drawRound(
       query: string,
       hasFinding: (seconds: number) => boolean = (): boolean => false,
       retimed: boolean = false,
-    ): Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> => {
+    ): Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> {
       const plan: IAutoMovieCapturePlan = AutoMovieRenderCapture.plan({
-        request: AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams(query)),
+        request: AutoMovieRenderCapture.parsePlanRequest(
+          new URLSearchParams(query),
+        ),
         subject: {
           ...picture,
           name: "walk",
@@ -272,10 +263,10 @@ export async function test_cli_production_check_records(): Promise<void> {
           diagnostics: {
             scope: checked.scope,
             time: {
-              filmSeconds: cell.time.seconds,
+              filmTime: cell.time.seconds,
               shot: {
                 path: checked.scope,
-                seconds: cell.time.seconds - (retimed ? 0.25 : 0),
+                time: cell.time.seconds - (retimed ? 0.25 : 0),
               },
             },
             findings: hasFinding(cell.time.seconds)
@@ -292,7 +283,7 @@ export async function test_cli_production_check_records(): Promise<void> {
                   },
                 ]
               : [],
-            coverage: [{ ...checked.coverage, status: "checked" }],
+            coverage: [{ ...checked.coverage, success: true }],
           },
         }),
         folder: await AutoMovieRenderCaptureFolder.open({
@@ -304,7 +295,7 @@ export async function test_cli_production_check_records(): Promise<void> {
         revision,
         match: "cell",
       });
-    };
+    }
     await drawRound(
       "views=front&passes=graphics&at=0,0.5,1,3&round=before",
       (): boolean => true,
@@ -312,7 +303,7 @@ export async function test_cli_production_check_records(): Promise<void> {
     await drawRound(
       "views=front&passes=graphics&at=0,1&round=after&compare=before",
     );
-    const correctedCheck: IAutoMovieProductionCheck.ICapture = {
+    const correctedCheck: IAutoMovieProductionCheckCapture = {
       ...still,
       record: "captures/rounds/after/record.json",
       pass: "graphics",
@@ -341,7 +332,7 @@ export async function test_cli_production_check_records(): Promise<void> {
       "views=front&passes=graphics&at=1,3.25&round=off-grid",
       (seconds: number): boolean => seconds === 3.25,
     );
-    const offGridCheck: IAutoMovieProductionCheck.ICapture = {
+    const offGridCheck: IAutoMovieProductionCheckCapture = {
       ...correctedCheck,
       record: "captures/rounds/off-grid/record.json",
       at: { type: "frames", fromFrame: 2, endFrame: 3 },
@@ -353,14 +344,13 @@ export async function test_cli_production_check_records(): Promise<void> {
     const alpha = await drawRound(
       "views=front&passes=graphics&at=1&round=alpha",
     );
-    const alphaCheck: IAutoMovieProductionCheck.ICapture = {
+    const alphaCheck: IAutoMovieProductionCheckCapture = {
       ...correctedCheck,
       record: "captures/rounds/alpha/record.json",
     };
     assert.equal((await verify(alphaCheck)).state, "passed");
     const alphaRow: IAutoMovieCaptureCellRecord = alpha.rows[0]!;
-    if (alphaRow.state !== "drawn")
-      throw new Error("The selected still did not draw.");
+    if (!alphaRow.success) throw new Error("The selected still did not draw.");
     const alphaPath: string = path.join(
       root,
       path.dirname(alphaCheck.record),
@@ -422,7 +412,7 @@ export async function test_cli_production_check_records(): Promise<void> {
 
     await fs.writeFile(shared, "3");
     const sharedInput: string = "../../shared/model.txt";
-    const measurement: IAutoMovieProductionCheck.IMeasurement = {
+    const measurement: IAutoMovieProductionCheckMeasurement = {
       id: "shared-model",
       kind: "measure",
       title: "The model clears its support",
@@ -461,7 +451,33 @@ export async function test_cli_production_check_records(): Promise<void> {
       );
     }
 
-    const delivery: IAutoMovieProductionCheck.IDelivery = {
+    const junction: string = path.join(nested, "outside");
+    await fs.symlink(scratch, junction, "junction");
+    try {
+      let measured: boolean = false;
+      const external: IAutoMovieProductionCheck.IReport = await assess(
+        nested,
+        {
+          ...measurement,
+          inputs: ["outside/outside.txt"],
+          measure: (): number => {
+            measured = true;
+            return 3;
+          },
+        },
+        true,
+      );
+      assert.equal(external.items[0]?.state, "unobserved");
+      assert.equal(measured, false);
+      assert.match(
+        external.items[0]!.message,
+        /resolves outside the project and its Git checkout/u,
+      );
+    } finally {
+      await fs.unlink(junction);
+    }
+
+    const delivery: IAutoMovieProductionCheckDelivery = {
       id: "delivery",
       title: "The delivery's file and depth guide match",
       scope: "whole movie and recorded control",

@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
@@ -7,7 +8,7 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { prepareResolveHumanTarget } from "../../compose/internal/resolveHumanTarget";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 
 /*
@@ -25,50 +26,42 @@ import { StrikingBody } from "../../striking/internal/StrikingBody";
  */
 export namespace ReactionSource {
   /*
-   * The place a reaction's source is at a second.
+   * Prepare the place a reaction's source is at a second.
    * Parameter context: The action's context.
    * Parameter from: The source; absent for a reaction without one.
-   * Parameter seconds: Film seconds the source is read at.
-   * Parameter posture: The performer's posture then.
    * Parameter place: The default place when there is no source.
-   * Returns: The place: a person's region as that person's bones show it at the
-   * second; any other target as `AutoMovieMotionHumanTarget.resolve` reads
-   * it.
+   * Returns: The reader of the place at the film second the source is read at
+   * and the performer's posture then: a person's region as that person's bones
+   * show it at the second; any other target as `resolveHumanTarget` reads it.
    */
-  export function at(
+  export function prepareAt(
     context: Pick<IAutoMovieMotionHumanActionContext, AtContext>,
     from: IAutoMovieMotionTarget | undefined,
-    seconds: number,
-    posture: IAutoMovieMotionHumanPosture,
     place: IAutoMovieMotionHumanTarget.IDefault,
-  ): IAutoMovieMotionHumanTarget.IPlace {
+  ): (
+    t: number,
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionHumanTarget.IPlace {
     if (from?.kind !== "person")
-      return AutoMovieMotionHumanTarget.resolve(
-        context,
-        from,
-        seconds,
-        posture,
-        place,
-      );
+      return prepareResolveHumanTarget(context, from, place);
     const other: IAutoMovieMotionHumanPerformerReader = context.performer(
       from.subject,
     );
-    const requested: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([
-        StrikingBody.frame(other.body, from.region).bone,
-      ]);
-    return {
-      ...StrikingBody.region(
-        other.body,
-        other.bones(seconds, requested),
-        from.region,
-      ),
+    const frame: IAutoMovieHumanoidSurfaces.IFrame =
+      StrikingBody.frame(other.body, from.region);
+    const requested: readonly AutoMovieHumanoidBone[] = [frame.bone];
+    const read: ReturnType<typeof StrikingBody.prepareRegion> =
+      StrikingBody.prepareRegionFrame(frame);
+    const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["prepareBones"]> =
+      other.prepareBones(requested);
+    return (t: number): IAutoMovieMotionHumanTarget.IPlace => ({
+      ...read(bones(t)),
       solid: true,
-    };
+    });
   }
 }
 
 /*
  * The alternatives of `AtContext`'s site.
  */
-type AtContext = "aim" | "body" | "performer";
+type AtContext = "prepareAim" | "body" | "performer";

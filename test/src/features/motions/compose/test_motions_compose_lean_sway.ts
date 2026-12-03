@@ -1,25 +1,20 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanStance } from "@automovie/motions";
-import {
-  AutoMovieMotionHumanLean
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLean";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { humanTrunkPoseSway } from "../../../../../packages/motions/src/compose/internal/humanTrunkPoseSway";
+import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /** Rounding of the hips' placed shift, metres. */
 const ROUNDING: number = 1e-6;
@@ -31,7 +26,7 @@ const SLIP: number = 1e-3;
 const FEET: readonly AutoMovieHumanoidBone[] = ["leftFoot", "rightFoot"];
 
 /**
- * `AutoMovieMotionHumanLean.sway` carries the hips by a floor-frame shift in
+ * `HumanTrunkPose.sway` carries the hips by a floor-frame shift in
  * the performer's own frame and tilts the trunk, over planted feet: it claims
  * the root and the trunk over its span, reads its angles and shift at the
  * second it writes, lowers the hips as far as the planted legs need, keeps both
@@ -50,24 +45,30 @@ const FEET: readonly AutoMovieHumanoidBone[] = ["leftFoot", "rightFoot"];
  * 3. Both feet stay within a millimetre of their plants; the limb goals and joints
  *    are the given ones.
  * 4. Facing 90 degrees, a 5 cm shift ahead moves the hips 5 cm along +X.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the affected channels and write time, horizontal shift, vertical fit over two plants and heading-relative motion.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls HumanLean.sway with counted pose inputs, evaluates stored-body foot bones before and after the write, and inspects the retained goals and joint payloads.
+ * @evidence contracts/development/testing.md#independent-expectations The authored displacements are 0.15 m in X and 0.02 m in Z, with a bounded height drop and -6 degree roll. Both feet must stay within their stated slip bound. At 90 degrees, a forward 0.05 m input adds 0.05 m to X.
  */
 export async function test_motions_compose_lean_sway(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const bones = (
+  function bones(
     posture: IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    poseBones(body, resolveHumanPosture(body, posture));
-  const hips = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    bones(posture).get("hips")!.worldPosition;
+  ): IAutoMovieResolvedBones {
+    return preparePoseBones(body)(prepareResolveHumanPosture(body)(posture).pose);
+  }
+  function hips(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+    return bones(posture)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+  }
   const standing: IAutoMovieMotionHumanPosture =
-    AutoMovieMotionHumanStance.stand.posture(body, { x: 0, y: 0, z: 0 }, 0);
+    prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0);
 
   // 1. Claims and reads.
   const asked: number[] = [];
-  const sway: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanLean.sway({
+  const sway: IAutoMovieMotionHumanPrimitive = humanTrunkPoseSway({
     body,
-    from: 0.5,
-    to: 2,
+    start: 0.5,
+    end: 2,
     angles: (seconds: number): IAutoMovieMotionHumanLean.IAngles => {
       asked.push(seconds);
       return { pitch: 0, roll: -6 };
@@ -80,7 +81,7 @@ export async function test_motions_compose_lean_sway(): Promise<void> {
   const swayed: IAutoMovieMotionHumanPosture = sway.write(standing, 1.25);
   TestValidator.equals(
     "the root and the trunk over the span",
-    [sway.channels, sway.from, sway.to],
+    [sway.channels, sway.start, sway.end],
     [["root", "trunk"], 0.5, 2],
   );
   TestValidator.predicate(
@@ -102,15 +103,15 @@ export async function test_motions_compose_lean_sway(): Promise<void> {
   );
 
   // 3. The feet.
-  const before: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const before: IAutoMovieResolvedBones =
     bones(standing);
-  const after: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const after: IAutoMovieResolvedBones =
     bones(swayed);
   TestValidator.predicate(
     "both feet on their plants, the goals and joints kept",
     FEET.every((bone: AutoMovieHumanoidBone): boolean => {
-      const a: IAutoMovieVector3 = after.get(bone)!.worldPosition;
-      const b: IAutoMovieVector3 = before.get(bone)!.worldPosition;
+      const a: IAutoMovieVector3 = after[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+      const b: IAutoMovieVector3 = before[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
       return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= SLIP;
     }),
   );
@@ -122,11 +123,11 @@ export async function test_motions_compose_lean_sway(): Promise<void> {
 
   // 4. The performer's frame.
   const facing: IAutoMovieMotionHumanPosture =
-    AutoMovieMotionHumanStance.stand.posture(body, { x: 0, y: 0, z: 0 }, 90);
-  const ahead: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanLean.sway({
+    prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 90);
+  const ahead: IAutoMovieMotionHumanPosture = humanTrunkPoseSway({
     body,
-    from: 0,
-    to: 1,
+    start: 0,
+    end: 1,
     angles: (): IAutoMovieMotionHumanLean.IAngles => ({ pitch: 0, roll: 0 }),
     shift: (): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0.05 }),
   }).write(facing, 0.5);

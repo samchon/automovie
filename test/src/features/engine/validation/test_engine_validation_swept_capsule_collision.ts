@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineCollision } from "@automovie/engine";
 import type {
   IAutoMovieVector3,
   IAutoMovieSweptCapsuleCollision as Sweep,
@@ -21,6 +21,10 @@ import { nclose } from "../../internal/nclose";
  * 3. Missing motion, unresolved diagonal bounds and exhausted work remain
  *    deferred. A depth allowance larger than the summed radii proves no
  *    violation.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers interval crossing, proven clearance, proxy scope, unresolved motion and permission-depth handling.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls measureSweptCapsuleCollision on explicit moving and fixed capsule samples and changes their paths, evidence kind and work budget.
+ * @evidence contracts/development/testing.md#independent-expectations The moving segment crosses the fixed sphere within an analytically bounded time interval. Line-to-centre distance fixes the signed gap at the observed sample. Parallel separation and a depth allowance above both radii give independent no-violation controls.
  */
 export function test_engine_validation_swept_capsule_collision(): void {
   const cord: Sweep.ISpan = {
@@ -47,9 +51,10 @@ export function test_engine_validation_swept_capsule_collision(): void {
     maxPenetration: 0,
     maxIntervals: 40,
   };
-  const result: Sweep.IResult = AutoMovieEngineValidation.measureSweptCapsuleCollision(request);
-  assert.equal(result.status, "confirmed");
-  if (result.status !== "confirmed") return;
+  const result: Sweep.IResult =
+    AutoMovieEngineCollision.measureSweptCapsuleCollision(request);
+  assert.equal(result.success ? result.type : "deferred", "confirmed");
+  if (!result.success || result.type !== "confirmed") return;
   const fraction: number =
     (result.seconds - request.startSeconds) /
     (request.endSeconds - request.startSeconds);
@@ -78,26 +83,29 @@ export function test_engine_validation_swept_capsule_collision(): void {
   );
   TestValidator.equals(
     "repeat reads do not depend on predecessor state",
-    AutoMovieEngineValidation.measureSweptCapsuleCollision(request),
+    AutoMovieEngineCollision.measureSweptCapsuleCollision(request),
     result,
   );
 
   const offset: IAutoMovieVector3 = point(0, 0, 0.03);
-  const miss: Sweep.IResult = AutoMovieEngineValidation.measureSweptCapsuleCollision({
-    ...request,
-    second: { ...sphere, a0: offset, b0: offset, a1: offset, b1: offset },
-  });
+  const miss: Sweep.IResult =
+    AutoMovieEngineCollision.measureSweptCapsuleCollision({
+      ...request,
+      second: { ...sphere, a0: offset, b0: offset, a1: offset, b1: offset },
+    });
   TestValidator.equals(
     "parallel miss is separated by one outward-rounded envelope",
     miss,
-    { status: "clear", basis: "displayed", compared: 1 },
+    { success: true, type: "clear", basis: "displayed", compared: 1 },
   );
-  TestValidator.equals(
-    "a proxy crossing retains proxy evidence",
-    AutoMovieEngineValidation.measureSweptCapsuleCollision({
+  const proxy: Sweep.IResult =
+    AutoMovieEngineCollision.measureSweptCapsuleCollision({
       ...request,
       first: { ...cord, basis: "proxy" },
-    }).status,
+    });
+  TestValidator.equals(
+    "a proxy crossing retains proxy evidence",
+    proxy.success ? proxy.type : null,
     "proxy",
   );
 
@@ -111,32 +119,44 @@ export function test_engine_validation_swept_capsule_collision(): void {
   const far: IAutoMovieVector3 = point(0.5, -0.5);
   TestValidator.equals(
     "inseparable axis bounds without a penetration witness defer",
-    AutoMovieEngineValidation.measureSweptCapsuleCollision({
+    AutoMovieEngineCollision.measureSweptCapsuleCollision({
       ...request,
       first: diagonal,
       second: { ...sphere, a0: far, b0: far, a1: far, b1: far },
       maxIntervals: 3,
     }),
-    { status: "deferred", reason: "budget", compared: 3 },
+    { success: false, reason: "budget", compared: 3 },
   );
   TestValidator.equals(
     "unknown temporal motion cannot count as checked",
-    AutoMovieEngineValidation.measureSweptCapsuleCollision({ ...request, first: null }),
-    { status: "deferred", reason: "unsupported-motion", compared: 0 },
+    AutoMovieEngineCollision.measureSweptCapsuleCollision({
+      ...request,
+      first: null,
+    }),
+    { success: false, reason: "unsupported-motion", compared: 0 },
   );
   TestValidator.equals(
     "zero work remains deferred",
-    AutoMovieEngineValidation.measureSweptCapsuleCollision({ ...request, maxIntervals: 0 }),
-    { status: "deferred", reason: "budget", compared: 0 },
+    AutoMovieEngineCollision.measureSweptCapsuleCollision({
+      ...request,
+      maxIntervals: 0,
+    }),
+    { success: false, reason: "budget", compared: 0 },
   );
   TestValidator.equals(
     "an allowance exceeding both radii proves no violation",
-    AutoMovieEngineValidation.measureSweptCapsuleCollision({ ...request, maxPenetration: 0.03 }),
-    { status: "clear", basis: "displayed", compared: 0 },
+    AutoMovieEngineCollision.measureSweptCapsuleCollision({
+      ...request,
+      maxPenetration: 0.03,
+    }),
+    { success: true, type: "clear", basis: "displayed", compared: 0 },
   );
   assert.throws(
     (): Sweep.IResult =>
-      AutoMovieEngineValidation.measureSweptCapsuleCollision({ ...request, endSeconds: 10 }),
+      AutoMovieEngineCollision.measureSweptCapsuleCollision({
+        ...request,
+        endSeconds: 10,
+      }),
     /clock/,
   );
 }

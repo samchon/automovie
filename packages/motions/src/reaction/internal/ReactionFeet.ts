@@ -1,23 +1,31 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
-import { poseBones } from "../../posture/internal/poseBones";
+import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
+import { HUMAN_BONES_THIGHS } from "../../posture/internal/HUMAN_BONES_THIGHS";
+import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * The feet of a body going down, held where they stood. A fall that pitches or
@@ -46,7 +54,7 @@ export namespace ReactionFeet {
    * goals before the planted feet are added.
    * Parameter entry: The entry state, its feet.
    * Parameter body: The body, for the released feet's displayed frames.
-   * Parameter until: Seconds since the action's start the feet stay planted until.
+   * Parameter end: The second since the action's start the feet stay planted to.
    * Parameter knee: How high above the ankle the knee's hint lies, metres; it leans
    * ahead along the heading by four tenths of that.
    * Parameter heels: Whether a held foot whose hip rises past its leg's reach
@@ -58,32 +66,33 @@ export namespace ReactionFeet {
     plan: IAutoMovieMotionHumanActionPlan,
     entry: IAutoMovieMotionHumanEntryState,
     body: IAutoMovieMotionHumanBody,
-    until: number,
+    end: number,
     knee: number,
     heels: boolean = false,
   ): IAutoMovieMotionHumanActionPlan {
     // Each held foot's ball on the floor and its leg's full length, read
     // once from the entry, with the plan, for a heel rise.
-    const raise = (): Record<AutoMovieHumanSide, IRaise> => {
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(body, entry.pose);
-      const of = (side: AutoMovieHumanSide): IRaise => ({
-        ball: HumanFoot.sockets(body, bones, side).find(
-          (s: IAutoMovieMotionHumanFoot.ISocket): boolean =>
-            s.socket === "ball",
-        )!.point,
-        length:
-          AutoMovieEngineVector3.distance(
-            body.rest.get(`${side}UpperLeg`)!,
-            body.rest.get(`${side}LowerLeg`)!,
-          ) +
-          AutoMovieEngineVector3.distance(
-            body.rest.get(`${side}LowerLeg`)!,
-            body.rest.get(`${side}Foot`)!,
-          ),
-      });
+    function raise(): Record<AutoMovieHumanSide, IRaise> {
+      const bones: IAutoMovieResolvedBones = preparePoseBones(body)(entry.pose);
+      function of(side: AutoMovieHumanSide): IRaise {
+        return {
+          ball: prepareHumanFootSockets(body, side)(bones).find(
+            (s: IAutoMovieMotionHumanFoot.ISocket): boolean =>
+              s.socket === "ball",
+          )!.point,
+          length:
+            AutoMovieEngineVector3.distance(
+              body.rest[LEGS[side].upper]!,
+              body.rest[LEGS[side].lower]!,
+            ) +
+            AutoMovieEngineVector3.distance(
+              body.rest[LEGS[side].lower]!,
+              body.rest[LEGS[side].foot]!,
+            ),
+        };
+      }
       return { left: of("left"), right: of("right") };
-    };
+    }
     const raising: Record<AutoMovieHumanSide, IRaise> | undefined = heels
       ? raise()
       : undefined;
@@ -95,12 +104,13 @@ export namespace ReactionFeet {
     };
     // The feet's world rotations at rest, so a displayed foot's rotation can
     // be stated from its rest as a goal states it.
-    const readFeet: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
-      body,
-      HumanBoneGroups.FEET,
-    );
-    const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = readFeet(
-      assembleHumanPosture(body, {
+    const readFeet: IHumanPoseBones = preparePoseBones(body, HUMAN_BONES_FEET);
+    const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+      prepareAssembleHumanPosture(body);
+    const share: (u: number) => number =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    const rest: IAutoMovieResolvedBones = readFeet(
+      assemble({
         root: { x: 0, y: 0, z: 0 },
         yaw: 0,
         pitch: 0,
@@ -109,53 +119,71 @@ export namespace ReactionFeet {
         limbs: {},
       }).pose,
     );
+    // Each foot's pivot of the heel rise, with the entry foot, its ball and its
+    // leg's length bound once.
+    const heel: Record<AutoMovieHumanSide, ReturnType<typeof prepareHeeled>> | undefined =
+      raising === undefined
+        ? undefined
+        : {
+            left: prepareHeeled(
+              entry.feet.left,
+              raising.left.ball,
+              raising.left.length,
+            ),
+            right: prepareHeeled(
+              entry.feet.right,
+              raising.right.ball,
+              raising.right.length,
+            ),
+          };
     const lift: HeelReader | undefined =
-      raising === undefined ? undefined : prepareHeelRise(raising);
+      heel === undefined ? undefined : prepareHeelRise(heel);
     const released: FeetRaised | undefined =
-      lift === undefined ? undefined : lift(plan.posture(until));
+      lift === undefined ? undefined : lift(plan.posture(end));
+    // The feet's rest rotations' inverses, bound once.
+    const inverses: Record<AutoMovieHumanSide, IAutoMovieQuaternion> = {
+      left: AutoMovieEngineQuaternion.inverse(rest[LEGS.left.foot]!.worldRotation),
+      right: AutoMovieEngineQuaternion.inverse(
+        rest[LEGS.right.foot]!.worldRotation,
+      ),
+    };
 
     function prepareHeelRise(
-      measurements: Record<AutoMovieHumanSide, IRaise>,
+      pivots: Record<AutoMovieHumanSide, ReturnType<typeof prepareHeeled>>,
     ): HeelReader {
-      const readHips: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+      const readHips: IHumanPoseBones = preparePoseBones(
         body,
-        HumanBoneGroups.THIGHS,
+        HUMAN_BONES_THIGHS,
       );
       return (posture: IAutoMovieMotionHumanPosture): FeetRaised => {
-        const hips: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-          readHips(assembleHumanPosture(body, posture).pose);
-        const foot = (side: AutoMovieHumanSide): IHeeled =>
-          heeled(
-            entry.feet[side],
-            measurements[side].ball,
-            hips.get(`${side}UpperLeg`)!.worldPosition,
-            measurements[side].length,
-          );
-        return { left: foot("left"), right: foot("right") };
+        const hips: IAutoMovieResolvedBones = readHips(
+          assemble(posture).pose,
+        );
+        return {
+          left: pivots.left(hips[LEGS.left.upper]!.worldPosition),
+          right: pivots.right(hips[LEGS.right.upper]!.worldPosition),
+        };
       };
     }
 
-    return {
-      ...plan,
-      posture: (
-        seconds: number,
-        channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+    function prepareRead(
+      read: IAutoMovieMotionHumanActionPlan.Read,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      return (
+        t: number,
+        projection?: IAutoMovieMotionHumanPosture.Projection,
+        evaluation?: IAutoMovieMotionHumanEvaluation,
       ): IAutoMovieMotionHumanPosture => {
-        const posture: IAutoMovieMotionHumanPosture = plan.posture(
-          seconds,
-          channels,
-          resolution,
-          projection,
-        );
-        if (seconds >= until + FADE) return posture;
-        const s: number =
-          seconds <= until ? 0 : AutoMovieEngineMotionSampling.minimumJerkShare((seconds - until) / FADE);
+        const posture: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
+        if (t >= end + FADE) return posture;
+        const weight: number =
+          t <= end
+            ? 0
+            : share((t - end) / FADE);
         // The released foot follows the clamped authored shape through the
         // fade. Its bones are direct FK of that shape.
-        const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined =
-          s > 0 ? readFeet(assembleHumanPosture(body, posture).pose) : undefined;
+        const shown: IAutoMovieResolvedBones | undefined =
+          weight > 0 ? readFeet(assemble(posture).pose) : undefined;
         const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
           ...posture.limbs,
         };
@@ -163,8 +191,9 @@ export namespace ReactionFeet {
           ...posture.joints,
         };
         const raised: FeetRaised | undefined =
-          seconds >= until ? released : lift?.(posture);
+          t >= end ? released : lift?.(posture);
         for (const side of ["left", "right"] as const) {
+          const leg: ILeg = LEGS[side];
           const entered: IAutoMovieMotionHumanEntryState.IFoot =
             entry.feet[side];
           const lifted: IHeeled | undefined = raised?.[side];
@@ -173,54 +202,191 @@ export namespace ReactionFeet {
               ? entered
               : { ...entered, ankle: lifted.ankle, rotation: lifted.rotation };
           if (lifted !== undefined)
-            joints[`${side}Toes`] = [
-              lifted.toes * (1 - s) +
-                (posture.joints[`${side}Toes`]?.[0] ?? 0) * s,
+            joints[leg.toes] = [
+              lifted.toes * (1 - weight) +
+                (posture.joints[leg.toes]?.[0] ?? 0) * weight,
               0,
               0,
             ];
-          const bone: AutoMovieHumanoidBone = `${side}Foot`;
           const point: IAutoMovieVector3 =
             shown === undefined
               ? foot.ankle
-              : AutoMovieEngineVector3.lerp(foot.ankle, shown.get(bone)!.worldPosition, s);
+              : AutoMovieEngineVector3.prepareLerp(
+                  foot.ankle,
+                  shown[leg.foot]!.worldPosition,
+                )(weight);
           const rotation: IAutoMovieQuaternion =
             shown === undefined
               ? foot.rotation
-              : AutoMovieEngineQuaternion.slerp(
+              : AutoMovieEngineQuaternion.prepareSlerp(
                   foot.rotation,
                   AutoMovieEngineQuaternion.multiply(
-                    shown.get(bone)!.worldRotation,
-                    AutoMovieEngineQuaternion.inverse(rest.get(bone)!.worldRotation),
+                    shown[leg.foot]!.worldRotation,
+                    inverses[side],
                   ),
-                  s,
-                );
-          limbs[`${side}Leg`] = {
+                )(weight);
+          limbs[leg.limb] = {
             point,
             rotation,
             bend: AutoMovieEngineVector3.add(point, ahead),
-            planted: s === 0,
+            planted: weight === 0,
           } satisfies IAutoMovieHumanLimbGoal;
         }
         return { ...posture, joints, limbs };
-      },
+      };
+    }
+    return preparePlan(plan, prepareRead);
+  }
+
+  /*
+   * A plan whose feet arrive on the floor and stand there: from `start` to the
+   * end both legs' goals hold the feet at their floor placements; over `FADE`
+   * before it, each goal travels from where the plan's own legs put the foot,
+   * so the legs leave the flight's shape without a jump. The arrival is the
+   * reverse of `hold`'s release, and the root must already be at rest over
+   * the placements from `start`.
+   * Parameter plan: The authored root and joint track, with no leg goals.
+   * Parameter body: The body, for the arriving feet's displayed frames.
+   * Parameter feet: Each foot's ankle on the floor and its world rotation from
+   * rest.
+   * Parameter start: The second since the action's start the feet stand from.
+   * Parameter knee: How high above the ankle the knee's hint lies, metres; it
+   * leans ahead along `yaw` by four tenths of that.
+   * Parameter yaw: The standing heading, degrees.
+   * Returns: The plan with its feet landed.
+   */
+  export function land(
+    plan: IAutoMovieMotionHumanActionPlan,
+    body: IAutoMovieMotionHumanBody,
+    feet: Readonly<
+      Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>
+    >,
+    start: number,
+    knee: number,
+    yaw: number,
+  ): IAutoMovieMotionHumanActionPlan {
+    const heading: number = (yaw * Math.PI) / 180;
+    const ahead: IAutoMovieVector3 = {
+      x: 0.4 * knee * Math.sin(heading),
+      y: knee,
+      z: 0.4 * knee * Math.cos(heading),
+    };
+    const readFeet: IHumanPoseBones = preparePoseBones(body, HUMAN_BONES_FEET);
+    const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+      prepareAssembleHumanPosture(body);
+    const share: (u: number) => number =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    const rest: IAutoMovieResolvedBones = readFeet(
+      assemble({
+        root: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        pitch: 0,
+        roll: 0,
+        joints: {},
+        limbs: {},
+      }).pose,
+    );
+    const fading: number = start - FADE;
+    // The feet's rest rotations' inverses, bound once.
+    const inverses: Record<AutoMovieHumanSide, IAutoMovieQuaternion> = {
+      left: AutoMovieEngineQuaternion.inverse(rest[LEGS.left.foot]!.worldRotation),
+      right: AutoMovieEngineQuaternion.inverse(
+        rest[LEGS.right.foot]!.worldRotation,
+      ),
+    };
+    function prepareRead(
+      read: IAutoMovieMotionHumanActionPlan.Read,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      return (
+        t: number,
+        projection?: IAutoMovieMotionHumanPosture.Projection,
+        evaluation?: IAutoMovieMotionHumanEvaluation,
+      ): IAutoMovieMotionHumanPosture => {
+        const posture: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
+        if (t <= fading) return posture;
+        const weight: number =
+          t >= start
+            ? 1
+            : share((t - fading) / FADE);
+        const shown: IAutoMovieResolvedBones | undefined =
+          weight < 1 ? readFeet(assemble(posture).pose) : undefined;
+        const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
+          ...posture.limbs,
+        };
+        for (const side of ["left", "right"] as const) {
+          const leg: ILeg = LEGS[side];
+          const foot: IAutoMovieMotionHumanFoot.IPlacement = feet[side];
+          const point: IAutoMovieVector3 =
+            shown === undefined
+              ? foot.ankle
+              : AutoMovieEngineVector3.prepareLerp(
+                  shown[leg.foot]!.worldPosition,
+                  foot.ankle,
+                )(weight);
+          const rotation: IAutoMovieQuaternion =
+            shown === undefined
+              ? foot.rotation
+              : AutoMovieEngineQuaternion.prepareSlerp(
+                  AutoMovieEngineQuaternion.multiply(
+                    shown[leg.foot]!.worldRotation,
+                    inverses[side],
+                  ),
+                  foot.rotation,
+                )(weight);
+          limbs[leg.limb] = {
+            point,
+            rotation,
+            bend: AutoMovieEngineVector3.add(point, ahead),
+            planted: weight === 1,
+          } satisfies IAutoMovieHumanLimbGoal;
+        }
+        return { ...posture, limbs };
+      };
+    }
+    return preparePlan(plan, prepareRead);
+  }
+
+  /*
+   * Keep a foot writer around both the provisional and the placed plan.
+   */
+  function preparePlan(
+    plan: IAutoMovieMotionHumanActionPlan,
+    wrap: (
+      read: IAutoMovieMotionHumanActionPlan.Read,
+    ) => IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan {
+    const { prepare, preparePosture, ...source } = plan;
+    return {
+      ...source,
+      posture: wrap(plan.posture),
+      ...(preparePosture === undefined
+        ? {}
+        : {
+            preparePosture: (
+              channels: readonly AutoMovieMotionHumanChannel[],
+            ): IAutoMovieMotionHumanActionPlan.Read =>
+              wrap(preparePosture.call(plan, channels)),
+          }),
+      ...(prepare === undefined
+        ? {}
+        : { prepare: (): IAutoMovieMotionHumanActionPlan => preparePlan(prepare.call(plan), wrap) }),
     };
   }
 
   /*
-   * The feet's plant windows until a share of the action.
-   * Parameter until: The share the feet stay planted until.
+   * The feet's plant windows to a share of the action.
+   * Parameter end: The share the feet stay planted to.
    * Returns: Both feet's plant windows.
    */
-  export function plants(until: number): IAutoMovieMotionHumanContactWindow[] {
+  export function plants(end: number): IAutoMovieMotionHumanContactWindow[] {
     return FEET.map(
       (
         part: IAutoMovieMotionHumanContactWindow["part"],
       ): IAutoMovieMotionHumanContactWindow => ({
         part,
         kind: "plant",
-        from: 0,
-        to: until,
+        start: 0,
+        end,
         support: { kind: "ground" },
       }),
     );
@@ -245,36 +411,38 @@ export namespace ReactionFeet {
    * the angle of greatest reach where none reaches.
    * Parameter foot: The entry foot: its ankle and rotation.
    * Parameter ball: The ball's contact point on the floor, world metres.
-   * Parameter hip: The hip joint now, world metres.
    * Parameter length: The thigh's and the shank's length together, metres.
-   * Returns: The placement and the toes' flexion, degrees.
+   * Returns: The placement and the toes' flexion, degrees, for the hip joint
+   * now, world metres.
    */
-  function heeled(
+  function prepareHeeled(
     foot: IAutoMovieMotionHumanEntryState.IFoot,
     ball: IAutoMovieVector3,
-    hip: IAutoMovieVector3,
     length: number,
-  ): IHeeled {
-    if (AutoMovieEngineVector3.distance(hip, foot.ankle) <= length)
-      return { ankle: foot.ankle, rotation: foot.rotation, toes: 0 };
+  ): (hip: IAutoMovieVector3) => IHeeled {
     const k: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(foot.rotation, { x: 1, y: 0, z: 0 }),
+      AutoMovieEngineQuaternion.rotateVector(foot.rotation, {
+        x: 1,
+        y: 0,
+        z: 0,
+      }),
     );
-    const r: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(foot.ankle, ball);
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(k, AutoMovieEngineVector3.dot(r, k));
+    const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+      AutoMovieEngineQuaternion.prepareAxisAngle(k);
+    const r: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      foot.ankle,
+      ball,
+    );
+    const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      k,
+      AutoMovieEngineVector3.dot(r, k),
+    );
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(r, along);
     const turned: IAutoMovieVector3 = AutoMovieEngineVector3.cross(k, across);
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(hip, ball);
-    const A: number = AutoMovieEngineVector3.dot(d, across);
-    const B: number = AutoMovieEngineVector3.dot(d, turned);
-    const c: number =
-      (AutoMovieEngineVector3.dot(d, d) + AutoMovieEngineVector3.dot(r, r) - length * length) / 2 -
-      AutoMovieEngineVector3.dot(d, along);
-    const rho: number = Math.hypot(A, B);
-    const phi: number = Math.atan2(B, A);
-    const spread: number = Math.acos(Math.max(-1, Math.min(1, c / rho)));
-    const ankle = (theta: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    const reach: number = AutoMovieEngineVector3.dot(r, r);
+    const squared: number = length * length;
+    function ankle(theta: number): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         ball,
         AutoMovieEngineVector3.add(
           along,
@@ -284,27 +452,72 @@ export namespace ReactionFeet {
           ),
         ),
       );
-    // Of the two crossings, the smaller turn that raises the ankle.
-    const candidates: number[] = [phi - spread, phi + spread]
-      .map((theta: number): number =>
-        Math.atan2(Math.sin(theta), Math.cos(theta)),
-      )
-      .filter((theta: number): boolean => ankle(theta).y > foot.ankle.y);
-    const theta: number =
-      candidates.length === 0
-        ? 0
-        : candidates.reduce((a: number, b: number): number =>
-            Math.abs(b) < Math.abs(a) ? b : a,
-          );
-    return {
-      ankle: ankle(theta),
-      rotation: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(k, (theta * 180) / Math.PI),
-        foot.rotation,
-      ),
-      toes: (Math.abs(theta) * 180) / Math.PI,
+    }
+    return (hip: IAutoMovieVector3): IHeeled => {
+      if (AutoMovieEngineVector3.distance(hip, foot.ankle) <= length)
+        return { ankle: foot.ankle, rotation: foot.rotation, toes: 0 };
+      const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(hip, ball);
+      const A: number = AutoMovieEngineVector3.dot(d, across);
+      const B: number = AutoMovieEngineVector3.dot(d, turned);
+      const c: number =
+        (AutoMovieEngineVector3.dot(d, d) + reach - squared) / 2 -
+        AutoMovieEngineVector3.dot(d, along);
+      const rho: number = Math.hypot(A, B);
+      const phi: number = Math.atan2(B, A);
+      const spread: number = Math.acos(Math.max(-1, Math.min(1, c / rho)));
+      // Of the two crossings, the smaller turn that raises the ankle.
+      const candidates: number[] = [phi - spread, phi + spread]
+        .map((theta: number): number =>
+          Math.atan2(Math.sin(theta), Math.cos(theta)),
+        )
+        .filter((theta: number): boolean => ankle(theta).y > foot.ankle.y);
+      const theta: number =
+        candidates.length === 0
+          ? 0
+          : candidates.reduce((a: number, b: number): number =>
+              Math.abs(b) < Math.abs(a) ? b : a,
+            );
+      return {
+        ankle: ankle(theta),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          about((theta * 180) / Math.PI),
+          foot.rotation,
+        ),
+        toes: (Math.abs(theta) * 180) / Math.PI,
+      };
     };
   }
+
+  /*
+   * A leg's upper, lower and foot bone indices, toes joint and limb.
+   */
+  interface ILeg {
+    upper: number;
+    lower: number;
+    foot: number;
+    toes: "leftToes" | "rightToes";
+    limb: "leftLeg" | "rightLeg";
+  }
+
+  /*
+   * Each side's leg.
+   */
+  const LEGS: Record<AutoMovieHumanSide, ILeg> = {
+    left: {
+      upper: AutoMovieEngineBoneIndex.leftUpperLeg,
+      lower: AutoMovieEngineBoneIndex.leftLowerLeg,
+      foot: AutoMovieEngineBoneIndex.leftFoot,
+      toes: "leftToes",
+      limb: "leftLeg",
+    },
+    right: {
+      upper: AutoMovieEngineBoneIndex.rightUpperLeg,
+      lower: AutoMovieEngineBoneIndex.rightLowerLeg,
+      foot: AutoMovieEngineBoneIndex.rightFoot,
+      toes: "rightToes",
+      limb: "rightLeg",
+    },
+  };
 
   /*
    * What a held foot's heel rise reads from the entry: its ball on the floor,

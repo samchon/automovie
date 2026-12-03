@@ -32,47 +32,62 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  *    unloaded has left the holds, its share zero; touching again it is
  *    re-latched once and its share ramps back over `FADE`, half of it at half
  *    the window (design-4017-qp3, Section 3, rules 2 and 3).
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains geometry-based support membership, ramping contact shares and directional pressure room.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads grounded but unloaded feet, lift and recontact transitions, unloading outlines, boundary room and a contact with measured load.
+ * @evidence contracts/development/testing.md#independent-expectations Four grounded polygons retain their full support. Half of the fade gives half share, and a point on the leading edge has zero forward room and full backward depth.
  */
 export function test_engine_physics_physical_stance_seat(): void {
   const findings: string[] = [];
   const dt: number = 1 / 960;
   const weight: number = 700;
-  const ramp: number = Math.round(AutoMovieEnginePhysicalStanceBalance.FADE / dt);
+  const ramp: number = Math.round(
+    AutoMovieEnginePhysicalStanceBalance.FADE / dt,
+  );
   const margin: number = AutoMovieEnginePhysicalStanceBalance.MARGIN;
-  const seat = (bearing: number): AutoMovieEnginePhysicalStanceSeat.ISeat => ({
-    seated: true,
-    since: 0,
-    bearing,
-    flat: 1,
-    load: 0,
-    relief: 0,
+  const update = AutoMovieEnginePhysicalStanceSeat.prepareAdvance({
+    weight,
+    dt,
   });
-  const advance = (
+  const supportOf = AutoMovieEnginePhysicalStanceSupport.prepareSupport();
+  function seat(bearing: number): AutoMovieEnginePhysicalStanceSeat.ISeat {
+    return {
+      seated: true,
+      start: 0,
+      bearing,
+      flat: 1,
+      load: 0,
+      relief: 0,
+    };
+  }
+  function advance(
     foot: AutoMovieEnginePhysicalStanceSeat.ISeat,
     load: number,
     grounded: boolean,
     steps: number,
     touching: boolean = grounded,
-  ): boolean => {
+  ): boolean {
     let entered: boolean = false;
-    for (let i: number = 0; i < steps; i++)
-      entered =
-        AutoMovieEnginePhysicalStanceSeat.advance({
-          seat: foot,
-          spread: 0,
-          load,
-          grounded,
-          touching,
-          weight,
-          seconds: (i + 1) * dt,
-          dt,
-        }) || entered;
+    for (let i: number = 0; i < steps; i++) {
+      const next = update({
+        seat: foot,
+        spread: 0,
+        load,
+        grounded,
+        touching,
+        t: (i + 1) * dt,
+      });
+      Object.assign(foot, next.seat);
+      entered ||= next.entered;
+    }
     return entered;
-  };
+  }
 
   // 1. Unloaded but grounded feet keep bearing.
   const loads: number[] = [weight / 2, weight / 2, 0, 0];
-  const four: AutoMovieEnginePhysicalStanceSeat.ISeat[] = loads.map(() => seat(1));
+  const four: AutoMovieEnginePhysicalStanceSeat.ISeat[] = loads.map(() =>
+    seat(1),
+  );
   four.forEach((foot, i: number): void => {
     advance(foot, loads[i]!, true, 48);
   });
@@ -86,7 +101,7 @@ export function test_engine_physics_physical_stance_seat(): void {
     { x: 0.3, y: 0, z: -0.4 },
     { x: -0.3, y: 0, z: -0.4 },
   ];
-  const polygon: IAutoMovieVector3[] = AutoMovieEnginePhysicalStanceSupport.support(
+  const polygon: IAutoMovieVector3[] = supportOf(
     corners.map((corner: IAutoMovieVector3, i: number) => ({
       limb: i,
       outline: square(corner.x, corner.z, 0.05),
@@ -95,9 +110,12 @@ export function test_engine_physics_physical_stance_seat(): void {
       ankle: corner,
     })),
   ).polygon;
-  const span = (axis: "x" | "z"): number =>
-    Math.max(...polygon.map((p) => p[axis])) -
-    Math.min(...polygon.map((p) => p[axis]));
+  function span(axis: "x" | "z"): number {
+    return (
+      Math.max(...polygon.map((p) => p[axis])) -
+      Math.min(...polygon.map((p) => p[axis]))
+    );
+  }
   if (
     !(
       Math.abs(span("x") - (0.7 - 2 * margin)) < PhysicalTolerance.ACCUMULATED
@@ -120,7 +138,7 @@ export function test_engine_physics_physical_stance_seat(): void {
 
   // 3. A leaving foot's outline is drawn in by its share.
   for (const share of [1, 0.5, 0.25, 0]) {
-    const support: IAutoMovieVector3[] = AutoMovieEnginePhysicalStanceSupport.support([
+    const support: IAutoMovieVector3[] = supportOf([
       {
         limb: "staying",
         outline: square(0.1, 0, 0.05),
@@ -150,8 +168,14 @@ export function test_engine_physics_physical_stance_seat(): void {
 
   // 4. The room from an edge point and from inside.
   const box: IAutoMovieVector3[] = square(0, 0, 0.1);
-  const room = (from: IAutoMovieVector3, z: number): number =>
-    AutoMovieEnginePhysicalStanceSwing.reach(box, from, { x: 0, y: 0, z });
+  const reach = AutoMovieEnginePhysicalStanceSwing.prepareReach(box);
+  function room(from: IAutoMovieVector3, z: number): number {
+    return reach(from, {
+      x: 0,
+      y: 0,
+      z,
+    });
+  }
   for (const x of [-0.05, 0, 0.0731]) {
     const edge: IAutoMovieVector3 = { x, y: 0, z: 0.1 };
     if (

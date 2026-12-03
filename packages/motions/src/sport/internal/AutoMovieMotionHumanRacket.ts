@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
@@ -9,6 +12,7 @@ import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanRacket,
@@ -16,20 +20,27 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
-import { motionManner } from "../../compose/internal/motionManner";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanBasePlants } from "../../compose/internal/humanBasePlants";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { prepareHumanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
+import { prepareHumanPlacedShoulders } from "../../compose/internal/humanPlacedShoulders";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionManner } from "../../compose/internal/motionManner";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { courtStroke } from "./courtStroke";
 import { racketClock } from "./racketClock";
 import { racketStance } from "./racketStance";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
+import { prepareMotionClockWave } from "../../compose/internal/prepareMotionClockWave";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Racket stroke dispatch and the original solo racket or golf positions. The
@@ -38,7 +49,9 @@ import { racketStance } from "./racketStance";
  * - Ready position: the feet step in sequence to two shoulder widths, the pelvis
  *   lowers by 4 % of stature and the trunk leans 15 degrees, the racket hand on
  *   the handle at waist height before the body and the other hand a hand ahead
- *   on the throat (provisional places).
+ *   on the throat (provisional places). The racket rides the trunk: the
+ *   handle's place, read on the standing body, is carried with the shoulders
+ *   and the trunk's heading.
  * - Split step: from the ready position's width, a small hop of 3 % of the
  *   stature (provisional) in 0.3 s, landing a quarter shoulder width wider on
  *   each side, the step that precedes every stroke (Elliott et al. 1986 place
@@ -64,11 +77,13 @@ export namespace AutoMovieMotionHumanRacket {
    * Cancel table.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      stand: ["fromRelax", "smooth"],
-      racket: ["fromStrokeEnd", "quick"],
-      walk: ["fromRelax", "smooth"],
-      run: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "stand", window: "fromRelax", blend: "smooth" },
+        { target: "racket", window: "fromStrokeEnd", blend: "quick" },
+        { target: "walk", window: "fromRelax", blend: "smooth" },
+        { target: "run", window: "fromRelax", blend: "smooth" },
+      ],
     });
 
   /*
@@ -100,78 +115,116 @@ export namespace AutoMovieMotionHumanRacket {
     const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
       body.measure;
     const hold: number = p.hold ?? 0.6;
-    HumanBound.least("hold", hold, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       p.manner,
     );
     const side: AutoMovieHumanSide = p.hand ?? "right";
     const other: AutoMovieHumanSide = side === "right" ? "left" : "right";
-    const clock: IAutoMovieMotionClock = racketClock(p.kind, hold, modifiers);
+    const phases: IAutoMovieMotionHumanPhases<string> = racketClock(
+      context,
+      p.kind,
+      hold,
+    );
+    const clock: IAutoMovieMotionClock = phases.clock;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const into: (s: number) => number = (s: number): number =>
-      clock.envelope(["start", "ready"], ["relax", "end"], s);
+    const into: (t: number) => number = clock.envelope(
+      ["start", "ready"],
+      ["relax", "end"],
+    );
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
-      start: clock.at("start"),
-      ready: clock.at("ready"),
-      relax: clock.at("relax"),
-      end: clock.at("end"),
+      start: clock.time("start"),
+      ready: clock.time("ready"),
+      relax: clock.time("relax"),
+      end: clock.time("end"),
     };
-    const local: (
+    function local(
       posture: IAutoMovieMotionHumanPosture,
       v: IAutoMovieVector3,
-    ) => IAutoMovieVector3 = (
-      posture: IAutoMovieMotionHumanPosture,
-      v: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw }, v);
+    ): IAutoMovieVector3 {
+      return prepareHumanFramePoint({
+        origin: { x: 0, y: 0, z: 0 },
+        yaw: posture.yaw,
+      })(v);
+    }
     const leftward: IAutoMovieVector3 = local(entry, { x: 1, y: 0, z: 0 });
     const arm: number = m.upperArm + m.forearm;
+    const shoulders = prepareHumanPlacedShoulders(body);
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
     let held: IAutoMovieMotionHumanHeld.IHeld | undefined;
     let contacts: IAutoMovieMotionHumanContactWindow[] =
-      AutoMovieMotionHumanBase.plants();
-    const grip: (
+      humanBasePlants();
+    function grip(
       hand: AutoMovieHumanSide,
       place: (
         posture: IAutoMovieMotionHumanPosture,
-        s: number,
+        t: number,
       ) => IAutoMovieVector3,
       bend: PlanGripBend,
-    ) => IAutoMovieMotionHumanPrimitive[] = (
-      hand: AutoMovieHumanSide,
-      place: (
-        posture: IAutoMovieMotionHumanPosture,
-        s: number,
-      ) => IAutoMovieVector3,
-      bend: PlanGripBend2,
-    ): IAutoMovieMotionHumanPrimitive[] =>
-      AutoMovieMotionHumanPlaced.arm({
+    ): IAutoMovieMotionHumanPrimitive[] {
+      const facing: IAutoMovieVector3 = { x: hand === "left" ? 1 : -1, y: 0, z: 0 };
+      return humanPlacedArm({
         body,
         side: hand,
-        from: 0,
-        to: clock.duration,
-        rest: AutoMovieMotionHumanArm.angles(context.entry.pose, hand),
+        start: 0,
+        end: clock.end,
+        rest: prepareHumanArmAnglesAngles(hand)(context.entry.pose),
         weight: into,
         span,
         // The clock is the law's own and a slower tempo lengthens it, except
         // a split step's, whose stroke start is fixed.
-        together: AutoMovieMotionHumanArm.together(
+        together: humanArmPlannedTogether(
           context.handover,
           p.kind !== "splitStep",
           context.tempo,
         ),
         surface: "grip",
         shape: "fist",
-        place: (posture: IAutoMovieMotionHumanPosture, s: number) => ({
-          point: place(posture, s),
-          facing: local(posture, { x: hand === "left" ? 1 : -1, y: 0, z: 0 }),
+        place: (posture: IAutoMovieMotionHumanPosture, t: number) => ({
+          point: place(posture, t),
+          facing: local(posture, facing),
           forward: local(posture, { x: 0, y: 0, z: 1 }),
         }),
         bend,
       });
+    }
 
     if (p.kind === "readyPosition" || p.kind === "splitStep") {
+      // The racket rides the trunk that holds it. Its handle's place, at
+      // waist height before the standing body (the grid's place), is kept in
+      // the trunk's own frame from the shoulders. It is carried with the
+      // posture's shoulders and heading, so the stance's lean and the split
+      // step's hop move the hands with the arms that hold them. A place read
+      // off the pelvis would hold still while the unloading trunk rises in the
+      // hop, and the arms would fold about the hands.
+      const standing: IAutoMovieMotionHumanPosture = {
+        root: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        pitch: 0,
+        roll: 0,
+        joints: {},
+        limbs: {},
+      };
+      const handle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        prepareHumanPlacedGrid(body, side, {
+          height: "waist",
+          lateral: "centre",
+          distance: "mid",
+        })(standing),
+        shoulders(standing),
+      );
+      function racketPlace(
+        posture: IAutoMovieMotionHumanPosture,
+      ): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.add(
+          shoulders(posture),
+          AutoMovieEngineQuaternion.rotateVector(
+            humanPostureHeading(posture),
+            handle,
+          ),
+        );
+      }
       const stance: ReturnType<typeof racketStance> = racketStance(
         context,
         clock,
@@ -185,26 +238,13 @@ export namespace AutoMovieMotionHumanRacket {
         held = motionHumanHeld(context, side, p.implement);
       primitives.push(
         ...stance.primitives,
-        ...grip(
-          side,
-          (posture: IAutoMovieMotionHumanPosture) =>
-            AutoMovieMotionHumanPlaced.grid(body, posture, side, {
-              height: "waist",
-              lateral: "centre",
-              distance: "mid",
-            }),
-          "front",
-        ),
+        ...grip(side, racketPlace, "front"),
         ...grip(
           other,
           // A hand's length ahead of the racket hand along the heading, on the racket's throat.
           (posture: IAutoMovieMotionHumanPosture) =>
             AutoMovieEngineVector3.add(
-              AutoMovieMotionHumanPlaced.grid(body, posture, side, {
-                height: "waist",
-                lateral: "centre",
-                distance: "mid",
-              }),
+              racketPlace(posture),
               local(posture, { x: 0, y: 0, z: m.hand }),
             ),
           "front",
@@ -212,7 +252,7 @@ export namespace AutoMovieMotionHumanRacket {
       );
     } else {
       primitives.push(
-        AutoMovieMotionHumanTrunk.crouch({
+        humanTrunkPoseCrouch({
           body,
           standing: entry,
           clock,
@@ -222,55 +262,57 @@ export namespace AutoMovieMotionHumanRacket {
           pitch: 35 * modifiers.extent,
         }),
       );
-      const waggle: (s: number) => number = (s: number): number =>
-        0.05 *
-        arm *
-        motionClock.wave(clock, ["strokeStart", "strokeEnd"], 2, s);
-      for (const hand of ["left", "right"] as const)
+      const wave: (t: number) => number = prepareMotionClockWave(
+        clock,
+        ["strokeStart", "strokeEnd"],
+        2,
+      );
+      const waggle: number = 0.05 * arm;
+      const below: number = arm * HANG;
+      for (const hand of ["left", "right"] as const) {
+        const beside: IAutoMovieVector3 = {
+          x: (hand === "left" ? 0.5 : -0.5) * m.hand * 0.3,
+          y: hand === side ? -m.hand * 0.4 : 0,
+          z: 0,
+        };
         primitives.push(
           ...grip(
             hand,
-            (posture: IAutoMovieMotionHumanPosture, s: number) => {
+            (posture: IAutoMovieMotionHumanPosture, t: number) => {
               // Hanging below the shoulders: their midpoint dropped by `HANG` of the arm, which leaves the lower hand's wrist inside the arm's reach through the waggle.
               const shoulder: IAutoMovieVector3 =
-                AutoMovieMotionHumanPlaced.shoulders(body, posture);
+                shoulders(posture);
               return AutoMovieEngineVector3.add(
-                { x: shoulder.x, y: shoulder.y - arm * HANG, z: shoulder.z },
+                { x: shoulder.x, y: shoulder.y - below, z: shoulder.z },
                 AutoMovieEngineVector3.add(
-                  local(posture, { x: 0, y: 0, z: waggle(s) }),
-                  local(posture, {
-                    x: (hand === "left" ? 0.5 : -0.5) * m.hand * 0.3,
-                    y: hand === side ? -m.hand * 0.4 : 0,
-                    z: 0,
-                  }),
+                  local(posture, { x: 0, y: 0, z: waggle * wave(t) }),
+                  local(posture, beside),
                 ),
               );
             },
             "forward",
           ),
         );
+      }
     }
-    const plan: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: AutoMovieMotionHumanBase.still(clock.duration, entry, contacts),
+    const plan: IAutoMovieMotionHumanActionPlan = {
+      ...composeMotionHumanAction({
+        base: humanBaseStill(clock.end, entry, contacts),
         clock,
         primitives,
         contact: "stroke",
-      });
+      }),
+      events: phases.events(),
+    };
     return held === undefined
       ? plan
       : {
           ...plan,
-          contacts: [...plan.contacts, motionHumanHeld.grip(held)],
-          holds: [motionHumanHeld.hold(context, held)],
+          contacts: [...plan.contacts, humanHeldGrip(held)],
+          holds: [humanHeldHold(context, held)],
         };
   }
 }
-
-/*
- * The alternatives of `PlanGripBend2`'s site.
- */
-type PlanGripBend2 = "front" | "forward";
 
 /*
  * The alternatives of `PlanGripBend`'s site.

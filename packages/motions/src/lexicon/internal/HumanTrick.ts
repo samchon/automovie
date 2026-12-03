@@ -1,6 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -14,12 +18,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanUnseatPose } from "./HumanUnseatPose";
-import { humanTrickSchedule } from "./humanTrickSchedule";
+import { humanTrickSchedule, prepareHumanTrickSchedule } from "./humanTrickSchedule";
 
 /*
  * Trick-riding figures (`IAutoMovieMotionHumanTrick`): each figure is a key
@@ -63,6 +67,11 @@ interface IBind {
 /*
  * A figure's key: its posture in the seat's frame and its limbs' bindings.
  */
+interface IBound {
+  limb: BindLimb;
+  point: (film: number) => IAutoMovieVector3;
+}
+
 interface IKey {
   /*
    * The posture, in the seat contact's frame.
@@ -79,21 +88,15 @@ interface IKey {
  * Admit the figures, lay each key once, then sample.
  */
 function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
-  return plan(context);
-}
-/*
- * Admit, lay the keys and sample.
- */
-function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const { on, frame, figures }: IAutoMovieMotionHumanTrick = context.params;
-  const schedule: humanTrickSchedule.ISchedule = humanTrickSchedule(figures);
+  const schedule: humanTrickSchedule.ISchedule = prepareHumanTrickSchedule(figures);
   const support: IAutoMovieMotionHumanPropReader = context.prop(on);
   const carrier: HumanMountedFrame.Reader = HumanMountedFrame(
     support,
     on,
     frame,
   );
-  const origin: IAutoMovieRigidTransform = carrier(context.start);
+  const origin: IAutoMovieRigidTransform = carrier(context.offset);
   const entry: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
     context.entry.posture,
     origin,
@@ -105,19 +108,20 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
 
   const { starts, duration } = schedule;
   const at: (t: number) => humanTrickSchedule.IAt = schedule.at;
-  const point = (
+  const preparePoint = (
     contact: string,
     figure: IAutoMovieMotionHumanTrick.IFigure,
-    film: number,
-  ): IAutoMovieVector3 =>
-    contact === "object"
-      ? context.prop(figure.object!).frame(film).position
-      : HumanMountedFrame.contact(support, contact, film);
+  ): ((film: number) => IAutoMovieVector3) => {
+    if (contact !== "object")
+      return HumanMountedFrame.prepareContact(support, contact);
+    const prop: IAutoMovieMotionHumanPropReader = context.prop(figure.object!);
+    return (film: number): IAutoMovieVector3 => prop.frame(film).position;
+  };
 
   // A pickup's prop must lie within the leaning arm's reach at the figure's hold.
   figures.forEach((figure, i: number): void => {
     if (figure.kind !== "pickup") return;
-    const film: number = context.start + starts[i]! + figure.transfer;
+    const film: number = context.offset + starts[i]! + figure.transfer;
     const shown: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
       keys[i]!.posture,
       HumanMountedFrame.LOCAL,
@@ -131,7 +135,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     });
     const gap: number = AutoMovieEngineVector3.distance(
       shoulder,
-      point("object", figure, film),
+      preparePoint("object", figure)(film),
     );
     const reach: number =
       m.upperArm + m.forearm + m.hand + (m.shoulderHeight - m.hipHeight);
@@ -154,8 +158,8 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       contacts.push({
         part: "seat",
         kind: "seat",
-        from,
-        to,
+        start: from,
+        end: to,
         support: { kind: "prop", subject: on },
       });
     for (const bind of k.binds)
@@ -168,78 +172,96 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
               : bind.limb === "leftArm"
                 ? "leftHand"
                 : "rightHand",
-        kind: bind.limb.endsWith("Leg") ? "plant" : "grip",
-        from,
-        to,
+        kind:
+          bind.limb === "leftLeg" || bind.limb === "rightLeg"
+            ? "plant"
+            : "grip",
+        start: from,
+        end: to,
         support:
           bind.contact === "object"
             ? { kind: "prop", subject: figures[i]!.object! }
             : { kind: "prop", subject: on },
       });
   });
+  // Each key's bound limbs with the reader of their contact's place, and the reach of each arm.
+  const reachLeft = HumanUnseatPose.prepareReach("left");
+  const reachRight = HumanUnseatPose.prepareReach("right");
+  const bound: IBound[][] = keys.map(
+    (k: IKey, i: number): IBound[] =>
+      k.binds.map(
+        (bind: IBind): IBound => ({
+          limb: bind.limb,
+          point: preparePoint(bind.contact, figures[i]!),
+        }),
+      ),
+  );
+  // Each figure's blend from the key before it, prepared once.
+  const mixes: ((weight: number) => IAutoMovieMotionHumanPosture)[] = keys.map(
+    (k: IKey, i: number): ((weight: number) => IAutoMovieMotionHumanPosture) =>
+      prepareMixHumanPosture(
+        i === 0 ? legsOnly(entry) : keys[i - 1]!.posture,
+        k.posture,
+      ),
+  );
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events: schedule.events,
 
     contacts,
     base: context.entry.base,
-    posture: (time: number): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.max(0, Math.min(duration, time));
-      const film: number = context.start + t;
-      const { index, share } = at(t);
-      const before: IAutoMovieMotionHumanPosture =
-        index === 0 ? legsOnly(entry) : keys[index - 1]!.posture;
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const clamped: number = Math.max(0, Math.min(duration, t));
+      const film: number = context.offset + clamped;
+      const { index, ratio } = at(clamped);
       const now: IAutoMovieRigidTransform = carrier(film);
       let shown: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
-        mixHumanPosture(before, keys[index]!.posture, share),
+        mixes[index]!(ratio),
         HumanMountedFrame.LOCAL,
         now,
       );
       // Bound limbs take their contacts as the figure arrives.
-      for (const bind of keys[index]!.binds) {
-        const p: IAutoMovieVector3 = point(bind.contact, figures[index]!, film);
-        if (bind.limb.endsWith("Arm"))
-          shown = HumanUnseatPose.reach(
-            shown,
-            bind.limb === "leftArm" ? "left" : "right",
-            p,
-            share,
-          );
+      for (const { limb, point } of bound[index]!) {
+        const p: IAutoMovieVector3 = point(film);
+        if (limb === "leftArm") shown = reachLeft(shown, p, ratio);
+        else if (limb === "rightArm") shown = reachRight(shown, p, ratio);
         else {
-          const goal = shown.limbs[bind.limb];
+          const goal: IAutoMovieHumanLimbGoal | undefined =
+            limb === "leftLeg" ? shown.limbs.leftLeg : shown.limbs.rightLeg;
           const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.add(p, {
             x: 0,
             y: context.body.measure.ankleHeight,
             z: 0,
           });
+          const placed: IAutoMovieHumanLimbGoal = {
+            point:
+              goal === undefined
+                ? ankle
+                : AutoMovieEngineVector3.prepareLerp(goal.point, ankle)(ratio),
+            // The knee bends toward a point ahead of the foot at the knee's height.
+            bend: AutoMovieEngineVector3.add(
+              ankle,
+              AutoMovieEngineQuaternion.rotateVector(now.rotation, {
+                x: 0,
+                y: context.body.measure.shank,
+                z: context.body.measure.shank,
+              }),
+            ),
+            planted: ratio >= 1,
+          };
           shown = {
             ...shown,
-            limbs: {
-              ...shown.limbs,
-              [bind.limb]: {
-                point:
-                  goal === undefined
-                    ? ankle
-                    : AutoMovieEngineVector3.lerp(goal.point, ankle, share),
-                // The knee bends toward a point ahead of the foot at the knee's height.
-                bend: AutoMovieEngineVector3.add(
-                  ankle,
-                  AutoMovieEngineQuaternion.rotateVector(now.rotation, {
-                    x: 0,
-                    y: context.body.measure.shank,
-                    z: context.body.measure.shank,
-                  }),
-                ),
-                planted: share >= 1,
-              },
-            },
+            limbs:
+              limb === "leftLeg"
+                ? { ...shown.limbs, leftLeg: placed }
+                : { ...shown.limbs, rightLeg: placed },
           };
         }
       }
       return shown;
     },
   };
-  // A pickup's arms, the horn hand and the reaching hand, are laid as planned courses over its figure: the reach in its transfer and the hold; after the hold the arms keep the angles their course ended with, carried into the next figure.
+  // A pickup's arms, the horn hand and the reaching hand, are laid as planned trajectories over its figure: the reach in its transfer and the hold; after the hold the arms keep the angles their trajectory ended with, carried into the next figure.
   const pickups: number[] = figures.flatMap((figure, i: number): number[] =>
     figure.kind === "pickup" ? [i] : [],
   );
@@ -264,12 +286,12 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   };
   const side: AutoMovieHumanSide = figures[p]!.side ?? "left";
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  return HumanMountedFrame.coursed(
+  return HumanMountedFrame.traced(
     goals,
     carrier,
-    context.start,
+    context.offset,
     (local: IAutoMovieMotionHumanActionPlan) =>
-      courseArmGoal({
+      trajectoryArmGoal({
         context,
         plan: local,
         side,
@@ -285,7 +307,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
 }
 
 /*
- * A posture with its leg goals only: the arms are laid by the act's course,
+ * A posture with its leg goals only: the arms are laid by the act's trajectory,
  * never by goals carried from the entry.
  */
 function legsOnly(

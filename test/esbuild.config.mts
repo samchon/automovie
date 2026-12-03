@@ -1,3 +1,6 @@
+import { parseScenarioSelection } from "#scenario-selection/parseScenarioSelection";
+import { selectScenarioNames } from "#scenario-selection/selectScenarioNames";
+import { skipVanishedEntries } from "#scenario-selection/skipVanishedEntries";
 import {
   type BuildResult,
   type OnLoadArgs,
@@ -17,9 +20,6 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { getHeapStatistics } from "node:v8";
 
-import { parseScenarioSelection } from "#scenario-selection/parseScenarioSelection";
-import { selectScenarioNames } from "#scenario-selection/selectScenarioNames";
-
 /**
  * Builds the test program and runs it: `src/index.ts` and the test files the
  * arguments select as entry points of one esbuild bundle, then the built
@@ -27,46 +27,46 @@ import { selectScenarioNames } from "#scenario-selection/selectScenarioNames";
  * same tests as `ttsx src/index.ts <arguments>`, with two differences of the
  * bundle: a test's `__dirname` is the built file's directory under
  * `bin/<process id>`, not its source's (a workspace package keeps its own,
- * `packageLocation`), and a dynamic `require` is esbuild's shim, which
- * refuses what it cannot resolve at build time. A test finds the repository
- * by `repositoryRoot` and a module's coverage by `moduleFunctionCoverage`,
- * which read the same under both; a source that requires a computed path
- * runs only under `pnpm test`.
+ * `packageLocation`), and a dynamic `require` is esbuild's shim, which refuses
+ * what it cannot resolve at build time. A test finds the repository by
+ * `repositoryRoot` and a module's coverage by `moduleFunctionCoverage`, which
+ * read the same under both; a source that requires a computed path runs only
+ * under `pnpm test`.
  *
- * Only the selected test files are built, by the program's own selection
- * rules, because building every test file costs more than running a few.
+ * Only the selected test files are built, by the program's own selection rules,
+ * because building every test file costs more than running a few.
  *
- * Each run builds into a directory of its own, `bin/<process id>`, and
- * removes it when the process ends, so runs started at the same time in one
- * checkout never read each other's files. `bin/` is git-ignored and outside
- * `src`, because a compiled file beside a source is what Node would load
- * instead of it.
+ * Each run builds into a directory of its own, `bin/<process id>`, and removes
+ * it when the process ends, so runs started at the same time in one checkout
+ * never read each other's files. `bin/` is git-ignored and outside `src`,
+ * because a compiled file beside a source is what Node would load instead of
+ * it.
  *
- * The build type-checks and lints nothing; the type-check watch and CI's
- * `pnpm test` own that.
+ * The build type-checks and lints nothing; the type-check watch and CI's `pnpm
+ * test` own that.
  *
- * `AUTOMOVIE_TEST_ARTIFACT_DIR` opts into copying the unchanged output tree
- * to a new directory's `compiled/` before execution. Its parent must already
- * exist, and the destination cannot overlap `bin/`, whose normal cleanup
- * still runs. Metadata records the selected names, output hashes, esbuild
- * metafile and input-file hashes read after building. Those input hashes are
- * post-build snapshots, not proof of bytes read during a concurrent edit.
- * The same pre-execution record includes Node/V8, heap limits, profiling
- * flags and CPU/memory capacity so later latency reports name their host.
- * A failed copy leaves its partial evidence in place and runs no tests.
+ * `AUTOMOVIE_TEST_ARTIFACT_DIR` opts into copying the unchanged output tree to
+ * a new directory's `compiled/` before execution. Its parent must already
+ * exist, and the destination cannot overlap `bin/`, whose normal cleanup still
+ * runs. Metadata records the selected names, output hashes, esbuild metafile
+ * and input-file hashes read after building. Those input hashes are post-build
+ * snapshots, not proof of bytes read during a concurrent edit. The same
+ * pre-execution record includes Node/V8, heap limits, profiling flags and
+ * CPU/memory capacity so later latency reports name their host. A failed copy
+ * leaves its partial evidence in place and runs no tests.
  *
- * `AUTOMOVIE_TEST_COVERAGE=1` turns esbuild's tree shaking off, so every
- * module a test imports keeps all its functions in the bundle and a coverage
- * reading (`src/coverage/reportUnitCoverage.ts`) counts the functions no test
- * reached instead of losing them from its totals.
+ * `AUTOMOVIE_TEST_COVERAGE=1` turns esbuild's tree shaking off, so every module
+ * a test imports keeps all its functions in the bundle and a coverage reading
+ * (`src/coverage/reportUnitCoverage.ts`) counts the functions no test reached
+ * instead of losing them from its totals.
  * `AUTOMOVIE_TEST_COVERAGE_SCOPE=package-components` limits the default
  * coverage selection to component tests named for Evidence-configured
  * packages.
  *
- * `AUTOMOVIE_TEST_BUILD_ONLY=1` additionally skips the test-program import
- * and requires that artifact directory. An absent flag or `0` keeps execution
- * enabled. Build-only reports `testsExecuted: false`; completing a build is
- * not a test pass. Neither option changes generated names or source bytes.
+ * `AUTOMOVIE_TEST_BUILD_ONLY=1` additionally skips the test-program import and
+ * requires that artifact directory. An absent flag or `0` keeps execution
+ * enabled. Build-only reports `testsExecuted: false`; completing a build is not
+ * a test pass. Neither option changes generated names or source bytes.
  */
 const root: string = import.meta.dirname;
 const runs: string = path.join(root, "bin");
@@ -77,10 +77,10 @@ const output: string = path.join(runs, String(process.pid));
  *
  * A workspace package resolves through its symlink to TypeScript under
  * `packages/`, which only a bundler can load; an installed package resolves
- * inside a `node_modules` directory and stays an import of that resolved
- * file, so native addons and packages with their own assets load as they do
- * under `ttsx`, and a package installed only beside the source importing it
- * still loads from the bundle's own directory.
+ * inside a `node_modules` directory and stays an import of that resolved file,
+ * so native addons and packages with their own assets load as they do under
+ * `ttsx`, and a package installed only beside the source importing it still
+ * loads from the bundle's own directory.
  */
 const installed: Plugin = {
   name: "installed-packages",
@@ -117,9 +117,9 @@ const installed: Plugin = {
  * relative to its source (`__dirname`, `__filename`), as `template` reads its
  * scaffold, reads them where they lie, not beside the bundle in `bin/`.
  *
- * Each such source under `packages/` reads both names from constants of its
- * own path, declared under names of its own so the bundle's banner, which
- * gives the tests and the runner their built location, keeps its two.
+ * Each such source under `packages/` reads both names from constants of its own
+ * path, declared under names of its own so the bundle's banner, which gives the
+ * tests and the runner their built location, keeps its two.
  */
 const packageLocation: Plugin = {
   name: "package-location",
@@ -152,21 +152,24 @@ const packageLocation: Plugin = {
  * @param pid The process id.
  * @returns `false` only when the system reports no such process.
  */
-const alive: (pid: number) => boolean = (pid: number): boolean => {
+function alive(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;
   } catch (error) {
     return (error as NodeJS.ErrnoException).code !== "ESRCH";
   }
-};
+}
 
 /** Whether a directory equals or contains another resolved local path. */
 function contains(directory: string, candidate: string): boolean {
   const relative: string = path.relative(directory, candidate);
-  return relative === "" ||
-    (!path.isAbsolute(relative) && relative !== ".." &&
-      !relative.startsWith(`..${path.sep}`));
+  return (
+    relative === "" ||
+    (!path.isAbsolute(relative) &&
+      relative !== ".." &&
+      !relative.startsWith(`..${path.sep}`))
+  );
 }
 
 /**
@@ -189,8 +192,10 @@ function artifactDestination(value: string): string {
 
   // An existing bin can itself be a junction. A dangling one fails realpath
   // rather than being treated as a missing ordinary output directory.
-  const generated: string = binEntry === undefined
-    ? path.join(fs.realpathSync(root), "bin") : fs.realpathSync(runs);
+  const generated: string =
+    binEntry === undefined
+      ? path.join(fs.realpathSync(root), "bin")
+      : fs.realpathSync(runs);
   if (contains(generated, destination) || contains(destination, generated))
     throw new Error("The artifact directory must not overlap test/bin");
   try {
@@ -235,17 +240,16 @@ function preserveArtifacts(
         };
       },
     );
-  const inputs: { file: string; bytes: number; sha256: string }[] =
-    Object.keys(built.metafile.inputs).map(
-      (name: string): { file: string; bytes: number; sha256: string } => {
-        const file: string = path.resolve(root, name);
-        return {
-          file: name,
-          bytes: fs.statSync(file).size,
-          sha256: sha256(file),
-        };
-      },
-    );
+  const inputs: { file: string; bytes: number; sha256: string }[] = Object.keys(
+    built.metafile.inputs,
+  ).map((name: string): { file: string; bytes: number; sha256: string } => {
+    const file: string = path.resolve(root, name);
+    return {
+      file: name,
+      bytes: fs.statSync(file).size,
+      sha256: sha256(file),
+    };
+  });
 
   fs.mkdirSync(directory);
   fs.cpSync(output, path.join(directory, "compiled"), {
@@ -261,47 +265,58 @@ function preserveArtifacts(
   const processors: os.CpuInfo[] = os.cpus();
   fs.writeFileSync(
     path.join(directory, "build.json"),
-    JSON.stringify({
-      phase: "before-execution",
-      mode: buildOnly ? "build-only" : "build-and-run",
-      testsExecuted: false,
-      capturedAt: new Date().toISOString(),
-      esbuildVersion: version,
-      runtime: {
-        node: process.version,
-        v8: process.versions.v8,
-        platform: process.platform,
-        architecture: process.arch,
-        execArgv: [...process.execArgv],
-        nodeOptions: process.env.NODE_OPTIONS ?? null,
-        heapSizeLimitBytes: getHeapStatistics().heap_size_limit,
+    JSON.stringify(
+      {
+        phase: "before-execution",
+        mode: buildOnly ? "build-only" : "build-and-run",
+        testsExecuted: false,
+        capturedAt: new Date().toISOString(),
+        esbuildVersion: version,
+        runtime: {
+          node: process.version,
+          v8: process.versions.v8,
+          platform: process.platform,
+          architecture: process.arch,
+          execArgv: [...process.execArgv],
+          nodeOptions: process.env.NODE_OPTIONS ?? null,
+          heapSizeLimitBytes: getHeapStatistics().heap_size_limit,
+        },
+        host: {
+          logicalCpuCount: processors.length,
+          availableParallelism: os.availableParallelism(),
+          cpuModels: [
+            ...new Set(processors.map((cpu: os.CpuInfo): string => cpu.model)),
+          ],
+          totalMemoryBytes: os.totalmem(),
+        },
+        workingDirectory: root,
+        originalOutputDirectory: output,
+        selected: selectedNames,
+        inputHashScope: "post-build file snapshots",
+        inputs,
+        outputs,
       },
-      host: {
-        logicalCpuCount: processors.length,
-        availableParallelism: os.availableParallelism(),
-        cpuModels: [...new Set(processors.map((cpu: os.CpuInfo): string => cpu.model))],
-        totalMemoryBytes: os.totalmem(),
-      },
-      workingDirectory: root,
-      originalOutputDirectory: output,
-      selected: selectedNames,
-      inputHashScope: "post-build file snapshots",
-      inputs,
-      outputs,
-    }, null, 2),
+      null,
+      2,
+    ),
     { flag: "wx" },
   );
 }
 
 const buildOnlyFlag: string | undefined = process.env.AUTOMOVIE_TEST_BUILD_ONLY;
-if (buildOnlyFlag !== undefined && buildOnlyFlag !== "0" && buildOnlyFlag !== "1")
+if (
+  buildOnlyFlag !== undefined &&
+  buildOnlyFlag !== "0" &&
+  buildOnlyFlag !== "1"
+)
   throw new Error("AUTOMOVIE_TEST_BUILD_ONLY must be 0 or 1 when set");
 const buildOnly: boolean = buildOnlyFlag === "1";
-const artifactFlag: string | undefined = process.env.AUTOMOVIE_TEST_ARTIFACT_DIR;
+const artifactFlag: string | undefined =
+  process.env.AUTOMOVIE_TEST_ARTIFACT_DIR;
 if (buildOnly && artifactFlag === undefined)
   throw new Error("Build-only requires AUTOMOVIE_TEST_ARTIFACT_DIR");
-const artifact: string | undefined = artifactFlag === undefined
-  ? undefined : artifactDestination(artifactFlag);
+const artifact: string | undefined =
+  artifactFlag === undefined ? undefined : artifactDestination(artifactFlag);
 
 // A killed run leaves its directory behind; the next run clears it.
 if (fs.existsSync(runs))
@@ -347,6 +362,10 @@ const selected: Set<string> = selectScenarioNames(
       },
 );
 
+// A selected test file another change deletes before esbuild reads it builds
+// as an empty module and leaves the run, instead of failing the whole build.
+const vanished: Set<string> = new Set();
+
 // Build metadata belongs to preparation, not the subsequent test import.
 {
   const built: BuildResult = await build({
@@ -365,7 +384,7 @@ const selected: Set<string> = selectScenarioNames(
     splitting: true,
     format: "esm",
     platform: "node",
-    plugins: [installed, packageLocation],
+    plugins: [skipVanishedEntries(root, vanished), installed, packageLocation],
 
     // The sources are CommonJS and read these two names; an ES module has
     // neither, so each output file defines them from its own location.
@@ -381,16 +400,25 @@ const selected: Set<string> = selectScenarioNames(
     metafile: artifact !== undefined,
   });
 
+  for (const name of vanished) selected.delete(name);
+  if (vanished.size !== 0)
+    console.warn(
+      `Skipped ${vanished.size} selected test file(s) deleted before the build: ${[...vanished].join(", ")}`,
+    );
+  if (selected.size === 0)
+    throw new Error("Every selected test file was deleted before the build.");
   if (artifact !== undefined)
     preserveArtifacts(artifact, built, [...selected], buildOnly);
 }
 if (buildOnly)
-  console.log(JSON.stringify({
-    stage: "build-only-complete",
-    artifactDirectory: artifact,
-    selected: [...selected],
-    testsExecuted: false,
-  }));
+  console.log(
+    JSON.stringify({
+      stage: "build-only-complete",
+      artifactDirectory: artifact,
+      selected: [...selected],
+      testsExecuted: false,
+    }),
+  );
 else {
   // The built program selects again among the files built; given the
   // original terms, an exclude term whose files were never built would match

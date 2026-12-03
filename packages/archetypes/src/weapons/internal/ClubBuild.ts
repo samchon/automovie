@@ -1,13 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeClub } from "../AutoMovieArchetypeClub";
 import { ClubBuildData } from "./ClubBuildData";
 
@@ -56,19 +54,7 @@ export namespace ClubBuild {
   /*
    * The retained measured profiles.
    */
-  export const MODELS: Readonly<
-    Record<
-      AutoMovieArchetypeClub.Kind,
-      Readonly<
-        Partial<
-          Record<
-            AutoMovieArchetypeClub.Model,
-            Readonly<Partial<Record<AutoMovieArchetypeClub.Dimension, number>>>
-          >
-        >
-      >
-    >
-  > = {
+  export const MODELS: typeof AutoMovieArchetypeClub.MODELS = {
     bat: {
       s154: {
         length: 35.2 * AutoMovieArchetypeUnits.INCH,
@@ -99,7 +85,11 @@ export namespace ClubBuild {
   export const BANDS: Readonly<
     Record<
       AutoMovieArchetypeClub.Kind,
-      Readonly<Partial<Record<AutoMovieArchetypeClub.Dimension, IAutoMovieArchetypeBand>>>
+      Readonly<
+        Partial<
+          Record<AutoMovieArchetypeClub.Dimension, IAutoMovieArchetypeBand>
+        >
+      >
     >
   > = {
     bat: {

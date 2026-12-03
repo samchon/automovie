@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanLieDown,
 } from "@automovie/interface";
 
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * The tree climb's beat, limb groups and the holds and stances its route is
@@ -66,8 +66,8 @@ export namespace treeClimbRouteForms {
     pitch: -10,
     roll: 0,
     joints: {
-      ...HumanHand.shape("left", "fist"),
-      ...HumanHand.shape("right", "fist"),
+      ...HumanHandShape("left", "fist"),
+      ...HumanHandShape("right", "fist"),
       leftUpperLeg: [120, 10, 0],
       rightUpperLeg: [60, 5, 0],
       leftLowerLeg: [110, 0, 0],
@@ -79,6 +79,16 @@ export namespace treeClimbRouteForms {
     },
   };
 
+  /** Both legs draw up onto the branch before the hands let go of it. */
+  export const BRANCH_TRANSFER: IAutoMovieMotionHumanLieDown.IPose = {
+    ...HOOK,
+    joints: {
+      ...HOOK.joints,
+      rightUpperLeg: HOOK.joints.leftUpperLeg!,
+      rightLowerLeg: HOOK.joints.leftLowerLeg!,
+    },
+  };
+
   /*
    * The astride sitting pose: the thighs spread over the branch, the shins
    * hanging, the hands forward on it (provisional).
@@ -87,8 +97,8 @@ export namespace treeClimbRouteForms {
     pitch: 10,
     roll: 0,
     joints: {
-      ...HumanHand.shape("left", "fist"),
-      ...HumanHand.shape("right", "fist"),
+      ...HumanHandShape("left", "fist"),
+      ...HumanHandShape("right", "fist"),
       leftUpperLeg: [70, 30, 0],
       rightUpperLeg: [70, 30, 0],
       leftLowerLeg: [80, 0, 0],

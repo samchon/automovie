@@ -30,31 +30,27 @@ import { throwsError } from "../internal/throwsError";
  *    total.
  * 5. An environment with an image lists `environmentImage` as unmetered with no
  *    value; one with `image: null`, or none, lists nothing.
- * 6. `incidentEv100(100000)` is log2(40000) = 15.288; zero lux is
- *    refused; a zero normal is refused.
+ * 6. `incidentEv100(100000)` is log2(40000) = 15.288; zero lux is refused; a zero
+ *    normal is refused.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the exported meter and EV100 function on explicit lights and reads totals, per-light contributions and unmetered entries; a wrong cosine sign, a missing range window, a cone measured from the wrong axis, an ignored colour or a dropped image entry changes a value.
  * @evidence contracts/development/testing.md#independent-expectations Values are the issue's hand computations from the cosine law, the inverse square law, the renderer's documented range window and the ISO 2720 meter equation; the luma weights are Rec. 709's.
- * @evidence contracts/development/testing.md#distinguishing-cases Covers each punctual kind inside and outside its reach, a coloured light, a back-facing light, both environment states and the refused inputs. The area panel belongs to test_engine_meter_area_panel and daylight to test_engine_meter_daylight.
- * @evidence contracts/development/testing.md#execution-ownership Portable CPU unit test discovered by its export name; no GPU.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the six scenarios with inputs and expected lux.
+ * @evidence contracts/development/common.md#meaningful-documentation Directional, point and spot sources exercise angle, range and cone rules. Luma, an unmetered environment image and EV100 conversion provide independent output cases.
  */
 export function test_engine_meter_illuminance(): void {
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const meter: (
+  function meter(
     lights: IAutoMovieLight[],
     environment?: IAutoMovieSceneEnvironment | null,
-  ) => IAutoMovieMeterIlluminance.IResult = (
-    lights: IAutoMovieLight[],
-    environment?: IAutoMovieSceneEnvironment | null,
-  ): IAutoMovieMeterIlluminance.IResult =>
-    AutoMovieEngineExposure.meterAutoMovieIlluminance({
+  ): IAutoMovieMeterIlluminance.IResult {
+    return AutoMovieEngineExposure.meterAutoMovieIlluminance({
       lights,
       point: origin,
       normal: up,
       environment,
     });
+  }
   const radians: number = Math.PI / 180;
 
   // 1. Directional at 60 degrees.
@@ -71,17 +67,15 @@ export function test_engine_meter_illuminance(): void {
   );
 
   // 2. Point light with and without range.
-  const point: (range: number, height: number) => IAutoMovieLight = (
-    range: number,
-    height: number,
-  ): IAutoMovieLight =>
-    aimedLight({
+  function point(range: number, height: number): IAutoMovieLight {
+    return aimedLight({
       id: "lamp",
       intensity: 1000,
       position: { x: 0, y: height, z: 0 },
       direction: { x: 0, y: -1, z: 0 },
       kind: { type: "point", range },
     });
+  }
   TestValidator.predicate(
     "a 1000 cd lamp 2 m away meters 250 lux",
     nclose(meter([point(0, 2)]).lux, 250, 1e-9),
@@ -98,10 +92,8 @@ export function test_engine_meter_illuminance(): void {
   );
 
   // 3. Spot at 20 and 40 degrees off its axis, the point 2 m away along +Y.
-  const spot: (offAxis: number) => IAutoMovieLight = (
-    offAxis: number,
-  ): IAutoMovieLight =>
-    aimedLight({
+  function spot(offAxis: number): IAutoMovieLight {
+    return aimedLight({
       id: "spot",
       intensity: 1000,
       position: { x: 0, y: 2, z: 0 },
@@ -112,6 +104,7 @@ export function test_engine_meter_illuminance(): void {
       },
       kind: { type: "spot", range: 0, coneAngle: 30 },
     });
+  }
   TestValidator.predicate(
     "inside the cone the spot meters as a point light",
     nclose(meter([spot(20)]).lux, 250, 1e-9),
@@ -190,13 +183,24 @@ export function test_engine_meter_illuminance(): void {
   // 6. EV100 and refusals.
   TestValidator.predicate(
     "100000 lux sets EV100 log2(40000)",
-    nclose(AutoMovieEngineExposure.autoMovieIncidentEv100(100000), Math.log2(40000), 1e-12) &&
-      nclose(AutoMovieEngineExposure.autoMovieIncidentEv100(100000), 15.288, 1e-3),
+    nclose(
+      AutoMovieEngineExposure.autoMovieIncidentEv100(100000),
+      Math.log2(40000),
+      1e-12,
+    ) &&
+      nclose(
+        AutoMovieEngineExposure.autoMovieIncidentEv100(100000),
+        15.288,
+        1e-3,
+      ),
   );
   TestValidator.equals(
     "no light and no normal are refused",
     [
-      throwsError((): number => AutoMovieEngineExposure.autoMovieIncidentEv100(0), "lux"),
+      throwsError(
+        (): number => AutoMovieEngineExposure.autoMovieIncidentEv100(0),
+        "lux",
+      ),
       throwsError(
         (): IAutoMovieMeterIlluminance.IResult =>
           AutoMovieEngineExposure.meterAutoMovieIlluminance({

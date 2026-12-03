@@ -31,7 +31,7 @@ import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalanc
  * nearest boundary of the actual supporting sole area. The inclination is
  * shared by the lumbopelvic rhythm: the pelvis tilts about the hips as far as
  * the folded thighs leave the hip room and the spine flexes for the rest, the
- * rounded back of a deep squat (`HumanTrunk.incline`); the hands rest on the
+ * rounded back of a deep squat; the hands rest on the
  * thighs just above the knees, as people support the trunk on the thighs
  * (Kingma, Faber and van Dieen 2016, J Biomech 49:881). The descent takes 1.0 s
  * for a partial and 1.3 s for a full squat at a 0.93 m hip height, scaled by

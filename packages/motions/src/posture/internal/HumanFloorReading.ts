@@ -1,269 +1,275 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "./HumanColliders";
-import { poseBones } from "./poseBones";
-import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
-import { resolveHumanPosture } from "./resolveHumanPosture";
+import { readHumanBone } from "../../body/internal/readHumanBone";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./resolveHumanPosture";
+import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
+import { prepareHumanColliderPlacementPlace } from "./humanColliderPlacementPlace";
 
 /*
  * The reading of a posture.
  * Parameter body: The body.
- * Parameter posture: The posture, written by its joint angles alone.
  * Parameter bearing: Each bearing part, as the bones it bears through.
  * Parameter targets: The points read: each a bone and a point in its frame, its
  * origin when absent.
- * Parameter source: Optional exact FK reader or lazy supplier borrowed only during
- * this synchronous reading.
- * Returns: The reading.
+ * Returns: Each bearing part's shapes, by their order among the shapes of the
+ * bones the body has, the same at every posture, and the reader of the reading
+ * at the posture, written by its joint angles alone.
  */
-export function HumanFloorReading(
+export function prepareHumanFloorReading(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   bearing: readonly RegExp[],
   targets: readonly IOfTargetsItem[],
-  source?: Parameters<typeof prepareHumanPoseResolution>[0],
-): HumanFloorReading.IReading {
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> | undefined =
-    source === undefined ? undefined : prepareHumanPoseResolution(source);
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolution === undefined
-      ? resolveHumanPosture(body, posture)
-      : resolveHumanPosture.seeded(
-          body,
-          posture,
-          undefined,
-          undefined,
-          resolution,
-        ).pose,
-    resolution?.(),
+): IHumanFloorReader {
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const posing: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const matches: readonly RegExp[] = bearing.map(
+    (pattern: RegExp): RegExp => new RegExp(pattern),
   );
-  const lows: number[] = [];
+  const members: number[][] = matches.map((): number[] => []);
   const owners: AutoMovieHumanoidBone[] = [];
-  const heights: number[] = [];
-  const spots: IAutoMovieVector3[] = [];
-  const of: number[] = [];
-  const parts: number[] = bearing.map((): number => Infinity);
-  const members: number[][] = bearing.map((): number[] => []);
-  for (const segment of HumanColliders.placed(body, bones))
-    for (const shape of segment.shapes) {
-      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        segment.pose.position,
-        AutoMovieEngineQuaternion.rotateVector(
-          segment.pose.rotation,
-          shape.transform.position,
-        ),
+  const present: IAutoMovieMotionHumanColliders.ISegment[] =
+    body.colliders.segments.filter(
+      ({ bone }): boolean =>
+        readHumanBone(body, bone as AutoMovieHumanoidBone) !== undefined,
+    );
+  const place = prepareHumanColliderPlacementPlace(
+    present,
+    ({ bone, shapes }): ISegment => {
+      const bears: number[] = matches.flatMap(
+        (match: RegExp, k: number): number[] => {
+          match.lastIndex = 0;
+          return match.test(bone) ? [k] : [];
+        },
       );
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        segment.pose.rotation,
-        shape.transform.rotation,
-      );
-      const found: ICandidate[] = [];
-      const box: IOfBox = AutoMovieEnginePhysics.physicalShapeBoundsFromFrame(
-        centre,
-        rotation,
-        shape,
-        shape.kind !== "hull"
-          ? undefined
-          : (point: IAutoMovieVector3): void => {
-              point.x = centre.x + point.x;
-              point.y = centre.y + point.y;
-              point.z = centre.z + point.z;
-              found.push({ point, lift: 0 });
-            },
-      );
-      lows.push(box.min.y);
-      owners.push(segment.bone);
-      if (shape.kind !== "hull") candidates(centre, rotation, shape, found);
-      for (const c of found) {
-        heights.push(c.point.y - c.lift);
-        spots.push(c.point);
-        of.push(lows.length - 1);
-      }
-      bearing.forEach((bears: RegExp, k: number): void => {
-        if (bears.test(segment.bone)) {
-          parts[k] = Math.min(parts[k]!, box.min.y);
-          members[k]!.push(lows.length - 1);
-        }
-      });
-    }
-  return {
-    parts,
-    members,
-    points: targets.map((target: IOfTarget): IAutoMovieVector3 => {
-      const at: IAutoMovieResolvedBone = bones.get(target.bone)!;
-      return target.point === undefined
-        ? at.worldPosition
-        : AutoMovieEngineVector3.add(
-            at.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(at.worldRotation, target.point),
-          );
+      return {
+        bears,
+        shapes: shapes.map((shape: IAutoMoviePhysicalShape): IShape => {
+          const index: number = owners.push(bone as AutoMovieHumanoidBone) - 1;
+          for (const k of bears) members[k]!.push(index);
+          return {
+            index,
+            transform: shape.transform,
+            bounds: AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame(shape),
+            candidates: shape.kind === "hull" ? undefined : prepareCandidates(shape),
+          };
+        }),
+      };
+    },
+  );
+  const read: readonly ITarget[] = targets.map(
+    ({ bone, point }: IOfTargetsItem): ITarget => ({
+      bone: AutoMovieEngineBoneIndex[bone],
+      point,
     }),
-    turns: targets.map(
-      (target: IOfTarget2): IAutoMovieQuaternion =>
-        bones.get(target.bone)!.worldRotation,
-    ),
-    lows,
-    owners,
-    heights,
-    spots,
-    of,
-    bones,
+  );
+  return {
+    members,
+    read: (
+    posture: IAutoMovieMotionHumanPosture,
+  ): IHumanFloorReadingReading => {
+      const bones: IAutoMovieResolvedBones = posing(resolve(posture).pose);
+      const lows: number[] = new Array<number>(owners.length).fill(Infinity);
+      const heights: number[] = [];
+      const spots: IAutoMovieVector3[] = [];
+      const of: number[] = [];
+      const parts: number[] = new Array<number>(members.length).fill(Infinity);
+      place(bones).forEach((segment): void => {
+        const { bears, shapes }: ISegment = segment.prepared;
+        shapes.forEach(({ index, transform, bounds, candidates }: IShape): void => {
+          const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+            segment.pose.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              segment.pose.rotation,
+              transform.position,
+            ),
+          );
+          const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+            segment.pose.rotation,
+            transform.rotation,
+          );
+          const found: ICandidate[] = [];
+          const box: IOfBox = bounds(
+            centre,
+            rotation,
+            candidates !== undefined
+              ? undefined
+              : (point: IAutoMovieVector3): void => {
+                  point.x = centre.x + point.x;
+                  point.y = centre.y + point.y;
+                  point.z = centre.z + point.z;
+                  found.push({ point, lift: 0 });
+                },
+          );
+          lows[index] = box.min.y;
+          const supports: readonly ICandidate[] =
+            candidates?.(centre, rotation) ?? found;
+          for (const c of supports) {
+            heights.push(c.point.y - c.lift);
+            spots.push(c.point);
+            of.push(index);
+          }
+          for (const k of bears) parts[k] = Math.min(parts[k]!, box.min.y);
+        });
+      });
+      return {
+        parts,
+        members,
+        points: read.map((target: ITarget): IAutoMovieVector3 => {
+          const at: IAutoMovieResolvedBone = bones[target.bone]!;
+          return target.point === undefined
+            ? at.worldPosition
+            : AutoMovieEngineVector3.add(
+                at.worldPosition,
+                AutoMovieEngineQuaternion.rotateVector(
+                  at.worldRotation,
+                  target.point,
+                ),
+              );
+        }),
+        turns: read.map(
+          (target: ITarget): IAutoMovieQuaternion =>
+            bones[target.bone]!.worldRotation,
+        ),
+        lows,
+        owners: [...owners],
+        heights,
+        spots,
+        of,
+        bones,
+      };
+    },
   };
 }
 
 /*
- * What a posture shows of the floor, read as the floor audit reads it: the
- * lowest point of each collider of the posed body, the lowest of the colliders
- * each bearing part bears through, and the places of the points a whole-body
- * fit (`HumanBodyFit`) brings to goals.
+ * A body's floor reading: each bearing part's shapes and the reader of a
+ * posture.
  */
-export namespace HumanFloorReading {
+export interface IHumanFloorReader {
   /*
-   * A posture's actual collider and goal readings, with indices linking bearing
-   * parts, colliders and their smooth support candidates.
+   * Each bearing part's shapes, by their order among the shapes of the bones
+   * the body has.
    */
-  export interface IReading {
-    /*
-     * Each bearing part's lowest height, metres, in the order given.
-     */
-    parts: number[];
+  members: number[][];
 
-    /*
-     * Each bearing part's colliders, as indices into `lows`, in the order
-     * given.
-     */
-    members: number[][];
-
-    /*
-     * Each target point's place, world metres, in the order given.
-     */
-    points: IAutoMovieVector3[];
-
-    /*
-     * Each target's bone's world rotation, in the order given.
-     */
-    turns: IAutoMovieQuaternion[];
-
-    /*
-     * Each collider's lowest height, metres, in the colliders' order.
-     */
-    lows: number[];
-
-    /*
-     * Each collider's bone, in the colliders' order.
-     */
-    owners: AutoMovieHumanoidBone[];
-
-    /*
-     * Each support candidate's lowest height, metres: the heights a collider's
-     * lowest point is the least of, each a smooth function of the posture.
-     */
-    heights: number[];
-
-    /*
-     * Each support candidate's point, world metres: a sphere's centre, each end
-     * centre of a capsule, each corner of a box, each vertex of a hull, the
-     * point the candidate's height moves with.
-     */
-    spots: IAutoMovieVector3[];
-
-    /*
-     * Each support candidate's collider, as an index into `lows`.
-     */
-    of: number[];
-
-    /*
-     * The posed bones read.
-     */
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
-  }
+  /*
+   * The reading of a posture.
+   */
+  read: (posture: IAutoMovieMotionHumanPosture) => IHumanFloorReadingReading;
 }
 
 /*
- * Append a placed collider's support candidates: the points its lowest point is
+ * A collider segment: its bone's index, the bearing parts that bear through it
+ * and each of its shapes' support candidates, none for a hull.
+ */
+interface ISegment {
+  bears: readonly number[];
+  shapes: readonly IShape[];
+}
+
+interface IShape {
+  index: number;
+  transform: IAutoMoviePhysicalShape["transform"];
+  bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame>;
+  candidates: ReturnType<typeof prepareCandidates> | undefined;
+}
+
+/*
+ * A point read: its bone's index and the point in its frame, its origin when
+ * absent.
+ */
+interface ITarget {
+  bone: number;
+  point: IAutoMovieVector3 | undefined;
+}
+
+/*
+ * Prepare a collider's support candidates: the points its lowest point is
  * the least of, each with how far below it the collider reaches. A collider's
  * lowest height is the least of theirs, so each is a smooth function of the
  * posture where their least is not: a shank lying flat has two, its knee end
  * and its ankle end, and the one lowest turns from one to the other as the leg
  * turns. Centre and rotation are the same freshly composed shape frame already
  * consumed by the bounds owner, so no transform is applied twice. Hull vertices
- * are transferred by that owner; this appender visits sphere, capsule and box
+ * are transferred by that owner; this reader visits sphere, capsule and box
  * points in the original end/corner order.
  */
-function candidates(
+function prepareCandidates(
+  shape: Exclude<
+    IAutoMoviePhysicalShape,
+    ICandidatesShape
+  >,
+): (
   centre: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
-  shape: Exclude<Parameters<typeof AutoMovieEnginePhysics.physicalShapeBounds>[1], ICandidatesShape>,
-  out: ICandidate[],
-): void {
-  const at: (local: IAutoMovieVector3) => IAutoMovieVector3 = (
-    local: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(centre, AutoMovieEngineQuaternion.rotateVector(rotation, local));
+) => ICandidate[] {
   if (shape.kind === "sphere") {
-    out.push({ point: centre, lift: shape.radius });
-    return;
+    const lift: number = shape.radius;
+    return (centre: IAutoMovieVector3): ICandidate[] => [
+      { point: centre, lift },
+    ];
   }
-  if (shape.kind === "capsule") {
+  const local: ICandidate[] = [];
+  if (shape.kind === "capsule")
     for (let end: number = -1; end <= 1; end += 2)
-      out.push({
-        point: at({ x: 0, y: end * shape.halfLength, z: 0 }),
+      local.push({
+        point: { x: 0, y: end * shape.halfLength, z: 0 },
         lift: shape.radius,
       });
-    return;
-  }
-  for (let x: number = -1; x <= 1; x += 2)
-    for (let y: number = -1; y <= 1; y += 2)
-      for (let z: number = -1; z <= 1; z += 2)
-        out.push({
-          point: at({
-            x: x * shape.halfExtents.x,
-            y: y * shape.halfExtents.y,
-            z: z * shape.halfExtents.z,
-          }),
-          lift: 0,
-        });
+  else
+    for (let x: number = -1; x <= 1; x += 2)
+      for (let y: number = -1; y <= 1; y += 2)
+        for (let z: number = -1; z <= 1; z += 2)
+          local.push({
+            point: {
+              x: x * shape.halfExtents.x,
+              y: y * shape.halfExtents.y,
+              z: z * shape.halfExtents.z,
+            },
+            lift: 0,
+          });
+  return (
+    centre: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion,
+  ): ICandidate[] =>
+    local.map(
+      ({ point, lift }: ICandidate): ICandidate => ({
+        point: AutoMovieEngineVector3.add(
+          centre,
+          AutoMovieEngineQuaternion.rotateVector(rotation, point),
+        ),
+        lift,
+      }),
+    );
 }
 
-/*
- * The record of `ICandidatesShape`'s site.
- */
 type ICandidatesShape = { kind: "hull" };
 
-/*
- * The record of `IOfTarget2`'s site.
- */
-type IOfTarget2 = { bone: AutoMovieHumanoidBone };
 
-/*
- * The record of `IOfTarget`'s site.
- */
-type IOfTarget = {
-  bone: AutoMovieHumanoidBone;
-  point?: IAutoMovieVector3;
-};
-
-/*
- * The record of `IOfBox`'s site.
- */
 type IOfBox = { min: IAutoMovieVector3; max: IAutoMovieVector3 };
 
-/*
- * The record of `IOfTargetsItem`'s site.
- */
-type IOfTargetsItem = {
+interface IOfTargetsItem {
   bone: AutoMovieHumanoidBone;
   point?: IAutoMovieVector3;
-};
+}
 
 /*
  * A smooth support point and the downward radius extending beneath it.

@@ -1,4 +1,3 @@
-
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   IAutoMovieConstructionRealization,
@@ -30,6 +29,10 @@ type V3 = [number, number, number];
  * 1. No diagnostic; the loop at each knot evaluates on the cylinder to the
  *    landmark's foot within the limit.
  * 2. The feet shifted 1 mm along the cylinder miss the loop.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names trim-loop landmarks, their radial feet and the shifted negative control.
+ * @evidence contracts/development/testing.md#behavioral-verification Realizes a cylinder trim and evaluates the returned chart loop's knots on the surface against the independently constructed landmark feet.
+ * @evidence contracts/development/testing.md#independent-expectations At the chosen knot phases the circular spline lies on its source circle and has a radial normal. The foot is radius times the phase unit vector at the landmark's own station.
  */
 export function test_engine_geometry_construction_trim(): void {
   const r: number = 0.02;
@@ -44,10 +47,12 @@ export function test_engine_geometry_construction_trim(): void {
     (_: unknown, m: number): number => (2 * Math.PI * m) / 8,
   );
   const steps: number[] = [1, 1, 0, -1, -1, -1, 0, 1];
-  const at = (m: number): [number, number] => [
-    0.05 + 0.01 * Math.sin(angles[m]!),
-    (steps[m]! * 2 * Math.PI) / tube.order,
-  ];
+  function at(m: number): [number, number] {
+    return [
+      0.05 + 0.01 * Math.sin(angles[m]!),
+      (steps[m]! * 2 * Math.PI) / tube.order,
+    ];
+  }
   const landmarks: IAutoMovieVector3[] = angles.map(
     (_: number, m: number): IAutoMovieVector3 => {
       const [s, phi]: [number, number] = at(m);
@@ -87,13 +92,14 @@ export function test_engine_geometry_construction_trim(): void {
       ];
     };
   const limit: number = 2 * 1000 * (1e-4 / 1000);
-  const feet = (shift: number): string[] =>
-    ConstructionChecks.feet(
+  function feet(shift: number): string[] {
+    return ConstructionChecks.feet(
       ConstructionRead.trim(real, "tube"),
       ConstructionRead.surface(real, "tube"),
       foot(shift),
       limit,
     );
+  }
 
   // 1.
   TestValidator.equals("diagnostics", real.diagnostics, []);

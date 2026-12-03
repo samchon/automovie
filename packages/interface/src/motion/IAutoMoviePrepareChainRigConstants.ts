@@ -52,8 +52,9 @@ export namespace IAutoMoviePrepareChainRigConstants {
   > {
     /**
      * The hinge's span coefficients prepared from the chain's rest records for
-     * all its posed sources (`hingedArmSwivel.prepare`).
+     * all its posed sources (`hingedArmSwivel.prepare`), or null where the
+     * chain has no fixed rest records.
      */
-    span: IAutoMovieHingedArmSpan.ISpan;
+    span: IAutoMovieHingedArmSpan.ISpan | null;
   }
 }

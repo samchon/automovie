@@ -6,7 +6,8 @@ export namespace AutoMovieArchetypeEquineJointLimits {
    * Look up source observations for the bone's proximal joint.
    *
    * @param bone The bone whose proximal joint is being inspected.
-   * @returns Read-only source observations and explicitly unknown runtime limits.
+   * @returns Read-only source observations and explicitly unknown runtime
+   *   limits.
    */
   export function lookup(
     bone: AutoMovieArchetypeQuadrupedBody.Bone,
@@ -81,27 +82,31 @@ export namespace AutoMovieArchetypeEquineJointLimits {
   }
 
   /** A bone's available clinical references and unknown local rotation bounds. */
-  export type IReference =
-    | {
-        /** An unsupported proximal joint. */
-        readonly joint: null;
+  export type IReference = IUnsupportedReference | IObservedReference;
 
-        /** No retained observation for this joint. */
-        readonly observations: null;
+  /** A bone with no supported proximal joint and no observation. */
+  export interface IUnsupportedReference {
+    /** An unsupported proximal joint. */
+    readonly joint: null;
 
-        /** Unknown local bounds on every axis; never an immobile box. */
-        readonly limits: null;
-      }
-    | {
-        /** The measured proximal joint. */
-        readonly joint: Joint;
+    /** No retained observation for this joint. */
+    readonly observations: null;
 
-        /** Read-only rows in their individual landmark conventions. */
-        readonly observations: readonly IObservation[];
+    /** Unknown local bounds on every axis; never an immobile box. */
+    readonly limits: null;
+  }
 
-        /** Unknown local bounds on every axis; never an immobile box. */
-        readonly limits: null;
-      };
+  /** A bone whose proximal joint has retained clinical observations. */
+  export interface IObservedReference {
+    /** The measured proximal joint. */
+    readonly joint: Joint;
+
+    /** Read-only rows in their individual landmark conventions. */
+    readonly observations: readonly IObservation[];
+
+    /** Unknown local bounds on every axis; never an immobile box. */
+    readonly limits: null;
+  }
 
   /** Position of one supplied included angle relative to one study's means. */
   export interface IComparison {
@@ -144,7 +149,7 @@ export namespace AutoMovieArchetypeEquineJointLimits {
     studyDoi: IStudy["doi"],
     includedAngle: number,
   ): IComparison | null {
-    if (!(includedAngle >= 0 && includedAngle <= 360))
+    if (includedAngle < 0 || includedAngle > 360)
       throw new RangeError(
         "An equine included angle must be within [0, 360] degrees",
       );

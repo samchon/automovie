@@ -1,12 +1,11 @@
 import { AutoMovieIngestFont } from "@automovie/ingest";
 import type {
   IAutoMovieFont,
-  IAutoMovieFontSource,
+  IAutoMovieFontSourceEmbedded,
 } from "@automovie/interface";
 import { AutoMovieRenderTypography } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import { createHash } from "node:crypto";
-
 import { rejectsError } from "../../internal/predicates";
 import { syntheticTrueTypeFont } from "../../internal/syntheticTrueTypeFont";
 
@@ -26,26 +25,28 @@ import { syntheticTrueTypeFont } from "../../internal/syntheticTrueTypeFont";
  * 4. An asset source without an asset reader, an asset whose read fails (refused
  *    naming the source, the asset and the reader's error) and a duplicate id
  *    are refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Decodes embedded and asset fonts by identity and refuses digest, font, source and duplicate-ID defects before rendering.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls font-source decoding with embedded and asset-backed TrueType fixtures, a malformed font and separately invalid source records.
+ * @evidence contracts/development/testing.md#independent-expectations Direct decoder output checks the composed ID-to-font mapping. Explicit digest, malformed data, and IO failures isolate the acquisition diagnostics.
  */
 export async function test_render_typography_decode_font_sources(): Promise<void> {
   const bytes: Uint8Array = syntheticTrueTypeFont();
-  const embedded: (data: Uint8Array) => IAutoMovieFontSource.IEmbedded = (
-    data: Uint8Array,
-  ): IAutoMovieFontSource.IEmbedded => ({
-    kind: "embedded",
-    id: "block",
-    data: Buffer.from(data).toString("base64"),
-    digest: `sha256:${createHash("sha256").update(data).digest("hex")}`,
-    origin:
-      "test/src/features/internal/syntheticTrueTypeFont.ts#syntheticTrueTypeFont",
-  });
-  const readAsset: (path: string) => Promise<Uint8Array> = async (
-    path: string,
-  ): Promise<Uint8Array> => {
+  function embedded(data: Uint8Array): IAutoMovieFontSourceEmbedded {
+    return {
+      kind: "embedded",
+      id: "block",
+      data: Buffer.from(data).toString("base64"),
+      digest: `sha256:${createHash("sha256").update(data).digest("hex")}`,
+      origin:
+        "test/src/features/internal/syntheticTrueTypeFont.ts#syntheticTrueTypeFont",
+    };
+  }
+  async function readAsset(path: string): Promise<Uint8Array> {
     if (path !== "assets/fonts/licensed.ttf")
       throw new Error(`no asset ${path}`);
     return syntheticTrueTypeFont({ cmapFormat: 12 });
-  };
+  }
 
   // 1. Both kinds decode to the decoder's records.
   const fonts: Map<string, IAutoMovieFont> =

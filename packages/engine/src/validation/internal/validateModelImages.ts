@@ -1,29 +1,31 @@
+import { IAutoMovieImage } from "@automovie/interface";
 import type {
-  IAutoMovieImage,
   IAutoMovieTextureImageFacts,
-  IAutoMovieViolationCollector,
+  IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
-
 import { AutoMovieEngineMaxTextureEdge } from "../AutoMovieEngineMaxTextureEdge";
-import { readImageFacts } from "./readImageFacts";
-import { validateUniqueValues } from "./validateUniqueValues";
+import { AutoMovieEngineModelValidation } from "../AutoMovieEngineModelValidation";
+import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
+import { BASE64 } from "./BASE64";
+import { COLOUR_TYPES } from "./COLOUR_TYPES";
+import { HEADER_CHARACTERS } from "./HEADER_CHARACTERS";
 
-/*
+/**
  * Admit the images a model carries: unique ids, strict base64 data, and a PNG
  * header inside the subset the viewer decodes.
  *
  * The header is the IHDR chunk (W3C PNG, 2nd edition, section 11.2.2): a
  * 13-byte body whose bit depth must be 8, colour type 0, 2, 4 or 6,
- * compression, filter and interlace methods 0, and whose edges must be positive
- * and at most `AutoMovieEngineMaxTextureEdge`. Only the first 44 base64
- * characters are decoded, so a corrupt compressed stream or a wrong checksum
- * after the header passes here and is refused when the viewer decodes the
- * image.
+ * compression, filter and interlace methods 0, and whose edges must be
+ * positive and at most `AutoMovieEngineMaxTextureEdge`. Only the first 44
+ * base64 characters are decoded, so a corrupt compressed stream or a wrong
+ * checksum after the header passes here and is refused when the viewer
+ * decodes the image.
  */
 export function validateModelImages(
   images: readonly IAutoMovieImage[] | undefined,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendRangeSink,
 ): void {
   if (images === undefined) return;
   const ids: [string, string][] = [];
@@ -45,7 +47,7 @@ export function validateModelImages(
       (character: string): number => character.charCodeAt(0),
     );
     const facts: IAutoMovieTextureImageFacts | null =
-      bytes.length < 29 ? null : readImageFacts(bytes);
+      bytes.length < 29 ? null : AutoMovieEngineModelValidation.readAutoMovieImageFacts(bytes);
     if (facts === null || facts.mediaType !== "image/png") {
       collector.push(
         "type",
@@ -86,23 +88,5 @@ export function validateModelImages(
         `image ${edge}`,
       );
   });
-  validateUniqueValues(ids, "image id", collector);
+  AutoMovieEngineValidation.validateUniqueValues(ids, "image id", collector);
 }
-
-/*
- * RFC 4648 section 4 base64: the standard alphabet in padded four-character
- * groups.
- */
-const BASE64: RegExp =
-  /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
-
-/*
- * Base64 characters that cover the signature and the whole IHDR chunk body (33
- * bytes).
- */
-const HEADER_CHARACTERS: number = 44;
-
-/*
- * PNG colour types the viewer decodes: greyscale, RGB, greyscale-alpha, RGBA.
- */
-const COLOUR_TYPES: ReadonlySet<number> = new Set([0, 2, 4, 6]);

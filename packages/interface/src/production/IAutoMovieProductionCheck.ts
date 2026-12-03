@@ -1,210 +1,124 @@
+import type { IAutoMovieProductionCheckCapture } from "./IAutoMovieProductionCheckCapture";
+import type { IAutoMovieProductionCheckCaptureFrames } from "./IAutoMovieProductionCheckCaptureFrames";
+import type { IAutoMovieProductionCheckCaptureSecond } from "./IAutoMovieProductionCheckCaptureSecond";
+import type { IAutoMovieProductionCheckDelivery } from "./IAutoMovieProductionCheckDelivery";
+import type { IAutoMovieProductionCheckMeasurement } from "./IAutoMovieProductionCheckMeasurement";
+import type { IAutoMovieProductionCheckReview } from "./IAutoMovieProductionCheckReview";
+
 /**
- * An editable, named subject and the verification criteria used on it. Subject
- * and check identifiers are local to a production, including when the subject
- * is a single model or motion case. The author places the expected behavior and
- * any valid exception in a comment beside each check.
+ * A production subject and its authored verification criteria. A subject can
+ * address a whole delivery or a local model, motion or shot check.
+ *
+ * Keep the expected behavior and any scoped exception beside the authored
+ * criterion. The status reader evaluates available evidence. An explicit run
+ * executes selected measurement callbacks and configured capture refreshes.
  */
 export interface IAutoMovieProductionCheck {
-  /** Stable subject address chosen by the production. */
+  /**
+   * Nonblank stable subject key within the production. It selects the subject
+   * and keys retained local receipt paths with each check ID.
+   */
   readonly id: string;
 
-  /** Checks owned by the subject. Their IDs are unique within it. */
-  readonly checks: readonly IAutoMovieProductionCheck.Check[];
+  /**
+   * Authored criterion list in report order. Check IDs are unique within this
+   * subject.
+   */
+  readonly checks: readonly IAutoMovieProductionCheck.ICheck[];
 
   /**
-   * The checks the production adopted for each named stage. A required ID stays
-   * required when its definition is disabled or removed.
+   * Optional stage-name map of required check IDs. The runner reports a
+   * required row even when the criterion is filtered out, disabled or removed.
+   *
+   * A requested stage must have a nonempty list of named requirements. Removing
+   * a criterion from the check list leaves its required row blocked.
    */
   readonly required?: Readonly<Record<string, readonly string[]>>;
 }
 
-/** Check inputs and the results derived from current observations. */
+/** Authored production check variants and the current observation report. */
 export namespace IAutoMovieProductionCheck {
-  /** A deterministic measurement from the explicitly named input files. */
-  export interface IMeasurement extends IBase {
-    /** Evaluate through the supplied project code on an explicit run. */
-    readonly kind: "measure";
-
-    /** Verify the loaded source graph rooted at this defining module. */
-    readonly source?: string;
+  /** Two identifiers used together to select one capture diagnostic observation. */
+  export interface ICaptureDiagnostic {
+    /** Diagnostic check name emitted by the inspection owner. */
+    readonly check: string;
 
     /**
-     * Project-relative files the computation depends on, including its
-     * implementation or data imports and the actual model or motion inputs. Use
-     * the smallest complete set for this check. A nested production can name
-     * paths to shared files within its Git checkout.
+     * Checker-defined subject identity for that diagnostic within the selected
+     * occurrence.
      */
-    readonly inputs: readonly string[];
-
-    /** Unit shared by the measurement and its inclusive bounds. */
-    readonly unit: string;
-
-    /** Inclusive lower limit, when specified. */
-    readonly minimum?: number;
-
-    /** Inclusive upper limit, when specified. */
-    readonly maximum?: number;
-
-    /**
-     * Read the named inputs and return the observed finite quantity. The
-     * callback may read the project directory and must leave its inputs
-     * intact.
-     */
-    readonly measure: (root: string) => number | Promise<number>;
+    readonly key: string;
   }
 
-  /** One check on a capture source's settled, drawn observations. */
-  export interface ICapture extends IBase {
-    /** Read an existing capture or refresh it through the capture command. */
-    readonly kind: "capture";
+  /** Capture time selection: one continuous second or one frame interval. */
+  export type ICaptureTime =
+    | IAutoMovieProductionCheckCaptureSecond
+    | IAutoMovieProductionCheckCaptureFrames;
 
-    /** The capture's project-relative record.json, including its round path. */
-    readonly record: string;
+  /** Nonempty half-open interval of output frames for a review criterion. */
+  export interface IReviewFrames {
+    /** Nonnegative first required output frame, inclusive. */
+    readonly fromFrame: number;
 
-    /** Capture subject whose declared timeline and evaluated rows apply. */
-    readonly subject: string;
-
-    /**
-     * Optional capture argv tokens after the subcommand. An explicit run uses
-     * them to refresh this record in the normal host.
-     */
-    readonly capture?: readonly string[];
-
-    /**
-     * Project-relative scope inputs whose bytes an explicit refresh seals.
-     * Include the module and relevant configuration, assets and dependencies.
-     * In a nested production, include shared inputs within the Git checkout and
-     * refresh the capture to establish its input identity.
-     */
-    readonly inputs?: readonly string[];
-
-    /** The capture view requested by the check. */
-    readonly view: string;
-
-    /** The capture pass requested by the check. */
-    readonly pass: string;
-
-    /** Inspection continuity occurrence the checker reported on. */
-    readonly occurrence: string;
-
-    /** Existing diagnostic name and its checker-owned subject identity. */
-    readonly diagnostic: ICaptureDiagnostic;
-
-    /**
-     * One sample in subject seconds, or consecutive output frame indices with
-     * the end exclusive. A still cannot satisfy a multi-frame range.
-     */
-    readonly at: ICaptureTime;
+    /** Exclusive end, greater than the first required frame. */
+    readonly endFrame: number;
   }
 
-  /** The diagnostic object of {@link ICapture}. */
-  export type ICaptureDiagnostic = { readonly check: string; readonly key: string };
+  /** Exact edit entry and shot pair for a review tied to a source occurrence. */
+  export interface IReviewOccurrence {
+    /** Zero-based edit entry ordinal the observation must identify. */
+    readonly entry: number;
+
+    /** Exact shot ID that must match the resolved cut occurrence. */
+    readonly shot: string;
+  }
 
   /**
-   * Exactly one instant or a consecutive output frame interval for a capture
-   * check.
+   * Supported authored criterion union covering scalar measurement and three
+   * retained artifact observations.
    */
-  export type ICaptureTime = ICaptureSecond | ICaptureFrames;
+  export type ICheck =
+    | IAutoMovieProductionCheckMeasurement
+    | IAutoMovieProductionCheckCapture
+    | IAutoMovieProductionCheckDelivery
+    | IAutoMovieProductionCheckReview;
 
-  /** One diagnostic sample on the capture subject's continuous clock. */
-  export interface ICaptureSecond {
-    /** Compare a single moment in seconds. */
-    readonly type: "second";
-
-    /** Nonnegative finite time on the subject clock, including off-grid times. */
-    readonly second: number;
-
-    /** A second selector does not also specify an interval start. */
-    readonly fromFrame?: never;
-
-    /** A second selector does not also specify an interval end. */
-    readonly endFrame?: never;
-  }
-
-  /** A nonempty half-open interval of consecutive output frames. */
-  export interface ICaptureFrames {
-    /** Require every frame in the interval and its diagnostic coverage. */
-    readonly type: "frames";
-
-    /** Zero-based first output frame, inclusive. */
-    readonly fromFrame: number;
-
-    /** Zero-based interval end, exclusive. */
-    readonly endFrame: number;
-
-    /** A frame interval does not also specify a subject second. */
-    readonly second?: never;
-  }
-
-  /** The published movie and, when required, its control record. */
-  export interface IDelivery extends IBase {
-    /** Validate the actual movie hash against its latest render report. */
-    readonly kind: "delivery";
-
-    /** Render subject recorded in the attempt. */
-    readonly subject: string;
-
-    /** Project-relative path of the latest render report. */
-    readonly report: string;
-
-    /** Required pass names in the control record beside that report. */
-    readonly controls?: readonly string[];
-  }
-
-  /** A named person's observation of a specific delivered artifact and range. */
-  export interface IReview extends IBase {
-    /** Read the existing review observation. */
-    readonly kind: "review";
-
-    /** Project-relative path of the review observation. */
-    readonly observation: string;
-
-    /** Project-relative path of the exact movie the observation must describe. */
-    readonly file: string;
-
-    /** The render subject whose frame clock applies. */
-    readonly subject: string;
-
-    /** The activity the reviewer actually reported. */
-    readonly viewed: "still" | "playback" | "listening";
-
-    /** Zero-based output frames that were reviewed, with exclusive end. */
-    readonly frames: IReviewFrames;
-
-    /** A specific source occurrence, when the criterion is tied to one shot. */
-    readonly occurrence?: IReviewOccurrence;
-  }
-
-  /** A nonempty half-open interval of consecutive output frames. */
-  export interface IReviewFrames {
-    /** Zero-based first output frame, inclusive. */
-    readonly fromFrame: number;
-
-    /** Zero-based interval end, exclusive. */
-    readonly endFrame: number;
-  }
-
-  /** The occurrence object of {@link IReview}. */
-  export type IReviewOccurrence = { readonly entry: number; readonly shot: string };
-
-  /** Facts used to evaluate one authored criterion. */
-  export type Check = IMeasurement | ICapture | IDelivery | IReview;
-
-  /** Outcome derived from the current evidence and selection. */
+  /**
+   * Current scoped criterion outcome with stage membership and an owning
+   * artifact link when available.
+   */
   export interface IResult {
-    /** Subject as named in the production definition. */
+    /** ID of the production subject selected for this criterion. */
     readonly target: string;
 
-    /** Check ID within the subject. */
+    /**
+     * Criterion ID within the subject. A removed required check retains its
+     * requested ID.
+     */
     readonly id: string;
 
-    /** The current director-facing expectation. */
+    /**
+     * Authored expectation shown to the director. A removed required definition
+     * uses its ID.
+     */
     readonly title: string;
 
-    /** The stated part, view or time scope. */
+    /**
+     * Authored criterion scope for a part, view, time or case. A removed
+     * required definition carries the requested stage.
+     */
     readonly scope: string;
 
-    /** The current outcome and why it applies. */
+    /**
+     * Current result distinguished as passed, failed, not-run, unobserved,
+     * stale, disabled or awaiting-review.
+     *
+     * Passed and failed report a decisive current condition. Not-run means the
+     * required operation or receipt is missing. Unobserved means existing
+     * evidence cannot establish the criterion. Stale means evidence identity
+     * changed. Disabled reflects configuration. Awaiting-review requests the
+     * matching human observation.
+     */
     readonly state:
       | "passed"
       | "failed"
@@ -214,43 +128,67 @@ export namespace IAutoMovieProductionCheck {
       | "disabled"
       | "awaiting-review";
 
-    /** Observed value or the next action that can establish the result. */
+    /**
+     * Observed value, decisive failure or next evidence action in the current
+     * scope.
+     */
     readonly message: string;
 
-    /** The owning record, clip or receipt, when available. */
+    /**
+     * Optional project-relative receipt, capture, delivery or review record
+     * path supporting the reported state.
+     */
     readonly evidence?: string;
 
-    /** Whether the requested stage requires this check. */
+    /** Whether the requested stage names this criterion as required. */
     readonly required: boolean;
   }
 
-  /** A scope-specific readout and verdict for a deliberately requested stage. */
+  /**
+   * Selection-ordered production check results and the current requested-stage
+   * verdict.
+   *
+   * Filtering controls which checks execute. Required but unselected criteria
+   * still appear and use current available evidence.
+   */
   export interface IReport {
-    /** The selected subject IDs, in request order. */
+    /** Selected subject IDs in request order with repeated requests collapsed. */
     readonly targets: readonly string[];
 
-    /** The requested stage, or null for status alone. */
+    /** Requested stage name or null for an ordinary status or run. */
     readonly requiredStage: string | null;
 
-    /** Every selected check plus any required row omitted from the edit list. */
+    /**
+     * Report rows in subject and check order, including all required rows even
+     * when filtered or missing.
+     */
     readonly items: readonly IResult[];
 
-    /** True only when the requested stage is blocked. */
+    /**
+     * True when any requested-stage criterion has a state other than passed. An
+     * ordinary status read has no blocking stage.
+     */
     readonly blocked: boolean;
   }
 
-  /** Metadata shared by the supported kinds of observation. */
-  interface IBase {
-    /** Stable check ID within this subject. */
+  /** Metadata shared by the authored measurement and retained receipt criteria. */
+  export interface IBase {
+    /** Stable nonblank criterion key, unique among the subject's checks. */
     readonly id: string;
 
-    /** The expectation shown to the director. */
+    /** Nonblank director-facing expectation for this criterion. */
     readonly title: string;
 
-    /** The inspection scope described to the director. */
+    /**
+     * Nonblank label identifying the condition, part, view or time being
+     * inspected.
+     */
     readonly scope: string;
 
-    /** False keeps this definition visible while withholding execution. */
+    /**
+     * False preserves the criterion in the report but withholds execution.
+     * Disabled required work still blocks the stage.
+     */
     readonly enabled?: boolean;
   }
 }

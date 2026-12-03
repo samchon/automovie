@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A conducting figure laid in the performer's frontal plane: its centre a
@@ -30,23 +30,21 @@ export function conductFigure(
   count: number,
 ): IConductFigure {
   const inward: number = side === "right" ? 1 : -1;
-  const place: (x: number, y: number) => IAutoMovieVector3 = (
-    x: number,
-    y: number,
-  ): IAutoMovieVector3 =>
-    HumanFrame.point(
-      {
-        origin: { x: posture.root.x, y: 0, z: posture.root.z },
-        yaw: posture.yaw,
-      },
-      {
-        x:
-          -inward * measure.shoulderHalfWidth * 0.5 +
-          inward * x * conductFigure.HALF,
-        y: measure.shoulderHeight - 0.1 + y * conductFigure.HALF,
-        z: measure.forearm + measure.upperArm * 0.6,
-      },
-    );
+  const frame: ReturnType<typeof prepareHumanFramePoint> =
+    prepareHumanFramePoint({
+      origin: { x: posture.root.x, y: 0, z: posture.root.z },
+      yaw: posture.yaw,
+    });
+  const aside: number = -inward * measure.shoulderHalfWidth * 0.5;
+  const height: number = measure.shoulderHeight - 0.1;
+  const ahead: number = measure.forearm + measure.upperArm * 0.6;
+  function place(x: number, y: number): IAutoMovieVector3 {
+    return frame({
+      x: aside + inward * x * conductFigure.HALF,
+      y: height + y * conductFigure.HALF,
+      z: ahead,
+    });
+  }
   const figure: readonly (readonly [number, number])[] =
     conductFigure.FIGURES[meter];
   const ictus: IAutoMovieVector3[] = [];

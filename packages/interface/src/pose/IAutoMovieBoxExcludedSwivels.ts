@@ -51,7 +51,7 @@ export namespace IAutoMovieBoxExcludedSwivels {
    * met twice by the half turn the middle angle covers refuse nothing, so the
    * test only ever says less than the box would.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * The joint's clinical basis, admitted and normalized
      * (`normalizeJointAxes`).
@@ -87,5 +87,5 @@ export namespace IAutoMovieBoxExcludedSwivels {
      * callback.
      */
     rotation: (swivel: number) => IAutoMovieQuaternion;
-  };
+  }
 }

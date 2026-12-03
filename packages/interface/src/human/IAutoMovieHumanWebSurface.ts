@@ -1,7 +1,7 @@
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanWeb } from "./IAutoMovieHumanWeb";
 import type { IAutoMovieHumanWebChild } from "./IAutoMovieHumanWebChild";
-import type { IAutoMovieHumanWebColumn } from "./IAutoMovieHumanWebColumn";
+import type { IAutoMovieHumanWebColumnPlain } from "./IAutoMovieHumanWebColumnPlain";
 
 /**
  * The third stage of a web's build: the surface's laws, the points a row of a
@@ -69,5 +69,5 @@ export interface IAutoMovieHumanWebSurface {
  */
 export namespace IAutoMovieHumanWebSurface {
   /** A column away from the pinches. */
-  export type Plain = IAutoMovieHumanWebColumn.IPlain;
+  export type Plain = IAutoMovieHumanWebColumnPlain;
 }

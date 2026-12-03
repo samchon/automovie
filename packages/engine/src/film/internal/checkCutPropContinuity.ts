@@ -11,8 +11,9 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { channelKey } from "../../resolve/internal/channelKey";
-import { sampleClipSequence } from "../../resolve/internal/sampleClipSequence";
+import { prepareMirrorClipTime } from "../../math/internal/normalizeClipTime";
+import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
+import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
 
 /*
@@ -29,15 +30,16 @@ export function checkCutPropContinuity(
   shotById: (id: string) => IAutoMovieShot,
   out: IAutoMovieViolationCollector,
 ): void {
-  const demands: Map<number, IBoundaryDemand> = new Map();
   const checks: Check[] = [];
+  const boundaryOf = prepareBoundaryLookup();
 
-  // Compile valid requirements into distinct boundary demands before sampling.
+  // Admit each requirement before sampling its boundary.
   // Queue admission findings so they retain their order among comparison findings.
   for (let index: number = 0; index < requirements.length; index++) {
     const requirement: PropRequirement = requirements[index]!;
     const path: string = `$input.requiredPropContinuity[${index}]`;
-    const findings: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+    const findings: IAutoMovieViolationCollector =
+      new AutoMovieEngineViolationCollector();
     const demand: IBoundaryDemand | undefined = compileBoundaryDemand(
       sequence,
       requirement,
@@ -45,34 +47,26 @@ export function checkCutPropContinuity(
       shotById,
       findings,
     );
-    if (demand === undefined) checks.push({ violations: findings.items });
-    else {
-      demands.set(requirement.entry, demand);
-      checks.push({ path, requirement });
-    }
+    if (demand === undefined)
+      checks.push({ type: "violations", violations: findings.items });
+    else checks.push({ type: "compare", path, requirement, demand });
   }
 
-  const pairs: Map<number, IBoundaryPair> = new Map();
-  for (const [entry, demand] of demands)
-    pairs.set(entry, {
-      left: sampleBoundary(demand.outgoing, demand.end, true),
-      end: demand.end,
-      right: sampleBoundary(demand.incoming, demand.start, false),
-      start: demand.start,
-    });
-
   for (const check of checks) {
-    if ("violations" in check) {
+    if (check.type === "violations") {
       out.items.push(...check.violations);
       continue;
     }
-    const {
-      path,
-      requirement,
-    }: { path: string; requirement: PropRequirement } = check;
+    const { path, requirement, demand }: ICompareCheck = check;
     const { entry, node, component, tolerance }: PropRequirement = requirement;
-    const { left, end, right, start }: IBoundaryPair = pairs.get(entry)!;
-    const key: string = channelKey({ kind: "node", node, path: component });
+    const { outgoing, end, incoming, start }: IBoundaryDemand = demand;
+    const left: Boundary = boundaryOf(outgoing, end, true);
+    const right: Boundary = boundaryOf(incoming, start, false);
+    const key: string = AutoMovieEngineResolve.channelKey({
+      kind: "node",
+      node,
+      path: component,
+    });
     const leftValue: number[] | undefined = readBoundary(
       left,
       key,
@@ -118,12 +112,19 @@ type PropRequirement = NonNullable<
 /*
  * One boundary sample, or the sampling fault that prevented it.
  */
-type Boundary =
-  | {
-      channels: Map<string, IAutoMovieSampledChannel>;
-      discontinuities: Set<string>;
-    }
-  | { fault: string };
+type Boundary = IBoundarySample | IBoundaryFault;
+
+interface IBoundarySample {
+  success: true;
+  places: ReadonlyMap<string, number>;
+  channels: readonly (IAutoMovieSampledChannel | undefined)[];
+  discontinuities?: readonly boolean[];
+}
+
+interface IBoundaryFault {
+  success: false;
+  fault: string;
+}
 
 /*
  * A hard cut's two shot-local reads, shared by every valid requirement on it.
@@ -151,28 +152,21 @@ interface IBoundaryDemand {
 }
 
 /*
- * The two once-sampled reads and their source times for reporting.
- */
-interface IBoundaryPair {
-  /*
-   * The outgoing sample and its local time in seconds.
-   */
-  left: Boundary;
-  end: number;
-
-  /*
-   * The incoming sample and its local time in seconds.
-   */
-  right: Boundary;
-  start: number;
-}
-
-/*
  * One plan item in original order, ready to compare or report.
  */
-type Check =
-  | { path: string; requirement: PropRequirement }
-  | { violations: IAutoMovieConstraintViolation[] };
+type Check = ICompareCheck | IViolationsCheck;
+
+interface ICompareCheck {
+  type: "compare";
+  path: string;
+  requirement: PropRequirement;
+  demand: IBoundaryDemand;
+}
+
+interface IViolationsCheck {
+  type: "violations";
+  violations: IAutoMovieConstraintViolation[];
+}
 
 /*
  * Validate one requirement and bind the two source times and clip lists it asks
@@ -238,45 +232,95 @@ function compileBoundaryDemand(
 }
 
 /*
- * Sample the boundary once and mark outgoing channels whose inclusive sample
- * cannot establish their left limit.
+ * One edit shares clip admission by source, inclusive samples by source time
+ * and the left-limit check by outgoing source time.
  */
-function sampleBoundary(
+function prepareBoundaryLookup(): (
   clips: readonly IAutoMovieClip[],
   time: number,
   outgoing: boolean,
-): Boundary {
+) => Boundary {
+  const sources: Map<readonly IAutoMovieClip[], ReadBoundary> = new Map();
+  return (clips, time, outgoing): Boundary => {
+    let read: ReadBoundary | undefined = sources.get(clips);
+    if (read === undefined) {
+      read = prepareBoundary(clips);
+      sources.set(clips, read);
+    }
+    return read(time, outgoing);
+  };
+}
+
+type ReadBoundary = (time: number, outgoing: boolean) => Boundary;
+
+function prepareBoundary(clips: readonly IAutoMovieClip[]): ReadBoundary {
   try {
-    const channels: Map<string, IAutoMovieSampledChannel> = sampleClipSequence(
-      clips,
-      time,
+    const objects: AutoMovieEngineSequence.ISampleClipSequence =
+      AutoMovieEngineSequence.prepareSampleClipSequence(clips);
+    const places: Map<string, number> = new Map(
+      objects.keys.map((key, place) => [key, place]),
     );
-    const discontinuities: Set<string> = new Set();
-    if (outgoing) {
+    const sources = clips.map((clip) => ({
+      clip,
+      mirror:
+        clip.loop === "mirror" && clip.duration > 0
+          ? prepareMirrorClipTime(clip.duration)
+          : undefined,
+      tracks: clip.tracks.map((track) => ({
+        track,
+        place: places.get(AutoMovieEngineResolve.channelKey(track.channel))!,
+      })),
+    }));
+    const samples: Map<number, Boundary> = new Map();
+    const left: Map<number, Boundary> = new Map();
+    return (time, outgoing): Boundary => {
+      let boundary: Boundary | undefined = samples.get(time);
+      if (boundary === undefined) {
+        try {
+          boundary = { success: true, places, channels: objects.sample(time) };
+        } catch (error) {
+          boundary = boundaryFault(error);
+        }
+        samples.set(time, boundary);
+      }
+      if (!outgoing || !boundary.success) return boundary;
+      const known: Boundary | undefined = left.get(time);
+      if (known !== undefined) return known;
       // Playback grants authority to the latest first key, breaking ties by
       // later clip order. Only that track can make the inclusive sample unsafe.
-      const starts: Map<string, number> = new Map();
-      for (const clip of clips) {
-        const wraps: boolean =
-          clip.loop && clip.duration > 0 && time % clip.duration === 0;
+      const starts: number[] = objects.keys.map((): number => -Infinity);
+      const discontinuities: boolean[] = [];
+      for (const { clip, mirror, tracks } of sources) {
+        const repeated: boolean = clip.loop === "repeat" && clip.duration > 0;
+        const reflected = mirror?.(time);
         const local: number =
-          clip.loop && clip.duration > 0 ? time % clip.duration : time;
-        for (const track of clip.tracks) {
+          reflected?.time ?? (repeated ? time % clip.duration : time);
+        const wraps: boolean = repeated && local === 0;
+        for (const { track, place } of tracks) {
           const first: number = track.times[0]!;
-          if (first > time) continue;
-          const key: string = channelKey(track.channel);
-          if (first < (starts.get(key) ?? -Infinity)) continue;
-          starts.set(key, first);
-          if (first === time || wraps || stepsAt(track, local))
-            discontinuities.add(key);
-          else discontinuities.delete(key);
+          if (first > time || first < starts[place]!) continue;
+          starts[place] = first;
+          discontinuities[place] =
+            first === time ||
+            wraps ||
+            (reflected?.reversedFromLeft !== true && stepsAt(track, local));
         }
       }
-    }
-    return { channels, discontinuities };
+      const result: Boundary = { ...boundary, discontinuities };
+      left.set(time, result);
+      return result;
+    };
   } catch (error) {
-    return { fault: error instanceof Error ? error.message : String(error) };
+    const fault: IBoundaryFault = boundaryFault(error);
+    return (): Boundary => fault;
   }
+}
+
+function boundaryFault(error: unknown): IBoundaryFault {
+  return {
+    success: false,
+    fault: error instanceof Error ? error.message : String(error),
+  };
 }
 
 /*
@@ -291,7 +335,7 @@ function stepsAt(track: IAutoMovieTrack, time: number): boolean {
 }
 
 /*
- * Refuse absent, unreadable or non-finite values at the addressed boundary.
+ * Refuse absent or unreadable values at the addressed boundary.
  */
 function readBoundary(
   boundary: Boundary,
@@ -300,7 +344,7 @@ function readBoundary(
   path: string,
   out: IAutoMovieViolationCollector,
 ): number[] | undefined {
-  if ("fault" in boundary) {
+  if (!boundary.success) {
     out.push(
       "type",
       path,
@@ -309,8 +353,9 @@ function readBoundary(
     );
     return undefined;
   }
-  const value: number[] | undefined = boundary.channels.get(key)?.value;
-  if (boundary.discontinuities.has(key))
+  const place: number = boundary.places.get(key) ?? -1;
+  const value: number[] | undefined = boundary.channels[place]?.value;
+  if (boundary.discontinuities?.[place] === true)
     out.push(
       "type",
       path,

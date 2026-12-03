@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineLoftChain,
   AutoMovieEngineLoftJet,
+  AutoMovieEngineLoftPoint,
   AutoMovieEngineSplineCurve,
 } from "@automovie/engine";
 import type {
@@ -199,14 +199,14 @@ export namespace AutoMovieHumanBodyStrip {
         clamp(chain, s),
         t,
       );
-      return arcLength(
+      return AutoMovieHumanSeam.arc(
         add(scale(j.s, ds), scale(j.t, dt)),
         add(
           scale(j.ss, ds * ds),
           scale(j.st, 2 * ds * dt),
           scale(j.tt, dt * dt),
         ),
-      );
+      ) as IAutoMovieHumanBodyStrip.AcrossResult;
     }
     const probe: AutoMovieVector3Tuple = add(
       surface(chain, s + ds * 1e-4, t + dt * 1e-4),
@@ -219,10 +219,10 @@ export namespace AutoMovieHumanBodyStrip {
     const m: AutoMovieVector3Tuple = q(-1);
     const c: AutoMovieVector3Tuple = q(0);
     const p: AutoMovieVector3Tuple = q(1);
-    return arcLength(
+    return AutoMovieHumanSeam.arc(
       scale(add(p, scale(m, -1)), 1 / (2 * H)),
       scale(add(p, scale(c, -2), m), 1 / (H * H)),
-    );
+    ) as IAutoMovieHumanBodyStrip.AcrossResult;
   }
 
   /** Surface point of a chain at a chart point, the station clamped into the chain. */
@@ -231,7 +231,7 @@ export namespace AutoMovieHumanBodyStrip {
     s: number,
     t: number,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineLoftChain.point(chain, clamp(chain, s), t);
+    return AutoMovieEngineLoftPoint.point(chain, clamp(chain, s), t);
   }
 
   /*
@@ -380,31 +380,23 @@ export namespace AutoMovieHumanBodyStrip {
     outward: number,
   ): [AutoMovieVector3Tuple, AutoMovieVector3Tuple] {
     if (AutoMovieEngineLoftJet.carries(chain)) {
-      const j: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(chain, end, u);
-      return arcLength(scale(j.s, outward), j.ss);
+      const j: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(
+        chain,
+        end,
+        u,
+      );
+      return AutoMovieHumanSeam.arc(
+        scale(j.s, outward),
+        j.ss,
+      ) as IAutoMovieHumanBodyStrip.AcrossResult;
     }
     const p0: AutoMovieVector3Tuple = surface(chain, end, u);
     const p1: AutoMovieVector3Tuple = surface(chain, end - outward * H, u);
     const p2: AutoMovieVector3Tuple = surface(chain, end - 2 * outward * H, u);
-    return arcLength(
+    return AutoMovieHumanSeam.arc(
       scale(add(scale(p0, 3), scale(p1, -4), p2), 1 / (2 * H)),
       scale(add(p0, scale(p1, -2), p2), 1 / (H * H)),
-    );
-  }
-
-  /*
-   * Derivatives of a curve reparameterized by arc length: the unit tangent
-   * and the curvature vector, the second derivative's part across the
-   * tangent.
-   */
-  function arcLength(
-    d1: AutoMovieVector3Tuple,
-    d2: AutoMovieVector3Tuple,
-  ): [AutoMovieVector3Tuple, AutoMovieVector3Tuple] {
-    return AutoMovieHumanSeam.arc(d1, d2) as unknown as [
-      AutoMovieVector3Tuple,
-      AutoMovieVector3Tuple,
-    ];
+    ) as IAutoMovieHumanBodyStrip.AcrossResult;
   }
 
   /*

@@ -1,4 +1,7 @@
-import { AutoMovieEngineAnalysis, AutoMovieEngineExposure } from "@automovie/engine";
+import {
+  AutoMovieEngineAnalysis,
+  AutoMovieEngineExposure,
+} from "@automovie/engine";
 import type {
   IAutoMovieAnalysisMetric,
   IAutoMovieAnalysisRun,
@@ -31,9 +34,7 @@ import { nclose } from "../internal/nclose";
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs the meter and the daylight study on one declared site and compares totals and unmetered entries; adding the instant's beam would give 80000, and adding the sky would give 60000.
  * @evidence contracts/development/testing.md#independent-expectations 40000 is the cosine law at 30 degrees elevation; 20000 is the declared DHI an unobstructed upward plane sees whole, and the study's own metric is an independent run of the shared sky term through the study's request path.
- * @evidence contracts/development/testing.md#distinguishing-cases With and without the staged sun; punctual and area terms belong to test_engine_meter_illuminance and test_engine_meter_area_panel.
- * @evidence contracts/development/testing.md#execution-ownership Portable CPU unit test discovered by its export name; no GPU.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the three scenarios with the declared instant and expected lux.
+ * @evidence contracts/development/common.md#meaningful-documentation Direct and diffuse daylight produce separate meter outputs at the authored solar angle. Removing the light yields zero measured lux while retaining the reported sky term.
  */
 export function test_engine_meter_daylight(): void {
   const elevation: number = (30 * Math.PI) / 180;
@@ -62,20 +63,21 @@ export function test_engine_meter_daylight(): void {
     instant,
     diffuseSamples: 64,
   };
-  const staged: IAutoMovieMeterIlluminance.IResult = AutoMovieEngineExposure.meterAutoMovieIlluminance({
-    lights: [
-      aimedLight({
-        id: "sun",
-        intensity: 80000,
-        position: point,
-        direction: { x: -sun.x, y: -sun.y, z: -sun.z },
-        kind: { type: "directional" },
-      }),
-    ],
-    point,
-    normal,
-    daylight,
-  });
+  const staged: IAutoMovieMeterIlluminance.IResult =
+    AutoMovieEngineExposure.meterAutoMovieIlluminance({
+      lights: [
+        aimedLight({
+          id: "sun",
+          intensity: 80000,
+          position: point,
+          direction: { x: -sun.x, y: -sun.y, z: -sun.z },
+          kind: { type: "directional" },
+        }),
+      ],
+      point,
+      normal,
+      daylight,
+    });
   TestValidator.predicate(
     "the beam counts once, through the staged light",
     nclose(staged.lux, 40000, 1e-6),
@@ -104,13 +106,12 @@ export function test_engine_meter_daylight(): void {
       targets: [],
     },
   });
-  const studied: number | null =
-    run.outcome.status === "solved"
-      ? (run.outcome.metrics.find(
-          (metric: IAutoMovieAnalysisMetric): boolean =>
-            metric.key === "workplane.skyDiffuse.illuminance",
-        )?.value ?? null)
-      : null;
+  const studied: number | null = run.outcome.success
+    ? (run.outcome.metrics.find(
+        (metric: IAutoMovieAnalysisMetric): boolean =>
+          metric.key === "workplane.skyDiffuse.illuminance",
+      )?.value ?? null)
+    : null;
   const sky: IAutoMovieMeterIlluminance.IUnmetered | undefined =
     staged.unmetered[0];
   TestValidator.predicate(
@@ -124,12 +125,13 @@ export function test_engine_meter_daylight(): void {
       nclose(sky.lux, studied, 1e-9),
   );
 
-  const unlit: IAutoMovieMeterIlluminance.IResult = AutoMovieEngineExposure.meterAutoMovieIlluminance({
-    lights: [],
-    point,
-    normal,
-    daylight,
-  });
+  const unlit: IAutoMovieMeterIlluminance.IResult =
+    AutoMovieEngineExposure.meterAutoMovieIlluminance({
+      lights: [],
+      point,
+      normal,
+      daylight,
+    });
   TestValidator.predicate(
     "without a staged sun nothing is metered, and the sky is still listed",
     unlit.lux === 0 &&

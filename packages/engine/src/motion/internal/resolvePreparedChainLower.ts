@@ -7,25 +7,46 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { jointToQuaternion } from "../../kinematics/internal/jointToQuaternion";
-import { jointToQuaternionOnBasis } from "../../kinematics/internal/jointToQuaternionOnBasis";
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { prepareChainFit } from "./prepareChainFit";
+import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 
 /*
- * Resolve only a prepared chain's mid frame after its two supplied
+ * A reader of only a prepared chain's mid frame after its two supplied
  * articulations. Parent and intermediate bones must remain as they were during
  * preparation. An optional matching rig shares the basis admission; both
  * current joint articulations are still converted in their original order on
  * every read.
  */
-export function resolvePreparedChainLower(props: IProps): IAutoMovieChainBone {
-  return resolvePreparedChainLower.fromRotations(
-    props.prepared,
-    rotation(props, props.upper, props.prepared.chain.upper),
-    rotation(props, props.lower, props.prepared.chain.lower),
+export function prepareResolvePreparedChainLower(
+  source: IResolvePreparedChainLowerSource,
+): (
+  upper: IAutoMovieJointPose,
+  lower: IAutoMovieJointPose,
+) => IAutoMovieChainBone {
+  const fromRotations: (
+    upper: IAutoMovieQuaternion,
+    lower: IAutoMovieQuaternion,
+  ) => IAutoMovieChainBone = resolvePreparedChainLower.prepareFromRotations(
+    source.prepared,
   );
+  const composeUpper: AutoMovieEngineKinematicsJointRotation.IComposer =
+    resolvePreparedChainLower.prepareComposer(
+      source,
+      source.prepared.chain.upper,
+    );
+  const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer =
+    resolvePreparedChainLower.prepareComposer(
+      source,
+      source.prepared.chain.lower,
+    );
+  return (
+    upper: IAutoMovieJointPose,
+    lower: IAutoMovieJointPose,
+  ): IAutoMovieChainBone =>
+    fromRotations(composeUpper(upper), composeLower(lower));
 }
 
 /*
@@ -53,68 +74,70 @@ export namespace resolvePreparedChainLower {
    * Returns one fresh frame, retaining no inputs, cache, handles or tasks after
    * return.
    */
-  export function fromRotations(
+  export function prepareFromRotations(
     prepared: IAutoMoviePreparedChainPlant,
+  ): (
     upper: IAutoMovieQuaternion,
     lower: IAutoMovieQuaternion,
-  ): IAutoMovieChainBone {
-    const upperRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      prepared.upper.worldRotation,
-      upper,
-    );
-    const lowerPosition: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      prepared.upper.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(upperRotation, prepared.lowerOffset),
-    );
-    const lowerRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(upperRotation, prepared.lowerRotation),
-      lower,
-    );
-    return { worldPosition: lowerPosition, worldRotation: lowerRotation };
+  ) => IAutoMovieChainBone {
+    return (
+      upper: IAutoMovieQuaternion,
+      lower: IAutoMovieQuaternion,
+    ): IAutoMovieChainBone => {
+      const upperRotation: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.multiply(prepared.upper.worldRotation, upper);
+      const lowerPosition: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        prepared.upper.worldPosition,
+        AutoMovieEngineQuaternion.rotateVector(
+          upperRotation,
+          prepared.lowerOffset,
+        ),
+      );
+      const lowerRotation: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.multiply(
+            upperRotation,
+            prepared.lowerRotation,
+          ),
+          lower,
+        );
+      return { worldPosition: lowerPosition, worldRotation: lowerRotation };
+    };
+  }
+
+  /*
+   * The composer of one chain bone's records. Without a rig the bone's clinical
+   * axes are admitted here, and axes that are refused refuse at a record, so a
+   * bone without one is never refused.
+   */
+  export function prepareComposer(
+    source: Omit<IResolvePreparedChainLowerSource, "prepared">,
+    bone: IAutoMovieJointPose["bone"],
+  ): AutoMovieEngineKinematicsJointRotation.IComposer {
+    if (source.rig !== undefined)
+      return source.rig.composer(bone, source.restFrames?.[bone]);
+    try {
+      return AutoMovieEngineKinematics.prepareJointToQuaternion(
+        source.jointAxes?.[bone],
+        source.restFrames?.[bone],
+      );
+    } catch (refusal) {
+      return (): never => {
+        throw refusal;
+      };
+    }
   }
 }
 
 /*
- * Reuse admitted bases at the same clinical-record sites without a new closure
- * per frame read.
+ * One unchanged prepared parent frame and its clinical mappings.
  */
-function rotation(
-  props: IProps,
-  joint: IAutoMovieJointPose,
-  bone: IAutoMovieJointPose["bone"],
-): IAutoMovieQuaternion {
-  return props.rig === undefined
-    ? jointToQuaternion(
-        joint,
-        props.jointAxes?.[bone],
-        props.restFrames?.[bone],
-      )
-    : jointToQuaternionOnBasis.run(
-        joint,
-        props.rig.jointBasis(bone, "jointToQuaternion axes"),
-        props.restFrames?.[bone],
-      );
-}
-
-/*
- * Two supplied articulations under one unchanged prepared parent frame.
- */
-interface IProps extends Pick<
+export interface IResolvePreparedChainLowerSource extends Pick<
   IAutoMovieSolvePreparedChainPlantProps,
   "prepared" | "jointAxes" | "restFrames"
 > {
   /*
-   * Root clinical articulation, with null axes at their declared rest.
+   * Optional basis owner of this exact unchanged rig and mappings.
    */
-  upper: IAutoMovieJointPose;
-
-  /*
-   * Mid clinical articulation in the same axes and rest-frame convention.
-   */
-  lower: IAutoMovieJointPose;
-
-  /*
-   * Optional lazy basis owner of this exact unchanged rig and mappings.
-   */
-  rig?: prepareChainFit.IRig;
+  rig?: AutoMovieEngineMotionKinematics.IHingedChainFitRig;
 }

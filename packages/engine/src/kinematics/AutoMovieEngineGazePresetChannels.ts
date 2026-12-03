@@ -9,7 +9,7 @@ import {
  *
  * Looking left turns the left eye outward and the right eye inward, and looking
  * right the reverse; up and down move both eyes alike. The viewer's morph
- * expansion and {@link resolveLookAt}'s eye-bone expansion both read this table,
+ * expansion and {@link prepareResolveLookAt}'s eye-bone expansion both read this table,
  * so a gaze preset means the same channels whether it lands on morphs or on
  * bones.
  */

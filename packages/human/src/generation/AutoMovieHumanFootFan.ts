@@ -4,7 +4,7 @@ import type {
   IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 
 /**
  * The body's section planes from the web line: the yaw fan, the turn fan and
@@ -38,18 +38,18 @@ export namespace AutoMovieHumanFootFan {
     const s: number = Math.sin(phi);
 
     // The turn about the lateral axis, then the yaw about the vertical.
-    const lateral: AutoMovieVector3Tuple = G.plus(
-      G.scale(line.lateral, c),
-      G.scale(line.back, s),
+    const lateral: AutoMovieVector3Tuple = AutoMovieHumanFootGeometry.plus(
+      AutoMovieHumanFootGeometry.scale(line.lateral, c),
+      AutoMovieHumanFootGeometry.scale(line.back, s),
     );
-    const back: AutoMovieVector3Tuple = G.sub(
-      G.scale(line.back, c),
-      G.scale(line.lateral, s),
+    const back: AutoMovieVector3Tuple = AutoMovieHumanFootGeometry.sub(
+      AutoMovieHumanFootGeometry.scale(line.back, c),
+      AutoMovieHumanFootGeometry.scale(line.lateral, s),
     );
 
     return {
       origin: line.origin,
-      u: G.plus([0, Math.cos(theta), 0], G.scale(back, -Math.sin(theta))),
+      u: AutoMovieHumanFootGeometry.plus([0, Math.cos(theta), 0], AutoMovieHumanFootGeometry.scale(back, -Math.sin(theta))),
       v: lateral,
     };
   }
@@ -59,13 +59,13 @@ export namespace AutoMovieHumanFootFan {
     line: IAutoMovieHumanFootWebLine.IWebLine,
     p: AutoMovieVector3Tuple,
   ): number {
-    const r: AutoMovieVector3Tuple = G.sub(p, line.origin);
-    const b: number = G.dot(r, line.back);
+    const r: AutoMovieVector3Tuple = AutoMovieHumanFootGeometry.sub(p, line.origin);
+    const b: number = AutoMovieHumanFootGeometry.dot(r, line.back);
 
     // Outside the window the planes are the switch's, read directly.
     const direct: number =
       b < 0
-        ? line.square * (1 - Math.atan2(-b, -G.dot(r, line.lateral)) / line.yaw)
+        ? line.square * (1 - Math.atan2(-b, -AutoMovieHumanFootGeometry.dot(r, line.lateral)) / line.yaw)
         : line.square + line.turnLever * Math.atan2(b, -r[1]);
     const w: number = window(line);
     if (direct <= line.square - w || direct >= line.square + w) return direct;
@@ -73,7 +73,7 @@ export namespace AutoMovieHumanFootFan {
     // Inside it, the side of the plane a point is on changes once.
     function side(s: number): number {
       const f: IAutoMovieLoftSectionFrame = plane(line, s);
-      return G.dot(r, G.cross(f.u, f.v));
+      return AutoMovieHumanFootGeometry.dot(r, AutoMovieHumanFootGeometry.cross(f.u, f.v));
     }
     let lo: number = line.square - w;
     let hi: number = line.square + w;

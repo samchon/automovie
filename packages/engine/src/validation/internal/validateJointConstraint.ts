@@ -2,19 +2,22 @@ import {
   IAutoMovieAngleRange,
   IAutoMovieFlexedAbduction,
   IAutoMovieJointConstraint,
-  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
+import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
 
-import { swingConeAngle } from "../../rom/internal/swingConeAngle";
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { CONSTRAINT_AXES } from "./CONSTRAINT_AXES";
+import { constraintSwingCandidates } from "./constraintSwingCandidates";
+import { validateAngleRange } from "./validateAngleRange";
 
-/*
- * Check finite ordered degree intervals and whether the admitted
- * flexion/abduction box reaches the declared swing cone.
+/**
+ * Check ordered degree intervals and whether the admitted flexion/abduction
+ * box reaches the declared swing cone.
  */
 export function validateJointConstraint(
   constraint: IAutoMovieJointConstraint,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): void {
   for (const axis of CONSTRAINT_AXES) {
     const range: IAutoMovieAngleRange | null = constraint[axis];
@@ -54,7 +57,7 @@ export function validateJointConstraint(
       collector.push(
         "range",
         `${path}.abductionFlexed`,
-        `a flexed abduction ceiling needs a moving abduction, a finite flexion above 0 and a ceiling at least the abduction's own max, but was flexion ${flexed.flexion}, max ${flexed.max}`,
+        `a flexed abduction ceiling needs a moving abduction, a flexion above 0 and a ceiling at least the abduction's own max, but was flexion ${flexed.flexion}, max ${flexed.max}`,
         flexed.max,
       );
   }
@@ -65,7 +68,7 @@ export function validateJointConstraint(
       collector.push(
         "range",
         `${path}.swingDeg`,
-        `swingDeg must be a finite number > 0, but was ${swingDeg}`,
+        `swingDeg must be > 0, but was ${swingDeg}`,
         swingDeg,
       );
     else {
@@ -79,7 +82,10 @@ export function validateJointConstraint(
       let minimumSwing: number = Number.POSITIVE_INFINITY;
       for (const flex of flexion)
         for (const abduct of abduction)
-          minimumSwing = Math.min(minimumSwing, swingConeAngle(flex, abduct));
+          minimumSwing = Math.min(
+            minimumSwing,
+            AutoMovieEngineKinematics.swingConeAngle(flex, abduct),
+          );
       if (minimumSwing > swingDeg)
         collector.push(
           "range",
@@ -90,84 +96,3 @@ export function validateJointConstraint(
     }
   }
 }
-
-const CONSTRAINT_AXES: readonly ["flexion", "abduction", "twist"] = [
-  "flexion",
-  "abduction",
-  "twist",
-] as const;
-
-/*
- * A continuous half-angle cosine reaches its extrema at endpoints or angles
- * congruent to 0/360 modulo 720 degrees; one representative of each interior
- * extremum suffices.
- *
- * The helper owns fixed feasibility candidates while swingConeAngle remains the
- * angular metric owner.
- *
- * Null means an immobile zero axis; invalid bounds return null without invented
- * angles, and very large degree arithmetic retains binary64 phase limitations.
- *
- * Degree input, immobile-axis meaning, endpoint inclusion and malformed refusal
- * are stated.
- *
- * Fixed ceil/comparison arithmetic produces at most four scalars, independent
- * of interval width or revolution count.
- *
- * Repeated periodic extrema need one representative each; endpoint-equal
- * extrema are not appended twice.
- *
- * Only a bounded candidate array transfers to the current validation call, with
- * no angle history or native joint retained.
- */
-const constraintSwingCandidates: (
-  range: IAutoMovieAngleRange | null,
-) => number[] | null = (
-  range: IAutoMovieAngleRange | null,
-): number[] | null => {
-  if (range === null) return [0];
-  if (range.min > range.max) return null;
-  const candidates: number[] =
-    range.min === range.max ? [range.min] : [range.min, range.max];
-  const fullTurn: number = Math.ceil(range.min / 720) * 720;
-  const halfTurn: number = Math.ceil((range.min - 360) / 720) * 720 + 360;
-  if (fullTurn > range.min && fullTurn < range.max) candidates.push(fullTurn);
-  if (halfTurn > range.min && halfTurn < range.max) candidates.push(halfTurn);
-  return candidates;
-};
-
-/*
- * Append finite-bound faults and a separate inverted-order fault for an axis
- * interval.
- *
- * Axis admission precedes cone feasibility and remains independent of angle
- * projection.
- *
- * Nonfinite bounds do not receive an invented finite replacement.
- *
- * Min/max paths and the inclusive finite ordered interval are explicit.
- *
- * Two finite tests and one ordering check take constant work.
- *
- * All three constraint axes share this exact admission rule.
- *
- * Only caller-owned fault rows remain; no angle table or pose cache is
- * retained.
- */
-const validateAngleRange: (
-  range: IAutoMovieAngleRange,
-  path: string,
-  collector: IAutoMovieViolationCollector,
-) => void = (
-  range: IAutoMovieAngleRange,
-  path: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
-  if (range.min > range.max)
-    collector.push(
-      "range",
-      path,
-      `range min must be <= max, but was [${range.min}, ${range.max}]`,
-      range,
-    );
-};

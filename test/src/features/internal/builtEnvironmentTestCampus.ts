@@ -4,7 +4,7 @@ import { builtEnvironmentTestBuilding as building } from "./builtEnvironmentTest
 import { builtEnvironmentTestTransform as transform } from "./builtEnvironmentTestTransform";
 
 /** Two independently placed building units sharing one work. */
-export const builtEnvironmentTestCampus = (): IAutoMovieBuiltEnvironment => {
+export function builtEnvironmentTestCampus(): IAutoMovieBuiltEnvironment {
   const value = building();
   value.elements.push({
     id: "annex-root",
@@ -26,4 +26,4 @@ export const builtEnvironmentTestCampus = (): IAutoMovieBuiltEnvironment => {
     space: "annex-space",
   });
   return value;
-};
+}

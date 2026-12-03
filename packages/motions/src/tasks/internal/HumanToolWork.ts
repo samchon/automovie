@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -26,7 +29,10 @@ export function HumanToolWork(
   work: IOfWork,
 ): HumanToolWork.IWork {
   if (work.kind !== "stir")
-    return { on: context.aim(work.on, context.start).point, radius: 0 };
+    return {
+      on: context.prepareAim(work.on)(context.offset).point,
+      radius: 0,
+    };
   if (work.on.kind !== "prop" || work.on.point !== "inside")
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -40,7 +46,7 @@ export function HumanToolWork(
   const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
   const affordances: readonly IAutoMovieAffordance[] =
     read.prop.affordances ?? [];
-  const declared = (id: string): IAutoMovieAffordance => {
+  function declared(id: string): IAutoMovieAffordance {
     const found: IAutoMovieAffordance | undefined = affordances.find(
       (a: IAutoMovieAffordance): boolean => a.id === id,
     );
@@ -57,14 +63,14 @@ export function HumanToolWork(
         fix: `stir a vessel that declares an inside and a rim, as createVessel does`,
       });
     return found;
-  };
+  }
   const inside: IAutoMovieAffordance = declared("inside");
   const rim: IAutoMovieAffordance = declared("rim");
   return HumanToolWork.stir({
     subject,
     inside,
     rim,
-    frame: read.frame(context.start),
+    frame: read.frame(context.offset),
     forward: work.forward,
     length: work.length,
     forearm: context.body.measure.forearm,
@@ -151,7 +157,7 @@ export namespace HumanToolWork {
    */
   export function stir(stir: IStir): IWork {
     const { subject, inside, rim, frame } = stir;
-    if (!((inside.width ?? 0) > 0))
+    if ((inside.width ?? 0) <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
         axis: "on",
@@ -159,15 +165,11 @@ export namespace HumanToolWork {
         reason: `${subject}'s inside declares no width to stir in`,
         fix: "give the vessel's inside its width, as createVessel does",
       });
-    const world = (a: Pick<IAutoMovieAffordance, "frame">): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
-        frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, a.frame.translation),
-      );
-    const floor: IAutoMovieVector3 = world(inside);
-    const top: number = world(rim).y;
+    const place = AutoMovieEngineRigidTransform.preparePoint(frame);
+    const floor: IAutoMovieVector3 = place(inside.frame.translation);
+    const top: number = place(rim.frame.translation).y;
     const depth: number = (top - floor.y) / 2;
-    if (!(stir.length > depth))
+    if (stir.length <= depth)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "prop",
@@ -200,4 +202,4 @@ type IOfWork = {
 /*
  * The alternatives of `OfContext`'s site.
  */
-type OfContext = "aim" | "body" | "prop" | "start";
+type OfContext = "prepareAim" | "body" | "prop" | "offset";

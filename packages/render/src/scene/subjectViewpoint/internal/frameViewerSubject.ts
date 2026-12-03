@@ -25,12 +25,12 @@ export function frameViewerSubject(
     throw new RangeError(
       `inspection lens aspect must be positive, not ${lens.aspect}`,
     );
-  const center: { x: number; y: number; z: number } = {
+  const center: IFrameViewerSubjectCenter = {
     x: (bounds.min.x + bounds.max.x) / 2,
     y: (bounds.min.y + bounds.max.y) / 2,
     z: (bounds.min.z + bounds.max.z) / 2,
   };
-  const span: { x: number; y: number; z: number } = {
+  const span: IFrameViewerSubjectSpan = {
     x: bounds.max.x - bounds.min.x,
     y: bounds.max.y - bounds.min.y,
     z: bounds.max.z - bounds.min.z,
@@ -74,3 +74,15 @@ export function frameViewerSubject(
  * distance factor determine the eye's distance and the neighbourhood shown.
  */
 const DEGENERATE_RADIUS: number = 0.5;
+
+interface IFrameViewerSubjectCenter {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IFrameViewerSubjectSpan {
+  x: number;
+  y: number;
+  z: number;
+}

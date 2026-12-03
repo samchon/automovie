@@ -2,10 +2,10 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { HumanSupportCarry } from "./HumanSupportCarry";
 
 /*
  * A plan whose arms, written as joints with no hand goal, swing out by the
@@ -19,18 +19,19 @@ import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
  * something (a hand on a rail) is left out.
  * Returns: The plan with its hanging arms let out.
  */
-export function swungArms(
+export function prepareSwungArms(
   plan: IAutoMovieMotionHumanActionPlan,
   body: IAutoMovieMotionHumanBody,
   sides: readonly AutoMovieHumanSide[] = SIDES,
 ): IAutoMovieMotionHumanActionPlan {
   if (sides.length === 0) return plan;
+  const swing: ReturnType<typeof prepareHumanArmSwing> = prepareHumanArmSwing(
+    body,
+    sides,
+  );
   return {
     ...plan,
-    posture: (
-      ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-    ): IAutoMovieMotionHumanPosture =>
-      HumanArmSwing(body, plan.posture(...args), sides, args[2], args[3]),
+    ...HumanSupportCarry.transformPosture(plan, (posture) => swing(posture)),
   };
 }
 

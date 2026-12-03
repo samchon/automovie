@@ -1,17 +1,12 @@
-import {
-  createSettingsFiles
-} from "../../../../packages/evidence/src/narrative/internal/createSettingsFiles";
-import {
-  readSettingsFiles
-} from "../../../../packages/evidence/src/narrative/internal/readSettingsFiles";
-import {
-  validateSettingsOutline
-} from "../../../../packages/evidence/src/narrative/internal/validateSettingsOutline";
 // Internal helpers, which the package no longer exports.
 import { TestValidator } from "@nestia/e2e";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+
+import { createSettingsFiles } from "../../../../packages/evidence/src/narrative/internal/createSettingsFiles";
+import { readSettingsFiles } from "../../../../packages/evidence/src/narrative/internal/readSettingsFiles";
+import { validateSettingsOutline } from "../../../../packages/evidence/src/narrative/internal/validateSettingsOutline";
 
 /**
  * Narrative evidence reads the scaffold's settings layout,
@@ -32,17 +27,15 @@ import path from "node:path";
  *
  * @evidence contracts/development/testing.md#behavioral-verification Builds real settings trees on disk and observes the reader's returned order and the outline validator's acceptance or refusal, so the layout contract is checked through the files the graph actually reads.
  * @evidence contracts/development/testing.md#independent-expectations The expected order is written from the scaffold's documented domain list and alphabetical file names, not computed by the reader.
- * @evidence contracts/development/testing.md#distinguishing-cases Contrasts a valid and a reordered outline, valid and invalid folder and file names, a mixed layout, and the retained numbered and flat layouts.
- * @evidence contracts/development/testing.md#execution-ownership The unit creates and removes its own temporary directories and starts no process.
  * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Domain folders read in the scaffold's order (world, cast, props, sets),).
  */
 export function test_evidence_settings_domain_layout(): void {
   const root: string = fs.mkdtempSync(path.join(os.tmpdir(), "settings-"));
   try {
-    const write = (file: string, text: string): void => {
+    function write(file: string, text: string): void {
       fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
       fs.writeFileSync(path.join(root, file), text);
-    };
+    }
     const settings: string = path.join(root, "docs/body/settings");
     write("docs/body/settings/sets/court.md", "# Court\n");
     write("docs/body/settings/cast/harry.md", "# Harry\n");
@@ -69,10 +62,11 @@ export function test_evidence_settings_domain_layout(): void {
     );
 
     // 1b. The evidence selector admits every canon file the reader returns, and not the outline.
-    const selects = (file: string): boolean =>
-      createSettingsFiles().some((glob: string): boolean =>
+    function selects(file: string): boolean {
+      return createSettingsFiles().some((glob: string): boolean =>
         path.posix.matchesGlob(file, glob),
       );
+    }
     for (const file of order)
       TestValidator.equals(
         `selector admits ${file}`,

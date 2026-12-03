@@ -1,18 +1,17 @@
 import {
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
+  IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  type AutoMovieArchetypeRide,
-} from "../core";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { EquineLine } from "./equine/EquineLine";
 
 /**
@@ -29,11 +28,10 @@ import { EquineLine } from "./equine/EquineLine";
  * on the live hanging place, so the line is the equid's own lead before the tie
  * and after the untie. No knot is tied finger by finger, as no knot law exists
  * to compose one from: the wraps and the hand that closes on the lead through
- * them stand for the hitch. The line is laid from the held run to the halter
- * (`EquineLine`). While tied the lead's drawn length is the tether, the
- * distance the head may go from the ring: a sample whose halter is farther from
- * the knot than the tether is refused, so a tied head stays within the tether's
- * reach.
+ * them stand for the hitch. The line is laid from the held run to the halter.
+ * While tied the lead's drawn length is the tether, the distance the head may
+ * go from the ring: a sample whose halter is farther from the knot than the
+ * tether is refused, so a tied head stays within the tether's reach.
  */
 export namespace AutoMovieArchetypeEquineTie {
   /**
@@ -57,7 +55,10 @@ export namespace AutoMovieArchetypeEquineTie {
     wrap: number;
   }
 
-  /** A tie. */
+  /**
+   * A lead rope tied to a ring on a bar: where the ring is, how the lead wraps
+   * the bar and how far it lets the horse reach.
+   */
   export interface ITie {
     /** The ring's centre on its bar, world metres. */
     ring: IAutoMovieVector3;
@@ -92,7 +93,7 @@ export namespace AutoMovieArchetypeEquineTie {
    * @returns The ride with the lead tied.
    * @throws {RangeError} For malformed phases or geometry.
    * @throws {AutoMovieArchetypeRefusal} At a tied sample whose halter is beyond
-   *   the tether, or as `EquineLine.layer` refuses.
+   *   the tether, or for a lead line that cannot be laid.
    */
   export function layer<Id extends string, D extends string>(
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
@@ -103,12 +104,14 @@ export namespace AutoMovieArchetypeEquineTie {
     const phases: readonly IPhase[] =
       tie.untie === undefined ? [tie.tie] : [tie.tie, tie.untie];
     if (
-      !(tie.radius > 0 && tie.tether > 0 && tie.tether <= length) ||
+      tie.radius <= 0 ||
+      tie.tether <= 0 ||
+      tie.tether > length ||
       phases.some(
         (phase: IPhase): boolean =>
-          !(phase.carry > 0 && phase.wraps >= 1 && phase.wrap > 0),
+          phase.carry <= 0 || phase.wraps < 1 || phase.wrap <= 0,
       ) ||
-      (tie.untie !== undefined && !(tie.untie.from >= end(tie.tie)))
+      (tie.untie !== undefined && tie.untie.from < end(tie.tie))
     )
       throw new RangeError(
         "A tie has a positive radius, a tether within the lead, phases with a positive carry, whole wraps and a positive wrap time, and an untie after the tie",
@@ -121,64 +124,83 @@ export namespace AutoMovieArchetypeEquineTie {
     );
     const knotted: number = end(tie.tie);
     const loosed: number = tie.untie === undefined ? Infinity : tie.untie.from;
-    const hanging = (
+    function hanging(
       sample: AutoMovieArchetypeRide.ISample<Id, D>,
-    ): IAutoMovieVector3 =>
-      AutoMovieArchetypeFrame.compose(
+    ): IAutoMovieVector3 {
+      return AutoMovieArchetypeFrame.compose(
         sample.placement,
         sample.archetype.affordance(lead).frame,
       ).translation;
-    const round = (turns: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    }
+    const turn: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+    const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    function round(turns: number): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         tie.ring,
         AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.fromAxisAngle(axis, 360 * turns),
+          turn(360 * turns),
           AutoMovieEngineVector3.subtract(top, tie.ring),
         ),
       );
-    const held = (
-      seconds: number,
+    }
+    function held(
+      t: number,
       sample: AutoMovieArchetypeRide.ISample<Id, D>,
-    ): IAutoMovieVector3 => {
-      if (seconds < tie.tie.from) return hanging(sample);
-      if (seconds < knotted) return along(tie.tie, seconds, sample, false);
-      if (seconds < loosed) return top;
-      if (seconds < end(tie.untie!))
-        return along(tie.untie!, seconds, sample, true);
+    ): IAutoMovieVector3 {
+      if (t < tie.tie.from) return hanging(sample);
+      if (t < knotted) return along(tie.tie, t, sample, false);
+      if (t < loosed) return top;
+      if (t < end(tie.untie!))
+        return along(tie.untie!, t, sample, true);
       return hanging(sample);
-    };
+    }
     // Tying carries the lead to the bar's top, then wraps; untying unwraps, then carries it back.
-    const along = (
+    function along(
       phase: IPhase,
-      seconds: number,
+      t: number,
       sample: AutoMovieArchetypeRide.ISample<Id, D>,
       untying: boolean,
-    ): IAutoMovieVector3 => {
+    ): IAutoMovieVector3 {
       const winding: number = phase.wraps * phase.wrap;
-      const carried = (share: number): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.lerp(hanging(sample), top, AutoMovieEngineMotionSampling.minimumJerkShare(share));
-      const local: number = seconds - phase.from;
+      function carried(share: number): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.prepareLerp(
+          hanging(sample),
+          top,
+        )(jerk.share(share));
+      }
+      const local: number = t - phase.from;
       if (!untying)
         return local < phase.carry
           ? carried(local / phase.carry)
           : round(
-              phase.wraps * AutoMovieEngineMotionSampling.minimumJerkShare((local - phase.carry) / winding),
+              phase.wraps *
+                jerk.share(
+                  (local - phase.carry) / winding,
+                ),
             );
       return local < winding
-        ? round(phase.wraps * (1 - AutoMovieEngineMotionSampling.minimumJerkShare(local / winding)))
+        ? round(
+            phase.wraps *
+              (1 -
+                jerk.share(
+                  local / winding,
+                )),
+          )
         : carried(1 - (local - winding) / phase.carry);
-    };
+    }
     const laid: AutoMovieArchetypeRide.IRide<Id, D> = EquineLine.layer(
       ride,
       lead,
       held,
       length,
     );
-    const at = (seconds: number): AutoMovieArchetypeRide.ISample<Id, D> => {
-      const sample: AutoMovieArchetypeRide.ISample<Id, D> = laid.at(seconds);
-      if (seconds >= knotted && seconds < loosed) {
+    function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
+      const sample: AutoMovieArchetypeRide.ISample<Id, D> = laid.at(t);
+      if (t >= knotted && t < loosed) {
         const run: number = sample.archetype.span(lead).length;
-        if (!(run <= tie.tether))
+        if (run > tie.tether)
           throw new AutoMovieArchetypeRefusal({
             kind: "parameter",
             archetype: sample.archetype.archetype,
@@ -190,12 +212,12 @@ export namespace AutoMovieArchetypeEquineTie {
               maximum: tie.tether,
               unit: "m",
             },
-            reason: `the tied halter is ${run} m from the knot at film second ${seconds}, beyond the ${tie.tether} m tether`,
+            reason: `the tied halter is ${run} m from the knot at film second ${t}, beyond the ${tie.tether} m tether`,
             fix: "Keep the tied head within the tether's reach of the ring, or tie a longer tether.",
           });
       }
       return sample;
-    };
+    }
     return {
       plan: ride.plan,
       duration: Math.max(
@@ -204,23 +226,23 @@ export namespace AutoMovieArchetypeEquineTie {
       ),
       instants: [
         ...ride.instants,
-        { seconds: tie.tie.from, label: "tie:start" },
-        { seconds: knotted, label: "tie:knot" },
+        { time: tie.tie.from, label: "tie:start" },
+        { time: knotted, label: "tie:knot" },
         ...(tie.untie === undefined
           ? []
           : [
-              { seconds: tie.untie.from, label: "untie:start" },
-              { seconds: end(tie.untie), label: "untie:free" },
+              { time: tie.untie.from, label: "untie:start" },
+              { time: end(tie.untie), label: "untie:free" },
             ]),
       ].sort(
         (
           p: AutoMovieArchetypeRide.IRide<Id, D>["instants"][number],
           q: AutoMovieArchetypeRide.IRide<Id, D>["instants"][number],
-        ): number => p.seconds - q.seconds,
+        ): number => p.time - q.time,
       ),
       at,
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
-        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(seconds);
+      frame: (id: Id, t: number): IAutoMovieTransform => {
+        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(t);
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
           sample.archetype.affordance(id).frame,

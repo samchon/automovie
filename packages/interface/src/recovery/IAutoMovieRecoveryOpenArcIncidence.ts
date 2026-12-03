@@ -1,28 +1,29 @@
 /**
- * Original source-face and endpoint incidence of one saved open contour. The
- * two endpoint edge pairs use idempotent canonical source-vertex labels; faces
- * is a borrowed readonly set of original supporting triangle ordinals. The
- * open-slab observer admits their correspondence.
+ * Original source support for an observed open arc and its two ordered cut
+ * endpoints.
  */
 export interface IAutoMovieRecoveryOpenArcIncidence {
-  /** Supporting original source faces, discarded before publication. */
+  /** Original source triangle IDs supporting the observed arc. */
   faces: ReadonlySet<number>;
 
-  /** Start/end in saved curve order; equal a/b denotes a canonical vertex. */
+  /** Observed first and last point's source edge or vertex addresses. */
   ends: readonly [
-    {
-      /** First canonical connectivity label of the start's supporting edge. */
-      a: number;
-
-      /** Second canonical label, equal to a for a source-vertex endpoint. */
-      b: number;
-    },
-    {
-      /** First canonical connectivity label of the end's supporting edge. */
-      a: number;
-
-      /** Second canonical label, equal to a for a source-vertex endpoint. */
-      b: number;
-    },
+    IAutoMovieRecoveryOpenArcIncidence.IEnd,
+    IAutoMovieRecoveryOpenArcIncidence.IEnd,
   ];
+}
+
+/** The source address of an open arc's endpoint. */
+export namespace IAutoMovieRecoveryOpenArcIncidence {
+  /**
+   * The source edge, or vertex when `a` equals `b`, that an observed endpoint
+   * lies on.
+   */
+  export interface IEnd {
+    /** First original edge-end vertex address. */
+    a: number;
+
+    /** Second original edge-end vertex address. */
+    b: number;
+  }
 }

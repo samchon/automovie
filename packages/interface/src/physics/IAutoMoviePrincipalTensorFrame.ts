@@ -12,7 +12,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * producer rejects zero scale but does not fully validate dimensions or
  * symmetry. Equal moments do not identify a unique physical axis basis.
  */
-export type IAutoMoviePrincipalTensorFrame = {
+export interface IAutoMoviePrincipalTensorFrame {
   /**
    * Ascending principal moments in the same unit as the tensor, such as kg m²
    * or m² per unit mass.
@@ -24,4 +24,4 @@ export type IAutoMoviePrincipalTensorFrame = {
    * tensor frame.
    */
   rotation: IAutoMovieQuaternion;
-};
+}

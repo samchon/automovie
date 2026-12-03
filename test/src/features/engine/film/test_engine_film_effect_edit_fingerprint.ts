@@ -1,4 +1,7 @@
-import { AutoMovieEngineCanonicalJson, AutoMovieEngineEffect } from "@automovie/engine";
+import {
+  AutoMovieEngineCanonicalJson,
+  AutoMovieEngineEffect,
+} from "@automovie/engine";
 import { IAutoMovieFilmTimeline } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import { createHash } from "node:crypto";
@@ -17,12 +20,14 @@ import { filmEffectTimeline } from "../../internal/filmEffectTimeline";
  * 2. Changing builder provenance preserves the digest.
  * 3. Changing edit length, segment source, effect intensity or rational rate
  *    changes it.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify which normalized edit fields affect the digest and the builder metadata that does not.
+ * @evidence contracts/development/testing.md#behavioral-verification The test calls the public edit fingerprint, compares it with Node SHA-256 over a fixture-built canonical record, and changes one edit field or builder at a time.
+ * @evidence contracts/development/testing.md#independent-expectations The fixture independently assembles the protocol fields before using the canonical JSON serializer and Node hash. Altering total frames, segment source, intensity or rate changes that payload. Builder identity is outside the record.
  */
 export function test_engine_film_effect_edit_fingerprint(): void {
-  const nodeProtocolDigest: (timeline: IAutoMovieFilmTimeline) => string = (
-    timeline: IAutoMovieFilmTimeline,
-  ): string =>
-    `sha256:${createHash("sha256")
+  function nodeProtocolDigest(timeline: IAutoMovieFilmTimeline): string {
+    return `sha256:${createHash("sha256")
       .update(
         AutoMovieEngineCanonicalJson.canonicalize({
           protocol: "automovie.production-render-edit.v2",
@@ -37,6 +42,7 @@ export function test_engine_film_effect_edit_fingerprint(): void {
         "utf8",
       )
       .digest("hex")}`;
+  }
   const minimal: IAutoMovieFilmTimeline = {
     ...filmEffectTimeline([]),
     id: "f",
@@ -47,7 +53,10 @@ export function test_engine_film_effect_edit_fingerprint(): void {
     '{"fps":24,"id":"f","omissions":[],"protocol":"automovie.production-render-edit.v2","segments":[],"totalFrames":1,"tracks":{"audio":[],"captions":[],"effects":[]}}';
   TestValidator.equals(
     "a minimal edit hashes its hand-written canonical protocol text",
-    [AutoMovieEngineEffect.productionFilmEffectEditFingerprint(minimal), nodeProtocolDigest(minimal)],
+    [
+      AutoMovieEngineEffect.productionFilmEffectEditFingerprint(minimal),
+      nodeProtocolDigest(minimal),
+    ],
     [
       `sha256:${createHash("sha256").update(Buffer.from(text, "utf8")).digest("hex")}`,
       `sha256:${createHash("sha256").update(Buffer.from(text, "utf8")).digest("hex")}`,
@@ -55,7 +64,8 @@ export function test_engine_film_effect_edit_fingerprint(): void {
   );
 
   const base: IAutoMovieFilmTimeline = filmEffectTimeline();
-  const fingerprint: string = AutoMovieEngineEffect.productionFilmEffectEditFingerprint(base);
+  const fingerprint: string =
+    AutoMovieEngineEffect.productionFilmEffectEditFingerprint(base);
   TestValidator.equals(
     "a full edit has one fingerprint through the engine and through Node",
     fingerprint,
@@ -75,11 +85,15 @@ export function test_engine_film_effect_edit_fingerprint(): void {
           sourceDigest: `sha256:${"e".repeat(64)}`,
         }) === fingerprint,
       builder:
-        AutoMovieEngineEffect.productionFilmEffectEditFingerprint({ ...base, builder: "other" }) ===
-        fingerprint,
+        AutoMovieEngineEffect.productionFilmEffectEditFingerprint({
+          ...base,
+          builder: "other",
+        }) === fingerprint,
       totalFrames:
-        AutoMovieEngineEffect.productionFilmEffectEditFingerprint({ ...base, totalFrames: 49 }) ===
-        fingerprint,
+        AutoMovieEngineEffect.productionFilmEffectEditFingerprint({
+          ...base,
+          totalFrames: 49,
+        }) === fingerprint,
       sourceFrame:
         AutoMovieEngineEffect.productionFilmEffectEditFingerprint({
           ...base,

@@ -1,11 +1,10 @@
 import type { IAutoMovieShotPerformance } from "../cinematics/IAutoMovieShotPerformance";
-import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { IAutoMovieSceneNode } from "../scene/IAutoMovieSceneNode";
 import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieCompiledFormation } from "./IAutoMovieCompiledFormation";
 import type { IAutoMovieShotSpatialSelector } from "./IAutoMovieShotSpatialSelector";
+import type { IAutoMovieShotPredicateJointAngle } from "./IAutoMovieShotPredicateJointAngle";
 import type { IAutoMovieSubjectBox } from "./IAutoMovieSubjectBox";
 
 /**
@@ -49,14 +48,15 @@ export interface IAutoMovieShotContractSubjectReader {
   skeleton(node: IAutoMovieSceneNode): IAutoMovieSkeleton | null;
 
   /**
-   * The node's pose at a shot-local second. A performed node samples the motion
-   * its performance names at `time - startOffset`, clamped to zero; an
-   * unperformed node samples its own motion at `time`. With no motion, the
-   * node's held pose answers, or an empty pose of its rig when it holds none.
-   *
-   * Throws when the node has no rig or its motion is not compiled.
+   * Prepare one joint angle in degrees at a shot-local second. An unauthored
+   * angle is zero. A performed node uses its performance's clip-local clock.
+   * Throws for an absent node, bone or motion.
    */
-  poseAt(node: IAutoMovieSceneNode, time: number): IAutoMoviePose;
+  prepareJointAngle(
+    actor: string,
+    bone: IAutoMovieShotPredicateJointAngle["bone"],
+    axis: IAutoMovieShotPredicateJointAngle["axis"],
+  ): (t: number) => number;
 
   /**
    * The world point, in metres, a predicate selector names at a shot-local
@@ -66,36 +66,23 @@ export interface IAutoMovieShotContractSubjectReader {
    * Throws when the landmark, node or compiled formation it names is absent, or
    * the node's pose cannot be sampled.
    */
-  spatialAt(
+  prepareSpatial(
     selector: IAutoMovieShotSpatialSelector,
-    time: number,
-  ): IAutoMovieVector3;
+  ): (t: number) => IAutoMovieVector3;
 
-  /**
-   * The placement a required camera subject is boxed through: for a subject
-   * with a formation design, its sampled centroid with an identity rotation and
-   * scale, which the formation box never reads; otherwise the node's world
-   * placement.
-   *
-   * Throws when the subject cannot be placed.
-   */
-  placementAt(subject: string, time: number): IAutoMovieTransform;
+  /** Prepare two selectors sharing one object-motion sample at each second. */
+  prepareSpatialPair(
+    from: IAutoMovieShotSpatialSelector,
+    to: IAutoMovieShotSpatialSelector,
+  ): (t: number) => [IAutoMovieVector3, IAutoMovieVector3];
 
-  /**
-   * The world box a required camera subject fills at a shot-local second,
-   * measured the way the camera solve measured it.
-   *
-   * A node is its drawn model-space box from `nodeSubjectExtent` carried
-   * through `placement` by `nodeSubjectBox`; its model's rest geometry is the
-   * source, its rig's joint span stands in without a model, and the stand-in
-   * height without either. The floor and width of the drawn box are kept
-   * because the solve raised its aim and stood back by them. A formation is its
-   * whole transformed footprint from `formationSubjectBox` at `time`, widened
-   * by a member's radius and raised by a member's height.
-   */
-  subjectBox(
-    subject: string,
-    placement: IAutoMovieTransform,
-    time: number,
-  ): IAutoMovieSubjectBox;
+  /** Prepare the camera subjects and read their shared object channels once per shot second. */
+  prepareCameraSubjects(
+    subjects: readonly string[],
+  ): (t: number) => readonly IAutoMovieShotContractSubjectReader.ICameraSubject[];
+}
+
+export namespace IAutoMovieShotContractSubjectReader {
+  /** Resolve one subject's placement and return the reader for its world box. */
+  export type ICameraSubject = () => () => IAutoMovieSubjectBox;
 }

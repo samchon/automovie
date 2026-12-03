@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionManner } from "../../compose/internal/motionManner";
 import type { MartialArtStanceForms } from "./MartialArtStanceForms";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
 /*
  * A stance form's timetable: the lead step in (`ready`), the forward transfer
@@ -22,8 +22,8 @@ export function martialArtStanceClock(
   hold: number,
   manner: IAutoMovieMotionManner.IModifiers,
 ): IAutoMovieMotionClock {
-  return motionManner.time(
-    motionClock.phrase({
+  return motionMannerTime(
+    motionClockPhrase({
       prepare: form.step,
       attack: form.shift[0],
       follow: form.shift[1],

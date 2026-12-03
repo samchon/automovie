@@ -1,9 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTransitBus } from "../AutoMovieArchetypeTransitBus";
 
 /*
@@ -23,7 +21,11 @@ export function addTransitBusSeating(
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      v(aisle / 2 + SEAT_WIDTH / 2, floor + SEAT_HEIGHT, 0.98),
+      AutoMovieEngineVector3.create(
+        aisle / 2 + SEAT_WIDTH / 2,
+        floor + SEAT_HEIGHT,
+        0.98,
+      ),
     ),
     extent: null,
     width: SEAT_WIDTH,
@@ -41,8 +43,12 @@ export function addTransitBusSeating(
     const y: number = floor + SEAT_HEIGHT;
     builder.box(
       key + "-support",
-      v(0.1, SEAT_HEIGHT - 0.06, 0.26),
-      v(x, (floor + y - 0.06) / 2, (frontZ + backZ) / 2),
+      AutoMovieEngineVector3.create(0.1, SEAT_HEIGHT - 0.06, 0.26),
+      AutoMovieEngineVector3.create(
+        x,
+        (floor + y - 0.06) / 2,
+        (frontZ + backZ) / 2,
+      ),
       support,
     );
     for (const seat of [-1, 1] as const) {
@@ -50,14 +56,18 @@ export function addTransitBusSeating(
       const width: number = side === seat ? SEAT_WIDTH - 0.012 : SEAT_WIDTH;
       builder.box(
         key + "-cushion-" + seat,
-        v(width, 0.06, SEAT_DEPTH),
-        v(centre, y - 0.03, (frontZ + backZ) / 2),
+        AutoMovieEngineVector3.create(width, 0.06, SEAT_DEPTH),
+        AutoMovieEngineVector3.create(centre, y - 0.03, (frontZ + backZ) / 2),
         SEAT,
       );
       builder.box(
         key + "-back-" + seat,
-        v(width, BACK_HEIGHT, 0.07),
-        v(centre, y + BACK_HEIGHT / 2, backZ - 0.035),
+        AutoMovieEngineVector3.create(width, BACK_HEIGHT, 0.07),
+        AutoMovieEngineVector3.create(
+          centre,
+          y + BACK_HEIGHT / 2,
+          backZ - 0.035,
+        ),
         SEAT,
       );
     }
@@ -91,8 +101,3 @@ const BACK_HEIGHT: number = 0.46;
  * Upholstery marking the seat contact surfaces.
  */
 const SEAT: AutoMovieArchetypeBuilder.IOptions = { color: "#306f80" };
-
-/*
- * Vector constructor for metric bus-local dimensions.
- */
-const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;

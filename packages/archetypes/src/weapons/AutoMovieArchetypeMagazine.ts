@@ -1,110 +1,116 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeMagazineData } from "./internal/AutoMovieArchetypeMagazineData";
 
 /** Constructs the magazine archetype from its recipe. */
 export namespace AutoMovieArchetypeMagazine {
-/**
- * A detachable box magazine: a pistol's or a rifle's.
- *
- * It stands on its base plate at the origin, its feed lips up along `+Y` and
- * its front, where the rounds' noses point, toward `+Z`. `feed` is the top,
- * facing up, the end that leads into the gun's magazine well. `base` is the
- * base plate's underside, facing down: the palm strikes it to seat the
- * magazine, and the magazine is seated when its `base` coincides with the gun's
- * `magazine` socket, the well's mouth facing down out of the grip
- * (`createHandgun`), so the body stands up inside the well. `grip` is the body
- * a hand closes round, taken from the `-X` side. A rifle's magazine is drawn
- * straight; its curve is not modelled.
- *
- * @param params The kind, whether it is loaded and any dimension the author
- *   fixes.
- * @param seed The seed that draws every dimension left free inside its band;
- *   absent, each takes the middle of its band.
- * @returns The magazine.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
- */
-export function create(
-  params: AutoMovieArchetypeMagazine.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeMagazine.Affordance, AutoMovieArchetypeMagazine.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMagazine.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMagazine.Dimension>(
-      "magazine",
-      AutoMovieArchetypeMagazine.UNITS,
-      seed,
-      params,
-    );
-  const kind: AutoMovieArchetypeMagazine.Kind = ArchetypeDraw.choice(
-    "magazine",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeMagazine.KINDS,
-  );
-  const d: Record<AutoMovieArchetypeMagazine.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeMagazine.BANDS[kind],
-  );
-  const builder: AutoMovieArchetypeBuilder<
+  /**
+   * A detachable box magazine: a pistol's or a rifle's.
+   *
+   * It stands on its base plate at the origin, its feed lips up along `+Y` and
+   * its front, where the rounds' noses point, toward `+Z`. `feed` is the top,
+   * facing up, the end that leads into the gun's magazine well. `base` is the
+   * base plate's underside, facing down: the palm strikes it to seat the
+   * magazine, and the magazine is seated when its `base` coincides with the
+   * gun's `magazine` socket, the well's mouth facing down out of the grip
+   * (`AutoMovieArchetypeHandgun`), so the body stands up inside the well.
+   * `grip` is the body a hand closes round, taken from the `-X` side. A rifle's
+   * magazine is drawn straight; its curve is not modelled.
+   *
+   * @param params The kind, whether it is loaded and any dimension the author
+   *   fixes.
+   * @param seed The seed that draws every dimension left free inside its band;
+   *   absent, each takes the middle of its band.
+   * @returns The magazine.
+   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+   */
+  export function create(
+    params: AutoMovieArchetypeMagazine.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeMagazine.Affordance,
     AutoMovieArchetypeMagazine.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    id: params.id,
-    name: `${kind} magazine`,
-    draw,
-  });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  builder.box("body", v(d.width, d.length, d.depth), v(0, d.length / 2, 0), {
-    color: "#2c2f33",
-  });
-  builder.affordance({
-    id: "feed",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(v(0, d.length, 0)),
-    extent: null,
-  });
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      v(0, d.length / 2, 0),
-      v(-1, 0, 0),
-      v(0, 1, 0),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: d.width,
-    length: d.length,
-  });
-  builder.affordance({
-    id: "base",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.facing(v(0, 0, 0), v(0, -1, 0), v(1, 0, 0)),
-    extent: null,
-    width: d.width,
-    depth: d.depth,
-  });
-  return builder.build(
-    d.mass + (params.loaded === true ? AutoMovieArchetypeMagazine.ROUNDS[kind] : 0),
-  );
-}
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMagazine.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMagazine.Dimension>(
+        "magazine",
+        AutoMovieArchetypeMagazine.UNITS,
+        seed,
+        params,
+      );
+    const kind: AutoMovieArchetypeMagazine.Kind = params.kind;
+    const d: Record<AutoMovieArchetypeMagazine.Dimension, number> =
+      draw.dimensions(AutoMovieArchetypeMagazine.BANDS[kind]);
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeMagazine.Affordance,
+      AutoMovieArchetypeMagazine.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "composite",
+      acoustic: "metal",
+      id: params.id,
+      name: `${kind} magazine`,
+      draw,
+    });
+    builder.box(
+      "body",
+      AutoMovieEngineVector3.create(d.width, d.length, d.depth),
+      AutoMovieEngineVector3.create(0, d.length / 2, 0),
+      {
+        color: "#2c2f33",
+      },
+    );
+    builder.affordance({
+      id: "feed",
+      kind: "socket",
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, d.length, 0),
+      ),
+      extent: null,
+    });
+    builder.affordance({
+      id: "grip",
+      kind: "handle",
+      symmetry: "none",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, d.length / 2, 0),
+        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
+      ),
+      extent: null,
+      grip: "power",
+      aperture: d.width,
+      length: d.length,
+    });
+    builder.affordance({
+      id: "base",
+      kind: "surface",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, 0, 0),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
+      extent: null,
+      width: d.width,
+      depth: d.depth,
+    });
+    return builder.build(
+      d.mass +
+        (params.loaded === true ? AutoMovieArchetypeMagazine.ROUNDS[kind] : 0),
+    );
+  }
 
   /**
-   * The kinds: a pistol's double-stack magazine and a rifle's 30-round
-   * magazine.
+   * The kinds:
+   *
+   * - `pistol`: a pistol's double-stack magazine.
+   * - `rifle`: a rifle's 30-round magazine.
    */
   export type Kind = "pistol" | "rifle";
 
@@ -174,8 +180,16 @@ export function create(
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
   > = {
     pistol: {
-      length: AutoMovieArchetypeBand.metres(0.12555, 0.12555, AutoMovieArchetypeMagazineData.STRIKE),
-      width: AutoMovieArchetypeBand.metres(0.0285, 0.0285, AutoMovieArchetypeMagazineData.STRIKE),
+      length: AutoMovieArchetypeBand.metres(
+        0.12555,
+        0.12555,
+        AutoMovieArchetypeMagazineData.STRIKE,
+      ),
+      width: AutoMovieArchetypeBand.metres(
+        0.0285,
+        0.0285,
+        AutoMovieArchetypeMagazineData.STRIKE,
+      ),
       depth: AutoMovieArchetypeBand.metres(
         0.04188,
         0.04188,
