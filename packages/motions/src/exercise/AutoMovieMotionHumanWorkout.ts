@@ -2,15 +2,14 @@ import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanDance,
   IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPhasesBeats,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedCuts,
@@ -18,15 +17,13 @@ import type {
   IAutoMovieMotionHumanStand,
   IAutoMovieMotionHumanWorkoutLoad,
   IAutoMovieMotionManner,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanFoot } from "../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanEveryday } from "../everyday/AutoMovieMotionHumanEveryday";
@@ -152,77 +149,29 @@ export namespace AutoMovieMotionHumanWorkout {
    * @returns The prepared figure with one beat and one footfall cue per landing.
    * @throws {AutoMovieMotionHumanRefusal} For an invalid beat clock, an
    *   unplanted entry foot or an infeasible footfall.
+   * @mechanics delegated
    */
   export function dance(
     context: IAutoMovieMotionHumanActionContext<IDance>,
   ): IAutoMovieMotionHumanPrepared {
     const { kind, bpm = 120, count = 8, lock, side = "right" }: IDance =
       context.params;
-    const nominal: number = 60 / bpm;
-    const { beats, spans }: IAutoMovieMotionHumanPhasesBeats =
-      AutoMovieMotionHumanPhases.beats(context, {
-        source: lock === undefined
-          ? { type: "tempo", bpm, offset: nominal }
+    const { phases, windows }: IAutoMovieMotionHumanPhases.IBeatSequence =
+      AutoMovieMotionHumanPhases.beatSequence(context, {
+        ...(lock === undefined
+          ? {}
           : {
-              type: "cues",
-              entity: lock.of,
-              mode: lock.mode ?? "regularized",
-              ...(lock.event === undefined ? {} : { event: lock.event }),
-            },
+              source: {
+                type: "cues",
+                entity: lock.of,
+                mode: lock.mode ?? "regularized",
+                ...(lock.event === undefined ? {} : { event: lock.event }),
+              },
+            }),
+        bpm,
         count,
-      });
-    const first: number = AutoMovieMotionHumanRefusal.Bound.above(
-      "first beat", beats[0]!, 0, "s",
-    );
-    const phases: IAutoMovieMotionHumanPhases<string> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          ...beats.flatMap(
-            (beat: number, index: number): IAutoMovieMotionHumanPhases.IPhase<string>[] => [
-              {
-                name: index === 0 ? "ready" : `beat${index}`,
-                length: { type: "at", time: beat - (spans[index - 1] ?? first) / 2 },
-                event: index !== 0,
-              },
-              {
-                name: `lift${index + 1}`,
-                length: { type: "at", time: beat },
-                event: false,
-              },
-            ],
-          ),
-          { name: `beat${count}`, length: spans.at(-1) ?? nominal, fixed: true },
-        ],
-        names: { [`beat${count}`]: "relax" },
-      });
-    const other: AutoMovieHumanSide = side === "right" ? "left" : "right";
-    const figure: readonly IDanceStep[] = DANCE[kind];
-    const width: number = 2 * context.body.measure.shoulderHalfWidth;
-    const lateral: number = side === "right" ? width : -width;
-    const rotation: IAutoMovieQuaternion = AutoMovieMotionHumanPose.heading({
-      yaw: context.entry.posture.yaw, pitch: 0, roll: 0,
-    });
-    const feet: Readonly<Record<AutoMovieHumanSide, IDanceFoot>> = {
-      left: danceFoot(context, "left", rotation),
-      right: danceFoot(context, "right", rotation),
-    };
-    const steps: readonly IAutoMovieMotionHumanBase.IFootfall<string>[] =
-      beats.map((_: number, index: number): IAutoMovieMotionHumanBase.IFootfall<string> => {
-        const [lead, across, forward]: IDanceStep = figure[index % figure.length]!;
-        const foot: AutoMovieHumanSide = lead ? side : other;
-        return {
-          side: foot,
-          leave: `lift${index + 1}`,
-          time: `beat${index + 1}`,
-          target: {
-            type: "offset",
-            of: feet[foot].target,
-            transform: {
-              position: { x: across * lateral, y: 0, z: forward * width },
-              rotation: feet[foot].relativeRotation,
-            },
-          },
-        };
+        lead: 0.5,
+        finish: "relax",
       });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
@@ -230,8 +179,12 @@ export namespace AutoMovieMotionHumanWorkout {
         phases,
         start: "start",
         end: "end",
-        steps,
-        lift: 0.04 * context.body.measure.stature,
+        ...AutoMovieMotionHumanFoot.pattern(context, {
+          lead: side,
+          pattern: DANCE[kind],
+          windows,
+          clearance: 0.04,
+        }),
       }),
       family: "dance",
       parts: [],
@@ -249,6 +202,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * @param context The occurrence with the stand's optional sway and support.
    * @returns The standing plan and its settled cue.
    * @throws {AutoMovieMotionHumanRefusal} As the standing plan refuses the entry.
+   * @mechanics delegated
    */
   export function mountainPose(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanStand.IParams, "hold">>,
@@ -286,6 +240,7 @@ export namespace AutoMovieMotionHumanWorkout {
    *   `parameter` on an invalid count or negative hold, `reach` on a
    *   stance beyond the contact fit, and `affordance` on a load absent
    *   from its named hand.
+   * @mechanics delegated
    */
   export function workout(
     context: IAutoMovieMotionHumanActionContext<IStanding | ILoaded>,
@@ -294,71 +249,22 @@ export namespace AutoMovieMotionHumanWorkout {
     AutoMovieMotionHumanEntry.planted(context);
     const { params, entry }: typeof context = context;
     const row: IRow = ROWS[params.kind];
-    const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
-      "count",
-      params.count ?? row.count,
-    );
-    const hold: number | undefined =
-      params.hold === undefined
-        ? undefined
-        : AutoMovieMotionHumanRefusal.Bound.least("hold", params.hold, 0, "s");
-    const cycle: readonly ITimedStep[] = Array.from(
-      { length: count },
-      (_, index: number): ITimedStep[] =>
-        row.steps.map(
-          (step: IStep): ITimedStep => ({
-            ...step,
-            leave: `${step.leave}${index + 1}`,
-            arrive: `${step.arrive}${index + 1}`,
-            hold: (step.seconds === 0 ? hold : undefined) ?? step.hold ?? 0,
-          }),
-        ),
-    ).flat();
-    const phases: IAutoMovieMotionHumanPhases<string> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        ...(params.manner === undefined ? {} : { manner: params.manner }),
-        phases: [
-          { name: "enter", length: row.approach },
-          ...cycle.flatMap(
-            (step: ITimedStep): IAutoMovieMotionHumanPhases.IPhase<string>[] => [
-              { name: step.leave, length: step.seconds },
-              { name: step.arrive, length: step.hold, still: true },
-            ],
-          ),
-          ...(params.stay === true
-            ? []
-            : [{ name: "release", length: row.approach }]),
-          { name: "relax", length: 0 },
-        ],
+    const { phases, keys }: IAutoMovieMotionHumanPhases.IRepeated<IAutoMovieMotionHumanExerciseKey.IKey> =
+      AutoMovieMotionHumanPhases.repeat(context, {
+        enter: { name: "enter", length: row.approach },
+        ...(row.approach === 0 ? {} : { first: row.first }),
+        count: params.count ?? row.count,
+        steps: row.steps,
+        hold: params.hold,
+        end: "relax",
+        ...(params.stay === true
+          ? {}
+          : {
+              release: { name: "release", length: row.approach },
+              ...(row.approach === 0 ? {} : { last: upright(entry.posture.joints) }),
+            }),
+        manner: params.manner,
       });
-    const postures: readonly IAutoMovieMotionHumanBase.ISupportKey<string>[] = [
-      ...(row.approach === 0
-        ? []
-        : [{ time: cycle[0]!.leave, posture: row.first, stop: true }]),
-      ...cycle.flatMap(
-        (step: ITimedStep, index: number): IAutoMovieMotionHumanBase.ISupportKey<string>[] => [
-          { time: step.arrive, posture: step.key, stop: true },
-          ...(step.hold === 0
-            ? []
-            : [{
-                time:
-                  cycle[index + 1]?.leave ??
-                  (params.stay === true ? "relax" : "release"),
-                posture: step.key,
-                stop: true,
-              }]),
-        ],
-      ),
-      ...(params.stay === true || row.approach === 0
-        ? []
-        : [{ time: "relax", posture: upright(entry.posture.joints), stop: true }]),
-    ];
-    const keys: readonly IAutoMovieMotionHumanBase.ISupportKey<string>[] =
-      postures.filter(
-        (key: IAutoMovieMotionHumanBase.ISupportKey<string>, index: number): boolean =>
-          index === 0 ||
-          phases.time(key.time) > phases.time(postures[index - 1]!.time),
-      );
     const load: readonly IAutoMovieMotionHumanPreparedPart[] = params.load !== undefined
       ? [
           AutoMovieMotionHumanCustody.carry(context, {
@@ -377,9 +283,15 @@ export namespace AutoMovieMotionHumanWorkout {
           phases,
           contacts: row.feet.map(
             (side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string> =>
-              standingContact(context, side, row.point),
+              AutoMovieMotionHumanFoot.entryContact(context, side, row.point),
           ),
-          keys,
+          keys: keys.map(
+            ({ time, value }): IAutoMovieMotionHumanBase.ISupportKey<string> => ({
+              time,
+              posture: value,
+              stop: true,
+            }),
+          ),
           balance: "free",
           ends: "standing",
         }),
@@ -396,12 +308,12 @@ export namespace AutoMovieMotionHumanWorkout {
           keys: [
             { time: "start", posture: entry.posture },
             ...keys.map(
-              ({ time, posture }: IAutoMovieMotionHumanBase.ISupportKey<string>):
+              ({ time, value }: IAutoMovieMotionHumanPhases.IRepeatedKey<IAutoMovieMotionHumanExerciseKey.IKey>):
                 IAutoMovieMotionHumanPose.IKey<string> => ({
                   time,
                   posture: {
                     ...entry.posture,
-                    joints: { ...entry.posture.joints, ...posture.joints },
+                    joints: { ...entry.posture.joints, ...value.joints },
                   },
                 }),
             ),
@@ -427,6 +339,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` for nonpositive
    *   approach or hold, `reach` if the stations cannot be reached together,
    *   or `base` if the fitted body is outside its support polygon.
+   * @mechanics delegated
    */
   export function floorHold(
     context: IAutoMovieMotionHumanActionContext<IFloorHold>,
@@ -481,6 +394,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` for nonpositive
    *   approach or hold or a site on the performer, and `reach` when both
    *   grips cannot be reached together.
+   * @mechanics delegated
    */
   export function deadHang(
     context: IAutoMovieMotionHumanActionContext<IHang>,
@@ -504,6 +418,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` for nonpositive
    *   approach or hold or a site on the performer, and `reach` when both
    *   grips cannot be reached together.
+   * @mechanics delegated
    */
   export function hangRings(
     context: IAutoMovieMotionHumanActionContext<IHang>,
@@ -515,40 +430,22 @@ export namespace AutoMovieMotionHumanWorkout {
   }
 }
 
-/** One provisional exercise pose and the cues of the movement into it. */
-interface IStep {
-  leave: string;
-  arrive: string;
-  seconds: number;
-  key: IAutoMovieMotionHumanExerciseKey.IKey;
-  hold?: number;
-}
-
-/** A repetition's authored step after its cues have been numbered. */
-interface ITimedStep extends IStep {
-  hold: number;
-}
+type IStep = IAutoMovieMotionHumanPhases.IRepeatedStep<IAutoMovieMotionHumanExerciseKey.IKey>;
 
 /** Entry pose and one ordered cycle of a standing workout. */
 interface IRow {
   approach: number;
   count: number;
   first: IAutoMovieMotionHumanExerciseKey.IKey;
-  steps: readonly IStep[];
+  steps: readonly [IStep, ...IStep[]];
   feet?: readonly AutoMovieHumanSide[];
   point?: "ball";
 }
 
-/** One footprint: lead or follow, lateral and forward shoulder-width shares. */
-type IDanceStep = readonly [lead: boolean, lateral: number, forward: number];
-
-/** A plant centre in the figure's axes and the foot's attitude in those axes. */
-interface IDanceFoot {
-  target: IAutoMovieMotionFrameTargetWorld;
-  relativeRotation: IAutoMovieQuaternion;
-}
-
-const DANCE: Readonly<Record<AutoMovieMotionHumanWorkout.IDance["kind"], readonly IDanceStep[]>> = {
+const DANCE: Readonly<Record<
+  AutoMovieMotionHumanWorkout.IDance["kind"],
+  IAutoMovieMotionHumanFoot.IPattern<string>["pattern"]
+>> = {
   stepTouch: [[true, -1, 0], [false, -1, 0], [false, 0, 0], [true, 0, 0]],
   boxStep: [[true, 0, 1], [false, 1, 1], [true, 1, 1], [false, 1, 0], [true, 0, 0], [false, 0, 0]],
 };
@@ -567,60 +464,6 @@ const STANDING_CUTS: IAutoMovieMotionHumanPreparedCuts = {
   walk: RELAX_CUT,
   workout: RELAX_CUT,
 };
-
-/** Bind the body's forward axes at one entry foot without changing its attitude. */
-function danceFoot(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-  heading: IAutoMovieQuaternion,
-): IDanceFoot {
-  const position: IAutoMovieRigidTransform["position"] =
-    entryFoot(context, side, "ball").position;
-  const target: IAutoMovieMotionFrameTargetWorld = {
-    type: "world",
-    transform: { position, rotation: heading },
-  };
-  const relative: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareRelative(
-    context,
-    {
-      in: target,
-      target: {
-        type: "world",
-        transform: { position, rotation: context.entry.feet[side].rotation },
-      },
-    },
-  )(0);
-  return { target, relativeRotation: relative.rotation };
-}
-
-/** Take a support point from the displayed entry foot. */
-function standingContact(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-  point?: "ball",
-): IAutoMovieMotionHumanBase.ISupportContact<string> {
-  return {
-    effector: { type: "foot", side, ...(point === undefined ? {} : { point }) },
-    target: {
-      type: "world",
-      transform: {
-        position: entryFoot(context, side, point ?? "sole").position,
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-      },
-    },
-  };
-}
-
-/** Read a named material point on the displayed entry foot. */
-function entryFoot(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-  point: "ball" | "sole",
-): IAutoMovieRigidTransform {
-  return AutoMovieMotionHumanFrame.prepareAt(context, {
-    target: { type: "site", site: `${point}${side === "left" ? "Left" : "Right"}` },
-  })(0);
-}
 
 /** Name the angles shared by the two arms. */
 function arms(

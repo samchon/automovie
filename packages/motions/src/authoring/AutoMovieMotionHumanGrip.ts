@@ -30,6 +30,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateDrive,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedInput,
@@ -58,7 +59,10 @@ import { prepareHumanCustodyPlaced } from "../compose/internal/humanCustodyPlace
 import { motionHumanGripChoice } from "../compose/internal/motionHumanGripChoice";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
+import {
+  prepareHumanCurve,
+  prepareHumanStopScalarCurve,
+} from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareReadPreparedRotation } from "../perform/internal/readPreparedRotation";
 import { prepareReadPreparedVector } from "../perform/internal/readPreparedVector";
@@ -101,6 +105,9 @@ import {
 } from "../posture/internal/alignHumanHandSurface";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
 
+const prepareHandBackTurn: (degrees: number) => IAutoMovieQuaternion =
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+
 /**
  * A hand that grips a site: reaches it, closes the digits on it, moves it
  * through stages, and opens; the grip resolved at a second; the freedom a
@@ -115,6 +122,115 @@ import { HumanHandShape } from "../posture/internal/HumanHandShape";
  * grip claims its site for the hand (`IAutoMovieMotionSlot`).
  */
 export namespace AutoMovieMotionHumanGrip {
+  /** The site and hold of an open hand's dorsal contact. */
+  export interface IHandBack<Instant extends string> {
+    /** The phases that resolve the hold and return instants. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The hand that touches the body. */
+    side: AutoMovieHumanSide;
+
+    /** The performer's body site the hand rests on. */
+    site: AutoMovieHumanoidRegion;
+
+    /** When the hand arrives on the site. */
+    contact: Instant;
+
+    /** When the hand leaves the site. */
+    release: Instant;
+
+    /** When the arm and hand have returned to the underlying posture. */
+    back: Instant;
+
+    /** The angle about the site's +Y, in degrees. */
+    turn: number;
+
+    /** The elbow direction used while reaching the site. */
+    elbow?: IAutoMovieMotionHumanReach.IArm<Instant>["elbow"];
+  }
+
+  /**
+   * Rest the back of an open hand on the performer's own body.
+   *
+   * The arm fits the dorsal surface to the moving site at the authored angle,
+   * claims the site as a grip, and returns after release. The public contact
+   * uses film shares, and `grip` and `release` events use action seconds.
+   *
+   * @param context The performer and their underlying motion.
+   * @param props The contacted site, hand, turn and named instants.
+   * @returns The fitted arm, grip claim, events and dorsal contact window.
+   * @throws {AutoMovieMotionHumanRefusal} As the reach or site claim refuses.
+   */
+  export function handBack<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IHandBack<Instant>,
+  ): IAutoMovieMotionHumanPreparedPart {
+    const { phases, side, site, contact, release, back }: IHandBack<Instant> =
+      props;
+    const reached: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanReach.arm(context, {
+        phases,
+        side,
+        back,
+        ...(props.elbow === undefined ? {} : { elbow: props.elbow }),
+        shape: "flat",
+        stages: [
+          {
+            type: "goal",
+            start: contact,
+            end: release,
+            touch: true,
+            goal: {
+              effector: { type: "hand", side, surface: "handBack" },
+              target: { type: "site", site },
+              align: "contact",
+              offset: {
+                position: { x: 0, y: 0, z: 0 },
+                rotation: prepareHandBackTurn(props.turn),
+              },
+            },
+          },
+        ],
+      });
+    const slot: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanSlot.claim(context, {
+        phases,
+        entity: context.subject,
+        site,
+        role: "grip",
+        side,
+        start: contact,
+        end: release,
+      });
+    const start: number = phases.time(contact);
+    const end: number = phases.time(release);
+    return {
+      ...reached,
+      claims: [...reached.claims, ...slot.claims],
+      events: [
+        ...reached.events,
+        { name: "grip", time: start },
+        { name: "release", time: end },
+      ],
+      contacts: [
+        ...reached.contacts,
+        {
+          part: `${side}Hand`,
+          kind: "grip",
+          start: start / phases.end,
+          end: end / phases.end,
+          region: side === "left" ? "handBackLeft" : "handBackRight",
+          support: {
+            kind: "person",
+            subject: context.subject,
+            type: "region",
+            region: site,
+          },
+        },
+      ],
+    };
+  }
+
   /**
    * Prepare the reach, closure and optional upright lift of one prop.
    *
@@ -1254,8 +1370,9 @@ export namespace AutoMovieMotionHumanGrip {
    * contact on the moving site from `at` to `until` without carrying the prop.
    * A prop's articulation gets a drive whose travel is
    * the articulation's state at the action's start plus the move's travel on a
-   * minimum-jerk move from `at` to `until`, held there after; the events
-   * `drive` at `at` and `driven` at `until`.
+   * minimum-jerk move from `at` to `until`. The drive retains both exact
+   * stops and holds the final value after `until`. The events are `drive`
+   * at `at` and `driven` at `until`.
    *
    * Variation: through the reach; the move itself is the mechanism's.
    *
@@ -1437,13 +1554,10 @@ export namespace AutoMovieMotionHumanGrip {
                   // The travel from where the articulation rests as the
                   // action enters, on a minimum-jerk move between two stops
                   // (Flash and Hogan 1985), held at its end after.
-                  travel: prepareHumanCurve({
-                    type: "scalar",
-                    keys: [
-                      { type: "stop", time: held, value: driven.base },
-                      { type: "stop", time: end, value: driven.base + amount },
-                    ],
-                  }),
+                  travel: prepareHumanStopScalarCurve(
+                    { type: "stop", time: held, value: driven.base },
+                    { type: "stop", time: end, value: driven.base + amount },
+                  ),
                 },
               ],
       }),

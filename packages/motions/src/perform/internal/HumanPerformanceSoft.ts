@@ -23,6 +23,7 @@ import {
 } from "./HumanPerformanceSoftBoundary";
 import { HumanPerformanceSoftBudget } from "./HumanPerformanceSoftBudget";
 import { findHumanProp } from "./findHumanProp";
+import { prepareHumanPerformanceCuffHandoff } from "./prepareHumanPerformanceCuffHandoff";
 import { prepareHumanPerformanceSoftRims } from "./prepareHumanPerformanceSoftRims";
 
 /*
@@ -370,6 +371,10 @@ export function solveHumanPerformanceSoft(
       (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
         g.end >= g.start,
     );
+  const handoff: ReturnType<typeof prepareHumanPerformanceCuffHandoff> | undefined =
+    "lattice" in seed || seed.cuffHandoff === undefined
+      ? undefined
+      : prepareHumanPerformanceCuffHandoff(state, subject, seed, seed.cuffHandoff, rims, windows);
 
   // The displayed bones of every person the domain or a grip names, read
   // before integrating (`HumanPerformanceSoftBoundary.prepareBones`).
@@ -384,6 +389,7 @@ export function solveHumanPerformanceSoft(
     dt,
     spans,
     windows,
+    handoff,
   );
   const first: number = span === undefined ? 0 : 1;
   const particles: number = seed.rest.length / 3;
@@ -515,9 +521,10 @@ function prepareSettlement(
   dt: number,
   spans: ReturnType<typeof HumanPerformanceSoftBoundary.seed>["spans"],
   windows: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
+  handoff: ReturnType<typeof prepareHumanPerformanceCuffHandoff> | undefined,
 ): ISoftSettlement {
   const prepareBoundary: ReturnType<typeof prepareHumanPerformanceSoftBoundary> =
-    prepareHumanPerformanceSoftBoundary(state, seed, bones, dt, spans);
+    prepareHumanPerformanceSoftBoundary(state, seed, bones, dt, spans, handoff);
   const grips: HumanPerformanceSoftBoundary.IGripAnchor[] = [];
   const gripped: Set<number> = new Set();
   const possible: readonly IAutoMovieMotionHumanPerformanceSoft.IHand[] = hands([
@@ -577,7 +584,7 @@ function prepareSettlement(
     let active: readonly HumanPerformanceSoftBoundary.IGripAnchor[] = [];
     const observer: IAutoMovieSoftBodyObserver = {
       step: (
-        _index: number,
+        index: number,
         positions: Float64Array<ArrayBufferLike>,
         _velocities: Float64Array<ArrayBufferLike>,
         borne: readonly (IAutoMovieVector3 | undefined)[],
@@ -587,6 +594,8 @@ function prepareSettlement(
           IAutoMovieVector3 | undefined
         >(possible.length).fill(undefined);
         for (const { particle, person, side } of [...active, ...held]) {
+          if (handoff !== undefined && index >= handoff.step && handoff.targets.has(particle))
+            continue;
           const force: IAutoMovieVector3 | undefined = borne[particle];
           if (force === undefined) continue;
           const slot: number = handSlots[side].get(person)!;

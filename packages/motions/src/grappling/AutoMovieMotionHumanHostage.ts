@@ -47,6 +47,7 @@ export namespace AutoMovieMotionHumanHostage {
    *   and of `AutoMovieMotionHumanCustody.seize`: `participant` (axis `from`)
    *   when the partner does not hold the weapon. `parameter` (axis
    *   `phases[1].length`) for a negative `lever`.
+   * @mechanics delegated
    */
   export function disarm(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDisarm.IParams>,
@@ -140,6 +141,7 @@ export namespace AutoMovieMotionHumanHostage {
    *   `of` is not a disarm; and of `AutoMovieMotionHumanCustody.cede`:
    *   `affordance` (axis `prop`) when no hand holds the weapon. `parameter`
    *   (axis `phases[0].length`) when this starts after the defender's grip.
+   * @mechanics delegated
    */
   export function yieldWeapon(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDisarm.IYield>,
@@ -220,6 +222,7 @@ export namespace AutoMovieMotionHumanHostage {
    *   for a hostage out of reach: stand nearer. Each refusal of
    *   `AutoMovieMotionHumanStep.locomote`: `parameter` (axis `to`) when the
    *   walk does not fit `duration`: lengthen it.
+   * @mechanics delegated
    */
   export function hold(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHostageHold.IParams>,
@@ -349,6 +352,7 @@ export namespace AutoMovieMotionHumanHostage {
    *   `AutoMovieMotionHumanMeeting.wait`: `participant` (axis `partner`) when
    *   `of` is not a hold; and of `AutoMovieMotionHumanStep.follow`. `parameter`
    *   (axis `phases[0].length`) when this starts after the hold closes.
+   * @mechanics delegated
    */
   export function held(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHostageHold.IHeld>,

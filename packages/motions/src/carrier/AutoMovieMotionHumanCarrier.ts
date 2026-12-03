@@ -39,6 +39,7 @@ export namespace AutoMovieMotionHumanCarrier {
    *   unsupported entry or a landing outside the short-step reach.
    *   `base` on `seconds` for duration outside 1.2 to 3 seconds, or on
    *   `docking` for an unsupported docking mode.
+   * @mechanics delegated
    */
   export function supportTransfer(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupportTransfer>,
@@ -86,6 +87,7 @@ export namespace AutoMovieMotionHumanCarrier {
    * @param context The loaded cart, handles and forward travel marks.
    * @returns The pushing row of {@link push}, with its authored exit.
    * @throws {AutoMovieMotionHumanRefusal} As {@link push}.
+   * @mechanics delegated
    */
   export function pushCart(
     context: IAutoMovieMotionHumanActionContext<IPushCart>,
@@ -125,6 +127,7 @@ export namespace AutoMovieMotionHumanCarrier {
    *   handle, conflicting handle claims or an unreachable grip.
    * @see https://doi.org/10.1007/BF00242278
    * @see https://doi.org/10.1080/00140130600665869
+   * @mechanics delegated
    */
   export function push(
     context: IAutoMovieMotionHumanActionContext<IParams>,

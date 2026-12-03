@@ -1,10 +1,16 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
   AutoMovieEnginePhysics,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
+  IAutoMovieFitDigitDescent,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieJointPose,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanColliders,
@@ -12,6 +18,7 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanClearanceSubjectsPerformerOf } from "../../compose/internal/humanClearanceSubjectsPerformerOf";
@@ -45,6 +52,9 @@ export function prepareTrunkHeadClearance(
   const placePartner = prepareHumanColliderPlacementPlace(theirs);
   const bones = preparePoseBones(context.body, ["head"]);
   const authored = prepareAuthoredHumanTrunkPose(context.body);
+  const pointOn: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(region);
   const readPartner: ITrunkHeadClearance["read"] =
     partner.prepareBones(["head"]);
   const surfaced: ReturnType<typeof humanFrameScope.prepareSurfaced> =
@@ -58,14 +68,15 @@ export function prepareTrunkHeadClearance(
       ),
     ),
   );
-  function gap(
-    shown: IAutoMovieResolvedBones,
-  ): (posture: IAutoMovieMotionHumanPosture) => number {
+  function compare(shown: IAutoMovieResolvedBones): ITrunkHeadComparison {
     const other: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
       placePartner(shown);
-    return (posture: IAutoMovieMotionHumanPosture): number => {
+    function posed(posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones {
+      return bones(authored(posture, posture.joints));
+    }
+    function distance(skeleton: IAutoMovieResolvedBones): number {
       const own: readonly IAutoMovieMotionHumanColliders.IPlaced[] = place(
-        bones(authored(posture, posture.joints)),
+        skeleton,
       );
       let minimum: number = Infinity;
       for (const [i, a] of own.entries())
@@ -73,13 +84,53 @@ export function prepareTrunkHeadClearance(
           for (const contact of pair[i]![j]!)
             minimum = Math.min(minimum, contact(a.pose, b.pose).distance);
       return minimum;
+    }
+    return {
+      gap: (posture): number => distance(posed(posture)),
+      fit: (posture, joints, target, separation, tolerance): IAutoMovieMotionHumanPosture => {
+        const start: number[] = joints.flatMap((bone: AutoMovieHumanoidBone): readonly number[] =>
+          posture.joints[bone] ?? [0, 0, 0],
+        );
+        function placeJoints(values: readonly number[]): IAutoMovieMotionHumanPosture {
+          const set: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
+          joints.forEach((bone: AutoMovieHumanoidBone, i: number): void => {
+            set[bone] = [values[3 * i]!, values[3 * i + 1]!, values[3 * i + 2]!];
+          });
+          return { ...posture, joints: set };
+        }
+        // Keep the exact point as the primary task. The signed collider gap,
+        // rather than facing alone, determines whether the heads can touch.
+        const fit: ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitDescent> =
+          AutoMovieEngineKinematics.prepareFitDigitDescent(start.length, {
+            project: (values: readonly number[]): number[] =>
+              joints.flatMap((bone: AutoMovieHumanoidBone, i: number): number[] => {
+                const angles: IAutoMovieJointPose = context.body.projection.values(
+                  bone, values[3 * i]!, values[3 * i + 1]!, values[3 * i + 2]!,
+                );
+                return [angles.flexion ?? 0, angles.abduction ?? 0, angles.twist ?? 0];
+              }),
+            read: (values: readonly number[]): ReturnType<IAutoMovieFitDigitDescent.IProps["read"]> => {
+              const skeleton: IAutoMovieResolvedBones = posed(placeJoints(values));
+              const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+                pointOn(skeleton[AutoMovieEngineBoneIndex.head]!), target,
+              );
+              return {
+                primary: [off.x, off.y, off.z],
+                secondary: [Math.max(0, separation - distance(skeleton))],
+              };
+            },
+            step: AutoMovieEngineRomTolerance,
+            tolerance: () => tolerance,
+          });
+        return placeJoints(fit(start));
+      },
     };
   }
   return {
     read: readPartner,
     frame: (shown: IAutoMovieResolvedBones): IAutoMovieRigidTransform =>
       surfaced(shown[AutoMovieEngineBoneIndex.head]!),
-    gap,
+    compare,
   };
 }
 
@@ -87,9 +138,18 @@ export function prepareTrunkHeadClearance(
 interface ITrunkHeadClearance {
   read: (film: number) => IAutoMovieResolvedBones;
   frame: (shown: IAutoMovieResolvedBones) => IAutoMovieRigidTransform;
-  gap: (
-    shown: IAutoMovieResolvedBones,
-  ) => (posture: IAutoMovieMotionHumanPosture) => number;
+  compare: (shown: IAutoMovieResolvedBones) => ITrunkHeadComparison;
+}
+
+interface ITrunkHeadComparison {
+  gap(posture: IAutoMovieMotionHumanPosture): number;
+  fit(
+    posture: IAutoMovieMotionHumanPosture,
+    joints: readonly AutoMovieHumanoidBone[],
+    target: IAutoMovieVector3,
+    separation: number,
+    tolerance: number,
+  ): IAutoMovieMotionHumanPosture;
 }
 
 type ShapeContact = ReturnType<typeof AutoMovieEnginePhysics.prepareShapePairContact>;

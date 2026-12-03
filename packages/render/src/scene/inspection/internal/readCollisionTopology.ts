@@ -192,17 +192,30 @@ export namespace readCollisionTopology {
     labels?: (vertex: number) => string | undefined,
     admitted: boolean = false,
   ): AutoMovieRenderInspectionGeometry.IPartSurface["read"] {
+    return lazyPreparedSurface(
+      budget,
+      topology,
+      () => ({ pose, error: typeof error === "number" ? error : error() }),
+      labels,
+      admitted,
+    );
+  }
+
+  /* Prepare the live vertex reader and its error only after admission. */
+  export function lazyPreparedSurface(
+    budget: ILazySurfaceBudget,
+    topology: ITopology,
+    prepare: () => IPreparedSurfaceRead,
+    labels: ((vertex: number) => string | undefined) | undefined,
+    admitted: boolean,
+  ): AutoMovieRenderInspectionGeometry.IPartSurface["read"] {
     let result: collectCollisionParts.ISurfaceRead | undefined;
     return (): collectCollisionParts.ISurfaceRead => {
       if (result !== undefined) return result;
       if (!admitted && !admitVertices(budget, topology.positions.count))
         return (result = { success: false, type: "budget" });
-      const surface: IPosedSurface = poseSurface(
-        topology,
-        pose,
-        typeof error === "number" ? error : error(),
-        labels,
-      );
+      const { pose, error }: IPreparedSurfaceRead = prepare();
+      const surface: IPosedSurface = poseSurface(topology, pose, error, labels);
       return (result = { success: true, surface });
     };
   }
@@ -286,6 +299,11 @@ export namespace readCollisionTopology {
   export interface ILazySurfaceBudget {
     posedVertices: number;
   }
+}
+
+interface IPreparedSurfaceRead {
+  pose(vertex: number, target: THREE.Vector3): THREE.Vector3;
+  error: number;
 }
 
 /*

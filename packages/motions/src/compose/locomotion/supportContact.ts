@@ -224,6 +224,7 @@ export function supportContactPlacements(
       const alike = (p: ISupportContactPlaced): boolean =>
         p.part === c.part &&
         p.kind === c.kind &&
+        p.socket === c.socket &&
         (p.inset ?? 0) === (c.inset ?? 0) &&
         sameTarget(p.target, c.target);
       const was: ISupportContactPlaced | undefined =

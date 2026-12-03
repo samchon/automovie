@@ -28,7 +28,7 @@ import { prepareStandPosture } from "../../compose/locomotion/stand";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
-import { kneel } from "../../everyday/internal/kneel";
+import { kneel } from "../../compose/floor/kneel";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";

@@ -197,7 +197,7 @@ export class AutoMovieMotionHumanPerformance
    * @returns The performance with the window baked.
    * @throws {AutoMovieMotionHumanRefusal} When the window is outside the film,
    *   names an unknown performer, reaches an obstacle with openings, or would
-   *   replace a performer during a certified stationary group span.
+   *   replace a performer during a certified group contact or cuff transport.
    */
   public async simulate(
     window: IAutoMovieMotionHumanSimulationWindow,
@@ -350,6 +350,7 @@ export class AutoMovieMotionHumanPerformance
   /**
    * A prop's named point as a world frame at a film second
    * (`HumanPerformanceSite`).
+   * A prepared support may also name a staged offset from a prop site.
    *
    * @param subject The prop.
    * @param point The point's name.

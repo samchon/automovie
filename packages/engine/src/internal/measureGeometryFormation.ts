@@ -150,16 +150,17 @@ export function measureGeometryFormation(
   const slotPosition = AutoMovieEnginePopulationFormation.prepareFormationSlotPosition(
     runtime,
   );
+  const sampleSlot = AutoMovieEnginePopulationFormation.prepareSampleFormationSlotMotions(
+    compiled.formationSlotMotions,
+    formation.id,
+    representative,
+  );
   const groundViolations: number[] = representative.filter(
     (slot: number): boolean => {
       const placed: IAutoMovieFormationSlotPlacement = placeSlot({
         position: slotPosition(slot),
         facingDeg: runtime.facingDeg,
-        member: AutoMovieEnginePopulationFormation.prepareSampleFormationSlotMotion(
-          compiled.formationSlotMotions,
-          formation.id,
-          slot,
-        )(sampledTime),
+        member: sampleSlot(slot)(sampledTime),
       });
       if (placed.present === false) return false;
       const sample: IAutoMovieReadGeometryGround.IResult = readGround(placed.position);
@@ -235,6 +236,15 @@ export function measureGeometryFormation(
   const crop: IAutoMovieDeliveryCrop = AutoMovieEngineProjection.resolveAutoMovieDeliveryCrop(
     production.frameFormat.crop,
   );
+  const sphereVisible =
+    AutoMovieEngineProjection.preparePerspectiveFrustumSphere({
+      camera: resolvedCamera,
+      near: camera.near,
+      far: camera.far,
+      halfY,
+      aspect,
+      crop,
+    });
 
   const chunkMeasurements: IMeasureGeometryFormationChunkMeasurement[] =
     runtime.chunks.map(
@@ -283,20 +293,10 @@ export function measureGeometryFormation(
           (halfY *
             Math.max(0.001, projection.depth) *
             (crop.bottom - crop.top));
-        const visible: boolean = AutoMovieEngineProjection.intersectsPerspectiveFrustumSphere({
-          camera: resolvedCamera,
-          center,
-          radius,
-          near: camera.near,
-          far: camera.far,
-          halfY,
-          aspect,
-          crop,
-        });
         return {
           distance,
           projectedPixels,
-          visible,
+          visible: sphereVisible(center, radius),
         };
       },
     );
@@ -373,16 +373,7 @@ export function measureGeometryFormation(
           Math.abs(formed.scale.y),
           Math.abs(formed.scale.z),
         );
-      return AutoMovieEngineProjection.intersectsPerspectiveFrustumSphere({
-        camera: resolvedCamera,
-        center: point,
-        radius: projectionRadius,
-        near: camera.near,
-        far: camera.far,
-        halfY,
-        aspect,
-        crop,
-      });
+      return sphereVisible(point, projectionRadius);
     },
   ).length;
 

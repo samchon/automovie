@@ -121,6 +121,8 @@ import { prepareHumanFrameLocal } from "../posture/internal/humanFrameLocal";
 import { prepareHumanFrame, prepareLiveHumanFrame } from "./internal/prepareHumanFrame";
 import { prepareHumanReachFace } from "./internal/prepareHumanReachFace";
 import { prepareHumanReachMeet } from "./internal/prepareHumanReachMeet";
+import { measureHumanThreadOpening } from "./internal/measureHumanThreadOpening";
+import { prepareHumanOpenPalmReturn } from "./internal/prepareHumanOpenPalmReturn";
 import {
   type HumanOverHeadInput,
   type IHumanOverHeadMeasure,
@@ -315,15 +317,28 @@ export namespace AutoMovieMotionHumanReach {
       }),
       context,
     );
+    const start: number = props.span.start;
+    const finish: number = props.after === "angles" ? end : spanEnd;
+    // The original limb track closes after posture tracks in playback. Keep
+    // it only on the portions the planned trajectory does not write.
+    const tracks: readonly IAutoMovieMotionHumanPreparedTrack[] =
+      props.part.tracks.flatMap((track: IAutoMovieMotionHumanPreparedTrack): IAutoMovieMotionHumanPreparedTrack[] => {
+        if (track.type !== "limb" || track.limb !== limb || track.end <= start || track.start >= finish)
+          return [track];
+        return [
+          ...(track.start < start ? [{ ...track, end: start }] : []),
+          ...(track.end > finish ? [{ ...track, start: finish }] : []),
+        ];
+      });
     return joinHumanParts([
-      props.part,
+      { ...props.part, tracks },
       prepareHumanPlan(
         { ...traced, events: [], contacts: [], hands: [props.side] },
         {
           name: `trajectory.${limb}`,
           channels: [limb],
-          start: props.span.start,
-          end: props.after === "angles" ? end : spanEnd,
+          start,
+          end: finish,
         },
       ),
     ]);
@@ -403,7 +418,7 @@ export namespace AutoMovieMotionHumanReach {
   }
 
   /**
-   * Pass one hand through a staged sleeve or one foot through staged footwear.
+   * Pass one hand or foot through a staged garment opening.
    *
    * Use the jacket's matching `leftSleeveOpening` or `rightSleeveOpening`
    * aperture and exit socket. The jacket is already on the collar or held in
@@ -419,13 +434,33 @@ export namespace AutoMovieMotionHumanReach {
    * collar above the crown by `times.clear`, and keeps it in the hand.
    * These instants place the foot and grip path before the arm is fitted.
    * Leave time after `times.clear` for the seated return.
+   * For an indexed-cloth sleeve, supply `material` with the preceding holder
+   * solve and its `ready` cue, then place `opening` and `clear` explicitly.
+   * The arm crosses the moving rim at `opening`, travelling against its
+   * winding normal on donning and with it on removal. The opposite hand's
+   * material grip already belongs to the preceding holder solve.
+   * When seated, use `material.trouser` to guide one foot from the waistband
+   * through its cuff. The two openings and the intervening cloth must admit
+   * a straight corridor throughout the move. The prior solve keeps the grip.
+   * An indexed glove held by another performer uses `material.glove` from
+   * `Performance.soft`. From a standing entry with both feet planted, a
+   * free hand aligns outside the cuff at `ready`, crosses with its palm at
+   * `opening`, and lies inside the common chamber at `clear`.
+   * An indexed sock held by another performer uses `material.sock` from the
+   * earlier `Performance.soft` solve. The stationary seated wearer reaches the
+   * cuff toe-first at `opening` and keeps the full foot inside the fabric from
+   * `clear`. The seat and opposite foot stay in their entry pose.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, limb, garment, opening and direction.
    * @returns The limb and grip tracks, custody changes and passage events.
    * @throws {AutoMovieMotionHumanRefusal} For incompatible garment sites,
    *   entry custody or support, unreachable targets, or an unordered clock.
-   * @todo Trousers, gloves and deformable socks need passage geometry.
+   * @todo Individual glove stalls need passage geometry.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Explains the phases, garment sites and film clock for rigid and material sleeves.
+   * @evidence contracts/development/implementation.md#principled-implementation Fits the arm at the passage cues and bounds radial clearance across adjacent material observations.
+   * @evidence contracts/development/implementation.md#efficient-algorithms Projects the material at its keys during preparation and interpolates the prepared centre while playing.
    */
   export function thread<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -437,18 +472,62 @@ export namespace AutoMovieMotionHumanReach {
   /**
    * Measure the staged exchange's opening, clear and end in action seconds.
    *
-   * Use these instants to lay out the phases for `thread` on the same entry.
+   * Use these instants to lay out the phases for `thread` on the same rigid
+   * entry. Material passages take authored cues on the preceding solve's clock.
    *
    * @param context The occurrence's context.
    * @param props The limb, garment, opening, direction and optional holder.
    * @returns The recommended instants from the action's start.
    * @throws {AutoMovieMotionHumanRefusal} For infeasible passage geometry.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Explains the rigid inputs and the recommended action-clock instants.
+   * @evidence contracts/development/implementation.md#principled-implementation Dispatches the limb to its wardrobe geometry and takes the timing from that pass.
+   * @evidence contracts/development/implementation.md#efficient-algorithms Measures the staged geometry without building the final playback tracks.
    */
   export function measureThread(
     context: IAutoMovieMotionHumanActionContext,
     props: HumanThreadInput,
   ): IHumanThreadMeasure {
     return measureHumanReachThread(context, props);
+  }
+
+  /**
+   * Measure a posed material rim for a threading key.
+   *
+   * Read the rim at the intended film second with `Performance.softRim`.
+   * The result describes that snapshot's projected opening.
+   *
+   * @param rim World positions in cyclic material order, last joined to first.
+   * @returns The centre, winding normal and centred disk clearance.
+   * @throws {AutoMovieMotionHumanRefusal} When the rim has no usable planar opening.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Identifies the cyclic material positions and the projected opening result.
+   * @evidence contracts/development/implementation.md#principled-implementation Admits a simple planar projection and uses the closest boundary edge to size the centroid's disk.
+   * @evidence contracts/development/implementation.md#efficient-algorithms Reads a single posed boundary and spends quadratic time only on the crossing-edge check.
+   */
+  export function measureThreadOpening(
+    rim: readonly IAutoMovieVector3[],
+  ): IAutoMovieMotionHumanReach.IThreadOpening {
+    return measureHumanThreadOpening(rim);
+  }
+
+  /**
+   * Reach with an open palm, hold the target, and retrace to the entry hand.
+   *
+   * @param context The occurrence's context.
+   * @param props The hand, palm frame and arrival and departure instants.
+   * @returns The arm and finger tracks.
+   * @throws {AutoMovieMotionHumanRefusal} For an unordered clock or an unreachable palm frame.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the world palm target, arrival and departure, and the returned tracks.
+   * @evidence contracts/development/implementation.md#principled-implementation The one arm fits the palm at arrival and retraces its clearance poses on return.
+   * @evidence contracts/development/implementation.md#efficient-algorithms Shares the prepared transit poses between the approach and return and reads only the joint curves in playback.
+   */
+  export function openPalmReturn<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanReach.IOpenPalmReturn<Instant>,
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareHumanOpenPalmReturn(context, props);
   }
 
   /**
@@ -927,6 +1006,17 @@ export namespace AutoMovieMotionHumanReach {
       nominal,
       recruits,
     );
+    const wristAngles: boolean =
+      props.keep === undefined &&
+      observation === undefined &&
+      props.stages.every((stage) =>
+        stage.type === "goal"
+          ? bareContact(context, stage.goal)
+          : stage.type === "stroke" &&
+            stage.stroke.type === "between" &&
+            bareContact(context, stage.stroke.from) &&
+            bareContact(context, stage.stroke.to),
+      );
     // The performer's own segment a goal lays the hand on, which it rides.
     const on: AutoMovieHumanoidBone | undefined = props.stages
       .map(
@@ -941,6 +1031,12 @@ export namespace AutoMovieMotionHumanReach {
         (bone: AutoMovieHumanoidBone | undefined): boolean =>
           bone !== undefined,
       );
+    const fingers: readonly IAutoMovieMotionHumanPreparedTrack[] =
+      props.shape === undefined
+        ? []
+        : shaped(props.side, props.shape, trajectory, props.phases.end);
+    const shapedPlan: boolean =
+      props.keep?.onPartner !== undefined && fingers.length > 0;
     const keyed: {
       track: IAutoMovieMotionHumanPreparedTrack;
       inputs: readonly IAutoMovieMotionHumanPreparedInput[];
@@ -955,34 +1051,40 @@ export namespace AutoMovieMotionHumanReach {
           ...(observation === undefined ? {} : { observation }),
           ...(on === undefined ? {} : { on }),
           ...(movingSite === undefined ? {} : { movingSite }),
+          ...(wristAngles ? { wristAngles: true } : {}),
         })
       : {
           inputs: [],
-          track: prepareHumanKeptReach(fitting, {
-            end: props.phases.end,
-            goal: trajectory.read,
-            keep: props.keep,
-            side: props.side,
-            ...(on === undefined ? {} : { on }),
-            ...(trajectory.rise === undefined ? {} : { rise: trajectory.rise }),
-            span: {
-              start: trajectory.start,
-              ready: trajectory.ready,
-              relax: trajectory.end === undefined ? props.phases.end : trajectory.relax,
-              end: trajectory.end ?? props.phases.end,
-              knots: trajectory.keys.map((key): number => key.time),
+          track: prepareHumanKeptReach(
+            shapedPlan
+              ? withParts(fitting, [prepareHumanPart({ tracks: fingers })])
+              : fitting,
+            {
+              end: props.phases.end,
+              goal: trajectory.read,
+              keep: props.keep,
+              side: props.side,
+              ...(on === undefined ? {} : { on }),
+              ...(trajectory.rise === undefined
+                ? {}
+                : { rise: trajectory.rise }),
+              span: {
+                start: trajectory.start,
+                ready: trajectory.ready,
+                relax:
+                  trajectory.end === undefined
+                    ? props.phases.end
+                    : trajectory.relax,
+                end: trajectory.end ?? props.phases.end,
+                knots: trajectory.keys.map((key): number => key.time),
+              },
             },
-          }),
+          ),
         };
     return joinHumanParts([
       ...recruits,
       prepareHumanPart({
-        tracks: [
-          keyed.track,
-          ...(props.shape === undefined
-            ? []
-            : shaped(props.side, props.shape, trajectory, props.phases.end)),
-        ],
+        tracks: shapedPlan ? [keyed.track] : [keyed.track, ...fingers],
         inputs: keyed.inputs,
         events: trajectory.events ?? [],
         contacts: trajectory.contacts ?? [],
@@ -1772,8 +1874,8 @@ interface ITrajectory {
   keys: readonly ITrajectoryKey[];
   followsPath?: boolean;
 
-  /* Exact held-prop stages whose wrist placement comes from the contact fit. */
-  materialContacts?: ReadonlySet<number>;
+  /* Exact stage keys whose wrist placement comes from the contact fit. */
+  contactKeys?: ReadonlySet<number>;
 
   /*
    * The progress of the move from the entry onto the trajectory; minimum-jerk
@@ -1867,7 +1969,7 @@ function stages(
   const start: number = props.start === undefined ? 0 : phases.time(props.start);
   const back: number | undefined =
     props.back === undefined ? undefined : phases.time(props.back);
-  let materialContacts: Set<number> | undefined;
+  let contactKeys: Set<number> | undefined;
   // Each stage leaves the second it ends at, the effector it moved and what it
   // adds to the trajectory to the next.
   const { holds, events, contacts, traces, rests }: IStageLeft = props.stages.reduce(
@@ -2152,8 +2254,10 @@ function stages(
       // (`IAutoMovieHumanLimbGoal.touch`), so two hands meeting at one shared
       // contact meet each other, not each its own region of it.
       const touch: boolean = stage.touch === true;
-      if (touch && stage.goal.effector.type === "held")
-        (materialContacts ??= new Set()).add(reachTime);
+      if (touch) {
+        (contactKeys ??= new Set()).add(reachTime);
+        if (stage.goal.effector.type === "hand") contactKeys.add(leaveTime);
+      }
       if (touch)
         uses.push(
           AutoMovieMotionHumanDefaults.value(context, { key: "contact.touch" })
@@ -2259,7 +2363,7 @@ function stages(
       .sort((a: number, b: number): number => a - b)
       .map((time: number): ITrajectoryKey => ({ time, type: "stop" })),
     followsPath: rests.length !== 0,
-    ...(materialContacts === undefined ? {} : { materialContacts }),
+    ...(contactKeys === undefined ? {} : { contactKeys }),
     relax: back === undefined ? phases.end : holds[holds.length - 1]!.end,
     ...(back === undefined ? {} : { end: back }),
     ...(first.progress === undefined ? {} : { rise: first.progress }),
@@ -2281,6 +2385,21 @@ interface IStageLeft {
   contacts: readonly IAutoMovieMotionHumanContactWindow[];
   traces: readonly ITraced[];
   rests: readonly number[];
+}
+
+/* A bare body contact whose hand attitude is a preference. */
+function bareContact(
+  context: IAutoMovieMotionHumanActionContext,
+  goal: IAutoMovieMotionHumanEffectorGoal,
+): boolean {
+  return (
+    goal.effector.type === "hand" &&
+    goal.align === "contact" &&
+    goal.freedom === undefined &&
+    goal.tolerance?.rotation === undefined &&
+    (humanReachTrajectoryOwn(context, goal.target) !== undefined ||
+      humanReachTrajectoryPartner(context, goal.target) !== undefined)
+  );
 }
 
 /* A limb's end bone. */
@@ -2990,6 +3109,7 @@ function keyedLimb(
     on?: AutoMovieHumanoidBone;
     movingSite?: IAutoMovieMotionFrameTargetSite;
     observation?: IReachObservation;
+    wristAngles?: true;
   },
 ): IKeyedLimb {
   const entry: IHumanLimbKey["goal"] =
@@ -3068,7 +3188,7 @@ function keyedLimb(
       pose: context.beneath?.length ? assemble(posture).pose : context.entry.pose,
       ...(props.observation === undefined &&
       goal.contact !== undefined &&
-      trajectory.materialContacts?.has(key.time) === true
+      trajectory.contactKeys?.has(key.time) === true
         ? { retainFittedWrist: true }
         : {}),
     };
@@ -3119,6 +3239,7 @@ function keyedLimb(
     ...(input === undefined ? {} : { input: input.name }),
     keys: times.map(keyAt),
     ...(props.position === undefined ? {} : { position: props.position }),
+    ...(props.wristAngles === undefined ? {} : { wristAngles: props.wristAngles }),
     command: props.command,
     ...(context.work === undefined ? {} : { work: context.work }),
   });

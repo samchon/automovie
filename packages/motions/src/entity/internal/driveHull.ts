@@ -19,6 +19,8 @@ export function driveHull<Link extends string>(
   vehicle: IAutoMovieVehicleHull<Link>,
 ): vehicleRide.IRide<Link> | IAutoMovieMotionVehicleDriveFailure {
   const trajectory: IAutoMovieMotionTrajectory.IPlan = props.trajectory;
+  const start: number = trajectory.knots[0]!;
+  const end: number = trajectory.end;
   const fit: vehicleRide.Fitted | IAutoMovieMotionVehicleDriveFailure | null =
     props.surface === undefined
       ? null
@@ -38,8 +40,15 @@ export function driveHull<Link extends string>(
       state: IAutoMovieMotionTrajectory.IState,
       t: number,
     ): IAutoMovieMotionPose<Link> => {
+      // The fitted endpoint holds with the trajectory. Invalid seconds still
+      // reach the surface's own admission check.
       const placement: IAutoMovieTransform =
-        fit === null ? state.placement : fit(state, t).placement;
+        fit === null
+          ? state.placement
+          : fit(
+              state,
+              Number.isFinite(t) ? Math.max(start, Math.min(t, end)) : t,
+            ).placement;
       return {
         root: { position: placement.translation, rotation: placement.rotation },
         links: {},

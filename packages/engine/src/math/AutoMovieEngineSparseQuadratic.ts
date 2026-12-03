@@ -18,8 +18,9 @@ type IQuadraticEdge = equilibrateQuadraticCoefficients.IQuadraticEdge;
  * Apache-2.0).
  *
  * Prepare once per pattern (`prepare`), then solve each problem of that
- * pattern. Consecutive programs with unchanged coefficients and bound sides
- * share equilibration and the initial factor.
+ * pattern. Only finite bound sides enter the cone. Consecutive programs with
+ * the same sides share their symbolic factorization. When their coefficients
+ * also agree, they share equilibration and the initial factor.
  */
 export namespace AutoMovieEngineSparseQuadratic {
   /** A matrix in compressed sparse columns. */
@@ -91,7 +92,7 @@ export namespace AutoMovieEngineSparseQuadratic {
     type: "infeasible" | "unbounded" | "stalled" | "unimplemented";
   }
 
-  /** A symbolic factorization and the most recent numeric binding. */
+  /** A sparsity pattern and its most recent conic and numeric bindings. */
   export interface IPrepared {
     /**
      * Solve one program of the prepared pattern.
@@ -106,8 +107,8 @@ export namespace AutoMovieEngineSparseQuadratic {
    * Prepare a sparsity pattern once.
    *
    * @param pattern The Hessian's and the constraints' patterns.
-   * @returns A solver that reuses the elimination tree across numeric updates
-   * and the initial factor across consecutive right-hand-side updates.
+   * @returns A solver that reuses the elimination tree while the finite bound
+   * sides agree and the initial factor across consecutive right-hand-side updates.
    */
   export function prepare(pattern: IPattern): IPrepared {
     const hessian = bind(pattern.hessian, true);
@@ -128,54 +129,99 @@ export namespace AutoMovieEngineSparseQuadratic {
         if (row === column) diagonal[column] = at;
         else edgeSlots.push({ column, row, at });
       }
-    // Two nonnegative slacks represent each interval. An absent bound
-    // becomes 0*x <= 1, preserving the KKT graph across bound updates.
-    const m = 2 * count;
-    const fixed = {
-      n,
-      m,
-      equalities: 0,
-      columns: Int32Array.from(constraints.start, (v) => 2 * v),
-      rows: Int32Array.from(
-        constraints.index.flatMap((r) => [2 * r, 2 * r + 1]),
-      ),
-      originalRows: Int32Array.from({ length: m }, (_, i) => Math.floor(i / 2)),
-      signs: Float64Array.from({ length: m }, (_, i) => (i % 2 ? -1 : 1)),
-      d: new Float64Array(n).fill(1),
-      e: new Float64Array(m).fill(1),
-      c: 1,
-    };
-    const symbolic = AutoMovieEngineMath.prepareQuadraticFactor({
-      ...fixed,
-      edges: edgeSlots.map((edge) => ({ ...edge, value: 0 })),
-      p: new Float64Array(n),
-      q: new Float64Array(n),
-      b: new Float64Array(m),
-      values: new Float64Array(fixed.rows.length),
-      normq: 0,
-      normb: 0,
-    });
-    let latest: INumericBinding | undefined;
+    const zeroEdges: IQuadraticEdge[] = edgeSlots.map((edge) => ({
+      ...edge,
+      value: 0,
+    }));
+    let latest: IConicBinding | undefined;
+
+    /** Bind only finite sides, as in the diagonal solver's conic program. */
+    function prepareConic(active: Uint8Array, m: number): IConicBinding {
+      const upperRows: Int32Array = new Int32Array(count).fill(-1);
+      const lowerRows: Int32Array = new Int32Array(count).fill(-1);
+      const originalRows: Int32Array = new Int32Array(m);
+      const signs: Float64Array = new Float64Array(m);
+      let next: number = 0;
+      for (let row: number = 0; row < count; row++) {
+        const sides: number = active[row]!;
+        if (sides & 1) {
+          upperRows[row] = next;
+          originalRows[next] = row;
+          signs[next++] = 1;
+        }
+        if (sides & 2) {
+          lowerRows[row] = next;
+          originalRows[next] = row;
+          signs[next++] = -1;
+        }
+      }
+      const columns: Int32Array = new Int32Array(n + 1);
+      const rows: number[] = [];
+      const sources: number[] = [];
+      for (let column: number = 0; column < n; column++) {
+        for (
+          let at: number = constraints.start[column]!;
+          at < constraints.start[column + 1]!;
+          at++
+        ) {
+          const row: number = constraints.index[at]!;
+          const upper: number = upperRows[row]!;
+          const lower: number = lowerRows[row]!;
+          if (upper !== -1) {
+            rows.push(upper);
+            sources.push(at);
+          }
+          if (lower !== -1) {
+            rows.push(lower);
+            sources.push(~at);
+          }
+        }
+        columns[column + 1] = rows.length;
+      }
+      const data: IQuadraticData = {
+        n,
+        m,
+        equalities: 0,
+        columns,
+        rows: Int32Array.from(rows),
+        originalRows,
+        signs,
+        d: new Float64Array(n).fill(1),
+        e: new Float64Array(m).fill(1),
+        c: 1,
+        edges: zeroEdges,
+        p: new Float64Array(n),
+        q: new Float64Array(n),
+        b: new Float64Array(m),
+        values: new Float64Array(rows.length),
+        normq: 0,
+        normb: 0,
+      };
+      return {
+        active,
+        data,
+        sources: Int32Array.from(sources),
+        factor: AutoMovieEngineMath.prepareQuadraticFactor(data),
+      };
+    }
 
     function prepareNumeric(
       problem: IProblem,
-      active: Uint8Array,
+      conic: IConicBinding,
       b: Float64Array,
       normb: number,
     ): INumericBinding {
       const p: Float64Array = Float64Array.from(problem.hessian.value);
       const a: Float64Array = Float64Array.from(problem.constraints.value);
       const q: Float64Array = Float64Array.from(problem.linear);
-      const values: Float64Array = new Float64Array(fixed.rows.length);
-      for (let at: number = 0; at < constraints.index.length; at++) {
-        const row: number = 2 * constraints.index[at]!;
-        if (active[row] !== 0) values[2 * at] = a[at]!;
-        if (active[row + 1] !== 0) values[2 * at + 1] = -a[at]!;
-      }
+      const values: Float64Array = Float64Array.from(
+        conic.sources,
+        (at): number => (at < 0 ? -a[~at]! : a[at]!),
+      );
       const rowScales: Float64Array[] = [];
       const scaled: IQuadraticData = equilibrateQuadraticCoefficients(
         {
-          ...fixed,
+          ...conic.data,
           values,
           b,
           normb,
@@ -190,16 +236,15 @@ export namespace AutoMovieEngineSparseQuadratic {
         },
         rowScales,
       );
-      const factor: IAutoMovieCreateQuadraticFactor.IResult = symbolic(scaled);
+      const factor: IAutoMovieCreateQuadraticFactor.IResult = conic.factor(scaled);
       return {
         p,
         a,
         q,
-        active,
         scaled,
         rowScales,
         factor,
-        initialize: factor.update(new Float64Array(m).fill(1)),
+        initialize: factor.update(new Float64Array(conic.data.m).fill(1)),
       };
     }
 
@@ -215,30 +260,38 @@ export namespace AutoMovieEngineSparseQuadratic {
           throw new Error(
             "Quadratic problem differs from its prepared pattern.",
           );
-        const b: Float64Array = new Float64Array(m);
-        const active: Uint8Array = new Uint8Array(m);
+        const bounds: Float64Array = new Float64Array(2 * count);
+        const active: Uint8Array = new Uint8Array(count);
+        let m: number = 0;
         let normb: number = 0;
         for (let row: number = 0; row < count; row++) {
           const upper: number = problem.upper[row]!;
           const lower: number = problem.lower[row]!;
           if (lower > upper || upper === -Infinity || lower === Infinity)
             return { success: false, type: "infeasible" };
-          active[2 * row] = Number(upper !== Infinity);
-          active[2 * row + 1] = Number(lower !== -Infinity);
-          b[2 * row] = active[2 * row] === 0 ? 1 : upper;
-          b[2 * row + 1] = active[2 * row + 1] === 0 ? 1 : -lower;
-          normb = Math.max(
-            normb,
-            Math.abs(b[2 * row]!),
-            Math.abs(b[2 * row + 1]!),
-          );
+          if (upper !== Infinity) {
+            active[row] = 1;
+            bounds[m++] = upper;
+            normb = Math.max(normb, Math.abs(upper));
+          }
+          if (lower !== -Infinity) {
+            active[row] = active[row]! | 2;
+            bounds[m++] = -lower;
+            normb = Math.max(normb, Math.abs(lower));
+          }
         }
+        const b: Float64Array = bounds.subarray(0, m);
+        const prior: IConicBinding | undefined = latest;
+        const conic: IConicBinding =
+          prior !== undefined &&
+          active.every((value, row) => value === prior.active[row])
+            ? prior
+            : (latest = prepareConic(active, m));
         let numeric: INumericBinding;
         let scaled: IQuadraticData;
-        const previous: INumericBinding | undefined = latest;
+        const previous: INumericBinding | undefined = conic.numeric;
         if (
           previous !== undefined &&
-          active.every((value, row) => value === previous.active[row]) &&
           sameValues(previous.p, problem.hessian.value) &&
           sameValues(previous.a, problem.constraints.value) &&
           sameValues(previous.q, problem.linear)
@@ -251,8 +304,8 @@ export namespace AutoMovieEngineSparseQuadratic {
             for (let row: number = 0; row < m; row++) b[row] *= pass[row]!;
           scaled = { ...numeric.scaled, b, normb };
         } else {
-          numeric = prepareNumeric(problem, active, b, normb);
-          latest = numeric;
+          numeric = prepareNumeric(problem, conic, b, normb);
+          conic.numeric = numeric;
           scaled = numeric.scaled;
         }
         const result = AutoMovieEngineMath.solveQuadraticInterior(
@@ -331,12 +384,21 @@ export namespace AutoMovieEngineSparseQuadratic {
   }
 }
 
+/** Own the graph and most recent numeric factor for one finite-side pattern. */
+interface IConicBinding {
+  active: Uint8Array;
+  data: IQuadraticData;
+  /** Original CSC slots, bitwise complemented for lower-bound entries. */
+  sources: Int32Array;
+  factor: ReturnType<typeof AutoMovieEngineMath.prepareQuadraticFactor>;
+  numeric?: INumericBinding;
+}
+
 /** Own the last numeric coefficients and their constant initialization. */
 interface INumericBinding {
   p: Float64Array;
   a: Float64Array;
   q: Float64Array;
-  active: Uint8Array;
   scaled: IQuadraticData;
   rowScales: readonly Float64Array[];
   factor: IAutoMovieCreateQuadraticFactor.IResult;

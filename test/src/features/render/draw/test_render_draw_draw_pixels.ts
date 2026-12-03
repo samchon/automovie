@@ -9,8 +9,8 @@ import { encodeDrawPixels } from "../../../../../packages/render/src/draw/intern
  *
  * Scenarios:
  *
- * 1. A 1 by 2 target with the bottom row first is written top row first and
- *    decodes to the same pixels.
+ * 1. A 2 by 2 target with the bottom row first is written top row first,
+ *    preserving opaque pixels, recovering partial colour and clearing zero alpha.
  * 2. A 2 by 2 target of opaque red under factor 2 is one opaque red pixel.
  * 3. Half-covered black over a transparent block keeps its straight colour: two
  *    pixels of associated (0, 0, 0, 255) and two empty give alpha 128.
@@ -21,24 +21,24 @@ import { encodeDrawPixels } from "../../../../../packages/render/src/draw/intern
  *    refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Flips framebuffer rows, downsamples supersampled pixels and validates the encoded and decoded raster.
- * @evidence contracts/development/testing.md#behavioral-verification Calls pixel encoding and decoding with explicit rows, opaque, partially covered and zero-alpha blocks, and separate invalid inputs.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls pixel encoding and decoding with opaque, partially covered and zero-alpha pixels both with and without supersampling, and separate invalid inputs.
  * @evidence contracts/development/testing.md#independent-expectations Literal RGBA bytes pin row order, the rounded and clamped ratios of colour sums to alpha, and alpha averaged over each block. The invalid byte count, factor and size each identify a distinct refusal.
  */
 export function test_render_draw_draw_pixels(): void {
   const flipped: string = encodeDrawPixels(
-    Uint8Array.from([1, 2, 3, 255, 4, 5, 6, 255]),
-    1,
+    Uint8Array.from([1, 2, 3, 255, 7, 8, 9, 0, 4, 5, 6, 255, 12, 32, 80, 64]),
+    2,
     2,
     1,
   );
   const decoded = decodeDrawPixels(
-    { pixels: flipped, width: 1, height: 2 },
-    { width: 1, height: 2 },
+    { pixels: flipped, width: 2, height: 2 },
+    { width: 2, height: 2 },
   );
   TestValidator.equals(
     "flipped",
     [...decoded.pixels],
-    [4, 5, 6, 255, 1, 2, 3, 255],
+    [4, 5, 6, 255, 48, 128, 255, 64, 1, 2, 3, 255, 0, 0, 0, 0],
   );
 
   const red: Uint8Array = Uint8Array.from(
@@ -95,8 +95,8 @@ export function test_render_draw_draw_pixels(): void {
   });
   TestValidator.error("size", (): void => {
     decodeDrawPixels(
-      { pixels: flipped, width: 1, height: 2 },
-      { width: 2, height: 2 },
+      { pixels: flipped, width: 2, height: 2 },
+      { width: 1, height: 2 },
     );
   });
   TestValidator.error("decoded bytes", (): void => {

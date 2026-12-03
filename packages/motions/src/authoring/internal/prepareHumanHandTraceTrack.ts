@@ -25,7 +25,6 @@ import type {
 
 import { HUMAN_PATH_FINEST } from "../../compose/prepared/HUMAN_PATH_FINEST";
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
-import { prepareFitHumanLimbKey } from "../../compose/prepared/fitHumanLimbKey";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { radiansHumanCurve } from "../../compose/prepared/radiansHumanCurve";
 import { worldHumanLimbGoal } from "../../compose/prepared/worldHumanLimbGoal";
@@ -120,11 +119,6 @@ export function prepareHumanHandTraceTrack(
     preparePlacePreparedBone(body, `${side}Hand`);
   const stopped: ReadonlySet<number> = new Set(stops);
   const command: string = "AutoMovieMotionHumanTrace.along";
-  const fitKey: ReturnType<typeof prepareFitHumanLimbKey> =
-    prepareFitHumanLimbKey({
-      body, limb, input, command,
-      ...(context.work === undefined ? {} : { work: context.work }),
-    });
   const continueFit: ReturnType<typeof prepareFitHumanLimb> =
     prepareFitHumanLimb(body, limb, "continuous");
   const fit: ReturnType<typeof prepareFitHumanLimb> =
@@ -289,48 +283,45 @@ export function prepareHumanHandTraceTrack(
       }
       let previous: IAutoMovieSwivelSeed | undefined;
       function naturalSeed(time: number, index: number): IAutoMovieSwivelSeed {
-          const { point, sample }: ITraceProbe = probe(time);
-          const goal: IHumanLimbKey["goal"] = {
-            point: AutoMovieEngineVector3.subtract(point, lever),
-            rotation,
-            bend: held.elbow,
-            reach: "exact",
-          };
-          if (previous === undefined)
-            return (previous = fitKey(
-              { type: "stop", time, pose: pose(time), frame: sample.transform, goal },
-              index,
-            ));
-          context.work?.({ kind: "fit", operation: "fitHumanLimb", command });
-          let seed: IAutoMovieSwivelSeed | null;
-          try {
-            seed = continueFit(
-              pose(time),
-              worldHumanLimbGoal(sample.transform, goal),
-              [],
-              undefined,
-              { ...previous, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION },
-            ).seed;
-          } catch (error: unknown) {
-            if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-            throw new AutoMovieMotionHumanRefusal({
-              kind: error.kind,
-              axis: `keys[${index}].${error.axis}`,
-              value: error.value,
-              feasible: error.feasible,
-              reason: error.reason,
-              fix: error.fix,
-            });
-          }
-          if (seed === null)
-            throw new AutoMovieMotionHumanRefusal({
-              kind: "reach",
-              axis: `keys[${index}].goal`,
-              value: goal.point,
-              reason: `the ${limb} took no swivel at its key: its chain is not hinged or is degenerate there`,
-              fix: "move the goal within the limb's reach, off its root",
-            });
-          return (previous = seed);
+        const { point, sample }: ITraceProbe = probe(time);
+        const goal: IHumanLimbKey["goal"] = {
+          point: AutoMovieEngineVector3.subtract(point, lever),
+          rotation,
+          bend: held.elbow,
+          reach: "exact",
+        };
+        const worldGoal: ReturnType<typeof worldHumanLimbGoal> =
+          worldHumanLimbGoal(sample.transform, goal);
+        const entry: IAutoMoviePose = pose(time);
+        context.work?.({ kind: "fit", operation: "fitHumanLimb", command });
+        let seed: IAutoMovieSwivelSeed | null;
+        try {
+          seed = previous === undefined
+            ? fit(entry, worldGoal, []).seed
+            : continueFit(entry, worldGoal, [], undefined, {
+                ...previous,
+                tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+              }).seed;
+        } catch (error: unknown) {
+          if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+          throw new AutoMovieMotionHumanRefusal({
+            kind: error.kind,
+            axis: `keys[${index}].${error.axis}`,
+            value: error.value,
+            feasible: error.feasible,
+            reason: error.reason,
+            fix: error.fix,
+          });
+        }
+        if (seed === null)
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "reach",
+            axis: `keys[${index}].goal`,
+            value: previous === undefined ? worldGoal.point : goal.point,
+            reason: `the ${limb} took no swivel at its key: its chain is not hinged or is degenerate there`,
+            fix: "move the goal within the limb's reach, off its root",
+          });
+        return (previous = seed);
       }
       function angular(
         seeds: readonly IAutoMovieSwivelSeed[],

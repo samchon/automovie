@@ -24,11 +24,38 @@ import { prepareRelateHumanRotation } from "./relateHumanRotation";
  */
 export function prepareHumanCurve(
   channel: IHumanKeyTrack,
+  rootStops: boolean = false,
 ): IAutoMovieMotionHumanPreparedCurve {
   const keys: readonly IKey[] = channel.keys;
   const times: number[] = keys.map(({ time }: IKey): number => time);
   const width: 1 | 3 | 4 =
     channel.type === "scalar" ? 1 : channel.type === "vector" ? 3 : 4;
+  const read: (t: number) => readonly number[] = prepareHumanKeyReader(channel);
+  if (
+    rootStops && channel.type === "vector" && times.length > 1 &&
+    channel.keys.every(({ type }): boolean => type === "stop")
+  ) {
+    const coefficients: number[] = channel.keys.slice(1).flatMap(
+      (to: AutoMovieEngineMotionKeyCurve.IVectorKey, i: number): readonly number[] => {
+        const from: AutoMovieEngineMotionKeyCurve.IVectorKey = channel.keys[i]!;
+        const duration: number = to.time - from.time;
+        // Use the engine's minimum-jerk polynomial (Flash and Hogan 1985).
+        // Fitting absolute samples can change the moving terms after a constant
+        // offset, which loses the exact shared-displacement proof.
+        return (["x", "y", "z"] as const).flatMap((axis): readonly number[] => {
+          const start: number = from.value[axis];
+          const cubicScale: number =
+            (to.value[axis] - start) / duration / duration / duration;
+          return [
+            start, 0, 0, 10 * cubicScale, -15 * cubicScale / duration,
+            6 * cubicScale / duration / duration,
+          ];
+        });
+      },
+    );
+    if (coefficients.every(Number.isFinite))
+      return { times, width: 3, degree: 5, coefficients, minimumJerk: true };
+  }
   const values: number = width === 4 ? 3 : width;
   const segments: readonly ISegment[] =
     keys.length === 1
@@ -46,7 +73,6 @@ export function prepareHumanCurve(
       : segments.some((segment: ISegment): boolean => segment.degree === 5)
         ? 5
         : 3;
-  const read: (t: number) => readonly number[] = prepareHumanKeyReader(channel);
   const origins: number[] = [];
   const coefficients: number[] = [];
   for (const { start, span, degree: own } of segments) {

@@ -5,12 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanChain } from "../chain/AutoMovieMotionHumanChain";
-import { planHumanAction } from "../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { planSelectiveSetDown } from "./internal/planSelectiveSetDown";
 
 /** Retain a small object in the palm while setting another down with the pinch. */
 export namespace AutoMovieMotionHumanSelectiveSetDown {
@@ -21,6 +18,7 @@ export namespace AutoMovieMotionHumanSelectiveSetDown {
    * @param input The performer, hand, two items and receiving tabletop mark.
    * @returns The chain playing the episode, ready for subsequent actions.
    * @throws {AutoMovieMotionHumanRefusal} When the id or performer is empty.
+   * @mechanics delegated
    */
   export function stage(
     input: IAutoMovieMotionHumanSelectiveSetDown.IStage,
@@ -58,18 +56,8 @@ export namespace AutoMovieMotionHumanSelectiveSetDown {
 function prepare(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSelectiveSetDown.IStage>,
 ): IAutoMovieMotionHumanPrepared {
-  const motion = planHumanAction(
-    planSelectiveSetDown(context, context.params),
-    context,
-  );
-  const phases = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [
-      { name: "setDown", length: motion.end, fixed: true, event: false },
-    ],
-  });
   return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases: { ...phases, events: () => [] },
-    base: prepareHumanPlan(motion),
+    ...AutoMovieMotionHumanCustody.prepareSelectivePlacement(context, context.params),
     parts: [],
     interrupts: {},
   });

@@ -362,14 +362,16 @@ export namespace AutoMovieEngineMotionSampling {
           rate(x[1], y[1], z[1]),
           rate(x[2], y[2], z[2]),
         ];
+        const origin: IAutoMovieQuaternion = codec.rotation(
+          index,
+          both ? y : z,
+        );
         const spin: (rotation: IAutoMovieQuaternion) => IAutoMovieVector3 =
-          prepareSpin(
-            AutoMovieEngineQuaternion.inverse(
-              codec.rotation(index, both ? y : z),
-            ),
-          );
+          prepareSpin(AutoMovieEngineQuaternion.inverse(origin));
         const sa: IAutoMovieVector3 = spin(codec.rotation(index, x));
-        const sb: IAutoMovieVector3 = spin(codec.rotation(index, y));
+        const sb: IAutoMovieVector3 = spin(
+          both ? origin : codec.rotation(index, y),
+        );
         spins[index] = {
           x: rate(sa.x, sb.x, 0),
           y: rate(sa.y, sb.y, 0),
@@ -383,18 +385,18 @@ export namespace AutoMovieEngineMotionSampling {
 
       // Rotation vectors are taken from the far sample when reading both sides,
       // where the near one's is the whole turn, and from the instant otherwise.
+      const origin: IAutoMovieQuaternion =
+        (both ? b : instant).root?.rotation ??
+        AutoMovieEngineQuaternion.identity();
       const spin: (rotation: IAutoMovieQuaternion) => IAutoMovieVector3 =
-        prepareSpin(
-          AutoMovieEngineQuaternion.inverse(
-            (both ? b : instant).root?.rotation ??
-              AutoMovieEngineQuaternion.identity(),
-          ),
-        );
+        prepareSpin(AutoMovieEngineQuaternion.inverse(origin));
       const ra: IAutoMovieVector3 = spin(
         a.root?.rotation ?? AutoMovieEngineQuaternion.identity(),
       );
       const rb: IAutoMovieVector3 = spin(
-        b.root?.rotation ?? AutoMovieEngineQuaternion.identity(),
+        both
+          ? origin
+          : (b.root?.rotation ?? AutoMovieEngineQuaternion.identity()),
       );
       return {
         pose,

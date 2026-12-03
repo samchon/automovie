@@ -795,17 +795,25 @@ export namespace AutoMovieRenderInspection {
     const budget: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits = { ...props.limits };
     const instants: Map<number, IInstant> = new Map();
     let placed: IInstant;
-    function readPlaced(seconds: number): IInstant {
-      return readInstant(seconds, props.layers(seconds), budget, props.geometry);
-    }
-    function place(seconds: number): IInstant | "budget" {
+    function place(seconds: number, readMotion: boolean): IInstant | "budget" {
       if (budget.placements === 0) return "budget";
       --budget.placements;
       props.place(seconds);
-      return (placed = readPlaced(seconds));
+      return (placed = readInstant(
+        seconds,
+        props.layers(seconds),
+        budget,
+        props.geometry,
+        readMotion,
+      ));
     }
     function exact(state: ILayerState): ILayerState | "budget" | undefined {
-      if (placed.seconds !== state.seconds && place(state.seconds) === "budget")
+      // A witness replay rebinds displayed parts and surfaces. The original
+      // instant already holds the feature poses read by the swept search.
+      if (
+        placed.seconds !== state.seconds &&
+        place(state.seconds, false) === "budget"
+      )
         return "budget";
       const current: ILayerState | undefined = placed.layers.get(state.layerId);
       return current?.localSeconds === state.localSeconds ? current : undefined;
@@ -813,7 +821,7 @@ export namespace AutoMovieRenderInspection {
     function at(seconds: number): IInstant | "budget" {
       const known: IInstant | undefined = instants.get(seconds);
       if (known !== undefined) return known;
-      const instant: IInstant | "budget" = place(seconds);
+      const instant: IInstant | "budget" = place(seconds, true);
       if (instant === "budget") return instant;
       instants.set(seconds, instant);
       return instant;
@@ -825,6 +833,7 @@ export namespace AutoMovieRenderInspection {
         endLayers,
         budget,
         props.geometry,
+        true,
       ));
       instants.set(to, end);
       const start: IInstant | "budget" = at(from);
@@ -2377,27 +2386,28 @@ namespace IOutcome {
 }
 
 /*
- * Collect every layer at the placed instant and record its feature poses.
+ * Collect every layer at this placement and record feature poses for a swept
+ * search.
  */
 function readInstant(
   seconds: number,
   layers: readonly AutoMovieRenderInspection.IPlacedSceneCollisionMotionLayer[],
   budget: IReadInstantBudget,
   geometry: Pick<IAutoMoviePreparePhysicalGeometry.IQueries, "contact">,
+  readMotion: boolean,
 ): IInstant {
   const states: Map<string, ILayerState> = new Map();
   for (const layer of layers) {
     const collected: AutoMovieRenderInspectionGeometry.IResult =
       AutoMovieRenderInspectionGeometry.collectCollisionParts(layer, budget);
-    const parts: Map<string, IAutoMovieSceneCollision.IPart> = new Map(
-      collected.parts.map(
-        (part: IAutoMovieSceneCollision.IPart): [string, IAutoMovieSceneCollision.IPart] => [part.id, part],
-      ),
-    );
+    const parts: Map<string, IAutoMovieSceneCollision.IPart> = new Map();
     const motion: Map<string, readCollisionMotion.IPose> = new Map();
     for (const part of collected.parts) {
-      const pose: readCollisionMotion.IPose | null = readCollisionMotion(part);
-      if (pose !== null) motion.set(part.id, pose);
+      parts.set(part.id, part);
+      if (readMotion) {
+        const pose: readCollisionMotion.IPose | null = readCollisionMotion(part);
+        if (pose !== null) motion.set(part.id, pose);
+      }
     }
     states.set(layer.id, {
       seconds,

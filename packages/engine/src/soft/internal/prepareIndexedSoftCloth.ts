@@ -93,7 +93,9 @@ export function prepareIndexedSoftCloth(
       throw new RangeError(
         `soft body "${id}" has a degenerate rest triangle at index ${offset}`,
       );
-    used[a] = used[b] = used[c] = 1;
+    used[c] = 1;
+    used[b] = 1;
+    used[a] = 1;
     triangles.push(tri);
     side(a, b, c);
     side(b, c, a);

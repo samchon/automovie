@@ -1,18 +1,10 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
-  IAutoMoviePhysicalShape,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanGrip } from "@automovie/motions";
@@ -21,6 +13,7 @@ import assert from "node:assert/strict";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { GripDriveFixture } from "./internal/GripDriveFixture";
 import { GripGeometryFixture } from "./internal/GripGeometryFixture";
 
 /**
@@ -42,7 +35,7 @@ export async function test_motions_authoring_grip_drive_contact(): Promise<void>
   const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(
     entered.entry.pose,
   )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
-  const prop: IAutoMovieMotionHumanProp = hingedRail(shoulder.x);
+  const prop: IAutoMovieMotionHumanProp = GripDriveFixture.hingedRail(shoulder.x);
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
     {},
@@ -77,67 +70,4 @@ export async function test_motions_authoring_grip_drive_contact(): Promise<void>
   assert.equal(part.drives[0]?.articulation, "hinge");
   assert.equal(part.claims[0]?.site, "bar");
   assert.equal(part.holds.length, 0);
-}
-
-/** A stock rail whose bar rides a limited hinge. */
-function hingedRail(x: number): IAutoMovieMotionHumanProp {
-  const rail: IAutoMovieMotionHumanProp = GripGeometryFixture.stockRail();
-  const bar: IAutoMovieAffordance = { ...rail.affordances![0]!, rides: "hinge" };
-  const pivot: IAutoMovieVector3 = {
-    ...bar.frame.translation,
-    x: bar.frame.translation.x + 0.12,
-  };
-  const hinge: IAutoMovieAffordance = {
-    id: "hinge",
-    kind: "hinge",
-    extent: null,
-    travel: 20,
-    frame: {
-      ...bar.frame,
-      translation: pivot,
-      rotation: AutoMovieEngineQuaternion.identity(),
-    },
-  };
-  const rotate = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-  return {
-    ...rail,
-    fixed: true,
-    frame: { ...rail.frame, position: { ...rail.frame.position, x } },
-    affordances: [bar, hinge],
-    articulate: (state): IAutoMovieMotionHumanProp.IPosed => {
-      const rotation: IAutoMovieRigidTransform["rotation"] = rotate(
-        state.hinge ?? 0,
-      );
-      const turn = AutoMovieEngineRigidTransform.prepareCompose({
-        position: AutoMovieEngineVector3.subtract(
-          pivot,
-          AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
-        ),
-        rotation,
-      });
-      const site: IAutoMovieRigidTransform = turn({
-        position: bar.frame.translation,
-        rotation: bar.frame.rotation,
-      });
-      return {
-        affordances: [
-          {
-            ...bar,
-            frame: {
-              ...bar.frame,
-              translation: site.position,
-              rotation: site.rotation,
-            },
-          },
-          hinge,
-        ],
-        shapes: (rail.shapes ?? []).map(
-          (shape): IAutoMoviePhysicalShape => ({
-            ...shape,
-            transform: turn(shape.transform),
-          }),
-        ),
-      };
-    },
-  };
 }

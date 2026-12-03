@@ -215,7 +215,8 @@ export namespace AutoMovieEngineMotionGroundFit {
       const under: IAutoMovieVector3[] = contacts.map(
         (contact: IAutoMovieVector3): IAutoMovieVector3 => {
           const p: IAutoMovieVector3 = levelPoint(contact);
-          return { x: p.x, y: ground.height(p.x, p.z), z: p.z };
+          p.y = ground.height(p.x, p.z);
+          return p;
         },
       );
       const fitted:
@@ -265,7 +266,7 @@ export namespace AutoMovieEngineMotionGroundFit {
     contacts: readonly IAutoMovieVector3[],
   ): IAutoMovieMotionGroundFit.IFit {
     const settled: (local: IAutoMovieVector3) => IAutoMovieVector3 =
-      spatialFrame.preparePoint(placement);
+      spatialFrame.preparePoint(placement, { x: 0, y: 0, z: 0 });
     return {
       placement,
       plane,

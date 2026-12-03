@@ -56,6 +56,7 @@ import { prepareIndexedSoftCloth } from "./internal/prepareIndexedSoftCloth";
 import { softBodyClosedVolume } from "./internal/softBodyClosedVolume";
 import { AutoMovieEngineSoftBodyNeighbours } from "./AutoMovieEngineSoftBodyNeighbours";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { prepareSoftBodyDihedralGradient } from "./internal/prepareSoftBodyDihedralGradient";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEngineSoftMaxParticles } from "./AutoMovieEngineSoftMaxParticles";
@@ -292,8 +293,10 @@ export namespace AutoMovieEngineSoftBody {
    * midpoints in neighbouring cells. The 27-cell query follows
    * PositionBasedDynamics `aa62c44f`, `Simulation/NeighborhoodSearchSpatialHashing.cpp`
    * (Teschner et al. 2003). The grid snapshots candidate positions at the
-   * start of the pass. Read each source segment's current cell before its
-   * query, then project the candidates in ascending segment order.
+   * start of the pass. A distant axis uses a local origin fixed for that
+   * pass so translation does not erase midpoint precision. Read each source
+   * segment's current cell before its query, then project the candidates in
+   * ascending segment order.
    * Closest-point coincidence has no separating direction and is skipped.
    * The declared `dt * referenceSpeed <= thickness`
    * admission bound does not clamp actual particle speed; this discrete
@@ -335,12 +338,15 @@ export namespace AutoMovieEngineSoftBody {
       for (let s: number = 0; s < segments; ++s)
         longest = Math.max(longest, distance(predicted, s, s + 1));
       const cell: number = longest + reach;
+      const originX: number = cordGridOrigin(predicted[0]!, cell, segments);
+      const originY: number = cordGridOrigin(predicted[1]!, cell, segments);
+      const originZ: number = cordGridOrigin(predicted[2]!, cell, segments);
       // Every candidate's coordinates are read before any pair is separated.
       const grid: Map<number, Map<number, Map<number, number[]>>> = new Map();
       for (let b: number = 2; b < segments; ++b) {
-        const x: number = cellIndex(predicted, cell, b, 0);
-        const y: number = cellIndex(predicted, cell, b, 1);
-        const z: number = cellIndex(predicted, cell, b, 2);
+        const x: number = cellIndex(predicted, cell, b, 0, originX);
+        const y: number = cellIndex(predicted, cell, b, 1, originY);
+        const z: number = cellIndex(predicted, cell, b, 2, originZ);
         let rows: Map<number, Map<number, number[]>> | undefined = grid.get(x);
         if (rows === undefined) {
           rows = new Map();
@@ -365,9 +371,9 @@ export namespace AutoMovieEngineSoftBody {
       const candidates: number[] = [];
       let contacts: number = 0;
       for (let a: number = 0; a + 2 < segments; ++a) {
-        cordCellNeighbours(cellIndex(predicted, cell, a, 0), xs);
-        cordCellNeighbours(cellIndex(predicted, cell, a, 1), ys);
-        cordCellNeighbours(cellIndex(predicted, cell, a, 2), zs);
+        cordCellNeighbours(cellIndex(predicted, cell, a, 0, originX), xs);
+        cordCellNeighbours(cellIndex(predicted, cell, a, 1, originY), ys);
+        cordCellNeighbours(cellIndex(predicted, cell, a, 2, originZ), zs);
         candidates.length = 0;
         for (const x of xs) {
           const rows: Map<number, Map<number, number[]>> | undefined =
@@ -1870,50 +1876,7 @@ export namespace AutoMovieEngineSoftBody {
     particle: number,
     contacts: number,
   ) => number {
-    const still: SoftBodyEscape[] = colliders.flatMap(
-      (collider: IAutoMovieSoftCollider): SoftBodyEscape[] =>
-        collider.kind === "plane"
-          ? [prepareEscapePlane(collider)]
-          : collider.kind === "sphere"
-            ? [prepareEscapeSphere(collider)]
-            : collider.kind === "box"
-              ? [prepareEscapeBox(collider)]
-              : [],
-    );
-    return (
-      capsules: readonly IAutoMovieSoftBodyResolvedCapsule[] | null,
-    ): ((
-      predicted: Float64Array<ArrayBufferLike>,
-      particle: number,
-      contacts: number,
-    ) => number) => {
-      const escapes: SoftBodyEscape[] = [
-        ...still,
-        ...(capsules ?? []).map(prepareEscapeCapsule),
-      ];
-      return (
-        predicted: Float64Array<ArrayBufferLike>,
-        particle: number,
-        contacts: number,
-      ): number => {
-        const base: number = particle * 3;
-        let total: number = contacts;
-        // A projection counts when any coordinate changes.
-        for (const escape of escapes) {
-          const wasX: number = predicted[base];
-          const wasY: number = predicted[base + 1];
-          const wasZ: number = predicted[base + 2];
-          escape(predicted, base);
-          if (
-            predicted[base] !== wasX ||
-            predicted[base + 1] !== wasY ||
-            predicted[base + 2] !== wasZ
-          )
-            ++total;
-        }
-        return total;
-      };
-    };
+    return prepareSoftBodyContactProjection(colliders);
   }
 
   /**
@@ -2017,6 +1980,7 @@ export namespace AutoMovieEngineSoftBody {
     domain: ISoftDomain,
     state: string | null,
     authored: ReadonlySet<number> | undefined,
+    hasExternalCapsules: boolean = false,
   ): (boundary: IAutoMovieSoftBodyBoundarySample | null) => ISoftBodyIntegrator {
     const lattice: IAutoMovieSoftBodyDomain | null = "lattice" in domain ? domain : null;
     const indexed: IAutoMovieIndexedSoftCloth | null = "lattice" in domain ? null : domain;
@@ -2190,15 +2154,10 @@ export namespace AutoMovieEngineSoftBody {
               thickness: contact.thickness,
               friction,
             });
-    const projectContacts: (
-      capsules: readonly IAutoMovieSoftBodyResolvedCapsule[] | null,
-    ) => (
-      predicted: Float64Array<ArrayBufferLike>,
-      particle: number,
-      contacts: number,
-    ) => number = prepareProjectSoftBodyContacts(domain.colliders);
-    const fixedContacts =
-      domain.colliders.every((collider) => collider.kind !== "body-capsule")
+    const projectContacts: ReturnType<typeof prepareSoftBodyContactProjection> =
+      prepareSoftBodyContactProjection(domain.colliders);
+    const fixedContacts: SoftBodyContactProjection | undefined =
+      !hasExternalCapsules && domain.colliders.every((collider) => collider.kind !== "body-capsule")
         ? projectContacts(null)
         : undefined;
     const sweepBends:
@@ -2301,6 +2260,8 @@ export namespace AutoMovieEngineSoftBody {
         : skinned.targets(
             skinned.offsets(bonesByIndex(first!.bones!)),
           );
+    const skinProjection: prepareProjectSoftBodySkin.IResult | undefined =
+      skinned?.projection();
     const external: Set<number> = new Set();
     if (authored !== undefined && first !== null)
       for (const { particle } of first.anchors)
@@ -2431,6 +2392,7 @@ export namespace AutoMovieEngineSoftBody {
       lambda.fill(0);
       bendLambda.fill(0);
       tetherLambda.fill(0);
+      skinProjection?.placeBackStops(inverseMass, posed!.target, posed!.normal);
       for (let sweep: number = 0; sweep < domain.solver.iterations; ++sweep) {
         if (sweepBends !== null)
           sweepBends(predicted, inverseMass, bendLambda);
@@ -2448,20 +2410,67 @@ export namespace AutoMovieEngineSoftBody {
           tethered.project(predicted, inverseMass, tetherLambda);
         if (projectSelfContact !== null)
           projectSelfContact({ position, predicted, inverseMass });
-        if (skinned !== null)
-          skinned.projection.project(
-            predicted,
-            inverseMass,
-            posed!.target,
-            posed!.normal,
-          );
+        skinProjection?.project(predicted, inverseMass, posed!.target);
       }
 
-      const resolve: (
-        predicted: Float64Array<ArrayBufferLike>,
-        particle: number,
-        contacts: number,
-      ) => number = fixedContacts ?? projectContacts(boundary?.capsules ?? null);
+      const capsules: readonly IAutoMovieSoftBodyResolvedCapsule[] | null =
+        boundary?.capsules ?? null;
+      const hasCapsules: boolean = capsules !== null && capsules.length > 0;
+      const spatial: Map<string, IAutoMovieSoftBodyObserver.ICapsuleSpatialImpulse> | null =
+        hasCapsules && observer?.capsuleSpatialImpulses !== undefined
+          ? new Map()
+          : null;
+      const reaction: Map<string, IAutoMovieSoftBodyObserver.ICapsuleImpulse> | null =
+        hasCapsules && spatial === null && observer?.capsuleImpulses !== undefined
+          ? new Map()
+          : null;
+      // PBD reconstructs velocity from displacement over the step (Müller
+      // et al. 2007, Algorithm 1). Each capsule receives the opposite momentum
+      // change of its projection, before particle friction.
+      const resolve: SoftBodyContactProjection = fixedContacts ?? projectContacts(
+        capsules,
+        reaction === null
+          ? undefined
+          : (id, particle, dx, dy, dz): void => {
+              const mass: number = domain.mass[particle];
+              let entry: IAutoMovieSoftBodyObserver.ICapsuleImpulse | undefined =
+                reaction.get(id);
+              if (entry === undefined) {
+                entry = { id, impulse: { x: 0, y: 0, z: 0 } };
+                reaction.set(id, entry);
+              }
+              entry.impulse.x -= mass * (dx / dt);
+              entry.impulse.y -= mass * (dy / dt);
+              entry.impulse.z -= mass * (dz / dt);
+            },
+        spatial === null
+          ? undefined
+          : (id, particle, dx, dy, dz, rx, ry, rz): void => {
+              const mass: number = domain.mass[particle];
+              const impulse: IAutoMovieVector3 = {
+                x: -mass * (dx / dt),
+                y: -mass * (dy / dt),
+                z: -mass * (dz / dt),
+              };
+              const moment: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+                { x: rx, y: ry, z: rz },
+                impulse,
+              );
+              let entry: IAutoMovieSoftBodyObserver.ICapsuleSpatialImpulse | undefined =
+                spatial.get(id);
+              if (entry === undefined) {
+                entry = { id, impulse, angularImpulse: moment };
+                spatial.set(id, entry);
+              } else {
+                entry.impulse.x += impulse.x;
+                entry.impulse.y += impulse.y;
+                entry.impulse.z += impulse.z;
+                entry.angularImpulse.x += moment.x;
+                entry.angularImpulse.y += moment.y;
+                entry.angularImpulse.z += moment.z;
+              }
+            },
+      );
       for (let particle: number = 0; particle < count; ++particle) {
         if (inverseMass[particle] === 0) continue;
         const slot: number = skinSlot?.[particle] ?? -1;
@@ -2483,11 +2492,7 @@ export namespace AutoMovieEngineSoftBody {
             predicted[particle * 3 + 1] !== before[1] ||
             predicted[particle * 3 + 2] !== before[2])
         )
-          skinned!.projection.particles[slot]!.project(
-            predicted,
-            posed!.target,
-            posed!.normal,
-          );
+          skinProjection!.particles[slot]!.project(predicted, posed!.target);
       }
 
       for (let particle: number = 0; particle < count; ++particle) {
@@ -2526,6 +2531,16 @@ export namespace AutoMovieEngineSoftBody {
               bendLambda,
             }),
       );
+      if (observer?.capsuleSpatialImpulses !== undefined) {
+        const impulses: readonly IAutoMovieSoftBodyObserver.ICapsuleSpatialImpulse[] =
+          spatial === null ? [] : Array.from(spatial.values());
+        observer.capsuleImpulses?.(ticks, impulses);
+        observer.capsuleSpatialImpulses(ticks, impulses);
+      } else
+        observer?.capsuleImpulses?.(
+          ticks,
+          reaction === null ? [] : Array.from(reaction.values()),
+        );
     }
 
     function read(): IAutoMovieSoftBodyState {
@@ -2666,18 +2681,28 @@ export namespace AutoMovieEngineSoftBody {
    * step. Saving a preceding state copies the particle buffers once and allows
    * that step to be solved again with a revised boundary. A failure inside the
    * solve ends that integration. Boundary refusals leave it at its last step.
+   * An observer may read the opposite normal impulse of capsule projection
+   * and its angular impulse about the capsule's segment midpoint.
+   * The caller still supplies each capsule's resolved position and may use the
+   * impulse to place it at the next step.
+   *
+   * @param domain The soft body's authored material and collider domain.
+   * @param state Named rest state, or null to use the default rest state.
+   * @param externalCapsules Ids of independently placed capsules. Every boundary
+   *   resolves these ids as well as the domain's authored body-capsule ids.
    */
   export function prepareStepSoftBodyWithBoundaries(
     domain: ISoftDomain,
     state: string | null = null,
+    externalCapsules: readonly string[] = [],
   ): (initial: IAutoMovieSoftBodyBoundarySample) => ISoftBodyBoundaryIntegration {
     const authored: ReadonlySet<number> = new Set(
       domain.anchors.map((anchor: IAutoMovieSoftAnchor): number => anchor.particle),
     );
     const validate: ReturnType<typeof prepareSoftBodyBoundaryValidation> =
-      prepareSoftBodyBoundaryValidation(domain, authored);
+      prepareSoftBodyBoundaryValidation(domain, authored, externalCapsules);
     const begin: ReturnType<typeof prepareSoftBodyIntegrator> =
-      prepareSoftBodyIntegrator(domain, state, authored);
+      prepareSoftBodyIntegrator(domain, state, authored, externalCapsules.length > 0);
     return (
       initial: IAutoMovieSoftBodyBoundarySample,
     ): ISoftBodyBoundaryIntegration => {
@@ -2724,6 +2749,7 @@ export namespace AutoMovieEngineSoftBody {
   function prepareSoftBodyBoundaryValidation(
     domain: ISoftDomain,
     authored: ReadonlySet<number> | undefined,
+    externalCapsules: readonly string[] = [],
   ): (boundary: IAutoMovieSoftBodyBoundarySample, index: number) => void {
     const count: number = softBodyParticleCount(domain);
     const movingAnchorParticles: number[] = domain.anchors
@@ -2744,7 +2770,14 @@ export namespace AutoMovieEngineSoftBody {
     const skinBones: AutoMovieHumanoidBone[] = weightedBones(
       "lattice" in domain ? (domain.skin?.particles ?? []) : [],
     );
-    const authoredCapsules = new Set(bodyCapsuleIds);
+    const resolvedCapsules: ReadonlySet<string> = new Set([
+      ...bodyCapsuleIds,
+      ...externalCapsules,
+    ]);
+    const capsuleRequirement: string =
+      externalCapsules.length === 0 ? "authored body capsule" : "registered capsule";
+    const unknownCapsule: string =
+      externalCapsules.length === 0 ? "an authored body capsule" : "a registered capsule";
     const skinBoneIndexes: number[] = skinBones.map(
       (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
     );
@@ -2803,19 +2836,19 @@ export namespace AutoMovieEngineSoftBody {
               `soft body "${domain.id}" moving boundary[${index}] repeats capsule "${capsule.id}"`,
             );
           capsuleIds.add(capsule.id);
-          if (!authoredCapsules.has(capsule.id))
+          if (!resolvedCapsules.has(capsule.id))
             throw new Error(
-              `soft body "${domain.id}" moving boundary[${index}] capsule "${capsule.id}" is not an authored body capsule`,
+              `soft body "${domain.id}" moving boundary[${index}] capsule "${capsule.id}" is not ${unknownCapsule}`,
             );
           if (capsule.radius <= 0)
             throw new Error(
               `soft body "${domain.id}" moving boundary[${index}] capsule radius must be positive`,
             );
         }
-        for (const id of bodyCapsuleIds)
+        for (const id of resolvedCapsules)
           if (!capsuleIds.has(id))
             throw new Error(
-              `soft body "${domain.id}" moving boundary[${index}] is missing authored body capsule "${id}"`,
+              `soft body "${domain.id}" moving boundary[${index}] is missing ${capsuleRequirement} "${id}"`,
             );
         if (skinBones.length === 0) return;
         const bones: readonly IAutoMovieResolvedBone[] = boundary.bones ?? [];
@@ -3096,7 +3129,7 @@ interface ISoftBodySkinned {
   targets: (
     offsets: readonly number[],
   ) => (bones: IAutoMovieResolvedBones) => prepareSoftBodySkinTargets.IResult;
-  projection: prepareProjectSoftBodySkin.IResult;
+  projection: () => prepareProjectSoftBodySkin.IResult;
 }
 
 /*
@@ -3126,29 +3159,55 @@ interface ISoftBodyTethered {
   ) => void;
 }
 
-/*
- * A segment's grid cell along one axis, from its midpoint.
- */
+/** Beyond this index, binary64 loses quarter-cell steps. */
+const CORD_GRID_CELL_LIMIT: number = 2 ** 51;
+
+/** Choose a fixed origin when the cord can reach the grid's precision limit. */
+function cordGridOrigin(at: number, width: number, segments: number): number {
+  // Every frozen link spans at most one cell. Allow room for a live query
+  // just outside the frozen range after earlier projections move its ends.
+  return Math.abs(at / width) + segments + 4 < CORD_GRID_CELL_LIMIT ? 0 : at;
+}
+
+/** A segment's midpoint cell along one axis in the pass's fixed grid. */
 function cellIndex(
   predicted: Float64Array<ArrayBufferLike>,
   cell: number,
   s: number,
   axis: number,
+  origin: number,
 ): number {
-  return Math.floor(
-    (predicted[s * 3 + axis] + predicted[(s + 1) * 3 + axis]) / 2 / cell,
-  );
+  const at: number = s * 3 + axis;
+  const start: number = predicted[at]! - origin;
+  const end: number = predicted[at + 3]! - origin;
+  const sum: number = start + end;
+  // Halve before adding if the sum overflows. A live endpoint that has moved
+  // too far to subtract the origin first uses the world midpoint instead.
+  const midpoint: number =
+    Math.abs(sum) <= Number.MAX_VALUE
+      ? sum / 2
+      : Math.abs(start) <= Number.MAX_VALUE && Math.abs(end) <= Number.MAX_VALUE
+        ? start / 2 + end / 2
+        : predicted[at]! / 2 + predicted[at + 3]! / 2 - origin;
+  return Math.floor(midpoint / cell);
 }
 
-/** Enumerate the distinct cells at distance at most one along an axis. */
+/** Enumerate the nearby cells of a live source along one axis. */
 function cordCellNeighbours(centre: number, cells: number[]): void {
-  cells.length = 0;
-  for (let offset: number = -1; offset <= 1; ++offset) {
-    const cell: number = centre + offset;
-    // At large indices an offset can round to the centre or two cells away.
-    if ((offset === 0 || cell !== centre) && Math.abs(cell - centre) <= 1)
-      cells.push(cell);
+  const magnitude: number = Math.abs(centre);
+  if (magnitude < CORD_GRID_CELL_LIMIT - 2) {
+    cells.length = 3;
+    cells[0] = centre - 1;
+    cells[1] = centre;
+    cells[2] = centre + 1;
+    return;
   }
+  cells.length = 0;
+  // Frozen cells are below the limit. At the fringe, allow two extra cells
+  // for rounded midpoint and quotient arithmetic before excluding the axis.
+  if (magnitude <= CORD_GRID_CELL_LIMIT + 3)
+    for (let offset: number = -3; offset <= 3; ++offset)
+      cells.push(centre + offset);
 }
 
 /*
@@ -3655,18 +3714,99 @@ type SoftBodyEscape = (
   base: number,
 ) => void;
 
+type SoftBodyContactProjection = (
+  predicted: Float64Array<ArrayBufferLike>,
+  particle: number,
+  contacts: number,
+) => number;
+
+type SoftBodyCapsuleReaction = (
+  id: string,
+  particle: number,
+  dx: number,
+  dy: number,
+  dz: number,
+) => void;
+
+type SoftBodyCapsuleSpatialReaction = (
+  id: string,
+  particle: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  rx: number,
+  ry: number,
+  rz: number,
+) => void;
+
+function prepareSoftBodyContactProjection(
+  colliders: readonly IAutoMovieSoftCollider[],
+): (
+  capsules: readonly IAutoMovieSoftBodyResolvedCapsule[] | null,
+  react?: SoftBodyCapsuleReaction,
+  reactSpatial?: SoftBodyCapsuleSpatialReaction,
+) => SoftBodyContactProjection {
+  const still: SoftBodyEscape[] = colliders.flatMap(
+    (collider: IAutoMovieSoftCollider): SoftBodyEscape[] =>
+      collider.kind === "plane"
+        ? [prepareEscapePlane(collider)]
+        : collider.kind === "sphere"
+          ? [prepareEscapeSphere(collider)]
+          : collider.kind === "box"
+            ? [prepareEscapeBox(collider)]
+            : [],
+  );
+  return (capsules, react, reactSpatial): SoftBodyContactProjection => {
+    const escapes: SoftBodyEscape[] = [
+      ...still,
+      ...(capsules ?? []).map((capsule): SoftBodyEscape =>
+        prepareEscapeCapsule(capsule, react, reactSpatial),
+      ),
+    ];
+    return (predicted, particle, contacts): number => {
+      const base: number = particle * 3;
+      let total: number = contacts;
+      for (const escape of escapes) {
+        const wasX: number = predicted[base];
+        const wasY: number = predicted[base + 1];
+        const wasZ: number = predicted[base + 2];
+        escape(predicted, base);
+        if (
+          predicted[base] !== wasX ||
+          predicted[base + 1] !== wasY ||
+          predicted[base + 2] !== wasZ
+        ) ++total;
+      }
+      return total;
+    };
+  };
+}
+
 /*
  * Prepare the escape from a capsule's nearest segment point; zero axial distance
  * uses the original deterministic fallback axis.
  */
 function prepareEscapeCapsule(
   capsule: IAutoMovieSoftBodyResolvedCapsule,
+  react?: SoftBodyCapsuleReaction,
+  reactSpatial?: SoftBodyCapsuleSpatialReaction,
 ): SoftBodyEscape {
   const sx: number = capsule.to.x - capsule.from.x;
   const sy: number = capsule.to.y - capsule.from.y;
   const sz: number = capsule.to.z - capsule.from.z;
   const span: number = sx * sx + sy * sy + sz * sz;
+  const center: IAutoMovieVector3 | null =
+    reactSpatial === undefined
+      ? null
+      : {
+          x: capsule.from.x + sx / 2,
+          y: capsule.from.y + sy / 2,
+          z: capsule.from.z + sz / 2,
+        };
   return (predicted: Float64Array<ArrayBufferLike>, base: number): void => {
+    const x: number = predicted[base];
+    const y: number = predicted[base + 1];
+    const z: number = predicted[base + 2];
     const along: number =
       span === 0
         ? 0
@@ -3674,18 +3814,18 @@ function prepareEscapeCapsule(
             0,
             Math.min(
               1,
-              ((predicted[base] - capsule.from.x) * sx +
-                (predicted[base + 1] - capsule.from.y) * sy +
-                (predicted[base + 2] - capsule.from.z) * sz) /
+              ((x - capsule.from.x) * sx +
+                (y - capsule.from.y) * sy +
+                (z - capsule.from.z) * sz) /
                 span,
             ),
           );
     const closestX: number = capsule.from.x + sx * along;
     const closestY: number = capsule.from.y + sy * along;
     const closestZ: number = capsule.from.z + sz * along;
-    let dx: number = predicted[base] - closestX;
-    let dy: number = predicted[base + 1] - closestY;
-    let dz: number = predicted[base + 2] - closestZ;
+    let dx: number = x - closestX;
+    let dy: number = y - closestY;
+    let dz: number = z - closestZ;
     let reached: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (reached >= capsule.radius) return;
     if (reached === 0) {
@@ -3718,9 +3858,27 @@ function prepareEscapeCapsule(
       reached = reached === 0 ? 1 : reached;
     }
     const factor: number = capsule.radius / reached;
-    predicted[base] = closestX + dx * factor;
-    predicted[base + 1] = closestY + dy * factor;
-    predicted[base + 2] = closestZ + dz * factor;
+    const nextX: number = closestX + dx * factor;
+    const nextY: number = closestY + dy * factor;
+    const nextZ: number = closestZ + dz * factor;
+    predicted[base] = nextX;
+    predicted[base + 1] = nextY;
+    predicted[base + 2] = nextZ;
+    if (react !== undefined && (nextX !== x || nextY !== y || nextZ !== z))
+      react(capsule.id, base / 3, nextX - x, nextY - y, nextZ - z);
+    else if (
+      reactSpatial !== undefined && (nextX !== x || nextY !== y || nextZ !== z)
+    )
+      reactSpatial(
+        capsule.id,
+        base / 3,
+        nextX - x,
+        nextY - y,
+        nextZ - z,
+        nextX - center!.x,
+        nextY - center!.y,
+        nextZ - center!.z,
+      );
   };
 }
 

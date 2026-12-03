@@ -2,26 +2,16 @@ import { AutoMovieEngineProjection } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import { namedFacts } from "../../internal/predicates";
-
-const camera: Parameters<
-  typeof AutoMovieEngineProjection.intersectsPerspectiveFrustumSphere
->[0]["camera"] = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};
+import { perspectiveSphereLens } from "../../internal/perspectiveSphereLens";
 
 function visible(
   center: { x: number; y: number; z: number },
   radius: number,
 ): boolean {
   return AutoMovieEngineProjection.intersectsPerspectiveFrustumSphere({
-    camera,
+    ...perspectiveSphereLens,
     center,
     radius,
-    near: 1,
-    far: 10,
-    halfY: 0.5,
-    aspect: 2,
   });
 }
 

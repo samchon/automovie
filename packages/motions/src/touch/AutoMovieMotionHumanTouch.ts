@@ -15,6 +15,7 @@ import type {
 import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanMeeting } from "../authoring/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
@@ -29,12 +30,15 @@ export namespace AutoMovieMotionHumanTouch {
   /**
    * Touch a named region or affordance with one or both hands. The approach,
    * stroke, hold and return follow the declared touch kind and effector.
+   * A still fingertip touch to the performer's shoulder keeps the fingers
+   * relaxed and brings the elbow forward.
    *
    * @param context The occurrence with its touch parameters.
    * @param repetition The fixed seconds per repetition for a measured touch row.
    * @returns The prepared touch, with its contact and release events.
    * @throws {AutoMovieMotionHumanRefusal} When the touch parameters or reach
    *   cannot be admitted.
+   * @mechanics delegated
    */
   export function touch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
@@ -51,6 +55,7 @@ export namespace AutoMovieMotionHumanTouch {
    * @param context The performer, partner, region, hold and optional role.
    * @returns The prepared approach, contact and parting.
    * @throws {AutoMovieMotionHumanRefusal} For an unreachable region or invalid hand role.
+   * @mechanics delegated
    */
   export function kiss(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
@@ -95,6 +100,7 @@ export namespace AutoMovieMotionHumanTouch {
    * @returns The prepared meeting.
    * @throws {AutoMovieMotionHumanRefusal} As the meeting refuses the roles or
    *   their reach.
+   * @mechanics delegated
    */
   export function highFive(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHighFive.IParams>,
@@ -121,14 +127,7 @@ export namespace AutoMovieMotionHumanTouch {
           },
         ],
         ...(params.prop === undefined ? {} : { prop: params.prop }),
-        ...(params.window?.start === undefined
-          ? {}
-          : {
-              time: params.window.start,
-              ...(params.window.end === undefined
-                ? {}
-                : { hold: params.window.end - params.window.start }),
-            }),
+        ...(params.window === undefined ? {} : { window: params.window }),
       });
     const frame: IAutoMovieRigidTransform = shared.frames[role]!;
     const target: IAutoMovieMotionFrameTarget = {
@@ -142,6 +141,9 @@ export namespace AutoMovieMotionHumanTouch {
     // five's initiator raises its held palm onto the contact from below.
     const strikes: boolean =
       params.prop !== undefined || kind !== "low" || role === "responder";
+    const clearance: number | undefined = strikes
+      ? AutoMovieMotionHumanFrame.distance(context, "hand", 0.5)
+      : undefined;
     const goal: IAutoMovieMotionHumanEffectorGoal = {
       effector:
         params.prop === undefined
@@ -151,12 +153,7 @@ export namespace AutoMovieMotionHumanTouch {
       align: "frame",
       approach: { x: 0, y: 1, z: 0 },
       track: "frozen",
-      ...(strikes
-        ? {
-            setback: context.body.measure.hand / 2,
-            retreat: context.body.measure.hand / 2,
-          }
-        : {}),
+      ...(clearance === undefined ? {} : { setback: clearance, retreat: clearance }),
     };
     const phases: IAutoMovieMotionHumanPhases<
       "start" | "approach" | "meet" | "rebound" | "end"
@@ -165,7 +162,7 @@ export namespace AutoMovieMotionHumanTouch {
         { name: "approach", length: shared.time, fixed: true, event: false },
         {
           name: "meet",
-          length: shared.meeting.instants.relax - shared.meeting.instants.stroke,
+          length: AutoMovieMotionHumanMeeting.dwell(shared),
           still: true,
           fixed: true,
         },

@@ -16,7 +16,10 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { prepareBaseRopeStations } from "../../authoring/internal/prepareBaseRopeStations";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareRopeFastSlide } from "./prepareRopeFastSlide";
+import { prepareRopeRappel } from "./prepareRopeRappel";
 import { ropeHolds } from "./ropeHolds";
 import { ropeLine } from "./ropeLine";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
@@ -50,6 +53,10 @@ export namespace ropeSupport {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRope.IParams>,
     p: UprightP,
   ): IAutoMovieMotionHumanPrepared {
+    if (p.kind === "descend" && p.style !== undefined)
+      return p.style === "rappel"
+        ? prepareRopeRappel(context, p)
+        : prepareRopeFastSlide(context, p);
     const measure: IAutoMovieMotionHumanActionContext["body"]["measure"] =
       context.body.measure;
     // The defaults the plan reads, each with the use it reports, in the order
@@ -97,10 +104,9 @@ export namespace ropeSupport {
       p.kind === "descend"
         ? { left: entered("leftHand"), right: entered("rightHand") }
         : undefined;
+    const rise: number = p.kind === "climb" ? Math.max(0, p.rise) : 0;
     const top: number =
-      p.kind === "climb"
-        ? start + Math.max(0, p.rise)
-        : Math.max(hands!.left.y, hands!.right.y);
+      p.kind === "climb" ? start + rise : Math.max(hands!.left.y, hands!.right.y);
     if (top > line.high.y)
       throw ropeLine.refusal(
         p.kind === "climb" ? "rise" : "line",
@@ -147,8 +153,8 @@ export namespace ropeSupport {
         ),
       };
     }
-    function locked(right: number, left: number): IAutoMovieMotionHumanBase.IHold[] {
-      const height: number = Math.min(right, left) - depth * measure.hipHeight;
+    function locked(lower: number): IAutoMovieMotionHumanBase.IHold[] {
+      const height: number = lower - depth * measure.hipHeight;
       return [lock("left", height), lock("right", height)];
     }
     // The floor: where the climb stood, or behind the rope for a descent's
@@ -199,41 +205,50 @@ export namespace ropeSupport {
         : undefined;
     const steps: ropeHolds.IStep[] = [];
     if (p.kind === "climb") {
-      // Grip, lock, then each cycle the lower hand passes the upper by a
-      // step and the lock is drawn up below the lower hand.
-      let right: number = start;
-      let left: number = start - step;
+      // Grip and lock, then draw up the lock whenever the lower hand rises.
+      const stations: ReturnType<typeof prepareBaseRopeStations> =
+        prepareBaseRopeStations(start, step, rise);
+      const heights: Record<AutoMovieHumanSide, number> = {
+        right: start,
+        left: start - step,
+      };
+      const grips: Record<AutoMovieHumanSide, IAutoMovieMotionHumanBase.IHold> = {
+        right: hand("right", heights.right),
+        left: hand("left", heights.left),
+      };
+      let lower: number = heights.left;
+      let feet: IAutoMovieMotionHumanBase.IHold[] = locked(lower);
       steps.push(
         stance("floor", [ground("left"), ground("right")], UPRIGHT),
         stance(
           "grip",
-          [ground("left"), ground("right"), hand("right", right), hand("left", left)],
+          [ground("left"), ground("right"), grips.right, grips.left],
           undefined,
         ),
-        stance(
-          "lock",
-          [hand("right", right), hand("left", left), ...locked(right, left)],
-          CLIMB,
-        ),
+        stance("lock", [grips.right, grips.left, ...feet], CLIMB),
       );
-      while (Math.min(right, left) < top - step) {
-        const held: IAutoMovieMotionHumanBase.IHold[] = locked(right, left);
-        if (right <= left) right += 2 * step;
-        else left += 2 * step;
+      for (const { side, height } of stations) {
+        heights[side] = height;
+        grips[side] = hand(side, height);
         steps.push(
           stance(
             `hand${steps.length}`,
-            [hand("right", right), hand("left", left), ...held],
+            [grips.right, grips.left, ...feet],
             CLIMB,
           ),
         );
-        steps.push(
-          stance(
-            `lock${steps.length}`,
-            [hand("right", right), hand("left", left), ...locked(right, left)],
-            CLIMB,
-          ),
-        );
+        const next: number = Math.min(heights.right, heights.left);
+        if (next !== lower) {
+          lower = next;
+          feet = locked(lower);
+          steps.push(
+            stance(
+              `lock${steps.length}`,
+              [grips.right, grips.left, ...feet],
+              CLIMB,
+            ),
+          );
+        }
       }
     } else {
       // A descent from where the entering hands hold the rope: each cycle the
@@ -251,7 +266,7 @@ export namespace ropeSupport {
       let right: number = hands!.right.y;
       let left: number = hands!.left.y;
       // The feet's holds of the last stance, the left then the right.
-      let feet: IAutoMovieMotionHumanBase.IHold[] = locked(right, left);
+      let feet: IAutoMovieMotionHumanBase.IHold[] = locked(Math.min(right, left));
       steps.push(
         stance(
           "onRope",
@@ -263,7 +278,7 @@ export namespace ropeSupport {
         if (right >= left) right -= 2 * step;
         else left -= 2 * step;
         const held: IAutoMovieMotionHumanBase.IHold[] = feet;
-        feet = locked(right, left);
+        feet = locked(Math.min(right, left));
         steps.push(
           stance(
             `hand${steps.length}`,
@@ -316,7 +331,7 @@ export namespace ropeSupport {
       phases: clock.phases,
       base: {
         ...AutoMovieMotionHumanBase.hang(context, clock),
-        ends: { kind: "standing" },
+        ends: p.kind === "climb" ? { kind: "hanging" } : { kind: "standing" },
       },
       parts: [
         prepareHumanPart({

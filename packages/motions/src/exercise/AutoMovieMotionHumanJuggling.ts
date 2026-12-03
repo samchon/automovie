@@ -37,6 +37,7 @@ export namespace AutoMovieMotionHumanJuggling {
    * @returns The prepared hand course, launches and catches.
    * @throws {AutoMovieMotionHumanRefusal} For unordered phases, an invalid
    *   siteswap, mismatched entry custody or a pattern that cannot fit the clock.
+   * @mechanics delegated
    */
   export function juggle(
     context: IAutoMovieMotionHumanActionContext<IParams>,

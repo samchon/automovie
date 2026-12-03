@@ -1,7 +1,11 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanArmTrajectory,
@@ -15,7 +19,10 @@ import { humanArmPlannedPlanned } from "../../compose/internal/AutoMovieMotionHu
 import type { HumanReachTrajectoryRead } from "../../compose/internal/HumanReachTrajectoryRead";
 import { prepareHumanArmPlayedWritten } from "../../compose/internal/humanArmPlayedWritten";
 import { prepareHumanClearanceSubjectsKeeper } from "../../compose/internal/humanClearanceSubjectsKeeper";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
+import { prepareHumanKeptReachAdmission } from "./prepareHumanKeptReachAdmission";
+import { prepareHumanReachPartnerClearance } from "./prepareHumanReachPartnerClearance";
 
 /* Plan clearance over the swept arm, then play the joints that were checked. */
 export function prepareHumanKeptReach(
@@ -29,27 +36,74 @@ export function prepareHumanKeptReach(
   );
   const keep: ReturnType<typeof prepareHumanClearanceSubjectsKeeper> =
     prepareHumanClearanceSubjectsKeeper(context, props.keep);
+  const partner =
+    props.keep.onPartner === undefined
+      ? undefined
+      : prepareHumanReachPartnerClearance(context, props.keep.onPartner);
   const { share }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const rise: (ratio: number) => number = props.rise ?? share;
-  const played: IAutoMovieMotionHumanArmTrajectory.Played = humanArmPlannedPlanned(
-    context.body,
-    span,
-    [{
-      side,
-      rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
-      goal: (posture, t) => keep(props.goal(posture, t), t),
-      weight: (t: number): number => {
-        if (t < span.ready) return rise((t - span.start) / (span.ready - span.start));
-        if (t <= span.relax) return 1;
-        return 1 - share((t - span.relax) / (span.end - span.relax));
-      },
-      ...(props.on === undefined ? {} : { on: props.on }),
-    }],
-    before,
-  )[0]!;
+  const arm: IAutoMovieMotionHumanArmPlanned.IPlanned = {
+    side,
+    rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
+    goal: (posture, t): IAutoMovieHumanLimbGoal => {
+      const goal: IAutoMovieHumanLimbGoal = props.goal(posture, t);
+      if (partner === undefined) return keep(goal, t);
+      const { clear, rests } = partner(t);
+      return keep(
+        {
+          ...goal,
+          clear: goal.clear === undefined ? clear : [...goal.clear, ...clear],
+          rests: goal.rests === undefined ? rests : [...goal.rests, ...rests],
+        },
+        t,
+      );
+    },
+    weight: (t: number): number => {
+      if (t < span.ready) return rise((t - span.start) / (span.ready - span.start));
+      if (t <= span.relax) return 1;
+      return 1 - share((t - span.relax) / (span.end - span.relax));
+    },
+    ...(props.on === undefined ? {} : { on: props.on }),
+  };
+  const plan = (
+    span: IAutoMovieMotionHumanArmPlanned.ISpan,
+  ): IAutoMovieMotionHumanArmTrajectory.Played =>
+    humanArmPlannedPlanned(context.body, span, [arm], before)[0]!;
   const write: ReturnType<typeof prepareHumanArmPlayedWritten> =
     prepareHumanArmPlayedWritten(side);
+  let refined = span;
+  let played = plan(refined);
+  if (props.keep.onPartner !== undefined) {
+    const admit = prepareHumanKeptReachAdmission(context, side, props.keep.onPartner);
+    for (let attempt = 0; ; ++attempt) {
+      const overlap = admit(refined, (t) => {
+        const arm = played(t);
+        return write(before(t), arm, arm.digits);
+      });
+      if (overlap.length === 0) break;
+      const worst = overlap.reduce((a, b) => a.depth >= b.depth ? a : b);
+      if (attempt === 2)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis: "region",
+          value: worst.depth,
+          feasible: {
+            kind: "range",
+            minimum: 0,
+            maximum: AutoMovieEngineFilmTolerance.SELF,
+            unit: "m",
+          },
+          reason: `the displayed arm overlaps the partner by ${(worst.depth * 1000).toFixed(1)} mm at ${worst.time.toFixed(3)} s`,
+          fix: "stage the body nearer the touched side or allow more room for the arm",
+        });
+      refined = {
+        ...refined,
+        knots: [...new Set([...(refined.knots ?? []), ...overlap.map(({ time }) => time)])],
+      };
+      played = plan(refined);
+    }
+  }
   return {
     type: "posture",
     name: `reach.keep.${side}.${span.start}.${span.end}`,

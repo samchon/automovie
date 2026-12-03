@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { dampedOscillator } from "./internal/secondary/dampedOscillator";
 
 /** Free damped response and compressive support about a loaded rest state. */
@@ -21,6 +22,87 @@ export namespace AutoMovieEngineMotionOscillator {
     const w: number = omega(props);
     const { state, damping } = props;
     return dampedOscillator.prepareDampedOscillator(w, damping)(state, ZERO, ZERO);
+  }
+
+  /**
+   * Prepare the reciprocal response of two masses joined by a linear spring.
+   *
+   * The shared centre moves at constant velocity. The offset from the first
+   * mass to the second follows the free damped oscillator about its rest, with
+   * frequency defined for the reduced mass. If that mass is `m`, stiffness is
+   * `m * w²` and its damping coefficient is `2 * m * w * damping`. The rest
+   * offset is a fixed world vector. The reader takes constant work per sample.
+   *
+   * The oscillator's energy cannot increase. Its initial energy bounds the
+   * offset error for the whole response, including any initial relative speed.
+   *
+   * @see {@link https://ocw.mit.edu/courses/res-8-009-introduction-to-oscillations-and-waves-summer-2017/mitres_8_009su17_pset_4.pdf#page=2 MIT Introduction to Oscillations and Waves, Problem Set 4, problem 3}
+   * @throws {Error} If either mass or frequency is nonpositive or damping is negative.
+   */
+  export function preparePair(
+    props: IAutoMovieMotionOscillator.IPair,
+  ): IAutoMovieMotionOscillator.IPairResponse {
+    const { first, second, damping }: IAutoMovieMotionOscillator.IPair = props;
+    if (first.mass <= 0 || second.mass <= 0)
+      throw new Error(
+        "AutoMovieEngineMotionOscillator: both spring masses must be positive",
+      );
+
+    const w: number = omega(props);
+    const scale: number = Math.max(first.mass, second.mass);
+    const firstWeight: number = first.mass === scale ? 1 : first.mass / scale;
+    const secondWeight: number = second.mass === scale ? 1 : second.mass / scale;
+    const totalWeight: number = firstWeight + secondWeight;
+    const firstShare: number = firstWeight / totalWeight;
+    const secondShare: number = secondWeight / totalWeight;
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      AutoMovieEngineVector3.scale(first.value, firstShare),
+      second.value,
+      secondShare,
+    );
+    const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      AutoMovieEngineVector3.scale(first.rate, firstShare),
+      second.rate,
+      secondShare,
+    );
+    const restOffset: IAutoMovieVector3 = { ...props.restOffset };
+    const state: IAutoMovieMotionOscillator.IState = {
+      value: AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.subtract(second.value, first.value),
+        restOffset,
+      ),
+      rate: AutoMovieEngineVector3.subtract(second.rate, first.rate),
+    };
+    const relative: (t: number) => IAutoMovieMotionOscillator.IState =
+      dampedOscillator.prepareDampedOscillator(w, damping)(state, ZERO, ZERO);
+    return {
+      extensionBound: Math.hypot(
+        AutoMovieEngineVector3.length(state.value),
+        AutoMovieEngineVector3.length(state.rate) / w,
+      ),
+      at(t: number): IAutoMovieMotionOscillator.IPairSample {
+        const { value, rate }: IAutoMovieMotionOscillator.IState = relative(t);
+        const offset: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          restOffset,
+          value,
+        );
+        const position: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+          centre,
+          velocity,
+          t,
+        );
+        return {
+          first: {
+            value: AutoMovieEngineVector3.addScaled(position, offset, -secondShare),
+            rate: AutoMovieEngineVector3.addScaled(velocity, rate, -secondShare),
+          },
+          second: {
+            value: AutoMovieEngineVector3.addScaled(position, offset, firstShare),
+            rate: AutoMovieEngineVector3.addScaled(velocity, rate, firstShare),
+          },
+        };
+      },
+    };
   }
 
   /** The normal component of an arriving mass over a spring-damper support. */

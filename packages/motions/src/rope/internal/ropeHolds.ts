@@ -20,7 +20,7 @@ import { ropeLine } from "./ropeLine";
 
 /*
  * The holds and the clock a rope crossing hangs on (`ropeSupport`,
- * `ropeTraverse`): a hold is a frame offset from the rope's line, turned so
+ * `prepareBaseRopeTraverse`): a hold is a frame offset from the rope's line, turned so
  * its outward normal faces where the contact presses from, and a crossing's
  * stances are reached one after another on a sequence of named phases.
  */

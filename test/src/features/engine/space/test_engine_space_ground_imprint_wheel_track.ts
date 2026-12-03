@@ -1,11 +1,9 @@
 import { AutoMovieEngineGroundImprint } from "@automovie/engine";
-import type {
-  IAutoMovieMotionGround,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionGround } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+import { wheelTrackSection } from "./wheelTrackSection";
 
 /**
  * A wheel track prepared from fixed sections persists after the wheel leaves.
@@ -15,6 +13,9 @@ import { nclose } from "../../internal/nclose";
  * 2. Read active sink on either side of the section handoff and after release.
  * 3. Replay the same loads on rigid ground with no track or sink.
  *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes the order of the two wheel sections, the active sink during their handoff, the retained track and the rigid ground case.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares authored wheel contacts through the public imprint operation and observes the timeline of prints, the sampled ground and the active sink.
+ * @evidence contracts/development/testing.md#independent-expectations Each section covers one square metre. The first load reaches the 0.06 m cap, the second sinks by 0.04 m, and the second section's outer cell interpolates halfway back to grade at 0.125 m.
  */
 export function test_engine_space_ground_imprint_wheel_track(): void {
   const ground: IAutoMovieMotionGround = {
@@ -28,8 +29,8 @@ export function test_engine_space_ground_imprint_wheel_track(): void {
     spacing: 0.25,
   };
   const contacts: readonly AutoMovieEngineGroundImprint.IContact[] = [
-    section(0.5, 1, 0, 800),
-    section(1, 1.5, 2, 400),
+    wheelTrackSection(0.5, 1, 0, 800),
+    wheelTrackSection(1, 1.5, 2, 400),
   ];
   const prepared = AutoMovieEngineGroundImprint.prepare({
     ground,
@@ -78,23 +79,4 @@ export function test_engine_space_ground_imprint_wheel_track(): void {
     rigid.value.prints.length === 0 &&
     rigid.value.sunk(1)(1) === 0,
   );
-}
-
-function section(
-  start: number,
-  end: number,
-  x: number,
-  load: number,
-): AutoMovieEngineGroundImprint.IContact {
-  return {
-    start,
-    end,
-    load,
-    outline: (): readonly IAutoMovieVector3[] => [
-      { x, y: 0, z: -0.25 },
-      { x, y: 0, z: 0.25 },
-      { x: x + 2, y: 0, z: 0.25 },
-      { x: x + 2, y: 0, z: -0.25 },
-    ],
-  };
 }

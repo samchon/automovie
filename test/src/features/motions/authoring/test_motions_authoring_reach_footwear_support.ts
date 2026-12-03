@@ -29,7 +29,12 @@ import { motionHumanHeld } from "../../../../../packages/motions/src/compose/int
 import { planHumanAction } from "../../../../../packages/motions/src/compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
 import { prepareWardrobeFootBend } from "../../../../../packages/motions/src/dressing/internal/prepareWardrobeFootBend";
+import {
+  prepareWardrobeFootHandEnvelope,
+  prepareWardrobeFootPullRoll,
+} from "../../../../../packages/motions/src/dressing/internal/wardrobeFootClearance";
 import { wardrobeFootPassage } from "../../../../../packages/motions/src/dressing/internal/wardrobeFootPassage";
+import { wardrobeHands } from "../../../../../packages/motions/src/dressing/internal/wardrobeHands";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -45,8 +50,8 @@ import { wardrobeTemplatePlanFixtures } from "../dressing/wardrobeTemplatePlanFi
  * 2. Read the support during the approach at 1.0776 placed seconds, corresponding
  *    to .898 natural seconds, on the admitted presentation with the most pitch.
  * 3. At the placed opening at 2.1552 s, match the wrist solver's opposite thigh
- *    obstacle to the displayed bone. Read the hovering, passage and fitted pole
- *    in reverse order and share the hover with the slide.
+ *    obstacle to the displayed bone. Read the poles prepared from that support,
+ *    the toe passage and the seated heel in reverse order.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the isolated seated passage and the placed diagnostic instant.
  * @evidence contracts/development/testing.md#behavioral-verification Passes the actual lower-body plan through the prepared posture and goal tracks.
@@ -95,11 +100,22 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
   const grip = motionHumanHeld(context, "left", shoe.subject);
   const frame = AutoMovieEngineRigidTransform.prepareParent(grip.frame);
   const wrist = HumanHand.preparePlace(body, "left", "grip");
+  const wristOf = (shoe: IAutoMovieRigidTransform): IAutoMovieMotionHumanHand.IWrist => {
+    const { position, rotation } = frame(shoe);
+    return wrist(position, rotation);
+  };
+  const pull = wardrobeHands.site(shoe, "hold", "handle");
+  const envelope = prepareWardrobeFootHandEnvelope(body, "left", context.entry.pose);
   const passage = wardrobeFootPassage(
     context, "right", "left", false,
-    (shoe) => {
-      const { position, rotation }: IAutoMovieRigidTransform = frame(shoe);
-      return wrist(position, rotation).point;
+    {
+      opening: wardrobeHands.site(shoe, "opening", "aperture"),
+      wear: wardrobeHands.site(shoe, "wear", "socket"),
+      pull,
+      fingerHeight: (shoe, wrist) =>
+        envelope.height(shoe, { position: wrist.point, rotation: wrist.rotation }),
+      wrist: wristOf,
+      clearWrist: prepareWardrobeFootPullRoll(body, "right", pull),
     },
   );
   const at: number = 0.898;
@@ -203,66 +219,42 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
   assert.ok(vclose(obstacle.pose.position, expectedThigh.position));
   assert.ok(qclose(obstacle.pose.rotation, expectedThigh.rotation));
 
-  const placedGrip: IAutoMovieRigidTransform = frame(challenged.placed);
-  const pin: IAutoMovieMotionHumanHand.IWrist = wrist(
-    placedGrip.position,
-    placedGrip.rotation,
-  );
+  const pin: IAutoMovieMotionHumanHand.IWrist =
+    challenged.rolledWrist ?? wristOf(challenged.placed);
   const bind = prepareWardrobeFootBend.placed(body, "left");
   const fit = bind(hovered);
   const transition: number =
     placedOpening + 1.4 * (challenged.transition - opening);
   const passing = bind(challenged.plan.posture(challenged.transition));
   const worn = bind(challenged.worn);
+  const sliding: number = 1.6;
   const expected = {
+    slide: fit(wristOf(challenged.beside)),
     opening: fit(pin),
     transition: passing(pin),
     clear: worn(pin),
   };
-  let preparations: number = 0;
-  let fits: number = 0;
-  function count(read: typeof fit): typeof fit {
-    return (goal): IAutoMovieVector3 => {
-      ++fits;
-      return read(goal);
-    };
-  }
-  const bendAt = prepareWardrobeFootBend({
-    approach: 1.2 * (0.62 + 2.4 * 0.24),
-    opening: placedOpening,
-    clear: placedClear,
-    transition,
-    heldWrist: pin,
-    remove: false,
-    worn: count(worn),
-    passing: count(passing),
-    hover: () => {
-      ++preparations;
-      return count(fit);
-    },
-    solve: () => assert.fail("the slide and pin both have prepared geometry"),
-  });
-  assert.ok(vclose(bendAt(placedClear, challenged.worn, pin), expected.clear));
-  assert.ok(
-    vclose(
-      bendAt(transition, challenged.plan.posture(challenged.transition), pin),
-      expected.transition,
-    ),
+  const transport = entry[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition;
+  const bendAt = prepareWardrobeFootBend(
+    [
+      { time: sliding, bend: expected.slide },
+      { time: placedOpening, bend: expected.opening },
+      { time: transition, bend: expected.transition },
+      { time: placedClear, bend: expected.clear },
+    ],
+    transport,
   );
-  assert.ok(vclose(bendAt(placedOpening, hovered, pin), expected.opening));
-  const beside: IAutoMovieRigidTransform = frame(challenged.beside);
-  const slideWrist: IAutoMovieMotionHumanHand.IWrist = wrist(
-    beside.position,
-    beside.rotation,
-  );
-  const sliding: number = 1.6;
-  assert.ok(vclose(bendAt(sliding, hovered, slideWrist), fit(slideWrist)));
-  assert.equal(preparations, 1, "slide and pin start bind one raised leg");
-  assert.equal(
-    fits,
-    4,
-    "each of the pin's three poles and the distinct slide goal fit once",
-  );
+  assert.ok(vclose(bendAt(placedClear), expected.clear));
+  assert.ok(vclose(bendAt(transition), expected.transition));
+  assert.ok(vclose(bendAt(placedOpening), expected.opening));
+  assert.ok(vclose(bendAt(sliding), expected.slide));
+  const quarter: number = placedOpening + (transition - placedOpening) / 4;
+  const delta = AutoMovieEngineVector3.subtract(expected.transition, expected.opening);
+  assert.ok(vclose(bendAt(quarter), AutoMovieEngineVector3.addScaled(expected.opening, delta, 53 / 512)));
+  assert.ok(vclose(bendAt(0), transport));
+  assert.ok(vclose(bendAt(end), transport));
+  bendAt(placedOpening).x += 1;
+  assert.ok(vclose(bendAt(placedOpening), expected.opening));
 
   function check(
     label: string,

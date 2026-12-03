@@ -1,5 +1,9 @@
 import {
   type AutoMovieEngineMotionKeyCurve,
+  AutoMovieEngineAnkleDorsiflexion,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
@@ -10,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedRoot,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,9 +22,12 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareReadPreparedRotation } from "../../perform/internal/readPreparedRotation";
 import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
+import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
+import { WALK_LEG_ANKLE } from "../locomotion/walkLeg";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 
@@ -27,13 +35,16 @@ import { prepareHumanCurve } from "./prepareHumanCurve";
  * Prepare the shuffle root over both ankles.
  *
  * Keep the ankle midpoint's horizontal travel and lower the pelvis at the
- * foot keys to keep both legs within reach. The shared footskate correction
- * gives the vertical limit (Kovar, Schreiner and Gleicher 2002).
+ * foot keys to keep both legs within reach. Use any vertical room under that
+ * same reach ceiling to open an unloaded ankle. The shared footskate
+ * correction gives the ceiling (Kovar, Schreiner and Gleicher 2002).
  */
 export function prepareHumanShuffleRoot(
   context: IAutoMovieMotionHumanActionContext,
   shuffle: IHumanShuffle,
   legs: readonly IAutoMovieMotionHumanPreparedLimb[],
+  feetWindows: readonly IHumanShuffle.IFootWindows[],
+  ranged?: readonly IAutoMovieMotionHumanPreparedLimb[],
 ): IAutoMovieMotionHumanPreparedRoot {
   const times: readonly number[] = [
     shuffle.lift,
@@ -41,6 +52,10 @@ export function prepareHumanShuffleRoot(
       (leg: IAutoMovieMotionHumanPreparedLimb): readonly number[] =>
         leg.position.times,
     ),
+    ...(ranged?.flatMap(
+      (leg: IAutoMovieMotionHumanPreparedLimb): readonly number[] =>
+        leg.position.times,
+    ) ?? []),
     shuffle.lift + shuffle.count * shuffle.span,
   ]
     .sort((a: number, b: number): number => a - b)
@@ -49,11 +64,22 @@ export function prepareHumanShuffleRoot(
         i === 0 || time > all[i - 1]!,
     );
   const feet: readonly IFoot[] = legs.map(
-    ({ position, limb }: IAutoMovieMotionHumanPreparedLimb): IFoot => {
+    ({ position, limb }: IAutoMovieMotionHumanPreparedLimb, index: number): IFoot => {
+      const adjusted: IAutoMovieMotionHumanPreparedLimb = ranged?.[index] ?? legs[index]!;
       const side: AutoMovieHumanSide = limb === "leftLeg" ? "left" : "right";
+      const windows: readonly IHumanShuffle.ISpan[] =
+        side === shuffle.pivot || (side !== shuffle.first && shuffle.drag)
+          ? []
+          : feetWindows.find((foot: IHumanShuffle.IFootWindows): boolean => foot.side === side)!.windows;
+      const swinging: (t: number) => IHumanShuffle.ISpan | undefined =
+        AutoMovieEngineKeyframeSearch.prepareFirstContaining(windows);
+      const landing: ReadonlySet<number> = new Set(windows.map(({ end }): number => end));
       return {
         side,
-        ankle: prepareReadPreparedVector(position),
+        nominal: prepareReadPreparedVector(position),
+        ankle: prepareReadPreparedVector(adjusted.position),
+        rotation: prepareReadPreparedRotation(adjusted.rotation),
+        unloaded: (t: number): boolean => swinging(t) !== undefined || landing.has(t),
         entered: shuffle.entry[side].ankle,
       };
     },
@@ -87,6 +113,8 @@ export function prepareHumanShuffleRoot(
     );
   const short: ReturnType<ReturnType<typeof prepareHumanPostureShort>> =
     prepareHumanPostureShort(context.body)(HUMAN_POSTURE_KNEE);
+  const leanOf: ReturnType<typeof prepareWalkLegLean> = prepareWalkLegLean(context.body);
+  const dorsal: number = AutoMovieEngineAnkleDorsiflexion.unloaded - WALK_LEG_ANKLE;
   const position: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
     type: "vector",
     keys: times.map(
@@ -94,6 +122,9 @@ export function prepareHumanShuffleRoot(
         const ankles: IAutoMovieVector3[] = feet.map(
           ({ ankle }: IFoot): IAutoMovieVector3 => ankle(time),
         );
+        const nominal: readonly IAutoMovieVector3[] = ranged === undefined
+          ? ankles
+          : feet.map(({ nominal }: IFoot): IAutoMovieVector3 => nominal(time));
         const root: IAutoMovieVector3 = feet.reduce(
           (
             previous: IAutoMovieVector3,
@@ -103,21 +134,25 @@ export function prepareHumanShuffleRoot(
             AutoMovieEngineVector3.addScaled(
               previous,
               AutoMovieEngineVector3.horizontal(
-                AutoMovieEngineVector3.subtract(ankles[j]!, entered),
+                AutoMovieEngineVector3.subtract(nominal[j]!, entered),
               ),
               0.5,
             ),
           posture.root,
         );
-        let drop: number = 0;
+        let y: number = root.y;
         if (i !== 0) {
           const place: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
             AutoMovieEngineRigidTransform.preparePoint({
               position: root,
               rotation: heading(time),
             });
-          for (const [j, { side }] of feet.entries()) {
-            const needed: number = short(place(hipOffsets[side]), ankles[j]!);
+          let drop: number = -Infinity;
+          const ranged: ((height: number) => number)[] = [];
+          for (const [j, { side, rotation, unloaded }] of feet.entries()) {
+            const hip: IAutoMovieVector3 = place(hipOffsets[side]);
+            const ankle: IAutoMovieVector3 = ankles[j]!;
+            const needed: number = short(hip, ankle);
             if (needed === -Infinity)
               throw new AutoMovieMotionHumanRefusal({
                 kind: "reach",
@@ -127,12 +162,28 @@ export function prepareHumanShuffleRoot(
                 fix: "take shorter steps",
               });
             drop = Math.max(drop, needed);
+            if (unloaded(time)) {
+              const { heading, pitch } = humanFootHeadingPitch(rotation(time));
+              const lean: ReturnType<typeof leanOf> = leanOf(heading);
+              ranged.push((height: number): number =>
+                pitch + lean({ ...hip, y: hip.y + height - root.y }, ankle),
+              );
+            }
+          }
+          y -= Math.max(0, drop);
+          const highest: number = root.y - drop;
+          if (highest > y && ranged.some((test): boolean => test(y) > dorsal)) {
+            const excess = (height: number): number =>
+              Math.max(...ranged.map((test): number => test(height))) - dorsal;
+            y = excess(highest) >= 0
+              ? highest
+              : AutoMovieEngineMath.bracketedRoot(excess, y, highest, AutoMovieEngineFilmTolerance.REFINEMENT);
           }
         }
         return {
           type: i === 0 || i === times.length - 1 ? "stop" : "pass",
           time,
-          value: { ...root, y: root.y - drop },
+          value: { ...root, y },
         };
       },
     ),
@@ -152,8 +203,13 @@ export function prepareHumanShuffleRoot(
 interface IFoot {
   side: AutoMovieHumanSide;
 
-  /* Its ankle at a second, metres. */
+  /** The nominal ankle drives horizontal travel and the ranged ankle sets height. */
+  nominal: (t: number) => IAutoMovieVector3;
   ankle: (t: number) => IAutoMovieVector3;
+
+  /** The foot's nominal rotation, and the swing window that frees it. */
+  rotation: (t: number) => IAutoMovieQuaternion;
+  unloaded: (t: number) => boolean;
 
   /* Its ankle as the action is entered. */
   entered: IAutoMovieVector3;

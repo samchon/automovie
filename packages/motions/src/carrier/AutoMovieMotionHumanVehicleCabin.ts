@@ -93,6 +93,7 @@ export namespace AutoMovieMotionHumanVehicleCabin {
    *
    * @throws {AutoMovieMotionHumanRefusal} For an incompatible entry, a
    *   nonpositive phase, an unreachable contact or unavailable lever travel.
+   * @mechanics delegated
    */
   export function drive(
     context: IAutoMovieMotionHumanActionContext<IDrive>,
@@ -115,6 +116,7 @@ export namespace AutoMovieMotionHumanVehicleCabin {
    *
    * @throws {AutoMovieMotionHumanRefusal} For an incompatible entry, a
    *   nonpositive phase, an unreachable contact or unavailable lever travel.
+   * @mechanics delegated
    */
   export function pilot(
     context: IAutoMovieMotionHumanActionContext<IPilot>,

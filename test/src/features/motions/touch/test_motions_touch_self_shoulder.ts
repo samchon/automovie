@@ -65,7 +65,8 @@ export async function test_motions_touch_self_shoulder(): Promise<void> {
   const relax = touch.motion.events.find(({ name }) => name === "relax")?.time;
   assert.ok(ready !== undefined && relax !== undefined && ready < relax);
 
-  const shown = take.pose("a")(touch.offset + (ready + relax) / 2);
+  const film: number = touch.offset + (ready + relax) / 2;
+  const shown = take.pose("a")(film);
   const shoulder = body.surfaces.regions.shoulderRight;
   const bones = body.poseResolution
     .prepareBones([shoulder.bone, "rightUpperArm"])
@@ -90,12 +91,11 @@ export async function test_motions_touch_self_shoulder(): Promise<void> {
     body,
     "right",
     "indexTip",
-    "flat",
   )(shown);
   const gap = AutoMovieEngineVector3.distance(fingertip.point, contact);
   assert.ok(
     gap <= 0.01,
-    `the displayed fingertip misses the right shoulder by ${(gap * 1000).toFixed(1)} mm`,
+    `the displayed fingertip misses the right shoulder by ${(gap * 1000).toFixed(1)} mm at ${film.toFixed(3)} s. Fingertip ${JSON.stringify(fingertip.point)}, patch ${JSON.stringify(contact)}`,
   );
   assertTakeClean("the right fingertip reaches its own shoulder", take);
 }

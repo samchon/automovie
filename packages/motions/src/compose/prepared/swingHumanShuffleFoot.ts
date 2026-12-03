@@ -1,4 +1,6 @@
 import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -12,8 +14,10 @@ import type {
 
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootSwing } from "../internal/motionHumanFootSwing";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
 import { prepareTurnHumanPlacement } from "./turnHumanPlacement";
@@ -32,6 +36,8 @@ export function prepareSwingHumanShuffleFoot(
 ): (
   index: number,
 ) => (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement {
+  const share: (u: number) => number =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
   if (side === shuffle.pivot) {
     const pivot: ReturnType<typeof prepareHumanFootPivotPlacement> =
       prepareHumanFootPivotPlacement(body, side, {
@@ -49,7 +55,7 @@ export function prepareSwingHumanShuffleFoot(
       const heading: number = humanFootHeading(from.rotation);
       const pitch: number = humanFootPitch(from.rotation);
       return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement =>
-        pivot(point, heading + shuffle.turn * ratio, pitch);
+        pivot(point, heading + shuffle.turn * share(ratio), pitch);
     };
   }
   const rise: number =
@@ -61,17 +67,23 @@ export function prepareSwingHumanShuffleFoot(
     const to: IAutoMovieMotionHumanFoot.IPlacement = feet[index + 1]![side];
     const circles: boolean =
       shuffle.turn !== 0 && !(shuffle.swap && index === shuffle.count - 1);
+    if (!circles && rise > 0)
+      return prepareHumanFootSwing(
+        body, side, from, to, rise,
+        HUMAN_FOOT_BEARING + AutoMovieEngineFilmTolerance.REFINEMENT,
+      );
     const swing: (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement =
       circles
         ? prepareCircled(shuffle, from, feet[index + 1]!.centre!)
         : prepareStraight(from, to);
     const height: number = to.ankle.y - from.ankle.y;
     return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => {
-      const swung: IAutoMovieMotionHumanFoot.IPlacement = swing(ratio);
+      const u: number = share(ratio);
+      const swung: IAutoMovieMotionHumanFoot.IPlacement = swing(u);
       return {
         ankle: {
           ...swung.ankle,
-          y: from.ankle.y + height * ratio + 4 * rise * ratio * (1 - ratio),
+          y: from.ankle.y + height * u + 4 * rise * u * (1 - u),
         },
         rotation: swung.rotation,
       };

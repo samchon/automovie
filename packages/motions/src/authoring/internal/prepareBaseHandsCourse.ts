@@ -17,9 +17,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBaseClimbHands,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
@@ -36,6 +34,7 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanEntry } from "../AutoMovieMotionHumanEntry";
+import { prepareBaseEntryGrip } from "./prepareBaseEntryGrip";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { readHumanFrameProp } from "./readHumanFrameProp";
@@ -280,23 +279,9 @@ function admitStationary(
 
 /** Take the starting side from the entered contact, not from its proximity. */
 function firstHand(context: IAutoMovieMotionHumanActionContext, first: IHandhold): AutoMovieHumanSide {
-  const { from }: IAutoMovieMotionHumanEntryState = context.entry;
-  const windows: readonly IAutoMovieMotionHumanPreparedContact[] = from?.motion.contacts ?? [];
-  const at: number = from?.share ?? 0;
-  // At a terminal transfer the incoming grip has zero remaining time in the
-  // preceding action. It supersedes the grip that released at that boundary.
-  const terminalTransfer: boolean = at === 1 && windows.some(
-    (contact): boolean => contact.kind === "grip" && contact.start === 1 && contact.end === 1,
-  );
+  const entered = prepareBaseEntryGrip(context);
   for (const side of ["left", "right"] as const) {
-    const held: IAutoMovieMotionHumanEntryState.ISupport | null =
-      AutoMovieMotionHumanEntry.support(context, `${side}Hand`);
-    if (held !== null && matches(held)) return side;
-    if (windows.some((contact): boolean =>
-      contact.part === `${side}Hand` && matches(contact) &&
-      (terminalTransfer ? contact.start === 1 : contact.start <= at &&
-        (at < contact.end || contact.end === 1)),
-    )) return side;
+    if (entered(side, ({ subject, point }) => subject === first.subject && point === first.site)) return side;
   }
   throw new AutoMovieMotionHumanRefusal({
     kind: "base", axis: "route.holds[0]", value: first.site,
@@ -304,10 +289,6 @@ function firstHand(context: IAutoMovieMotionHumanActionContext, first: IHandhold
     fix: "start hanging from the first hold",
   });
 
-  function matches(held: IAutoMovieMotionHumanEntryState.ISupport): boolean {
-    return held.kind === "grip" && held.support.kind === "prop" &&
-      held.support.subject === first.subject && held.support.point === first.site;
-  }
 }
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

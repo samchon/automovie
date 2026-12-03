@@ -13,6 +13,7 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
@@ -471,7 +472,11 @@ export namespace AutoMovieEngineEditorial {
     const { timeline, shotById }: IAutoMoviePreparePlaybackTimeline.IResult =
       AutoMovieEnginePlayback.preparePlaybackTimeline(sequence, shots);
     const entriesByShot: Map<string, IAutoMoviePlaybackEntry[]> = new Map();
+    let orderedStarts: boolean = true;
+    let previousStart: number = -Infinity;
     for (const entry of timeline.entries) {
+      orderedStarts &&= entry.start >= previousStart;
+      previousStart = entry.start;
       const list: IAutoMoviePlaybackEntry[] = entriesByShot.get(entry.shot) ?? [];
       list.push(entry);
       entriesByShot.set(entry.shot, list);
@@ -505,16 +510,33 @@ export namespace AutoMovieEngineEditorial {
       // An event exactly on this entry's trim end belongs to the entry that
       // starts there only when that entry also starts at this entry's global
       // end, sharing the on-screen instant; otherwise this entry keeps it.
+      let firstCandidate: number | undefined;
       function ownedElsewhere(time: number): boolean {
-        return entriesByShot
-          .get(entry.shot)!
-          .some((other: IAutoMoviePlaybackEntry): boolean => {
-            if (other.entry === entry.entry) return false;
-            return exactEnd || precise(other)
-              ? other.offset === time && other.start === globalEnd
-              : Math.abs(other.offset - time) <= toEpsilon &&
-                  Math.abs(other.start - globalEnd) <= TIME_EPSILON;
-          });
+        const plays: readonly IAutoMoviePlaybackEntry[] =
+          entriesByShot.get(entry.shot)!;
+        function owns(other: IAutoMoviePlaybackEntry): boolean {
+          if (other.entry === entry.entry) return false;
+          return exactEnd || precise(other)
+            ? other.offset === time && other.start === globalEnd
+            : Math.abs(other.offset - time) <= toEpsilon &&
+                Math.abs(other.start - globalEnd) <= TIME_EPSILON;
+        }
+        if (plays.length === 1) return false;
+        if (!orderedStarts || !Number.isFinite(globalEnd))
+          return plays.some(owns);
+
+        // Compare the rounded differences directly, as the tolerance test does.
+        // Adding the tolerance to the end would round on a different clock.
+        firstCandidate ??= AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+          plays.length,
+          (index: number): number => plays[index]!.start - globalEnd,
+        )(-toEpsilon);
+        for (let index: number = firstCandidate; index < plays.length; ++index) {
+          const other: IAutoMoviePlaybackEntry = plays[index]!;
+          if (other.start - globalEnd > toEpsilon) break;
+          if (owns(other)) return true;
+        }
+        return false;
       }
       for (const event of shot.events ?? []) {
         if (event.time < from - fromEpsilon) continue;

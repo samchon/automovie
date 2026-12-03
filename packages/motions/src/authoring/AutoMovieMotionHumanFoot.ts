@@ -11,7 +11,9 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
@@ -69,6 +71,79 @@ import { prepareAssembleHumanPosture } from "../posture/internal/assembleHumanPo
  * `AutoMovieMotionHumanBase.travel`, which plant their own feet.
  */
 export namespace AutoMovieMotionHumanFoot {
+  /**
+   * Prepare a repeated floor pattern at the displayed entry foot positions.
+   *
+   * Each footprint retains its foot's entry rotation. Its translation is in
+   * the body's heading, in shoulder widths, and its clearance scales with
+   * stature. The returned targets are fixed at preparation.
+   */
+  export function pattern<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFoot.IPattern<Instant>,
+  ): Pick<IAutoMovieMotionHumanBase.IFootwork<Instant>, "steps" | "lift"> {
+    const width: number = 2 * context.body.measure.shoulderHalfWidth;
+    const across: number = props.lead === "right" ? width : -width;
+    const follow: AutoMovieHumanSide = props.lead === "right" ? "left" : "right";
+    const heading: IAutoMovieQuaternion = humanPostureHeading({
+      yaw: context.entry.posture.yaw,
+      pitch: 0,
+      roll: 0,
+    });
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(heading);
+    const used: readonly IAutoMovieMotionHumanFoot.IPatternStep[] = props.pattern.slice(
+      0,
+      props.windows.length,
+    );
+    const leading: IFootPatternFrame | undefined = used.some(([lead]) => lead)
+      ? footprintFrame(context, props.lead, heading, inverse)
+      : undefined;
+    const following: IFootPatternFrame | undefined = used.some(([lead]) => !lead)
+      ? footprintFrame(context, follow, heading, inverse)
+      : undefined;
+    const cycle: readonly IFootPatternStep[] = used.map(
+      ([lead, lateral, forward]): IFootPatternStep => {
+        const frame: IFootPatternFrame = (lead ? leading : following)!;
+        return {
+          side: lead ? props.lead : follow,
+          target: {
+            type: "offset",
+            of: frame.target,
+            transform: {
+              position: { x: lateral * across, y: 0, z: forward * width },
+              rotation: frame.relativeRotation,
+            },
+          },
+        };
+      },
+    );
+    const steps: IAutoMovieMotionHumanBase.IFootfall<Instant>[] = props.windows.map(
+      (window: IAutoMovieMotionHumanFoot.IPatternWindow<Instant>, index: number): IAutoMovieMotionHumanBase.IFootfall<Instant> => ({
+        ...window,
+        ...cycle[index % cycle.length]!,
+      }),
+    );
+    return { steps, lift: props.clearance * context.body.measure.stature };
+  }
+
+  /** Keep a support at the displayed entry sole or ball with a vertical normal. */
+  export function entryContact<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    side: AutoMovieHumanSide,
+    point?: "ball",
+  ): IAutoMovieMotionHumanBase.ISupportContact<Instant> {
+    return {
+      effector: { type: "foot", side, ...(point === undefined ? {} : { point }) },
+      target: {
+        type: "world",
+        transform: {
+          position: entryFootPoint(context, side, point ?? "sole"),
+          rotation: AutoMovieEngineQuaternion.identity(),
+        },
+      },
+    };
+  }
+
   /** Measure the seconds for a positive whole `count` at `rate` beats per second. */
   export function bounceDuration({
     count,
@@ -881,6 +956,42 @@ export namespace AutoMovieMotionHumanFoot {
       turn: (t: number): number => outward * props.yaw * ratio(t),
     });
   }
+}
+
+interface IFootPatternFrame {
+  target: IAutoMovieMotionFrameTargetWorld;
+  relativeRotation: IAutoMovieQuaternion;
+}
+
+type IFootPatternStep = Pick<IAutoMovieMotionHumanBase.IFootfall<string>, "side" | "target">;
+
+/** Bind the body's forward axes at a foot while retaining its displayed attitude. */
+function footprintFrame(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  heading: IAutoMovieQuaternion,
+  inverse: IAutoMovieQuaternion,
+): IFootPatternFrame {
+  return {
+    target: {
+      type: "world",
+      transform: { position: entryFootPoint(context, side, "ball"), rotation: heading },
+    },
+    relativeRotation: AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(inverse, context.entry.feet[side].rotation),
+    ),
+  };
+}
+
+/** Read a material sole or ball point on the displayed entry foot. */
+function entryFootPoint(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  point: "ball" | "sole",
+): IAutoMovieVector3 {
+  return AutoMovieMotionHumanFrame.prepareAt(context, {
+    target: { type: "site", site: `${point}${side === "left" ? "Left" : "Right"}` },
+  })(0).position;
 }
 
 /*

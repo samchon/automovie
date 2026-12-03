@@ -215,7 +215,31 @@ export namespace AutoMovieEngineFlame {
     cue: Pick<IAutoMovieFlameCue, "id" | "seed" | "size">,
     seconds: number,
   ): ISampleAutoMovieFlameResult {
+    return prepareSampleAutoMovieFlame(cue)(seconds);
+  }
+
+  /**
+   * Prepare a flame's shape reader from its seed and size at this call.
+   *
+   * Each shot-local second returns its own mesh in the emitter frame and
+   * silhouette area. Reads can run in any order. Prepare again to use a
+   * different seed or size.
+   */
+  export function prepareSampleAutoMovieFlame(
+    cue: Pick<IAutoMovieFlameCue, "seed" | "size">,
+  ): (seconds: number) => ISampleAutoMovieFlameResult {
     const flame: IPreparedFlame = prepareFlame(cue);
+    const height: number = cue.size.kind === "small" ? cue.size.height : 0;
+    return (seconds: number): ISampleAutoMovieFlameResult =>
+      samplePreparedFlame(flame, height, seconds);
+  }
+
+  /** Displace the prepared meridian and revolve it at one shot-local second. */
+  function samplePreparedFlame(
+    flame: IPreparedFlame,
+    height: number,
+    seconds: number,
+  ): ISampleAutoMovieFlameResult {
     const profile: IAutoMovieProfilePoint[] = [];
     const area: number = flame.readArea(seconds, (x: number, y: number): void => {
       profile.push({ x, y });
@@ -226,7 +250,6 @@ export namespace AutoMovieEngineFlame {
     });
 
     // Sway bends each ring sideways in proportion to the square of its height.
-    const height: number = cue.size.kind === "small" ? cue.size.height : 0;
     const sway: number = SMALL_SWAY * height;
     if (sway > 0) {
       const leanX: number = sway * flame.noise(SMALL_RATE * seconds, 3.5, 0.5);

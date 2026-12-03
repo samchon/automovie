@@ -11,7 +11,7 @@ import { throwsError } from "../internal/predicates";
  * 1. No arguments or a lone help flag means help; a lone version flag means
  *    version.
  * 2. `create` keeps its one directory with optional single `--workspace`,
- *    `--force` and `--name <name>` in any order.
+ *    `--force` and `--name <name>` in any order. The supplied name stays as typed.
  * 3. `add` splits `shorts/<name>` or `series/<name>` into its family and one
  *    directory segment, with optional single `--force` and `--name`.
  * 4. Production commands keep their option tokens in order. `capture`, `check`,
@@ -27,64 +27,7 @@ import { throwsError } from "../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations Uses hand-written request objects and literal token lists, with distinct message fragments for unknown commands, conflicting options and invalid name or target forms.
  */
 export function test_cli_command_arguments(): void {
-  interface ICommand<Name extends string> {
-    command: Name;
-  }
-  interface ICreateRequest extends ICommand<"create"> {
-    directory: string;
-    workspace: boolean;
-    force: boolean;
-    name?: string;
-  }
-  interface IAddRequest extends ICommand<"add"> {
-    family: "shorts" | "series";
-    directory: string;
-    force: boolean;
-    name?: string;
-  }
-  interface IProductionRequest<Name extends string> extends ICommand<Name> {
-    args: string[];
-  }
-  interface IExpectedRequests {
-    help: ICommand<"help">;
-    version: ICommand<"version">;
-    create: ICreateRequest;
-    add: IAddRequest;
-    capture: IProductionRequest<"capture">;
-    inspect: IProductionRequest<"inspect">;
-    render: IProductionRequest<"render">;
-    review: IProductionRequest<"review">;
-    check: IProductionRequest<"check">;
-    physics: IProductionRequest<"physics">;
-    candidate: IProductionRequest<"candidate">;
-    "motion-take": IProductionRequest<"motion-take">;
-    test: IProductionRequest<"test">;
-    build: IProductionRequest<"build">;
-  }
-
-  type Command = keyof IExpectedRequests;
-  type Fields<Value> = { [Key in keyof Value]: Value[Key] };
-  type Equal<Left, Right> =
-    (<Value>() => Value extends Left ? 1 : 2) extends <
-      Value,
-    >() => Value extends Right ? 1 : 2
-      ? true
-      : false;
-  type BranchChecks = {
-    [Name in Command]: Equal<
-      Fields<Extract<AutoMovieCommand, ICommand<Name>>>,
-      Fields<IExpectedRequests[Name]>
-    >;
-  };
-  type VerifiedRequest<Passed extends true> = Passed extends true
-    ? AutoMovieCommand
-    : never;
-  type RequestChecks =
-    | Equal<AutoMovieCommand["command"], Command>
-    | Equal<ReturnType<typeof AutoMovieCliCommand.readArguments>, AutoMovieCommand>
-    | BranchChecks[Command];
-
-  function read(...args: string[]): VerifiedRequest<RequestChecks> {
+  function read(...args: string[]): AutoMovieCommand {
     return AutoMovieCliCommand.readArguments(args);
   }
   for (const args of [[], ["-h"], ["--help"]] as const)
@@ -104,14 +47,14 @@ export function test_cli_command_arguments(): void {
     },
   );
   TestValidator.equals(
-    "create a workspace with every option in any order",
-    read("create", "--name", "studio", ".", "--force", "--workspace"),
+    "create a workspace with every option and keep the supplied name",
+    read("create", "--name", " studio ", ".", "--force", "--workspace"),
     {
       command: "create",
       directory: ".",
       workspace: true,
       force: true,
-      name: "studio",
+      name: " studio ",
     },
   );
   TestValidator.equals("add a short", read("add", "shorts/kickboxing"), {

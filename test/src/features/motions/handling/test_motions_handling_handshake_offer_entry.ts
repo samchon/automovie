@@ -139,12 +139,7 @@ export async function test_motions_handling_handshake_offer_entry(): Promise<voi
         },
       ),
       work: (item: IAutoMovieMotionHumanWork): void => {
-        if (
-          item.kind === "fit" &&
-          item.operation === "fitHumanLimb" &&
-          item.command === "AutoMovieMotionHumanExchange.handshake"
-        )
-          ++fits;
+        if (item.kind === "fit" && item.operation === "fitHumanLimb") ++fits;
       },
     };
     const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExchange.handshake(context);

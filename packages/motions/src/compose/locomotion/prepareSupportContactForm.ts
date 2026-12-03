@@ -28,6 +28,7 @@ import type { ISupportContactForm, SupportContactForm } from "./supportContact";
  * Parameter body: The unchanged body, canonical rig and anatomical surfaces.
  * Parameter normals: Whether the consumer needs target normals; false only for
  * point observations.
+ * Parameter heelOutward: The stationary heel contact's material normal.
  * Returns: Contact forms with the original normal fields by default, or their
  * point-only geometry when normals is false, by the contact and then by where
  * it is aimed.
@@ -35,6 +36,7 @@ import type { ISupportContactForm, SupportContactForm } from "./supportContact";
 export function prepareSupportContactForm(
   body: IAutoMovieMotionHumanBody,
   normals: boolean = true,
+  heelOutward?: IAutoMovieVector3,
 ): SupportContactForm {
   // The quiet stance's toe frames, read once here when normals are wanted,
   // keeping only world down in each toe's local rotation. A canonical rig
@@ -52,6 +54,7 @@ export function prepareSupportContactForm(
   const left: ISide = {
     toes: "leftToes",
     toe: toeDown(bones[AutoMovieEngineBoneIndex.leftToes]),
+    heel: body.surfaces.sockets.heelLeft,
     foot: /^left(Foot|Toes)$/,
     shin: "leftLowerLeg",
     shinBearing: /^leftLowerLeg$/,
@@ -62,6 +65,7 @@ export function prepareSupportContactForm(
   const right: ISide = {
     toes: "rightToes",
     toe: toeDown(bones[AutoMovieEngineBoneIndex.rightToes]),
+    heel: body.surfaces.sockets.heelRight,
     foot: /^right(Foot|Toes)$/,
     shin: "rightLowerLeg",
     shinBearing: /^rightLowerLeg$/,
@@ -72,7 +76,9 @@ export function prepareSupportContactForm(
   return (c: IAutoMovieMotionHumanSupport.IContact) => {
     const side: ISide = c.part.startsWith("left") ? left : right;
     const form: (aimed: IAimed) => ISupportContactForm = c.part.endsWith("Foot")
-      ? prepareFoot(side, c, normals)
+      ? c.socket === "heel"
+        ? prepareHeel(side.heel, normals ? heelOutward : undefined)
+        : prepareFoot(side, c, normals)
       : c.part === "seat"
         ? prepareTrunk(
             body.surfaces.regions.seat,
@@ -127,6 +133,7 @@ interface IAimed {
 interface ISide {
   toes: AutoMovieHumanoidBone;
   toe: IAutoMovieVector3 | undefined;
+  heel: Region;
   foot: RegExp;
   shin: AutoMovieHumanoidBone;
   shinBearing: RegExp;
@@ -149,6 +156,27 @@ function toeDown(
         AutoMovieEngineQuaternion.inverse(bone.worldRotation),
         { x: 0, y: -1, z: 0 },
       );
+}
+
+/*
+ * The canonical heel socket stays on the same datum at the fitted keys and
+ * in point-only reads for the retained leg.
+ */
+function prepareHeel(
+  heel: Region,
+  outward: IAutoMovieVector3 | undefined,
+): (aimed: IAimed) => ISupportContactForm {
+  const world: IAutoMovieVector3 | undefined =
+    outward === undefined ? undefined : AutoMovieEngineVector3.scale(outward, -1);
+  return ({ point, axes }) => ({
+    target: {
+      bone: heel.bone,
+      point: heel.point,
+      goal: point,
+      axes,
+      ...(world === undefined ? {} : { normal: { local: heel.normal, world } }),
+    },
+  });
 }
 
 /*

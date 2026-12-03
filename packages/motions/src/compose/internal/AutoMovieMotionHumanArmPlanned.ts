@@ -140,6 +140,9 @@ export interface IHumanArmPlannedDecision {
    */
   trial: boolean;
 
+  /* A laid route must pass its own certificate at the authored times. */
+  certificateOnly?: boolean;
+
   /* The prepared arm and digits of an unchanged span in this placement. */
   transport?: {
     replay?: readonly IAutoMovieMotionHumanArmTrajectory.Played[];
@@ -252,6 +255,7 @@ export function humanArmPlannedPlanned(
   decision?: IHumanArmPlannedDecision,
   refusal?: IHumanArmPlannedRefusal,
 ): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
+  const certificateOnly: boolean = decision?.certificateOnly === true;
   const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const prepared: Parameters<typeof motionHumanArmPlannedReads>[1] = {
     resolve: prepareResolveHumanPosture(body),
@@ -336,6 +340,7 @@ export function humanArmPlannedPlanned(
       },
       inheritedPace,
       prepared.fits,
+      certificateOnly,
     );
   }
   // A still check (`stands`) solves the hold's one instant as the trajectory's
@@ -457,7 +462,7 @@ export function humanArmPlannedPlanned(
       const laid: ReturnType<typeof prepareHumanArmTrajectoryTrajectory> =
         tried.laid;
       if (laid === undefined) return false;
-      if (laid.admitted) return true;
+      if (laid.admitted || certificateOnly) return laid.admitted;
       if (
         (laid.read.evaluation?.placement.value ?? Infinity) >
         HUMAN_ARM_TRAJECTORY_TOLERANCE
@@ -489,6 +494,7 @@ export function humanArmPlannedPlanned(
       const preferredAdmitted: boolean = admitted(preferred);
       if (
         still !== true &&
+        !certificateOnly &&
         preferred.refused === undefined &&
         !preferredAdmitted
       ) {
@@ -524,7 +530,12 @@ export function humanArmPlannedPlanned(
     if (taken.refused !== undefined) throw taken.refused;
     // A trial of a choice decided above admits this trajectory by the same
     // admission its own search reads, or refuses it, with no solve.
-    if (fixed !== undefined && decision!.trial && !admitted(taken))
+    if (
+      !certificateOnly &&
+      fixed !== undefined &&
+      decision!.trial &&
+      !admitted(taken)
+    )
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: families
@@ -559,22 +570,26 @@ export function humanArmPlannedPlanned(
       chosen.reads;
     const { waypoints, problem }: IHumanArmPlannedProblemReaders =
       chosen.readers;
-    const played = motionHumanArmPlannedSolve({
-      body,
-      span,
-      carries,
-      plan,
-      laid,
-      fitted,
-      aimed,
-      without,
-      read,
-      instants,
-      waypoints,
-      problem,
-      refusal: (): IHumanArmPlannedRefusal | undefined => record,
-      planned: humanArmPlannedPlanned,
-    }, tentative);
+    const played = motionHumanArmPlannedSolve(
+      {
+        body,
+        span,
+        carries,
+        plan,
+        laid,
+        fitted,
+        aimed,
+        without,
+        read,
+        instants,
+        waypoints,
+        problem,
+        refusal: (): IHumanArmPlannedRefusal | undefined => record,
+        planned: humanArmPlannedPlanned,
+      },
+      tentative,
+      certificateOnly,
+    );
     return played.map((read, a) => {
       const choice = chosen.choices[a];
       return choice === undefined

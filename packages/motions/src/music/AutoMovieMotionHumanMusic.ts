@@ -46,6 +46,7 @@ export namespace AutoMovieMotionHumanMusic {
    * @returns A prepared figure with the first ictus decisive.
    * @throws {AutoMovieMotionHumanRefusal} For an unavailable grip or tip,
    *   a nonpositive opening, an invalid clock, or an unreachable trace key.
+   * @mechanics delegated
    */
   export function conduct(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConduct.IParams>,
@@ -114,6 +115,7 @@ export namespace AutoMovieMotionHumanMusic {
    *   fixture, string or hair site, degenerate lengths, a nonpositive
    *   stroke or arm goals the performer cannot reach.
    * @see https://doi.org/10.3813/AAA.918314
+   * @mechanics delegated
    */
   export function bowViolin(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBowViolinParams>,

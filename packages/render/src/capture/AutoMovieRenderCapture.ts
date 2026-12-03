@@ -842,7 +842,14 @@ export namespace AutoMovieRenderCapture {
 
     // Stages: each completed stage of the subject's build-up, or one unstaged pass.
     const stages: (IStaged | null)[] =
-      request.stages === undefined ? [null] : planCaptureStage(request.stages, subject);
+      request.stages === undefined
+        ? [null]
+        : planCaptureStage(
+            request.stages,
+            subject,
+            request.inspection,
+            request.passes.some(colors),
+          );
 
     // Times, then every cell.
     const playedCue: Readonly<IAutoMoviePlaybackEvent> | undefined =
@@ -2471,13 +2478,13 @@ function planCaptureSweep(
  */
 interface IStaged {
   state: IAutoMovieBuildupState;
+  hide: string[];
   color: IAutoMovieInspectionColorAssignment[];
 
   /*
-   * Each stage up to this one as its label and colour name, such as
-   * `foundation blue`; empty under `plain`.
+   * The stage labels and colour names, ready for a coloured cell's caption.
    */
-  legend: string[];
+  legend: string;
 }
 
 /*
@@ -2499,6 +2506,8 @@ interface IStaged {
 function planCaptureStage(
   stages: AutoMovieCaptureStages,
   subject: IAutoMovieCaptureSubject,
+  inspection: IAutoMovieInspectionRequest,
+  drawColors: boolean,
 ): IStaged[] {
   const buildup: IAutoMovieBuildup | undefined = subject.buildup;
   if (buildup === undefined)
@@ -2542,27 +2551,37 @@ function planCaptureStage(
       buildup,
       entry.id,
     );
-    if (stages === "plain") return { state, color: [], legend: [] };
+    const hide: string[] = [
+      ...inspection.hide,
+      ...state.absent.map((part: IAutoMovieBuildup.IPart): string => part.pattern),
+    ];
+    if (stages === "plain" || !drawColors)
+      return { state, hide, color: inspection.color, legend: "" };
     return {
       state,
-      color: state.present
-        .filter(
-          (part: IAutoMovieBuildup.IPart): boolean => part.enters !== null,
-        )
-        .map(
-          (
-            part: IAutoMovieBuildup.IPart,
-          ): IAutoMovieInspectionColorAssignment => ({
-            pattern: part.pattern,
-            color: palette[positions.get(part.enters!)!]!.color,
-          }),
-        ),
+      hide,
+      color: [
+        ...state.present
+          .filter(
+            (part: IAutoMovieBuildup.IPart): boolean => part.enters !== null,
+          )
+          .map(
+            (
+              part: IAutoMovieBuildup.IPart,
+            ): IAutoMovieInspectionColorAssignment => ({
+              pattern: part.pattern,
+              color: palette[positions.get(part.enters!)!]!.color,
+            }),
+          ),
+        ...inspection.color,
+      ],
       legend: buildup.stages
         .slice(0, state.index + 1)
         .map(
           (completed: IAutoMovieBuildup.IStage, index: number): string =>
             `${completed.label} ${palette[index]!.name}`,
-        ),
+        )
+        .join(" / "),
     };
   });
 }
@@ -2598,15 +2617,8 @@ function inspect(
     ...(staged === null
       ? {}
       : {
-          hide: [
-            ...inspection.hide,
-            ...staged.state.absent.map(
-              (part: IAutoMovieBuildup.IPart): string => part.pattern,
-            ),
-          ],
-          color: colors(pass)
-            ? [...staged.color, ...inspection.color]
-            : inspection.color,
+          hide: staged.hide.slice(),
+          color: colors(pass) ? staged.color.slice() : inspection.color,
         }),
   };
 }
@@ -2647,9 +2659,9 @@ function planCaptureCaption(
         ]
       : []),
     ...(staged === null ? [] : [`stage ${staged.state.stage.label}`]),
-    ...(staged === null || staged.legend.length === 0 || !colors(pass)
+    ...(staged === null || staged.legend === "" || !colors(pass)
       ? []
-      : ["-", staged.legend.join(" / ")]),
+      : ["-", staged.legend]),
   ].join(" ");
 }
 

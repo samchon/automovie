@@ -69,10 +69,10 @@ export namespace IAutoMovieMotionHumanPerformance {
     sharedCarry?: readonly IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[];
 
     /**
-     * Contacts among groups of at least three performers in fixed relative
-     * poses. The performance verifies the displayed contact sites and body
-     * clearance and publishes contact boundaries on the film clock.
-     * A performer may belong to one group.
+     * Contacts among groups of at least three performers. The performance
+     * verifies the displayed contact sites and body clearance continuously
+     * and publishes contact boundaries on the film clock. A performer may
+     * belong to one group.
      */
     groupContacts?: readonly IGroupContacts[];
 
@@ -140,10 +140,15 @@ export namespace IAutoMovieMotionHumanPerformance {
   }
 
   /**
-   * Contacts among actors holding one pose span each. Members can be stationary
-   * or share one unplanted world translation. A shared translation takes one
-   * prepared polynomial cell on identical film times and preserves relative
-   * positions, orientations and joints throughout.
+   * Contacts among actors playing one placed span each. Members may hold
+   * still or follow unplanted world translations, direct world-axis turns,
+   * and direct joint curves. World pitch stays within 45 degrees of neutral.
+   * A turn may change axes once at a neutral orientation with zero angular
+   * rate on both sides. Multicell pitch and axis-changing turns match
+   * orientations and angular rates at their joins and stop at held ends.
+   * Each pair holds its sites within the film tolerance and facing one another
+   * during its own window.
+   * All bodies keep clearance from the first opening to the last closing.
    */
   export interface IGroupContacts {
     /** Distinct subject ids. Each subject must participate in a contact. */

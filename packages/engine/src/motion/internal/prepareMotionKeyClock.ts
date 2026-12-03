@@ -53,8 +53,10 @@ export function prepareMotionKeyClock(
     );
   const shares: ((t: number) => number)[] = spans.map(
     (span: F.IMotionKeyFraction, index: number): ((t: number) => number) => {
-      const step: number = F.round(span);
       const start: number = times[index]!;
+      // The binary64 subtraction rounds the same exact difference. The
+      // widened span still comes from the rational where subtraction may overflow.
+      const step: number = times[index + 1]! - start;
       if (step > 2 ** 1022) {
         const scale: number = 1 / 8;
         const reciprocal: number = 1 / F.round(F.scale(span, 1n, 8n));

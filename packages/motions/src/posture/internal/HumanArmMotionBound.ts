@@ -216,7 +216,7 @@ export namespace HumanArmMotionBound {
     read: (state: IState) => IRead | null;
     compared: (state: IState) => ICompared;
   } {
-    const chains: ReturnType<typeof prepareChains> = prepareChains(c);
+    const resolveChains: ReturnType<typeof prepareChains> = prepareChains(c);
     const coordinates: readonly ReturnType<
       typeof prepareHumanArmCoordinateExcess
     >[] = c.setups.map(
@@ -230,18 +230,17 @@ export namespace HumanArmMotionBound {
       read: (state: IState): IRead | null => {
         const excess: IHumanArmExcess = createHumanArmExcess();
         const { approach, hold }: IWaypoint = waypoints[state.k]!;
-        if (
-          !(
-            (state.tasks ? hold : approach)(state.q, excess).value <=
-            HUMAN_ARM_TRAJECTORY_TOLERANCE
-          )
-        )
-          return null;
-        return { k: state.k, chains: chains(state), margins: margins(excess) };
+        const { chains } = (state.tasks ? hold : approach)(
+          state.q,
+          excess,
+          true,
+        );
+        if (chains === undefined) return null;
+        return { k: state.k, chains, margins: margins(excess) };
       },
       compared: (state: IState): ICompared => ({
         ...state,
-        chains: chains(state),
+        chains: resolveChains(state),
         ranged: state.q.every((v: readonly number[], a: number): boolean =>
           coordinates[a]!(v).every(
             (term: IHumanArmViolation): boolean =>

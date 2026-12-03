@@ -59,6 +59,7 @@ export function preparePoseOverlay(
     prepareComposePreparedPose(rig, affected, work);
   const read: prepareReadPreparedPoseBones.IFrameReaders =
     prepareReadPreparedPoseBones.frames(rig, demand);
+  const needed: readonly boolean[] | undefined = demand.needed;
 
   function resolve<T>(
     edits: readonly IAutoMovieJointPose[],
@@ -70,13 +71,14 @@ export function preparePoseOverlay(
     for (const record of edits) {
       const joint: IPreparedSkeletonRig.IJoint =
         rig.joints[AutoMovieEngineBoneIndex[record.bone]] ?? rig.unnamed;
-      const articulation: IAutoMovieQuaternion = joint.admit(
-        record.flexion,
-        record.abduction,
-        record.twist,
-      );
-      if (joint.row >= 0 && rows[ordinalAt[joint.row]!] === joint.row)
-        admitted.set(joint.row, { joint, articulation });
+      const { flexion, abduction, twist }: IAutoMovieJointPose = record;
+      if (joint.row < 0 || (needed !== undefined && needed[joint.row] !== true))
+        joint.check(flexion, abduction, twist);
+      else
+        admitted.set(joint.row, {
+          joint,
+          articulation: joint.admit(flexion, abduction, twist),
+        });
     }
     if (admitted.size === 0) return project(baseFrames);
 

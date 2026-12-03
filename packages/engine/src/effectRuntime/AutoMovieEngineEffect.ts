@@ -417,18 +417,16 @@ export namespace AutoMovieEngineEffect {
     const shotIntervals: readonly IAutoMovieShotEffectFilmInterval[] =
       admitShotIntervals(props.shotEffects ?? []);
     const cues: FilmEffectCue[] = sortProductionFilmEffectCues(props.effects);
+    const cueIds: Set<string> = new Set();
     for (const [place, cue] of cues.entries()) {
       validateCue(cue);
-      if (
-        cues.some(
-          (earlier: FilmEffectCue, index: number): boolean =>
-            index < place && earlier.id === cue.id,
-        )
-      )
+      const id: string = cue.id;
+      if (cueIds.has(id))
         throw new AutoMovieEngineFilmEffectRuntimeError(
           "film-effect-input-invalid",
-          `Film effect cue id "${cue.id}" must be unique.`,
+          `Film effect cue id "${id}" must be unique.`,
         );
+      cueIds.add(id);
       const zone: IAutoMovieWorldEffectZone | undefined =
         props.world.effectZones.find(
           (candidate: IAutoMovieWorldEffectZone): boolean =>
@@ -994,18 +992,15 @@ export namespace AutoMovieEngineEffect {
     kind: string,
     key: (value: T) => string,
   ): void {
-    for (const [place, value] of values.entries()) {
+    const ids: Set<string> = new Set();
+    for (const [, value] of values.entries()) {
       const id: string = key(value);
-      if (
-        values.some(
-          (earlier: T, index: number): boolean =>
-            index < place && key(earlier) === id,
-        )
-      )
+      if (ids.has(id))
         throw new AutoMovieEngineFilmEffectRuntimeError(
           "film-effect-input-invalid",
           `Film effect world ${kind} id "${id}" must be unique.`,
         );
+      ids.add(id);
     }
   }
 

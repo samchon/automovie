@@ -48,9 +48,10 @@ import { vclose } from "../../internal/vclose";
  *
  * Scenarios:
  *
- * 1. On the floor and on a translating, rolling deck, sample the gesture at
- *    its rise, hold and terminal times. Compare a prepared Stand driven by
- *    the same head envelope and passive stance joints.
+ * 1. On the floor and on a translating, rolling deck, cut from the settled
+ *    stance into the gesture without a blend. Sample the gesture at its rise,
+ *    hold and terminal times. Compare a prepared Stand driven by the same
+ *    head envelope and passive stance joints.
  * 2. Cut exactly at retraction. Read both entries and the new action's head,
  *    and check the outgoing plants and the held cup on the live path.
  * 3. Bind a clock with both transports collapsed and read its raised head
@@ -82,6 +83,7 @@ export async function test_motions_everyday_gesture_standalone_chin_lift(): Prom
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const ORIGIN: number = 0.5;
+const PREFIX_CUT: number = 0.5;
 const EXTENSION: number = -15;
 const HOLD: number = 0.25;
 const RETRACT: number = 0.3 + 0.8 + HOLD;
@@ -120,10 +122,11 @@ function checkStance(
     [0.075, 53 / 512],
   ] as const) {
     const expected: number = neutral + EXTENSION * share;
+    const liveHead: number = head(readLive(ORIGIN + local));
+    const keyedHead: number = head(readKeyed(ORIGIN + local));
     TestValidator.predicate(
-      `${basis} head shape at action second ${local}`,
-      nclose(head(readLive(ORIGIN + local)), expected, EPS) &&
-        nclose(head(readKeyed(ORIGIN + local)), expected, EPS),
+      `${basis} head at ${local} s: expected ${expected} degrees, gesture ${liveHead}, keyed ${keyedHead}`,
+      nclose(liveHead, expected, EPS) && nclose(keyedHead, expected, EPS),
     );
   }
   const end: number = RETRACT + 0.3;
@@ -236,7 +239,7 @@ function take(
     context: IAutoMovieMotionHumanActionContext,
   ): IAutoMovieMotionHumanPrepared {
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [{ name: "stance", length: ORIGIN, fixed: true }],
+      phases: [{ name: "stance", length: ORIGIN / PREFIX_CUT, fixed: true }],
     });
     const base: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanBase.stand(context, {
@@ -248,6 +251,16 @@ function take(
       phases,
       base: { ...base, holds: [{ side: "left", prop: cup.subject, start: 0 }] },
       parts: [],
+      // Isolate the head's authored transport from the preceding cut's blend.
+      interrupts: AutoMovieMotionHumanCut.table({
+        rows: [
+          {
+            target: "gesture",
+            window: { start: PREFIX_CUT, end: PREFIX_CUT },
+            blend: 0,
+          },
+        ],
+      }),
     });
   }
   return new AutoMovieMotionHumanPerformance({
@@ -256,6 +269,7 @@ function take(
     props: deck === undefined ? [cup] : [cup, deck],
     composition: AutoMovieMotionHumanChain.subject(actor.subject)
       .play({ name: "stance", template: prefix, params: {} })
+      .until({ type: "share", ratio: PREFIX_CUT })
       .play({
         name: "gesture",
         template: gesture,

@@ -63,6 +63,7 @@ export namespace AutoMovieMotionHumanDressing {
    *   when a hand cannot reach the pinch or either endpoint of the stroke.
    * @throws {Error} When a timing target names a missing entity, link or site.
    * @see https://lyncs.ykkfastening.com/shop/pages/about_products_09.aspx
+   * @mechanics delegated
    */
   export function fasten(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFasten>,
@@ -145,6 +146,7 @@ export namespace AutoMovieMotionHumanDressing {
    * @returns The prepared strokes and the held endpoint.
    * @throws {AutoMovieMotionHumanRefusal} For incompatible geometry, timing,
    *   entry state or reach, as in `AutoMovieMotionHumanHand.separatingZip`.
+   * @mechanics delegated
    */
   export function separatingZip(
     context: IAutoMovieMotionHumanActionContext<ISeparatingZip>,

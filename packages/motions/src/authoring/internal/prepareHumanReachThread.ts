@@ -16,9 +16,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanWardrobeSide,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
@@ -43,10 +41,15 @@ import {
   measureHumanReachRemoveClosedCollar,
   prepareHumanReachRemoveClosedCollar,
 } from "./prepareHumanReachRemoveClosedCollar";
+import { prepareHumanMaterialGlove } from "./prepareHumanMaterialGlove";
+import { prepareHumanMaterialSock } from "./prepareHumanMaterialSock";
+import { prepareHumanMaterialThread } from "./prepareHumanMaterialThread";
+import { prepareHumanMaterialTrouser } from "./prepareHumanMaterialTrouser";
+import { prepareHumanThreadRoll } from "./prepareHumanThreadRoll";
 
 export type HumanThreadInput = Omit<
   IAutoMovieMotionHumanReach.IThread<string>,
-  "phases" | "times"
+  "material" | "phases" | "times"
 >;
 
 /** Recommended seconds from the start of a threading action. */
@@ -79,6 +82,28 @@ export function prepareHumanReachThread<Instant extends string>(
   const clear: number = props.phases.time(props.times.clear);
   const end: number = props.phases.end;
   if (opening <= 0 || clear <= opening || clear > end) throw threadTimes(opening);
+  if (props.material !== undefined) {
+    const ready: number = props.phases.time(props.material.ready);
+    if (ready <= 0 || ready >= opening) throw threadTimes(ready);
+    if (props.material.glove !== undefined)
+      return prepareHumanMaterialGlove(context, props, props.material, {
+        ready, opening, clear, end,
+      });
+    if (props.material.sock !== undefined)
+      return prepareHumanMaterialSock(context, props, props.material, {
+        ready, opening, clear, end,
+      });
+    if (props.material.trouser !== undefined) {
+      const crossing: number = props.phases.time(props.material.trouser.crossing);
+      if (crossing <= opening || crossing >= clear) throw threadTimes(crossing);
+      return prepareHumanMaterialTrouser(context, props, props.material, {
+        ready, opening, crossing, clear, end,
+      });
+    }
+    return prepareHumanMaterialThread(context, props, props.material, {
+      ready, opening, clear, end,
+    });
+  }
   if (props.limb === "head")
     return props.direction === "off"
       ? prepareHumanReachRemoveClosedCollar(context, props, { opening, clear, end })
@@ -168,7 +193,7 @@ function prepareSleeve(
   };
   const sleeve: wardrobeSleeve.ISleeve = wardrobeSleeve(
     { ...context, params: row }, reader, model, side,
-    prepareSleeveRoll(context, side),
+    prepareHumanThreadRoll(context, side),
   );
   const first: IAutoMovieRigidTransform = reverse ? sleeve.after : sleeve.before;
   const last: IAutoMovieRigidTransform = reverse ? sleeve.before : sleeve.after;
@@ -257,33 +282,6 @@ function prepareSleeve(
         },
       });
     },
-  };
-}
-
-/** Choose one roll that takes all three passage points within the site limit. */
-function prepareSleeveRoll(
-  { body, entry }: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-): wardrobeSleeve.SelectRoll {
-  const put = wardrobeHands.prepareArmGrip(body, side);
-  const read = wardrobeHands.prepareGrip(body, side);
-  return (points, rotations): IAutoMovieQuaternion => {
-    let least: number = Infinity;
-    for (const rotation of rotations) {
-      let miss: number = 0;
-      for (const position of points) {
-        const actual: IAutoMovieVector3 = read(
-          put(entry.posture, { position, rotation }),
-        ).position;
-        miss = Math.max(miss, AutoMovieEngineVector3.distance(actual, position));
-        if (miss >= least) break;
-      }
-      if (miss <= AutoMovieEngineFilmTolerance.SITE) return rotation;
-      least = Math.min(least, miss);
-    }
-    throw wardrobeHands.refusal(
-      "reach", least, "the posed grip cannot take the sleeve's entry, opening and exit in one roll",
-    );
   };
 }
 

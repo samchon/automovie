@@ -1,7 +1,9 @@
 import { portableHumanPropSphere } from "./internal/portableHumanPropSphere";
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineAir,
   AutoMovieEngineFilmTolerance,
+  AutoMovieEngineGeometry,
   AutoMovieEngineGravity,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
@@ -10,6 +12,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieBallisticSolution,
   IAutoMovieBodyMeasure,
@@ -25,8 +28,11 @@ import type {
   IAutoMovieMotionHumanCustodyRegripPass,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanMeasureFailure,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedHold,
   IAutoMovieMotionHumanPreparedPart,
@@ -38,8 +44,11 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionPropLaunch,
   IAutoMovieMotionPropLaunchAimAngle,
+  IAutoMoviePhysicalShapeSphere,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieResolvedBones,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -54,6 +63,7 @@ import { humanCustodyPlacement } from "../compose/internal/humanCustodyPlacement
 import { prepareHumanCustodyRebound } from "../compose/internal/humanCustodyRebound";
 import type { IHumanCustodyReboundBall } from "../compose/internal/IHumanCustodyReboundBall";
 import { motionHumanHeld } from "../compose/internal/motionHumanHeld";
+import { prepareBallisticElevation } from "../compose/internal/prepareBallisticElevation";
 import { prepareHumanCustodyReboundBall } from "../compose/internal/prepareHumanCustodyReboundBall";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanLevelTrack } from "../compose/prepared/prepareHumanLevelTrack";
@@ -62,11 +72,13 @@ import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { putDownPlan } from "../handling/internal/putDownPlan";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "./AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanHandFrame } from "./AutoMovieMotionHumanHandFrame";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
@@ -75,6 +87,7 @@ import { custodySiteExtent } from "./internal/custodySiteExtent";
 import { measureCustodyJuggle } from "./internal/measureCustodyJuggle";
 import { measureCustodyPace } from "./internal/measureCustodyPace";
 import { prepareCustodyBend } from "./internal/prepareCustodyBend";
+import { planSelectiveSetDown } from "./internal/planSelectiveSetDown";
 import { prepareCustodyCradle } from "./internal/prepareCustodyCradle";
 import { prepareCustodyJuggle } from "./internal/prepareCustodyJuggle";
 import { prepareCustodyAxialTurn } from "./internal/prepareCustodyAxialTurn";
@@ -83,6 +96,7 @@ import { prepareCustodyStrikeRebound } from "./internal/prepareCustodyStrikeRebo
 import { prepareCustodyPush } from "./internal/prepareCustodyPush";
 import { prepareCustodyToss } from "./internal/prepareCustodyToss";
 import { prepareFixedHeldPropRegrip } from "./internal/prepareFixedHeldPropRegrip";
+import { prepareHumanWristAttachment } from "./internal/prepareHumanWristAttachment";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import { humanHeldHold } from "../compose/internal/humanHeldHold";
@@ -114,6 +128,211 @@ import {
  * the offset stored at closure; custody passes without a gap or an overlap).
  */
 export namespace AutoMovieMotionHumanCustody {
+  /**
+   * Carry a held grip site's entered attitude to new palm orientations.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The named grip site and entered palm supply a fixed relative orientation.
+   * @evidence contracts/development/implementation.md#principled-implementation The palm uses the normalized surface basis from its forward and normal.
+   * @evidence contracts/development/implementation.md#efficient-algorithms Preparation reads the entered hand and grip once.
+   */
+  export function preparePalmGrip(
+    context: IAutoMovieMotionHumanActionContext,
+    prop: string,
+    site: string,
+    side: AutoMovieHumanSide,
+  ): (palm: IAutoMovieQuaternion) => IAutoMovieQuaternion {
+    const hand: IAutoMovieMotionHumanHand.IFrame = AutoMovieMotionHumanHandFrame.prepareOfPose(
+      context.body,
+      side,
+      "palm",
+    )(context.entry.pose);
+    const axes: ReturnType<typeof AutoMovieEngineGeometry.normalizeSurfaceFrame> =
+      AutoMovieEngineGeometry.normalizeSurfaceFrame({
+        origin: hand.point,
+        forward: hand.forward,
+        normal: hand.normal,
+      });
+    const palm: IAutoMovieQuaternion = AutoMovieEngineMath.quaternionFromBasis(
+      axes.y,
+      axes.normal,
+      axes.x,
+    );
+    const grip: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(context, {
+      target: { type: "site", entity: prop, site },
+    })(0);
+    const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.inverse(palm),
+      grip.rotation,
+    );
+    return (rotation: IAutoMovieQuaternion): IAutoMovieQuaternion =>
+      AutoMovieEngineQuaternion.multiply(rotation, relative);
+  }
+
+  /**
+   * Read the local strike direction of a nominal ball release at fixed speed.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The world target must be ahead of the nominal release at the supplied positive speed in metres per second.
+   * @evidence contracts/development/implementation.md#principled-implementation The forward projection admits a target ahead.
+   * @evidence contracts/development/implementation.md#efficient-algorithms One nominal solution supplies the strike direction.
+   */
+  export function wristLaunchDirection(
+    frame: IAutoMovieMotionHumanCustody.IWristReleaseFrame,
+    target: IAutoMovieVector3,
+    speed: number,
+  ): IAutoMovieVector3 {
+    const { release, centre, forward }: IAutoMovieMotionHumanCustody.IWristReleaseFrame = frame;
+    const ahead: number = AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(target, centre),
+      forward,
+    );
+    const aim: IAutoMovieBallisticSolution | null = ahead > 0
+      ? AutoMovieEngineAir.prepareSolveBallisticLaunch(centre, speed)(target)
+      : null;
+    if (aim === null)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "target",
+        value: target,
+        reason: ahead > 0
+          ? "the ball cannot reach this point at the stated speed"
+          : "the aim point must lie ahead of the release",
+        fix: "aim at a closer point ahead of the thrower, or raise the release speed",
+      });
+    return AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(release.rotation),
+      AutoMovieEngineVector3.normalize(aim.velocity),
+    );
+  }
+
+  /**
+   * Bind the frames that a wrist-fitted in-hand move uses during custody.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The supplied pose provides the wrist bone and the grip socket.
+   * @evidence contracts/development/implementation.md#principled-implementation To map a wrist-space displacement to the grip socket, compose the inverse wrist-to-socket frame before the displacement and the original wrist-to-socket frame after it.
+   * @evidence contracts/development/implementation.md#efficient-algorithms The body supplies the two requested bone slots once.
+   */
+  export function prepareWristAttachment(
+    body: IAutoMovieMotionHumanActionContext["body"],
+    side: AutoMovieHumanSide,
+  ): (pose: IAutoMoviePose) => IAutoMovieMotionHumanCustody.IWristAttachment {
+    const wrist: AutoMovieHumanoidBone = `${side}Hand`;
+    const socket = body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"];
+    const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
+      wrist,
+      socket.bone,
+    ]);
+    const attach: ReturnType<typeof prepareHumanWristAttachment> =
+      prepareHumanWristAttachment(body, side);
+    return (pose: IAutoMoviePose): IAutoMovieMotionHumanCustody.IWristAttachment =>
+      attach(bones(pose));
+  }
+
+  /**
+   * Read a single portable rigid sphere, optionally with a centred grip and no drag.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation An available shape is the single collider of a rigid portable prop.
+   * @evidence contracts/development/implementation.md#principled-implementation The portability check accepts one spherical collider on a movable prop.
+   * @evidence contracts/development/implementation.md#efficient-algorithms The sphere check is constant work.
+   */
+  export function rigidSphere(
+    prop: IAutoMovieMotionHumanProp,
+    centreSite?: string,
+  ): IAutoMoviePhysicalShapeSphere | undefined {
+    const sphere: IAutoMoviePhysicalShapeSphere | undefined =
+      portableHumanPropSphere(prop);
+    if (sphere === undefined || prop.soft !== undefined) return undefined;
+    if (centreSite === undefined) return sphere;
+    const centre: IAutoMovieTransform["translation"] | undefined =
+      prop.affordances?.find(({ id }) => id === centreSite)?.frame.translation;
+    return prop.body?.drag === undefined &&
+      centre !== undefined &&
+      centre.x === sphere.transform.position.x &&
+      centre.y === sphere.transform.position.y &&
+      centre.z === sphere.transform.position.z
+      ? sphere
+      : undefined;
+  }
+
+  /**
+   * Lay a prop's release at a wrist landmark, retaining its held attitude.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The landmark uses arm lengths in the actor's entry heading.
+   * @evidence contracts/development/implementation.md#principled-implementation Translating the prop's frame by the displacement from the displayed wrist to the landmark preserves the entered grip.
+   * @evidence contracts/development/implementation.md#efficient-algorithms The entered path resolves a pair of bones once.
+   */
+  export function wristRelease(
+    context: IAutoMovieMotionHumanActionContext,
+    { prop, side, landmark, point, time }: IAutoMovieMotionHumanCustody.IWristRelease,
+  ): IAutoMovieMotionHumanCustody.IWristReleaseFrame {
+    const shoulder: AutoMovieHumanoidBone = `${side}UpperArm`;
+    const hand: AutoMovieHumanoidBone = `${side}Hand`;
+    const local: IAutoMovieVector3 = AutoMovieMotionHumanFrame.armOffset(
+      context,
+      side,
+      landmark,
+    );
+    let release: IAutoMovieRigidTransform;
+    let forward: IAutoMovieVector3;
+    if (time === undefined) {
+      const bones: IAutoMovieResolvedBones = context.body.poseResolution
+        .prepareBones([shoulder, hand])
+        .map(context.entry.pose);
+      const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
+        x: 0,
+        y: 1,
+        z: 0,
+      })(context.entry.posture.yaw);
+      const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        bones[AutoMovieEngineBoneIndex[shoulder]]!.worldPosition,
+        AutoMovieEngineQuaternion.rotateVector(heading, local),
+      );
+      release = translatedGrip(
+        context.prop(prop).frame(context.offset),
+        bones[AutoMovieEngineBoneIndex[hand]]!.worldPosition,
+        wrist,
+      );
+      forward = AutoMovieEngineQuaternion.rotateVector(heading, { x: 0, y: 0, z: 1 });
+    } else {
+      const before: ReturnType<typeof prepareHumanBeneath> = prepareHumanBeneath(context);
+      const shoulderFrame: IAutoMovieRigidTransform = prepareHumanFrame(context, {
+        type: "link",
+        link: shoulder,
+      })(before).at(time);
+      const handFrame: IAutoMovieRigidTransform = prepareHumanFrame(context, {
+        type: "link",
+        link: hand,
+      })(before).at(time);
+      const held: IAutoMovieRigidTransform = prepareHumanFrame(context, {
+        type: "held",
+        prop,
+      })(before).at(time);
+      const floor: IAutoMovieMotionHumanFrame.IFloor = AutoMovieMotionHumanFrame.floor(
+        shoulderFrame.position,
+        context.entry.posture.yaw,
+      );
+      release = translatedGrip(held, handFrame.position, floor.point(local));
+      forward = floor.forward;
+    }
+    return {
+      release,
+      centre: AutoMovieEngineRigidTransform.preparePoint(release)(point),
+      forward,
+    };
+  }
+
+  /**
+   * Prepare a drag-free velocity reader for a prescribed launch elevation.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The elevation is in degrees above horizontal, and the reader takes world positions in metres.
+   * @evidence contracts/development/implementation.md#principled-implementation The original throw range equation solves horizontal travel and vertical rise for speed at a prescribed elevation.
+   * @evidence contracts/development/implementation.md#efficient-algorithms Preparation binds the trigonometric terms once per elevation.
+   */
+  export function prepareElevationAim(
+    elevation: number,
+  ): (origin: IAutoMovieVector3, target: IAutoMovieVector3) => IAutoMovieVector3 | undefined {
+    return prepareBallisticElevation(elevation);
+  }
+
   /**
    * Prepare a held prop's placement and release at its requested destination.
    *
@@ -151,6 +370,39 @@ export namespace AutoMovieMotionHumanCustody {
       ),
       parts: [],
       decisive: "placed",
+    };
+  }
+
+  /**
+   * Prepare a selected item's placement while the same hand retains a second item.
+   *
+   * The hand acquires and stores the retained item against the palm, then
+   * pinches the selected item and places it flush on the receiving face.
+   * Settlement mounts the selected item and the retained item stays in hand.
+   * Compose the returned phases and base with the action's authoring data.
+   *
+   * @throws {AutoMovieMotionHumanRefusal} If the grips, tabletop or displayed
+   *   transport cannot keep purchase and clearance.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The working hand acquires both named loose items and keeps one in its palm while placing and releasing the other.
+   * @evidence contracts/development/implementation.md#principled-implementation The plan transitions from the retained item's pinch to the palm grip, then from the selected item's pinch to tabletop support.
+   * @evidence contracts/development/implementation.md#efficient-algorithms The command screens the box turns and fits the selected posture paths before sampling.
+   */
+  export function prepareSelectivePlacement(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanCustody.ISelectivePlacement,
+  ): Pick<IAutoMovieMotionHumanAuthoring.IPrepare, "phases" | "base"> {
+    const motion: ReturnType<typeof planHumanAction> = planHumanAction(
+      planSelectiveSetDown(context, props),
+      context,
+    );
+    const phases: IAutoMovieMotionHumanPhases<string> =
+      AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [{ name: "setDown", length: motion.end, fixed: true, event: false }],
+      });
+    return {
+      phases: { ...phases, events: (): IAutoMovieMotionEvent[] => [] },
+      base: prepareHumanPlan(motion),
     };
   }
 
@@ -2431,6 +2683,18 @@ interface IPlannedAim {
   velocity: IAutoMovieVector3;
   aim?: NonNullable<IAutoMovieMotionPropLaunch["aim"]>;
   rebound?: IAutoMovieMotionPropLaunch.IRebound;
+}
+
+/** Move a held frame by the wrist's translation without changing its attitude. */
+function translatedGrip(
+  frame: IAutoMovieRigidTransform,
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+): IAutoMovieRigidTransform {
+  return {
+    rotation: frame.rotation,
+    position: AutoMovieEngineVector3.add(frame.position, AutoMovieEngineVector3.subtract(to, from)),
+  };
 }
 
 /** A target aim has a positive flight time. */

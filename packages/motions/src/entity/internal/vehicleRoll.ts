@@ -82,6 +82,18 @@ export namespace vehicleRoll {
     when(length: number): number;
   }
 
+  export interface IPreparedRolls {
+    readonly roll: IPrepared;
+    readonly covered: IPrepared;
+  }
+
+  export type IPreparedBelt = IPreparedRolls;
+
+  interface IBeltFactors {
+    readonly left: number;
+    readonly right: number;
+  }
+
   /* Prepare the fixed quadrature points before deriving any wheel tracks. */
   export function prepareGrid(
     trajectory: IAutoMovieMotionTrajectory.IPlan,
@@ -146,46 +158,118 @@ export namespace vehicleRoll {
     };
   }
 
-  /*
-   * Prepare a point's roll.
-   *
-   * @param grid The trajectory and its prepared quadrature samples.
-   * @param factor The point's path length per metre of the trajectory point's at
-   *   a state, positive.
-   * @param signed Whether reversed stretches roll backward.
-   */
-  export function prepare(
+  /* Bind a wheel's signed roll and covered distance from the same factors. */
+  export function prepareWheel(
+    grid: IPreparedGrid,
+    factor: (state: ISample) => number,
+  ): IPreparedRolls {
+    const roll: IIntegral = prepareIntegral();
+    const covered: IIntegral = prepareIntegral();
+    prepareIntegrals(grid, [roll, covered], (state, weight) => {
+      const value: number = factor(state);
+      roll.last += weight * excess(state, value, true);
+      covered.last += weight * excess(state, value, false);
+    });
+    return {
+      roll: prepareReader(grid, factor, true, roll),
+      covered: prepareReader(grid, factor, false, covered),
+    };
+  }
+
+  /* Bind both belts' signed roll and covered distance on the fixed nodes. */
+  export function prepareBelts(
+    grid: IPreparedGrid,
+    factors: (state: ISample) => IBeltFactors,
+  ): readonly [IPreparedBelt, IPreparedBelt] {
+    const leftRoll: IIntegral = prepareIntegral();
+    const leftCovered: IIntegral = prepareIntegral();
+    const rightRoll: IIntegral = prepareIntegral();
+    const rightCovered: IIntegral = prepareIntegral();
+    prepareIntegrals(
+      grid,
+      [leftRoll, leftCovered, rightRoll, rightCovered],
+      (state, weight) => {
+        const { left, right }: IBeltFactors = factors(state);
+        leftRoll.last += weight * excess(state, left, true);
+        leftCovered.last += weight * excess(state, Math.abs(left), false);
+        rightRoll.last += weight * excess(state, right, true);
+        rightCovered.last += weight * excess(state, Math.abs(right), false);
+      },
+    );
+    return [
+      belt("left", leftRoll, leftCovered),
+      belt("right", rightRoll, rightCovered),
+    ];
+
+    function belt(
+      side: keyof IBeltFactors,
+      roll: IIntegral,
+      covered: IIntegral,
+    ): IPreparedBelt {
+      return {
+        roll: prepareReader(
+          grid,
+          (state: ISample): number => factors(state)[side],
+          true,
+          roll,
+        ),
+        covered: prepareReader(
+          grid,
+          (state: ISample): number => Math.abs(factors(state)[side]),
+          false,
+          covered,
+        ),
+      };
+    }
+  }
+
+  interface IIntegral {
+    readonly prefixes: number[];
+    before: number;
+    last: number;
+  }
+
+  function prepareIntegral(): IIntegral {
+    return { prefixes: [], before: 0, last: 0 };
+  }
+
+  function prepareIntegrals(
+    grid: IPreparedGrid,
+    integrals: readonly IIntegral[],
+    add: (state: ISample, weight: number) => void,
+  ): void {
+    for (const { nodes, half } of grid.pieces) {
+      for (const integral of integrals) {
+        integral.prefixes.push(integral.before);
+        integral.last = 0;
+      }
+      for (const { state, weight } of nodes) add(state, weight);
+      for (const integral of integrals) {
+        integral.last *= half;
+        integral.before += integral.last;
+      }
+    }
+  }
+
+  function prepareReader(
     grid: IPreparedGrid,
     factor: (state: ISample) => number,
     signed: boolean,
+    { prefixes, last: fixedEnd }: IIntegral,
   ): IPrepared {
-    const { trajectory, start, end, pieces } = grid;
-    function sign(state: ISample): number {
-      return signed && state.reverse ? -1 : 1;
-    }
-    function excess(state: ISample): number {
-      const k: number = factor(state);
-      // Formed from k − 1, so a factor of exactly 1 adds exactly nothing.
-      return k === 1 ? 0 : sign(state) * state.speed * (k - 1);
-    }
-    function integrate({ nodes, half }: IQuadrature): number {
-      let total: number = 0;
-      for (const each of nodes) total += each.weight * excess(each.state);
-      return total * half;
-    }
-    // Each piece's prefix is the integral of the pieces before it.
-    const prefixes: number[] = [];
-    let before: number = 0;
-    for (const piece of pieces) {
-      prefixes.push(before);
-      before += integrate(piece);
-    }
+    const { trajectory, start, end } = grid;
+    const last: IPiece | undefined = grid.pieces.at(-1);
     function atSample(sample: IRollSample): number {
-      return (
-        (signed ? sample.progress : sample.distance) +
-        prefixes[sample.piece]! +
-        integrate(sample)
-      );
+      const before: number =
+        (signed ? sample.progress : sample.distance) + prefixes[sample.piece]!;
+      // The clamped end reuses the last piece's exact quadrature.
+      const remaining: number =
+        last !== undefined &&
+        sample.nodes === last.nodes &&
+        sample.half === last.half
+          ? fixedEnd
+          : integrate(sample, factor, signed);
+      return before + remaining;
     }
     function at(t: number): number {
       return atSample(grid.sample(t));
@@ -196,10 +280,30 @@ export namespace vehicleRoll {
       rate: (t: number): number => {
         if (t < start || t >= end) return 0;
         const state: IAutoMovieMotionTrajectory.IState = trajectory.at(t);
-        return sign(state) * state.speed * factor(state);
+        return sign(state, signed) * state.speed * factor(state);
       },
       when: prepareMonotoneInverse(at, start, end),
     };
+  }
+
+  function integrate(
+    { nodes, half }: IQuadrature,
+    factor: (state: ISample) => number,
+    signed: boolean,
+  ): number {
+    let total: number = 0;
+    for (const { state, weight } of nodes)
+      total += weight * excess(state, factor(state), signed);
+    return total * half;
+  }
+
+  function excess(state: ISample, factor: number, signed: boolean): number {
+    // Formed from k − 1, so a factor of exactly 1 adds exactly nothing.
+    return factor === 1 ? 0 : sign(state, signed) * state.speed * (factor - 1);
+  }
+
+  function sign(state: ISample, signed: boolean): number {
+    return signed && state.reverse ? -1 : 1;
   }
 
   /*

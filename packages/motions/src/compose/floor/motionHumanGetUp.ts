@@ -29,6 +29,29 @@ import { lieDownPoses } from "./lieDownPoses";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 import { planHumanAction } from "../prepared/planHumanAction";
 
+/** Refuse entries that already stand, sit on a seat, hang or lean. */
+export function requireFloorRiseEntry(
+  context: IAutoMovieMotionHumanActionContext,
+): IAutoMovieMotionHumanBase.Kind {
+  const kind: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
+  if (kind !== "standing" && kind !== "seated" && kind !== "hanging" && kind !== "leaning")
+    return kind;
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "base",
+    axis: "base",
+    value: kind,
+    feasible: {
+      kind: "alternatives",
+      values: ["lying", "kneeling", "crouched"],
+    },
+    reason: `getUp rises from the floor, and the body is ${kind} where it starts`,
+    fix:
+      kind === "seated"
+        ? "rise from a seat with rise"
+        : "lie down, kneel or crawl before it, or leave it out",
+  });
+}
+
 /*
  * The base plan of a rise from the floor (`AutoMovieMotionHumanBase.getUp`):
  * the route's stances as stances of the support planner (`support`), each
@@ -56,27 +79,7 @@ export function motionHumanGetUp<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IGetUp<Instant>,
 ): IHumanPlan {
-  const kind: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
-  if (
-    kind === "standing" ||
-    kind === "seated" ||
-    kind === "hanging" ||
-    kind === "leaning"
-  )
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "base",
-      axis: "base",
-      value: kind,
-      feasible: {
-        kind: "alternatives",
-        values: ["lying", "kneeling", "crouched"],
-      },
-      reason: `getUp rises from the floor, and the body is ${kind} where it starts`,
-      fix:
-        kind === "seated"
-          ? "rise from a seat with rise"
-          : "lie down, kneel or crawl before it, or leave it out",
-    });
+  const kind: IAutoMovieMotionHumanBase.Kind = requireFloorRiseEntry(context);
   const route: readonly IAutoMovieMotionHumanBase.IRiseStage<Instant>[] =
     props.route;
   if (route.at(-1)?.stage !== "stood")

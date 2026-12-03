@@ -55,15 +55,21 @@ const ROLL: IAutoMovieQuaternion = {
  * 4. An unknown prop is refused on `support`, an unknown point on `point`.
  * 5. A staged prop frame places the ordinary named point on that frame. A point
  *    the prop explicitly positions in world space keeps its own frame.
+ * 6. A prepared offset uses the declared site's frame. An exact authored name
+ *    with that syntax takes precedence, and an offset without a site refuses.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names rigid frame composition, an object's explicit moving point, an articulated point, unknown site refusals, and a caller-supplied frame.
- * @evidence contracts/development/testing.md#behavioral-verification Uses the prepared site readers on crate, cart and door fixtures with authored rotations, points and drive. It compares keys of the actual world transforms and checks distinct typed refusal axes.
- * @evidence contracts/development/testing.md#independent-expectations A +Y quarter turn sends crate-local +X to world -Z. The tag's local +Z roll sends +Y to -X, which crate yaw sends to +Z. The cart callback yields (6, 0.3, 0) at 1 s. The override at (4, 2, 0.5) adds one metre in X for the crate tag.
+ * @evidence contracts/development/testing.md#behavioral-verification Uses the prepared site readers on crate, cart and door fixtures with authored rotations, points and drive. Checks declared and offset sites, including one authored with an exact offset-shaped name, and distinct typed refusals.
+ * @evidence contracts/development/testing.md#independent-expectations A +Y quarter turn sends crate-local +X to world -Z. The tag's local +Z roll sends +Y to -X, which crate yaw sends to +Z. A tag-local +Y offset therefore cancels the tag's world -Z placement, while a world +Y offset keeps that placement. The cart callback yields (6, 0.3, 0) at 1 s.
  */
 export async function test_motions_perform_site(): Promise<void> {
+  const explicit: string = "tag@1,0,0:0,0,0,1:world";
   const crate: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "crate",
-    { affordances: [testAffordance("tag", "handle", P(1, 0, 0), ROLL)] },
+    { affordances: [
+      testAffordance("tag", "handle", P(1, 0, 0), ROLL),
+      testAffordance(explicit, "handle", P(0, 2, 0)),
+    ] },
     { type: "floor", at: P(0, 0, 0), yaw: 90 },
   );
   const cart: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
@@ -151,6 +157,25 @@ export async function test_motions_perform_site(): Promise<void> {
         prepareHumanPropSites(cartState!, onBase)("pedal")(1).position,
         pedal.position,
       ),
+  );
+
+  const world: IAutoMovieRigidTransform =
+    prepareHumanPerformanceSite(state, "crate", "tag@0,1,0:0,0,0,1:world")(0.5);
+  const local: IAutoMovieRigidTransform =
+    prepareHumanPerformanceSite(state, "crate", "tag@0,1,0:0,0,0,1:of")(0.5);
+  TestValidator.predicate(
+    "a staged material point composes on its exact declared site",
+    near(world.position, P(0, 1, -1)) && near(local.position, P(0, 0, 0)) &&
+      near(turn(local.rotation, P(0, 1, 0)), P(0, 0, 1)),
+  );
+  TestValidator.predicate(
+    "an explicit point wins over an offset-shaped id",
+    near(prepareHumanPerformanceSite(state, "crate", explicit)(0.5).position, P(0, 2, 0)),
+  );
+  TestValidator.predicate(
+    "an unresolved or malformed staged site refuses on point",
+    refused(() => prepareHumanPerformanceSite(state, "crate", "missing@0,1,0:0,0,0,1:world")(0), "point") &&
+      refused(() => prepareHumanPerformanceSite(state, "crate", "tag@00,1,0:0,0,0,1:world")(0), "point"),
   );
 }
 

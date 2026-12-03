@@ -3,11 +3,9 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCrossAnkleOverKnee,
-  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedCuts,
-  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSeatedHeelBounce,
   IAutoMovieMotionHumanSit,
 } from "@automovie/interface";
@@ -73,6 +71,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
    *   reach, the entry faces too far aside, a requested lean lacks a backrest,
    *   or the hold cannot accommodate the requested leg posture.
    * @see https://doi.org/10.1016/0021-9290(90)90005-N
+   * @mechanics delegated
    */
   export function sit(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
@@ -123,6 +122,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
    * @throws {AutoMovieMotionHumanRefusal} As {@link sit}, or for a mount
    *   started on a side the seat excludes.
    * @see https://doi.org/10.1016/j.tvjl.2007.03.025
+   * @mechanics delegated
    */
   export function sitCarried(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
@@ -140,6 +140,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
    * @returns The prepared seat release and standing stance.
    * @throws {AutoMovieMotionHumanRefusal} For invalid timing, unavailable
    *   hand supports, or a seat that needs a dismount.
+   * @mechanics delegated
    */
   export function rise(
     context: IAutoMovieMotionHumanActionContext<IRise>,
@@ -171,6 +172,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
    * @returns The prepared shift and reseated stance.
    * @throws {AutoMovieMotionHumanRefusal} For invalid timing, a moving seat,
    *   or a shift beyond the reach of the feet.
+   * @mechanics delegated
    */
   export function shift(
     context: IAutoMovieMotionHumanActionContext<IShift>,
@@ -206,6 +208,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
    * @throws {AutoMovieMotionHumanRefusal} For an incompatible seat or entry,
    *   an unreachable knee or sweep, or an invalid hold or travel time.
    * @see https://doi.org/10.1186/s12891-021-04487-z
+   * @mechanics delegated
    */
   export function crossAnkleOverKnee(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrossAnkleOverKnee>,
@@ -215,7 +218,10 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
     const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
       "seconds", context.params.hold ?? 1, 0, "s",
     );
-    const travel: number = 0.85 * (context.tempo ?? 1);
+    const travel: IAutoMovieMotionHumanPhases.Length = {
+      type: "action-tempo",
+      seconds: 0.85,
+    };
     const phases: IAutoMovieMotionHumanPhases<
       "start" | "lift" | "ankleContact" | "ankleRelease" | "footDown" | "end"
     > = AutoMovieMotionHumanPhases.sequence(context, {
@@ -258,6 +264,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
    * @throws {AutoMovieMotionHumanRefusal} For a missing or moving seat,
    *   unplanted feet, invalid timing, or an unreachable rocker angle.
    * @see https://doi.org/10.1038/s41598-019-43824-0
+   * @mechanics delegated
    */
   export function seatedHeelBounce(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSeatedHeelBounce>,
@@ -267,7 +274,11 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
     const duration: number = AutoMovieMotionHumanFoot.bounceDuration({ count, rate: cadence });
     const entered: IAutoMovieMotionHumanBase = AutoMovieMotionHumanEntry.base(context, ["seated"]);
     AutoMovieMotionHumanEntry.planted(context);
-    admitHeelBounceSupports(context, duration);
+    AutoMovieMotionHumanBase.requireStationarySeatAndFeet(context, {
+      duration,
+      reason: "the heel bounce needs a stationary chair and two stationary foot supports",
+      fix: "finish sitting with both feet flat before bouncing a heel",
+    });
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "bounce", length: duration, fixed: true, event: false }],
     });
@@ -314,34 +325,6 @@ function seatPhases<Arrive extends "standing" | "seatContact">(
       { name: arrive, length: { type: "at", time: seconds }, event: false },
     ],
   });
-}
-
-/** The held seated base requires the three entry supports to stay in place. */
-function admitHeelBounceSupports(context: IAutoMovieMotionHumanActionContext, duration: number): void {
-  const stationary: Map<string, boolean> = new Map();
-  for (const part of ["seat", "leftFoot", "rightFoot"] as const) {
-    const contact: IAutoMovieMotionHumanEntryState.ISupport | null =
-      AutoMovieMotionHumanEntry.support(context, part);
-    const support: IAutoMovieMotionHumanEntryState.ISupport["support"] | undefined =
-      contact?.kind === (part === "seat" ? "seat" : "plant") ? contact.support : undefined;
-    if (support?.kind === "ground") continue;
-    if (support?.kind === "prop") {
-      let fixed: boolean | undefined = stationary.get(support.subject);
-      if (fixed === undefined) {
-        const reader: IAutoMovieMotionHumanPropReader = context.prop(support.subject);
-        fixed = reader.restsThrough?.(context.offset + duration) ?? false;
-        stationary.set(support.subject, fixed);
-      }
-      if (fixed) continue;
-    }
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "base",
-      axis: "base",
-      value: part,
-      reason: "the heel bounce needs a stationary chair and two stationary foot supports",
-      fix: "finish sitting with both feet flat before bouncing a heel",
-    });
-  }
 }
 
 const RISE_CUTS: IAutoMovieMotionHumanPreparedCuts = AutoMovieMotionHumanCut.table({

@@ -72,6 +72,8 @@ export namespace IAutoMovieMotionHumanRepeat {
     count: number;
     /** The pace, metres per second; the defaults key `repeat.speed` when absent. */
     speed?: number;
+    /** An authored cycle duration in seconds, used in place of the pace. */
+    cycleSeconds?: number;
   }
 
   /** Where a stroke starts. */

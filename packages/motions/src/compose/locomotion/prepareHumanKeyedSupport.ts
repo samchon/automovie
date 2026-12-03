@@ -157,11 +157,12 @@ export function prepareHumanKeyedSupport<Instant extends string>(
               AutoMovieEngineVector3.subtract(grip, gripOrigin),
             ),
           };
-    const result: IAutoMovieMotionHumanBodyFitTypes.IResult = fit({
-      posture: seed,
-      start,
-      targets,
-    });
+    const balancePoints: ReturnType<typeof prepareBalancePoints> | undefined =
+      props.balance === "free" ? undefined : prepareBalancePoints(settled);
+    const result: IAutoMovieMotionHumanBodyFitTypes.IResult = fit(
+      { posture: seed, start, targets },
+      balancePoints,
+    );
     let failed: number = -1;
     let violation: number = 1;
     for (const [i, residual] of result.residuals.entries()) {
@@ -183,18 +184,11 @@ export function prepareHumanKeyedSupport<Instant extends string>(
         fix: "bring the supports within reach of the same posture and align their normals",
       });
     }
-    if (props.balance !== "free") {
+    if (balancePoints !== undefined) {
       const bones: IAutoMovieResolvedBones = frames(resolve(result.posture).pose);
-      const sides: AutoMovieHumanSide[] = [];
-      const points: IAutoMovieVector3[] = [];
-      for (const { contact, frame } of settled) {
-        if (contact.window.kind === "grip") continue;
-        if (contact.wholeFoot)
-          sides.push(contact.window.part === "leftFoot" ? "left" : "right");
-        else points.push(frame.position);
-      }
-      points.push(...feet(bones).base(sides));
-      const outside: number = AutoMovieEngineMath.preparePointHullDistance(hull(points))(centre(bones));
+      const outside: number = AutoMovieEngineMath.preparePointHullDistance(
+        hull(balancePoints(bones)),
+      )(centre(bones));
       if (outside > AutoMovieEngineFilmTolerance.REFINEMENT)
         throw new AutoMovieMotionHumanRefusal({
           kind: "base", axis: "balance", value: outside,
@@ -229,6 +223,24 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     events,
     ...(props.ends === undefined ? {} : { ends: { kind: props.ends } }),
   });
+
+  /** Bind the material points and the foot outlines that bear at this key. */
+  function prepareBalancePoints(
+    settled: readonly IGoal[],
+  ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3[] {
+    const sides: AutoMovieHumanSide[] = [];
+    const points: IAutoMovieVector3[] = [];
+    for (const { contact, frame } of settled) {
+      if (contact.window.kind === "grip") continue;
+      if (contact.wholeFoot)
+        sides.push(contact.window.part === "leftFoot" ? "left" : "right");
+      else points.push(frame.position);
+    }
+    return (bones: IAutoMovieResolvedBones): IAutoMovieVector3[] => [
+      ...points,
+      ...feet(bones).base(sides),
+    ];
+  }
 }
 
 /** Use the opening grip pair as the root-placement reference for a transfer. */

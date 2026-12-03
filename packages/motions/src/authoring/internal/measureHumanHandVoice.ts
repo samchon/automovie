@@ -164,7 +164,7 @@ export namespace measureHumanHandVoice {
       best = best.previous!;
     }
     return { prop, first: timing[order[0]!]!.contact, release, timing,
-      result: { success: true, notes: voiced, duration: release - notes[0]!.time } };
+      result: { success: true, notes: voiced, duration: release - notes[0]!.time, end: release } };
   }
 
   function instrumentProp(context: IAutoMovieMotionHumanActionContext, subject: string): IAutoMovieMotionHumanPropReader {

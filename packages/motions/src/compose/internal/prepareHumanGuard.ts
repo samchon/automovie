@@ -105,6 +105,7 @@ function prepareArm(
   style: IAutoMovieMotionHumanGuard.Style | undefined,
 ): IArm {
   const left: boolean = side === "left";
+  const outside: number = left ? 1 : -1;
   const { regions, sockets } = body.surfaces;
   const { upperArm, forearm, forearmRadius } = body.measure;
   const jaw: IAutoMovieHumanoidSurfaces.IFrame = left
@@ -130,26 +131,24 @@ function prepareArm(
   const drop: IAutoMovieVector3 = { x: 0, y: -0.8 * upperArm, z: 0 };
   const ahead: number = 0.5 * upperArm;
   const jawAt: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
     jaw,
   );
   const earAt: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
     ear,
   );
   return (
     bones: IAutoMovieResolvedBones,
     forward: IAutoMovieVector3,
   ): IAutoMovieHumanLimbGoal => {
-    const at: Omit<IAutoMovieHumanoidSurfaces.IPlaceResult, "forward"> =
-      jawAt(bones[jawBone]!);
     const shoulder: IAutoMovieVector3 = bones[shoulderBone]!.worldPosition;
     const knuckles: IAutoMovieVector3 = fist({
-      jaw: at.point,
-      outward: horizontal(at.normal),
-      ear: earAt(bones[earBone]!).point,
+      jaw: jawAt(bones[jawBone]!),
+      outward: { x: outside * forward.z, y: 0, z: -outside * forward.x },
+      ear: earAt(bones[earBone]!),
       shoulder,
       forward,
     });
@@ -192,29 +191,29 @@ function prepareHumanGuardFist(
   const { forearmRadius, leading, boxing } = guard;
   const ahead: number = 2 * forearmRadius + 0.25 * guard.forearm;
   const near: number = boxing ? ahead - 0.5 * forearmRadius : ahead;
-  const beyondEar: boolean = boxing || leading < 1;
   const beforeShoulder: boolean = !boxing && leading > 0;
   const hug: number = forearmRadius * (0.5 - leading);
   const trailing: number = 1 - leading;
   return ({ jaw, outward, ear, shoulder, forward }): IAutoMovieVector3 => {
-    const outsideEar: number = beyondEar
-      ? Math.max(
-          0,
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(ear, jaw),
-            outward,
-          ),
-        )
-      : 0;
+    const outsideEar: number = Math.max(
+      0,
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(ear, jaw),
+        outward,
+      ),
+    );
     const inFrontOfShoulder: number = beforeShoulder
       ? AutoMovieEngineVector3.dot(
           AutoMovieEngineVector3.subtract(shoulder, jaw),
           outward,
         )
       : 0;
+    // A turned shoulder can fall inside the head's silhouette. Keep the
+    // lead glove at least one forearm radius beyond the ear in an open guard.
     const beside: number = boxing
       ? outsideEar + hug
-      : inFrontOfShoulder * leading + (outsideEar + forearmRadius) * trailing;
+      : Math.max(inFrontOfShoulder, outsideEar + forearmRadius) * leading +
+        (outsideEar + forearmRadius) * trailing;
     return AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
         { ...jaw, y: boxing ? 0.5 * (ear.y + jaw.y) : ear.y },

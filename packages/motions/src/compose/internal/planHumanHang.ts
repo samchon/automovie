@@ -23,20 +23,28 @@ import {
   type IHangBracedStance,
 } from "../locomotion/hangBraced";
 import { planSupport } from "../locomotion/support";
+import type { ISupportTrajectoryTrajectory } from "../locomotion/supportTrajectory";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 import { planHumanAction } from "../prepared/planHumanAction";
+import { stagedHangHoldName } from "./stagedHangHold";
 
 /*
  * A hang's plan: its stances' holds staged by name and solved by the support
  * law, or in closed form for a rigid frame braced by both hands and both feet.
+ * A fixed station requires the planned point to stay on its authored prop.
  */
 export function planHumanHang(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IHang<string>,
+  stationaryHandWaypoints?: (
+    before: IAutoMovieVector3,
+    after: IAutoMovieVector3,
+  ) => readonly IAutoMovieVector3[],
+  fixedStations: boolean | IStationaryHangOpening = false,
 ): IHumanPlan {
   if (props.stances.length === 0)
     throw new AutoMovieMotionHumanRefusal({
@@ -46,10 +54,18 @@ export function planHumanHang(
       reason: "a hang needs a stance to hang in",
       fix: "give at least one stance with its holds",
     });
-  const { stances, staged, end }: IStanced = stanced(context, props);
+  const opening: IStationaryHangOpening | undefined =
+    typeof fixedStations === "object" ? fixedStations : undefined;
+  const { stances, staged: places, end }: IStanced = stanced(context, props, opening);
+  const staged: readonly IStaged[] = stationaryHandWaypoints === undefined && !fixedStations
+    ? places
+    : places.map((place): IStaged => {
+        const frame: IAutoMovieRigidTransform = place.frame(0);
+        return { ...place, frame: (): IAutoMovieRigidTransform => frame };
+      });
   // A rigid frame braced by both hands and both feet in every stance is
   // planned in closed form; any other hang by the support law's keys.
-  if (props.braced === true) {
+  if (props.braced === true && stationaryHandWaypoints === undefined && !fixedStations) {
     const braced: IHangBracedStance[] | null = bracedStances(
       context,
       props,
@@ -66,6 +82,28 @@ export function planHumanHang(
   // holds, so the support law's own clock lasts the phases.
   const rest: number = props.phases.end - end;
   const last: IAutoMovieMotionHumanSupport.IStance = stances.at(-1)!;
+  const trajectory: ISupportTrajectoryTrajectory | undefined =
+    stationaryHandWaypoints === undefined && !fixedStations
+    ? undefined
+    : {
+        ...(fixedStations
+          ? {
+              fixedStation: (contact: IAutoMovieMotionHumanSupport.IContact): boolean =>
+                contact.target !== "on" && contact.target?.kind === "prop",
+              ...(opening === undefined ? {} : { openingStance: true }),
+            }
+          : {}),
+        via(before, after): readonly IAutoMovieVector3[] | undefined {
+          if (stationaryHandWaypoints === undefined ||
+            !after.part.endsWith("Hand") || before.target === "on" || before.target?.kind !== "prop" ||
+            after.target === "on" || after.target?.kind !== "prop") return undefined;
+          const start: IStaged | undefined = stagedAt(staged, before.target.subject, before.target.point);
+          const finish: IStaged | undefined = stagedAt(staged, after.target.subject, after.target.point);
+          return start === undefined || finish === undefined
+            ? undefined
+            : stationaryHandWaypoints(start.frame(0).position, finish.frame(0).position);
+        },
+      };
   return frictional(
     context,
     props,
@@ -117,11 +155,17 @@ export function planHumanHang(
               : stances,
         },
       },
-      undefined,
+      trajectory,
       props.braced === true,
     ),
   );
 }
+
+/** The verified material holds already borne by the displayed entry. */
+export type IStationaryHangOpening = Pick<
+  IAutoMovieMotionHumanBase.IHangStance<string>,
+  "holds"
+>;
 
 /*
  * A hang's stances as the support law's, the places their holds are staged at,
@@ -161,13 +205,16 @@ function stagedAt(
 function stanced(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IHang<string>,
+  opening: IStationaryHangOpening | undefined,
 ): IStanced {
   const stances: IAutoMovieMotionHumanSupport.IStance[] = [];
   const staged: IStaged[] = [];
   let opened: number = 0;
-  for (const [i, stance] of props.stances.entries()) {
+  const course: readonly IAutoMovieMotionHumanBase.IHangStance<string>[] =
+    opening === undefined ? props.stances : [{ ...opening, time: "start" }, ...props.stances];
+  for (const [i, stance] of course.entries()) {
     const at: number = props.phases.time(stance.time);
-    if (!(at > opened))
+    if (!(at > opened) && !(i === 0 && opening !== undefined && at === 0))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: `stances[${i}].at`,
@@ -258,7 +305,7 @@ function held(
       reason: "a hang's hold names a site of the performer's own body",
       fix: "name the entity whose rung, rail, branch or rope the hold takes",
     });
-  const name: string = stagedName(anchor.site, target);
+  const name: string = stagedHangHoldName(anchor.site, target);
   if (stagedAt(staged, anchor.entity, name) === undefined)
     staged.push({
       subject: anchor.entity,
@@ -327,7 +374,7 @@ function bracedHold(
   const { target } = hold;
   const anchor: HoldAnchor = holdAnchor(target);
   const name: string | undefined =
-    anchor.type === "site" ? stagedName(anchor.site, target) : undefined;
+    anchor.type === "site" ? stagedHangHoldName(anchor.site, target) : undefined;
   const place: IStaged | undefined =
     anchor.type === "site" ? stagedAt(staged, anchor.entity!, name!) : undefined;
   const frame: IAutoMovieRigidTransform = (
@@ -349,18 +396,6 @@ function bracedHold(
         ? { kind: "ground" }
         : { kind: "prop", subject: anchor.entity!, point: name! },
   };
-}
-
-/*
- * A hold place's staged name, including the complete offset when given.
- */
-function stagedName(
-  site: string,
-  place: IAutoMovieMotionHumanBase.IHoldTarget,
-): string {
-  if (place.type !== "offset") return site;
-  const { position, rotation } = place.transform;
-  return `${site}@${position.x},${position.y},${position.z}:${rotation.x},${rotation.y},${rotation.z},${rotation.w}:${place.axes ?? "of"}`;
 }
 
 type HoldAnchor =

@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedCuts,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReceive,
 } from "@automovie/interface";
 
@@ -19,9 +18,8 @@ import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanMeeting } from "../authoring/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { findHumanContactLimb } from "../compose/prepared/findHumanContactLimb";
+import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { prepareHandshakeOffer } from "./internal/prepareHandshakeOffer";
 
 /** Action templates for offers made and declined between partners. */
 export namespace AutoMovieMotionHumanExchange {
@@ -63,6 +61,7 @@ export namespace AutoMovieMotionHumanExchange {
    * @returns The prepared offer, with the giver retaining custody.
    * @throws {AutoMovieMotionHumanRefusal} For a missing grip or held prop, a
    *   missing partner, or a meeting or offer beyond reach.
+   * @mechanics delegated
    */
   export function handOver(
     context: IAutoMovieMotionHumanActionContext<IHandOverParams>,
@@ -116,6 +115,7 @@ export namespace AutoMovieMotionHumanExchange {
    * @returns The prepared receiving role, with `stopped` only for withdrawal.
    * @throws {AutoMovieMotionHumanRefusal} For a missing grip or partner, or
    *   a meeting or withdrawn reach beyond reach.
+   * @mechanics delegated
    */
   export function receive(
     context: IAutoMovieMotionHumanActionContext<IReceiveParams>,
@@ -175,6 +175,7 @@ export namespace AutoMovieMotionHumanExchange {
    * @returns The prepared role with `ready`, `relax` and no grip window.
    * @throws {AutoMovieMotionHumanRefusal} For a missing partner or a meeting
    *   or palm goal beyond reach from the entry support.
+   * @mechanics delegated
    */
   export function handshake(
     context: IAutoMovieMotionHumanActionContext<IHandshakeParams>,
@@ -194,29 +195,23 @@ export namespace AutoMovieMotionHumanExchange {
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: [
           { name: "approach", length: meeting.time, fixed: true, event: false },
-          { name: "ready", length: dwell(meeting), fixed: true },
+          { name: "ready", length: AutoMovieMotionHumanMeeting.dwell(meeting), fixed: true },
           { name: "relax", length: meeting.time, fixed: true },
         ],
       });
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.entered(context, { phases });
     // Joint tracks take over the offering arm. Release its entry bearings.
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       family: "handshake",
       phases,
-      base: offers
-        ? {
-            ...base,
-            contacts: base.contacts.filter(
-              ({ kind, part }) =>
-                kind === "grip" ||
-                kind === "strike" ||
-                findHumanContactLimb(part) !== `${side}Arm`,
-            ),
-          }
-        : base,
+      base: AutoMovieMotionHumanBase.entered(context, { phases, ...(offers ? { releaseArm: side } : {}) }),
       parts: offers
-        ? [prepareHandshakeOffer(context, side, phases, meeting.frames.initiator!)]
+        ? [AutoMovieMotionHumanReach.openPalmReturn(context, {
+            side,
+            phases,
+            time: "ready",
+            holdEnd: "relax",
+            frame: meeting.frames.initiator!,
+          })]
         : [],
       interrupts: HANDSHAKE_CUTS,
     });
@@ -236,7 +231,7 @@ function retainedPhases(
   return AutoMovieMotionHumanPhases.sequence<"approach" | "contact" | "release", RetainedCue>(context, {
     phases: [
       { name: "approach", length: meeting.time, fixed: true, event: false },
-      { name: "contact", length: outcome === "withdraw" ? 0 : dwell(meeting), fixed: true, event: false },
+      { name: "contact", length: outcome === "withdraw" ? 0 : AutoMovieMotionHumanMeeting.dwell(meeting), fixed: true, event: false },
       { name: "release", length: meeting.time, fixed: true, event: false },
     ],
     names,
@@ -264,11 +259,6 @@ function retainedMeeting(
     roles: [giver, receiver],
     prop,
   });
-}
-
-/** Read the shared hold as a duration independent of the action's offset. */
-function dwell(meeting: IAutoMovieMotionHumanMeeting.IShared): number {
-  return meeting.meeting.instants.relax - meeting.meeting.instants.stroke;
 }
 
 /** Stand or walk with the same occupied hand after the offer ends. */

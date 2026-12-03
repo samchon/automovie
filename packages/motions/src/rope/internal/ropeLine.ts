@@ -91,7 +91,12 @@ export namespace ropeLine {
    * If the prop moves or has no bar of that id with a
    * length.
    */
-  export function read(context: IRead, subject: string, id: string): ILine {
+  export function read(
+    context: IRead,
+    subject: string,
+    id: string,
+    mode?: "fixedRigid",
+  ): ILine {
     const reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
     const bar: IAutoMovieAffordance | undefined = reader.prop.affordances?.find(
       (item: IAutoMovieAffordance): boolean =>
@@ -103,6 +108,14 @@ export namespace ropeLine {
       bar.length <= 0
     )
       throw refusal("line", id, `${subject} has no fixed rope line ${id}`);
+    if (
+      mode === "fixedRigid" &&
+      (reader.prop.fixed !== true ||
+        reader.prop.soft !== undefined ||
+        (reader.prop.tethers?.length ?? 0) !== 0 ||
+        bar.frame.scale.x !== 1)
+    )
+      throw refusal("line", id, "the crawl needs a fixed rigid rope of unit length scale");
     const world: IAutoMovieRigidTransform = reader.frame(context.offset);
     const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       world.position,

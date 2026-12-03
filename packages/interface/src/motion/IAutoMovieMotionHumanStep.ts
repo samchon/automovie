@@ -48,6 +48,15 @@ export namespace IAutoMovieMotionHumanStep {
     end: number;
   }
 
+  /** A complete walking base and the clock that starts it at entry. */
+  export interface IPreparedWalk {
+    /** The walk's clock from its entry through its final footfall. */
+    phases: IAutoMovieMotionHumanPhases<"start" | "travel" | "end">;
+
+    /** The walking base and its footfalls and plants. */
+    base: IAutoMovieMotionHumanPreparedPart;
+  }
+
   /**
    * Travel to a root frame in whole steps over a window
    * (`AutoMovieMotionHumanStep.toward`).
@@ -583,6 +592,28 @@ export namespace IAutoMovieMotionHumanStep {
   /** A locomotion request with an existing action clock. */
   export interface ILocomote<Instant extends string = IAutoMovieMotionHumanPhases.Instant>
     extends IMeasureLocomote, ILocomoteWindow<Instant> {}
+
+  /** A two-sole stance sliding on one incline under gravity and friction. */
+  export interface ISlip<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The slip starts at action zero and occupies the entire finite clock. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The stationary plane, with its origin on the ground and local +Y up from it. */
+    plane: IAutoMovieRigidTransform;
+
+    /** Both soles' friction coefficient, dimensionless, below the plane's grade. */
+    friction: number;
+
+    /**
+     * `rest` begins on two ground plants and is the default. `sliding` continues
+     * directly from a placed action leaving both soles bearing on the same fixed
+     * plane and sharing the body's tangential velocity in world metres per
+     * second. The displayed entry supplies the direction and speed. Travel
+     * must be resolvable over the action clock. A transverse continuation's
+     * prepared positions and rates must meet the film's refinement.
+     */
+    entry?: "rest" | "sliding";
+  }
 
   /**
    * A step onto a support that moves, or off one

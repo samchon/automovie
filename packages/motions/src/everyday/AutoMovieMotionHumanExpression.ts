@@ -8,9 +8,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanRepeatJoint,
   IAutoMovieMotionHumanSelfAction,
-  IAutoMovieQuaternion,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
@@ -18,12 +16,10 @@ import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase"
 import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanGrip } from "../authoring/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanLimits } from "../authoring/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRepeat } from "../authoring/AutoMovieMotionHumanRepeat";
-import { AutoMovieMotionHumanSlot } from "../authoring/AutoMovieMotionHumanSlot";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
 /** Visible jaw, trunk and hand action templates for expressive beats. */
@@ -77,6 +73,7 @@ export namespace AutoMovieMotionHumanExpression {
    * @returns The roll window, its seeded peak cues and recovery cut.
    * @throws {AutoMovieMotionHumanRefusal} If the repetition count is not a
    *   positive integer.
+   * @mechanics delegated
    */
   export function selfAction(
     context: IAutoMovieMotionHumanActionContext<IRoll>,
@@ -97,17 +94,6 @@ export namespace AutoMovieMotionHumanExpression {
         { name: "recover", length: 0.4 },
       ],
     });
-    const stroke: IAutoMovieMotionHumanRepeatJoint = {
-      type: "joint",
-      angles: {},
-      orbit: {},
-    };
-    for (const bone of ROLL_BONES[kind]) {
-      const flexion: number = AutoMovieMotionHumanLimits.limit({ bone, motion: "flexion" }) ?? 0;
-      const abduction: number = AutoMovieMotionHumanLimits.limit({ bone, motion: "abduction" }) ?? 0;
-      stroke.angles[bone] = [0.25 * flexion, 0, 0];
-      stroke.orbit![bone] = [0, 0.25 * abduction, 0];
-    }
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -122,7 +108,11 @@ export namespace AutoMovieMotionHumanExpression {
           start: "strokeStart",
           end: "strokeEnd",
           events: "rollPeak",
-          stroke,
+          stroke: AutoMovieMotionHumanRepeat.jointOrbit({
+            bones: ROLL_BONES[kind],
+            flexion: 0.25,
+            abduction: 0.25,
+          }),
         }),
       ],
     });
@@ -140,6 +130,7 @@ export namespace AutoMovieMotionHumanExpression {
    * @param context The occurrence and its entry support.
    * @returns The visible laugh with seeded pulses and `voice` as its cue for sound.
    * @see https://doi.org/10.1111/j.1439-0310.1991.tb00298.x
+   * @mechanics delegated
    */
   export function laugh(
     context: IAutoMovieMotionHumanActionContext,
@@ -203,6 +194,7 @@ export namespace AutoMovieMotionHumanExpression {
    * @throws {AutoMovieMotionHumanRefusal} `affordance` on `hand` when the
    *   right hand holds an object or bears on a support.
    * @see https://doi.org/10.1111/j.1469-8986.1994.tb01049.x
+   * @mechanics delegated
    */
   export function cry(
     context: IAutoMovieMotionHumanActionContext,
@@ -279,6 +271,7 @@ export namespace AutoMovieMotionHumanExpression {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `phases[1].length`
    *   for a negative `hold`. Give zero or more seconds.
    * @see https://pubmed.ncbi.nlm.nih.gov/2921412/
+   * @mechanics delegated
    */
   export function vocalize(
     context: IAutoMovieMotionHumanActionContext<IVocalize>,
@@ -334,6 +327,7 @@ export namespace AutoMovieMotionHumanExpression {
    *   also refuse an unreachable site or an inadmissible approach.
    * @see https://pubmed.ncbi.nlm.nih.gov/6238269/
    * @see https://pubmed.ncbi.nlm.nih.gov/40359619/
+   * @mechanics delegated
    */
   export function painClutch(
     context: IAutoMovieMotionHumanActionContext<IPainClutch>,
@@ -369,7 +363,16 @@ export namespace AutoMovieMotionHumanExpression {
       AutoMovieMotionHumanAuthoring.over(context, [base, guard]);
     const contact: IAutoMovieMotionHumanPreparedPart =
       site === "back"
-        ? lowerBackContact(guarded, phases, side)
+        ? AutoMovieMotionHumanGrip.handBack(guarded, {
+            phases,
+            side,
+            site: "lowerBack",
+            contact: "clutch",
+            release: "unwind",
+            back: "end",
+            elbow: { type: "preset", preset: "behind" },
+            turn: LOWER_BACK_TURN[side],
+          })
         : AutoMovieMotionHumanGrip.on(guarded, {
             phases,
             side,
@@ -389,82 +392,12 @@ export namespace AutoMovieMotionHumanExpression {
   }
 }
 
-/** Lay the back of the hand on the lumbar site. */
-function lowerBackContact(
-  context: IAutoMovieMotionHumanActionContext,
-  phases: IAutoMovieMotionHumanPhases<PainInstant>,
-  side: AutoMovieHumanSide,
-): IAutoMovieMotionHumanPreparedPart {
-  const reached: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanReach.arm(context, {
-      phases,
-      side,
-      back: "end",
-      elbow: { type: "preset", preset: "behind" },
-      shape: "flat",
-      stages: [
-        {
-          type: "goal",
-          start: "clutch",
-          end: "unwind",
-          touch: true,
-          goal: {
-            effector: { type: "hand", side, surface: "handBack" },
-            target: { type: "site", site: "lowerBack" },
-            align: "contact",
-            offset: {
-              position: { x: 0, y: 0, z: 0 },
-              rotation: LOWER_BACK_TURN[side],
-            },
-          },
-        },
-      ],
-    });
-  const slot: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanSlot.claim(context, {
-      phases,
-      entity: context.subject,
-      site: "lowerBack",
-      role: "grip",
-      side,
-      start: "clutch",
-      end: "unwind",
-    });
-  const start: number = phases.time("clutch");
-  const end: number = phases.time("unwind");
-  return {
-    ...reached,
-    claims: [...reached.claims, ...slot.claims],
-    events: [
-      ...reached.events,
-      { name: "grip", time: start },
-      { name: "release", time: end },
-    ],
-    contacts: [
-      ...reached.contacts,
-      {
-        part: `${side}Hand`,
-        kind: "grip",
-        start: start / phases.end,
-        end: end / phases.end,
-        region: side === "left" ? "handBackLeft" : "handBackRight",
-        support: {
-          kind: "person",
-          subject: context.subject,
-          type: "region",
-          region: "lowerBack",
-        },
-      },
-    ],
-  };
-}
-
 type PainInstant = "start" | "prepare" | "clutch" | "unwind" | "end";
 
 /** Opposite quarter turns point each hand across the back, as in parade rest. */
-const LOWER_BACK_TURN: Readonly<Record<AutoMovieHumanSide, IAutoMovieQuaternion>> = {
-  left: { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
-  right: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+const LOWER_BACK_TURN: Readonly<Record<AutoMovieHumanSide, number>> = {
+  left: -90,
+  right: 90,
 };
 
 const LAUGH_PREPARE: number = 0.125;

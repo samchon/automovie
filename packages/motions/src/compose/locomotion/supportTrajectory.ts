@@ -38,6 +38,9 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * The requirements of one staged route; each is optional.
  */
 export interface ISupportTrajectoryTrajectory {
+  /** The first stance is the already verified material contact set at time zero. */
+  openingStance?: true;
+
   /*
    * The route's placed stances, including the contact identities its other
    * readers use. Prepare these from the same stances the support law solves.
@@ -76,6 +79,13 @@ export interface ISupportTrajectoryTrajectory {
    * Omission keeps the solved world endpoint motion.
    */
   material?: PrepareSupportIntervalMaterial;
+
+  /*
+   * The contact's point must stay on its authored material station. Fit it
+   * within half the film slip bound at each key so two retained keys cannot
+   * drift apart by more than the full bound.
+   */
+  fixedStation?(contact: ISupportContactPlaced): boolean;
 }
 
 /*

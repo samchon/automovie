@@ -38,6 +38,12 @@ The capability lands first at its owner under [primitive ownership](primitives/o
 
 ## Template checks
 
+Add `@mechanics delegated` to the public template's JSDoc when public commands, grammar operators and kernels own all motion calculations. Use `@mechanics local <calculation>` when the template or a private helper still computes motion. Describe the calculation to move to a primitive.
+
+Tag the public namespace function that returns or registers the action. A private callback or a descriptor for another tagged template carries no separate tag. A row's mechanics include those of the template it calls.
+
+Review computed inputs and dynamic paths before asserting delegation.
+
 A template only combines commands, and its primitives' unit tests verify every computation it calls. Verify the template by unit tests on its plan. Build no whole take or rendered figure to verify it.
 
 Own your templates' tests, legacy tests included, under [legacy tests](primitives/testing.md#legacy-tests). A template test imports only the packages' public entries and the helpers in `test/src/features/internal/`. It asserts no solver property, such as IK accuracy, swivel, curve shape, collision math, release physics or convergence; that test belongs to the primitive.

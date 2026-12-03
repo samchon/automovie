@@ -8,6 +8,7 @@ import { prepareHumanArmTrajectoryLimits } from "./HumanArmTrajectoryLimits";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareNameArmTrajectoryPair } from "./nameArmTrajectoryPair";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import type { IHumanArmViolation } from "./IHumanArmViolation";
@@ -28,6 +29,7 @@ import type { IHumanArmViolation } from "./IHumanArmViolation";
  * arm's coordinates and the receiver of every
  * bound the pair readings settle a probe or a corner by (`IHumanArmExcess`), the
  * margin a reading leaves for conservative advancement (`HumanArmMotionBound`).
+ * The reader can also collect the chains of a valid configuration.
  */
 export function prepareHumanArmTrajectoryInvalid(
   c: HumanArmTrajectoryModel.IContext,
@@ -105,7 +107,8 @@ export function prepareHumanArmTrajectoryInvalid(
       q: readonly (readonly number[])[],
       excess: IHumanArmExcess | undefined,
       tasks: boolean,
-    ): IHumanArmViolation {
+      collectChains: boolean | undefined,
+    ): IValidityReading {
       const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = q.map(
         (
           v: readonly number[],
@@ -113,7 +116,7 @@ export function prepareHumanArmTrajectoryInvalid(
         ): IAutoMovieMotionHumanArmGeometry.IPlaced => placeAt[a]!(v),
       );
       const colliders: HumanArmShapes.IPlacedColliders[] = [];
-      let worst: IHumanArmViolation = { value: -Infinity, what: "" };
+      let worst: IValidityReading = { value: -Infinity, what: "" };
       for (let a: number = 0; a < q.length; ++a) {
         const task: ITask | undefined = tasks ? held[a] : undefined;
         if (task !== undefined)
@@ -160,11 +163,23 @@ export function prepareHumanArmTrajectoryInvalid(
             () =>
               `probe ${pair.probe} of the ${pair.a === 0 ? "first" : "second"} arm ${pair.short.toFixed(1)} mm inside the other's ${pair.bone}`,
           );
+      if (collectChains && worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
+        worst.chains = placed.map(
+          ({ shoulder, elbow, wrist, upper, lower, hand }): IChain => ({
+            shoulder,
+            elbow,
+            wrist,
+            upper,
+            lower,
+            hand,
+          }),
+        );
       return worst;
     }
     return {
-      approach: (q, excess) => read(q, excess, false),
-      hold: (q, excess) => read(q, excess, true),
+      approach: (q, excess, collectChains) =>
+        read(q, excess, false, collectChains),
+      hold: (q, excess, collectChains) => read(q, excess, true, collectChains),
     };
   };
 }
@@ -177,7 +192,14 @@ interface IWaypoint {
 type IValidity = (
   q: readonly (readonly number[])[],
   excess?: IHumanArmExcess,
-) => IHumanArmViolation;
+  collectChains?: boolean,
+) => IValidityReading;
+
+interface IValidityReading extends IHumanArmViolation {
+  chains?: readonly IChain[];
+}
+
+type IChain = Omit<IAutoMovieMotionHumanArmGeometry.IPlaced, "probes">;
 
 /*
  * An arm's task points at a hold waypoint.

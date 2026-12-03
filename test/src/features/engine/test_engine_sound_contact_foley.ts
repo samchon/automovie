@@ -3,12 +3,9 @@ import type {
   AutoMovieAcousticMaterial,
   IAutoMovieCompiledShotSource,
   IAutoMovieDeriveProductionSoundPlan,
-  IAutoMovieInteractionEvent,
   IAutoMovieModel,
   IAutoMovieProductionSoundEvent,
   IAutoMovieProductionSoundPlan,
-  IAutoMovieSceneNode,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -17,6 +14,7 @@ import { productionSoundCompiled } from "../internal/productionSoundCompiled";
 import { productionSoundDigest } from "../internal/productionSoundDigest";
 import { productionSoundTimeline } from "../internal/productionSoundTimeline";
 import { shotContractFixture } from "../internal/shotContractFixture";
+import { contactFoleyFixture } from "./contactFoleyFixture";
 
 /**
  * A contact's foley follows from what touched what, how large each body is and
@@ -38,8 +36,13 @@ import { shotContractFixture } from "../internal/shotContractFixture";
  * 7. When the shot records the cup landing on the table at 5 m/s, the planned
  *    impact takes that recorded velocity over the 2 m/s of the baked path; a
  *    record outside the contract window is ignored.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the participant data, recorded and estimated impact speeds, and rendered effects of size, material, speed and default contact data.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans real contact events from typed shot fixtures and renders contact plans through the public mixer. Reads the participants and compares the PCM amplitudes, modal frequencies and decay.
+ * @evidence contracts/development/testing.md#independent-expectations The baked cup moves one metre in half a second and the recorded vector has magnitude 5 m/s. The free-free beam law gives the reference frequency and predicts the octave change when size halves. The default contact is compared with an explicit soft 0.3 m participant at 1 m/s.
  */
 export function test_engine_sound_contact_foley(): void {
+  const { eventOf, landing, node } = contactFoleyFixture;
   const base: IAutoMovieCompiledShotSource = productionSoundCompiled();
   const compiled: IAutoMovieCompiledShotSource = {
     ...base,
@@ -216,47 +219,8 @@ export function test_engine_sound_contact_foley(): void {
   );
 }
 
-/** The cup's recorded contact with the table at `time`. */
-function landing(
-  id: string,
-  time: number,
-  velocity: IAutoMovieVector3,
-): IAutoMovieInteractionEvent {
-  return {
-    id,
-    kind: "contact",
-    source: "collisionSolver",
-    time,
-    actor: null,
-    target: "table",
-    object: "cup",
-    point: null,
-    actionIndex: null,
-    reaction: null,
-    velocity,
-  };
-}
-
 /** Mix sample rate of every rendered plan. */
 const SAMPLE_RATE: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
-
-function node(
-  id: string,
-  translation: IAutoMovieSceneNode["transform"]["translation"],
-  scale: number,
-): IAutoMovieSceneNode {
-  return {
-    id,
-    model: `${id}-model`,
-    transform: {
-      translation,
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: scale, y: scale, z: scale },
-    },
-    motion: null,
-    pose: null,
-  };
-}
 
 function model(
   id: string,
@@ -283,16 +247,6 @@ function model(
     asset: null,
     ...(acoustic === undefined ? {} : { acoustic }),
   };
-}
-
-function eventOf(
-  plan: IAutoMovieProductionSoundPlan,
-  event: string,
-): IAutoMovieProductionSoundEvent {
-  return plan.events.find(
-    (candidate: IAutoMovieProductionSoundEvent): boolean =>
-      candidate.event === event,
-  )!;
 }
 
 function participant(

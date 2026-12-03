@@ -2,7 +2,9 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanCrouch,
   IAutoMovieMotionHumanEffectorBack,
@@ -15,7 +17,6 @@ import type {
   IAutoMovieMotionHumanKneel,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanShiftStandingWeight,
@@ -43,16 +44,10 @@ import { AutoMovieMotionHumanPose } from "../authoring/AutoMovieMotionHumanPose"
 import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrace } from "../authoring/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHumanVariation";
-import { placeHumanRoot } from "../compose/internal/placeHumanRoot";
-import { planHumanAction } from "../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { STAND_SECONDS } from "../compose/locomotion/stand";
 import { STAND_SETTLE } from "../compose/locomotion/STAND_SETTLE";
 import { gesture as gesturing } from "./internal/gesture";
-import { kneel as kneeling } from "./internal/kneel";
 import { sit as sitting } from "./internal/sit";
 
 /**
@@ -99,6 +94,7 @@ export namespace AutoMovieMotionHumanEveryday {
    *   bearing arm's hand is occupied, `parameter` on a nonpositive angle or
    *   phase length, or the refusals from {@link AutoMovieMotionHumanBase.support}.
    * @see https://members.loria.fr/kbouyarmane/RSJ_2010.pdf
+   * @mechanics delegated
    */
   export function leanOn(
     context: IAutoMovieMotionHumanActionContext<ILeanOn>,
@@ -145,19 +141,13 @@ export namespace AutoMovieMotionHumanEveryday {
           },
         ],
       });
-    const { joints, pitch, roll }: IAutoMovieMotionHumanPosture =
-      context.entry.posture;
-    const stood: IAutoMovieMotionHumanExerciseKey.IKey = {
-      joints,
-      pitch,
-      roll,
-      yaw: 0,
-      lift: 0,
-    };
-    const leaned: IAutoMovieMotionHumanExerciseKey.IKey = {
-      ...stood,
-      pitch: pitch + (effector.type === "back" ? -angle : angle),
-    };
+    const stood: IAutoMovieMotionHumanExerciseKey.IKey =
+      AutoMovieMotionHumanTrunk.pitchKey(context);
+    const leaned: IAutoMovieMotionHumanExerciseKey.IKey =
+      AutoMovieMotionHumanTrunk.pitchKey(context, {
+        direction: effector.type === "back" ? "backward" : "forward",
+        degrees: angle,
+      });
     const base: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanBase.support(context, {
         phases,
@@ -203,6 +193,7 @@ export namespace AutoMovieMotionHumanEveryday {
    * @param context The performer, force source, kind of brace and total duration.
    * @returns The prepared brace with its `set` event and foot contacts.
    * @throws {AutoMovieMotionHumanRefusal} When the entry or balance request is inadmissible.
+   * @mechanics delegated
    */
   export function brace(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBrace.IParams>,
@@ -216,7 +207,8 @@ export namespace AutoMovieMotionHumanEveryday {
         { name: "prepare", length: BRACE_SET, fixed: true, event: false },
         {
           name: "set",
-          length: Math.max(BRACE_HELD, hold - BRACE_SET),
+          length: AutoMovieMotionHumanPhases.fit(hold, BRACE_SET, BRACE_HELD)
+            .remaining,
           fixed: true,
         },
       ],
@@ -248,24 +240,16 @@ export namespace AutoMovieMotionHumanEveryday {
    * @param context The performer, support, kneeling style and hold.
    * @returns The prepared kneel and its settling events.
    * @throws {AutoMovieMotionHumanRefusal} When the entry, support, or hold cannot be admitted.
+   * @mechanics delegated
    */
   export function kneel(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const plan = kneeling.plan(context);
-    const motion = planHumanAction(plan, context);
-    const phases: IAutoMovieMotionHumanPhases<string> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "kneel", length: motion.end, fixed: true, event: false }],
-      });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases: { ...phases, events: () => [] },
-      base: prepareHumanPlan(motion),
+      ...AutoMovieMotionHumanBase.prepareKneelTransition(context, context.params),
       parts: [],
-      interrupts: kneeling.interrupts,
-      balance: kneeling.balance,
-      ...(motion.decisive === undefined ? {} : { decisive: motion.decisive }),
-      ...(plan.yields === undefined ? {} : { yields: plan.yields }),
+      interrupts: KNEEL_INTERRUPTS,
+      balance: KNEEL_BALANCE,
     });
   }
 
@@ -295,6 +279,7 @@ export namespace AutoMovieMotionHumanEveryday {
    * @returns The pointing phrase on the entry supports.
    * @throws {AutoMovieMotionHumanRefusal} An occupied or supporting hand, a
    *   nonpositive phase length, or a target or pose refused by `Reach.point`.
+   * @mechanics delegated
    */
   export function pointAt(
     context: IAutoMovieMotionHumanActionContext<IPointAt>,
@@ -358,6 +343,7 @@ export namespace AutoMovieMotionHumanEveryday {
    * @returns The prepared gesture and its named stroke boundaries.
    * @throws {AutoMovieMotionHumanRefusal} When the gesture's count, hold, bow
    *   depth, target or aimed hand shape is inadmissible, or a hand path fails.
+   * @mechanics delegated
    */
   export function gesture(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGesture.IParams>,
@@ -390,6 +376,7 @@ export namespace AutoMovieMotionHumanEveryday {
    * @returns The prepared sit, ending on the seated base.
    * @throws {AutoMovieMotionHumanRefusal} When the seat, entry, supports or
    *   limb paths cannot admit the requested sit.
+   * @mechanics delegated
    */
   export function sit(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
@@ -420,6 +407,7 @@ export namespace AutoMovieMotionHumanEveryday {
    * @returns The prepared typing posture, supports and key events.
    * @throws {AutoMovieMotionHumanRefusal} When the text or pause is invalid,
    *   the keyboard is out of reach or a cover crosses the fingertip path.
+   * @mechanics delegated
    */
   export function typeText(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTypeText.IParams>,
@@ -461,6 +449,7 @@ export namespace AutoMovieMotionHumanEveryday {
    * @throws {AutoMovieMotionHumanRefusal} For invalid seconds, an occupied hand,
    *   an unsuitable screen, an unreachable pad position or a hand crossing the glass.
    * @see https://doi.org/10.1080/00140139.2017.1313457
+   * @mechanics delegated
    */
   export function swipeTouchscreen(
     context: IAutoMovieMotionHumanActionContext<ISwipeTouchscreen>,
@@ -525,6 +514,7 @@ export namespace AutoMovieMotionHumanEveryday {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `hold` or `sway`
    *   (positive seconds, nonnegative metres); `base` on `base` from a seated
    *   or lying entry, or a body entering too far above the floor to settle.
+   * @mechanics delegated
    */
   export function stand(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
@@ -532,13 +522,14 @@ export namespace AutoMovieMotionHumanEveryday {
   ): IAutoMovieMotionHumanPrepared {
     const { hold = STAND_SECONDS, sway, on } = context.params;
     AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s");
-    const settle: number = Math.min(STAND_SETTLE, hold);
+    const settle: IAutoMovieMotionHumanPhases.IFittedDuration =
+      AutoMovieMotionHumanPhases.fit(hold, STAND_SETTLE);
     const phases: IAutoMovieMotionHumanPhases<
       "start" | "settling" | "settled" | "end"
     > = AutoMovieMotionHumanPhases.sequence<"settling" | "settled">(context, {
       phases: [
-        { name: "settling", length: settle, fixed: true, event: false },
-        { name: "settled", length: hold - settle, fixed: true },
+        { name: "settling", length: settle.opening, fixed: true, event: false },
+        { name: "settled", length: settle.remaining, fixed: true },
       ],
     });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
@@ -586,6 +577,7 @@ export namespace AutoMovieMotionHumanEveryday {
    * @returns The prepared tilt.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` when `degrees` is
    *   outside [-20, 20] or the duration is below 0.6 s.
+   * @mechanics delegated
    */
   export function headTilt(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHeadTilt>,
@@ -598,13 +590,15 @@ export namespace AutoMovieMotionHumanEveryday {
       20,
       "degrees",
     );
-    const third: number =
+    const [third]: [number] = AutoMovieMotionHumanPhases.partition(
       AutoMovieMotionHumanRefusal.Bound.least(
         "seconds",
         duration ?? 0.9,
         0.6,
         "s",
-      ) / 3;
+      ),
+      [1 / 3],
+    );
     const phases: IAutoMovieMotionHumanPhases<
       "start" | "strokeStart" | "stroke" | "strokeEnd" | "end" | "ready" | "relax"
     > = AutoMovieMotionHumanPhases.sequence(context, {
@@ -633,8 +627,8 @@ export namespace AutoMovieMotionHumanEveryday {
           end: "end",
           rise: third,
           fall: third,
-          // `degrees` tilts toward the right shoulder; `roll` toward the left.
-          roll: -degrees,
+          roll: degrees,
+          toward: "right",
         }),
       ],
     });
@@ -671,6 +665,7 @@ export namespace AutoMovieMotionHumanEveryday {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `yaw` when an uncued
    *   target lies outside the attended field, or on `duration` when it is not
    *   positive.
+   * @mechanics delegated
    */
   export function look(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLook.IParams>,
@@ -682,49 +677,17 @@ export namespace AutoMovieMotionHumanEveryday {
       context,
       { target: context.params.target },
     );
-    const shift: IAutoMovieMotionHumanLook.IMeasured =
-      AutoMovieMotionHumanLook.prepareMeasure(context, {
+    const { phases, timing }: AutoMovieMotionHumanLook.IOriented =
+      AutoMovieMotionHumanLook.orienting(context, {
         target,
         recruit,
+        field: 60,
+        hold: LOOK_HOLD,
         ...(cue === undefined ? {} : { cue }),
-      })(0);
-    if (cue === undefined)
-      AutoMovieMotionHumanRefusal.Bound.within("yaw", shift.yaw, -60, 60, "degrees");
-    const reacted: IAutoMovieMotionHumanVariation.IReacted | undefined =
-      cue === undefined
-        ? undefined
-        : AutoMovieMotionHumanVariation.reaction(context, {
-            sense: cue === "signal" ? "heard" : "seen",
-            stimulus: "look.cue",
-          });
-    const held: IAutoMovieMotionHumanVariation.IQuantified | undefined =
-      context.params.duration === undefined
-        ? AutoMovieMotionHumanVariation.quantity(context, { range: LOOK_HOLD })
-        : undefined;
-    const delay: number = reacted?.delay ?? 0;
-    const settle: number = Math.max(shift.eyes, shift.head, shift.trunk);
-    const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
-      "duration",
-      context.params.duration ?? delay + settle + held!.value,
-      0,
-      "s",
-    );
-    const react: number = Math.min(delay, duration);
-    const turn: number = Math.min(settle, duration - react);
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "react" | "turn" | "track" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "react", length: react, still: true, event: false },
-        { name: "turn", length: turn, fixed: true, event: false },
-        {
-          name: "track",
-          length: duration - react - turn,
-          still: true,
-          event: false,
-        },
-      ],
-    });
+        ...(context.params.duration === undefined
+          ? {}
+          : { duration: context.params.duration }),
+      });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       // A look holds no contact beyond the stand, so it can be cut anywhere.
       interrupts: {
@@ -765,12 +728,7 @@ export namespace AutoMovieMotionHumanEveryday {
             ? { hanging: ["left", "right"] as const }
             : {}),
         }),
-        prepareHumanPart({
-          variations: [
-            ...(reacted?.uses ?? []),
-            ...(held === undefined ? [] : [held.use]),
-          ],
-        }),
+        timing,
       ],
     });
   }
@@ -799,6 +757,7 @@ export namespace AutoMovieMotionHumanEveryday {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` when a time or the
    *   distance is out of range or the shifted centre leaves the feet; `base`
    *   when the entry is not standing.
+   * @mechanics delegated
    */
   export function shiftStandingWeight(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanShiftStandingWeight>,
@@ -815,26 +774,8 @@ export namespace AutoMovieMotionHumanEveryday {
         0,
         "s",
       );
-    if (context.entry.base.kind !== "standing")
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "base",
-        axis: "base",
-        value: context.entry.base.kind,
-        feasible: { kind: "alternatives", values: ["standing on both feet"] },
-        reason: "a planted weight shift requires both feet planted on the ground",
-        fix: "establish a standing pose on both feet before shifting",
-      });
-    AutoMovieMotionHumanRefusal.Bound.least(
-      "by",
-      AutoMovieMotionHumanBalance.prepareMeasure(context)({
-        posture: placeHumanRoot(context.entry.posture, {
-          point: { x: by, y: 0, z: 0 },
-          yaw: 0,
-        }),
-      }).margin,
-      0,
-      "m",
-    );
+    const shift: ReturnType<typeof AutoMovieMotionHumanBalance.lateralShift> =
+      AutoMovieMotionHumanBalance.lateralShift(context, by);
     const transfer: IAutoMovieMotionHumanPhases.Length = duration ?? {
       type: "range",
       range: SHIFT_TRANSFER,
@@ -882,14 +823,12 @@ export namespace AutoMovieMotionHumanEveryday {
           phases,
           start: "start",
           end: "end",
-          rise: phases.time("shifted"),
+          rise: AutoMovieMotionHumanPhases.span(phases, "start", "shifted"),
           fall:
             returnSeconds === undefined
               ? 0
-              : phases.end - phases.time("release"),
-          // The performer's left is a quarter turn from the facing.
-          toward: { type: "heading", azimuth: by > 0 ? 90 : -90 },
-          shift: Math.abs(by),
+              : AutoMovieMotionHumanPhases.span(phases, "release", "end"),
+          ...shift,
         }),
       ],
     });
@@ -932,6 +871,7 @@ export namespace AutoMovieMotionHumanEveryday {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `hold` when it is
    *   negative; as `AutoMovieMotionHumanTrunk.crouch` refuses a depth the
    *   hip's range leaves no room for.
+   * @mechanics delegated
    */
   export function crouch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrouch.IParams>,
@@ -972,8 +912,8 @@ export namespace AutoMovieMotionHumanEveryday {
         phases,
         start: "descend",
         end: "end",
-        rise: phases.time("lowest") - phases.time("descend"),
-        fall: phases.time("end") - phases.time("ascend"),
+        rise: AutoMovieMotionHumanPhases.span(phases, "descend", "lowest"),
+        fall: AutoMovieMotionHumanPhases.span(phases, "ascend", "end"),
         depth: {
           type: "knee",
           degrees: CROUCH_KNEE[depth],
@@ -1062,6 +1002,44 @@ export namespace AutoMovieMotionHumanEveryday {
 }
 
 type LeanOnInstant = "start" | "approach" | "contact" | "release" | "end";
+
+const KNEEL_BALANCE: IAutoMovieMotionHumanBalance = { by: "hips" };
+
+/** Kneeling releases into a standing, low or handling action once settled. */
+const KNEEL_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {
+  stand: [
+    {
+      window: { start: "settled", end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: AutoMovieMotionHumanCut.blend("deliberate"),
+    },
+  ],
+  crouch: [
+    {
+      window: { start: "settled", end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: AutoMovieMotionHumanCut.blend("deliberate"),
+    },
+  ],
+  pickUp: [
+    {
+      window: { start: "settled", end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: AutoMovieMotionHumanCut.blend("deliberate"),
+    },
+  ],
+  putDown: [
+    {
+      window: { start: "settled", end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: AutoMovieMotionHumanCut.blend("deliberate"),
+    },
+  ],
+};
 
 /** The sole's entry point and heading on the fixed floor. */
 function leanOnSole(

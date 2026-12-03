@@ -2,6 +2,7 @@ import {
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
   type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
@@ -20,16 +21,18 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanStep,
   IAutoMoviePose,
+  IAutoMovieRigidTransform,
   IAutoMovieSeededChainFit,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanLegGoal } from "../compose/internal/humanLegGoal";
-import { prepareHumanGuard } from "../compose/internal/prepareHumanGuard";
 import { HUMAN_STANCE_BOUNCE } from "../compose/internal/HUMAN_STANCE_BOUNCE";
 import { HUMAN_STANCE_RATE } from "../compose/internal/HUMAN_STANCE_RATE";
 import { HUMAN_STANCE_STAY } from "../compose/internal/HUMAN_STANCE_STAY";
@@ -38,14 +41,23 @@ import { HUMAN_STANCE_TURN } from "../compose/internal/HUMAN_STANCE_TURN";
 import { prepareHumanStanceFeet } from "../compose/internal/humanStanceFeet";
 import { prepareHumanStanceSink } from "../compose/internal/humanStanceSink";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
+import { prepareHumanFootSwing } from "../compose/internal/motionHumanFootSwing";
+import { prepareHumanGuard } from "../compose/internal/prepareHumanGuard";
 import type { IHumanGoalKey } from "../compose/prepared/IHumanGoalKey";
+import type { IHumanLegKey } from "../compose/prepared/IHumanLegKey";
+import type { IHumanPathKey } from "../compose/prepared/IHumanPathKey";
+import { prepareHumanCurve, prepareHumanStopScalarCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanGoalLimb } from "../compose/prepared/prepareHumanGoalLimb";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
-import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
-import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
+import { prepareHumanLegTrack } from "../compose/prepared/prepareHumanLegTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPathKeys } from "../compose/prepared/prepareHumanPathKeys";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
+import { prepareSwingAnkle } from "../compose/prepared/prepareRangedShuffleFoot";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { preparePlacePreparedBone } from "../perform/internal/placePreparedBone";
+import { prepareReadPreparedRotation } from "../perform/internal/readPreparedRotation";
+import { prepareReadPreparedVector } from "../perform/internal/readPreparedVector";
 import { prepareFitHumanLimb } from "../posture/internal/fitHumanLimb";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
@@ -57,7 +69,6 @@ import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanStep } from "./AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import { prepareHumanLegArc } from "../compose/internal/humanLegArc";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 
 /**
@@ -179,17 +190,17 @@ export namespace AutoMovieMotionHumanGuard {
    * moves from the entry to the stance's middle, sunk and turned, on the
    * minimum-jerk curve over `[from, to]` (Flash and Hogan 1985), with the
    * neck and the head; held, it is keyed at each top and bottom of the
-   * bounce, a quarter of its period apart, each at rest. Each moving foot is
-   * keyed where it leaves, at the top of its arc, lifted by `step.clearance`
-   * midway, and where it lands, its knee fitted once per key.
+   * bounce, a quarter of its period apart, each at rest. A swinging foot
+   * keeps `step.clearance` at its sole's highest point above its ground path.
+   * Its knee keeps the prepared ankle rotation as the root turns and sinks.
    *
    * Result: a root track, added neck and head joint tracks and each moving
    * leg's limb track, from `from` to `until`; each moving foot's plants
    * before it lifts and after it lands. It reads `step.clearance`.
    *
    * Refusals: `parameter` when `to` does not come after `from`, or `until`
-   * before `to` (axis `to` or `until`); a key the leg cannot take refuses
-   * with the limb fit's kind, its axis under `keys[i]`.
+   * before `to` (axis `to` or `until`), or when the swing cannot be refined
+   * to the film bounds within its window (axis `to`).
    *
    * Variation: none; the body's measures decide the stance. The bounce's
    * height and rate are provisional (missing: a measured bounce).
@@ -280,7 +291,7 @@ export namespace AutoMovieMotionHumanGuard {
       ...bounces(formed, end, stood.bounce),
       ...closing,
     ].map((time: number): IStoodKey => ({ time, posture: stoodAt(time) }));
-    const root: IAutoMovieMotionHumanPreparedTrack = prepareHumanRootTrack({
+    const root: IAutoMovieMotionHumanPreparedRoot = prepareHumanRootTrack({
       ...window,
       position: rest.map(
         (key: IStoodKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
@@ -330,14 +341,9 @@ export namespace AutoMovieMotionHumanGuard {
     const first: AutoMovieHumanSide =
       airborne ?? (lead === "left" ? "right" : "left");
     const middle: number = (start + formed) / 2;
-    const opening: IStep["step"] = { start, end: middle };
-    const latter: IStep["step"] = { start: middle, end: formed };
-    const feet: readonly {
-      side: AutoMovieHumanSide;
-      leaves: IAutoMovieMotionHumanEntryState.IFoot;
-      lands: IAutoMovieMotionHumanFoot.IPlacement;
-      step: IStep["step"];
-    }[] = [
+    const opening: IGuardSwing = { start, end: middle };
+    const latter: IGuardSwing = { start: middle, end: formed };
+    const feet: readonly (IGuardFoot & { step: IGuardSwing })[] = [
       {
         side: "left",
         leaves: entry.feet.left,
@@ -351,33 +357,27 @@ export namespace AutoMovieMotionHumanGuard {
         step: first === "left" ? latter : opening,
       },
     ];
-    const moving: typeof feet = feet.filter(
-      ({ leaves, lands }): boolean =>
+    const planned: readonly IGuardFoot[] = feet.map(
+      ({ side, leaves, lands, step }): IGuardFoot =>
         !leaves.planted ||
         AutoMovieEngineVector3.distance(leaves.ankle, lands.ankle) >
-          HUMAN_STANCE_STAY,
+          HUMAN_STANCE_STAY
+          ? { side, leaves, lands, step }
+          : { side, leaves, lands: leaves },
     );
     const duration: number = props.phases.end;
     return prepareHumanPart({
       tracks: [
         root,
         ...head,
-        ...moving.map(
-          ({ side, leaves, lands, step }): IAutoMovieMotionHumanPreparedTrack =>
-            stepped(context, {
-              side,
-              stood: stoodAt,
-              window,
-              step,
-              leaves,
-              lands,
-              clearance: clearance.value,
-            }),
+        ...planned.map(
+          (foot: IGuardFoot): IAutoMovieMotionHumanPreparedTrack =>
+            prepareGuardFoot(context, foot, root, clearance.value),
         ),
       ],
-      contacts: moving.flatMap(
+      contacts: planned.flatMap(
         ({ side, step }): IAutoMovieMotionHumanPreparedContact[] => [
-          ...(side === airborne || step.start <= 0
+          ...(step === undefined || side === airborne || step.start <= 0
             ? []
             : [
                 {
@@ -391,7 +391,7 @@ export namespace AutoMovieMotionHumanGuard {
           {
             part: `${side}Foot`,
             kind: "plant",
-            start: step.end / duration,
+            start: (step?.end ?? 0) / duration,
             end: 1,
             support: { kind: "ground" },
           },
@@ -411,6 +411,8 @@ export namespace AutoMovieMotionHumanGuard {
    *
    * The fist continues the forearm, with the elbow below and ahead of the
    * shoulder. Bind the stance or step with `AutoMovieMotionHumanAuthoring.over`.
+   * When `ready` is supplied, the gloves move from the displayed entry over
+   * the forming part of the window.
    * Fit the entered guard once on a steady body. Fit at the authored head and
    * trunk keys when their shape changes. The hand's prepared track follows
    * the displayed head between keys.
@@ -440,6 +442,8 @@ export namespace AutoMovieMotionHumanGuard {
   ): IAutoMovieMotionHumanPreparedPart {
     const start: number = props.phases.time(props.start);
     const end: number = props.phases.time(props.end);
+    const ready: number =
+      props.ready === undefined ? start : props.phases.time(props.ready);
     if (end <= start)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -455,6 +459,7 @@ export namespace AutoMovieMotionHumanGuard {
         reason: `the guard ends at ${end} s, not after it starts at ${start} s`,
         fix: "end the guard at an instant after the one it starts at",
       });
+    AutoMovieMotionHumanRefusal.Bound.within("ready", ready, start, end, "s");
     const sides: readonly AutoMovieHumanSide[] = props.sides ?? ["left", "right"];
     if (sides.length === 0)
       throw new AutoMovieMotionHumanRefusal({
@@ -489,59 +494,68 @@ export namespace AutoMovieMotionHumanGuard {
         };
       },
     );
+    const weight: IAutoMovieMotionHumanPreparedCurve | undefined = ready === start
+      ? undefined
+      : prepareHumanStopScalarCurve(
+          { type: "stop", time: start, value: 0 },
+          { type: "stop", time: ready, value: 1 },
+        );
     return prepareHumanPart({
       tracks: sides.map(
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedTrack => {
           const limb: "leftArm" | "rightArm" = `${side}Arm`;
           const fit: ReturnType<typeof prepareFitHumanLimb> =
             prepareFitHumanLimb(context.body, limb);
-          return prepareHumanGoalLimb(
+          const track: IAutoMovieMotionHumanPreparedLimb = prepareHumanGoalLimb(
             context,
             limb,
             beneath.length === 0
               ? undefined
               : context.body.surfaces.regions.face.bone,
-            keys.map((key: IGuardKey, index: number): IHumanGoalKey.IShown => {
-              context.work?.({
-                kind: "fit",
-                operation: "fitHumanLimb",
-                command: "AutoMovieMotionHumanGuard.hold",
-              });
-              try {
-                const fitted: IAutoMovieSeededChainFit = fit(
-                  key.pose,
-                  key.goals[limb],
-                  [],
-                );
-                if (fitted.seed === null)
-                  throw new AutoMovieMotionHumanRefusal({
-                    kind: "reach",
-                    axis: "goal",
-                    value: key.goals[limb].point,
-                    reason: `the ${limb} took no swivel at its guard key`,
-                    fix: "move the goal within the limb's reach, off its root",
+            keys.map(
+                (key: IGuardKey, index: number): IHumanGoalKey.IShown => {
+                  context.work?.({
+                    kind: "fit",
+                    operation: "fitHumanLimb",
+                    command: "AutoMovieMotionHumanGuard.hold",
                   });
-                return {
-                  type: key.type,
-                  time: key.time,
-                  posture: key.posture,
-                  pose: fitted.pose,
-                };
-              } catch (error: unknown) {
-                if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-                throw new AutoMovieMotionHumanRefusal({
-                  kind: error.kind,
-                  axis: `keys[${index}].${error.axis}`,
-                  value: error.value,
-                  feasible: error.feasible,
-                  reason: error.reason,
-                  fix: error.fix,
-                });
-              }
-            }),
+                  try {
+                    const fitted: IAutoMovieSeededChainFit = fit(
+                      key.pose,
+                      key.goals[limb],
+                      [],
+                    );
+                    if (fitted.seed === null)
+                      throw new AutoMovieMotionHumanRefusal({
+                        kind: "reach",
+                        axis: "goal",
+                        value: key.goals[limb].point,
+                        reason: `the ${limb} took no swivel at its guard key`,
+                        fix: "move the goal within the limb's reach, off its root",
+                      });
+                    return {
+                      type: key.type,
+                      time: key.time,
+                      posture: key.posture,
+                      pose: fitted.pose,
+                    };
+                  } catch (error: unknown) {
+                    if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+                    throw new AutoMovieMotionHumanRefusal({
+                      kind: error.kind,
+                      axis: `keys[${index}].${error.axis}`,
+                      value: error.value,
+                      feasible: error.feasible,
+                      reason: error.reason,
+                      fix: error.fix,
+                    });
+                  }
+                },
+            ),
             start,
             end,
           );
+          return weight === undefined ? track : { ...track, weight };
         },
       ),
     });
@@ -588,6 +602,13 @@ export namespace AutoMovieMotionHumanGuard {
       line: level || length === 0 ? heading : AutoMovieEngineVector3.scale(span, 1 / length),
       length,
     };
+  }
+
+  /** Convert a turn authored for the right side to the stance's active side.
+   * Complete revolutions stay unwrapped so a pivot can display the full turn.
+   */
+  export function yaw(degrees: number, side: AutoMovieHumanSide, turns: number = 0): number {
+    return (degrees + 360 * turns) * (side === "right" ? 1 : -1);
   }
 
   /**
@@ -866,98 +887,96 @@ function bounces(start: number, end: number, bounce: boolean): number[] {
   return times;
 }
 
-/*
- * One foot's step into the stance.
- */
-interface IStep {
-  /* The leg. */
+/** One foot's placement and optional swing into the guard. */
+interface IGuardFoot {
   side: AutoMovieHumanSide;
-
-  /* The stance the step is fitted on. */
-  stood: (t: number) => IAutoMovieMotionHumanPosture;
-
-  /* The track's window, action seconds. */
-  window: { start: number; end: number };
-
-  /* The seconds the foot lifts and lands. */
-  step: { start: number; end: number };
-
-  /* Where it leaves. */
-  leaves: IAutoMovieMotionHumanFoot.IPlacement;
-
-  /* Where it lands. */
+  leaves: IAutoMovieMotionHumanEntryState.IFoot;
   lands: IAutoMovieMotionHumanFoot.IPlacement;
-
-  /* The ankle's greatest rise, metres. */
-  clearance: number;
+  step?: IGuardSwing;
 }
 
-/*
- * One key of a step: at rest or passing, its second and the foot's place.
- */
-interface IStepKey {
-  /* Whether the foot rests here or passes through. */
-  type: "stop" | "pass";
-
-  /* Action seconds. */
-  time: number;
-
-  /* The foot's place. */
-  at: IAutoMovieMotionHumanFoot.IPlacement;
+/** The foot's takeoff and touchdown in action seconds. */
+interface IGuardSwing {
+  start: number;
+  end: number;
 }
 
-/*
- * One foot's step into the stance as a limb track: at rest where it leaves
- * until its half of the forming window opens, at the top of its arc midway,
- * lifted by the clearance (`prepareHumanLegArc`), and at rest where it lands
- * to the stance's end; each key's knee fitted on the stance's posture there.
- */
-function stepped(
+/** Prepare a sole-aware swing between the entry and the stance's plants. */
+function prepareGuardFoot(
   context: IAutoMovieMotionHumanActionContext,
-  props: IStep,
+  { side, leaves, lands, step }: IGuardFoot,
+  root: IAutoMovieMotionHumanPreparedRoot,
+  clearance: number,
 ): IAutoMovieMotionHumanPreparedTrack {
-  const lift: number = props.step.start;
-  const land: number = props.step.end;
-  const resolve: ReturnType<typeof AutoMovieMotionHumanPose.prepareResolve> =
-    AutoMovieMotionHumanPose.prepareResolve(context, context.entry.pose);
-  const leg: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
-    context.body,
-    props.side,
-  );
-  const keys: IStepKey[] = [
-    ...(props.window.start < lift
-      ? [{ type: "stop" as const, time: props.window.start, at: props.leaves }]
-      : []),
-    { type: "stop", time: lift, at: props.leaves },
-    {
-      type: "pass",
-      time: (lift + land) / 2,
-      at: prepareHumanLegArc(props.leaves, props.lands, props.clearance)(0.5),
+  const swing: ReturnType<typeof prepareHumanFootSwing> | undefined =
+    step === undefined
+      ? undefined
+      : prepareHumanFootSwing(context.body, side, leaves, lands, clearance);
+  const range: ReturnType<typeof prepareSwingAnkle> = prepareSwingAnkle(context, side, root);
+  const stops: number[] = [root.start];
+  if (step !== undefined && step.start > root.start) stops.push(step.start);
+  if (step !== undefined) stops.push(step.end);
+  if (root.end > stops.at(-1)!) stops.push(root.end);
+  const keys: readonly IHumanLegKey[] = prepareHumanPathKeys(
+    (time: number): IAutoMovieRigidTransform => {
+      const foot: IAutoMovieMotionHumanFoot.IPlacement =
+        step === undefined || time <= step.start
+          ? leaves
+          : time >= step.end
+            ? lands
+            : range(swing!((time - step.start) / (step.end - step.start)), time, step);
+      return { position: foot.ankle, rotation: foot.rotation };
     },
-    { type: "stop", time: land, at: props.lands },
-    ...(props.window.end > land
-      ? [{ type: "stop" as const, time: props.window.end, at: props.lands }]
-      : []),
-  ];
-  return prepareHumanLimbTrack({
-    ...props.window,
-    body: context.body,
-    limb: `${props.side}Leg`,
-    command: "AutoMovieMotionHumanGuard.take",
-    ...(context.work === undefined ? {} : { work: context.work }),
-    keys: keys.map((key: IStepKey): IHumanLimbKey => {
-      const posture: IAutoMovieMotionHumanPosture = props.stood(key.time);
-      return {
-        type: key.type,
-        time: key.time,
-        pose: resolve({ ...posture, limbs: {} }),
-        goal: {
-          ...leg(posture, key.at, key.time <= lift || key.time >= land),
-          rotation: key.at.rotation,
-        },
-      };
+    stops,
+  ).map(
+    ({ type, time, point, rotation }: IHumanPathKey): IHumanLegKey => ({
+      type,
+      time,
+      ankle: point,
+      rotation,
     }),
+  );
+  const position: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
+    type: "vector",
+    keys: keys.map(
+      ({ type, time, ankle }: IHumanLegKey): AutoMovieEngineMotionKeyCurve.IVectorKey =>
+        ({ type, time, value: ankle }),
+    ),
   });
+  const rotation: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
+    type: "rotation",
+    keys: keys.map(
+      ({ type, time, rotation }: IHumanLegKey): AutoMovieEngineMotionKeyCurve.IRotationKey =>
+        ({ type, time, value: rotation }),
+    ),
+  });
+  const readRoot: ReturnType<typeof prepareReadPreparedVector> =
+    prepareReadPreparedVector(root.position);
+  const readHeading: ReturnType<typeof prepareReadPreparedRotation> =
+    prepareReadPreparedRotation(root.rotation);
+  const parent: IAutoMovieRigidTransform = preparePlacePreparedBone(
+    context.body,
+    context.body.chains[`${side}Leg`]!.parent!,
+  )({
+    ...context.entry.posture,
+    root: { x: 0, y: 0, z: 0 },
+    yaw: 0,
+    pitch: 0,
+    roll: 0,
+  });
+  return prepareHumanLegTrack(
+    context,
+    { side, keys, start: root.start, end: root.end },
+    {
+      position,
+      rotation,
+      parent: (time: number): IAutoMovieRigidTransform =>
+        AutoMovieEngineRigidTransform.prepareCompose({
+          position: readRoot(time),
+          rotation: readHeading(time),
+        })(parent),
+    },
+  );
 }
 
 /*

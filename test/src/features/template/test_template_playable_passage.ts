@@ -11,7 +11,6 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { AutoMovieRenderCapture, AutoMovieRenderFilm } from "@automovie/render";
-import { AutoMovieTemplateScaffold } from "@automovie/template";
 import assert from "node:assert/strict";
 
 import {
@@ -33,36 +32,24 @@ const SECOND_ERROR = 1e-9;
 const POSITION_ERROR = 1e-6;
 
 /**
- * Pin the opt-in passage from the scaffold map through the public plan data.
+ * The opt-in carton exchange keeps both performers grounded and exposes a
+ * witness only when the receiver lifts the carton.
  *
  * Scenarios:
  *
- * 1. Standalone and workspace roots expose the same opt-in sample. The
- *    production and workspace member keep the neutral starter registration.
- * 2. The same film source supplies a quiet lead-in, an observed exchange and a
+ * 1. The same film source supplies a quiet lead-in, an observed exchange and a
  *    result. Each standing hold keeps both foot plants. The performers hold
  *    opposite carton handles with their left hands, across the exact cuts.
- * 3. Capture planning scopes native frames to one subject and its film view.
- * 4. Withdrawing and an unavailable receiver supply no transfer measurement.
+ * 2. Capture planning scopes native frames to one subject and its film view.
+ * 3. Withdrawing and an unavailable receiver supply no transfer measurement.
  *    An independent refusal leaves the already prepared exchange readable.
- * 5. Exact-cut playback remains a separate required delivery criterion.
+ * 4. Exact-cut playback remains a separate required delivery criterion.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the planted holds, custody transfer, capture scope, witness refusals and playback requirement.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares and samples the shipped passage, plans capture from its film, and executes its measurement for a completed exchange and two refused handoffs.
+ * @evidence contracts/development/testing.md#independent-expectations Compares sampled holds and contact times with the authored cuts, checks the measured lift against the 0.1-metre cue and expects consecutive native frames in the film view.
  */
 export function test_template_playable_passage(): void {
-  const standalone = AutoMovieTemplateScaffold.create({ kind: "production", name: "passage" });
-  const workspace = AutoMovieTemplateScaffold.create({ kind: "workspace", name: "passages" });
-  const member = AutoMovieTemplateScaffold.create({ kind: "workspace-production", name: "passage" });
-  const guide = `.agents/skills/motion/compose/${subject}`;
-  assert.match(standalone[`${guide}.md`]!, /ordinary-prop-exchange\.ts/);
-  assert.match(standalone[`${guide}.ts`]!, /export function prepareExchange/u);
-  for (const extension of ["md", "ts"]) {
-    assert.equal(workspace[`${guide}.${extension}`], standalone[`${guide}.${extension}`]);
-    assert.equal(member[`${guide}.${extension}`], undefined);
-  }
-  for (const files of [standalone, member]) {
-    assert.match(files["src/composition/films/index.ts"]!, /\{ starter \}/u);
-    assert.equal(files["src/executable/check.ts"], undefined);
-  }
-
   const person = MOTION_HUMAN_PEOPLE["m-average"];
   const canonical = AutoMovieHumanCanonicalBody.prepare(person.params, {
     id: "prop-exchange-body",

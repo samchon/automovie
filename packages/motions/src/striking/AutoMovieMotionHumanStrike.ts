@@ -35,13 +35,44 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
 import { STRIKING_RANGES } from "./internal/STRIKING_RANGES";
 import { STRIKING_STANCE } from "./internal/STRIKING_STANCE";
 
+const GUARD_FORM: number = 0.6;
+const KNEE_DELIVERY_SHARE: number = (0.074 + 0.14 * 1.02) / (0.074 + 0.25 * 1.02);
+const PUNCH_TURN: Readonly<Record<IAutoMovieMotionHumanPunch.Hand, number>> = {
+  rear: 2 * STRIKING_STANCE.turn,
+  lead: -STRIKING_STANCE.turn,
+};
+const CLOSE_TURN: Readonly<Record<
+  IAutoMovieMotionHumanCloseStrike.Technique,
+  Readonly<Record<"lead" | "rear", number>>
+>> = {
+  horizontalElbow: { rear: 50, lead: -40 },
+  risingElbow: { rear: 30, lead: -24 },
+  descendingElbow: { rear: 20, lead: -16 },
+  spinningElbow: { rear: 0, lead: 0 },
+  spinningBackfist: { rear: 0, lead: 0 },
+  headbutt: { rear: 0, lead: 0 },
+};
+const FOOT_TURN: Readonly<Record<IAutoMovieMotionHumanFootStrike.Technique, number>> = {
+  side: 90,
+  back: 180,
+  hook: 0,
+  crescent: 0,
+  axe: 0,
+  stomp: 0,
+  sweep: 0,
+};
+
 /**
  * The striking templates: the fighting stance and the strikes thrown from it.
  * Each returns its prepared motion; its descriptor is its row of
  * `AutoMovieMotionHumanStrikeTable`.
  */
 export namespace AutoMovieMotionHumanStrike {
-  /** Play the stage footwork between two floor marks. */
+  /**
+   * Play the stage footwork between two floor marks.
+   *
+   * @mechanics delegated
+   */
   export function stageBladeFootwork(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["stageBladeFootwork"]>,
   ): IAutoMovieMotionHumanPrepared {
@@ -54,7 +85,11 @@ export namespace AutoMovieMotionHumanStrike {
     );
   }
 
-  /** Play the staged blade's guard. */
+  /**
+   * Play the staged blade's guard.
+   *
+   * @mechanics delegated
+   */
   export function enGarde(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["enGarde"]>,
   ): IAutoMovieMotionHumanPrepared {
@@ -67,7 +102,11 @@ export namespace AutoMovieMotionHumanStrike {
     );
   }
 
-  /** Play the staged opening cut. */
+  /**
+   * Play the staged opening cut.
+   *
+   * @mechanics delegated
+   */
   export function cut(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["cut"]>,
   ): IAutoMovieMotionHumanPrepared {
@@ -80,7 +119,11 @@ export namespace AutoMovieMotionHumanStrike {
     );
   }
 
-  /** Play the staged lunge. */
+  /**
+   * Play the staged lunge.
+   *
+   * @mechanics delegated
+   */
   export function lunge(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["lunge"]>,
   ): IAutoMovieMotionHumanPrepared {
@@ -93,7 +136,11 @@ export namespace AutoMovieMotionHumanStrike {
     );
   }
 
-  /** Play a parry of the action named by the scene. */
+  /**
+   * Play a parry of the action named by the scene.
+   *
+   * @mechanics delegated
+   */
   export function parry(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["parry"]>,
   ): IAutoMovieMotionHumanPrepared {
@@ -106,7 +153,11 @@ export namespace AutoMovieMotionHumanStrike {
     );
   }
 
-  /** Play the parry and keep its staged hold. */
+  /**
+   * Play the parry and keep its staged hold.
+   *
+   * @mechanics delegated
+   */
   export function bind(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["bind"]>,
   ): IAutoMovieMotionHumanPrepared {
@@ -119,7 +170,11 @@ export namespace AutoMovieMotionHumanStrike {
     );
   }
 
-  /** Play the staged reply after a parry. */
+  /**
+   * Play the staged reply after a parry.
+   *
+   * @mechanics delegated
+   */
   export function riposte(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["riposte"]>,
   ): IAutoMovieMotionHumanPrepared {
@@ -132,7 +187,11 @@ export namespace AutoMovieMotionHumanStrike {
     );
   }
 
-  /** Keep the staged blade at the place where the named parry left it. */
+  /**
+   * Keep the staged blade at the place where the named parry left it.
+   *
+   * @mechanics delegated
+   */
   export function taken(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["taken"]>,
   ): IAutoMovieMotionHumanPrepared {
@@ -157,6 +216,7 @@ export namespace AutoMovieMotionHumanStrike {
    * @param context The occurrence, with the direction and optional length,
    *   count, turn, lead change and guard style.
    * @returns The prepared motion and its cuts to other guard actions.
+   * @mechanics delegated
    */
   export function step(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStep.IParams>,
@@ -193,6 +253,7 @@ export namespace AutoMovieMotionHumanStrike {
    * @returns The prepared motion.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `duration`) for a
    *   duration under the 0.6 s the stance takes; give 0.6 s or more.
+   * @mechanics delegated
    */
   export function guard(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGuard.IParams>,
@@ -201,7 +262,7 @@ export namespace AutoMovieMotionHumanStrike {
     const duration: number = AutoMovieMotionHumanRefusal.Bound.least(
       "duration",
       p.duration ?? 1,
-      0.6,
+      GUARD_FORM,
       "s",
     );
     const lead: AutoMovieHumanSide | undefined =
@@ -209,8 +270,8 @@ export namespace AutoMovieMotionHumanStrike {
     const phases: IAutoMovieMotionHumanPhases<"form" | "set" | "start" | "end"> =
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: [
-          { name: "form", length: 0.6, event: false },
-          { name: "set", length: duration - 0.6 },
+          { name: "form", length: GUARD_FORM, event: false },
+          { name: "set", length: AutoMovieMotionHumanPhases.fit(duration, GUARD_FORM).remaining },
         ],
       });
     const stance: IAutoMovieMotionHumanPreparedPart =
@@ -240,6 +301,7 @@ export namespace AutoMovieMotionHumanStrike {
         AutoMovieMotionHumanGuard.hold(AutoMovieMotionHumanAuthoring.over(context, [stance]), {
           phases,
           start: "start",
+          ready: "set",
           end: "end",
           ...(lead === undefined ? {} : { lead }),
           ...(p.style === undefined ? {} : { style: p.style }),
@@ -281,6 +343,7 @@ export namespace AutoMovieMotionHumanStrike {
    * @returns The prepared motion.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `at`) for a target
    *   of kind `none`; aim the knee at a person, a prop or a point.
+   * @mechanics delegated
    */
   export function knee(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKnee.IParams>,
@@ -300,17 +363,17 @@ export namespace AutoMovieMotionHumanStrike {
       target: p.at,
       facing: "entry",
     });
-    const delivery: number =
-      ((0.074 + 0.14 * 1.02) / (0.074 + 0.25 * 1.02)) *
-      AutoMovieMotionHumanVariation.quantity(context, {
-        range: STRIKING_RANGES.kickDelivery,
-      }).value;
+    const kick: number = AutoMovieMotionHumanVariation.quantity(context, {
+      range: STRIKING_RANGES.kickDelivery,
+    }).value;
+    const [delivery] = AutoMovieMotionHumanPhases.partition(kick, [KNEE_DELIVERY_SHARE]);
+    const [lift, drive] = AutoMovieMotionHumanPhases.partition(delivery, [0.6, 0.4]);
     const phases: IAutoMovieMotionHumanPhases<
       "lift" | "drive" | "impact" | "start" | "end" | "launch" | "recovered"
     > = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "lift", length: 0.6 * delivery, event: false },
-        { name: "drive", length: 0.4 * delivery, event: false },
+        { name: "lift", length: lift, event: false },
+        { name: "drive", length: drive, event: false },
         { name: "impact", length: { type: "range", range: STRIKING_RANGES.kickRecoil } },
       ],
       names: { start: "launch", end: "recovered" },
@@ -337,8 +400,8 @@ export namespace AutoMovieMotionHumanStrike {
           angle: 10,
           start: "start",
           end: "end",
-          rise: phases.time("impact"),
-          fall: phases.end - phases.time("impact"),
+          rise: AutoMovieMotionHumanPhases.span(phases, "start", "impact"),
+          fall: AutoMovieMotionHumanPhases.span(phases, "impact", "end"),
         }),
         ...(p.at.kind === "person"
           ? [
@@ -428,6 +491,7 @@ export namespace AutoMovieMotionHumanStrike {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `feint`) for a feint
    *   outside (0, 1); show part of the delivery, such as 0.4. Otherwise as
    *   `AutoMovieMotionHumanWeapon.strike` refuses.
+   * @mechanics delegated
    */
   export function punch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPunch.IParams>,
@@ -480,14 +544,16 @@ export namespace AutoMovieMotionHumanStrike {
     const recovery: number = AutoMovieMotionHumanVariation.quantity(context, {
       range: STRIKING_RANGES.punchRecovery,
     }).value;
+    const [drive] = AutoMovieMotionHumanPhases.partition(delivery, [0.5]);
+    const [back] = AutoMovieMotionHumanPhases.partition(recovery, [0.5]);
     const phases: IAutoMovieMotionHumanPhases<
       "deliver" | "drive" | "impact" | "return" | "start" | "end" | "launch" | "recovered"
     > = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "deliver", length: delivery / 2, event: false },
-        { name: "drive", length: delivery / 2, event: false },
-        { name: "impact", length: recovery / 2 },
-        { name: "return", length: recovery / 2, event: false },
+        { name: "deliver", length: drive, event: false },
+        { name: "drive", length: drive, event: false },
+        { name: "impact", length: back },
+        { name: "return", length: back, event: false },
       ],
       names: { start: "launch", end: "recovered" },
     });
@@ -529,14 +595,12 @@ export namespace AutoMovieMotionHumanStrike {
               phases,
               by: {
                 type: "yaw",
-                degrees:
-                  (hand === "rear" ? 2 * STRIKING_STANCE.turn : -STRIKING_STANCE.turn) *
-                  (stance.lead === "left" ? 1 : -1),
+                degrees: AutoMovieMotionHumanGuard.yaw(PUNCH_TURN[hand], stance.rear),
               },
               start: "start",
               end: "end",
-              rise: phases.time("impact"),
-              fall: phases.end - phases.time("impact"),
+              rise: AutoMovieMotionHumanPhases.span(phases, "start", "impact"),
+              fall: AutoMovieMotionHumanPhases.span(phases, "impact", "end"),
             }),
           ]
         : []),
@@ -655,6 +719,7 @@ export namespace AutoMovieMotionHumanStrike {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `feint`) for a
    *   share outside (0, 1), and (axis `at`) for a target of kind `none`; aim
    *   the strike at a person, a prop or a point.
+   * @mechanics delegated
    */
   export function closeStrike(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCloseStrike.IParams>,
@@ -677,14 +742,6 @@ export namespace AutoMovieMotionHumanStrike {
         reason: "a close strike lands on something within the forearm's length",
         fix: "aim the strike at a person, a prop or a point",
       });
-    const turns: Readonly<Record<IAutoMovieMotionHumanCloseStrike.Technique, number>> = {
-      horizontalElbow: 50,
-      risingElbow: 30,
-      descendingElbow: 20,
-      spinningElbow: 0,
-      spinningBackfist: 0,
-      headbutt: 0,
-    };
     const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(context);
     const side: AutoMovieHumanSide = p.arm === "lead" ? stance.lead : stance.rear;
     const spinning: boolean =
@@ -699,22 +756,27 @@ export namespace AutoMovieMotionHumanStrike {
     const recovery: number = AutoMovieMotionHumanVariation.quantity(context, {
       range: STRIKING_RANGES.punchRecovery,
     }).value;
+    const [turning, take, drive] = AutoMovieMotionHumanPhases.partition(
+      delivery,
+      spinning ? [4 / 3, 0, 2 / 3] : [0, 0.5, 0.5],
+    );
+    const [impact, hold] = AutoMovieMotionHumanPhases.partition(recovery, [0.4, 0.6]);
     const phases: IAutoMovieMotionHumanPhases<
       "turn" | "take" | "drive" | "impact" | "hold" | "start" | "end" | "launch" | "recovered"
     > = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "turn", length: spinning ? (4 / 3) * delivery : 0, event: false },
-        { name: "take", length: spinning ? 0 : delivery / 2, event: false },
-        { name: "drive", length: spinning ? (2 / 3) * delivery : delivery / 2, event: false },
-        { name: "impact", length: 0.4 * recovery },
-        { name: "hold", length: 0.6 * recovery, event: false },
+        { name: "turn", length: turning, event: false },
+        { name: "take", length: take, event: false },
+        { name: "drive", length: drive, event: false },
+        { name: "impact", length: impact },
+        { name: "hold", length: hold, event: false },
       ],
       names: { start: "launch", end: "recovered" },
     });
-    const turn: number =
-      turns[p.technique] *
-      (side === stance.rear ? 1 : -0.8) *
-      (stance.lead === "left" ? 1 : -1);
+    const turn: number = AutoMovieMotionHumanGuard.yaw(
+      CLOSE_TURN[p.technique][p.arm === "lead" ? "lead" : "rear"],
+      stance.rear,
+    );
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       interrupts: AutoMovieMotionHumanCut.table({
         rows: [
@@ -830,7 +892,7 @@ export namespace AutoMovieMotionHumanStrike {
                 phases,
                 travel: { x: 0, y: 0, z: 0 },
                 pivot: stance.lead,
-                turn: stance.rear === "left" ? 360 : -360,
+                turn: AutoMovieMotionHumanGuard.yaw(0, stance.lead, 1),
                 start: "start",
                 end: "impact",
               }),
@@ -844,8 +906,8 @@ export namespace AutoMovieMotionHumanStrike {
                 by: { type: "yaw", degrees: turn },
                 start: "start",
                 end: "end",
-                rise: phases.time("impact"),
-                fall: phases.end - phases.time("impact"),
+                rise: AutoMovieMotionHumanPhases.span(phases, "start", "impact"),
+                fall: AutoMovieMotionHumanPhases.span(phases, "impact", "end"),
               }),
             ]),
       ],
@@ -881,6 +943,7 @@ export namespace AutoMovieMotionHumanStrike {
    * @returns The prepared motion.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `at`) for a target
    *   of kind `none`; aim the strike at a person, a prop or a point.
+   * @mechanics delegated
    */
   export function footStrike(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFootStrike.IParams>,
@@ -894,15 +957,6 @@ export namespace AutoMovieMotionHumanStrike {
         reason: "a foot strike lands on something",
         fix: "aim the strike at a person, a prop or a point",
       });
-    const turns: Readonly<Record<IAutoMovieMotionHumanFootStrike.Technique, number>> = {
-      side: 90,
-      back: 180,
-      hook: 0,
-      crescent: 0,
-      axe: 0,
-      stomp: 0,
-      sweep: 0,
-    };
     const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(context);
     const kicking: AutoMovieHumanSide = p.leg === "lead" ? stance.lead : stance.rear;
     const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(context, {
@@ -924,24 +978,27 @@ export namespace AutoMovieMotionHumanStrike {
         ? AutoMovieMotionHumanFlight.solve(context, {
             start: { type: "root" },
             end: { type: "root" },
-            apex: 0.25 * (context.body.measure.thigh + context.body.measure.shank),
+            apex: { type: "leg-length", share: 0.25 },
           })
         : undefined;
-    const half: number = flight === undefined ? 0 : flight.duration / 2;
+    const [half] = AutoMovieMotionHumanPhases.partition(flight?.duration ?? 0, [0.5]);
     const phases: IAutoMovieMotionHumanPhases<
       "spin" | "chamber" | "hop" | "impact" | "land" | "start" | "end" | "launch" | "recovered"
     > = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "spin", length: p.spin === true ? kick : 0, event: false },
-        { name: "chamber", length: Math.max(0, delivery - half), event: false },
+        { name: "chamber", length: AutoMovieMotionHumanPhases.fit(delivery, half).remaining, event: false },
         { name: "hop", length: half, event: false },
         { name: "impact", length: half },
-        { name: "land", length: Math.max(0, recoil - half), event: false },
+        { name: "land", length: AutoMovieMotionHumanPhases.fit(recoil, half).remaining, event: false },
       ],
       names: { start: "launch", end: "recovered" },
     });
-    const turn: number =
-      (turns[p.technique] + (p.spin === true ? 360 : 0)) * (kicking === "right" ? 1 : -1);
+    const turn: number = AutoMovieMotionHumanGuard.yaw(
+      FOOT_TURN[p.technique],
+      kicking,
+      p.spin === true ? 1 : 0,
+    );
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       interrupts: AutoMovieMotionHumanCut.table({
         rows: [{ target: "footStrike", window: { start: "impact", end: 1 }, blend: 0.12 }],

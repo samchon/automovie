@@ -1,23 +1,32 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type { IAutoMovieMotionHumanContactWindow, IAutoMovieVector3 } from "@automovie/interface";
 
 export namespace crabWalkClock {
+  /** The distance and whole stride count of an entry-local displacement. */
+  export interface IRoute {
+    distance: number;
+    cycles: number;
+  }
+
+  /** Measure the horizontal route before laying out its contact times. */
+  export function route(to: IAutoMovieVector3, stature: number): IRoute {
+    const distance: number = Math.hypot(to.x, to.z);
+    return { distance, cycles: cycleCount(distance, stature) };
+  }
+
   /*
    * The crab walk's clock: whole stride cycles over the travel, the body settling
    * onto its supports first, the travel's progress in cycles following one
    * minimum-jerk trajectory (Flash and Hogan 1985) so the crawl leaves and arrives at
    * rest.
-   * Parameter distance: The travel's length, metres.
-   * Parameter stature: The body's stature, metres.
+   * Parameter route: The measured distance and whole stride count.
    * Parameter timing: The act's clock from the settled pose to the arrival.
    * Returns: The clock.
    */
   export function prepare(
-    distance: number,
-    stature: number,
+    { distance, cycles }: IRoute,
     timing: ITiming,
   ): IClock {
-    const cycles: number = cycleCount(distance, stature);
     const progress: (t: number) => number = (t: number): number =>
       cycles * timing.ratio(t);
     return {

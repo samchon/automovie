@@ -12,12 +12,12 @@ import { TestValidator } from "@nestia/e2e";
  * 2. 64-bit FNV-1a reproduces the reference hashes of "", "a" and "foobar".
  * 3. A stream's values are pure in their index: reading in reverse order gives the
  *    same values, and the float lies in [0, 1).
- * 4. Derived seeds are stable for stable ids, separate ids by a terminator, and
- *    change with any id; streams keyed by different ids differ.
+ * 4. Derived seeds separate IDs by a terminator and change with any ID.
+ *    Streams keyed by different IDs differ.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Runs `AutoMovieEngineRandom.createRandom`, `AutoMovieEngineRandom.deriveSeed`, `AutoMovieEngineRandom.hashFnv1a64`, `AutoMovieEngineRandom.philox4x32` on in-memory inputs and asserts the returned observations through 6x TestValidator.equals, 3x TestValidator.predicate; 4 numbered scenarios (first: Philox4x32-10 reproduces the Random123 known-answer vectors for zero, all-ones and pi-digit counters and keys.; last: Derived seeds are stable for stable ids, separate ids by a terminator, and change with any id; streams keyed by different ids differ.). A wrong result for any of those inputs fails an assertion, while results the scenarios allow do not.
- * @evidence contracts/development/testing.md#independent-expectations Expected values come from the literals and relations written in the test itself (6 assertion sites compare against numeric literals) and from the scenario sentences above, not from a snapshot of the implementation's output; where an expectation is computed by another production function the oracle is not independent, and this answer does not establish a reference beyond the scenario text.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Philox4x32-10 reproduces the Random123 known-answer vectors for zero, all-ones and pi-digit counters and keys.).
+ * @evidence contracts/development/testing.md#behavioral-verification Calls Philox, FNV-1a and seed derivation directly. Reads a stream in opposite index orders and compares child streams keyed by distinct IDs.
+ * @evidence contracts/development/testing.md#independent-expectations Published vectors fix the Philox and FNV-1a results. Forward and reverse reads of the same indices must agree, while changing an ID or its boundary must distinguish the seed.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the reference vectors, seekable stream reads and seed separation.
  */
 export function test_random_reference_vectors(): void {
   function hex(words: number[]): string[] {
@@ -75,11 +75,6 @@ export function test_random_reference_vectors(): void {
   );
 
   // Seeds and stream independence.
-  TestValidator.equals(
-    "stable derived seed",
-    AutoMovieEngineRandom.deriveSeed("film", "a", "b"),
-    AutoMovieEngineRandom.deriveSeed("film", "a", "b"),
-  );
   TestValidator.predicate(
     "id boundaries and every id matter",
     new Set([

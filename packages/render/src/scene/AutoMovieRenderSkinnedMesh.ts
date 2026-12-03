@@ -124,6 +124,40 @@ export class AutoMovieRenderSkinnedMesh<
     return target.fromArray(this.cpu.posed, index * 3);
   }
 
+  /**
+   * Bind the stock local pose for one synchronous, admitted collision read.
+   * The vertex reader borrows the current CPU buffer for that read only.
+   *
+   * @internal
+   */
+  public static prepareCollisionVertices(
+    mesh: AutoMovieRenderSkinnedMesh,
+  ): IAutoMovieRenderSkinnedVertexRead | undefined {
+    const prototype: AutoMovieRenderSkinnedMesh =
+      AutoMovieRenderSkinnedMesh.prototype;
+    if (
+      Object.getPrototypeOf(mesh) !== prototype ||
+      Object.getOwnPropertyDescriptor(mesh, "getVertexPosition") !== undefined ||
+      Object.getOwnPropertyDescriptor(mesh, "tolerance") !== undefined ||
+      Object.getOwnPropertyDescriptor(prototype, "getVertexPosition")?.value !==
+        STOCK_VERTEX_POSITION ||
+      Object.getOwnPropertyDescriptor(prototype, "tolerance")?.value !==
+        STOCK_TOLERANCE ||
+      Object.getOwnPropertyDescriptor(mesh.geometry, "getAttribute") !==
+        undefined ||
+      mesh.geometry.getAttribute !== STOCK_ATTRIBUTE
+    )
+      return undefined;
+
+    mesh.cpu.evaluate(true);
+    const { posed, padding }: AutoMovieSkinPose = mesh.cpu;
+    return {
+      read: (index: number, target: THREE.Vector3): THREE.Vector3 =>
+        target.fromArray(posed, index * 3),
+      tolerance: padding,
+    };
+  }
+
   /** Apply this skin's blend to an already morphed point or direction. */
   public override applyBoneTransform(
     index: number,
@@ -254,6 +288,18 @@ export class AutoMovieRenderSkinnedMesh<
     this.invalidatePose();
     return this;
   }
+}
+
+const STOCK_VERTEX_POSITION: AutoMovieRenderSkinnedMesh["getVertexPosition"] =
+  AutoMovieRenderSkinnedMesh.prototype.getVertexPosition;
+const STOCK_TOLERANCE: AutoMovieRenderSkinnedMesh["tolerance"] =
+  AutoMovieRenderSkinnedMesh.prototype.tolerance;
+const STOCK_ATTRIBUTE: THREE.BufferGeometry["getAttribute"] =
+  THREE.BufferGeometry.prototype.getAttribute;
+
+interface IAutoMovieRenderSkinnedVertexRead {
+  read(index: number, target: THREE.Vector3): THREE.Vector3;
+  tolerance: number;
 }
 
 /*

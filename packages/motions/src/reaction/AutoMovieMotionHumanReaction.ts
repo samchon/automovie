@@ -46,6 +46,7 @@ export namespace AutoMovieMotionHumanReaction {
    * @throws {AutoMovieMotionHumanRefusal} On an unsupported entry, invalid
    *   timing, or an impulse beyond the feet's admitted capture range.
    * @see AutoMovieMotionHumanStep.capture
+   * @mechanics delegated
    */
   export function balanceRecovery(
     context: IAutoMovieMotionHumanActionContext<IBalanceRecovery>,
@@ -105,6 +106,7 @@ export namespace AutoMovieMotionHumanReaction {
    * @returns The prepared motion.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `hold`) for a
    *   negative hold; give 0 or more.
+   * @mechanics delegated
    */
   export function knockdown(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKnockdown.IParams>,

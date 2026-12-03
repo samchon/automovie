@@ -13,12 +13,12 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  *   an arm's reach ahead, the other fist pulled back to its chamber at the same
  *   time (hikite). Each punch extends in 0.2 s and stays 0.2 s, inside the 400
  *   ms a choku-zuki takes (VencesBrito et al. 2011); the hands alternate.
- * - Tai chi push: the lead foot steps ahead 0.35 statures (provisional) over 3 s
- *   as the hips come half the step forward and sink until both legs reach their
- *   feet; over 3 s more the weight shifts to six tenths of the step as the
- *   palms push from before the chest to an arm's reach ahead, then shifts back
- *   over 3 s, and the foot returns over 3 s: the slow, continuous form of tai
- *   chi (Wu and Hitt 2005).
+ * - Tai chi push: the lead foot steps ahead a provisional 0.35 statures over
+ *   3.3 s as the hips come half the step forward and sink until both legs
+ *   reach their feet. Over 3 s more the weight shifts to six tenths of the step
+ *   as the palms push to an arm's reach ahead. The weight shifts back over 3 s,
+ *   and the foot returns over 3.3 s. These timings stage the slow, continuous
+ *   form of tai chi (Wu and Hitt 2005).
  *
  * Karate and tai chi also have separate linked stance phrases. The karate
  * phrase moves between front and back stances with paired chamber and arm

@@ -5,6 +5,7 @@ import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHuma
 import type { IAutoMovieMotionHumanGroupSteered } from "./IAutoMovieMotionHumanGroupSteered";
 import type { IAutoMovieMotionHumanResponse } from "./IAutoMovieMotionHumanResponse";
 import type { IAutoMovieMotionHumanObstacle } from "./IAutoMovieMotionHumanObstacle";
+import type { IAutoMovieSteerCrowd } from "./IAutoMovieSteerCrowd";
 
 /** Contracts of the commands that move many people (`AutoMovieMotionHumanGroup`). */
 export namespace IAutoMovieMotionHumanGroup {
@@ -23,7 +24,7 @@ export namespace IAutoMovieMotionHumanGroup {
     end?: number;
   }
 
-  /** Members walking or running to goals without colliding. */
+  /** Members walking or running to goals on prepared travel stations. */
   export interface ICrowd {
     /** The group. */
     ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble;
@@ -43,11 +44,15 @@ export namespace IAutoMovieMotionHumanGroup {
     /** When each member sets out after `start`; `reaction` when absent. */
     latency?: IAutoMovieMotionHumanResponse.Latency;
 
-    /**
-     * `calm` keeps personal space; `panic` lets bodies press and push through
-     * an exit. `calm` when absent.
-     */
+    /** Ordinary avoidance when calm or absent, and authored pressure when panic. */
     mood?: "calm" | "panic";
+
+    /**
+     * Planar shoulder-disc response for `mood: "panic"` and individual members.
+     * The requested speed remains subject to each member's steering cap.
+     * An overlap at consecutive steering knots refuses the travel station.
+     */
+    panic?: IAutoMovieSteerCrowd.IPanic;
 
     /** Fixed obstacles steered around; none when absent. */
     obstacles?: readonly IAutoMovieMotionHumanObstacle[];

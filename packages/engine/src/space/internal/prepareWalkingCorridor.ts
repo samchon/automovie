@@ -18,6 +18,8 @@
 // Adapted to TypeScript for horizontal rectangular corridors.
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
+
 interface IStrip {
   start: number;
   end: number;
@@ -62,18 +64,33 @@ export function prepareWalkingCorridor(
       right: { x: after.start, y, z: low },
     });
   }
+  const portalX = (i: number): number => portals[i]!.left.x;
+  const firstAtOrAfter = AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    portals.length,
+    portalX,
+  );
+  const firstAfter = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    portals.length,
+    portalX,
+  );
   return (from, to) => {
     const reverse = from.x > to.x;
     const start = reverse ? to : from;
     const end = reverse ? from : to;
-    const crossed = portals.filter((portal, i) => {
+    const crossed: IPortal[] = [];
+    const limit: number = firstAfter(end.x);
+    // A portal on an endpoint counts when that endpoint needs to cross it.
+    for (let i: number = firstAtOrAfter(start.x); i < limit; ++i) {
+      const portal: IPortal = portals[i]!;
       const x = portal.left.x;
-      if (x === start.x)
-        return start.z < strips[i + 1]!.low || start.z > strips[i + 1]!.high;
-      if (x === end.x)
-        return end.z < strips[i]!.low || end.z > strips[i]!.high;
-      return x > start.x && x < end.x;
-    });
+      if (x === start.x) {
+        const strip: IStrip = strips[i + 1]!;
+        if (start.z < strip.low || start.z > strip.high) crossed.push(portal);
+      } else if (x === end.x) {
+        const strip: IStrip = strips[i]!;
+        if (end.z < strip.low || end.z > strip.high) crossed.push(portal);
+      } else crossed.push(portal);
+    }
     crossed.push({ left: end, right: end });
     const path = funnel(start, crossed);
     return reverse ? path.reverse() : path;

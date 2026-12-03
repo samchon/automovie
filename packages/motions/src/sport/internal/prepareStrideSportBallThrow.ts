@@ -1,18 +1,11 @@
-import {
-  AutoMovieEngineAir,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieBallisticSolution,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMoviePhysicalShapeSphere,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -26,9 +19,6 @@ import {
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanStep,
 } from "../../authoring";
-import { portableHumanPropSphere } from "../../authoring/internal/portableHumanPropSphere";
-import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law";
 
 /** A short overarm sports-ball delivery with one forward stride. */
@@ -62,8 +52,8 @@ export function prepareStrideSportBallThrow(
     });
   AutoMovieMotionHumanEntry.held(context, { prop: ball, side, axis: "ball" });
   const prop = context.prop(ball).prop;
-  const sphere: IAutoMoviePhysicalShapeSphere | undefined = portableHumanPropSphere(prop);
-  if (sphere === undefined || prop.soft !== undefined || AutoMovieMotionHumanEntry.holding(context, ball).length !== 1)
+  const sphere: IAutoMoviePhysicalShapeSphere | undefined = AutoMovieMotionHumanCustody.rigidSphere(prop);
+  if (sphere === undefined || AutoMovieMotionHumanEntry.holding(context, ball).length !== 1)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "ball",
@@ -92,66 +82,30 @@ export function prepareStrideSportBallThrow(
     back: "end",
   });
   const based: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base]);
-  const before: ReturnType<typeof prepareHumanBeneath> = prepareHumanBeneath(based);
-  const releaseAt: number = phases.time("release");
-  const shoulder: IAutoMovieRigidTransform = prepareHumanFrame(based, {
-    type: "link", link: `${side}UpperArm`,
-  })(before).at(releaseAt);
-  const hand: IAutoMovieRigidTransform = prepareHumanFrame(based, {
-    type: "link", link: `${side}Hand`,
-  })(before).at(releaseAt);
-  const carried: IAutoMovieRigidTransform = prepareHumanFrame(based, {
-    type: "held", prop: ball,
-  })(before).at(releaseAt);
-  const length: number = context.body.measure.upperArm + context.body.measure.forearm;
-  const floor: IAutoMovieMotionHumanFrame.IFloor = AutoMovieMotionHumanFrame.floor(
-    shoulder.position, context.entry.posture.yaw,
-  );
-  // The planted overarm row's wrist landmark, scaled to this arm and
-  // placed on the shoulder after the lead foot has landed.
-  const wrist: IAutoMovieVector3 = floor.point({
-    x: (side === "left" ? 0.41 : -0.41) * length,
-    y: 0.25 * length,
-    z: 0.44 * length,
-  });
-  const release: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineVector3.add(
-      carried.position,
-      AutoMovieEngineVector3.subtract(wrist, hand.position),
-    ),
-    rotation: carried.rotation,
-  };
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    release.position,
-    AutoMovieEngineQuaternion.rotateVector(release.rotation, sphere.transform.position),
-  );
-  const ahead: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(target, centre), floor.forward,
-  );
-  const aim: IAutoMovieBallisticSolution | null = ahead > 0
-    ? AutoMovieEngineAir.prepareSolveBallisticLaunch(centre, speed)(target)
-    : null;
-  if (aim === null)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "target",
-      value: target,
-      reason: ahead > 0 ? "the ball cannot reach this point at the stated speed" : "the aim point must lie ahead of the release",
-      fix: "aim at a closer point ahead of the thrower, or raise the release speed",
+  // Use the overarm row's wrist landmark after the lead foot has landed.
+  const released: IAutoMovieMotionHumanCustody.IWristReleaseFrame =
+    AutoMovieMotionHumanCustody.wristRelease(based, {
+      prop: ball,
+      side,
+      landmark: { x: 0.41, y: 0.25, z: 0.44 },
+      point: sphere.transform.position,
+      time: phases.time("release"),
     });
+  const through: IAutoMovieVector3 = AutoMovieMotionHumanCustody.wristLaunchDirection(
+    released,
+    target,
+    speed,
+  );
 
   const arm: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.strike(based, {
     phases,
     side,
     limb: `${side}Arm`,
-    goal: { effector: { type: "held", prop: ball }, target: { type: "world", transform: release } },
+    goal: { effector: { type: "held", prop: ball }, target: { type: "world", transform: released.release } },
     drive: { type: "speed", speed },
     impact: 1,
-    through: AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(release.rotation),
-      AutoMovieEngineVector3.normalize(aim.velocity),
-    ),
-    follow: 0.12 * length,
+    through,
+    follow: AutoMovieMotionHumanFrame.distance(context, "arm", 0.12),
     start: "start",
     time: "release",
     end: "end",

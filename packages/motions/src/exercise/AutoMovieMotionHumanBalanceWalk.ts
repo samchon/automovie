@@ -104,6 +104,7 @@ export namespace AutoMovieMotionHumanBalanceWalk {
    *   in footwork. `parameter` for invalid phases, swing order, clearance,
    *   hip depths or keyed contact windows. `reach` for infeasible placements.
    *   `affordance` for a pole missing from either entry hand.
+   * @mechanics delegated
    */
   export function lineWalk(
     context: IAutoMovieMotionHumanActionContext<Params>,

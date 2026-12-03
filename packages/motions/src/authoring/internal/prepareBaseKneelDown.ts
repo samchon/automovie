@@ -9,7 +9,7 @@ import { motionManner } from "../../compose/internal/motionManner";
 import { WALK_ROOT_REFERENCE_HIP } from "../../compose/locomotion/walkRoot";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
-import { kneel } from "../../everyday/internal/kneel";
+import { kneel } from "../../compose/floor/kneel";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   type IBasePhaseKey,

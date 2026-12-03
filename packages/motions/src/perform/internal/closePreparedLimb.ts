@@ -75,17 +75,19 @@ export function prepareClosePreparedLimb(
     return {
       upper,
       lower,
-      end: clampEnd(
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(
+      end: goal.wrist === undefined
+        ? clampEnd(
             AutoMovieEngineQuaternion.multiply(
-              middle(hinged.upper.worldRotation, upper, lower),
-              effectorBaseRotation,
+              AutoMovieEngineQuaternion.inverse(
+                AutoMovieEngineQuaternion.multiply(
+                  middle(hinged.upper.worldRotation, upper, lower),
+                  effectorBaseRotation,
+                ),
+              ),
+              goal.rotation,
             ),
-          ),
-          goal.rotation,
-        ),
-      ),
+          )
+        : body.projection.values(chain.effector, goal.wrist.x, goal.wrist.y, goal.wrist.z),
     };
   };
 }

@@ -37,6 +37,7 @@ export function buildInspectionMarks(
   const group: THREE.Group = new THREE.Group();
   const built: IBuilt[] = [];
   const color: THREE.Color = new THREE.Color();
+  const rgb: [number, number, number] = [0, 0, 0];
   for (const set of sets) {
     // Admit every mark and count its vertices before allocating.
     let segments: number = 0;
@@ -57,10 +58,11 @@ export function buildInspectionMarks(
     for (const { mark, color: hex } of set.marks) {
       color.setHex(hex);
       const count: IBuildInspectionMarksCountShape = admit(mark);
+      color.toArray(rgb);
       for (let v: number = 0; v < count.segments * 2; v++, line++)
-        lineColors.set([color.r, color.g, color.b], line * 3);
+        lineColors.set(rgb, line * 3);
       for (let v: number = 0; v < count.points; v++, dot++)
-        dotColors.set([color.r, color.g, color.b], dot * 3);
+        dotColors.set(rgb, dot * 3);
     }
 
     const entry: IBuilt = {

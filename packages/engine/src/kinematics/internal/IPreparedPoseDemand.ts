@@ -11,4 +11,9 @@ export interface IPreparedPoseDemand {
    * The demanded rows and their ancestors, ascending; undefined for every row.
    */
   readonly closure: readonly number[] | undefined;
+
+  /*
+   * Which rows the closure composes; undefined when every row is composed.
+   */
+  readonly needed: readonly boolean[] | undefined;
 }

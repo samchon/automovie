@@ -6,7 +6,7 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
-import type { AutoMovieRenderSkinnedMesh } from "../../AutoMovieRenderSkinnedMesh";
+import { AutoMovieRenderSkinnedMesh } from "../../AutoMovieRenderSkinnedMesh";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import { readCollisionTopology } from "./readCollisionTopology";
 import { readDisplayedBox } from "./readDisplayedBox";
@@ -133,21 +133,29 @@ function readSkin(
   budget: IReadCollisionMeshBudget,
   admitted: boolean,
 ): AutoMovieRenderInspectionGeometry.IPartSurface["read"] {
-  function error(): number {
-    const e: number[] = mesh.matrixWorld.elements;
-    const scale: number = Math.max(
-      Math.hypot(e[0]!, e[4]!, e[8]!),
-      Math.hypot(e[1]!, e[5]!, e[9]!),
-      Math.hypot(e[2]!, e[6]!, e[10]!),
-    );
-    return mesh.tolerance() * scale * 3;
-  }
-  return readCollisionTopology.lazySurface(
+  return readCollisionTopology.lazyPreparedSurface(
     budget,
     topology,
-    (vertex: number, target: THREE.Vector3): THREE.Vector3 =>
-      mesh.getVertexPosition(vertex, target).applyMatrix4(mesh.matrixWorld),
-    error,
+    () => {
+      const e: number[] = mesh.matrixWorld.elements;
+      const scale: number = Math.max(
+        Math.hypot(e[0]!, e[4]!, e[8]!),
+        Math.hypot(e[1]!, e[5]!, e[9]!),
+        Math.hypot(e[2]!, e[6]!, e[10]!),
+      );
+      const vertices: ReturnType<
+        typeof AutoMovieRenderSkinnedMesh.prepareCollisionVertices
+      > = AutoMovieRenderSkinnedMesh.prepareCollisionVertices(mesh);
+      const local: (vertex: number, target: THREE.Vector3) => THREE.Vector3 =
+        vertices?.read ??
+        ((vertex: number, target: THREE.Vector3): THREE.Vector3 =>
+          mesh.getVertexPosition(vertex, target));
+      return {
+        pose: (vertex: number, target: THREE.Vector3): THREE.Vector3 =>
+          local(vertex, target).applyMatrix4(mesh.matrixWorld),
+        error: (vertices?.tolerance ?? mesh.tolerance()) * scale * 3,
+      };
+    },
     dominantJoints(mesh),
     admitted,
   );

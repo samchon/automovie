@@ -40,10 +40,12 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  *    receives a refusal at the exact entrance field.
  * 5. The two belts share the root read and five quadrature reads. At held
  *    endpoints both belts use the prepared data and the root read alone.
+ * 6. A turn tighter than half the belt spacing winds the inside belt backward
+ *    while its cycle counts the positive distance covered.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the displayed geometry, track direction, bend distances, seeking and refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Drives prepared trajectories through the public vehicle and articulated entity paths.
- * @evidence contracts/development/testing.md#independent-expectations Uses the six-metre loop, a fixed ground point and the separate concentric arc lengths as geometric oracles.
+ * @evidence contracts/development/testing.md#independent-expectations Uses the six-metre loop, a fixed ground point and the separate signed and covered arc lengths as geometric oracles.
  */
 export function test_motions_entity_vehicle_tracked(): void {
   const { entity, vehicle }: IFixture = fixture();
@@ -168,6 +170,21 @@ export function test_motions_entity_vehicle_tracked(): void {
     "the authored radius and heading place the chassis",
     vclose(end.root.position, { x: 2, y: 0, z: 2 }) &&
       vclose(AutoMovieEngineQuaternion.rotateVector(end.root.rotation, FORWARD), X),
+  );
+
+  const tight: IAutoMovieMotionEntityPlan = drive(
+    vehicleEntities.plan({
+      ...route,
+      legs: [{ kind: "turn", angle: 90, radius: 0.5 }],
+    }),
+  );
+  const tightCycle: IAutoMovieMotionCycle = tight.cycles.find(
+    ({ name }: IAutoMovieMotionCycle): boolean => name === "spin:leftSpin",
+  )!;
+  TestValidator.predicate(
+    "the inside belt rolls backward but covers a quarter wheel turn",
+    nclose(tight.pose(tight.end).travels.leftSpin!, -90) &&
+      nclose(tightCycle.phase(tight.end), 0.25),
   );
 
   const slope: IAutoMovieMotionEntityPlan = drive(

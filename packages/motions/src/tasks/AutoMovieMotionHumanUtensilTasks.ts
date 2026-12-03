@@ -38,6 +38,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @returns The prepared motion, decisive at `snipped`.
    * @throws {AutoMovieMotionHumanRefusal} If the scissors are unheld, the
    *   ring does not ride a joint with travel, or the timing or digit fit fails.
+   * @mechanics delegated
    */
   export function snip(
     context: IAutoMovieMotionHumanActionContext<ISnip>,
@@ -84,6 +85,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @throws {AutoMovieMotionHumanRefusal} If the pair is unheld, the site
    *   does not ride a joint with travel, or the timing or digit fit fails.
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC6938489/
+   * @mechanics delegated
    */
   export function pinchChopsticks(
     context: IAutoMovieMotionHumanActionContext<IPinchChopsticks>,
@@ -130,6 +132,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @throws {AutoMovieMotionHumanRefusal} For absent custody, an invalid
    *   course or duration, a missing blade site or an unreachable blade key.
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC3932548/
+   * @mechanics delegated
    */
   export function cutWithKnifeAndFork(
     context: IAutoMovieMotionHumanActionContext<ICutWithKnifeAndFork>,
@@ -178,6 +181,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @throws {AutoMovieMotionHumanRefusal} For invalid timing or course,
    *   missing grip sites or custody, or an unreachable grip key.
    * @see https://obis.osha.gov/SLTC/etools/hospital/hazards/ergo/ergo.html
+   * @mechanics delegated
    */
   export function sweep(
     context: IAutoMovieMotionHumanActionContext<ITwoHandFloorStroke>,
@@ -201,6 +205,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @throws {AutoMovieMotionHumanRefusal} For invalid timing or course,
    *   missing grip sites or custody, or an unreachable grip key.
    * @see https://obis.osha.gov/SLTC/etools/hospital/hazards/ergo/ergo.html
+   * @mechanics delegated
    */
   export function mop(
     context: IAutoMovieMotionHumanActionContext<ITwoHandFloorStroke>,
@@ -224,6 +229,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @throws {AutoMovieMotionHumanRefusal} For invalid timing or course,
    *   a missing grip site or custody, or an unreachable grip key.
    * @see https://obis.osha.gov/SLTC/etools/hospital/hazards/ergo/ergo.html
+   * @mechanics delegated
    */
   export function vacuum(
     context: IAutoMovieMotionHumanActionContext<IVacuum>,
@@ -246,6 +252,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @throws {AutoMovieMotionHumanRefusal} For absent custody, invalid
    *   timing or frame, or an unreachable lid key.
    * @see https://pubmed.ncbi.nlm.nih.gov/28027044/
+   * @mechanics delegated
    */
   export function openJar(
     context: IAutoMovieMotionHumanActionContext<IOpenJar>,
@@ -265,6 +272,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @throws {AutoMovieMotionHumanRefusal} For absent custody, invalid
    *   timing or frame, or an unreachable cap key.
    * @see https://pubmed.ncbi.nlm.nih.gov/21452681/
+   * @mechanics delegated
    */
   export function openBottle(
     context: IAutoMovieMotionHumanActionContext<IOpenBottle>,
@@ -285,6 +293,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @throws {AutoMovieMotionHumanRefusal} For absent custody, invalid
    *   timing or frame, or an unreachable wrench key.
    * @see https://www.ccohs.ca/oshanswers/safety_haz/hand_tools/wrenches.html
+   * @mechanics delegated
    */
   export function wrenchTurn(
     context: IAutoMovieMotionHumanActionContext<IWrenchTurn>,
@@ -327,6 +336,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @throws {AutoMovieMotionHumanRefusal} For absent custody, a missing
    *   bit or driven trigger site, invalid timing, or an infeasible fit.
    * @see https://www.bosch-professional.com/binary/manualsmedia/o479476v21_160992A9WR_202408.pdf#page=12
+   * @mechanics delegated
    */
   export function drill(
     context: IAutoMovieMotionHumanActionContext<IDrill>,

@@ -1,19 +1,47 @@
-import {
+import type {
   IAutoMovieClip,
+  IAutoMovieCompilePracticalLightMotion,
+  IAutoMovieNodeChannel,
+  IAutoMovieSampledChannel,
+  IAutoMovieTrack,
   IAutoMovieTransform,
-  type IAutoMovieCompilePracticalLightMotion,
-  type IAutoMovieNodeChannel,
-  type IAutoMovieSampledChannel,
 } from "@automovie/interface";
 
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 
+/** The motion of one staged prop shared by its bound emitters. */
+export interface IPracticalPropMotion {
+  readonly moving: boolean;
+  readonly prepareWorld: () => (time: number) => IAutoMovieTransform;
+}
+
+/** Select the prop's clips, binding their world sampler on first use. */
+export function preparePracticalPropMotion(
+  prop: IAutoMovieCompilePracticalLightMotion["prop"],
+  objectMotions: IAutoMovieCompilePracticalLightMotion["objectMotions"],
+): IPracticalPropMotion {
+  const clips: IAutoMovieClip[] = (objectMotions ?? []).filter(
+    (clip: IAutoMovieClip): boolean =>
+      clip.tracks.some(
+        (track: IAutoMovieTrack): boolean =>
+          track.channel.kind === "node" &&
+          track.channel.node === prop.id &&
+          track.channel.path !== "weights",
+      ),
+  );
+  let world: ((time: number) => IAutoMovieTransform) | undefined;
+  return {
+    moving: clips.length !== 0,
+    prepareWorld: () => (world ??= preparePracticalPropWorld(prop, clips)),
+  };
+}
+
 /*
  * Prepare the overlay of the canonical started object channels independently
  * on staged TRS.
  */
-export function preparePracticalPropWorld(
+function preparePracticalPropWorld(
   prop: IAutoMovieCompilePracticalLightMotion["prop"],
   clips: readonly IAutoMovieClip[],
 ): (time: number) => IAutoMovieTransform {

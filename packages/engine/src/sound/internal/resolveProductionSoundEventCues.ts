@@ -15,12 +15,20 @@ export function resolveProductionSoundEventCues(
 ): IAutoMovieFilmTimeline["tracks"]["audio"] {
   if (props.eventCues === undefined || props.eventCues.length === 0) return [];
 
-  const byTarget: Map<string, IAutoMovieProductionSoundEvent[]> = new Map();
+  const byShot: Map<string, Map<string, IAutoMovieProductionSoundEvent[]>> =
+    new Map();
   for (const occurrence of events) {
-    const key: string = JSON.stringify([occurrence.shot, occurrence.event]);
-    const group: IAutoMovieProductionSoundEvent[] = byTarget.get(key) ?? [];
-    if (group.length === 0) byTarget.set(key, group);
-    group.push(occurrence);
+    let byEvent: Map<string, IAutoMovieProductionSoundEvent[]> | undefined =
+      byShot.get(occurrence.shot);
+    if (byEvent === undefined) {
+      byEvent = new Map();
+      byShot.set(occurrence.shot, byEvent);
+    }
+    const group: IAutoMovieProductionSoundEvent[] | undefined = byEvent.get(
+      occurrence.event,
+    );
+    if (group === undefined) byEvent.set(occurrence.event, [occurrence]);
+    else group.push(occurrence);
   }
 
   const usedIds: Set<string> = new Set(
@@ -98,7 +106,7 @@ export function resolveProductionSoundEventCues(
       );
 
     const occurrences: readonly IAutoMovieProductionSoundEvent[] =
-      byTarget.get(JSON.stringify([shot, event])) ?? [];
+      byShot.get(shot)?.get(event) ?? [];
     for (const occurrence of occurrences) {
       const startFrame: number = occurrence.frame + offsetFrames;
       const endFrame: number = startFrame + source.durationFrames;

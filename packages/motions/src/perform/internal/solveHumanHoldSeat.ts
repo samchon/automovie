@@ -1,3 +1,4 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropFlight,
@@ -32,6 +33,8 @@ export function solveHumanHoldSeat(
 ): IAutoMovieRigidTransform {
   const { state: self, prop: subject, grips, grip: w }: IHumanHoldSeat = input;
   if (w.offset !== undefined) return w.offset;
+  const prop: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
+    findHumanProp(self, subject);
   // A hand that takes the prop over from another carrier (a socket it rode,
   // a bone it was worn on: a blade the scabbard's slide guided out) holds it
   // where it actually closed on it, read from the displayed frames at
@@ -48,9 +51,8 @@ export function solveHumanHoldSeat(
     handed !== undefined &&
     handed !== w &&
     (handed.mount !== undefined || handed.bone !== undefined);
-  const episodes:
-    | readonly IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[]
-    | undefined = findHumanProp(self, subject)?.sharedCarry;
+  const episodes: readonly IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[] | undefined =
+    prop?.sharedCarry;
   let earlier: IAutoMovieMotionHumanPerformanceState.IGrip | undefined;
   if (
     w.bone === undefined &&
@@ -90,7 +92,7 @@ export function solveHumanHoldSeat(
   const expected: IAutoMovieMotionPropLaunch | undefined =
     input.flightEndpoint === undefined ? (w.caught?.launch ?? w.rebound) : undefined;
   const prepared: readonly IAutoMovieMotionHumanPropFlight.IFlight[] | undefined =
-    expected === undefined ? undefined : findHumanProp(self, subject)?.flying;
+    expected === undefined ? undefined : prop?.flying;
   const flight: IAutoMovieMotionHumanPropFlight.IFlight | undefined =
     expected === undefined
       ? undefined
@@ -105,12 +107,19 @@ export function solveHumanHoldSeat(
           flown.supersededAt === w.start &&
           !((all[i + 1]?.launch ?? Infinity) <= w.start),
       );
-  const before: IAutoMovieRigidTransform =
-    input.flightEndpoint ?? flight?.frame(w.start) ??
-    HumanPerformanceHold.prepareProp(
-      self,
-      subject,
-    )(w.start);
+  // Wear takes ownership at its opening instant. Seat it from the outgoing
+  // side of that boundary, including the exact endpoint of an authored drive.
+  // A read at the opening would select the very wear whose seat is being found.
+  const outgoing: number = w.bone === undefined
+    ? w.start
+    : AutoMovieEngineMath.adjacentFloat64(w.start, false);
+  const drive: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined =
+    w.bone === undefined ? undefined : prop?.driven?.at(outgoing);
+  const before: IAutoMovieRigidTransform = input.flightEndpoint ?? flight?.frame(w.start) ?? (
+    drive?.end === w.start
+      ? drive.frame(w.start)
+      : HumanPerformanceHold.prepareProp(self, subject)(outgoing)
+  );
   const hand: IAutoMovieRigidTransform = prepareHumanHoldCarrier(self, w)(
     w.start,
     undefined,

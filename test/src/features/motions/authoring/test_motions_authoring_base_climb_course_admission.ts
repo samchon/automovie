@@ -16,7 +16,7 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * Scenarios:
  * 1. A zero rung count is refused before any ladder geometry is read.
  * 2. An access direction that disagrees with the count is refused at binding.
- * 3. A single free hand or a vertical rope route returns an affordance refusal.
+ * 3. A ladder with a single free hand or a rope with no fixed line refuses.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the parameter and affordance refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Uses the public course and measurement calls with typed input.
@@ -50,7 +50,7 @@ export async function test_motions_authoring_base_climb_course_admission(): Prom
       },
     },
     "affordance",
-    "route",
+    "route.line",
   );
 
   function check(

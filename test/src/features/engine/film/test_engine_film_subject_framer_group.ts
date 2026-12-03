@@ -1,12 +1,19 @@
 import { AutoMovieEngineFraming } from "@automovie/engine";
 import type {
+  IAutoMovieActionTarget,
   IAutoMovieClip,
   IAutoMovieCompiledFormation,
   IAutoMovieFramedSubject,
+  IAutoMovieGeometry,
+  IAutoMovieModel,
   IAutoMovieQuaternion,
+  IAutoMovieSceneNode,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
+import { createFilmFacadeTransform as transform } from "../../internal/createFilmFacadeTransform";
+import { nclose } from "../../internal/predicates";
 
 /**
  * Group framing keeps the opening fit and reads the current union's center.
@@ -20,10 +27,13 @@ import { TestValidator } from "@nestia/e2e";
  *    forward and reverse seeks, keeping the opening height and radius.
  * 3. The framer reads the unmeasured subjects' fallback rigs during opening fit
  *    and never requests either rig from its changing-time function.
+ * 4. Two instances of a shared box use one geometry realization per group and
+ *    keep their own placements. A later group sees the borrowed model's new
+ *    width, while the first group still follows with its prepared width.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the initial union fit, later center sampling, paired transform authority and the fallback rig read count.
- * @evidence contracts/development/testing.md#behavioral-verification The test calls the group framer on prepared subjects and samples its opening and live positions in both orders. A counted reader observes whether fallback rigs are fetched during live reads.
- * @evidence contracts/development/testing.md#independent-expectations Two subjects six metres apart have half-span three and authored stand-in height 1.7. Translation alone cannot supply the baked frame before its paired rotation starts. The opening dimensions stay fixed while the current union center follows the later authored positions.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the opening fit, later center sampling, paired transform authority and read counts for fallback rigs and shared geometry.
+ * @evidence contracts/development/testing.md#behavioral-verification The test calls the group framer on prepared subjects and samples its opening and live positions in both orders. Counted inputs observe fallback rig requests and native geometry reads for shared instances, including a later request after the model changes.
+ * @evidence contracts/development/testing.md#independent-expectations Two subjects six metres apart have half-span three and stand-in height 1.7. Translation alone cannot supply the baked frame before rotation starts. The shared boxes initially span nine metres across one metre of depth, with one instance scaled to twice its width. After the source width doubles the next group spans twelve metres.
  */
 export function test_engine_film_subject_framer_group(): void {
   const moving: IAutoMovieClip = {
@@ -98,5 +108,99 @@ export function test_engine_film_subject_framer_group(): void {
     "fallback geometry is read before sampling time",
     queried,
     ["mover", "still"],
+  );
+
+  let width: number = 2;
+  let geometryReads: number = 0;
+  const model: IAutoMovieModel = {
+    id: "shared-box",
+    name: null,
+    origin: "generated",
+    parts: [
+      {
+        id: "box",
+        name: null,
+        get geometry(): IAutoMovieGeometry {
+          geometryReads++;
+          return {
+            type: "primitive",
+            shape: { type: "box", width, height: 2, depth: 1 },
+          };
+        },
+        material: null,
+        attachedBone: null,
+        transform: transform(0, 1, 0),
+      },
+    ],
+    skeleton: null,
+    body: null,
+    materials: [],
+    asset: null,
+  };
+  const mover: IAutoMovieSceneNode = {
+    id: "mover",
+    model: model.id,
+    transform: transform(0, 0, 0),
+    motion: null,
+    pose: null,
+  };
+  const still: IAutoMovieSceneNode = {
+    ...mover,
+    id: "still",
+    transform: { ...transform(6, 0, 0), scale: { x: 2, y: 1, z: 1 } },
+  };
+  const measured: typeof framer =
+    AutoMovieEngineFraming.createPerformShotSubjectFramer(
+      { ...context, staged: { scene: { nodes: [mover, still] } } },
+      {
+        models: [model],
+        formationMotions: [],
+        motions: {},
+        objectMotions: [moving],
+        rotations: new Map<string, IAutoMovieQuaternion>(),
+      },
+    );
+  TestValidator.equals(
+    "framer creation does not realize geometry",
+    geometryReads,
+    0,
+  );
+  const target: IAutoMovieActionTarget = {
+    kind: "group",
+    nodes: ["mover", "still"],
+  };
+  const first: IAutoMovieFramedSubject = measured(target);
+  TestValidator.predicate(
+    "the group box includes each occurrence at its own transform",
+    nclose(first.base.x, 3.5) &&
+      nclose(first.height, 2) &&
+      first.radius !== undefined &&
+      nclose(first.radius, Math.hypot(9, 1) / 2),
+  );
+  if (first.at === null)
+    throw new Error("the measured group lost its time reader");
+  TestValidator.predicate(
+    "live sampling moves the prepared box through forward and reverse seeks",
+    nclose(first.at(1).x, 6.5) && nclose(first.at(0).x, 3.5),
+  );
+  TestValidator.equals(
+    "two instances realize their model once",
+    geometryReads,
+    1,
+  );
+
+  width = 4;
+  const next: IAutoMovieFramedSubject = measured(target);
+  TestValidator.predicate(
+    "another group measures the current model and leaves the prepared group intact",
+    nclose(next.base.x, 4) &&
+      next.radius !== undefined &&
+      nclose(next.radius, Math.hypot(12, 1) / 2) &&
+      nclose(first.at(1).x, 6.5),
+  );
+  TestValidator.equals(
+    "another group realizes the model once more",
+    geometryReads,
+    2,
   );
 }

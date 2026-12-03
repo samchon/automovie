@@ -44,6 +44,7 @@ export namespace AutoMovieMotionHumanExpressive {
    *   invalid digit poses or cross-digit clearance failures also refuse.
    * @see https://www.jneurosci.org/content/23/6/2383
    * @see https://www.dgp.toronto.edu/papers/gelkoura_SCA2003.pdf
+   * @mechanics delegated
    */
   export function fingerspell(
     context: IAutoMovieMotionHumanActionContext<IFingerspell>,
@@ -116,6 +117,7 @@ export namespace AutoMovieMotionHumanExpressive {
    *   unordered times or a wall point the arm cannot reach without recruiting
    *   the body.
    * @see https://americanarchive.org/catalog/cpb-aacip-15-49g4fgv7
+   * @mechanics delegated
    */
   export function mimeWall(
     context: IAutoMovieMotionHumanActionContext<IMimeWall>,
@@ -186,6 +188,7 @@ export namespace AutoMovieMotionHumanExpressive {
    *   coin absent from the entry holds, a nonpositive opening, unordered
    *   keys, or a digit pose that exceeds the hand's range or clearance.
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC3202226/#F2
+   * @mechanics delegated
    */
   export function coinVanishReveal(
     context: IAutoMovieMotionHumanActionContext<ICoinVanishReveal>,

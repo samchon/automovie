@@ -41,12 +41,13 @@ import { AutoMovieMotionHumanHand } from "../AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanVariation } from "../AutoMovieMotionHumanVariation";
 import { humanFrameScope } from "./humanFrameScope";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
+import { prepareHumanMeetingBearing } from "./prepareHumanMeetingBearing";
 import { prepareStepFollowWindow } from "./prepareStepFollow";
 
 const COMMAND: string = "AutoMovieMotionHumanMeeting.link";
 
 /**
- * Prepare one-way hand constraints on a partner's displayed region frames.
+ * Prepare one-way hand constraints or a staged segment bearing contact.
  *
  * Store each wrist relative to its site. Use the standard two-bone track to
  * carry that constant offset and read the current site at each sample.
@@ -54,6 +55,7 @@ const COMMAND: string = "AutoMovieMotionHumanMeeting.link";
 export function prepareHumanMeetingLink<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanMeeting.ILink<Instant>,
+  partnerEvents: readonly IAutoMovieMotionEvent[] = [],
 ): IAutoMovieMotionHumanPreparedPart {
   const { body, subject }: IAutoMovieMotionHumanActionContext = context;
   const { phases, partner, holds }: IAutoMovieMotionHumanMeeting.ILink<Instant> =
@@ -91,9 +93,15 @@ export function prepareHumanMeetingLink<Instant extends string>(
       axis: "compliance",
       value: props.compliance,
       reason: "spring compliance needs a base that can replan both performers' foot plants",
-      fix: "give a footfall delay with the straight-walk follower",
+      fix: "prepare both roles with AutoMovieMotionHumanMeeting.prepareLinkPair",
     });
   const other: IAutoMovieMotionHumanPerformerReader = readPartner(context, partner);
+  const first: IAutoMovieMotionHumanMeeting.ILinkHold = holds[0]!;
+  if (
+    (first.effector.type === "elbow" || first.effector.type === "forearm" || first.effector.type === "chest") &&
+    partnerEvents.length === 0
+  )
+    return prepareHumanMeetingBearing(context, props, first, first.effector, other, start, end);
   const follow: ILinkedFollow | undefined = props.role === "follow"
     ? prepareLinkedFollow(context, props, start, end)
     : undefined;
@@ -134,7 +142,7 @@ export function prepareHumanMeetingLink<Instant extends string>(
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(body);
   const times: readonly number[] = linkTimes(
-    phases.events(),
+    [...phases.events(), ...partnerEvents],
     context.beneath ?? [],
     follow,
     start,
@@ -349,8 +357,8 @@ function admitHand(
       kind: "parameter",
       axis: `${axis}.effector`,
       value: effector,
-      reason: "linked holds currently constrain hand surfaces",
-      fix: "choose a hand effector",
+      reason: "this link needs hand surfaces or one supported segment bearing hold",
+      fix: "choose a hand or stage an elbow, forearm or sternum bearing hold",
     });
   const { side, surface = "palm" }: typeof effector = effector;
   const suffix: "Left" | "Right" = side === "left" ? "Left" : "Right";

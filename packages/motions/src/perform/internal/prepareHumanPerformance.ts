@@ -7,7 +7,9 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieInteractionEvent,
+  IAutoMovieMotionInterval,
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionPropLaunch,
@@ -21,12 +23,14 @@ import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/intern
 import type { PrepareHumanAdaptiveKnotsTolerance } from "../../posture/internal/PrepareHumanAdaptiveKnotsTolerance";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
 import { collectHumanGrips } from "./collectHumanGrips";
+import { findHumanAnchor } from "./findHumanAnchor";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { solveHumanPerformanceSoft } from "./HumanPerformanceSoft";
 import { beginHumanTether } from "./HumanPerformanceTether";
 import { HumanPropFlight } from "./HumanPropFlight";
+import { prepareHumanBearingDisplay } from "./prepareHumanDisplaySpeed";
 import { prepareHumanPropFrame } from "./prepareHumanPropFrame";
 import { prepareSelectFixedHumanCustody } from "./selectHumanCustody";
 import { prepareSelectHumanFlight } from "./selectHumanFlight";
@@ -223,13 +227,26 @@ function verify(self: IAutoMovieMotionHumanPerformanceState): void {
     ): (t: number) => IAutoMovieResolvedBones {
       return HumanPerformanceRead.prepareBones(self, subject, requested);
     }
-    for (const { motion, entryTime, end } of [
-      ...person.segments,
-      ...person.overlays,
-    ] as readonly IAutoMovieMotionHumanSegment[])
+    for (const segment of [...person.segments, ...person.overlays]) {
+      const { motion, entryTime, end } = segment;
       for (const track of motion.tracks)
         if (track.type === "posture")
-          track.verifyDisplayed?.(prepareBones, { start: entryTime, end });
+          track.verifyDisplayed?.(prepareBones, { start: entryTime, end }, (window, anchor) =>
+            translation(person, segment, window, anchor),
+          );
+    }
+  }
+
+  function translation(
+    person: IAutoMovieMotionHumanSegment.IPerson,
+    segment: IAutoMovieMotionHumanSegment,
+    window: IAutoMovieMotionInterval,
+    anchor?: string,
+  ): IAutoMovieMotionHumanPreparedPosture.IRigidTranslation | undefined {
+    if (anchor === undefined) return prepareHumanBearingDisplay(person, segment, window);
+    const placed: ReturnType<typeof findHumanAnchor> = findHumanAnchor(self, anchor);
+    if (placed === undefined) return undefined;
+    return prepareHumanBearingDisplay(HumanPerformanceRead.person(self, placed.subject), placed, window);
   }
 }
 

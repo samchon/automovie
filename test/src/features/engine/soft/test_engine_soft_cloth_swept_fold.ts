@@ -19,8 +19,9 @@ import { softPanel } from "../../internal/softPanel";
  * Scenarios:
  * 1. Project a vertex that crosses the held triangle within one step.
  * 2. Friction removes the slide after contact, preserving the path to contact.
- * 3. The furnished sheet projects the fold with self-contact enabled.
- * 4. Refuse a lattice with no faces and negative friction.
+ * 3. Project two nonincident edges whose interiors approach closer than the gap.
+ * 4. The furnished sheet projects the fold with self-contact enabled.
+ * 5. Refuse a lattice with no faces and negative friction.
  */
 export function test_engine_soft_cloth_swept_fold(): void {
   const settings: Pick<
@@ -59,6 +60,31 @@ export function test_engine_soft_cloth_swept_fold(): void {
   TestValidator.predicate(
     "friction removes only the remaining tangential displacement",
     nclose(frictional[9]!, 0.39, 1e-9) && nclose(frictional[11]!, 0.1, 1e-9),
+  );
+
+  const crossed: Float64Array = Float64Array.of(
+    -1, 0, 0, 1, 0, 0, 0, -1, 0.05, 0, 1, 0.05,
+  );
+  const separated: Float64Array = crossed.slice();
+  const edgeContact: IAutoMovieProjectSoftClothSelfContact.IResult =
+    AutoMovieEngineSoftBody.prepareProjectSoftClothSelfContact(settings)({
+      position: crossed,
+      predicted: separated,
+      inverseMass: Float64Array.of(1, 1, 0, 0),
+    });
+  // The closest points are the two midpoints. Both movable ends shift by the
+  // full 0.05 m missing from the gap, while the opposite edge remains held.
+  TestValidator.equals("only the two nonincident edges contact", edgeContact, {
+    faces: 0,
+    edges: 1,
+    swept: 0,
+  });
+  TestValidator.predicate(
+    "the first edge separates from the last edge",
+    nclose(separated[2]!, -0.05, 1e-9) &&
+      nclose(separated[5]!, -0.05, 1e-9) &&
+      nclose(separated[8]!, 0.05, 1e-9) &&
+      nclose(separated[11]!, 0.05, 1e-9),
   );
 
   const dt: number = 1 / 64;

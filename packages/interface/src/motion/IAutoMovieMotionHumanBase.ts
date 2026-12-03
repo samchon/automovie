@@ -13,8 +13,11 @@ import type { IAutoMovieMotionHumanExerciseKey } from "./IAutoMovieMotionHumanEx
 import type { IAutoMovieMotionHumanSwim } from "./IAutoMovieMotionHumanSwim";
 import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
+import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type {
   IAutoMovieMotionFrameTargetOffset,
@@ -61,6 +64,7 @@ import type { IAutoMovieMotionHumanPreparedPosture } from "./IAutoMovieMotionHum
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
 import type { IAutoMovieMotionHumanSupport } from "./IAutoMovieMotionHumanSupport";
+import type { IAutoMovieMotionHumanRopeTraverseRope } from "./IAutoMovieMotionHumanRopeTraverseRope";
 import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 import type { IAutoMovieMotionHumanWalkCadence } from "./IAutoMovieMotionHumanWalkCadence";
 import type { IAutoMovieMotionHumanWalkGait } from "./IAutoMovieMotionHumanWalkGait";
@@ -102,6 +106,59 @@ export namespace IAutoMovieMotionHumanBase {
   > {
     /** The act's phases; the base lasts their duration. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
+  }
+
+  /** Entry channels and bearings left for another part of the action. */
+  export interface IEntered extends IProps<string> {
+    /** Require a standing entry when a carrier does not already own the base. */
+    standing?: true;
+
+    /** Leave the held hands and their arm tracks to object custody. */
+    heldHands?: "custody";
+
+    /** Release this arm's entry bearings while retaining grips and strikes. */
+    releaseArm?: AutoMovieHumanSide;
+  }
+
+  /** The window and refusal detail for fixed seat and foot supports. */
+  export interface IStationarySeatAndFeet {
+    /** Seconds from entry over which the three supports must stay still. */
+    duration: number;
+
+    /** The action-specific constraint reported on a refused support. */
+    reason: string;
+
+    /** The action-specific change that would admit the entry. */
+    fix: string;
+  }
+
+  /** A kneeling transition's clock, base, and optional cues for composition. */
+  export interface IPreparedKneelTransition {
+    phases: IAutoMovieMotionHumanPhases<string>;
+    base: IAutoMovieMotionHumanPreparedPart;
+    decisive?: string;
+    yields?: IAutoMovieMotionHumanActionLaw["yields"];
+  }
+
+  /** Continue a hooked traverse from four fixed contacts at the previous action's end. */
+  export interface IHookedTraverseContinuation extends IAutoMovieMotionHumanRopeTraverseRope {
+    /** Both feet hook over the same bar that bears both hand grips. */
+    style: "monkey";
+
+    /** Enter on the preceding action's displayed hanging support. */
+    entry: "hanging";
+
+    /** Signed metres from the entered leading hand along the bar's +X axis. */
+    along: number;
+  }
+
+  /** A rope course's clock and fitted base for a composed action. */
+  export interface IPreparedRopeTraverse {
+    /** Course-local timing, including the mount and transfer events it takes. */
+    phases: IAutoMovieMotionHumanPhases<string>;
+
+    /** Whole-body tracks, material contact windows and the defaults used. */
+    base: IAutoMovieMotionHumanPreparedPart;
   }
 
   /**
@@ -662,6 +719,9 @@ export namespace IAutoMovieMotionHumanBase {
    */
   export type RiseStage = IAutoMovieMotionHumanGetUp.Stage | "palmsDown";
 
+  /** The floor-rise route's starting posture, as shown at entry. */
+  export type RiseEntry = "supine" | "prone" | "low";
+
   /**
    * One stage of a rise: the stance the body arrives in at an instant.
    *
@@ -796,6 +856,21 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** The instant the body arrives and keeps the final contacts. */
     arrived: Instant;
+  }
+
+  /** Timing data for a chest-up crawl on its own clock. */
+  export interface ICrabWalkTiming {
+    /** The time to settle onto the four supports. */
+    settle: IAutoMovieMotionHumanPhases.Length;
+
+    /** How long each whole stride cycle takes, varied once per occurrence. */
+    cycle: IAutoMovieMotionHumanVariation.IRange;
+  }
+
+  /** The phases and base of a chest-up crawl on its own clock. */
+  export interface IPreparedCrabWalk {
+    phases: IAutoMovieMotionHumanPhases<"start" | "settled" | "arrived" | "end">;
+    base: IAutoMovieMotionHumanPreparedPart;
   }
 
   /** Signed seat-bearing clearances at a bounded height correction. */
@@ -1693,8 +1768,21 @@ export namespace IAutoMovieMotionHumanBase {
     /** The route. */
     route: IClimbRoute;
 
-    /** The hands available to climb. The supported routes require both hands. */
+    /**
+     * The hands available to climb, both when absent. A rigid vertical rope
+     * or pole admits one hand with both feet locking the line. Ladder, branch
+     * and overhead courses use both hands.
+     */
     hands?: readonly AutoMovieHumanSide[];
+  }
+
+  /** Constant horizontal prop motion prepared by `Base.ropeTranslation`. */
+  export interface IRopeTranslation {
+    /** The anchor's world frame at film second zero. Its rotation stays fixed. */
+    frame: IAutoMovieRigidTransform;
+
+    /** Constant world velocity, metres per second, with a zero Y component. */
+    velocity: IAutoMovieVector3;
   }
 
   /** A climbing route. */

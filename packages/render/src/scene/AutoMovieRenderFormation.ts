@@ -259,7 +259,7 @@ export namespace AutoMovieRenderFormation {
         // Every member a cue singles out, located once. Nothing is stored for the
         // members no cue names, which is what keeps a crowd of a hundred thousand
         // paying for the three exceptions it has and not for its own size.
-        const exceptions: ISlotException[] = [];
+        const members: Omit<ISlotException, "sample">[] = [];
         for (const slot of new Set(
           slotMotions.flatMap((cue: IAutoMovieFormationSlotMotion): number[] =>
             cue.formation === input.formation.id ? cue.slots : [],
@@ -275,18 +275,24 @@ export namespace AutoMovieRenderFormation {
               (member: IAutoMovieFormationSlot): boolean => member.slot === slot,
             ) ?? -1;
           if (chunk === undefined || index < 0) continue;
-          exceptions.push({
+          members.push({
             slot,
             chunk,
             index,
             designed: chunk.slots[index]!,
-            sample: AutoMovieEnginePopulationFormation.prepareSampleFormationSlotMotion(
-              slotMotions,
-              input.formation.id,
-              slot,
-            ),
           });
         }
+        const sampleSlot = AutoMovieEnginePopulationFormation.prepareSampleFormationSlotMotions(
+          slotMotions,
+          input.formation.id,
+          members.map(({ slot }): number => slot),
+        );
+        const exceptions: ISlotException[] = members.map(
+          (member): ISlotException => ({
+            ...member,
+            sample: sampleSlot(member.slot),
+          }),
+        );
         let spacing: IBuildInstancedFormationSpacing = {
           lateral: 1,
           depth: 1,
@@ -513,6 +519,20 @@ export namespace AutoMovieRenderFormation {
               (deliveryCrop === undefined
                 ? 1
                 : deliveryCrop.bottom - deliveryCrop.top);
+            const heroVisible =
+              placedHeroes.length === 0
+                ? undefined
+                : AutoMovieEngineProjection.preparePerspectiveFrustumSphere({
+                    camera: {
+                      position: cameraPosition,
+                      rotation: cameraRotation,
+                    },
+                    near: camera.near,
+                    far: camera.far,
+                    halfY,
+                    aspect: camera.aspect,
+                    crop: deliveryCrop,
+                  });
             for (const { actor, object, visual, source, place } of placedHeroes) {
               const transformed: IAutoMovieTransform = place(
                 heroSources?.get(actor) ?? source,
@@ -540,33 +560,7 @@ export namespace AutoMovieRenderFormation {
                   Math.abs(transformed.scale.y),
                   Math.abs(transformed.scale.z),
                 );
-              object.visible =
-                AutoMovieEngineProjection.intersectsPerspectiveFrustumSphere({
-                  camera: {
-                    position: {
-                      x: cameraPosition.x,
-                      y: cameraPosition.y,
-                      z: cameraPosition.z,
-                    },
-                    rotation: {
-                      x: cameraRotation.x,
-                      y: cameraRotation.y,
-                      z: cameraRotation.z,
-                      w: cameraRotation.w,
-                    },
-                  },
-                  center: {
-                    x: worldPosition.x,
-                    y: worldPosition.y,
-                    z: worldPosition.z,
-                  },
-                  radius: worldRadius,
-                  near: camera.near,
-                  far: camera.far,
-                  halfY,
-                  aspect: camera.aspect,
-                  crop: deliveryCrop,
-                });
+              object.visible = heroVisible!(worldPosition, worldRadius);
               if (object.visible) ++stats.visible.hero;
             }
             for (const chunk of chunks) {

@@ -4,7 +4,7 @@
 export function countCameraOcclusionPixels(
   props: IProps,
 ): ICount | undefined {
-  const { bytes, sampleWidth, sampleHeight, factor, isolated } = props;
+  const { bytes, sampleWidth, sampleHeight, factor, isolated, pack } = props;
   const byteCount: number = 4 * sampleWidth * sampleHeight;
   if (
     (factor !== 1 && factor !== 2) ||
@@ -19,7 +19,9 @@ export function countCameraOcclusionPixels(
   const height: number = sampleHeight / factor;
   const limit: number = Math.ceil((width * height) / 8);
   if (isolated !== undefined && isolated.length !== limit) return undefined;
-  const occupancy: Uint8Array = new Uint8Array(limit);
+  const occupancy: Uint8Array | undefined = pack
+    ? new Uint8Array(limit)
+    : undefined;
   let count: number = 0;
   for (let row: number = 0; row < height; ++row)
     for (let column: number = 0; column < width; ++column) {
@@ -39,12 +41,15 @@ export function countCameraOcclusionPixels(
           covered ||= red === 255;
         }
       if (!covered) continue;
-      const index: number = row * width + column;
-      const byte: number = Math.floor(index / 8);
-      const bit: number = 1 << (index % 8);
-      if (isolated !== undefined && ((isolated[byte] ?? 0) & bit) === 0)
-        return undefined;
-      occupancy[byte] = (occupancy[byte] ?? 0) | bit;
+      if (isolated !== undefined || occupancy !== undefined) {
+        const index: number = row * width + column;
+        const byte: number = Math.floor(index / 8);
+        const bit: number = 1 << (index % 8);
+        if (isolated !== undefined && ((isolated[byte] ?? 0) & bit) === 0)
+          return undefined;
+        if (occupancy !== undefined)
+          occupancy[byte] = (occupancy[byte] ?? 0) | bit;
+      }
       ++count;
     }
   return { count, occupancy };
@@ -75,6 +80,11 @@ interface IProps {
   factor: 1 | 2;
 
   /*
+   * Whether a later composite pass needs the packed occupancy of this read.
+   */
+  pack: boolean;
+
+  /*
    * Previously read isolated occupancy, when grading the composite.
    */
   isolated?: Uint8Array;
@@ -90,7 +100,7 @@ interface ICount {
   count: number;
 
   /*
-   * One bit per delivered pixel, low bit first.
+   * One bit per delivered pixel, low bit first, when requested.
    */
-  occupancy: Uint8Array;
+  occupancy: Uint8Array | undefined;
 }

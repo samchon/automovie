@@ -228,7 +228,7 @@ export function preparePickUp(
         },
       ];
   const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.entered(context, { phases });
+    AutoMovieMotionHumanBase.entered(context, { phases, heldHands: "custody" });
   return {
     phases,
     base: {

@@ -22,7 +22,14 @@ import { prepareHumanCollidersLowest } from "../../../../../packages/motions/src
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
-/** A counted roll turns onto the front and a placed roll respects end parity. */
+/**
+ * A log roll travels on the floor and ends on the intended side.
+ *
+ * Scenarios:
+ * 1. A left half turn crosses the ellipse's half perimeter and ends prone.
+ * 2. A rightward destination snaps to the nearest supine finish.
+ * 3. A standing entry and a fractional half-turn count are refused.
+ */
 export async function test_motions_authoring_base_log_roll(): Promise<void> {
   const body = await humanFixtureBody("m-average");
   const origin = { x: 0, y: 0, z: 0 };
@@ -117,20 +124,28 @@ export async function test_motions_authoring_base_log_roll(): Promise<void> {
     const end = sample(last);
     const bones = body.poseResolution.resolveMap(end);
     const pelvis = bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
-    assert.ok(Math.abs(pelvis.x - entryPelvis.x - travel) <= tolerance);
-    assert.ok(Math.abs(pelvis.z - entryPelvis.z) <= tolerance);
     const outward = AutoMovieEngineQuaternion.rotateVector(end.root!.rotation, {
       x: 0,
       y: 0,
       z: 1,
     });
-    assert.ok(faceUp * outward.y > 0.99);
+    let clearance = 0;
     for (let i = 0; i <= 20; ++i) {
       const shown = sample((last * i) / 20);
-      assert.ok(
-        Math.abs(lowest(body.poseResolution.resolveMap(shown))) <= tolerance,
+      clearance = Math.max(
+        clearance,
+        Math.abs(lowest(body.poseResolution.resolveMap(shown))),
       );
     }
+    const along = pelvis.x - entryPelvis.x;
+    const across = pelvis.z - entryPelvis.z;
+    assert.ok(
+      Math.abs(along - travel) <= tolerance &&
+        Math.abs(across) <= tolerance &&
+        faceUp * outward.y > 0.99 &&
+        clearance <= tolerance,
+      `expected travel ${travel} m toward ${props.toward}, got ${along} m along and ${across} m across, with ${clearance} m floor error and chest facing ${outward.y} up`,
+    );
     assert.deepEqual(sample(last), end);
   }
 }

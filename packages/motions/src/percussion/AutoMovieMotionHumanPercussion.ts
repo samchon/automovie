@@ -30,6 +30,7 @@ export namespace AutoMovieMotionHumanPercussion {
    *   custody or stick sites, or on `cymbal` for a missing fixture or level
    *   edge. The arm reach also refuses an infeasible stroke.
    * @see https://zenodo.org/records/21360429
+   * @mechanics delegated
    */
   export function cymbalStrike(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCymbalStrike>,
@@ -77,6 +78,7 @@ export namespace AutoMovieMotionHumanPercussion {
    *   custody or stick sites, or on `drum` for a missing fixture or level
    *   head. The arm reach also refuses an infeasible stroke.
    * @see https://ae.vicfirth.com/wp-content/uploads/FA-Drumset-Lessons-1-2.pdf
+   * @mechanics delegated
    */
   export function sideDrumStrike(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSideDrumStrike>,

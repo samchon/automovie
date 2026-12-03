@@ -1,13 +1,9 @@
 import type {
-  AutoMovieMotionHumanChannel,
-  IAutoMovieJointPose,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSceneStillResponse,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
@@ -18,10 +14,7 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { STAND_SETTLE } from "../../compose/locomotion/STAND_SETTLE";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Hold the listener's displayed standing pose over the response window. */
@@ -37,17 +30,18 @@ export function sceneResponseStill(
     "s",
   );
   // Keep the stand's settled cue on the same clock as before.
-  const settle: number = Math.min(STAND_SETTLE, hold);
+  const settle: ReturnType<typeof AutoMovieMotionHumanPhases.fit> =
+    AutoMovieMotionHumanPhases.fit(hold, STAND_SETTLE);
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "settling", length: settle, fixed: true, event: false },
-        { name: "settled", length: hold - settle, fixed: true },
+        { name: "settling", length: settle.opening, fixed: true, event: false },
+        { name: "settled", length: settle.remaining, fixed: true },
       ],
     });
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
-    base: responseBase(context, phases),
+    base: AutoMovieMotionHumanBase.entered(context, { phases, standing: true, heldHands: "custody" }),
     parts: [],
     interrupts: {
       any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
@@ -73,36 +67,15 @@ export function sceneResponseLook(
     context,
     context.params,
   );
-  const shift: IAutoMovieMotionHumanLook.IMeasured =
-    AutoMovieMotionHumanLook.prepareMeasure(context, {
-      target,
-      cue: "signal",
-      recruit: "head",
-    })(0);
-  const reaction: IAutoMovieMotionHumanVariation.IReacted =
-    AutoMovieMotionHumanVariation.reaction(context, {
-      sense: "heard",
-      stimulus: "look.cue",
-    });
-  const hold: IAutoMovieMotionHumanVariation.IQuantified =
-    AutoMovieMotionHumanVariation.quantity(context, { range: LOOK_HOLD });
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "react" | "turn" | "track" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [
-      { name: "react", length: reaction.delay, still: true, event: false },
-      {
-        name: "turn",
-        length: Math.max(shift.eyes, shift.head, shift.trunk),
-        fixed: true,
-        event: false,
-      },
-      { name: "track", length: hold.value, still: true, event: false },
-    ],
+  const { phases, timing }: AutoMovieMotionHumanLook.IOriented = AutoMovieMotionHumanLook.orienting(context, {
+    target,
+    cue: "signal",
+    recruit: "head",
+    hold: LOOK_HOLD,
   });
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
-    base: responseBase(context, phases),
+    base: AutoMovieMotionHumanBase.entered(context, { phases, standing: true, heldHands: "custody" }),
     parts: [
       AutoMovieMotionHumanLook.at(context, {
         phases,
@@ -114,7 +87,7 @@ export function sceneResponseLook(
         end: "end",
         fall: 0,
       }),
-      prepareHumanPart({ variations: [...reaction.uses, hold.use] }),
+      timing,
     ],
     interrupts: {
       stand: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
@@ -130,43 +103,6 @@ export function sceneResponseLook(
     },
     overlay: true,
   });
-}
-
-/** Keep the entry pose and supports, leaving occupied limbs to custody. */
-function responseBase(
-  context: IAutoMovieMotionHumanActionContext,
-  phases: IAutoMovieMotionHumanPhases<string>,
-): IAutoMovieMotionHumanPreparedPart {
-  if (context.carrier !== undefined)
-    return AutoMovieMotionHumanBase.entered(context, { phases });
-  AutoMovieMotionHumanBase.requireStanding(context);
-
-  const { entry }: IAutoMovieMotionHumanActionContext = context;
-  const { left, right }: IAutoMovieMotionHumanEntryState["holds"] = entry.holds;
-  if (left === undefined && right === undefined)
-    return AutoMovieMotionHumanBase.entered(context, { phases });
-
-  const joints: IAutoMovieJointPose[] = entry.pose.joints.filter(
-    ({ bone }: IAutoMovieJointPose): boolean => {
-      const channel: AutoMovieMotionHumanChannel = motionHumanChannel(bone);
-      return (
-        (left === undefined ||
-          (channel !== "leftArm" && channel !== "leftHand")) &&
-        (right === undefined ||
-          (channel !== "rightArm" && channel !== "rightHand"))
-      );
-    },
-  );
-  const supports: IAutoMovieMotionHumanEntryState.ISupport[] =
-    entry.supports.filter(
-      ({ part }: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
-        (part !== "leftHand" || left === undefined) &&
-        (part !== "rightHand" || right === undefined),
-    );
-  return AutoMovieMotionHumanBase.entered(
-    { ...context, entry: { ...entry, pose: { ...entry.pose, joints }, supports } },
-    { phases },
-  );
 }
 
 // The Everyday look's two-fixation dwell (Henderson 2003, Trends Cogn Sci 7:498).

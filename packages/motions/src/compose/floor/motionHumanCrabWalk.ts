@@ -124,6 +124,7 @@ interface IShape {
 export function planHumanCrabWalk<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   params: IAutoMovieMotionHumanBase.ICrabWalk<Instant>,
+  route: crabWalkClock.IRoute = crabWalkClock.route(params.to, context.body.measure.stature),
 ): IHumanPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const start: number = params.phases.time(params.start);
@@ -165,7 +166,7 @@ export function planHumanCrabWalk<Instant extends string>(
       z: to.z,
     },
   );
-  const distance: number = Math.hypot(to.x, to.z);
+  const { distance } = route;
   const along: IAutoMovieVector3 =
     distance > 1e-9
       ? AutoMovieEngineVector3.scale(travel, 1 / distance)
@@ -241,7 +242,7 @@ export function planHumanCrabWalk<Instant extends string>(
   };
 
   // The strides and the clock.
-  const clock: crabWalkClock.IClock = crabWalkClock.prepare(distance, stature, {
+  const clock: crabWalkClock.IClock = crabWalkClock.prepare(route, {
     settled,
     arrived,
     end: params.phases.end,

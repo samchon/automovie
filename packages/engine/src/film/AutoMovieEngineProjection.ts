@@ -24,13 +24,11 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineCamera } from "./AutoMovieEngineCamera";
 import { AutoMovieEngineDefaultKeypointBones } from "./AutoMovieEngineDefaultKeypointBones";
-import { BOX_EDGES } from "./internal/BOX_EDGES";
 import { DEFAULT_ASPECT } from "./internal/DEFAULT_ASPECT";
 import type { INdcPoint } from "./internal/INdcPoint";
 import { WHOLE_DELIVERY_CROP } from "./internal/WHOLE_DELIVERY_CROP";
-import { frustumCorners } from "./internal/frustumCorners";
 import { localSegmentMeetsPerspectiveFrustum } from "./internal/localSegmentMeetsPerspectiveFrustum";
-import { segmentMeetsBox } from "./internal/segmentMeetsBox";
+import { prepareCameraLocal, projectFrustumBox } from "./internal/projectFrustumBox";
 
 /** Project points and volumes through a perspective camera and its delivery crop. */
 export namespace AutoMovieEngineProjection {
@@ -69,39 +67,7 @@ export namespace AutoMovieEngineProjection {
   export function intersectsPerspectiveFrustumBox(
     props: IAutoMovieIntersectsPerspectiveFrustumBox.IProps,
   ): boolean {
-    const crop: IAutoMovieDeliveryCropNdc = deliveryCropNdc(props.crop);
-    const halfX: number = props.halfY * props.aspect;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      props.camera.rotation,
-    );
-    const corners: IAutoMovieVector3[] = AutoMovieEngineVector3.boxCorners(
-      props.min,
-      props.max,
-    ).map(
-      (corner: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineQuaternion.rotateVector(
-          inverse,
-          AutoMovieEngineVector3.subtract(corner, props.camera.position),
-        ),
-    );
-    for (const [from, to] of BOX_EDGES)
-      if (
-        localSegmentMeetsPerspectiveFrustum({
-          from: corners[from]!,
-          to: corners[to]!,
-          near: props.near,
-          far: props.far,
-          halfX,
-          halfY: props.halfY,
-          crop,
-        })
-      )
-        return true;
-    const lens: IAutoMovieVector3[] = frustumCorners(props, halfX, crop);
-    for (const [from, to] of BOX_EDGES)
-      if (segmentMeetsBox(lens[from]!, lens[to]!, props.min, props.max))
-        return true;
-    return false;
+    return projectFrustumBox(props, deliveryCropNdc(props.crop));
   }
 
   /**
@@ -196,16 +162,44 @@ export namespace AutoMovieEngineProjection {
       return false;
     const halfX: number = props.halfY * props.aspect;
     const crop: IAutoMovieDeliveryCropNdc = deliveryCropNdc(props.crop);
-    const rightDistance: number = local.x - depth * halfX * crop.right;
-    const leftDistance: number = -local.x + depth * halfX * crop.left;
-    const topDistance: number = local.y - depth * props.halfY * crop.top;
-    const bottomDistance: number = -local.y + depth * props.halfY * crop.bottom;
-    return (
-      rightDistance <= props.radius * Math.hypot(1, halfX * crop.right) &&
-      leftDistance <= props.radius * Math.hypot(1, halfX * crop.left) &&
-      topDistance <= props.radius * Math.hypot(1, props.halfY * crop.top) &&
-      bottomDistance <= props.radius * Math.hypot(1, props.halfY * crop.bottom)
+    return sphereMeetsSidePlanes(
+      local,
+      depth,
+      props.radius,
+      halfX,
+      props.halfY,
+      crop,
     );
+  }
+
+  /**
+   * Prepare conservative sphere culling for one fixed camera and delivery gate.
+   *
+   * Hold the resolved camera and lens fixed across reads. Each centre and
+   * radius is in world metres. The reader uses the same six plane tests as
+   * {@link intersectsPerspectiveFrustumSphere}. A malformed crop is reported
+   * on a read that reaches the side planes, after the radius and depth checks.
+   *
+   * @param props The fixed camera placement, clip depths, field of view, aspect and crop.
+   * @returns A reader that accepts a sphere centre and radius.
+   */
+  export function preparePerspectiveFrustumSphere(
+    props: Omit<
+      IAutoMovieIntersectsPerspectiveFrustumSphere.IProps,
+      "center" | "radius"
+    >,
+  ): (center: IAutoMovieVector3, radius: number) => boolean {
+    const { near, far, halfY } = props;
+    const localAt = prepareCameraLocal(props.camera);
+    const halfX: number = halfY * props.aspect;
+    const sides = prepareSphereSidePlanes(halfX, halfY, props.crop);
+    return (center, radius): boolean => {
+      const local: IAutoMovieVector3 = localAt(center);
+      const depth: number = -local.z;
+      return radius < 0 || depth + radius < near || depth - radius > far
+        ? false
+        : sides(local, depth, radius);
+    };
   }
 
   /**
@@ -441,6 +435,54 @@ export namespace AutoMovieEngineProjection {
     );
   }
 
+  function prepareSphereSidePlanes(
+    halfX: number,
+    halfY: number,
+    authored: IAutoMovieDeliveryCrop | undefined,
+  ): (local: IAutoMovieVector3, depth: number, radius: number) => boolean {
+    let crop: IAutoMovieDeliveryCropNdc;
+    try {
+      crop = deliveryCropNdc(authored);
+    } catch (error) {
+      return (): never => {
+        throw error;
+      };
+    }
+    const scales: ISphereSideScales = {
+      right: Math.hypot(1, halfX * crop.right),
+      left: Math.hypot(1, halfX * crop.left),
+      top: Math.hypot(1, halfY * crop.top),
+      bottom: Math.hypot(1, halfY * crop.bottom),
+    };
+    return (local, depth, radius): boolean =>
+      sphereMeetsSidePlanes(local, depth, radius, halfX, halfY, crop, scales);
+  }
+
+  function sphereMeetsSidePlanes(
+    local: IAutoMovieVector3,
+    depth: number,
+    radius: number,
+    halfX: number,
+    halfY: number,
+    crop: IAutoMovieDeliveryCropNdc,
+    scales?: ISphereSideScales,
+  ): boolean {
+    const rightDistance: number = local.x - depth * halfX * crop.right;
+    const leftDistance: number = -local.x + depth * halfX * crop.left;
+    const topDistance: number = local.y - depth * halfY * crop.top;
+    const bottomDistance: number = -local.y + depth * halfY * crop.bottom;
+    return (
+      rightDistance <=
+        radius * (scales?.right ?? Math.hypot(1, halfX * crop.right)) &&
+      leftDistance <=
+        radius * (scales?.left ?? Math.hypot(1, halfX * crop.left)) &&
+      topDistance <=
+        radius * (scales?.top ?? Math.hypot(1, halfY * crop.top)) &&
+      bottomDistance <=
+        radius * (scales?.bottom ?? Math.hypot(1, halfY * crop.bottom))
+    );
+  }
+
   function prepareNdcProjection(
     halfY: number,
     aspect: number,
@@ -468,17 +510,6 @@ export namespace AutoMovieEngineProjection {
             depth,
           };
     };
-  }
-
-  function prepareCameraLocal(
-    camera: IAutoMovieResolvedCamera,
-  ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
-    const inverse = AutoMovieEngineQuaternion.inverse(camera.rotation);
-    return (point): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
-        inverse,
-        AutoMovieEngineVector3.subtract(point, camera.position),
-      );
   }
 
   function prepareKeypointProjection(
@@ -542,5 +573,12 @@ export namespace AutoMovieEngineProjection {
     readonly bone: AutoMovieHumanoidBone;
     readonly slot: number;
     readonly original: number | undefined;
+  }
+
+  interface ISphereSideScales {
+    readonly right: number;
+    readonly left: number;
+    readonly top: number;
+    readonly bottom: number;
   }
 }

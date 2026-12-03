@@ -1,22 +1,13 @@
-import {
+import type {
   IAutoMovieClip,
-  IAutoMovieQuaternion,
+  IAutoMovieCompilePracticalLightMotion,
+  IAutoMoviePracticalSurfaceTrack,
   IAutoMovieShot,
-  IAutoMovieTrack,
-  IAutoMovieTransform,
-  IAutoMovieVector3,
-  type IAutoMovieCompilePracticalLightMotion,
-  type IAutoMoviePracticalSurfaceTrack,
-  type IAutoMovieSurfaceGraphicTrack,
+  IAutoMovieSurfaceGraphicTrack,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
-import { EMITTER_FORWARD } from "./internal/EMITTER_FORWARD";
-import { SPOT_FORWARD } from "./internal/SPOT_FORWARD";
-import { practicalTrack } from "./internal/practicalTrack";
-import { preparePracticalPropWorld } from "./internal/preparePracticalPropWorld";
+import { compilePracticalLightClip } from "./internal/compilePracticalLightClip";
+import { preparePracticalPropMotion } from "./internal/preparePracticalPropWorld";
 
 /** Compile practical lights and sample practical surface materials. */
 export namespace AutoMovieEnginePractical {
@@ -42,130 +33,9 @@ export namespace AutoMovieEnginePractical {
   export function compilePracticalLightMotion(
     input: IAutoMovieCompilePracticalLightMotion,
   ): IAutoMovieClip {
-    const {
-      id,
-      duration,
-      light,
-      prop,
-      emitter,
-      objectMotions,
-      on,
-    }: typeof input = input;
-    if (light.type !== "point" && light.type !== "spot")
-      throw new Error("a practical light must be a point or spot");
-    if (duration <= 0)
-      throw new Error("practical light duration must be positive");
-    if (light.intensity < 0)
-      throw new Error("practical light intensity must be nonnegative");
-    if (
-      on !== undefined &&
-      (0 > on.start || on.start >= on.end || on.end > duration)
-    )
-      throw new Error(
-        "practical light interval must satisfy 0 <= start < end <= duration",
-      );
-
-    const propClips: IAutoMovieClip[] = (objectMotions ?? []).filter(
-      (clip: IAutoMovieClip): boolean =>
-        clip.tracks.some(
-          (track: IAutoMovieTrack): boolean =>
-            track.channel.kind === "node" &&
-            track.channel.node === prop.id &&
-            track.channel.path !== "weights",
-        ),
+    return compilePracticalLightClip(input, () =>
+      preparePracticalPropMotion(input.prop, input.objectMotions),
     );
-    if (propClips.length > 0 && !input.sampleTimes?.length)
-      throw new Error(
-        "practical light sample times are required for a moving prop",
-      );
-
-    const times: number[] = [
-      ...new Set([
-        0,
-        duration,
-        ...(input.sampleTimes ?? []),
-        ...(on === undefined ? [] : [on.start, on.end]),
-      ]),
-    ];
-    if (times.some((time: number): boolean => 0 > time || time > duration))
-      throw new Error("practical light sample times must lie in [0, duration]");
-    times.sort((a: number, b: number): number => a - b);
-
-    // Preserve emitter roll while adapting spot forward. Positive scale can tilt the beam.
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      emitter.frame.rotation,
-      EMITTER_FORWARD,
-    );
-    const emitterRotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.multiply(
-        emitter.frame.rotation,
-        AutoMovieEngineMath.rotationBetween(SPOT_FORWARD, EMITTER_FORWARD),
-      );
-    const worldAt: (time: number) => IAutoMovieTransform =
-      preparePracticalPropWorld(prop, propClips);
-    const positions: number[] = [];
-    const rotations: number[] = [];
-    for (const time of times) {
-      const world: IAutoMovieTransform = worldAt(time);
-      const position: IAutoMovieVector3 = AutoMovieEngineBeat.placeTransformedPoint(
-        world,
-        emitter.frame.translation,
-      );
-      positions.push(position.x, position.y, position.z);
-      if (light.type === "spot") {
-        const scaled: IAutoMovieVector3 = {
-          x: forward.x * world.scale.x,
-          y: forward.y * world.scale.y,
-          z: forward.z * world.scale.z,
-        };
-        const rotation: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(
-              world.rotation,
-              AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineMath.rotationBetween(forward, scaled),
-                emitterRotation,
-              ),
-            ),
-          );
-        rotations.push(rotation.x, rotation.y, rotation.z, rotation.w);
-      }
-    }
-
-    const tracks: IAutoMovieTrack[] = [
-      practicalTrack(light.id, "position", times, positions, "linear"),
-    ];
-    if (light.type === "spot")
-      tracks.push(
-        practicalTrack(light.id, "rotation", times, rotations, "linear"),
-      );
-    if (input.flicker !== undefined) {
-      // The flame's own grid carries the flicker and the switching together.
-      const { times: keys, areas, inside, mean } = input.flicker;
-      tracks.push(
-        practicalTrack(
-          light.id,
-          "intensity",
-          keys,
-          areas.map((area: number, index: number): number =>
-            inside[index] ? (light.intensity * area) / mean : 0,
-          ),
-          "step",
-        ),
-      );
-    } else if (on !== undefined) {
-      const { start, end }: typeof on = on;
-      tracks.push(
-        practicalTrack(
-          light.id,
-          "intensity",
-          start === 0 ? [0, end] : [0, start, end],
-          start === 0 ? [light.intensity, 0] : [0, light.intensity, 0],
-          "step",
-        ),
-      );
-    }
-    return { id, name: null, duration, loop: "none", tracks };
   }
 
   /**

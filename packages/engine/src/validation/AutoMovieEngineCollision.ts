@@ -45,7 +45,6 @@ import { measureGrip } from "./internal/measureGrip";
 import { measureStep } from "./internal/measureStep";
 import { measureSupport } from "./internal/measureSupport";
 import { measureWitness } from "./internal/measureWitness";
-import { pairKey } from "./internal/pairKey";
 import { prepareGroups } from "./internal/prepareGroups";
 import { regionsOf } from "./internal/regionsOf";
 import { prepareValidationPose } from "./internal/prepareValidationPose";
@@ -292,10 +291,8 @@ export namespace AutoMovieEngineCollision {
     if (props.maxComparisons < 0)
       throw new Error("Invalid scene collision time or comparison budget");
 
-    const allowances: Map<string, number> = activeAllowances(
-      props.allowances ?? [],
-      props.seconds,
-    );
+    const allowances: ReadonlyMap<string, ReadonlyMap<string, number>> =
+      activeAllowances(props.allowances ?? [], props.seconds);
     const unboundedParts: string[] = [];
     const proxyParts: string[] = [];
     const internalGroups: Map<string, IAutoMovieSceneCollision.IGroup> = new Map();
@@ -351,7 +348,7 @@ export namespace AutoMovieEngineCollision {
               ? [a, b]
               : [b, a];
           const allowance: number | null =
-            allowances.get(pairKey(first.source.id, second.source.id)) ?? null;
+            allowances.get(first.source.id)?.get(second.source.id) ?? null;
           const firstShape: IAutoMovieSceneCollision.IPart["geometry"] = first.source.geometry;
           const secondShape: IAutoMovieSceneCollision.IPart["geometry"] = second.source.geometry;
           if (firstShape?.kind !== "shape" || secondShape?.kind !== "shape") {

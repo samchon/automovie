@@ -22,9 +22,11 @@ import { nclose } from "../../internal/nclose";
  *    member all fail at their ownership boundaries.
  * 4. A fixed target admits a drag-free aim and a prepared drag rebound is
  *    sampled out of order.
+ * 5. Binding several props reads each staged node and model ID once. Repeated
+ *    unused model IDs are harmless, while a repeated participant is refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases describe round contact, the film clock and ownership boundaries.
- * @evidence contracts/development/testing.md#behavioral-verification Stages actual model placements and calls the Ballistic namespace through its public surface.
+ * @evidence contracts/development/testing.md#behavioral-verification Stages actual model placements and uses stable ID accessors to count registry reads during the public flight preparation.
  * @evidence contracts/development/testing.md#independent-expectations Derives shaft and tangent times from a quadratic path and the drag rebound from the reciprocal speed and logarithmic distance laws.
  */
 export function test_engine_motion_ballistic_staged_contact(): void {
@@ -46,6 +48,7 @@ export function test_engine_motion_ballistic_staged_contact(): void {
         { node: "ball", model: "sphere", position: { x: 1.5, y: 0.5, z: 0 } },
         { node: "post", model: "capsule", position: zero },
         { node: "tangent", model: "sphere", position: { x: 0, y: 1, z: 0 } },
+        { node: "rack", model: "sphere", position: { x: -30, y: 0, z: 4 } },
       ],
     },
   );
@@ -85,19 +88,50 @@ export function test_engine_motion_ballistic_staged_contact(): void {
     radius: 0.25,
     height: 2,
   });
+  const unused: IAutoMovieModel = { ...sphere, id: "unused" };
   const input: Ballistic.ISceneFlightInput = {
     staged,
-    models: [sphere, capsule],
+    models: [sphere, capsule, unused, unused],
     prop: "ball",
-    colliders: ["post", "tangent"],
+    colliders: ["post", "tangent", "rack"],
     velocity: { x: -1, y: 0, z: 0 },
     gravity: { x: -4, y: 0, z: 0 },
     interval: { start: 10, end: 12 },
   };
-  const flight: Ballistic.ISceneFlight = Ballistic.prepareSceneFlight(input);
+  let nodeReads: number = 0;
+  let modelReads: number = 0;
+  const flight: Ballistic.ISceneFlight = Ballistic.prepareSceneFlight({
+    ...input,
+    staged: {
+      ...staged,
+      scene: {
+        ...staged.scene,
+        nodes: staged.scene.nodes.map((node) => {
+          const id: string = node.id;
+          return {
+            ...node,
+            get id(): string {
+              ++nodeReads;
+              return id;
+            },
+          };
+        }),
+      },
+    },
+    models: input.models.map((model: IAutoMovieModel): IAutoMovieModel => {
+      const id: string = model.id;
+      return {
+        ...model,
+        get id(): string {
+          ++modelReads;
+          return id;
+        },
+      };
+    }),
+  });
   const hit: Ballistic.ISceneHit | null = Ballistic.contact(
     flight,
-    ["tangent", "post"],
+    ["tangent", "rack", "post"],
     { start: 0.25, end: 1 },
     { thickness: 5 },
   );
@@ -111,6 +145,7 @@ export function test_engine_motion_ballistic_staged_contact(): void {
     end: 1,
   });
   assert.ok(tangent && nclose(tangent.time, (Math.sqrt(13) - 1) / 4, 1e-14));
+  assert.deepEqual([nodeReads, modelReads], [4, 4]);
 
   const outcome = { kind: "bounce", restitution: 0.5, friction: 0 } as const;
   const rebound: Ballistic.ISceneRebound = Ballistic.rebound(flight, hit, outcome);
@@ -127,6 +162,37 @@ export function test_engine_motion_ballistic_staged_contact(): void {
   assert.throws(
     () => Ballistic.prepareSceneFlight({ ...input, colliders: ["offstage"] }),
     TypeError,
+  );
+  assert.throws(
+    () => Ballistic.prepareSceneFlight({ ...input, colliders: ["post", "post"] }),
+    { name: "TypeError", message: /distinct staged collider ids/ },
+  );
+  assert.throws(
+    () =>
+      Ballistic.prepareSceneFlight({
+        ...input,
+        models: [...input.models, capsule],
+        colliders: ["post", "post"],
+      }),
+    { name: "TypeError", message: /requires a staged round prop for post/ },
+  );
+  assert.throws(
+    () =>
+      Ballistic.prepareSceneFlight({
+        ...input,
+        staged: {
+          ...staged,
+          scene: {
+            ...staged.scene,
+            nodes: [
+              ...staged.scene.nodes,
+              staged.scene.nodes.find((node) => node.id === input.prop)!,
+            ],
+          },
+        },
+        colliders: [input.prop],
+      }),
+    { name: "TypeError", message: /requires a staged round prop for ball/ },
   );
   assert.throws(
     () => Ballistic.contact(flight, ["offstage"], { start: 0, end: 1 }, { thickness: 1 }),

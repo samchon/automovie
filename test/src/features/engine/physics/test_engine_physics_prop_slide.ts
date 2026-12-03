@@ -5,6 +5,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameSample,
+  IAutoMovieMotionTrajectoryInterval,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -27,10 +28,14 @@ const { admitted, near, refused, slide } = PhysicalPropSlideFixture;
  * 3. Thrown 2 m/s straight up a 30° slope with friction 0.7 it slows at
  *    g (sin 30° + 0.7 cos 30°) and rests after 0.184361 s, 0.184361 m up.
  * 4. Negative friction, a downward normal and excessive normal speed refuse.
- * 5. Shifted release and rest seconds, uphill reversal, downhill braking and
- *    balanced friction preserve both motion and the endpoint holds.
- * 6. A transverse launch stops at its Coulomb event and holds the solved
- *    position within the 1 mm film refinement.
+ * 5. An uphill reversal reports the solved zero-rate second with or without
+ *    friction. A window ending before the zero leaves the event absent.
+ * 6. A transverse launch exposes its original moving cubic intervals and
+ *    stops at its Coulomb event within the 1 mm film refinement.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Lists the slope, friction, direction, clock and refusal cases.
+ * @evidence contracts/development/testing.md#behavioral-verification Exercises the public prop slide plan and reads its positions, rates, intervals, rest and uphill turn.
+ * @evidence contracts/development/testing.md#independent-expectations Derives straight travel and event times from tangential force, checks transverse motion against its integral, and reconstructs the original Hermite midpoint from its retained endpoints.
  */
 export function test_engine_physics_prop_slide(): void {
   const g: number = AutoMovieEngineGravity.STANDARD;
@@ -41,6 +46,7 @@ export function test_engine_physics_prop_slide(): void {
   const down: AutoMovieEnginePhysicalProp.ISlidePlan = admitted(
     slide(slope, 0.2, { x: 0, y: 0, z: 0 }, 2),
   );
+  TestValidator.equals("straight slide has no integrated intervals", down.interval, undefined);
   const accel: number = g * (sin - 0.2 * cos);
   TestValidator.equals("never rests", down.rest, Infinity);
   near("down after 2 s", down.at(2).transform.position, {
@@ -145,6 +151,19 @@ function checkBoundaries(): void {
   // downhill components accelerate at g/4 from the turning point.
   const turn: number = 4 / (3 * g);
   TestValidator.equals("turn is transient", returning.rest, Infinity);
+  TestValidator.predicate(
+    "the uphill zero-rate second is returned",
+    returning.turn !== undefined && nclose(returning.turn, turn, 1e-12),
+  );
+  const truncated = admitted(slide(slope, 0.5, uphill, turn / 2));
+  TestValidator.equals("no turn before reversal", truncated.turn, undefined);
+  const unbraked = admitted(slide(slope, 0, uphill, 2, 1));
+  const unbrakedTurn: number = 1 + 2 / g;
+  TestValidator.predicate(
+    "the zero-friction turning second uses the film clock",
+    unbraked.turn !== undefined && nclose(unbraked.turn, unbrakedTurn, 1e-12),
+  );
+  near("the frictionless turning rate", unbraked.at(unbrakedTurn).velocity, zero);
   near("at the turn", returning.at(turn).velocity, zero);
   const displacement: number = -turn / 2 + g / 32;
   near(
@@ -231,4 +250,21 @@ function checkTransverse(): void {
     y: 0,
     z: 0,
   });
+  const read: AutoMovieEnginePhysicalProp.ISlidePlan["interval"] = across.interval;
+  if (read === undefined) throw new Error("Transverse slide must expose its retained intervals");
+  const first: IAutoMovieMotionTrajectoryInterval = read(0);
+  const next: IAutoMovieMotionTrajectoryInterval = read(first.end);
+  TestValidator.equals("interval clock starts at release", first.start, 0);
+  TestValidator.equals("adjacent interval owns its opening", next.start, first.end);
+  TestValidator.equals("moving tangent at release", first.first[2], 2);
+  TestValidator.equals("held rate at release", across.at(across.start).velocity.z, 0);
+  TestValidator.predicate("interval calls own their arrays", first.startState !== read(0).startState);
+  const span: number = first.end - first.start;
+  const midpoint: number[] = [0, 1, 2].map((axis): number =>
+    (first.startState[axis]! + first.endState[axis]!) / 2 +
+      (first.first[axis]! - first.last[axis]!) * span / 8,
+  );
+  const shown: IAutoMovieVector3 = across.at(across.start + span / 2).transform.position;
+  TestValidator.predicate("original Hermite midpoint",
+    Math.hypot(shown.x - midpoint[0]!, shown.y - midpoint[1]!, shown.z - midpoint[2]!) < 1e-12);
 }

@@ -56,7 +56,7 @@ export interface IAutoMovieMotionHumanPerformanceState {
    */
   readonly people: readonly IAutoMovieMotionHumanSegment.IPerson[];
 
-  /** Group contacts proved on the final stationary segments, on the film clock. */
+  /** Group contacts certified on the final displayed segments, on the film clock. */
   readonly groupContacts?: ReadonlyMap<
     IAutoMovieMotionHumanSegment,
     IAutoMovieMotionHumanPerformanceState.IGroupContactSpan

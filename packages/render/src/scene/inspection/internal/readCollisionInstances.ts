@@ -63,16 +63,17 @@ export function readCollisionInstances(
         ? {}
         : { region: source.region }),
     };
-    const placement: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(
-      mesh.matrixWorld,
-      instance,
-    );
     if (!(admitted ??= admits(mesh, cycle !== undefined))) {
       add({ ...owner, geometry: null }, undefined, "custom-appearance");
       continue;
     }
+    const placement: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(
+      mesh.matrixWorld,
+      instance,
+    );
     if (cycle === undefined) {
-      if (localBox === undefined) localBox = readDisplayedBox(mesh.geometry);
+      if (localBox === undefined)
+        localBox = readDisplayedBox.readRigidBox(mesh.geometry);
       const box: IAutoMoviePreparePhysicalGeometry.ICollider | null =
         localBox === null ? null : readDisplayedBox.place(id, localBox, placement);
       if (box !== null) {

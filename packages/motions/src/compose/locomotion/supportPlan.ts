@@ -25,6 +25,7 @@ import {
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportHelperGrip } from "./prepareSupportHelperGrip";
 import { prepareSupportInterval } from "./prepareSupportInterval";
+import { prepareSupportStationInterval } from "./prepareSupportStationInterval";
 import { supportBalance } from "./supportBalance";
 import { prepareSupportHeldSocket } from "./supportHeldSocket";
 import { prepareSupportLimbSeed } from "./supportLimbSeed";
@@ -104,7 +105,18 @@ export function supportPlan(
 ) => number =
     prepareHumanFloorRestHeight(body);
   const intervalOf: ReturnType<typeof prepareSupportInterval> =
-    prepareSupportInterval(body, socket, trajectory?.material, floor);
+    prepareSupportInterval(
+      body,
+      socket,
+      trajectory?.material,
+      floor,
+      trajectory?.fixedStation === undefined
+        ? undefined
+        : prepareSupportStationInterval(body, {
+            offset: context.offset,
+            fixed: trajectory.fixedStation,
+          }),
+    );
   // Each interval between a key and the next, the last key's own when alone.
   const spans: readonly ISpan[] = Array.from(
     { length: Math.max(1, keys.length - 1) },

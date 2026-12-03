@@ -96,6 +96,25 @@ export namespace readDisplayedBox {
    * still belong to each sampled mesh.
    */
   export function readRigidGeometry(geometry: IStockBoxGeometry): IRigidGeometry {
+    const stock: IStockBoxReading | undefined = readStockBox(geometry);
+    if (stock === undefined)
+      return {
+        topology: readCollisionTopology(geometry),
+        localBox: readDisplayedBox(geometry),
+      };
+    return (stock.geometry ??= {
+      topology: readCollisionTopology(geometry),
+      localBox: stock.localBox,
+    });
+  }
+
+  /** Read the local box proof without preparing its drawn topology. */
+  export function readRigidBox(geometry: IStockBoxGeometry): THREE.Box3 | null {
+    const stock: IStockBoxReading | undefined = readStockBox(geometry);
+    return stock === undefined ? readDisplayedBox(geometry) : stock.localBox;
+  }
+
+  function readStockBox(geometry: IStockBoxGeometry): IStockBoxReading | undefined {
     if (
       !Object.is(geometry.constructor, THREE.BoxGeometry) ||
       geometry.getAttribute !== THREE.BufferGeometry.prototype.getAttribute ||
@@ -104,7 +123,7 @@ export namespace readDisplayedBox {
       !(geometry.drawRange.count >= 36) ||
       geometry.morphAttributes.position?.length
     )
-      return readLocalGeometry(geometry);
+      return undefined;
     const positions = geometry.getAttribute("position");
     const index: THREE.BufferAttribute | null = geometry.getIndex();
     if (
@@ -125,12 +144,12 @@ export namespace readDisplayedBox {
       index.normalized ||
       index.getX !== THREE.BufferAttribute.prototype.getX
     )
-      return readLocalGeometry(geometry);
+      return undefined;
     const positionValues: Float32Array = positions.array;
     const indexValues: Uint16Array = index.array;
     let slot: IStockBoxSlot | undefined = geometry[STOCK_BOX];
     if (slot === undefined) {
-      if (!Object.isExtensible(geometry)) return readLocalGeometry(geometry);
+      if (!Object.isExtensible(geometry)) return undefined;
       slot = {};
       Object.defineProperty(geometry, STOCK_BOX, { value: slot });
     }
@@ -140,15 +159,13 @@ export namespace readDisplayedBox {
       sameValues(previous.positionValues, positionValues) &&
       sameValues(previous.indexValues, indexValues)
     )
-      return previous.geometry;
-    const result: IRigidGeometry = readLocalGeometry(geometry);
-    slot.current = {
+      return previous;
+    return (slot.current = {
       positions,
       positionValues: new Float32Array(positionValues),
       indexValues: new Uint16Array(indexValues),
-      geometry: result,
-    };
-    return result;
+      localBox: readDisplayedBox(geometry),
+    });
   }
 
   /*
@@ -306,19 +323,13 @@ interface IStockBoxReading {
   readonly positions: THREE.BufferAttribute;
   readonly positionValues: Float32Array;
   readonly indexValues: Uint16Array;
-  readonly geometry: IRigidGeometry;
+  readonly localBox: THREE.Box3 | null;
+  geometry?: IRigidGeometry;
 }
 
 interface IRigidGeometry {
   readonly localBox: THREE.Box3 | null;
   readonly topology: readCollisionTopology.ITopology | null;
-}
-
-function readLocalGeometry(geometry: THREE.BufferGeometry): IRigidGeometry {
-  return {
-    topology: readCollisionTopology(geometry),
-    localBox: readDisplayedBox(geometry),
-  };
 }
 
 function sameValues(

@@ -68,11 +68,15 @@ export function createShotContractSubjectReader(
       };
     }
   }
+  const requestedMotions: Set<string> = new Set();
   const sceneNodes: INodeReading[] = compiled.scene.nodes.map(
     (node): INodeReading => {
       const performance: IAutoMovieShotPerformance | undefined = performances.find(
         (entry) => entry.node === node.id,
       );
+      const motion: string | null =
+        performance === undefined ? node.motion : performance.motion;
+      if (motion !== null) requestedMotions.add(motion);
       const channelPlace = (path: "translation" | "rotation" | "scale"): number =>
         objects.keys.indexOf(
           AutoMovieEngineResolve.channelKey({
@@ -83,7 +87,7 @@ export function createShotContractSubjectReader(
         );
       return {
         node,
-        motion: performance === undefined ? node.motion : performance.motion,
+        motion,
         startOffset: performance?.startOffset,
         translation: channelPlace("translation"),
         rotation: channelPlace("rotation"),
@@ -91,17 +95,19 @@ export function createShotContractSubjectReader(
       };
     },
   );
-  const motions: IMotionReading[] = compiled.motions
-      .filter((motion, index) => sceneNodes.some((entry) => entry.motion === motion.id) &&
-        compiled.motions.findIndex((entry) => entry.id === motion.id) === index)
-      .map((motion): IMotionReading => {
-        try {
-          return { motion, rootAt: AutoMovieEngineMotionSampling.prepareSampleRoot(motion) };
-        } catch (error) {
-          // Preserve the grading catch boundary and the first matching clip.
-          return { motion, rootAt: (): never => { throw error; } };
-        }
+  const motions: Map<string, IMotionReading> = new Map();
+  if (requestedMotions.size !== 0)
+    for (const motion of compiled.motions) {
+      const id: string = motion.id;
+      if (!requestedMotions.delete(id)) continue;
+      motions.set(id, {
+        motion,
+        rootAt: prepareOrRefuse(() =>
+          AutoMovieEngineMotionSampling.prepareSampleRoot(motion),
+        ),
       });
+      if (requestedMotions.size === 0) break;
+    }
 
   function skeleton(node: IAutoMovieSceneNode): IAutoMovieSkeleton | null {
     return skeletonOf(
@@ -135,9 +141,7 @@ export function createShotContractSubjectReader(
       const held: number = entry.node.pose?.joints.find((joint) => joint.bone === bone)?.[axis] ?? 0;
       return () => held;
     }
-    const motion: IMotionReading | undefined = motions.find(
-      (item) => item.motion.id === entry.motion,
-    );
+    const motion: IMotionReading | undefined = motions.get(entry.motion);
     if (motion === undefined) throw new Error(`motion "${entry.motion}" is absent`);
     const angle: (t: number) => number = AutoMovieEngineMotionSampling.prepareSampleJointAngle(
       motion.motion,
@@ -154,9 +158,7 @@ export function createShotContractSubjectReader(
       const held: IAutoMovieTransform | null = entry.node.pose?.root ?? null;
       return () => held;
     }
-    const motion: IMotionReading | undefined = motions.find(
-      (item) => item.motion.id === motionId,
-    );
+    const motion: IMotionReading | undefined = motions.get(motionId);
     if (motion === undefined) throw new Error(`motion "${motionId}" is absent`);
     const offset: number | undefined = entry.startOffset;
     return offset === undefined

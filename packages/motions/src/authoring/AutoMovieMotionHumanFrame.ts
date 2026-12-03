@@ -5,6 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
@@ -13,6 +14,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
@@ -27,12 +29,14 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
 import { humanFrameScope, prepareHumanFramePosture } from "./internal/humanFrameScope";
 import { preparePointHumanLink } from "./internal/pointHumanLink";
 import { readHumanFrameBar } from "./internal/readHumanFrameBar";
+import { readHumanAffordanceSpan } from "./internal/readHumanAffordanceSpan";
 import { readHumanFrameBeyond } from "./internal/readHumanFrameBeyond";
 import { readHumanFrameDoorway } from "./internal/readHumanFrameDoorway";
 import { readHumanFrameWall } from "./internal/readHumanFrameWall";
 import { portableHumanPropSphere } from "./internal/portableHumanPropSphere";
 import { prepareFirstHumanBinding } from "./internal/prepareFirstHumanBinding";
 import { prepareHumanBoardSites } from "./internal/prepareHumanBoardSites";
+import { prepareHumanHandContactVerification } from "./internal/prepareHumanHandContactVerification";
 import { prepareHumanOnTop } from "./internal/prepareHumanOnTop";
 import { readHumanFrameProp } from "./internal/readHumanFrameProp";
 import { frameHumanSurface } from "./internal/frameHumanSurface";
@@ -93,6 +97,123 @@ import {
  *   })(0.5);
  */
 export namespace AutoMovieMotionHumanFrame {
+  /**
+   * Read a signed distance in metres along an affordance's declared length.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The share lies between minus one half and one half, with zero at the named affordance's centre.
+   * @evidence contracts/development/implementation.md#principled-implementation The affordance's physical length supplies the distance represented by one unit of share.
+   * @evidence contracts/development/implementation.md#efficient-algorithms One prop read and one site lookup supply the scalar.
+   */
+  export function affordanceDistance(
+    context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
+    subject: string,
+    site: string,
+    share: number,
+  ): number {
+    return readHumanAffordanceSpan(context, subject, site, share).distance;
+  }
+
+  /**
+   * Verify a displayed hand and a moving target meet on the named cue.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The part verifies the hand's contact on a placed film at the requested action second, with the caller's maximum distance in metres.
+   * @evidence contracts/development/implementation.md#principled-implementation The placed bone and surface define the displayed point.
+   * @evidence contracts/development/implementation.md#efficient-algorithms Preparation fixes the surface, requested bones and film second.
+   */
+  export function verifyHandContact(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFrame.IHandContact,
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareHumanHandContactVerification(context, props);
+  }
+
+  /**
+   * Convert a body-relative distance to metres using the entered performer.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The input is a signed share of stature, hand length or combined upper arm and forearm.
+   * @evidence contracts/development/implementation.md#principled-implementation The selected body measure is expressed in metres.
+   * @evidence contracts/development/implementation.md#efficient-algorithms The operation reads the selected measures and performs fixed arithmetic during preparation.
+   */
+  export function distance(
+    context: IAutoMovieMotionHumanActionContext,
+    measure: "stature" | "hand" | "arm",
+    share: number,
+  ): number {
+    const body: IAutoMovieMotionHumanActionContext["body"]["measure"] =
+      context.body.measure;
+    return share * (measure === "arm"
+      ? body.upperArm + body.forearm
+      : body[measure]);
+  }
+
+  /**
+   * Scale an arm-relative landmark, with its X pointing out on each side.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The landmark uses arm lengths.
+   * @evidence contracts/development/implementation.md#principled-implementation Scaling all components by the same limb length preserves the authored proportions.
+   * @evidence contracts/development/implementation.md#efficient-algorithms One arm length supplies all three components.
+   */
+  export function armOffset(
+    context: IAutoMovieMotionHumanActionContext,
+    side: AutoMovieHumanSide,
+    share: IAutoMovieVector3,
+    radius: number = 0,
+  ): IAutoMovieVector3 {
+    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      share,
+      distance(context, "arm", 1),
+    );
+    const outward: number = offset.x + radius;
+    return { ...offset, x: side === "left" ? outward : -outward };
+  }
+
+  /**
+   * Resolve a screenplay point as a moving offset from the performer's root.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation A world point stays in world axes.
+   * @evidence contracts/development/implementation.md#principled-implementation An entered performer’s own sites use the active posture.
+   * @evidence contracts/development/implementation.md#efficient-algorithms The resolver constructs one target and scales only a stature-relative point.
+   */
+  export function relativePoint(
+    context: IAutoMovieMotionHumanActionContext,
+    target: IAutoMovieMotionTarget,
+  ): IAutoMovieMotionFrameTarget {
+    switch (target.kind) {
+      case "person":
+        return target.subject === context.subject
+          ? { type: "site", site: target.region }
+          : { type: "site", entity: target.subject, site: target.region };
+      case "self":
+        return { type: "site", site: target.region };
+      case "prop":
+        return { type: "site", entity: target.subject, site: target.point };
+      case "point":
+        return target.frame === "world"
+          ? {
+              type: "world",
+              transform: {
+                position: target.at,
+                rotation: AutoMovieEngineQuaternion.identity(),
+              },
+            }
+          : {
+              type: "offset",
+              of: { type: "root" },
+              transform: {
+                position: target.frame === "performer"
+                  ? target.at
+                  : AutoMovieEngineVector3.scale(
+                      target.at,
+                      context.body.measure.stature,
+                    ),
+                rotation: AutoMovieEngineQuaternion.identity(),
+              },
+            };
+      case "none":
+        return { type: "place", name: "ahead" };
+    }
+  }
+
   /**
    * Test all requested conditions on a prop at an action-local second.
    * A ball is a portable single sphere held by the performer. Articulation

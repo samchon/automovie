@@ -333,7 +333,7 @@ export async function test_motions_authoring_meeting_link(): Promise<void> {
     {},
     stride.context,
   );
-  refused("forearm hold needs an intermediate effector constraint", "parameter", "holds[0].effector", {
+  refused("forearm bearing needs an anchored stationary partner", "participant", "anchor", {
     holds: [{ ...first, effector: { type: "forearm", side: "right" } }],
   });
   refused("following needs the leader's step schedule", "parameter", "role", { role: "follow" });

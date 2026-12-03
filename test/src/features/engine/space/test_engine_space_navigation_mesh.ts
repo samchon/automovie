@@ -10,6 +10,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { navigationMeshFixture } from "./navigationMeshFixture";
 
 /**
  * Routes use a fixed conservative mesh, with separate walking and link costs.
@@ -25,6 +26,7 @@ import { vclose } from "../../internal/vclose";
  * @evidence contracts/development/testing.md#independent-expectations A square of half-width 1 expands the obstacle to [3,7] x [2,8]. Each end leg of the shortest detour has offsets (1,3), and the horizontal leg is 4 m. The two end legs and link on the split route have lengths 1, 4 and 1 m.
  */
 export function test_engine_space_navigation_mesh(): void {
+  const { point, rectangle } = navigationMeshFixture;
   const area: IAutoMovieFootprint = {
     outer: AutoMovieEngineSpace.footprintRing(rectangle(0, 0, 10, 10)),
     holes: [],
@@ -197,22 +199,4 @@ export function test_engine_space_navigation_mesh(): void {
       !result.success && result.type === "link" && result.axis === "links[0]"
     );
   });
-}
-
-function rectangle(
-  left: number,
-  near: number,
-  right: number,
-  far: number,
-): readonly IAutoMovieVector3[] {
-  return [
-    point(left, near),
-    point(left, far),
-    point(right, far),
-    point(right, near),
-  ];
-}
-
-function point(x: number, z: number): IAutoMovieVector3 {
-  return { x, y: 0, z };
 }

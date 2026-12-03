@@ -2,6 +2,8 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionBound,
   AutoMovieEnginePhysics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -10,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionInterval,
@@ -24,6 +27,11 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { prepareHumanPostureRawTranslated } from "../../posture/internal/humanPostureRawTranslated";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareHumanGroupArticulation } from "./prepareHumanGroupArticulation";
+import {
+  prepareHumanGroupTranslation,
+  prepareHumanGroupTravel,
+} from "./prepareHumanGroupTranslation";
 import { prepareReadHumanFrame } from "./readHumanFrame";
 
 /** Stage the planar placement and bind the final display admission of each group. */
@@ -86,38 +94,30 @@ export function prepareHumanGroupContacts(
       }
     >();
     for (const { axis, cast, edges, first, last } of groups) {
-      const members: readonly IMemberSpan[] = [...cast].map(([subject, person]) => ({
-        subject,
-        person,
-        segment: poseSpan(axis, person, first, last),
-      }));
-      admitTranslation(axis, members, first, last);
       const posed = new Map<string, IPlaced>();
-      for (const { subject, person, segment } of members) {
-        const { body } = person.performer;
-        const bones = preparePoseBones(body)(prepareReadHumanFrame(person)(first).pose);
-        const colliders = prepareHumanColliderPlacement(body)(bones);
-        if (colliders.length === 0 || colliders.length !== body.colliders.segments.length)
-          throw refuse(
-            axis, subject, "every group member needs its complete displayed colliders",
-          );
-        const shapes: IShape[] = colliders.flatMap(({ pose, bone, shapes }) =>
-          shapes.map((shape) => ({
-            bone,
-            pose,
-            shape,
-            bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose),
-          })),
+      const endpoints = new Map<string, IEndpoint[]>([...cast.keys()].map((subject) => [subject, []]));
+      for (const { a, b } of edges) {
+        endpoints.get(a.subject)!.push(a);
+        endpoints.get(b.subject)!.push(b);
+      }
+      for (const [subject, person] of cast) {
+        const segment: IAutoMovieMotionHumanSegment = poseSpan(axis, person, first, last);
+        const translation: ITranslation = prepareHumanGroupTranslation(
+          translationCurve(axis, person, segment, last),
+          first,
         );
-        posed.set(subject, { segment, bones, shapes });
+        const sites: readonly IEndpoint[] = endpoints.get(subject)!;
+        const articulation: IArticulation | undefined = admitArticulation(axis, person, segment, sites, last);
+        const read: (time: number) => IGroupPose = prepareGroupPose(axis, person, sites);
+        const pose: IGroupPose = read(first);
+        posed.set(subject, { segment, pose, translation, articulation, read });
         records.set(segment, { start: first, end: last, contacts: [] });
       }
       const placed: IPlacedEdge[] = edges.map((edge) => ({
         ...edge,
-        aSite: edge.a.point(posed.get(edge.a.subject)!.bones),
-        bSite: edge.b.point(posed.get(edge.b.subject)!.bones),
+        aSite: edge.a.point(posed.get(edge.a.subject)!.pose.bones),
+        bSite: edge.b.point(posed.get(edge.b.subject)!.pose.bones),
       }));
-      const remaining = new Set(placed);
       const participants = [...posed];
       for (const [i, [a, left]] of participants.entries())
         for (let j = i + 1; j < participants.length; ++j) {
@@ -126,23 +126,10 @@ export function prepareHumanGroupContacts(
             (edge.a.subject === a && edge.b.subject === b) ||
             (edge.a.subject === b && edge.b.subject === a),
           );
-          admitPair(axis, a, left, b, right, pair, remaining);
+          admitPhases(axis, a, left, b, right, pair, first, last);
         }
       for (const edge of placed) {
-        const { a, b, aSite, bSite, start, end } = edge;
-        const distance = AutoMovieEngineVector3.distance(aSite.point, bSite.point);
-        if (
-          !Number.isFinite(distance) ||
-          distance > AutoMovieEngineFilmTolerance.SITE ||
-          !(AutoMovieEngineVector3.dot(aSite.normal, bSite.normal) < 0)
-        )
-          throw refuse(
-            axis, [a.subject, b.subject], "the displayed contact points must coincide and face each other",
-          );
-        if (remaining.has(edge))
-          throw refuse(
-            axis, [a.subject, b.subject], "the named regions have no corresponding material contact",
-          );
+        const { a, b, start, end } = edge;
         append(posed.get(a.subject)!.segment, a, b, start, end);
         append(posed.get(b.subject)!.segment, b, a, start, end);
       }
@@ -193,7 +180,7 @@ function endpoint(
   if (body.rest[index] === undefined)
     throw refuse(axis, input.region, "the contact region's bone must belong to the admitted rig");
   const read = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(surface);
-  return { ...input, bone: surface.bone, point: (bones) => read(bones[index]!) };
+  return { ...input, bone: surface.bone, local: surface.point, point: (bones) => read(bones[index]!) };
 }
 
 /** Solve root displacements from the group sites' planar equality graph. */
@@ -272,28 +259,107 @@ function poseSpan(
   if (
     segment === undefined ||
     segment !== person.entered?.(to) ||
+    person.ready !== undefined ||
+    segment.entryTime > from ||
     to > segment.end ||
     segment.transition !== undefined ||
     segment.anchors !== undefined ||
     segment.stops.length !== 0 ||
     person.holds.length !== 0 ||
-    person.layers.some((layer) => layer.start <= to && from <= layer.end) ||
-    person.overlays.some((overlay) => overlay.entryTime <= to && from <= overlay.end) ||
-    segment.motion.inputs.length !== 0 ||
-    segment.motion.tracks.some((track) =>
-      track.start > from - segment.offset || track.end < to - segment.offset ||
+    person.layers.length !== 0 ||
+    person.overlays.length !== 0 ||
+    segment.motion.limits.length !== 0 ||
+    segment.motion.physical === true ||
+    segment.composed.motion.inputs.length !== 0 ||
+    segment.composed.motion.tracks.some((track) =>
+      track.start > from || track.end <= to ||
       track.weight !== undefined || track.mask !== undefined || track.source !== undefined ||
       (track.type === "root"
-        ? track.input !== undefined || track.blend === "add" || !constantRotation(track.rotation)
-        : track.type !== "joint" || track.blend !== "replace" || track.transition === true || !constant(track.angles)),
+        ? track.input !== undefined || track.blend === "add"
+        : track.type !== "joint" || track.blend !== "replace" || track.transition === true),
     )
   )
     throw refuse(
       axis,
       person.performer.subject,
-      "the contact window needs one stationary root-and-joint pose or shared translation without live writers",
+      "the contact window needs one placed span with direct root and joint writers",
     );
   return segment;
+}
+
+/** Admit only angular paths whose displayed pose follows direct prepared curves. */
+function admitArticulation(
+  axis: string,
+  person: IAutoMovieMotionHumanSegment.IPerson,
+  segment: IAutoMovieMotionHumanSegment,
+  sites: readonly IEndpoint[],
+  to: number,
+): IArticulation | undefined {
+  const { motion } = segment.composed;
+  const roots: IAutoMovieMotionHumanPreparedRoot[] = motion.tracks.filter((track) => track.type === "root");
+  const turn: IAutoMovieMotionHumanPreparedRoot | undefined = roots.find(({ rotation }) => !constantRotation(rotation));
+  const joints: IAutoMovieMotionHumanPreparedJoint[] = motion.tracks
+    .filter((track) => track.type === "joint")
+    .filter(({ angles }) => !constant(angles));
+  if (turn === undefined && joints.length === 0) return undefined;
+  if (
+    roots.length > 1 ||
+    to > segment.offset + segment.motion.end ||
+    segment.motion.contacts.length !== 0 ||
+    motion.contacts.length !== 0
+  )
+    throw refuse(axis, person.performer.subject, "an articulated group member needs an unplanted root and direct joints");
+  const articulation: ReturnType<typeof prepareHumanGroupArticulation> = prepareHumanGroupArticulation(
+    person.performer.body,
+    turn?.rotation,
+    joints,
+    sites.map(({ bone, local }) => ({ bone, point: local })),
+  );
+  if (!articulation.success)
+    throw refuse(axis, person.performer.subject, articulation.reason);
+  return articulation;
+}
+
+/** Use the displayed pose and reuse shape bindings through preparation. */
+function prepareGroupPose(
+  axis: string,
+  person: IAutoMovieMotionHumanSegment.IPerson,
+  sites: readonly IEndpoint[],
+): (time: number) => IGroupPose {
+  const { body, subject } = person.performer;
+  const frame: ReturnType<typeof prepareReadHumanFrame> = prepareReadHumanFrame(person);
+  const demanded: Set<AutoMovieHumanoidBone> = new Set(
+    body.colliders.segments.map(({ bone }) => bone as AutoMovieHumanoidBone),
+  );
+  for (const { bone } of sites) demanded.add(bone);
+  const resolve: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    [...demanded],
+  );
+  const place: ReturnType<typeof prepareHumanColliderPlacement> = prepareHumanColliderPlacement(body);
+  const queries: Map<IAutoMoviePhysicalShape, IShapeQuery> = new Map();
+  for (const { shapes } of body.colliders.segments)
+    for (const shape of shapes)
+      if (!queries.has(shape))
+        queries.set(shape, { shape, bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape) });
+  const poses: Map<number, IGroupPose> = new Map();
+  return (time): IGroupPose => {
+    const prior: IGroupPose | undefined = poses.get(time);
+    if (prior !== undefined) return prior;
+    const bones: IAutoMovieResolvedBones = resolve(frame(time).pose);
+    const colliders = place(bones);
+    if (colliders.length === 0 || colliders.length !== body.colliders.segments.length)
+      throw refuse(axis, subject, "every group member needs its complete displayed colliders");
+    const shapes: IShape[] = colliders.flatMap(({ pose, bone, shapes }) =>
+      shapes.map((shape): IShape => {
+        const query: IShapeQuery = queries.get(shape)!;
+        return { bone, pose, query, bounds: query.bounds(pose) };
+      }),
+    );
+    const current: IGroupPose = { bones, shapes };
+    poses.set(time, current);
+    return current;
+  };
 }
 
 function constant(curve: IAutoMovieMotionHumanPreparedCurve): boolean {
@@ -303,126 +369,245 @@ function constant(curve: IAutoMovieMotionHumanPreparedCurve): boolean {
 /** A rotation vector on one cell is fixed when its higher powers vanish. */
 function constantRotation(curve: IAutoMovieMotionHumanPreparedCurve): boolean {
   const stride: number = curve.degree + 1;
-  return (
-    constant(curve) ||
-    (curve.times.length === 2 &&
+  if (constant(curve)) return true;
+  if (curve.times.length === 2)
+    return (
       curve.coefficients.length === 3 * stride &&
       curve.coefficients.every(
         (value, index): boolean =>
           index % stride === 0 ? Number.isFinite(value) : value === 0,
-      ))
-  );
-}
-
-/**
- * In the group's translating frame all material points and colliders are
- * fixed. Equal nonconstant coefficients on the same film-clock cell prove
- * fixed relative positions over the entire span, so one pose is sufficient.
- */
-function admitTranslation(
-  axis: string,
-  members: readonly IMemberSpan[],
-  from: number,
-  to: number,
-): void {
-  if (
-    members.every(({ segment }): boolean =>
-      segment.motion.tracks.every(
-        (track): boolean => track.type !== "root" || constant(track.position),
+      )
+    );
+  const origins: readonly number[] | undefined = curve.origins;
+  return origins !== undefined &&
+    curve.coefficients.every((value): boolean => value === 0) &&
+    curve.times.slice(2).every((_, cell): boolean =>
+      [1, -1].some((sign): boolean =>
+        origins.slice(4 * (cell + 1), 4 * (cell + 2)).every(
+          (value, i): boolean => value === sign * origins[i]!,
+        ),
       ),
-    )
-  ) return;
-
-  let reference: IAutoMovieMotionHumanPreparedCurve | undefined;
-  for (const { subject, person, segment } of members) {
-    const { motion } = segment.composed;
-    let root: IAutoMovieMotionHumanPreparedRoot | undefined;
-    for (const track of motion.tracks)
-      if (track.type === "root") root = track;
-    if (
-      person.ready !== undefined || person.layers.length !== 0 ||
-      person.overlays.length !== 0 || segment.entryTime > from ||
-      segment.motion.limits.length !== 0 || segment.motion.physical === true ||
-      motion.contacts.length !== 0 || root === undefined ||
-      root.start > from || root.end <= to
-    )
-      throw refuse(axis, subject, "a translating group needs an unplanted root track and fixed joints over the whole contact window");
-
-    const curve: IAutoMovieMotionHumanPreparedCurve = root.position;
-    if (
-      curve.width !== 3 || curve.degree === 0 || curve.times.length !== 2 ||
-      !(curve.times[0]! <= from && to <= curve.times[1]!) ||
-      curve.coefficients.length !== 3 * (curve.degree + 1) ||
-      !curve.coefficients.every(Number.isFinite) ||
-      (reference !== undefined && !sameTranslation(reference, curve))
-    )
-      throw refuse(axis, subject, "a translating group needs a common prepared translation on the same film-clock cell");
-    reference ??= curve;
-  }
+    );
 }
 
-function sameTranslation(
-  first: IAutoMovieMotionHumanPreparedCurve,
-  next: IAutoMovieMotionHumanPreparedCurve,
-): boolean {
-  const stride: number = first.degree + 1;
-  return (
-    next.degree === first.degree &&
-    next.times[0] === first.times[0] &&
-    next.times[1] === first.times[1] &&
-    next.coefficients.every(
-      (value, index): boolean =>
-        index % stride === 0 || value === first.coefficients[index],
-    )
-  );
+/** The placed root polynomial is the only moving writer for this member. */
+function translationCurve(
+  axis: string,
+  person: IAutoMovieMotionHumanSegment.IPerson,
+  segment: IAutoMovieMotionHumanSegment,
+  to: number,
+): IAutoMovieMotionHumanPreparedCurve | undefined {
+  const { motion } = segment.composed;
+  const roots: readonly IAutoMovieMotionHumanPreparedRoot[] =
+    motion.tracks.filter((track) => track.type === "root");
+  const root: IAutoMovieMotionHumanPreparedRoot | undefined = roots[0];
+  if (roots.length <= 1 && (root === undefined || constant(root.position)))
+    return undefined;
+  if (
+    roots.length !== 1 ||
+    root === undefined ||
+    to > segment.offset + segment.motion.end ||
+    segment.motion.contacts.length !== 0
+  )
+    throw refuse(
+      axis,
+      person.performer.subject,
+      "a translating group member needs one unplanted prepared root over its contact span",
+    );
+  return root.position;
 }
 
-function admitPair(
+/** Certify each graph phase against both actors' actual relative travel. */
+function admitPhases(
   axis: string,
   a: string,
   left: IPlaced,
   b: string,
   right: IPlaced,
   edges: readonly IPlacedEdge[],
-  remaining: Set<IPlacedEdge>,
+  first: number,
+  last: number,
 ): void {
+  const posed: boolean = left.articulation !== undefined || right.articulation !== undefined;
+  if (!posed && left.translation.keys.length === 0 && right.translation.keys.length === 0) {
+    pairMargin(axis, a, left.pose, b, right.pose, edges, undefined, first);
+    return;
+  }
+  const boundaries: number[] = [
+    ...new Set([
+      first,
+      last,
+      ...[
+        ...left.translation.keys,
+        ...right.translation.keys,
+        ...(left.articulation?.keys ?? []),
+        ...(right.articulation?.keys ?? []),
+      ].filter(
+        (time): boolean => first < time && time < last,
+      ),
+      ...edges.flatMap(({ start, end }): number[] => [start, end]),
+    ]),
+  ].sort((x, y): number => x - y);
+  for (let i: number = 1; i < boundaries.length; ++i) {
+    const start: number = boundaries[i - 1]!;
+    const end: number = boundaries[i]!;
+    const active: readonly IPlacedEdge[] = edges.filter(
+      (edge): boolean => edge.start <= start && end <= edge.end,
+    );
+    const window: IAutoMovieMotionInterval = { start, end };
+    const l: ISpeed | undefined = left.articulation === undefined ? ZERO_SPEED : left.articulation.speed(window);
+    const r: ISpeed | undefined = right.articulation === undefined ? ZERO_SPEED : right.articulation.speed(window);
+    const speed: number | undefined = !posed ? 0 : l === undefined || r === undefined ? undefined
+      : AutoMovieEngineMotionBound.chainSpeed(l.distance, [1], [r.distance]);
+    const angular: number | undefined = !posed ? 0 : l === undefined || r === undefined ? undefined
+      : AutoMovieEngineMotionBound.chainSpeed(l.angle, [1], [r.angle]);
+    const travel: ITravelWindow | undefined = speed === undefined ? undefined
+      : prepareHumanGroupTravel(left.translation, right.translation, window, speed);
+    if (travel === undefined || angular === undefined)
+      throw refuse(axis, { a, b, start, end }, "the displayed paths have no finite relative travel bound");
+    const margin: IMargin = read(start);
+    read(end);
+    certify(travel, angular, start, end, margin);
+
+    function read(time: number): IMargin {
+      if (posed) {
+        const lhs: IGroupPose = left.read(time);
+        const rhs: IGroupPose = right.read(time);
+        const shown: IPlacedEdge[] = active.map((edge): IPlacedEdge => ({
+          ...edge,
+          aSite: edge.a.point(edge.a.subject === a ? lhs.bones : rhs.bones),
+          bSite: edge.b.point(edge.b.subject === a ? lhs.bones : rhs.bones),
+        }));
+        return pairMargin(axis, a, lhs, b, rhs, shown, undefined, time);
+      }
+      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        right.translation.offset(time),
+        left.translation.offset(time),
+      );
+      return pairMargin(axis, a, left.pose, b, right.pose, active, offset, time);
+    }
+
+    function certify(
+      travel: ITravelWindow,
+      angular: number,
+      from: number,
+      to: number,
+      margin: IMargin,
+    ): void {
+      const distance: number | undefined = travel.travel(from, to);
+      const swing: number | undefined = angular === 0 ? 0 : AutoMovieEngineMotionBound.chainSpeed(
+        0,
+        [angular],
+        [AutoMovieEngineMath.adjacentFloat64(to - from, true)],
+      );
+      if (distance !== undefined && swing !== undefined && distance <= margin.distance && swing <= margin.angle)
+        return;
+      const middle: number = from + (to - from) / 2;
+      if (
+        distance === undefined ||
+        swing === undefined ||
+        (distance <= AutoMovieEngineFilmTolerance.REFINEMENT && swing <= ANGULAR_REFINEMENT) ||
+        !(from < middle && middle < to)
+      )
+        throw refuse(
+          axis,
+          { a, b, from, to, distance, swing, margin },
+          "the displayed paths cannot certify the contact phase to the film resolution",
+        );
+      const mid: IMargin = read(middle);
+      certify(travel, angular, from, middle, margin);
+      certify(travel, angular, middle, to, mid);
+    }
+  }
+}
+
+/** The least remaining allowance for all clearances and active contacts. */
+function pairMargin(
+  axis: string,
+  a: string,
+  left: IGroupPose,
+  b: string,
+  right: IGroupPose,
+  edges: readonly IPlacedEdge[],
+  offset: IAutoMovieVector3 | undefined,
+  time: number,
+): IMargin {
   const site = AutoMovieEngineFilmTolerance.SITE;
+  const skin = AutoMovieEngineFilmTolerance.SELF;
+  let margin: number = Infinity;
+  let facing: number = Infinity;
+  const material = new Map<IPlacedEdge, number>();
   for (const x of left.shapes)
     for (const y of right.shapes) {
-      if (
-        separated(x.bounds, y.bounds, 0) &&
-        (separated(x.bounds, y.bounds, site) ||
-          !edges.some((edge) => remaining.has(edge) && matches(edge, x, y)))
-      )
+      const yBounds: IAutoMoviePhysicalShapeBounds.IResult = offset === undefined ? y.bounds : {
+        min: AutoMovieEngineVector3.add(y.bounds.min, offset),
+        max: AutoMovieEngineVector3.add(y.bounds.max, offset),
+      };
+      const gap: number = axisGap(x.bounds, yBounds);
+      const matching: readonly IPlacedEdge[] = gap <= site
+        ? edges.filter((edge): boolean => matches(edge, x, y))
+        : [];
+      if (gap > 0 && matching.length === 0) {
+        margin = Math.min(margin, gap + skin);
         continue;
-      const prepareX = (x.prepared ??= AutoMovieEnginePhysics.prepareShapeContact(x.shape));
-      const prepareY = (y.prepared ??= AutoMovieEnginePhysics.prepareShapeContact(y.shape));
+      }
+      const shapeA: ShapeContact = x.query.prepared ??= AutoMovieEnginePhysics.prepareShapeContact(x.query.shape);
+      const shapeB: ShapeContact = y.query.prepared ??= AutoMovieEnginePhysics.prepareShapeContact(y.query.shape);
       const distance = AutoMovieEnginePhysics.readShapePairContact(
-        prepareX,
-        prepareY,
+        shapeA,
+        shapeB,
         x.pose,
-        y.pose,
-        [x.bounds, y.bounds],
+        offset === undefined ? y.pose : { ...y.pose, position: AutoMovieEngineVector3.add(y.pose.position, offset) },
+        [x.bounds, yBounds],
       ).distance;
-      if (!Number.isFinite(distance) || distance < -AutoMovieEngineFilmTolerance.SELF)
+      if (!Number.isFinite(distance) || distance < -skin)
         throw refuse(
           axis,
           {
-            first: { subject: a, bone: x.bone, shape: x.shape.id, position: x.pose.position },
-            second: { subject: b, bone: y.bone, shape: y.shape.id, position: y.pose.position },
+            first: { subject: a, bone: x.bone, shape: x.query.shape.id, position: x.pose.position },
+            second: { subject: b, bone: y.bone, shape: y.query.shape.id },
+            time,
             distance,
           },
           "the placed bodies interpenetrate beyond the film bound or have no certified gap",
         );
+      margin = Math.min(margin, distance + skin);
       if (distance <= site)
-        for (const edge of edges) {
-          if (!remaining.has(edge) || !matches(edge, x, y)) continue;
+        for (const edge of matching) {
           const p = edge.a.subject === a ? edge.aSite : edge.bSite;
           const q = edge.a.subject === a ? edge.bSite : edge.aSite;
-          if (onSurface(p, x.pose, prepareX) && onSurface(q, y.pose, prepareY))
-            remaining.delete(edge);
+          if (onSurface(p, x.pose, shapeA) && onSurface(q, y.pose, shapeB))
+            material.set(edge, Math.max(material.get(edge) ?? 0, site - distance));
         }
     }
+  for (const edge of edges) {
+    const { aSite, bSite } = edge;
+    const [p, q]: readonly [ISite, ISite] = edge.b.subject === b ? [aSite, bSite] : [bSite, aSite];
+    const distance: number = AutoMovieEngineVector3.distance(
+      p.point,
+      offset === undefined ? q.point : AutoMovieEngineVector3.add(q.point, offset),
+    );
+    const dot: number = AutoMovieEngineVector3.dot(p.normal, q.normal);
+    if (
+      !Number.isFinite(distance) ||
+      distance > site ||
+      !(dot < 0)
+    )
+      throw refuse(
+        axis, { a, b, time, distance }, "the displayed contact points must coincide and face each other",
+      );
+    const held: number | undefined = material.get(edge);
+    if (held === undefined)
+      throw refuse(
+        axis, { a, b, time }, "the named regions have no corresponding material contact",
+      );
+    margin = Math.min(margin, held, site - distance);
+    if (offset === undefined)
+      // The change of the dot of two unit normals is bounded by their total
+      // angle travelled. Use that margin without taking an inverse cosine.
+      facing = Math.min(facing, AutoMovieEngineMath.adjacentFloat64(-dot, false));
+  }
+  return { distance: margin, angle: facing };
 
   function matches(edge: IEdge, x: IShape, y: IShape): boolean {
     return edge.a.subject === a
@@ -434,22 +619,21 @@ function admitPair(
 function onSurface(
   site: ISite,
   pose: IAutoMovieRigidTransform,
-  shape: ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact>,
+  shape: ShapeContact,
 ): boolean {
   const contact = shape.nearest(pose, site.point, site.point);
   return Math.abs(contact.distance) <= AutoMovieEngineFilmTolerance.SITE &&
     AutoMovieEngineVector3.dot(contact.normal, site.normal) > 0;
 }
 
-function separated(
+function axisGap(
   a: IAutoMoviePhysicalShapeBounds.IResult,
   b: IAutoMoviePhysicalShapeBounds.IResult,
-  pad: number,
-): boolean {
-  return (
-    a.max.x + pad < b.min.x || b.max.x + pad < a.min.x ||
-    a.max.y + pad < b.min.y || b.max.y + pad < a.min.y ||
-    a.max.z + pad < b.min.z || b.max.z + pad < a.min.z
+): number {
+  return Math.max(
+    b.min.x - a.max.x, a.min.x - b.max.x,
+    b.min.y - a.max.y, a.min.y - b.max.y,
+    b.min.z - a.max.z, a.min.z - b.max.z,
   );
 }
 
@@ -459,12 +643,13 @@ function refuse(axis: string, value: unknown, reason: string): AutoMovieMotionHu
     axis,
     value,
     reason,
-    fix: "stage distinct performers in a clear relative pose on a hold or a shared translation",
+    fix: "stage each performer on a certifiable path with clear bodies and coincident sites through its contact windows",
   });
 }
 
 interface IEndpoint extends IAutoMovieMotionHumanPerformance.IGroupContactEndpoint {
   bone: AutoMovieHumanoidBone;
+  local: IAutoMovieVector3;
   point: (bones: IAutoMovieResolvedBones) => ISite;
 }
 
@@ -488,22 +673,43 @@ interface IShiftEdge {
   delta: IAutoMovieVector3;
 }
 
-interface IMemberSpan {
-  readonly subject: string;
-  readonly person: IAutoMovieMotionHumanSegment.IPerson;
-  readonly segment: IAutoMovieMotionHumanSegment;
-}
-
 interface IPlaced {
   segment: IAutoMovieMotionHumanSegment;
+  pose: IGroupPose;
+  translation: ITranslation;
+  articulation: IArticulation | undefined;
+  read: (time: number) => IGroupPose;
+}
+
+interface IGroupPose {
   bones: IAutoMovieResolvedBones;
   shapes: readonly IShape[];
+}
+
+type ITranslation = ReturnType<typeof prepareHumanGroupTranslation>;
+type ITravelWindow = NonNullable<ReturnType<typeof prepareHumanGroupTravel>>;
+type IArticulation = Extract<ReturnType<typeof prepareHumanGroupArticulation>, { success: true }>;
+type ISpeed = NonNullable<ReturnType<IArticulation["speed"]>>;
+
+interface IMargin {
+  distance: number;
+  angle: number;
 }
 
 interface IShape {
   bone: AutoMovieHumanoidBone;
   pose: IAutoMovieRigidTransform;
-  shape: IAutoMoviePhysicalShape;
+  query: IShapeQuery;
   bounds: IAutoMoviePhysicalShapeBounds.IResult;
-  prepared?: ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact>;
 }
+
+interface IShapeQuery {
+  shape: IAutoMoviePhysicalShape;
+  bounds: (pose: IAutoMovieRigidTransform) => IAutoMoviePhysicalShapeBounds.IResult;
+  prepared?: ShapeContact;
+}
+
+type ShapeContact = ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact>;
+
+const ZERO_SPEED: ISpeed = { distance: 0, angle: 0 };
+const ANGULAR_REFINEMENT: number = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * (Math.PI / 180);

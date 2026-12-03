@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanPhases,
@@ -29,7 +30,8 @@ import { preparedMotion } from "../../internal/prepared/preparedMotion";
  * 1. A roll of 10 degrees toward the left shoulder adds -5 degrees of
  *    abduction to the neck and -5 to the head (a left side bend is a negative
  *    abduction), and leaves their flexion and twist.
- * 2. A roll toward the right mirrors it: +5 and +5.
+ * 2. A positive-angle roll toward the right mirrors it: +5 and +5. It
+ *    displays the same posture as a negative roll using the default side.
  * 3. The part is one `layer`-stage modifier on the head named `look.tilt`
  *    with its window's instants, whose influence is the phases' influence
  *    over that window.
@@ -55,6 +57,7 @@ export async function test_motions_authoring_look_tilt(): Promise<void> {
   function tilted(
     roll: IAutoMovieMotionHumanLook.ITilt["roll"],
     performer: IAutoMovieMotionHumanActionContext = context,
+    toward?: AutoMovieHumanSide,
   ): {
     part: IAutoMovieMotionHumanPreparedPart;
     posture: IAutoMovieMotionHumanPosture;
@@ -65,6 +68,7 @@ export async function test_motions_authoring_look_tilt(): Promise<void> {
         start: "start",
         end: "end",
         roll,
+        ...(toward === undefined ? {} : { toward }),
       });
     const motion = AutoMovieMotionHumanAuthoring.prepare(performer, {
       phases, base: preparedMotion.part(), parts: [part],
@@ -88,11 +92,14 @@ export async function test_motions_authoring_look_tilt(): Promise<void> {
       nclose(delta(left.posture, "neck", 0), 0) &&
       nclose(delta(left.posture, "neck", 2), 0),
   );
-  const right = tilted(-10);
+  const right = tilted(10, context, "right");
+  const reverse = tilted(-10);
   TestValidator.predicate(
     "a roll to the right mirrors it",
     nclose(delta(right.posture, "neck", 1), 5) &&
-      nclose(delta(right.posture, "head", 1), 5),
+      nclose(delta(right.posture, "head", 1), 5) &&
+      nclose(delta(reverse.posture, "neck", 1), 5) &&
+      nclose(delta(reverse.posture, "head", 1), 5),
   );
   TestValidator.predicate(
     "the tilt adds to the two cervical joints over its window",

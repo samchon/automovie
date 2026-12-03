@@ -5,6 +5,7 @@ import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionFrameTargetSite } from "./IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionFrameTargetWorld } from "./IAutoMovieMotionFrameTargetWorld";
+import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanArmWrestle } from "./IAutoMovieMotionHumanArmWrestle";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
@@ -13,6 +14,7 @@ import type { IAutoMovieMotionHumanMeetingKindHand } from "./IAutoMovieMotionHum
 import type { IAutoMovieMotionHumanMeetingKindSite } from "./IAutoMovieMotionHumanMeetingKindSite";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
 
@@ -40,6 +42,9 @@ export namespace IAutoMovieMotionHumanMeeting {
     kind: Exclude<Kind, "armWrestle">;
     /** The prop the meeting passes or touches, when applicable. */
     prop?: string;
+
+    /** The authored contact second and, when both bounds are given, its dwell. */
+    window?: IAutoMovieMotionMeeting.IWindow;
   }
 
   /** A fixed clasp on two seated entries with separately authored elbow seats. */
@@ -411,7 +416,7 @@ export namespace IAutoMovieMotionHumanMeeting {
     /** The partner's subject. */
     partner: string;
 
-    /** The leader's earlier placed action, required for `follow`. */
+    /** The partner's earlier placed action, required for `follow` and segment bearing. */
     anchor?: string;
 
     /** Seconds the follower's footfalls lag, or its seeded touch response. */
@@ -428,8 +433,8 @@ export namespace IAutoMovieMotionHumanMeeting {
     role: "lead" | "follow";
 
     /**
-     * How the follower gives to the leader, as a damped spring between the
-     * two. The straight-walk follower currently refuses a spring request.
+     * Spring compliance cannot be supplied to an already placed walk. Pass
+     * the compliance to `prepareLinkPair` before placing either role.
      */
     compliance?: ICompliance;
 
@@ -442,10 +447,16 @@ export namespace IAutoMovieMotionHumanMeeting {
 
   /** One touch of a link. */
   export interface ILinkHold {
-    /** The performer's effector: a hand, a forearm, an elbow or the trunk. */
+    /**
+     * A hand, posterior elbow, forearm midpoint or sternum. Segment bearing
+     * can retain opposed surfaces during a shared prepared world translation
+     * with both poses fixed. One affine or quadratic cell may cover the hold,
+     * or consecutive minimum-jerk cells with the same film stop times and
+     * world displacement throughout.
+     */
     effector: IAutoMovieMotionHumanEffector;
 
-    /** The partner's region it stays on. */
+    /** The partner's region it stays on. A sternum hold uses `upperBack`. */
     on: IAutoMovieMotionFrameTargetSite;
 
     /** `grip` closes the hand on it; `bear` lays the effector there. */
@@ -462,5 +473,62 @@ export namespace IAutoMovieMotionHumanMeeting {
 
     /** The spring's damping ratio, positive; 1 is critical. */
     damping: number;
+  }
+
+  /** Inputs shared by both walks before either role is placed. */
+  export interface ILinkPair<Instant extends string> {
+    /** The leader's entry and complete native level-ground walk. */
+    leader: ILinkLeader;
+
+    /** The follower's entry, contact and clock. */
+    follower: ILinkFollower<Instant>;
+
+    /** The damping, frequency and lag of the follower's complete gait. */
+    compliance: ICompliance;
+
+    /** Follower minus leader horizontal offset at the spring's opening rest, in world metres. */
+    restOffset: IAutoMovieVector3;
+  }
+
+  /** The walk and opening posture against which the follower is planned. */
+  export interface ILinkLeader {
+    context: IAutoMovieMotionHumanActionContext;
+    phases: Pick<IAutoMovieMotionHumanPhases<string>, "end">;
+    walk: IAutoMovieMotionHumanPreparedPart;
+  }
+
+  /** The follower's entry and the period when its hands stay on the leader. */
+  export interface ILinkFollower<Instant extends string> extends Pick<
+    ILink<Instant>, "phases" | "holds" | "start"
+  > {
+    context: IAutoMovieMotionHumanActionContext;
+    end: Instant;
+
+    /**
+     * The follower's own complete straight walk, fitted to its own entry and
+     * placed on its action clock starting at `start`, before the lag is added.
+     * Its toe-offs and heel strikes must match the leader's relative gait
+     * schedule. When absent, the follower reuses the walk of the same rig.
+     */
+    walk?: IAutoMovieMotionHumanPreparedPart;
+  }
+
+  /** A prepared walk for each role of one compliant link. */
+  export interface IPreparedLinkPair {
+    leader: IPreparedLinkRole;
+    follower: IPreparedLinkRole;
+  }
+
+  /** The context identity and ready-to-compose base of one linked performer. */
+  export interface IPreparedLinkRole {
+    subject: string;
+    body: IAutoMovieMotionHumanBody;
+    offset: number;
+    part: IAutoMovieMotionHumanPreparedPart;
+  }
+
+  /** Select this performer's base from the prepared pair. */
+  export interface ILinkPairPart {
+    pair: IPreparedLinkPair;
   }
 }

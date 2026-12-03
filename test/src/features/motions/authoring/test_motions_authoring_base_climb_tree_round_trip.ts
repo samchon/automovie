@@ -2,6 +2,7 @@ import { AutoMovieArchetypeTree } from "@automovie/archetypes";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
@@ -11,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanProp,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -30,13 +32,14 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  *
  * Scenarios:
  * 1. The ascent ends on two distinct placements on the lowest oak branch.
- *    Descent reads the same plants from its placed entry and ends on the floor.
+ *    Descent holds those plants while both grips move to the same branch,
+ *    then ends on the floor.
  * 2. Different branches, a non-branch site on the oak, and a different tree
  *    refuse descent through the public course measurement.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the handoff, the floor outcome and three invalid support identities.
- * @evidence contracts/development/testing.md#behavioral-verification Places consecutive public base courses in one performance and tests changed branches of its actual descent entry with the public measurement.
- * @evidence contracts/development/testing.md#independent-expectations The fixed trunk radius, branch axis and branch radius determine the top of the branch. Both displayed toe joints must be on that line within the film contact tolerance, and the stance names two separate points on branch0.
+ * @evidence contracts/development/testing.md#behavioral-verification Places consecutive public base courses in one performance, reads the four displayed limb contacts at the descent's folded transfer, and tests changed branches of its actual descent entry with the public measurement.
+ * @evidence contracts/development/testing.md#independent-expectations The fixture fixes the branch crown and grip axis in world space. The folded descent holds each displayed toe at its entry placement and meets the separate grip stations on the branch axis within the film contact tolerance.
  */
 export async function test_motions_authoring_base_climb_tree_round_trip(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -100,6 +103,62 @@ export async function test_motions_authoring_base_climb_tree_round_trip(): Promi
       "each terminal toe bears on the branch crown",
     );
   assert.ok(left.z < right.z, "the left plant lies farther out on the branch");
+
+  const transfer: number | undefined = descent.motion.events.find(
+    ({ name }): boolean => name === "stand0Feet",
+  )?.time;
+  assert.ok(transfer !== undefined, "descent reaches its folded transfer");
+  const share: number = transfer / descent.motion.end;
+  const active: readonly IAutoMovieMotionHumanPreparedContact[] =
+    descent.motion.contacts.filter(
+      ({ start, end }): boolean => start <= share && share <= end,
+    );
+  const transferBones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    take.pose(subject)(descent.offset + transfer),
+  );
+  // The branch starts at z = 0.3 and runs toward -Z, 1.4 m above ground.
+  // The left grip lies 0.45 m from the trunk face and the right lies 0.15 m out.
+  for (const [side, entered, gripZ] of [
+    ["left", left, -0.15],
+    ["right", right, 0.15],
+  ] as const) {
+    const foot: IAutoMovieMotionHumanPreparedContact = branch.find(
+      ({ part }): boolean => part === `${side}Foot`,
+    )!;
+    const placed: IAutoMovieMotionHumanPreparedContact | undefined = active.find(
+      ({ part, kind }): boolean => part === `${side}Foot` && kind === "plant",
+    );
+    assert.deepEqual(placed?.support, foot.support);
+    assert.ok(
+      active.some(
+        ({ part, kind, support }): boolean =>
+          part === `${side}Hand` &&
+          kind === "grip" &&
+          support.kind === "prop" &&
+          support.subject === tree.subject,
+      ),
+    );
+    const toe: IAutoMovieVector3 =
+      transferBones[AutoMovieEngineBoneIndex[`${side}Toes`]]!.worldPosition;
+    const grip: IAutoMovieVector3 = AutoMovieMotionHumanObject.prepareGrip(
+      body,
+      { side },
+    )(transferBones).position;
+    const toeMiss: number = AutoMovieEngineVector3.distance(toe, entered);
+    const gripMiss: number = AutoMovieEngineVector3.distance(grip, {
+      x: 0,
+      y: 1.4,
+      z: gripZ,
+    });
+    assert.ok(
+      toeMiss <= AutoMovieEngineFilmTolerance.SELF,
+      `${side} toe misses its retained branch placement by ${toeMiss} m`,
+    );
+    assert.ok(
+      gripMiss <= AutoMovieEngineFilmTolerance.SELF,
+      `${side} grip misses its branch station by ${gripMiss} m`,
+    );
+  }
 
   const floor: IAutoMovieMotionHumanPreparedContact[] = terminalPlants(descent.motion);
   assert.deepEqual(

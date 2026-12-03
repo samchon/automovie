@@ -85,6 +85,7 @@ export namespace AutoMovieMotionHumanThrowing {
    *   custody, or on clock, speed or reach outside the admitted range.
    * @see https://doi.org/10.1016/0021-9290(93)90084-R
    * @see https://doi.org/10.1080/02640410050074304
+   * @mechanics delegated
    */
   export function throwObject(
     context: IAutoMovieMotionHumanActionContext<IThrow>,
@@ -196,6 +197,7 @@ export namespace AutoMovieMotionHumanThrowing {
    * @returns The prepared delivery with its physical launch.
    * @throws {AutoMovieMotionHumanRefusal} On an unsupported ball or stance,
    *   a target above the release line, or an inadmissible arm trajectory.
+   * @mechanics delegated
    */
   export function throwBall(
     context: IAutoMovieMotionHumanActionContext<IStyledThrow>,
@@ -216,6 +218,7 @@ export namespace AutoMovieMotionHumanThrowing {
    * @throws {AutoMovieMotionHumanRefusal} On inadmissible support, custody,
    *   travel, speed, aim or arm reach.
    * @see https://pubmed.ncbi.nlm.nih.gov/25804970/
+   * @mechanics delegated
    */
   export function strideThrow(
     context: IAutoMovieMotionHumanActionContext<IStrideThrow>,
@@ -245,6 +248,7 @@ export namespace AutoMovieMotionHumanThrowing {
    * @throws {AutoMovieMotionHumanRefusal} If the paired staged catch cannot
    *   take the ball at the authored time.
    * @see {@link AutoMovieMotionHumanCourt.stageCatch}
+   * @mechanics delegated
    */
   export function catchObject(
     context: IAutoMovieMotionHumanActionContext<ICatch>,

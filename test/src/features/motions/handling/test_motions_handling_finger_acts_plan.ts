@@ -19,10 +19,12 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanFingerActs,
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
@@ -38,11 +40,17 @@ import { vclose } from "../../internal/vclose";
 /**
  * Plan keyed thumb taps and a page swing through the handling entry.
  *
- * The text alternates thumbs and repeats the first, with exact independent
- * tap and release times. The pad is on its named prop site during each dwell,
- * reads in reverse order, and cannot hold a screen that moves. The page claims
- * only the leaf edge and drives only the page hinge, with release at the
- * declared cut. The book hinge admits 180 degrees and rejects a greater angle.
+ * Scenarios:
+ * 1. The text alternates thumbs and repeats the first, with exact tap and
+ *    release times. Each pad reaches its key during the dwell, reads in reverse
+ *    order, and refuses a screen that cannot stay still.
+ * 2. The page claims only the leaf edge. Grip and drive events share the
+ *    authored boundaries, and the leaf stays turned while the hand recovers.
+ *    The page hinge admits 180 degrees and rejects a greater angle.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the paired cues, held leaf and adjacent hinge refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls public FingerActs templates and reads the prepared plans, thumb targets, and the book's placed articulation.
+ * @evidence contracts/development/testing.md#independent-expectations Derives the cue seconds from the authored phases, and the leaf's halfway angle and held stop from the 180-degree swing with an open cover.
  */
 export async function test_motions_handling_finger_acts_plan(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -162,17 +170,31 @@ function verifyPageTurn(body: IAutoMovieMotionHumanBody): void {
   const params: AutoMovieMotionHumanFingerActs.ITurnPage = {
     book: "book", side: "right", angle: 180, approach: 0.5, turn: 0.625, recover: 0.375,
   };
-  const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanFingerActs.ITurnPage> =
-    motionActionContext(body, params, { props: [book] });
-  function opened(subject: string): IAutoMovieMotionHumanPropReader {
-    return { ...context.prop(subject), state: () => ({ hinge: 180 }) };
-  }
-  const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFingerActs.turnPage({
-    ...context, prop: opened,
+  const film: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
+    seed: "turn-page",
+    performers: [{
+      subject: "reader",
+      body,
+      at: REST.root,
+      yaw: 0,
+      proficiency: { type: "level", level: "trained" },
+    }],
+    props: [{
+      ...book,
+      tracks: [{ articulation: "hinge", start: 0, duration: 1.5, travel: (): number => 180 }],
+    }],
+    composition: AutoMovieMotionHumanChain.subject("reader").play({
+      name: "turnPage",
+      anchor: "turn-page",
+      params,
+      template: AutoMovieMotionHumanFingerActs.turnPage,
+    }).node,
   });
+  const { motion, context } = film.segments("reader")[0]!;
   TestValidator.equals("the page closes and releases at the authored boundaries",
     namedEvents(motion), [
       ["pageHeld", 0.5], ["pageTurned", 1.125],
+      ["gripClosed", 0.5], ["gripOpen", 1.125],
       ["drive", 0.5], ["driven", 1.125],
     ],
   );
@@ -186,10 +208,17 @@ function verifyPageTurn(body: IAutoMovieMotionHumanBody): void {
     [["book", "page-edge", "rightHand", 0.5, 1.125]],
   );
   TestValidator.equals("the finished swing opens both cuts", cutStarts(motion), ["pageTurned", "pageTurned"]);
+  const state: ReturnType<AutoMovieMotionHumanPerformance["state"]> = film.state("book");
+  for (const [time, angle] of [[1.375, 180], [0.8125, 90], [0.25, 0], [1.125, 180]] as const) {
+    const { page, hinge } = state(time);
+    TestValidator.predicate(`only the leaf turns at ${time} s`,
+      nclose(page ?? 0, angle, 1e-9) && nclose(hinge ?? 0, 180, 1e-9),
+    );
+  }
   const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
     () => AutoMovieMotionHumanFingerActs.turnPage({
-      ...context, prop: opened, params: { ...params, angle: 181 },
+      ...context, params: { ...params, angle: 181 },
     }),
   );
   TestValidator.equals("a swing beyond the book hinge refuses", refusal?.axis, "mechanism");

@@ -146,6 +146,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    *   `reach` on a blocked route, as the stepping command reports.
    *   A profile can also refuse on its cohort axis or on `profile` when
    *   selected for a run or backpedal.
+   * @mechanics delegated
    */
   export function travel(
     context: IAutoMovieMotionHumanActionContext<ITravel>,
@@ -180,6 +181,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    *   connectivity axis when it cannot route. `parameter` on `path` for
    *   coincident endpoints or `links` when the path needs a separately
    *   authored crossing. Also inherits {@link travel}'s refusals.
+   * @mechanics delegated
    */
   export function navigate(
     context: IAutoMovieMotionHumanActionContext<INavigate>,
@@ -208,6 +210,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    * @throws {AutoMovieMotionHumanRefusal} `base` for an incompatible entry,
    *   `parameter` for invalid phase lengths, or `parameter` on `end`
    *   when the turn needs more time than the window allows.
+   * @mechanics delegated
    */
   export function turnInPlace(
     context: IAutoMovieMotionHumanActionContext<ITurnInPlace>,
@@ -240,6 +243,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    * @returns The prepared shuffle with separate plants for the two feet.
    * @throws {AutoMovieMotionHumanRefusal} `base` for an incompatible entry,
    *   `parameter` for an invalid phase length or a zero horizontal travel.
+   * @mechanics delegated
    */
   export function sideShuffle(
     context: IAutoMovieMotionHumanActionContext<ISideShuffle>,
@@ -288,6 +292,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `pelvis` when
    *   nonnegative. The window and route can also refuse as in
    *   {@link travel} and {@link AutoMovieMotionHumanBase.travel}.
+   * @mechanics delegated
    */
   export function crouchWalk(
     context: IAutoMovieMotionHumanActionContext<ICrouchWalk>,
@@ -340,6 +345,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    *   leg window, on `pass.at` when the first leg needs more time, or on
    *   `to` when the second does. The route also inherits the entry and
    *   gait refusals of {@link AutoMovieMotionHumanBase.travel}.
+   * @mechanics delegated
    */
   export function routeWithStop(
     context: IAutoMovieMotionHumanActionContext<IRouteWithStop>,

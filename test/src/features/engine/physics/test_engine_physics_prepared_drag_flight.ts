@@ -26,8 +26,10 @@ import { vclose } from "../../internal/vclose";
  *    search and subsequent playback together integrate each chunk once.
  * 4. Rebound at that boundary and retain the outgoing drag over the same
  *    duration. Its playback reads each retained chunk without reintegrating.
+ * 5. Sweep the original flight again to a later boundary. The second sweep
+ *    integrates one additional chunk and retains it on its own reader.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Pins the drag reader's finite preparation, chunk joins, repeated reads and isolation between launches.
+ * @evidence contracts/development/common.md#meaningful-documentation Pins the drag reader's finite preparation, chunk joins, repeated reads and isolated extensions of a prepared search.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public reader with a gravity component getter that observes derivative evaluations without replacing any engine method.
  * @evidence contracts/development/testing.md#independent-expectations For horizontal quadratic drag, a coast has speed v0/(1+k*v0*t) and travels log(1+k*v0*t)/k. The unrestricted engine reader independently supplies compatibility expectations at the identical chunk joins.
  */
@@ -180,6 +182,55 @@ export function test_engine_physics_prepared_drag_flight(): void {
   TestValidator.predicate(
     "sampling the outgoing leg integrates no more chunks",
     reads === preparedReboundReads,
+  );
+
+  const laterTime: number = 3.25 * chunk;
+  const beforeLaterPreparation: number = reads;
+  const laterFlight: IAutoMovieProjectileFlight =
+    AutoMovieEnginePhysicalProjectile.dragFlight(projectile, laterTime);
+  const additionalReads: number =
+    reads - beforeLaterPreparation - expectedPreparation;
+  const beforeLaterSweep: number = reads;
+  const later: AutoMovieEnginePhysicalProjectile.IFlightContact =
+    AutoMovieEnginePhysicalProjectile.firstContactFlight(
+      contact.projectile,
+      [
+        AutoMovieEnginePhysicalProjectile.planeCollider(
+          "later finish",
+          { x: 2 + Math.log1p(0.012 * 9 * laterTime) / 0.012, y: 0, z: 0 },
+          { x: -1, y: 0, z: 0 },
+        ),
+      ],
+      { start: through, end: 4 * chunk },
+      { radius: 0, thickness: 1 },
+    );
+  assert.ok(later.hit);
+  assert.ok(later.projectile.flight);
+  TestValidator.predicate(
+    "the second sweep finds the later analytic crossing",
+    nclose(later.hit.time, laterTime, 1e-6) && additionalReads > 0,
+  );
+  TestValidator.equals(
+    "a second sweep integrates only the additional chunk",
+    reads - beforeLaterSweep,
+    additionalReads,
+  );
+  const afterLaterSweep: number = reads;
+  for (const elapsed of [laterTime, through, chunk, laterTime])
+    TestValidator.predicate(
+      `later playback keeps the original flight at ${elapsed} s`,
+      sameState(later.projectile.flight.at(elapsed), laterFlight.at(elapsed)),
+    );
+  TestValidator.equals(
+    "later playback integrates no more chunks",
+    reads,
+    afterLaterSweep,
+  );
+  contact.projectile.flight.at(laterTime);
+  TestValidator.equals(
+    "the earlier reader keeps its original retained prefix",
+    reads - afterLaterSweep,
+    additionalReads,
   );
 }
 

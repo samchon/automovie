@@ -15,6 +15,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
+import { prepareSupportElevatedHeel } from "./prepareSupportElevatedHeel";
 import {
   prepareSupportFloor,
   type SupportFloorLaid,
@@ -107,17 +108,22 @@ export function planSupport(
       reason: "a support sequence needs at least one stance",
       fix: "give the stances the body rests on, in order",
     });
+  const opening: ISupportContactStance | undefined =
+    trajectory?.openingStance === true ? stances[0] : undefined;
+  const first: number = opening === undefined ? 0 : 1;
 
   // A move takes time: a key reached in no time would carry the body
   // between postures at an unbounded speed.
-  for (const stance of stances)
-    if (stance.duration !== undefined)
+  for (let i: number = first; i < stances.length; ++i) {
+    const { duration }: ISupportContactStance = stances[i]!;
+    if (duration !== undefined)
       AutoMovieMotionHumanRefusal.Bound.above(
         "seconds",
-        stance.duration,
+        duration,
         0,
         "s",
       );
+  }
 
   // The posture the body enters with, by its joint angles: the preference
   // every key stays nearest to.
@@ -154,6 +160,13 @@ export function planSupport(
   const on: IAutoMovieMotionTarget | undefined = context.params.on;
   const contacts: ReturnType<typeof supportContactsByIdentity> =
     supportContactsByIdentity(stances.flatMap(({ contacts }) => contacts));
+  const heelContact: ISupportContactPlaced | undefined = contacts.find(
+    (contact) => contact?.socket === "heel",
+  );
+  const heel: ReturnType<typeof prepareSupportElevatedHeel> | undefined =
+    heelContact === undefined
+      ? undefined
+      : prepareSupportElevatedHeel(context, stances, heelContact, ends.at(-1)!);
   const surfaces: readonly (
     | ReturnType<typeof prepareSupportContactOnSurface>
     | undefined
@@ -171,6 +184,8 @@ export function planSupport(
   )[] = Array.from(
     contacts,
     (contact: ISupportContactPlaced | undefined) => {
+      if (heel !== undefined && contact?.identity === heel.identity)
+        return () => heel.aim;
       if (contact?.target === undefined || contact.target === "on")
         return undefined;
       // A route's own staged place for the contact, read by its identity.
@@ -208,10 +223,15 @@ export function planSupport(
   const floor: ReturnType<typeof prepareSupportFloor> = prepareSupportFloor(
     body,
     context.entry,
-    stances[0]!.contacts,
+    opening === undefined ? stances[0]!.contacts : [],
     (c: ISupportContactPlaced): Point => paired?.(c)(0) ?? at(c),
     context,
   );
+  if (
+    heel !== undefined &&
+    floor.inherited.some((contact) => contact.identity === heel.identity)
+  )
+    heel.check();
   const locate =
     (phase: number, t: number): SupportStepLocated =>
     (laid: SupportFloorLaid): SupportContactPlace =>
@@ -228,12 +248,19 @@ export function planSupport(
     prepareSupportTrajectoryLevels(body, trajectory);
 
   // Every key and swing on this body shares the same anatomical datums.
-  const form: SupportContactForm = prepareSupportContactForm(body);
+  const form: SupportContactForm = prepareSupportContactForm(
+    body,
+    true,
+    heel?.aim.normal,
+  );
   const solve: SupportKeySolve = prepareSupportKeySolved(
     body,
     SUPPORT_MISS,
     form,
     braced,
+    heel === undefined
+      ? trajectory?.fixedStation
+      : (contact) => contact.identity === heel.identity,
   );
   const step: ReturnType<typeof prepareSupportStep> = prepareSupportStep({
     body,
@@ -255,7 +282,7 @@ export function planSupport(
       posture: preferred,
       time: 0,
       name: "start",
-      contacts: floor.inherited,
+      contacts: opening?.contacts ?? floor.inherited,
       located: locate(0, 0),
       legs: [],
     },
@@ -265,7 +292,7 @@ export function planSupport(
   let time: number = 0;
   const events: IAutoMovieMotionHumanBase.ISupportStanceEvents[] | undefined =
     eventsOf === undefined ? undefined : [];
-  for (let i: number = 0; i < stances.length; ++i) {
+  for (let i: number = first; i < stances.length; ++i) {
     const stance: ISupportContactStance = stances[i]!;
     const move: number = stance.duration ?? SUPPORT_SECONDS;
     const located: SupportStepLocated = locate(i, ends[i]!);
@@ -392,6 +419,7 @@ export function planSupport(
       held,
       stance.prefer !== undefined,
     );
+    heel?.check(posture);
     keys.push({
       posture,
       time,
@@ -413,7 +441,7 @@ export function planSupport(
       }),
     ),
     time,
-    entry,
+    opening === undefined ? entry : preferred,
     trajectory,
   );
   return events === undefined

@@ -1,17 +1,31 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanProp,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanChain,
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanFrame,
+  AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanRefusal,
@@ -21,7 +35,6 @@ import { strict as assert } from "node:assert";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 import { wardrobeTemplatePlanFixtures } from "../dressing/wardrobeTemplatePlanFixtures";
 
@@ -29,48 +42,76 @@ import { wardrobeTemplatePlanFixtures } from "../dressing/wardrobeTemplatePlanFi
  * A held necklace clears the crown and transfers to the recipient at release.
  *
  * Scenarios:
- * 1. Both grips carry a ribbon over the crown. The assistant lets go before
- *    seating, and the wearer receives the ribbon when the carrier releases.
- * 2. A loop whose aperture equals the recipient's head radius is refused.
+ * 1. The displayed ribbon and the two holding hands clear the head. The
+ *    assistant lets go before seating, while the carrying grip keeps its bar.
+ * 2. The ribbon seats at the nape and keeps that position when wear takes over.
+ * 3. A loop whose aperture equals the recipient's head radius is refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes the held passage, the change of carrier and the aperture boundary.
+ * @evidence contracts/development/testing.md#behavioral-verification Observe placed bones and prop geometry through the public performance reader.
+ * @evidence contracts/development/testing.md#independent-expectations Use the two material bars, displayed head colliders, receiving nape and published film tolerances.
  */
 export async function test_motions_authoring_reach_neck_loop(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const recipient: IAutoMovieMotionHumanBody = await humanFixtureBody("f-small");
-  const partner = motionActionContext(recipient, {}, { at: { x: 0, y: -0.1, z: 0.4 } });
+  const position: IAutoMovieVector3 = { x: 0, y: -0.1, z: 0.4 };
+  const partner = motionActionContext(recipient, {}, { at: position });
   const crown = AutoMovieMotionHumanFrame.prepareAt(partner, { target: { type: "site", site: "crown" } })(0);
   const prop: IAutoMovieMotionHumanProp =
     wardrobeTemplatePlanFixtures.stagedWardrobeNeckLoop(crown);
   const params = { type: "neckLoop", prop: prop.subject, partner: "recipient" } as const;
-  const staged = motionActionContext(body, params, { props: [prop] });
-  const phases = AutoMovieMotionHumanPhases.sequence(staged, {
+  const staged = motionActionContext(body, params, {
+    subject: DRESSER, props: [prop],
+  });
+  const close = AutoMovieMotionHumanPhases.sequence(staged, {
     phases: [{ name: "close", length: 1, fixed: true, event: false }],
   });
-  const grips = AutoMovieMotionHumanCustody.share(staged, {
-    phases, prop: prop.subject, frame: { type: "world", transform: IDENTITY },
+  const bearing = AutoMovieMotionHumanCustody.share(staged, {
+    phases: close, prop: prop.subject, frame: { type: "world", transform: IDENTITY },
     holders: [
       { side: "left", site: "holdLeft", start: "start" },
       { side: "right", site: "holdRight", start: "start" },
     ],
     path: [{ time: "start", pose: prop.frame }],
   });
-  const take: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(staged, {
-    phases, base: preparedMotion.part(), parts: [grips],
+  const held: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(staged, {
+    phases: close,
+    base: AutoMovieMotionHumanBase.entered(staged, { phases: close }),
+    parts: [bearing],
   });
-  const posture = AutoMovieMotionHumanEvaluator.prepareRead(body, take)(
+  const posture = AutoMovieMotionHumanEvaluator.prepareRead(body, held)(
     0,
-    take.inputs.map(() => ({ transform: prop.frame, velocity: ZERO, angularVelocity: ZERO, acceleration: ZERO })),
+    held.inputs.map(() => ({
+      transform: prop.frame, velocity: ZERO, angularVelocity: ZERO, acceleration: ZERO,
+    })),
     undefined,
     staged.entry.posture,
   );
-  function held(loop: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanActionContext {
+  function entry(loop: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanActionContext {
     return motionActionContext(body, params, {
+      subject: DRESSER,
       props: [loop], posture, holds: { left: loop.subject, right: loop.subject },
-      partners: [{ subject: params.partner, body: recipient, plan: syntheticHumanPlan({ duration: 3, posture: partner.entry.posture }) }],
+      partners: [{
+        subject: params.partner,
+        body: recipient,
+        plan: syntheticHumanPlan({ duration: 3, posture: partner.entry.posture }),
+      }],
     });
   }
+  const context: IAutoMovieMotionHumanActionContext = entry(prop);
+  const narrow: IAutoMovieMotionHumanProp = {
+    ...prop,
+    affordances: prop.affordances!.map((site) => site.id === "opening"
+      ? { ...site, width: 2 * recipient.measure.headRadius }
+      : site),
+  };
+  const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    AutoMovieMotionHumanReach.measureOverHead(entry(narrow), params),
+  );
+  assert.equal(refusal?.kind, "affordance");
+  assert.equal(refusal?.axis, "opening");
 
-  const context: IAutoMovieMotionHumanActionContext = held(prop);
-  const overhead = AutoMovieMotionHumanPhases.sequence(context, {
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "lift", length: 1, fixed: true, event: false },
       { name: "lifted", length: 1, fixed: true, event: false },
@@ -78,10 +119,31 @@ export async function test_motions_authoring_reach_neck_loop(): Promise<void> {
       { name: "release", length: 0.5, fixed: true, event: false },
     ],
   });
-  const motion = AutoMovieMotionHumanReach.overHead(context, {
-    ...params,
-    phases: overhead,
-    times: { lifted: "lifted", placed: "placed", release: "release" },
+  const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [AutoMovieMotionHumanReach.overHead(context, {
+      ...params, phases, times: { lifted: "lifted", placed: "placed", release: "release" },
+    })],
+  });
+
+  const film: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
+    seed: "seat a staged neck ribbon",
+    performers: [
+      {
+        subject: DRESSER, body, at: ZERO, yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      },
+      {
+        subject: params.partner, body: recipient, at: position, yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      },
+    ],
+    props: [prop],
+    composition: AutoMovieMotionHumanChain.subject(DRESSER).play({
+      name: "place-ribbon", params: {},
+      template: (): IAutoMovieMotionHumanPrepared => motion,
+    }).node,
   });
   for (const [name, time] of [["lifted", 1], ["placed", 2], ["release", 2.25]] as const)
     assert.equal(motion.events.find((event) => event.name === name)?.time, time);
@@ -96,43 +158,121 @@ export async function test_motions_authoring_reach_neck_loop(): Promise<void> {
     assert.equal(grip.support.subject, prop.subject);
     assert.equal(grip.support.point, site);
     assert.equal(grip.start, 0);
-    assert.equal(grip.end, end / overhead.end);
+    assert.equal(grip.end, end / motion.end);
   }
   assert.deepEqual(motion.wears, [{
     prop: prop.subject, wearer: params.partner, bone: recipient.surfaces.regions.sternum.bone,
-    start: 2.25 / overhead.end,
+    start: 2.25 / motion.end,
   }]);
-  const course = motion.tracks.find((track) => track.type === "prop" && track.prop === prop.subject);
-  assert.ok(course?.type === "prop");
-  const nape = AutoMovieMotionHumanFrame.prepareAt(partner, { target: { type: "site", site: "nape" } })(0);
-  assert.ok(at(course.position, 1).y > crown.position.y);
-  assert.ok(AutoMovieEngineVector3.distance(at(course.position, 2), nape.position) <= AutoMovieEngineFilmTolerance.SITE);
-
-  const narrow = held({ ...prop, affordances: prop.affordances?.map((site) =>
-    site.id === "opening" ? { ...site, width: 2 * recipient.measure.headRadius } : site,
-  ) ?? [] });
-  const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => AutoMovieMotionHumanReach.measureOverHead(narrow, {
-    type: "neckLoop", prop: prop.subject, partner: params.partner,
-  }));
-  assert.equal(refusal?.kind, "affordance");
-  assert.equal(refusal?.axis, "opening");
-}
-
-/** Evaluate the exported translation polynomial at a named key. */
-function at(curve: IAutoMovieMotionHumanPreparedCurve, time: number): IAutoMovieVector3 {
-  const segment: number = Math.min(curve.times.indexOf(time), curve.times.length - 2);
-  assert.ok(segment >= 0);
-  const stride: number = curve.degree + 1;
-  const elapsed: number = time - curve.times[segment]!;
-  function coordinate(dimension: number): number {
-    const first: number = (segment * 3 + dimension) * stride;
-    let value: number = 0;
-    for (let i: number = curve.degree; i >= 0; --i)
-      value = value * elapsed + curve.coefficients[first + i]!;
-    return value;
+  const show: (t: number) => IAutoMovieRigidTransform = film.prop(prop.subject);
+  const dresser: (t: number) => IAutoMovieResolvedBones = film.bones(DRESSER);
+  const head: IAutoMovieResolvedBones = film.bones(params.partner)(0);
+  const nape = AutoMovieMotionHumanFrame.prepareAt(partner, {
+    target: { type: "site", site: "nape" },
+  })(0);
+  const wear: IAutoMovieVector3 = prop.affordances!
+    .find(({ id }) => id === "wear")!.frame.translation;
+  const errors: string[] = [];
+  assert.ok(show(1).position.y > crown.position.y);
+  for (const time of [2, 2.25, 2.5]) {
+    const point: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
+      show(time),
+    )(wear);
+    const miss: number = AutoMovieEngineVector3.distance(point, nape.position);
+    if (miss > AutoMovieEngineFilmTolerance.SITE)
+      errors.push(`the wear socket misses the nape by ${miss} m at ${time} s`);
   }
-  return { x: coordinate(0), y: coordinate(1), z: coordinate(2) };
+
+  const headShapes: readonly IPlacedShape[] = atBones(
+    recipient, head, ({ bone }) => bone === "head",
+  );
+  assert.ok(headShapes.length > 0, "the receiving head has collision geometry");
+  const gaps = prop.shapes!.flatMap((shape) =>
+    headShapes.map(({ pose, shape: skull }) => ({
+      id: shape.id,
+      pose,
+      distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, skull),
+    })),
+  );
+  const handles = [["left", "holdLeft-bar"], ["right", "holdRight-bar"]] as const;
+  const hands = handles.map(
+    ([side, handle]) => {
+      const bar: IAutoMoviePhysicalShape = prop.shapes!.find(({ id }) => id === handle)!;
+      const digits = body.colliders.segments
+        .filter(({ bone }) => isDigit(bone, side))
+        .flatMap((segment) => {
+          const place: ReturnType<typeof prepareSegmentPose> = prepareSegmentPose(segment);
+          return segment.shapes.map((shape) => ({
+            place,
+            contact: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(bar, shape),
+            clearance: headShapes.map(({ pose, shape: skull }) => ({
+              pose,
+              distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, skull),
+            })),
+          }));
+        });
+      return { side, handle, digits };
+    },
+  );
+  for (const t of [
+    0.5, 1, (1 + assistRelease.time) / 2, assistRelease.time, (assistRelease.time + 2) / 2, 2,
+  ]) {
+    const shown: IAutoMovieRigidTransform = show(t);
+    for (const { id, pose, distance } of gaps) {
+      const gap: number = distance(shown, pose);
+      if (gap < -AutoMovieEngineFilmTolerance.RIGID) errors.push(`${id} enters the head by ${-gap} m at ${t} s`);
+    }
+    const bones: IAutoMovieResolvedBones = dresser(t);
+    for (const { side, handle, digits } of hands) {
+      if (side === "left" && t >= assistRelease.time) continue;
+      let contact: number = Infinity;
+      let clearance: number = Infinity;
+      for (const digit of digits) {
+        const pose: IAutoMovieRigidTransform = digit.place(bones);
+        contact = Math.min(contact, digit.contact(shown, pose));
+        for (const { pose: skull, distance } of digit.clearance)
+          clearance = Math.min(clearance, distance(pose, skull));
+      }
+      if (contact > AutoMovieEngineFilmTolerance.SITE)
+        errors.push(`${side} fingers miss ${handle} by ${contact} m at ${t} s`);
+      if (clearance < -AutoMovieEngineFilmTolerance.SELF)
+        errors.push(`${side} fingers enter the head by ${-clearance} m at ${t} s`);
+    }
+  }
+  assert.deepEqual(errors, []);
 }
 
+function atBones(
+  body: IAutoMovieMotionHumanBody,
+  bones: IAutoMovieResolvedBones,
+  include: (segment: IAutoMovieMotionHumanColliders.ISegment) => boolean,
+): IPlacedShape[] {
+  return body.colliders.segments.filter(include).flatMap((segment) => {
+    const pose: IAutoMovieRigidTransform = prepareSegmentPose(segment)(bones);
+    return segment.shapes.map((shape): IPlacedShape => ({ pose, shape }));
+  });
+}
+
+function prepareSegmentPose({ bone, offset, rotation }: IAutoMovieMotionHumanColliders.ISegment): (
+  bones: IAutoMovieResolvedBones,
+) => IAutoMovieRigidTransform {
+  const index: number = AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone];
+  const local: IAutoMovieRigidTransform = { position: offset, rotation };
+  return (bones: IAutoMovieResolvedBones): IAutoMovieRigidTransform =>
+    AutoMovieEngineRigidTransform.prepareCompose(
+      AutoMovieEngineRigidTransform.bone(bones[index]!),
+    )(local);
+}
+
+function isDigit(bone: string, side: AutoMovieHumanSide): boolean {
+  return bone.startsWith(side) && /^(Thumb|Index|Middle|Ring|Little)/.test(bone.slice(side.length));
+}
+
+interface IPlacedShape {
+  pose: IAutoMovieRigidTransform;
+  shape: IAutoMoviePhysicalShape;
+}
+
+const DRESSER: string = "dresser";
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const IDENTITY = { position: ZERO, rotation: { x: 0, y: 0, z: 0, w: 1 } };

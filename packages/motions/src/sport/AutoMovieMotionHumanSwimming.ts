@@ -37,6 +37,7 @@ export namespace AutoMovieMotionHumanSwimming {
    * @param context The swimmer and selected act, with its water and duration.
    * @returns The immersed motion on the `swim` family clock.
    * @throws {AutoMovieMotionHumanRefusal} As {@link AutoMovieMotionHumanWater.prepareImmersed}.
+   * @mechanics delegated
    */
   export function immersed(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwimImmersed>,
@@ -85,6 +86,7 @@ export namespace AutoMovieMotionHumanSwimming {
    *   missing water plane, an inadmissible cycle count or an effective tempo
    *   outside [1, 1].
    * @see https://doi.org/10.1055/s-2005-865658 Chollet et al. (2006), Tables 1 to 3.
+   * @mechanics delegated
    */
   export function butterfly(
     context: IAutoMovieMotionHumanActionContext<IButterfly>,

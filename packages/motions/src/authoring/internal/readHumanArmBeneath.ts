@@ -52,11 +52,12 @@ export function prepareReadHumanArmBeneath(
     const bones: IAutoMovieResolvedBones = posed(assemble(posture).pose);
     const elbow: IAutoMovieResolvedBone = bones[elbowIndex]!;
     const hand: IAutoMovieResolvedBone = bones[handIndex]!;
-    const goal: IHumanLimbBeneathGoal | undefined = beneath(t)?.goal(t);
+    const source: IHumanLimbBeneath | undefined = beneath(t);
+    const goal: IHumanLimbBeneathGoal | undefined = source?.goal(t);
     return {
       point: goal?.world ?? hand.worldPosition,
       rotation:
-        goal === undefined
+        goal === undefined || source?.track?.wrist !== undefined
           ? hand.worldRotation
           : goal.frame === undefined
             ? goal.rotation

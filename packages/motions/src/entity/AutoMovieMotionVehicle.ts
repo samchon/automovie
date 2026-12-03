@@ -1,4 +1,5 @@
 import {
+  type AutoMovieEngineGroundImprint,
   AutoMovieEngineMotionFrame,
   AutoMovieEngineMotionTrajectory,
   AutoMovieEngineQuaternion,
@@ -11,6 +12,7 @@ import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
+  IAutoMovieMotionInterval,
   IAutoMovieMotionPose,
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
@@ -27,6 +29,7 @@ import { driveDifferential } from "./internal/driveDifferential";
 import { driveHull } from "./internal/driveHull";
 import { driveTracked } from "./internal/driveTracked";
 import { driveTwoWheel } from "./internal/driveTwoWheel";
+import { prepareVehicleImprint } from "./internal/prepareVehicleImprint";
 import { vehicleAdmission } from "./internal/vehicleAdmission";
 import { vehicleRide } from "./internal/vehicleRide";
 import { vehicleRoles } from "./internal/vehicleRoles";
@@ -202,6 +205,68 @@ export namespace AutoMovieMotionVehicle {
         instants,
       },
     };
+  }
+
+  /**
+   * One fixed section of a tyre track over a half-open film interval.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the spin link, film interval, load unit and world outline.
+   * @evidence contracts/development/design.md#principled-representation The section start binds a posed tyre contact and its half-open interval sets the period under load.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface Extends the shared film interval with only the wheel, load and authored outline.
+   */
+  export interface IImprintContact<
+    Link extends string,
+  > extends IAutoMovieMotionInterval {
+    /** The road wheel's spin link in the drive plan. */
+    wheel: Link;
+
+    /** Constant vertical load over the section, in newtons. */
+    load: number;
+
+    /** The section's rectilinear outline on the material's world XZ grid. */
+    outline: readonly IAutoMovieVector3[];
+  }
+
+  /**
+   * An existing road-car drive and its authored tyre-track sections.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the placed drive, its matching sheet, original road and contact ordering.
+   * @evidence contracts/development/design.md#principled-representation The drive fixes the entity pose and film window. The matching sheet names the wheels and their rolling radii.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface Reuses the existing vehicle plan and Engine imprint ground and material contracts.
+   */
+  export interface IImprint<Link extends string>
+    extends Pick<AutoMovieEngineGroundImprint.IProps, "ground" | "material"> {
+    /** The successful plan from `drive`. */
+    plan: IAutoMovieMotionEntityPlan<Link>;
+
+    /** The sheet used to drive the entity, with the wheels' rolling radii. */
+    vehicle: IAutoMovieVehicleAckermann<Link>;
+
+    /** Loaded sections in nondecreasing start order on the drive's film clock. */
+    contacts: readonly IImprintContact<Link>[];
+  }
+
+  /**
+   * Press fixed tyre-track sections from a placed road car.
+   *
+   * A loaded section on yielding ground must enclose the displayed wheel's
+   * lowest tread point at its start. The point must lie on the original road
+   * within the rigid contact bound. Use separate authored sections along the
+   * route. A section presses at its start and remains after its load ends.
+   * Pass the prepared `at` reader as `surface` to a later Ackermann drive to
+   * fit its tyre supports on the marked road at each film second.
+   *
+   * @param props The placed drive, its vehicle sheet and the authored road contacts.
+   * @returns The prepared ground history or the first contact or material refusal.
+   * @see AutoMovieEngineGroundImprint.prepare
+   * @evidence contracts/development/common.md#meaningful-documentation Defines the posed wheel, original ground, load, film clock and persistent mark.
+   * @evidence contracts/development/implementation.md#principled-implementation Uses the lowest point of the posed circular tread, and delegates ground deformation to the Engine.
+   * @evidence contracts/development/implementation.md#efficient-algorithms Binds selected wheels once and shares one placed link read per loaded start second.
+   */
+  export function imprint<Link extends string>(
+    props: IImprint<Link>,
+  ): ReturnType<typeof AutoMovieEngineGroundImprint.prepare> {
+    return prepareVehicleImprint(props);
   }
 
   /**

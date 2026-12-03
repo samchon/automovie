@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
-import { kneel } from "../../everyday/internal/kneel";
+import { kneel } from "../../compose/floor/kneel";
 import { CrawlData } from "../../compose/floor/CrawlData";
 import { crawlContacts } from "../../compose/floor/crawlContacts";
 import { crawlDown } from "../../compose/floor/crawlDown";

@@ -19,7 +19,6 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
-  IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -210,16 +209,16 @@ function preparePedalLeg(
     preparePoseBones(body, [bendBone])(entry.pose)[
       AutoMovieEngineBoneIndex[bendBone]
     ]!.worldPosition;
-  const fit = prepareFitHumanLimbKey({
+  const fit: ReturnType<typeof prepareFitHumanLimbKey> = prepareFitHumanLimbKey({
     body,
     limb,
     command: "AutoMovieMotionHumanFoot.pedal",
     ...(context.work === undefined ? {} : { work: context.work }),
   });
-  const seeds = new Map<IAutoMovieMotionHumanFoot.IPlacement, IAutoMovieSwivelSeed>();
+  const seeds: Map<IAutoMovieMotionHumanFoot.IPlacement, ReturnType<typeof fit>> = new Map();
   const keys: IFittedKey[] = times.map(({ type, time, placement }, index): IFittedKey => {
     const { ankle, rotation } = placement;
-    let seed: IAutoMovieSwivelSeed | undefined = seeds.get(placement);
+    let seed: ReturnType<typeof fit> | undefined = seeds.get(placement);
     if (seed === undefined) {
       const key: IHumanLimbKey = {
         type, time, pose: entry.pose,

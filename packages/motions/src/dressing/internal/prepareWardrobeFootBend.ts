@@ -1,4 +1,8 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBend,
@@ -9,59 +13,35 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
 import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
-/** Bind the footwear grip's elbow poles on the three poses of the moving foot. */
-export function prepareWardrobeFootBend({
-  approach,
-  opening,
-  clear,
-  transition,
-  heldWrist,
-  remove,
-  worn,
-  hover,
-  passing,
-  solve,
-}: IWardrobeFootBend): (
-  time: number,
-  posture: IAutoMovieMotionHumanPosture,
-  wrist: IAutoMovieMotionHumanHand.IWrist,
-) => IAutoMovieVector3 {
-  const start: number = remove ? approach : opening;
-  const end: number = remove ? opening : clear;
-  const approachPole = prepareMotionIntervalProgress(start, transition);
-  const departurePole = prepareMotionIntervalProgress(transition, end);
-  let hovered: IWristBend | undefined;
-  let pin: ((second: number) => IAutoMovieVector3) | undefined;
-  return (time, posture, wrist): IAutoMovieVector3 => {
-    if (time < approach || clear < time) return solve({ posture, ...wrist });
-    if (start <= time && time <= end) return (pin ??= preparePin())(time);
-    // Every wrist on the slide shares the hovered foot's obstacle profile.
-    return (hovered ??= hover())(wrist);
+/** Read guidance from the laid elbow keys while the trajectory fits each pose. */
+export function prepareWardrobeFootBend(
+  keys: readonly IWardrobeFootBendKey[],
+  transport: IAutoMovieVector3,
+): (time: number) => IAutoMovieVector3 {
+  const first: number = keys[0]!.time;
+  const last: number = keys[keys.length - 1]!.time;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    keys.length,
+    (index) => keys[index]!.time,
+  );
+  const intervals = keys.slice(1).map((key, index) => {
+    const from: IWardrobeFootBendKey = keys[index]!;
+    const lerp = AutoMovieEngineVector3.prepareLerp(from.bend, key.bend);
+    const rate: number = 1 / (key.time - from.time);
+    return (time: number): IAutoMovieVector3 =>
+      lerp(share((time - from.time) * rate));
+  });
+  return (time): IAutoMovieVector3 => {
+    if (time < first || last < time) return { ...transport };
+    const before: number = after(time) - 1;
+    const key: IWardrobeFootBendKey = keys[before]!;
+    return time === key.time ? { ...key.bend } : intervals[before]!(time);
   };
-
-  function preparePin(): (second: number) => IAutoMovieVector3 {
-    const above: IAutoMovieVector3 = (hovered ??= hover())(heldWrist);
-    const middle: IAutoMovieVector3 = passing(heldWrist);
-    const seated: IAutoMovieVector3 = worn(heldWrist);
-    const from: IAutoMovieVector3 = remove ? seated : above;
-    const to: IAutoMovieVector3 = remove ? above : seated;
-    const approachBend = AutoMovieEngineVector3.prepareLerp(from, middle);
-    const departureBend = AutoMovieEngineVector3.prepareLerp(middle, to);
-    // The track is a pole guide. The arm planner still admits the actual
-    // fitted hand, joint range, clearance and motion over the whole interval.
-    return (second): IAutoMovieVector3 => {
-      if (second === start) return { ...from };
-      if (second === transition) return { ...middle };
-      if (second === end) return { ...to };
-      return second < transition
-        ? approachBend(approachPole(second))
-        : departureBend(departurePole(second));
-    };
-  }
 }
 
 export namespace prepareWardrobeFootBend {
@@ -104,22 +84,7 @@ type IWristBend = (
   wrist: IAutoMovieMotionHumanHand.IWrist,
 ) => IAutoMovieVector3;
 
-interface IWardrobeFootBend {
-  approach: number;
-  opening: number;
-  clear: number;
-  transition: number;
-  heldWrist: IAutoMovieMotionHumanHand.IWrist;
-  remove: boolean;
-  /** The fixed worn-foot reader. */
-  worn: IWristBend;
-  /** Bind the fixed hover used while the shoe slides. */
-  hover: () => IWristBend;
-  /** The pole at the transition between the heel and toe portions. */
-  passing: IWristBend;
-  solve: (
-    moment: IAutoMovieMotionHumanHand.IWrist & {
-      posture: IAutoMovieMotionHumanPosture;
-    },
-  ) => IAutoMovieVector3;
+interface IWardrobeFootBendKey {
+  time: number;
+  bend: IAutoMovieVector3;
 }

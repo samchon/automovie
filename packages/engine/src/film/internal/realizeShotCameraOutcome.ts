@@ -12,6 +12,7 @@ import type {
 import { AutoMovieEngineCamera } from "../AutoMovieEngineCamera";
 import { AutoMovieEngineCameraClearance } from "../AutoMovieEngineCameraClearance";
 import { AutoMovieEngineProjection } from "../AutoMovieEngineProjection";
+import { projectFrustumBox } from "./projectFrustumBox";
 
 /*
  * Grade the live camera at one shot-local second against the contract's
@@ -124,6 +125,10 @@ export namespace realizeShotCameraOutcome {
     let readableSubjects: number = 0;
     let requiredNear: number = Number.POSITIVE_INFINITY;
     let requiredFar: number = Number.NEGATIVE_INFINITY;
+    function readDepth(depth: number): void {
+      requiredNear = Math.min(requiredNear, depth);
+      requiredFar = Math.max(requiredFar, depth);
+    }
     for (const subject of sampleSubjects(t))
       try {
         // A node subject is boxed through its orientation as well as its root,
@@ -132,30 +137,20 @@ export namespace realizeShotCameraOutcome {
         const boxAtPlacement: () => IAutoMovieSubjectBox = subject();
         ++resolvedSubjects;
         const box: IAutoMovieSubjectBox = boxAtPlacement();
-        for (const x of [box.min.x, box.max.x])
-          for (const y of [box.min.y, box.max.y])
-            for (const z of [box.min.z, box.max.z]) {
-              const depth: number = AutoMovieEngineProjection.projectToNdc(
-                resolved,
-                { x, y, z },
-                halfY,
-                aspect,
-                frameFormat.crop,
-              ).depth;
-              requiredNear = Math.min(requiredNear, depth);
-              requiredFar = Math.max(requiredFar, depth);
-            }
         if (
-          AutoMovieEngineProjection.intersectsPerspectiveFrustumBox({
-            camera: resolved,
-            min: box.min,
-            max: box.max,
-            near: camera.near,
-            far: camera.far,
-            halfY,
-            aspect,
-            crop: frameFormat.crop,
-          })
+          projectFrustumBox(
+            {
+              camera: resolved,
+              min: box.min,
+              max: box.max,
+              near: camera.near,
+              far: camera.far,
+              halfY,
+              aspect,
+            },
+            AutoMovieEngineProjection.deliveryCropNdc(frameFormat.crop),
+            readDepth,
+          )
         )
           ++readableSubjects;
       } catch {

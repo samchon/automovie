@@ -65,14 +65,27 @@ export namespace prepareStepLocomotion {
     const first: IAutoMovieVector3 | undefined = route[0]?.via[0] ?? route[0]?.to;
     admitOptions(props);
     const moving: boolean = props.entry === "moving";
-    const alongPath: boolean = props.facing === undefined || props.facing === "path";
+    const authoredFacing: IAutoMovieMotionHumanStep.IMeasureLocomote["facing"] = props.facing;
+    const alongPath: boolean = authoredFacing === undefined || authoredFacing === "path";
     const ordinary: boolean = alongPath && props.face === undefined &&
       (first === undefined || Math.abs(AutoMovieEngineMath.wrapDegrees(heading(origin, first) - yaw)) <= 90);
     // Existing staged walk consumers supply a fixed yaw or arrival heading.
     // Keep their original timing law for a single travelling leg.
-    const fixedWalk: boolean = first !== undefined &&
-      (props.facing === undefined || props.facing === "path" || props.facing.type === "yaw" || props.facing.type === "world") &&
+    const fixedWalk: boolean = props.ground === undefined && first !== undefined &&
+      (authoredFacing === undefined || authoredFacing === "path" ||
+        authoredFacing.type === "yaw" || authoredFacing.type === "world") &&
       (!alongPath || props.face !== undefined);
+    let fixedGroundWalk: boolean = false;
+    if (
+      props.ground !== undefined && first !== undefined && route[0]?.via.length === 0 &&
+      props.face === undefined && authoredFacing !== undefined && authoredFacing !== "path" &&
+      authoredFacing.type === "yaw"
+    ) {
+      const travel: number = heading(origin, first);
+      fixedGroundWalk =
+        Math.abs(AutoMovieEngineMath.wrapDegrees(travel - yaw)) < 90 &&
+        Math.abs(AutoMovieEngineMath.wrapDegrees(travel - authoredFacing.yaw)) < 90;
+    }
     if (
       props.mode === "walk" &&
       !moving &&
@@ -80,11 +93,11 @@ export namespace prepareStepLocomotion {
       props.profile === undefined &&
       (props.medium?.length ?? 0) === 0 &&
       route.length <= 1 &&
-      (ordinary || (props.ground === undefined && fixedWalk))
+      (ordinary || fixedWalk || fixedGroundWalk)
     )
       return undefined;
     if (props.ground !== undefined)
-      throw unsupported("ground", null, "provide one path-facing walk with entry and exit at rest");
+      throw unsupported("ground", null, "walk from rest to rest facing the path, or give one destination ahead of both the entry and fixed yaw");
 
     AutoMovieMotionHumanEntry.base(context, ["standing"]);
     const certify: ReturnType<typeof prepareStepLocomotionTurn.prepare> | undefined =

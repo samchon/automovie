@@ -48,6 +48,7 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    *   or on `land` when the landing root is off standing height.
    * @see https://github.com/samchon/automovie/issues/4440
    * @see https://doi.org/10.1523/JNEUROSCI.05-07-01688.1985
+   * @mechanics delegated
    */
   export function dropFromBranch(
     context: IAutoMovieMotionHumanActionContext<IBranchDrop>,
@@ -131,6 +132,7 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    *   direction or phase length, `affordance` for an incompatible ladder,
    *   landing or entry, or `reach` for an unreachable stance.
    * @see https://github.com/samchon/automovie/issues/4492
+   * @mechanics delegated
    */
   export function climbLadderAccess(
     context: IAutoMovieMotionHumanActionContext<ILadderAccess>,
@@ -151,6 +153,7 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    * @throws {AutoMovieMotionHumanRefusal} For an incompatible ladder or entry,
    *   unreachable holds, an invalid rung count, or insufficient seconds.
    * @see https://github.com/samchon/automovie/issues/4492
+   * @mechanics delegated
    */
   export function climbLadder(
     context: IAutoMovieMotionHumanActionContext<ILadderClimb>,
@@ -171,6 +174,7 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    * @throws {AutoMovieMotionHumanRefusal} For an incompatible tree or entry,
    *   unreachable branch holds, or insufficient seconds.
    * @see https://github.com/samchon/automovie/issues/4537
+   * @mechanics delegated
    */
   export function climbTree(
     context: IAutoMovieMotionHumanActionContext<ITreeClimb>,

@@ -30,6 +30,7 @@ import { HumanObjectCord } from "./HumanObjectCord";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { findHumanProp } from "./findHumanProp";
+import type { prepareHumanPerformanceCuffHandoff } from "./prepareHumanPerformanceCuffHandoff";
 
 /*
  * Sample each fixed boundary once. Each integration span supplies its
@@ -41,6 +42,7 @@ export function prepareHumanPerformanceSoftBoundary(
   bones: HumanPerformanceSoftBoundary.BoneReader,
   dt: number,
   spans: readonly IAutoMovieMotionHumanObject.ISpanEnds[] | undefined,
+  handoff: ReturnType<typeof prepareHumanPerformanceCuffHandoff> | undefined,
 ): (
   declared: readonly IAutoMovieSoftAnchor[],
 ) => (
@@ -67,6 +69,7 @@ export function prepareHumanPerformanceSoftBoundary(
       : bones(domain.skin.actor);
   const fixed: IAutoMovieSoftBodyBoundarySample[] = [];
   const authored: Map<IAutoMovieSoftAnchor, Anchored> = new Map();
+  const translations: IAutoMovieVector3[] = [];
   const base = (k: number): IAutoMovieSoftBodyBoundarySample =>
     (fixed[k] ??= {
       step: k,
@@ -103,15 +106,30 @@ export function prepareHumanPerformanceSoftBoundary(
       if (binding === undefined) continue;
       let read: Anchored | undefined = authored.get(anchor);
       if (read === undefined) {
-        const place: Anchored = prepareAnchor(
+        const prior: Anchored = prepareAnchor(
           state,
           domain,
           bones,
           particle,
           binding,
         );
+        const target: IAutoMovieVector3 | undefined = handoff?.targets.get(particle);
         const samples: IPlaced[] = [];
-        read = (k, t, spanEnds) => (samples[k] ??= place(k, t, spanEnds));
+        if (target === undefined || handoff === undefined)
+          read = (k, t, spanEnds) => (samples[k] ??= prior(k, t, spanEnds));
+        else {
+          const placed: IPlaced = { particle, position: target };
+          read = (k, t, spanEnds) => {
+            if (k < handoff.step) return (samples[k] ??= prior(k, t, spanEnds));
+            if (handoff.velocity === undefined || k === handoff.step) return placed;
+            const translation: IAutoMovieVector3 = (translations[k] ??=
+              AutoMovieEngineVector3.scale(handoff.velocity, (k - handoff.step) * dt));
+            return (samples[k] ??= {
+              particle,
+              position: AutoMovieEngineVector3.add(target, translation),
+            });
+          };
+        }
         authored.set(anchor, read);
       }
       anchors.push(read);

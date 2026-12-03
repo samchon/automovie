@@ -86,10 +86,13 @@ export function snapshotInspectionSurfaces(
       skipped.push(path);
       return;
     }
-    for (const range of ranges)
-      if (!opaqueOnly || drawsOpaque(range.material))
-        triangles += Math.floor((range.end - range.start) / 3);
-    chosen.push({ object, path, ranges });
+    let corners: number = 0;
+    for (const range of ranges) {
+      const complete: number = Math.floor((range.end - range.start) / 3);
+      corners += complete * 3;
+      if (!opaqueOnly || drawsOpaque(range.material)) triangles += complete;
+    }
+    chosen.push({ object, path, ranges, corners });
   });
   if (triangles > triangleBudget)
     return {
@@ -100,33 +103,25 @@ export function snapshotInspectionSurfaces(
   // 2. Read each chosen mesh's posed world triangles and index them.
   const surfaces: snapshotInspectionSurfaces.ISurface[] = [];
   const point: THREE.Vector3 = new THREE.Vector3();
-  for (const { object, path, ranges } of chosen) {
+  for (const { object, path, ranges, corners } of chosen) {
     const index: THREE.BufferAttribute | null = object.geometry.index;
     const count: number = object.geometry.getAttribute("position").count;
-    const posed: Float64Array = new Float64Array(count * 3);
-    const read: Uint8Array = new Uint8Array(count);
     const positions: number[] = [];
     const vertices: number[] = [];
     const materials: THREE.Material[] = [];
+    const append: (vertex: number) => void = prepareAppendVertex(
+      object,
+      point,
+      count,
+      corners,
+      positions,
+    );
     for (const range of ranges) {
       if (opaqueOnly && !drawsOpaque(range.material)) continue;
       for (let i: number = range.start; i + 2 < range.end; i += 3)
         for (let k: number = 0; k < 3; ++k) {
           const vertex: number = index === null ? i + k : index.getX(i + k);
-          if (read[vertex] === 0) {
-            object
-              .getVertexPosition(vertex, point)
-              .applyMatrix4(object.matrixWorld);
-            posed[vertex * 3] = point.x;
-            posed[vertex * 3 + 1] = point.y;
-            posed[vertex * 3 + 2] = point.z;
-            read[vertex] = 1;
-          }
-          positions.push(
-            posed[vertex * 3]!,
-            posed[vertex * 3 + 1]!,
-            posed[vertex * 3 + 2]!,
-          );
+          append(vertex);
           vertices.push(vertex);
           if (k === 0) materials.push(range.material);
         }
@@ -150,6 +145,79 @@ export function snapshotInspectionSurfaces(
     });
   }
   return { success: true, value: { surfaces, skipped, triangles } };
+}
+
+/*
+ * Append a world vertex, sampling each source index at its first drawn corner.
+ * On a small draw range, keep offsets into the emitted positions instead of
+ * allocating pose storage for the full vertex attribute.
+ */
+function prepareAppendVertex(
+  object: THREE.Mesh,
+  point: THREE.Vector3,
+  count: number,
+  corners: number,
+  positions: number[],
+): (vertex: number) => void {
+  function prepareDense(
+    previous?: ReadonlyMap<number, number>,
+  ): (vertex: number) => void {
+    const posed: Float64Array = new Float64Array(count * 3);
+    const read: Uint8Array = new Uint8Array(count);
+    if (previous !== undefined)
+      for (const [vertex, offset] of previous) {
+        posed[vertex * 3] = positions[offset]!;
+        posed[vertex * 3 + 1] = positions[offset + 1]!;
+        posed[vertex * 3 + 2] = positions[offset + 2]!;
+        read[vertex] = 1;
+      }
+    return (vertex: number): void => {
+      if (read[vertex] === 0) {
+        object.getVertexPosition(vertex, point).applyMatrix4(object.matrixWorld);
+        posed[vertex * 3] = point.x;
+        posed[vertex * 3 + 1] = point.y;
+        posed[vertex * 3 + 2] = point.z;
+        read[vertex] = 1;
+      }
+      positions.push(
+        posed[vertex * 3]!,
+        posed[vertex * 3 + 1]!,
+        posed[vertex * 3 + 2]!,
+      );
+    };
+  }
+  // Allow room for map entries before preferring them to packed dense buffers.
+  if (!Number.isSafeInteger(count) || count <= 16 * corners)
+    return prepareDense();
+
+  const offsets: Map<number, number> = new Map();
+  let appendDense: ((vertex: number) => void) | undefined;
+  return (vertex: number): void => {
+    if (appendDense !== undefined) {
+      appendDense(vertex);
+      return;
+    }
+    // Preserve typed-array reads for invalid indices, including a fractional
+    // index whose coordinate offset can still reach a previously posed value.
+    if (!Number.isInteger(vertex) || vertex < 0 || vertex >= count) {
+      appendDense = prepareDense(offsets);
+      offsets.clear();
+      appendDense(vertex);
+      return;
+    }
+    const offset: number | undefined = offsets.get(vertex);
+    if (offset !== undefined) {
+      positions.push(
+        positions[offset]!,
+        positions[offset + 1]!,
+        positions[offset + 2]!,
+      );
+      return;
+    }
+    object.getVertexPosition(vertex, point).applyMatrix4(object.matrixWorld);
+    offsets.set(vertex, positions.length);
+    positions.push(+point.x, +point.y, +point.z);
+  };
 }
 
 /*
@@ -394,4 +462,5 @@ interface ISnapshotInspectionSurfacesChosen {
   object: THREE.Mesh;
   path: string;
   ranges: readDrawnRanges.IRange[];
+  corners: number;
 }

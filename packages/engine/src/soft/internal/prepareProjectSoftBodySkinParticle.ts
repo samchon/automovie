@@ -8,16 +8,13 @@ import { IAutoMovieSoftSkin } from "@automovie/interface";
  *
  * Ported from Jolt Physics (MIT), `SoftBodyMotionProperties.cpp`,
  * `ApplySkinConstraints`; `prepareProjectSoftBodySkin` gives the departures. The
- * back stop runs last, so the particle always leaves outside its sphere.
+ * back stop runs last, so the particle always leaves outside its sphere. Its
+ * posed centre is placed once for the integration's current step.
  */
 export function prepareProjectSoftBodySkinParticle(
   entry: IAutoMovieSoftSkin.IParticle,
   index: number,
-): (
-  predicted: Float64Array<ArrayBufferLike>,
-  target: Float64Array<ArrayBufferLike>,
-  normal: Float64Array<ArrayBufferLike>,
-) => void {
+): () => prepareProjectSoftBodySkinParticle.IProjection {
   const x: number = entry.particle * 3;
   const y: number = x + 1;
   const z: number = x + 2;
@@ -25,14 +22,13 @@ export function prepareProjectSoftBodySkinParticle(
   const syAt: number = sxAt + 1;
   const szAt: number = sxAt + 2;
   if (entry.maxDistance === 0)
-    return (
-      predicted: Float64Array<ArrayBufferLike>,
-      target: Float64Array<ArrayBufferLike>,
-    ): void => {
-      predicted[x] = target[sxAt];
-      predicted[y] = target[syAt];
-      predicted[z] = target[szAt];
-    };
+    return () => ({
+      project: (predicted, target): void => {
+        predicted[x] = target[sxAt];
+        predicted[y] = target[syAt];
+        predicted[z] = target[szAt];
+      },
+    });
   // An unbounded `maxDistance` squares to infinity, which no offset exceeds,
   // so only the back stop acts.
   const limit: number = entry.maxDistance * entry.maxDistance;
@@ -45,11 +41,10 @@ export function prepareProjectSoftBodySkinParticle(
           reach: declared.distance + declared.radius,
           squared: declared.radius * declared.radius,
         };
-  return (
+  function clamp(
     predicted: Float64Array<ArrayBufferLike>,
     target: Float64Array<ArrayBufferLike>,
-    normal: Float64Array<ArrayBufferLike>,
-  ): void => {
+  ): void {
     const sx: number = target[sxAt];
     const sy: number = target[syAt];
     const sz: number = target[szAt];
@@ -63,24 +58,60 @@ export function prepareProjectSoftBodySkinParticle(
       predicted[y] = sy + oy * scale;
       predicted[z] = sz + oz * scale;
     }
+  }
 
-    const nx: number = normal[sxAt];
-    const ny: number = normal[syAt];
-    const nz: number = normal[szAt];
-    if (backStop === null || (nx === 0 && ny === 0 && nz === 0)) return;
-    const { reach, radius } = backStop;
-    const cx: number = sx - nx * reach;
-    const cy: number = sy - ny * reach;
-    const cz: number = sz - nz * reach;
-    const dx: number = predicted[x] - cx;
-    const dy: number = predicted[y] - cy;
-    const dz: number = predicted[z] - cz;
-    const squared: number = dx * dx + dy * dy + dz * dz;
-    if (squared >= backStop.squared) return;
-    const length: number = Math.sqrt(squared);
-    const scale: number = length > 0 ? radius / length : 0;
-    predicted[x] = cx + (length > 0 ? dx * scale : nx * radius);
-    predicted[y] = cy + (length > 0 ? dy * scale : ny * radius);
-    predicted[z] = cz + (length > 0 ? dz * scale : nz * radius);
+  if (backStop === null) return () => ({ project: clamp });
+  const { reach, radius, squared: radiusSquared } = backStop;
+  return () => {
+    let active: boolean = false;
+    let nx: number = 0;
+    let ny: number = 0;
+    let nz: number = 0;
+    let cx: number = 0;
+    let cy: number = 0;
+    let cz: number = 0;
+    return {
+      placeBackStop: (target, normal): void => {
+        nx = normal[sxAt];
+        ny = normal[syAt];
+        nz = normal[szAt];
+        active = nx !== 0 || ny !== 0 || nz !== 0;
+        if (!active) return;
+        cx = target[sxAt] - nx * reach;
+        cy = target[syAt] - ny * reach;
+        cz = target[szAt] - nz * reach;
+      },
+      project: (predicted, target): void => {
+        clamp(predicted, target);
+        if (!active) return;
+        const dx: number = predicted[x] - cx;
+        const dy: number = predicted[y] - cy;
+        const dz: number = predicted[z] - cz;
+        const squared: number = dx * dx + dy * dy + dz * dz;
+        if (squared >= radiusSquared) return;
+        const length: number = Math.sqrt(squared);
+        const scale: number = length > 0 ? radius / length : 0;
+        predicted[x] = cx + (length > 0 ? dx * scale : nx * radius);
+        predicted[y] = cy + (length > 0 ? dy * scale : ny * radius);
+        predicted[z] = cz + (length > 0 ? dz * scale : nz * radius);
+      },
+    };
   };
+}
+
+export namespace prepareProjectSoftBodySkinParticle {
+  /* One particle's projection for an independent integration. */
+  export interface IProjection {
+    /* Place an enabled back stop at the current step's skin. */
+    placeBackStop?: (
+      target: Float64Array<ArrayBufferLike>,
+      normal: Float64Array<ArrayBufferLike>,
+    ) => void;
+
+    /* Apply the distance limit, then the placed back stop. */
+    project: (
+      predicted: Float64Array<ArrayBufferLike>,
+      target: Float64Array<ArrayBufferLike>,
+    ) => void;
+  }
 }

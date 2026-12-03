@@ -69,8 +69,9 @@ export function prepareProjectileRoundContact(
     squaredRadius: F.IMotionKeyFraction,
   ): number | undefined {
     const aTime: number = firstRoot(squaredGap(relative, squaredRadius));
+    if (aTime === span.start) return aTime;
     const squaredLength: F.IMotionKeyFraction = dot(axis, axis);
-    if (squaredLength.numerator === 0n || aTime === span.start) return aTime;
+    if (squaredLength.numerator === 0n) return aTime;
     const bTime: number = firstRoot(
       squaredGap(shift(relative, axis), squaredRadius),
     );
@@ -130,12 +131,17 @@ export function prepareProjectileRoundContact(
           )
         : capsule(relative, add(first, second), squaredRadius);
 
+    // An opening vertex hit already owns the first possible second.
+    let earlier: number = firstRoot(squaredGap(relative, squaredRadius));
+    if (earlier === span.start) return earlier;
     const atFirst: QuadraticPath = shift(relative, first);
+    earlier = Math.min(earlier, firstRoot(squaredGap(atFirst, squaredRadius)));
+    if (earlier === span.start) return earlier;
     const atSecond: QuadraticPath = shift(relative, second);
-    let earlier: number = Math.min(
-      firstRoot(squaredGap(relative, squaredRadius)),
-      firstRoot(squaredGap(atFirst, squaredRadius)),
-      firstRoot(squaredGap(atSecond, squaredRadius)),
+    earlier = Math.min(earlier, firstRoot(squaredGap(atSecond, squaredRadius)));
+    if (earlier === span.start) return earlier;
+    earlier = Math.min(
+      earlier,
       firstRoot(squaredGap(shift(atFirst, second), squaredRadius)),
     );
     if (earlier === span.start) return earlier;
@@ -227,8 +233,9 @@ export function prepareProjectileRoundContact(
   }
 
   function firstRoot(gap: readonly F.IMotionKeyFraction[]): number {
+    // At the opening second the squared gap is its constant coefficient.
+    if (gap[0]!.numerator <= 0n) return span.start;
     const roots = solveUnitPolynomialRoots.encloseUnitPolynomialRoots(gap, span.start, span.end, epoch, duration);
-    if (roots.atStart <= 0) return span.start;
     return roots.interior[0]?.end ?? (roots.atEnd === 0 ? span.end : Infinity);
   }
 

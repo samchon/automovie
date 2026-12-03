@@ -28,9 +28,11 @@ import { TestValidator } from "@nestia/e2e";
  * 6. Two unit spheres 1e200 m apart have a gap within 1e185 m of 1e200 m.
  * 7. A sphere of radius 1e-200 m sits 3e-200 m from a cube's centre on its
  *    X axis. The face at X = 1e-200 m leaves a gap in [0.999e-200, 1.001e-200] m.
+ *    Preparation reads the X extent at most once per corner and once for
+ *    the solid query's copy.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes the fixed capsule placement, reused hull geometry and pair distance at extreme scales.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares a capsule reader before mutating its parent. Counts hull reads during preparation and across shuffled queries. Reads the prepared pairs where squared distances overflow or underflow.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares a capsule reader before mutating its parent. Counts hull reads during preparation and across shuffled queries, and box extent reads while preparing a pair. Reads pairs where squared distances overflow or underflow.
  * @evidence contracts/development/testing.md#independent-expectations The capsule centre, half-length and radius give the point gaps directly. The sphere pair subtracts both radii from the centre separation. The tiny sphere's surface is 1e-200 m beyond the cube's right face.
  */
 export function test_engine_physics_physical_shape_distance_preparation(): void {
@@ -159,12 +161,20 @@ export function test_engine_physics_physical_shape_distance_preparation(): void 
     rotation: identity.rotation,
   });
 
+  let tinyXReads: number = 0;
   const tinyBox: IAutoMoviePhysicalShape = {
     kind: "box",
     id: "tiny-box",
     material: "solid",
     transform: identity,
-    halfExtents: { x: 1e-200, y: 1e-200, z: 1e-200 },
+    halfExtents: {
+      get x(): number {
+        ++tinyXReads;
+        return 1e-200;
+      },
+      y: 1e-200,
+      z: 1e-200,
+    },
   };
   const tinySphere: IAutoMoviePhysicalShape = {
     ...sphere,
@@ -174,6 +184,10 @@ export function test_engine_physics_physical_shape_distance_preparation(): void 
   const tinyPair = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
     tinyBox,
     tinySphere,
+  );
+  TestValidator.predicate(
+    "box preparation shares the signed corners",
+    tinyXReads <= 9,
   );
   const tiny: number = tinyPair(identity, {
     position: { x: 3e-200, y: 0, z: 0 },

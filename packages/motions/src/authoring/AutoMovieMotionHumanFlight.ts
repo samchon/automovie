@@ -318,11 +318,14 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ISolve,
   ): IAutoMovieMotionHumanFlight.ISolved {
-    if ((props.apex === undefined) === (props.duration === undefined))
+    const apex: number | undefined = typeof props.apex === "object"
+      ? props.apex.share * (context.body.measure.thigh + context.body.measure.shank)
+      : props.apex;
+    if ((apex === undefined) === (props.duration === undefined))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "apex",
-        value: props.apex ?? null,
+        value: apex ?? null,
         reason:
           "a flight between two points is fixed by its apex or by its time, and exactly one must be given",
         fix: "give either apex or duration",
@@ -338,24 +341,24 @@ export namespace AutoMovieMotionHumanFlight {
     const rise: number = to.y - from.y;
     let vy: number;
     let duration: number;
-    if (props.apex !== undefined) {
-      positive("apex", props.apex, "m");
-      if (props.apex < rise)
+    if (apex !== undefined) {
+      positive("apex", apex, "m");
+      if (apex < rise)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "apex",
-          value: props.apex,
+          value: apex,
           feasible: {
             kind: "range",
             minimum: rise,
             maximum: null,
             unit: "m",
           },
-          reason: `the arrival lies ${rise.toFixed(3)} m above the take-off, higher than the ${props.apex.toFixed(3)} m apex`,
+          reason: `the arrival lies ${rise.toFixed(3)} m above the take-off, higher than the ${apex.toFixed(3)} m apex`,
           fix: "jump higher, or aim lower",
         });
-      vy = Math.sqrt(2 * g * props.apex);
-      duration = (vy + Math.sqrt(2 * g * (props.apex - rise))) / g;
+      vy = Math.sqrt(2 * g * apex);
+      duration = (vy + Math.sqrt(2 * g * (apex - rise))) / g;
     } else {
       duration = props.duration!;
       positive("seconds", duration, "s");
@@ -388,7 +391,10 @@ export namespace AutoMovieMotionHumanFlight {
    * reads the incoming side at `end`. The fit checks angular error at the
    * quarter, half and three-quarter points of each span. An opaque posture
    * reader can vary between those checks. With `land`, the part emits `land`
-   * at `end`.
+   * at `end`. An explicit-velocity arc under positive gravity that spans the
+   * whole action without a named landing hands the next action an airborne
+   * entry. Use {@link land} in the next action to absorb the incoming velocity
+   * and open its foot plants.
    *
    * @param context The occurrence's context.
    * @param props The phases, the window, the take-off velocity, the flying
@@ -470,6 +476,12 @@ export namespace AutoMovieMotionHumanFlight {
     const heading: IAutoMovieQuaternion = humanPostureHeading(takeoff);
     const parts: readonly IAutoMovieMotionHumanPreparedPart[] =
       context.beneath ?? [];
+    const airborne: boolean =
+      start === 0 &&
+      end === props.phases.end &&
+      g > 0 &&
+      props.velocity !== undefined &&
+      props.land === undefined;
     return prepareHumanPart({
       tracks: [
         {
@@ -510,6 +522,7 @@ export namespace AutoMovieMotionHumanFlight {
         props.land === undefined
           ? []
           : [{ name: "land", time: end }],
+      ...(airborne ? { ends: { kind: "airborne" as const } } : {}),
     });
   }
 
@@ -983,6 +996,9 @@ export namespace AutoMovieMotionHumanFlight {
     const { entry, path }: IPreparedFallAt = prepareFallAt(context, props, start);
     return {
       measure: { ...path.measure },
+      inflatedDuration: props.canopy === undefined
+        ? 0
+        : path.measure.land - path.measure.open - props.canopy.inflation,
       place<Instant extends string>(
         window: IAutoMovieMotionHumanFlight.IFallWindow<Instant>,
       ): IAutoMovieMotionHumanPreparedPart {

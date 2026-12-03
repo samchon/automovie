@@ -11,6 +11,7 @@ import type {
   IAutoMoviePlantChain,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IPreparedLimbJoints } from "./IPreparedLimbJoints";
@@ -21,6 +22,7 @@ import { preparePlacePreparedBone } from "./placePreparedBone";
 import { prepareReadPreparedLimbFrame } from "./readPreparedLimbFrame";
 import { prepareReadPreparedScalar } from "./readPreparedScalar";
 import { prepareReadPreparedWeight } from "./readPreparedWeight";
+import { prepareReadPreparedVector } from "./readPreparedVector";
 
 /*
  * Close a limb of the posture read on its goal's live frame.
@@ -37,6 +39,8 @@ export function prepareLayPreparedLimb(
     prepareReadPreparedLimbFrame(track);
   const swivel: (t: number) => number = prepareReadPreparedScalar(track.swivel);
   const twist: (t: number) => number = prepareReadPreparedScalar(track.twist);
+  const wrist: ((t: number) => IAutoMovieVector3) | undefined =
+    track.wrist === undefined ? undefined : prepareReadPreparedVector(track.wrist);
   const weight: (t: number) => number = prepareReadPreparedWeight(track);
   const carry: ReturnType<typeof prepareCarryPreparedFrame> =
     prepareCarryPreparedFrame(track.source);
@@ -77,6 +81,7 @@ export function prepareLayPreparedLimb(
       rotation: goal.rotation,
       swivel: swivel(t),
       twist: twist(t),
+      ...(wrist === undefined ? {} : { wrist: wrist(t) }),
     });
     const whole: number = weight(t);
     return {

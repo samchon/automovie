@@ -1,4 +1,8 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -112,6 +116,7 @@ interface IPreferredAnchorsItem {
  * measured quiet-foot normals.
  * Parameter braced: Whether both hands brace on a rigid aid frame through the
  * plan, so the fit keeps the preferred posture's roll (`BRACED`).
+ * Parameter fixedStation: A contact whose authored point must remain fixed.
  * Returns: The solver of one key.
  */
 export function prepareSupportKeySolved(
@@ -119,6 +124,7 @@ export function prepareSupportKeySolved(
   miss: number,
   form: SupportContactForm = prepareSupportContactForm(body),
   braced: boolean = false,
+  fixedStation?: (contact: ISupportContactPlaced) => boolean,
 ): SupportKeySolve {
   const heels: ReturnType<typeof prepareSupportKeyHeels> =
     prepareSupportKeyHeels(body, miss);
@@ -297,13 +303,37 @@ export function prepareSupportKeySolved(
         if (!misses(paired)) result = paired;
       }
     }
+    const stations: readonly boolean[] | undefined =
+      fixedStation === undefined ? undefined : contacts.map(fixedStation);
+    const stationMiss: number = (1000 * AutoMovieEngineFilmTolerance.SITE) / 2;
+    if (
+      stations?.some((fixed, k) =>
+        fixed && result.residuals[k]!.point > stationMiss,
+      ) === true
+    ) {
+      // Get close with the ordinary support fit first. Then refine only when
+      // it left a material station outside the slip budget. Contact angles
+      // keep their ordinary soft preference.
+      const angles: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [];
+      const locked = holding.map(
+        (target, k): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
+          if (stations[k] !== true) return target;
+          const { normal, rotation, ...point } = target;
+          if (normal !== undefined || rotation !== undefined)
+            angles.push({ ...target, axes: [] });
+          return { ...point, required: true };
+        },
+      );
+      result = fitted([...locked, ...angles], result.posture);
+    }
     result.residuals.forEach((r: SupportKeyResidual, k: number): void => {
-      if (k < contacts.length && points[k] !== null && r.point > miss)
+      const limit: number = stations?.[k] === true ? stationMiss : miss;
+      if (k < contacts.length && points[k] !== null && r.point > limit)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "stances",
           value: r.point,
-          reason: `the ${contacts[k]!.part} misses its target by ${r.point.toFixed(1)} mm at ${label}, past the ${miss} mm a contact may miss by`,
+          reason: `the ${contacts[k]!.part} misses its target by ${r.point.toFixed(1)} mm at ${label}, past the ${limit} mm a contact may miss by`,
           fix: "move the target nearer the stance's other contacts, or add a stance between",
         });
     });

@@ -43,7 +43,7 @@ export namespace HumanSupportCarry {
    * Bind a fixed posture transform to both full and selective plan reads.
    */
   export function transformPosture(
-    plan: IAutoMovieMotionHumanActionPlan,
+    plan: Pick<IAutoMovieMotionHumanActionPlan, "posture" | "preparePosture">,
     transform: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,

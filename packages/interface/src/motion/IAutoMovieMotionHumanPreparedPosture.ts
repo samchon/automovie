@@ -1,3 +1,4 @@
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
@@ -111,15 +112,62 @@ export interface IAutoMovieMotionHumanPreparedPosture
    *
    * @param prepareBones Prepares a displayed bone demand on the film clock.
    * @param interval The film seconds the placed action plays, both included.
+   * @param translation The world motion of a complete rigid display over
+   *   the requested half-open film window, when its prepared cells certify it. An
+   *   anchor selects an earlier placed action instead of this action.
    */
   verifyDisplayed?: (
     prepareBones: IAutoMovieMotionHumanPerformerReader["prepareBones"],
     interval: IAutoMovieMotionHumanActionPlan.IDisplayedInterval,
+    translation?: (
+      window: IAutoMovieMotionHumanActionPlan.IDisplayedInterval,
+      anchor?: string,
+    ) => IAutoMovieMotionHumanPreparedPosture.IRigidTranslation | undefined,
   ) => void;
 }
 
 /** Related types for the prepared posture track. */
 export namespace IAutoMovieMotionHumanPreparedPosture {
+  /** World translation up to a constant position over one certified film window. */
+  export interface IRigidTranslation {
+    /** One affine or quadratic cell, or the minimum-jerk cells the window touches. */
+    readonly cells: readonly [
+      first: IRigidTranslationCell,
+      ...following: IRigidTranslationCell[],
+    ];
+  }
+
+  /** A directly prepared world root cell used in a rigid display proof. */
+  export interface IRigidTranslationCell {
+    /** Film second at the polynomial's origin. */
+    readonly origin: number;
+
+    /** Coefficient of elapsed film seconds from the origin, world metres per second. */
+    readonly linear: IAutoMovieVector3;
+
+    /** Coefficient of squared elapsed seconds, half the world acceleration. */
+    readonly quadratic: IAutoMovieVector3;
+
+    /** The higher powers and closing film second of a single minimum-jerk cell. */
+    readonly minimumJerk?: IMinimumJerkTranslation;
+  }
+
+  /** The moving terms above degree two in a directly prepared root stop cell. */
+  export interface IMinimumJerkTranslation {
+    /** Last second of the cell on the film clock. */
+    readonly end: number;
+
+    /** World root position at the origin, for comparing body separation across stops. */
+    readonly position: IAutoMovieVector3;
+
+    /** Coefficients of the third, fourth and fifth powers of seconds from the origin. */
+    readonly terms: readonly [
+      cubic: IAutoMovieVector3,
+      quartic: IAutoMovieVector3,
+      quintic: IAutoMovieVector3,
+    ];
+  }
+
   /** Operations supplied by a trajectory prepared on the placed action. */
   export interface IPlacement {
     /** Write the prepared joints after composing the displayed pose. */

@@ -32,6 +32,7 @@ import {
   type IPrepareSupportLiftTrajectoryTrajectory,
 } from "./prepareSupportLiftTrajectory";
 import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
+import type { prepareSupportStationInterval } from "./prepareSupportStationInterval";
 import { prepareSupportKeyBlended } from "./supportKey";
 import {
   prepareSupportContactPoints,
@@ -73,6 +74,7 @@ import type { ISupportInterval } from "./ISupportInterval";
  * Parameter bind: The exact reader of a shared contact's named material, when
  * given.
  * Parameter floor: The unchanged body's prepared floor bound, shared by the plan.
+ * Parameter station: The prepared projection onto retained fixed stations.
  * Returns: The interior writer between a key and the key after it, by the
  * entry-time contact lookup, which may observe an unsettled schedule.
  */
@@ -81,6 +83,7 @@ export function prepareSupportInterval(
   socket?: PrepareSupportHeldFramesSocket,
   bind?: PrepareSupportIntervalMaterial,
   floor: Floor = prepareHumanFloorRestHeight(body),
+  station?: ReturnType<typeof prepareSupportStationInterval>,
 ): (a: IKey, b: IKey, place: SupportContactPlace) => ISupportInterval {
   const framesOf: ReturnType<typeof prepareSupportHeldFrames> =
     prepareSupportHeldFrames(body, socket);
@@ -175,7 +178,10 @@ export function prepareSupportInterval(
             },
           };
     };
-    return pinned.material ? { write } : resting(a, b, write);
+    const observed = station === undefined || a.posture === b.posture
+      ? write
+      : station(a, b, common, place, write);
+    return pinned.material ? { write: observed } : resting(a, b, observed);
   };
 }
 

@@ -219,16 +219,21 @@ export namespace AutoMovieEngineMotionCrowd {
               ),
         capacity: steerAutoMovieCrowdGeometry.prepareCapacity(top),
         cap: steerAutoMovieCrowdGeometry.prepareDiscs(radius),
-        meets: radii.map((other: number): IMeeting => {
-          const summed: number = radius + other;
-          return {
-            radii: summed,
-            discs: steerAutoMovieCrowdGeometry.prepareDiscs(summed),
-            change: steerAutoMovieCrowdGeometry.prepareChange(summed, t0, h),
-          };
-        }),
       };
     });
+
+    // Pairs with the same summed radius share both laws, once they meet the horizon cut.
+    const meetings: Map<number, IMeeting> = new Map();
+    function meetingOf(radius: number): IMeeting {
+      const found: IMeeting | undefined = meetings.get(radius);
+      if (found !== undefined) return found;
+      const meeting: IMeeting = {
+        discs: steerAutoMovieCrowdGeometry.prepareDiscs(radius),
+        change: steerAutoMovieCrowdGeometry.prepareChange(radius, t0, h),
+      };
+      meetings.set(radius, meeting);
+      return meeting;
+    }
 
     // The widest radius, for the neighbour cut.
     const widest: number = Math.max(...radii);
@@ -246,14 +251,25 @@ export namespace AutoMovieEngineMotionCrowd {
     function placeObstacle(
       corners: readonly IAutoMovieVector3[],
       velocity: IAutoMovieVector3,
+      deferLine: boolean = false,
     ): IPlaced {
       const edges: readonly steerAutoMovieCrowdGeometry.IEdge[] =
         steerAutoMovieCrowdGeometry.edgesOf(corners);
+      const distance: IPlaced["distance"] =
+        steerAutoMovieCrowdGeometry.prepareSignedDistance(edges);
+      const polygon: IPlaced["polygon"] =
+        steerAutoMovieCrowdGeometry.preparePolygon(edges);
+      // Only moving placements own their corners beyond this call.
+      if (!deferLine)
+        return { velocity, distance, polygon, line: prepareObstacle(corners) };
+      let line: steerAutoMovieCrowdGeometry.IObstacle | undefined;
       return {
         velocity,
-        distance: steerAutoMovieCrowdGeometry.prepareSignedDistance(edges),
-        polygon: steerAutoMovieCrowdGeometry.preparePolygon(edges),
-        line: prepareObstacle(corners),
+        distance,
+        polygon,
+        get line(): steerAutoMovieCrowdGeometry.IObstacle {
+          return (line ??= prepareObstacle(corners));
+        },
       };
     }
     const obstacleReaders: readonly IObstacleReader[] = obstacles.map(
@@ -265,7 +281,8 @@ export namespace AutoMovieEngineMotionCrowd {
         const footprint = steerAutoMovieCrowdGeometry.prepareFootprint(obstacle);
         const velocity = steerAutoMovieCrowdGeometry.prepareVelocity(obstacle);
         return {
-          place: (t: number): IPlaced => placeObstacle(footprint(t), velocity(t)),
+          place: (t: number): IPlaced =>
+            placeObstacle(footprint(t), velocity(t), true),
           distanceAt: (t: number): steerCrowdContacts.Distance =>
             steerAutoMovieCrowdGeometry.prepareSignedDistance(
               steerAutoMovieCrowdGeometry.edgesOf(footprint(t)),
@@ -310,6 +327,8 @@ export namespace AutoMovieEngineMotionCrowd {
         acceleration === undefined || placed.length === 0
           ? undefined
           : { x: 0, z: 0 };
+      const meetingIndices: number[] = [];
+      const meetingLaws: IMeeting[] = [];
       for (const [k, agent] of walkers.entries()) {
         if (t < agent.start) continue;
         const px: number = x[4 * k]!;
@@ -355,17 +374,20 @@ export namespace AutoMovieEngineMotionCrowd {
         let az: number = (want.speed * ez - vz) / tau;
 
         // Keep the agents in horizon reach in canonical order for the projection.
-        const meeting: number[] = [];
+        meetingIndices.length = 0;
+        meetingLaws.length = 0;
         for (const j of reach) {
-          const pair: IMeeting = agent.meets[j]!;
           const qx: number = x[4 * j]!;
           const qz: number = x[4 * j + 1]!;
           const wx: number = x[4 * j + 2]!;
           const wz: number = x[4 * j + 3]!;
           const separation: number = Math.hypot(qx - px, qz - pz);
-          const gap: number = separation - pair.radii;
+          const radius: number = agent.radius + radii[j]!;
+          const gap: number = separation - radius;
           if (!(gap <= Math.hypot(vx - wx, vz - wz) * t0)) continue;
-          meeting.push(j);
+          const pair: IMeeting = meetingOf(radius);
+          meetingIndices.push(j);
+          meetingLaws.push(pair);
           const hit: steerAutoMovieCrowdGeometry.IHit | null = pair.discs(
             px,
             pz,
@@ -448,10 +470,11 @@ export namespace AutoMovieEngineMotionCrowd {
           if (line !== null) lines.push(line);
         }
         const hard: number = lines.length;
-        for (const j of meeting) {
+        for (let index: number = 0; index < meetingIndices.length; ++index) {
+          const j: number = meetingIndices[index]!;
           const other: IWalker = walkers[j]!;
-          const change: steerAutoMovieCrowdGeometry.IChange = agent.meets[
-            j
+          const change: steerAutoMovieCrowdGeometry.IChange = meetingLaws[
+            index
           ]!.change(
             px,
             pz,
@@ -549,13 +572,24 @@ export namespace AutoMovieEngineMotionCrowd {
     const { arrival, contacts }: steerCrowdContacts.IResult =
       steerCrowdContacts(seated, obstacleDistances, trajectory);
 
+    // Agent readers at one film second share the interpolated crowd state.
+    let sampledAt: number | undefined;
+    let sampledState: readonly number[] | undefined;
+    function sampleState(t: number): readonly number[] {
+      if (sampledState === undefined || !Object.is(sampledAt, t)) {
+        sampledState = trajectory.at(t).x;
+        sampledAt = t;
+      }
+      return sampledState;
+    }
+
     return {
       trajectories: seated.map(
         (
           { slot }: steerCrowdContacts.ISeated,
           i: number,
         ): IAutoMovieCrowdAgent.ITrajectory => ({
-          at: prepareAt(trajectory, slot),
+          at: prepareAt(sampleState, slot),
           arrival: arrival[i]!,
         }),
       ),
@@ -683,12 +717,12 @@ export namespace AutoMovieEngineMotionCrowd {
    * A reader of one agent's place and velocity.
    */
   function prepareAt(
-    trajectory: ISteerCrowdTrajectory,
+    sampleState: (t: number) => readonly number[],
     slot: number,
   ): (t: number) => ISteerCrowdAtResult {
     const first: number = 4 * slot;
     return (t: number): ISteerCrowdAtResult => {
-      const state: readonly number[] = trajectory.at(t).x;
+      const state: readonly number[] = sampleState(t);
       return {
         position: { x: state[first]!, y: 0, z: state[first + 1]! },
         velocity: { x: state[first + 2]!, y: 0, z: state[first + 3]! },
@@ -769,22 +803,12 @@ export namespace AutoMovieEngineMotionCrowd {
      * Its first contact with a corner.
      */
     cap: steerAutoMovieCrowdGeometry.IDiscs;
-
-    /*
-     * What it reads of each agent, in canonical order.
-     */
-    meets: readonly IMeeting[];
   }
 
   /*
-   * What one agent reads of another.
+   * The two meeting laws for one summed disc radius.
    */
   interface IMeeting {
-    /*
-     * Their radii summed, metres.
-     */
-    radii: number;
-
     /*
      * Their first contact.
      */

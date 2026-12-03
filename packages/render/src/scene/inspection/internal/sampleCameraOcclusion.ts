@@ -116,18 +116,39 @@ export function sampleCameraOcclusion(
         .subVectors(interior, raycaster.ray.origin)
         .normalize();
       if (raycaster.ray.direction.lengthSq() === 0) continue;
-      const intersections: Intersection[] = raycaster
-        .intersectObjects(candidates, false)
-        .filter((hit: Intersection): boolean =>
-          frustum.containsPoint(hit.point),
-        );
-      const subject: Intersection | undefined = intersections.find(
-        (hit: Intersection): boolean => targetMeshes.has(hit.object),
-      );
+      const intersections: Intersection[] = [];
+      // Match Three's nonrecursive raycast order so ties keep the first hit.
+      for (const mesh of candidates)
+        if (mesh.layers.test(raycaster.layers))
+          mesh.raycast(raycaster, intersections);
+      let subject: Intersection | undefined;
+      let blocker: Intersection | undefined;
+      for (const hit of intersections) {
+        if (!(hit.distance >= 0)) {
+          // Degenerate native hits keep Three's distance sort semantics.
+          intersections.sort(
+            (left: Intersection, right: Intersection): number =>
+              left.distance - right.distance,
+          );
+          const contained: Intersection[] = intersections.filter(
+            (entry: Intersection): boolean => frustum.containsPoint(entry.point),
+          );
+          subject = contained.find(
+            (entry: Intersection): boolean => targetMeshes.has(entry.object),
+          );
+          blocker = contained.find(
+            (entry: Intersection): boolean => !targetMeshes.has(entry.object),
+          );
+          break;
+        }
+        if (!frustum.containsPoint(hit.point)) continue;
+        if (targetMeshes.has(hit.object)) {
+          if (subject === undefined || hit.distance < subject.distance)
+            subject = hit;
+        } else if (blocker === undefined || hit.distance < blocker.distance)
+          blocker = hit;
+      }
       if (subject === undefined) continue;
-      const blocker: Intersection | undefined = intersections.find(
-        (hit: Intersection): boolean => !targetMeshes.has(hit.object),
-      );
       const epsilon: number =
         32 * Number.EPSILON * Math.max(1, subject.distance);
       if (

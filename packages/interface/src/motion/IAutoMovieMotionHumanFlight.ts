@@ -327,16 +327,26 @@ export namespace IAutoMovieMotionHumanFlight {
     end: IAutoMovieMotionFrameTarget;
 
     /**
-     * The highest point's height above `from`, metres; positive, and at least
-     * the rise to `to`. Absent when `seconds` is given.
+     * The highest point's height above `from`, metres or a share of the
+     * performer's leg length; positive, and at least the rise to `to`.
+     * Absent when `duration` is given.
      */
-    apex?: number;
+    apex?: number | ILegApex;
 
     /**
      * The flight's seconds from `from` to `to`; positive. Absent when `apex`
      * is given.
      */
     duration?: number;
+  }
+
+  /** A take-off apex scaled to the thigh and shank's combined length. */
+  export interface ILegApex {
+    /** The body measurement used to scale the apex. */
+    type: "leg-length";
+
+    /** The positive share of the measurement. */
+    share: number;
   }
 
   /** A ballistic flight solved in closed form. */
@@ -727,6 +737,9 @@ export namespace IAutoMovieMotionHumanFlight {
   export interface IPreparedFall {
     /** Opening, landing and speed from the prepared exit. */
     readonly measure: Readonly<IAutoMovieMotionHumanFlightFallen>;
+
+    /** Seconds between full canopy inflation and landing, zero without a canopy. */
+    readonly inflatedDuration: number;
 
     /** Lay out the fall from its prepared exit and add the window's posture keys. */
     place<Instant extends string>(

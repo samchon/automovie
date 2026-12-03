@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { physicalShapeFrame } from "./physicalShapeFrame";
 
 /*
  * Prepare the placing of a convex collider for its support readings. Godot's
@@ -14,7 +15,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  * GetSupportFunction likewise binds one collider.
  */
 export function preparePlaceShapeSupport(
-  shape: IAutoMoviePhysicalShape,
+  shape: Pick<IAutoMoviePhysicalShape, "transform">,
 ): (pose: IAutoMovieRigidTransform) => preparePlaceShapeSupport.IPlacedShapeSupport {
   const own: IAutoMovieRigidTransform = shape.transform;
   return (pose) => {
@@ -26,11 +27,7 @@ export function preparePlaceShapeSupport(
       pose.position,
       AutoMovieEngineQuaternion.rotateVector(pose.rotation, own.position),
     );
-    return {
-      rotation,
-      centre,
-      inverse: AutoMovieEngineQuaternion.inverse(rotation),
-    };
+    return preparePlaceShapeSupport.fromFrame(rotation, centre);
   };
 }
 
@@ -38,9 +35,19 @@ export namespace preparePlaceShapeSupport {
   /*
    * A convex collider placed in the world, read by any number of directions.
    */
-  export interface IPlacedShapeSupport {
-    rotation: IAutoMovieQuaternion;
-    centre: IAutoMovieVector3;
+  export interface IPlacedShapeSupport extends physicalShapeFrame.IFrame {
     inverse: IAutoMovieQuaternion;
+  }
+
+  /* Bind support directions to a shape frame already composed for this pose. */
+  export function fromFrame(
+    rotation: IAutoMovieQuaternion,
+    centre: IAutoMovieVector3,
+  ): IPlacedShapeSupport {
+    return {
+      rotation,
+      centre,
+      inverse: AutoMovieEngineQuaternion.inverse(rotation),
+    };
   }
 }

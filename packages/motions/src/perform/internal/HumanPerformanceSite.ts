@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -12,6 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { readStagedHangHold } from "../../compose/internal/stagedHangHold";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import type { IHumanPerformancePropSnapshot } from "./HumanPerformancePropSnapshot";
@@ -50,10 +52,25 @@ export function prepareHumanPerformanceSite(
         fix: "name a prop of the performance",
       });
     };
-  return prepareHumanPropSites(
-    state,
-    HumanPerformanceRead.prepareProp(self, subject),
-  )(id);
+  const frame: IAutoMovieMotionHumanPropReader["frame"] =
+    HumanPerformanceRead.prepareProp(self, subject);
+  const staged: ReturnType<typeof readStagedHangHold> = readStagedHangHold(subject, id);
+  if (staged === undefined) return prepareHumanPropSite(state, frame, id);
+
+  const base: ReturnType<typeof prepareHumanPropSite> =
+    prepareHumanPropSite(state, frame, staged.of.site);
+  const { transform, axes } = staged;
+  return prepareHumanPropSite(state, frame, id, (t): IAutoMovieRigidTransform => {
+    const here: IAutoMovieRigidTransform = base(t);
+    return axes === "world"
+      ? {
+          position: AutoMovieEngineVector3.add(here.position, transform.position),
+          rotation: AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(here.rotation, transform.rotation),
+          ),
+        }
+      : AutoMovieEngineRigidTransform.prepareCompose(here)(transform);
+  });
 }
 
 /* The named site readers of a resolved prop, using its displayed frame. */
@@ -76,6 +93,7 @@ function prepareHumanPropSite(
   state: IAutoMovieMotionHumanPerformanceState.IPropState,
   frame: IAutoMovieMotionHumanPropReader["frame"],
   id: string,
+  fallback?: (t: number) => IAutoMovieRigidTransform,
 ): (
   t: number,
   sampled?: IHumanPerformancePropSnapshot,
@@ -126,7 +144,8 @@ function prepareHumanPropSite(
     const translation: IAutoMovieVector3 | undefined =
       site?.frame.translation ??
       (external === undefined && sampled?.external !== true ? stated : undefined);
-    if (translation === undefined)
+    if (translation === undefined) {
+      if (fallback !== undefined) return fallback(t);
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
         axis: "point",
@@ -134,6 +153,7 @@ function prepareHumanPropSite(
         reason: `the prop ${subject} names no point ${id}`,
         fix: "name one of the prop's own points",
       });
+    }
     const turn: IAutoMovieQuaternion = site?.frame.rotation ?? {
       x: 0,
       y: 0,

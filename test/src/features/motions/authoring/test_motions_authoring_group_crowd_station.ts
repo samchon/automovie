@@ -33,8 +33,8 @@ import { vclose } from "../../internal/vclose";
  *    frames preserve member order and each walker arrives.
  * 2. A station on the first frame sets the displayed finishing mark. Both
  *    feet stay fixed through the rest phase.
- * 3. Calm steering refuses overlapping members and the unsupported mood is
- *    refused separately on otherwise admissible inputs.
+ * 3. Calm steering refuses overlapping members. Panic requires an authored
+ *    response even when the marks and goals are admissible.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the film-clock handoff, displayed landing, and two refusal axes.
  * @evidence contracts/development/testing.md#behavioral-verification Feeds the public group command's trajectory into the public station and travel commands and resolves displayed feet by forward kinematics.
@@ -194,12 +194,12 @@ export async function test_motions_authoring_group_crowd_station(): Promise<void
       overlap.kind === "participant" &&
       overlap.axis === "crowd",
   );
-  const unsupported: IAutoMovieMotionHumanGroup.ICrowdResult =
+  const unconfigured: IAutoMovieMotionHumanGroup.ICrowdResult =
     AutoMovieMotionHumanGroup.crowd({ ...request, mood: "panic" });
   TestValidator.predicate(
-    "the unsupported mood is refused on an otherwise admissible request",
-    !unsupported.success &&
-      unsupported.kind === "parameter" &&
-      unsupported.axis === "mood",
+    "panic without a pressure law is refused",
+    !unconfigured.success &&
+      unconfigured.kind === "parameter" &&
+      unconfigured.axis === "mood",
   );
 }

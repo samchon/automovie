@@ -454,9 +454,10 @@ export namespace AutoMovieMotionHumanHand {
    * simultaneous fret spans before transition cost. Keys use the practical
    * spans from Parncutt et al. (1997), Appendix. Of equal scores prefer the
    * hands closer to their sites at entry.
-   * Duration runs from the first onset to the last release or key return. Add
-   * the first note's offset and room for the approach and return when sizing
-   * phases. `voice` also checks placed contacts and strum envelopes.
+   * Duration runs from the first onset to the last release or key return.
+   * The end reads that boundary from the score's origin, including any
+   * initial rest. Leave room around it for the approach and recovery.
+   * `voice` also checks placed contacts and strum envelopes.
    *
    * @see https://www.ece.uvic.ca/~peterd/papers/PDL_paperICMC2004_ver9.PDF
    *
@@ -466,6 +467,10 @@ export namespace AutoMovieMotionHumanHand {
    *   `instrument.prop`) for a missing key or string site. `parameter` (axis
    *   `notes[i].pitch`) for a pitch the instrument lacks. `reach` (axis
    *   `notes[i]`) when no simultaneous assignment survives.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The hand and site are reported in score order.
+   * @evidence contracts/development/implementation.md#principled-implementation The assignments follow the declared notes, sites and occupancy.
+   * @evidence contracts/development/implementation.md#efficient-algorithms The measurement collects the release boundary along with the voicing.
    */
   export function measureVoice(
     context: IAutoMovieMotionHumanActionContext,

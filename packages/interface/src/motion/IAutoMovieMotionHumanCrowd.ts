@@ -3,6 +3,7 @@ import type { IAutoMovieMotionHumanEnsemble } from "./IAutoMovieMotionHumanEnsem
 import type { IAutoMovieMotionHumanFormationTrajectory } from "./IAutoMovieMotionHumanFormationTrajectory";
 import type { IAutoMovieMotionHumanObstacle } from "./IAutoMovieMotionHumanObstacle";
 import type { IAutoMovieMotionHumanResponse } from "./IAutoMovieMotionHumanResponse";
+import type { IAutoMovieSteerCrowd } from "./IAutoMovieSteerCrowd";
 
 /**
  * A crowd that keeps no formation, steered: each member (or each walking group,
@@ -66,6 +67,9 @@ export namespace IAutoMovieMotionHumanCrowd {
      * `flight` on a crowd of low morale. Not when absent.
      */
     flight?: boolean;
+
+    /** An authored planar shoulder-disc response during trajectory preparation. */
+    panic?: IAutoMovieSteerCrowd.IPanic;
 
     /** What they steer round. */
     obstacles?: readonly IAutoMovieMotionHumanObstacle[];

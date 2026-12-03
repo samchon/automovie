@@ -67,7 +67,8 @@ export function supportWindows(
       start,
       end,
     }: IOpened): IAutoMovieMotionHumanContactWindow => {
-      const holds: "heel" | "ball" | undefined = socket?.(contact);
+      const holds: "heel" | "ball" | undefined =
+        contact.socket ?? socket?.(contact);
       const window: IAutoMovieMotionHumanContactWindow = {
         ...borne,
         start: start,

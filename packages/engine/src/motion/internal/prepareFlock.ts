@@ -172,6 +172,10 @@ export function prepareFlock(
     const elapsed = k * step;
     const t = start + elapsed;
     const dt = Math.min(step, end - start - elapsed);
+    const turnLimit = turnRate * dt;
+    const travel = speed * dt;
+    let turnCosine: number | undefined;
+    let turnSine: number | undefined;
     const goal = props.goal?.(t);
     const spheres = obstacles.map((o) => ({ at: o.centre(t), reach: o.reach }));
     const nextHeadings = headings.map((heading, i) => {
@@ -235,19 +239,20 @@ export function prepareFlock(
         );
       }
       const cosine = M.clamp(V.dot(heading, direction), -1, 1);
-      const limit = turnRate * dt;
-      if (Math.acos(cosine) <= limit) return direction;
+      if (Math.acos(cosine) <= turnLimit) return direction;
       const tangent = V.addScaled(direction, heading, -cosine);
+      turnCosine ??= Math.cos(turnLimit);
+      turnSine ??= Math.sin(turnLimit);
       return V.addScaled(
-        V.scale(heading, Math.cos(limit)),
+        V.scale(heading, turnCosine),
         V.length(tangent) < 1e-12
           ? perpendicular(heading)
           : V.normalize(tangent),
-        Math.sin(limit),
+        turnSine,
       );
     });
     points = points.map((point, i) => {
-      const next = V.addScaled(point, nextHeadings[i]!, speed * dt);
+      const next = V.addScaled(point, nextHeadings[i]!, travel);
       next.y = M.clamp(next.y, floor, ceiling);
       const rotation = facing(nextHeadings[i]!);
       tracks[i]!.push(segment(point, next, rotations[i]!, rotation, dt));

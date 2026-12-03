@@ -15,7 +15,6 @@ import {
   type IAutoMovieStage,
   type IAutoMovieStageActor,
   type IAutoMovieStageSupportWindow,
-  type IAutoMovieSurface,
   type IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -27,27 +26,8 @@ import {
   makeStagingWrite,
 } from "../internal/filmFixtures";
 import { createSkeleton, makePose } from "../internal/fixtures";
+import { levelSupportFloor } from "../internal/levelSupportFloor";
 import { nclose, vclose } from "../internal/predicates";
-
-/** A constant-height floor with a known closed XZ interval. */
-function floor(
-  id: string,
-  left: number,
-  right: number,
-  y: number,
-): IAutoMovieSurface {
-  return {
-    id,
-    kind: "floor",
-    polygon: [
-      { x: left, y: 0, z: -1 },
-      { x: right, y: 0, z: -1 },
-      { x: right, y: 0, z: 1 },
-      { x: left, y: 0, z: 1 },
-    ],
-    height: { kind: "constant", value: y },
-  };
-}
 
 /** Input scope fixtures use two world heights and a split lower floor. */
 function stageOf(
@@ -73,11 +53,11 @@ function stageOf(
     space: {
       id: "hall",
       surfaces: [
-        floor("path", -1, 0.13, 0),
-        { ...floor("threshold", 0.13, 0.16, 0), availableStart },
-        floor("room", 0.16, 1, 0),
-        floor("upper", -1, 1, 3),
-        floor("blocked", 2, 4, 4),
+        levelSupportFloor("path", -1, 0.13, 0),
+        { ...levelSupportFloor("threshold", 0.13, 0.16, 0), availableStart },
+        levelSupportFloor("room", 0.16, 1, 0),
+        levelSupportFloor("upper", -1, 1, 3),
+        levelSupportFloor("blocked", 2, 4, 4),
       ],
       walkable: ["path", "threshold", "room", "upper"],
     },

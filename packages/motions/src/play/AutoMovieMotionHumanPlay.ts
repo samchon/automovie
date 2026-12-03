@@ -57,6 +57,7 @@ export namespace AutoMovieMotionHumanPlay {
    *   occupied hand, nonpositive timing, or a refused digit pose.
    * @see https://wrpsa.com/rules
    * @see https://github.com/samchon/automovie/issues/3350
+   * @mechanics delegated
    */
   export function rockPaperScissors(
     context: IAutoMovieMotionHumanActionContext<IRockPaperScissors>,

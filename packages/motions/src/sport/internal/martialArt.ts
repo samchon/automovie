@@ -1,8 +1,12 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
   IAutoMovieMotionClock,
+  IAutoMovieMotionClockInstant,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -43,9 +47,17 @@ import { prepareChokuZukiPath } from "./prepareChokuZukiPath";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
 import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { motionClock } from "../../compose/internal/motionClock";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import {
+  prepareRangeSteppingFoot,
+  prepareRangeSteppingFootPitch,
+} from "../../compose/locomotion/rangeSteppingFoot";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 
 /*
  * Martial-art forms other than kickboxing: the karate horse stance
@@ -61,12 +73,12 @@ import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
  *   provide provisional clearance for the tucked elbow as it turns. Each punch
  *   extends in 0.2 s and stays 0.2 s, inside the 400 ms a choku-zuki takes
  *   (VencesBrito et al. 2011); the hands alternate.
- * - Tai chi push: the lead foot steps ahead 0.35 statures (provisional) over 3 s
- *   as the hips come half the step forward and sink until both legs reach their
- *   feet; over 3 s more the weight shifts to six tenths of the step as the
- *   palms push from before the chest to an arm's reach ahead, then shifts back
- *   over 3 s, and the foot returns over 3 s: the slow, continuous form of tai
- *   chi (Wu and Hitt 2005).
+ * - Tai chi push: the lead foot steps ahead a provisional 0.35 statures over
+ *   3.3 s as the hips come half the step forward and sink until both legs
+ *   reach their feet. Over 3 s more the weight shifts to six tenths of the step
+ *   as the palms push to an arm's reach ahead. The weight shifts back over 3 s,
+ *   and the foot returns over 3.3 s. These timings stage the slow, continuous
+ *   form of tai chi (Wu and Hitt 2005).
  *
  * The karate and tai chi stance phrases link their own support transfers and
  * arm carriage on a single clock. The taekwondo and Muay Thai solo resets share
@@ -101,6 +113,12 @@ export namespace martialArt {
    * The tai chi push's shift, seconds each way (provisional).
    */
   export const PUSH: number = 3;
+
+  /* Seconds the lead foot steps in or back at the push's natural pace. */
+  const TAI_CHI_STEP: number = 3.3;
+
+  /* The ready palm's distance ahead of its shoulder, in arm lengths. */
+  const TAI_CHI_READY_REACH: number = 0.32;
 
   /*
    * Plan a martial-art technique.
@@ -187,8 +205,7 @@ export namespace martialArt {
         rotation: context.entry.feet.right.rotation,
       },
     };
-    // Tai chi is slow throughout: its step takes the push's time.
-    const step: number = p.kind === "taiChiPush" ? PUSH : 0.6;
+    const step: number = p.kind === "taiChiPush" ? TAI_CHI_STEP : 0.6;
     const middle: number =
       p.kind === "chokuZuki" ? count * 2 * PUNCH + PUNCH : hold;
     const clock: IAutoMovieMotionClock = motionMannerTime(
@@ -430,7 +447,7 @@ export namespace martialArt {
     if (p.kind === "taiChiPush") {
       const stride: number = 0.35 * m.stature * modifiers.extent;
       const arm: number = m.upperArm + m.forearm;
-      const near: number = HUMAN_TARGET_GRID_DISTANCES.near * arm;
+      const near: number = TAI_CHI_READY_REACH * arm;
       const far: number = HUMAN_TARGET_GRID_DISTANCES.far * arm;
       const inside: number =
         (1 - HUMAN_TARGET_GRID_LATERALS.inside) * m.shoulderHalfWidth;
@@ -439,8 +456,37 @@ export namespace martialArt {
         ["strokeStart", "stroke"],
         ["stroke", "strokeEnd"],
       );
-      const advance: (t: number) => IAutoMovieMotionHumanFoot.IPlacement =
+      const arc: (t: number) => IAutoMovieMotionHumanFoot.IPlacement =
         prepareLead("left", AutoMovieEngineVector3.scale(forward, stride));
+      const across: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+        AutoMovieEngineVector3.prepareLerp(
+          stance.left.ankle,
+          arc(span.ready).ankle,
+        );
+      // Clear the floor before moving across it and arrive over the plant
+      // before lowering. Each end takes the first or last quarter of the arc.
+      const entryLift: number = (span.ready - span.start) / 4;
+      const returnLift: number = (span.end - span.relax) / 4;
+      const travelKeys: readonly IAutoMovieMotionClockInstant[] = [
+        { name: "stepLifted", time: span.start + entryLift },
+        { name: "stepAbovePlant", time: span.ready - entryLift },
+        { name: "returnLifted", time: span.relax + returnLift },
+        { name: "returnAbovePlant", time: span.end - returnLift },
+      ];
+      const travel: (t: number) => number = motionClock(clock.end, travelKeys).envelope(
+        ["stepLifted", "stepAbovePlant"],
+        ["returnLifted", "returnAbovePlant"],
+      );
+      const advance = (t: number): IAutoMovieMotionHumanFoot.IPlacement => {
+        const raised: IAutoMovieMotionHumanFoot.IPlacement = arc(t);
+        return { ...raised, ankle: { ...across(travel(t)), y: raised.ankle.y } };
+      };
+      const stepper: IAutoMovieMotionHumanPrimitive = stepped("left", advance);
+      const flat: number = humanFootPitch(stance.left.rotation);
+      const pitchOf: ReturnType<typeof prepareRangeSteppingFootPitch> =
+        prepareRangeSteppingFootPitch(body, "left");
+      const range: ReturnType<typeof prepareRangeSteppingFoot> =
+        prepareRangeSteppingFoot(body, "left");
       const planted: ReturnType<ReturnType<typeof prepareHumanLegGoal>> =
         prepareHumanLegGoal(body, "right")(entry, stance.right, true);
       const leadGoal: ReturnType<typeof prepareHumanLegGoal> =
@@ -466,14 +512,62 @@ export namespace martialArt {
             rightLeg: planted,
           }),
         }),
-        stepped("left", advance),
+        {
+          ...stepper,
+          prepare: (
+            before: IAutoMovieMotionHumanPrimitive.Reader,
+          ): IAutoMovieMotionHumanPrimitive => {
+            // Fit the free ankle on the lowered pelvis at prepared keys.
+            // At each plant the stepper writes the original foot placement.
+            const pitch: (t: number) => number[] =
+              prepareHumanSampledTrajectory({
+                start: span.start,
+                end: span.end,
+                breaks: [span.ready, span.relax],
+                marks: travelKeys.map(({ time }): number => time),
+                sample: (t: number): number[] => [
+                  bearing(t) ? flat : pitchOf(stepper.write(before(t), t)),
+                ],
+                tolerance: {
+                  kind: "absolute",
+                  absolute: AutoMovieEngineRomTolerance,
+                },
+                step: HUMAN_ARM_TRAJECTORY_STEP,
+              });
+            return {
+              ...stepper,
+              write: (
+                posture: IAutoMovieMotionHumanPosture,
+                t: number,
+              ): IAutoMovieMotionHumanPosture => {
+                const placed: IAutoMovieMotionHumanPosture = stepper.write(
+                  posture,
+                  t,
+                );
+                return bearing(t)
+                  ? placed
+                  : range(placed, undefined, pitch(t)[0]!);
+              },
+            };
+          },
+        },
       );
       const open: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
       const upward: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+      // As in the linked Tai Chi transfer, the ready palms stand forward of
+      // the chest. Starting each one on its shoulder's line gives its thumb
+      // room on the way in and back as the palms draw inward through the push.
+      const ready: IAutoMovieVector3 = { x: 0, y: below, z: near };
       for (const side of ["left", "right"] as const) {
         const lateral: number = side === "left" ? -inside : inside;
         const shoulder: ReturnType<typeof prepareHumanPlacedJoint> =
           prepareHumanPlacedJoint(body, `${side}UpperArm`);
+        const palm: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+          AutoMovieEngineVector3.prepareLerp(ready, {
+            x: lateral,
+            y: below,
+            z: far,
+          });
         primitives.push(
           ...humanPlacedArm({
             body,
@@ -498,11 +592,7 @@ export namespace martialArt {
                   yaw: posture.yaw,
                 });
               return {
-                point: frame.point({
-                  x: lateral,
-                  y: below,
-                  z: near + (far - near) * shift(t),
-                }),
+                point: frame.point(palm(shift(t))),
                 facing: frame.direction(open),
                 forward: upward,
               };

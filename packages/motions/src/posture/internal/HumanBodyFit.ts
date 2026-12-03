@@ -62,6 +62,7 @@ export function prepareHumanBodyFitFit(
   fixed: Pick<IAutoMovieMotionHumanBodyFitTypes.IProps, Fixed>,
 ): (
   props: Omit<IAutoMovieMotionHumanBodyFitTypes.IProps, Fixed>,
+  balancePoints?: (bones: IAutoMovieResolvedBones) => readonly IAutoMovieVector3[],
 ) => IAutoMovieMotionHumanBodyFitTypes.IResult {
   const { body }: typeof fixed = fixed;
   const variables: readonly IAutoMovieMotionHumanJacobian.IVariable[] =
@@ -117,6 +118,7 @@ export function prepareHumanBodyFitFit(
   }
   return (
     props: Omit<IAutoMovieMotionHumanBodyFitTypes.IProps, Fixed>,
+    balancePoints?: (bones: IAutoMovieResolvedBones) => readonly IAutoMovieVector3[],
   ): IAutoMovieMotionHumanBodyFitTypes.IResult => {
   const { posture }: typeof props = props;
   const targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] =
@@ -133,6 +135,7 @@ export function prepareHumanBodyFitFit(
     body,
     posture,
     ...(balance === undefined ? {} : { balance }),
+    ...(balancePoints === undefined ? {} : { balancePoints }),
     variables,
     targets,
     angles,

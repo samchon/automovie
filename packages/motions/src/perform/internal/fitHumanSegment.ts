@@ -118,14 +118,7 @@ function prepareOpened(
     },
     trunk,
   );
-  const limbs: readonly IOpened[] = HUMAN_POSTURE_LIMBS.filter(
-    (limb: AutoMovieHumanLimb): boolean => posture.channels.includes(limb),
-  ).map(
-    (limb: AutoMovieHumanLimb): IOpened => ({
-      limb,
-      closed: prepareClosed(segment.motion, posture, limb),
-    }),
-  );
+  const limbs: readonly IOpened[] = prepareClosed(segment.motion, posture);
   function readSample(t: number): Pick<IPreparedPostureLaid, "read" | "assembled"> {
     const read: IAutoMovieMotionHumanPosture = readOpen(t);
     return { read, assembled: assemble(read) };
@@ -147,8 +140,13 @@ function prepareOpened(
     const { read, assembled }: ReturnType<typeof readSample> =
       separate ?? laid ?? readSample(t);
     const open: IAutoMovieMotionHumanPosture["limbs"] = {};
-    for (const { limb, closed } of limbs)
-      if (assembled.limbs[limb] !== undefined && !closed(t))
+    for (const { limb, windows } of limbs)
+      if (
+        assembled.limbs[limb] !== undefined &&
+        !windows.some(
+          ({ start, end }: IWindow): boolean => start <= t && t < end,
+        )
+      )
         open[limb] = assembled.limbs[limb];
     if (read.digits !== undefined) shown.digits = read.digits;
     shown.limbs = open;
@@ -214,36 +212,41 @@ function prepareReadUnfollowed(
 }
 
 /*
- * Whether a limb track of the action alone closes a limb at a second, or the
- * limb follows a partner live there.
+ * Gather closure windows for the posture's limbs from the action's limb tracks
+ * and the posture's live follows.
  */
 function prepareClosed(
   motion: IAutoMovieMotionHumanPrepared,
   posture: IAutoMovieMotionHumanPreparedPosture,
-  limb: AutoMovieHumanLimb,
-): (t: number) => boolean {
-  // A window that runs to the motion's end holds there.
-  const windows: readonly IWindow[] = [
-    ...motion.tracks.filter(
-      (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
-        track.type === "limb" &&
-        track.limb === limb &&
-        track.weight === undefined &&
-        track.mask === undefined,
-    ),
-    ...(posture.follows ?? []).filter(
-      ({ channel }: IAutoMovieMotionHumanFollow): boolean => channel === limb,
-    ),
-  ].map(
-    ({ start: from, end: to }: Pick<IAutoMovieMotionHumanFollow, "start" | "end">): IWindow => ({
-      start: from,
-      end: to >= motion.end ? Infinity : to,
-    }),
-  );
-  return (t: number): boolean =>
-    windows.some(
-      ({ start, end }: IWindow): boolean => start <= t && t < end,
-    );
+): readonly IOpened[] {
+  const windows: Partial<Record<AutoMovieMotionHumanChannel, IWindow[]>> = {};
+  const limbs: IOpened[] = [];
+  for (const limb of HUMAN_POSTURE_LIMBS) {
+    if (!posture.channels.includes(limb)) continue;
+    const own: IWindow[] = [];
+    windows[limb] = own;
+    limbs.push({ limb, windows: own });
+  }
+  if (limbs.length === 0) return limbs;
+
+  for (const track of motion.tracks) {
+    if (track.type !== "limb") continue;
+    const own: IWindow[] | undefined = windows[track.limb];
+    if (
+      own !== undefined &&
+      track.weight === undefined &&
+      track.mask === undefined
+    )
+      own.push(window(track));
+  }
+  for (const follow of posture.follows ?? [])
+    windows[follow.channel]?.push(window(follow));
+  return limbs;
+
+  function window({ start, end }: IWindow): IWindow {
+    // A window that runs to the motion's end holds there.
+    return { start, end: end >= motion.end ? Infinity : end };
+  }
 }
 
 /*
@@ -290,6 +293,6 @@ interface IOpened {
   /* The limb. */
   limb: AutoMovieHumanLimb;
 
-  /* Whether a track closes it at a second. */
-  closed: (t: number) => boolean;
+  /* The windows in which it is closed. */
+  windows: IWindow[];
 }

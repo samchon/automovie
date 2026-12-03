@@ -14,6 +14,12 @@ import { TestValidator } from "@nestia/e2e";
  * 5. Change P, A and the bounds. The equality fixes x+y=1 and the
  *    unconstrained minimum on that line is x=y=0.5 with cost 1.5.
  * 6. Restore the first problem after infeasible and unbounded solves.
+ * 7. Swap an upper-only row for a lower-only row of the same size, clear
+ *    both bounds, then restore the first side on the same prepared pattern.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the coefficient, right-hand-side and bound-side updates and their expected effect on primal and objective values.
+ * @evidence contracts/development/testing.md#behavioral-verification Read primal solutions, objective values and refusals through the prepared solver while updating coefficients and bound sides.
+ * @evidence contracts/development/testing.md#independent-expectations The one-variable objective is `(x - 2)^2 - 4`; its minimiser is the permitted point nearest 2 for each interval.
  */
 export function test_engine_math_sparse_quadratic(): void {
   const hessian = {
@@ -112,4 +118,33 @@ export function test_engine_math_sparse_quadratic(): void {
     () => !ray.success && ray.type === "unbounded",
   );
   check(original, 0.3, 0.7, 1.88);
+
+  const column = {
+    rows: 1,
+    columns: 1,
+    start: [0, 1],
+    index: [0],
+    value: [1],
+  };
+  const one = {
+    hessian: { ...column, value: [2] },
+    constraints: column,
+    linear: [-4],
+  };
+  const solveOne = AutoMovieEngineSparseQuadratic.prepare(one).solve;
+  for (const [lower, upper, expected, cost] of [
+    [-Infinity, 1, 1, -3],
+    [3, Infinity, 3, -3],
+    [-Infinity, Infinity, 2, -4],
+    [-Infinity, 1, 1, -3],
+  ] as const) {
+    const solved = solveOne({ ...one, lower: [lower], upper: [upper] });
+    TestValidator.predicate(
+      "rebound one-variable cone and objective",
+      () =>
+        solved.success &&
+        Math.abs(solved.x[0]! - expected) < 1e-7 &&
+        Math.abs(solved.cost - cost) < 1e-7,
+    );
+  }
 }

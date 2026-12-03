@@ -32,6 +32,8 @@ import { prepareHumanFootLowest } from "../../posture/internal/humanFootLowest";
  * Parameter from: The placement the foot leaves.
  * Parameter to: The placement it lands on.
  * Parameter clearance: The sole's greatest rise above its line, metres.
+ * Parameter bearing: When given, the rise at which horizontal travel and
+ * turn can begin and below which they finish, metres above the sole line.
  * Returns: The placement at how far through the swing in time, 0 to 1.
  */
 export function prepareHumanFootSwing(
@@ -40,6 +42,7 @@ export function prepareHumanFootSwing(
   from: IAutoMovieMotionHumanFoot.IPlacement,
   to: IAutoMovieMotionHumanFoot.IPlacement,
   clearance: number,
+  bearing: number = 0,
 ): (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement {
   const place: (s: number) => IAutoMovieVector3 =
     AutoMovieEngineVector3.prepareLerp(from.ankle, to.ankle);
@@ -51,9 +54,13 @@ export function prepareHumanFootSwing(
   const fall: number = lowest(to) - low;
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const clearAt: number = bearing < clearance
+    ? Math.asin(bearing / clearance) / Math.PI
+    : 0;
+  const travel: number = 1 - 2 * clearAt;
   return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => {
     const u: number = Math.min(1, Math.max(0, ratio));
-    const s: number = share(u);
+    const s: number = share(Math.min(1, Math.max(0, (u - clearAt) / travel)));
     const ankle: IAutoMovieVector3 = place(s);
     const rotation: IAutoMovieQuaternion = turn(s);
     // How far the turn carries the sole's lowest point below its line between

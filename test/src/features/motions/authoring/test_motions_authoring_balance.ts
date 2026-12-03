@@ -56,7 +56,8 @@ const POISE_TOLERANCE: number = 1e-4;
  *    margin is positive; the quiet centre stands behind the support's middle,
  *    so a backward velocity lowers the margin, and forward velocities of 0.5,
  *    1 and 3 m/s lower it in turn until the extrapolated centre leaves the
- *    support past the toes.
+ *    support past the toes. A lateral shift admits small moves to both sides
+ *    and refuses a centre beyond the stance.
  * 4. `poise` over a family that slides the pelvis across the feet returns a
  *    member whose centre lies within the documented 0.1 mm of the point along
  *    the axis, the same share on a second call; a point outside the family is
@@ -176,6 +177,25 @@ export async function test_motions_authoring_balance(): Promise<void> {
     "a faster forward velocity lowers the margin until it leaves the support",
     margin(0.5) > margin(1) && margin(1) > margin(3) && margin(3) < 0,
   );
+  TestValidator.equals(
+    "opposite standing shifts keep their travel and mirror their heading",
+    [
+      AutoMovieMotionHumanBalance.lateralShift(context, 0.01),
+      AutoMovieMotionHumanBalance.lateralShift(context, -0.01),
+    ],
+    [
+      { toward: { type: "heading", azimuth: 90 }, shift: 0.01 },
+      { toward: { type: "heading", azimuth: -90 }, shift: 0.01 },
+    ],
+  );
+  const outOfStance: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () => AutoMovieMotionHumanBalance.lateralShift(context, 0.5),
+  );
+  TestValidator.equals("reject a lateral shift beyond the stance", [
+    outOfStance?.kind,
+    outOfStance?.axis,
+  ], ["parameter", "by"]);
 
   // 4: poise.
   const sampled: Map<number, number> = new Map();

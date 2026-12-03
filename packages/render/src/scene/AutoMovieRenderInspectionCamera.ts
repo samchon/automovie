@@ -41,6 +41,7 @@ import {
 
 import type { IAutoMovieRenderDrawScene } from "../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawView } from "../draw/IAutoMovieRenderDrawView";
+import { AutoMovieRenderSkinnedMesh } from "./AutoMovieRenderSkinnedMesh";
 import { AutoMovieRenderSubjectViewpoint } from "./AutoMovieRenderSubjectViewpoint";
 import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderViewerSubjectBounds } from "./IAutoMovieRenderViewerSubjectBounds";
@@ -579,6 +580,14 @@ export namespace AutoMovieRenderInspectionCamera {
   export function observe(
     props: AutoMovieRenderInspectionCamera.IObserveProps,
   ): IAutoMovieCameraInspection.IResult {
+    return observeCameraSubject(props);
+  }
+
+  /* Grade one subject and retain settled geometry when no sparse ray will run. */
+  function observeCameraSubject(
+    props: AutoMovieRenderInspectionCamera.IObserveProps,
+    prepared?: IPreparedCameraSubject,
+  ): IAutoMovieCameraInspection.IResult {
     const { camera, scene, target, maxOcclusionRatio, pixels } = props;
     function unavailable(): IAutoMovieCameraInspection.IResult {
       return AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
@@ -632,6 +641,10 @@ export namespace AutoMovieRenderInspectionCamera {
                   )
               ? "crosses-side"
               : "possible";
+    if (prepared !== undefined && meshes?.every(hasStockCameraBounds)) {
+      prepared.meshes = meshes;
+      prepared.bounds = bounds;
+    }
     const triangleBudget: number = props.triangleBudget ?? 0;
     const witnesses: IAutoMovieCameraInspection.IWitnesses | undefined =
       (framing === "possible" || framing === "crosses-side") &&
@@ -749,11 +762,13 @@ export namespace AutoMovieRenderInspectionCamera {
         !preview && maxOcclusionRatio !== undefined
           ? sample.auditRaster
           : undefined;
-      const initial: IAutoMovieCameraInspection.IResult = AutoMovieRenderInspectionCamera.observe(
-        {
-          ...input,
-          triangleBudget: raster === undefined ? rayTriangles : 0,
-        },
+      // Sparse rays update the live scene. The exact raster route instead runs
+      // its renderer after the surface checks, so it can retain stock geometry.
+      const prepared: IPreparedCameraSubject | undefined =
+        raster === undefined ? undefined : {};
+      const initial: IAutoMovieCameraInspection.IResult = observeCameraSubject(
+        { ...input, triangleBudget: raster === undefined ? rayTriangles : 0 },
+        prepared,
       );
       const grade: IAutoMovieCameraInspection.Framing = initial.framing;
       const framing: IRow = {
@@ -818,14 +833,17 @@ export namespace AutoMovieRenderInspectionCamera {
         required: true,
       };
       const meshes: Mesh[] | undefined =
-        target === undefined || sample.scene.overrideMaterial !== null
+        prepared?.meshes ??
+        (target === undefined || sample.scene.overrideMaterial !== null
           ? undefined
-          : listCameraSubjectMeshes(target, sample.camera);
+          : listCameraSubjectMeshes(target, sample.camera));
+      const clipBounds: IAutoMovieSubjectBox | undefined =
+        targetBounds ?? prepared?.bounds;
       const clip: AutoMovieRenderInspectionCamera.INearClipResult =
         measureCameraNearClip({
           camera: sample.camera,
           meshes,
-          ...(targetBounds === undefined ? {} : { bounds: targetBounds }),
+          ...(clipBounds === undefined ? {} : { bounds: clipBounds }),
           triangleBudget: clipTriangles,
         });
       coverage.push(
@@ -871,7 +889,12 @@ export namespace AutoMovieRenderInspectionCamera {
         required: false,
       };
       if (grade === "possible") coverage.push({ ...edge, success: true });
-      else
+      else {
+        const edgeBounds: IAutoMovieSubjectBox | undefined =
+          targetBounds ??
+          (clip.success && clip.type === "clear" && clip.triangles === 0
+            ? prepared?.bounds
+            : undefined);
         coverage.push(
           reportFrameEdge(
             findings,
@@ -879,7 +902,7 @@ export namespace AutoMovieRenderInspectionCamera {
             measureCameraFrameEdge({
               camera: sample.camera,
               meshes,
-              ...(targetBounds === undefined ? {} : { bounds: targetBounds }),
+              ...(edgeBounds === undefined ? {} : { bounds: edgeBounds }),
               triangleBudget:
                 !clip.success && clip.type === "over-budget"
                   ? 0
@@ -889,6 +912,7 @@ export namespace AutoMovieRenderInspectionCamera {
             }),
           ),
         );
+      }
       if (
         maxOcclusionRatio !== undefined &&
         (maxOcclusionRatio < 0 || maxOcclusionRatio > 1)
@@ -1684,6 +1708,51 @@ function toBounds(input: IAutoMovieSubjectBox): Box3 | undefined {
     new Vector3(input.max.x, input.max.y, input.max.z),
   );
   return result.isEmpty() ? undefined : result;
+}
+
+interface IPreparedCameraSubject {
+  meshes?: Mesh[];
+  bounds?: Box3;
+}
+
+/* Keep overridden geometry and skin queries on the live surface path. */
+function hasStockCameraBounds(mesh: Mesh): boolean {
+  const skin: AutoMovieRenderSkinnedMesh | undefined =
+    AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh) ? mesh : undefined;
+  const meshPrototype: Mesh =
+    skin === undefined ? Mesh.prototype : AutoMovieRenderSkinnedMesh.prototype;
+  if (
+    Object.getPrototypeOf(mesh) !== meshPrototype ||
+    mesh.getVertexPosition !== meshPrototype.getVertexPosition ||
+    Object.getOwnPropertyDescriptor(mesh, "geometry")?.get !== undefined ||
+    Object.getOwnPropertyDescriptor(mesh, "matrixWorld")?.get !== undefined ||
+    mesh.geometry.getAttribute !== THREE.BufferGeometry.prototype.getAttribute ||
+    mesh.geometry.computeBoundingBox !==
+      THREE.BufferGeometry.prototype.computeBoundingBox
+  )
+    return false;
+  const { position, skinIndex, skinWeight } = mesh.geometry.attributes;
+  return skin === undefined
+    ? hasStockCameraAttribute(position)
+    : skin.computeBoundingBox ===
+        AutoMovieRenderSkinnedMesh.prototype.computeBoundingBox &&
+        skin.tolerance === AutoMovieRenderSkinnedMesh.prototype.tolerance &&
+        !skin.geometry.morphAttributes.position?.length &&
+        [position, skinIndex, skinWeight].every(hasStockCameraAttribute);
+}
+
+/* The bounds and skin readers can sample these attributes without user hooks. */
+function hasStockCameraAttribute(
+  attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined,
+): boolean {
+  return (
+    attribute !== undefined &&
+    attribute.getX === THREE.BufferAttribute.prototype.getX &&
+    attribute.getY === THREE.BufferAttribute.prototype.getY &&
+    attribute.getZ === THREE.BufferAttribute.prototype.getZ &&
+    attribute.getW === THREE.BufferAttribute.prototype.getW &&
+    Object.getOwnPropertyDescriptor(attribute, "array")?.get === undefined
+  );
 }
 
 /*

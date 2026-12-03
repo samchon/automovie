@@ -29,6 +29,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanRangeLimit } from "../compose/internal/humanRangeLimit";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
@@ -78,6 +79,54 @@ import { humanStrokeTraceCycle } from "../compose/internal/humanStrokeTraceCycle
  * draw the stroke from one generator, so they never differ in it.
  */
 export namespace AutoMovieMotionHumanRepeat {
+  /** The bones and signed shares of their clinical excursion. */
+  export interface IJointOrbit {
+    /** Bones that contribute their flexion and abduction ranges. */
+    bones: readonly AutoMovieHumanoidBone[];
+
+    /** The flexion range share at midcycle, in [-1, 1]. */
+    flexion: number;
+
+    /** The abduction range share at three quarters, in [-1, 1]. */
+    abduction: number;
+  }
+
+  /**
+   * Prepare a repeated joint orbit from fractions of the clinical ranges.
+   *
+   * Each named bone supplies its range once. An axis absent from the range
+   * table contributes zero. The resulting offsets are ready for {@link of}.
+   *
+   * @param props The bones and each axis's signed fraction.
+   * @returns The midcycle and quarter-cycle offset tables, in degrees.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` for a share outside [-1, 1].
+   */
+  export function jointOrbit(props: IJointOrbit): IAutoMovieMotionHumanRepeatJoint {
+    const flexion: number = AutoMovieMotionHumanRefusal.Bound.within(
+      "flexion",
+      props.flexion,
+      -1,
+      1,
+      "share",
+    );
+    const abduction: number = AutoMovieMotionHumanRefusal.Bound.within(
+      "abduction",
+      props.abduction,
+      -1,
+      1,
+      "share",
+    );
+    const angles: IAutoMovieMotionHumanJoints.Angles = {};
+    const orbit: IAutoMovieMotionHumanJoints.Angles = {};
+    for (const bone of props.bones) {
+      const limit: ReturnType<typeof prepareHumanRangeLimit> =
+        prepareHumanRangeLimit(bone);
+      angles[bone] = [flexion * (limit("flexion") ?? 0), 0, 0];
+      orbit[bone] = [0, abduction * (limit("abduction") ?? 0), 0];
+    }
+    return { type: "joint", angles, orbit };
+  }
+
   /**
    * A stroke repeated `count` times from `start` to `end`, each cycle's decisive
    * point named `<events><n>` (n from 1) when a prefix is given: the landing at
@@ -144,7 +193,8 @@ export namespace AutoMovieMotionHumanRepeat {
   }
 
   /**
-   * How long a stroke repeated `count` times lasts at a pace, seconds: each
+   * How long a stroke repeated `count` times lasts in seconds. An authored
+   * `cycleSeconds` supplies an exact duration per cycle. With a pace, each
    * cycle travels the stroke's excursion out and back, at the pace (the
    * defaults key `repeat.speed` when absent, Starke and Baber 2017's sawing).
    * The excursion is the distance between a between stroke's two targets, a
@@ -158,7 +208,7 @@ export namespace AutoMovieMotionHumanRepeat {
    * `of`'s varied cycles never exceed.
    *
    * @param context The occurrence's context.
-   * @param props The stroke, its point (for a pivot), the count and the pace.
+   * @param props The stroke, its point (for a pivot), the count and its pace or cycle seconds.
    * @returns Seconds.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `count`) for a
    *   count that is not a positive whole number (fix: give a positive whole
@@ -180,6 +230,8 @@ export namespace AutoMovieMotionHumanRepeat {
           "a repeated stroke makes a whole number of cycles, at least one",
         fix: "give a positive whole count",
       });
+    if (props.cycleSeconds !== undefined)
+      return props.count * props.cycleSeconds;
     const speed: number =
       props.speed ??
       (AutoMovieMotionHumanDefaults.value(context, { key: "repeat.speed" })

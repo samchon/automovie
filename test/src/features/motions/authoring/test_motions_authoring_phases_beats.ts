@@ -23,6 +23,8 @@ import { nclose } from "../../internal/nclose";
  * 2. Exact cues preserve their instants. Regularized cues spread between the
  *    original first and last instants. Beat phase reads repeatably.
  * 3. Invalid tempo, meter, accents or cue spacing refuse at their input axes.
+ * 4. Beat windows preserve irregular lift-to-cue timing and their final hold
+ *    when the occurrence's moving phases would normally stretch.
  */
 export async function test_motions_authoring_phases_beats(): Promise<void> {
   await testTempo();
@@ -118,6 +120,23 @@ async function testCues(): Promise<void> {
     AutoMovieMotionHumanPhases.beats(context, spec);
   close("exact cue beats", exact.beats, [0, 0.5, 1.25, 2]);
   close("uneven cue spans", exact.spans, [0.5, 0.75, 0.75]);
+
+  const anchored: IAutoMovieMotionHumanPhases.IBeatSequence =
+    AutoMovieMotionHumanPhases.beatSequence({ ...context, tempo: 2, cue: () => cues.slice(2) }, {
+      source: { type: "cues", entity: "drums", event: "pulse" },
+      bpm: 120,
+      count: 3,
+      lead: 0.5,
+      finish: "settled",
+    });
+  close(
+    "fixed beat windows and final hold",
+    anchored.windows.flatMap(({ leave, time }) => [
+      anchored.phases.time(leave),
+      anchored.phases.time(time),
+    ]).concat([anchored.phases.time("settled"), anchored.phases.end]),
+    [0.25, 0.5, 0.875, 1.25, 1.625, 2, 2, 2.75],
+  );
 
   const phase: (t: number) => number =
     AutoMovieMotionHumanPhases.prepareProgress({

@@ -10,6 +10,8 @@ import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
+import { vclose } from "../../internal/vclose";
+
 /**
  * `AutoMovieRenderInspectionGeometry.collectCollisionParts` reads the visible
  * drawn objects of a placed layer as collision parts.
@@ -31,10 +33,12 @@ import * as THREE from "three";
  * 6. A joint-only skin bound takes no posed-vertex allowance. Opposing joint
  *    rotations require an exact bound, which defers when the buffer cannot fit.
  *    That bound and its lazy surface share one allowance when admitted.
+ * 7. A new placement poses a stock skin at its current joint and mesh
+ *    transforms. A skin overriding vertex reads supplies its own surface.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names visibility, traversal order, omitted and ineligible parts, and how truncation affects placed and motion coverage.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public collector with native meshes at the part and skin-vertex limits, then observes placed and swept coverage through the public collision reports.
- * @evidence contracts/development/testing.md#independent-expectations Visible boxes, nonzero-scale instances and nonzero-length cord segments consume the part allowance. A two-joint skin at a half-turn has orthogonal joint quaternions, so a posed buffer with the geometry's exact vertex count is needed once for both its bounds and surface.
+ * @evidence contracts/development/testing.md#independent-expectations Visible boxes, nonzero-scale instances and nonzero-length cord segments consume the part allowance. The half-turn requires exact skin bounds. Translations of the unit box give the stock and custom surface bounds directly.
  */
 export async function test_render_scene_collect_collision_parts(): Promise<void> {
   function box(name: string, x: number): THREE.Mesh {
@@ -180,8 +184,46 @@ export async function test_render_scene_collect_collision_parts(): Promise<void>
     );
   assert.equal(exactSkin.parts[0]?.geometry?.kind, "envelope");
   assert.equal(skinBudget.posedVertices, 0);
-  assert.equal(exactSkin.surfaces.get("skin")?.read().success, true);
+  const exactSurface = exactSkin.surfaces.get("skin")?.read();
+  assert(exactSurface?.success);
   assert.equal(skinBudget.posedVertices, 0);
+
+  const initialBounds: THREE.Box3 = exactSurface.surface.bounds.clone();
+  rotating.rotation.z = 0;
+  rotating.position.x = 3;
+  still.position.x = 3;
+  skin.position.y = 1;
+  skinScene.updateMatrixWorld(true);
+  skin.invalidatePose();
+  const moved = AutoMovieRenderInspectionGeometry.collectCollisionParts(
+    skinLayer,
+    { posedVertices: vertices },
+  ).surfaces.get("skin")?.read();
+  assert(moved?.success);
+  assert(vclose(moved.surface.bounds.min, { x: 2.5, y: 0.5, z: -0.5 }));
+  assert(vclose(moved.surface.bounds.max, { x: 3.5, y: 1.5, z: 0.5 }));
+  assert(vclose(exactSurface.surface.bounds.min, initialBounds.min));
+  assert(vclose(exactSurface.surface.bounds.max, initialBounds.max));
+
+  const narrowed: AutoMovieRenderSkinnedMesh = new NarrowedSkin(
+    skinGeometry,
+    skinMaterial,
+    "dual-quaternion",
+  );
+  narrowed.name = "narrowed";
+  const narrowedBones: THREE.Bone[] = [new THREE.Bone(), new THREE.Bone()];
+  narrowed.add(...narrowedBones);
+  skinScene.remove(skin);
+  skinScene.add(narrowed);
+  skinScene.updateMatrixWorld(true);
+  narrowed.bind(new THREE.Skeleton(narrowedBones));
+  const custom = AutoMovieRenderInspectionGeometry.collectCollisionParts(
+    skinLayer,
+    { posedVertices: vertices },
+  ).surfaces.get("narrowed")?.read();
+  assert(custom?.success);
+  assert(vclose(custom.surface.bounds.min, { x: -0.25, y: -0.5, z: -0.5 }));
+  assert(vclose(custom.surface.bounds.max, { x: 0.25, y: 0.5, z: 0.5 }));
   skinGeometry.dispose();
   skinMaterial.dispose();
 
@@ -322,6 +364,17 @@ export async function test_render_scene_collect_collision_parts(): Promise<void>
     ).truncated,
     true,
   );
+}
+
+class NarrowedSkin extends AutoMovieRenderSkinnedMesh {
+  public override getVertexPosition(
+    index: number,
+    target: THREE.Vector3,
+  ): THREE.Vector3 {
+    const point: THREE.Vector3 = super.getVertexPosition(index, target);
+    point.x *= 0.5;
+    return point;
+  }
 }
 
 function batch(count: number, ignored?: number): THREE.InstancedMesh {

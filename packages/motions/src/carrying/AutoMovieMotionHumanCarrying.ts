@@ -54,6 +54,7 @@ export namespace AutoMovieMotionHumanCarrying {
    * @param context The entered grips, walking destination and load arrival.
    * @returns The box row of {@link carry}, retaining both grips at arrival.
    * @throws {AutoMovieMotionHumanRefusal} As {@link carry}.
+   * @mechanics delegated
    */
   export function carryBox(
     context: IAutoMovieMotionHumanActionContext<IRigidRow>,
@@ -67,6 +68,7 @@ export namespace AutoMovieMotionHumanCarrying {
    * @param context The entered grips, walking destination and load arrival.
    * @returns The upright row of {@link carry}, retaining both grips at arrival.
    * @throws {AutoMovieMotionHumanRefusal} As {@link carry}.
+   * @mechanics delegated
    */
   export function carryTray(
     context: IAutoMovieMotionHumanActionContext<IRigidRow>,
@@ -101,6 +103,7 @@ export namespace AutoMovieMotionHumanCarrying {
    *   course that would jump from the displayed load. `affordance` for an
    *   unavailable prop or a hand off its site. `reach` for a grip key beyond
    *   either arm. Set both grips before walking and bring the course nearer.
+   * @mechanics delegated
    */
   export function carry(
     context: IAutoMovieMotionHumanActionContext<IParams>,

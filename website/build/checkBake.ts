@@ -11,6 +11,7 @@ import path from "node:path";
 
 import { BakeJobs } from "../src/baked/BakeJobs";
 import type { IBakeJob } from "../src/baked/IBakeJob";
+import { MotionUsage } from "../src/motions/MotionUsage";
 import { bakeCache } from "./bakeCache";
 import {
   readBakeCheck,
@@ -240,9 +241,9 @@ function checkBakeResultIdentity(): void {
  * 2. The verdict key also names the take's place, so two takes of one composition
  *    never share a verdict.
  */
-function checkBakeCheckKeys(): void {
+function checkBakeCheckKeys(jobs: readonly IBakeJob[]): void {
   const played: Set<string> = new Set(sceneChecks.PLAYED);
-  const scenes: IBakeJob[] = BakeJobs.list().filter(
+  const scenes: IBakeJob[] = jobs.filter(
     (job: IBakeJob): boolean => job.kind === "scene" && played.has(job.id),
   );
   assert.notEqual(scenes.length, 0);
@@ -263,9 +264,37 @@ function checkBakeCheckKeys(): void {
   );
 }
 
+/**
+ * The bake receives staged trials and shares a take with a paired scene.
+ *
+ * 1. A floor trial includes its authored destination after the opening stand.
+ * 2. The assisted transfer role uses the chair-to-bed scene with its cast.
+ * 3. A prop action without an authored trial contributes no solo bake job.
+ */
+function checkBakeTrials(jobs: readonly IBakeJob[]): void {
+  const crabWalk: IBakeJob | undefined = jobs.find(
+    (job): boolean => job.kind === "motion" && job.id === "crabWalk",
+  );
+  assert.deepEqual(crabWalk?.composition.performers[0]?.actions, [
+    { name: "stand", params: { hold: MotionUsage.OPENING } },
+    { name: "crabWalk", params: { to: { x: 0, y: 0, z: 0.5 } } },
+  ]);
+  const paired: MotionUsage.ITrial | null = MotionUsage.trial(
+    "assistedTransferBody",
+  );
+  assert.equal(paired?.alone, false);
+  assert.equal(paired?.scene, "supported-chair-to-bed");
+  assert.equal(
+    jobs.some((job): boolean => job.kind === "motion" && job.id === "stageProp"),
+    false,
+  );
+}
+
 async function main(): Promise<void> {
   checkBakeResultIdentity();
-  checkBakeCheckKeys();
+  const jobs: IBakeJob[] = BakeJobs.list();
+  checkBakeCheckKeys(jobs);
+  checkBakeTrials(jobs);
   await checkBakeWorkers();
   console.log("bake: worker queue, retained results and scene verdict keys");
 }

@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { kneel } from "../../everyday/internal/kneel";
+import { kneel } from "./kneel";
 import { CrawlData } from "./CrawlData";
 import { crawlDown } from "./crawlDown";
 import { crawlFeet } from "./crawlFeet";

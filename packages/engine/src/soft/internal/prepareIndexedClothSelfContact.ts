@@ -40,8 +40,8 @@ export function prepareIndexedClothSelfContact({
   );
   const gap: number = 2 * thickness;
   const tolerance: number = AutoMovieEngineFilmTolerance.REFINEMENT;
-  const prepareFaces: (moment: Moment) => SweptQuery = prepareSweptTree(triangles);
-  const prepareEdges: (moment: Moment) => SweptQuery = prepareSweptTree(edges);
+  const prepareFaces: (moment: Moment) => SweptQuery = prepareSweptTree(triangles, gap);
+  const prepareEdges: (moment: Moment) => SweptQuery = prepareSweptTree(edges, gap);
 
   return (moment: Moment): Cloth.IResult => {
     const queryFaces: SweptQuery = prepareFaces(moment);
@@ -125,30 +125,32 @@ export function prepareIndexedClothSelfContact({
     }
 
     for (let point: number = 0; point < count; ++point)
-      queryFaces(points[point]!, gap, (slot: number): void => {
+      queryFaces(points[point]!, 0, (slot: number): void => {
         const face: [number, number, number] = triangles[slot]!;
         if (!face.includes(point)) project([point, ...face], 1);
       });
-    for (const [at, edge] of edges.entries())
-      queryEdges(edge, gap, (slot: number): void => {
-        if (slot <= at) return;
+    for (let at: number = 0; at + 1 < edges.length; ++at) {
+      const edge: [number, number] = edges[at]!;
+      queryEdges(edge, at + 1, (slot: number): void => {
         const other: [number, number] = edges[slot]!;
         if (!edge.includes(other[0]) && !edge.includes(other[1]))
           project([...edge, ...other], 2);
       });
+    }
     return result;
   };
 }
 
 type SweptQuery = (
   feature: Feature,
-  gap: number,
+  firstSlot: number,
   visit: (slot: number) => void,
 ) => void;
 
 /** Refit each feature hierarchy at the start of a projection pass. */
 function prepareSweptTree(
   features: readonly Feature[],
+  gap: number,
 ): (moment: Moment) => SweptQuery {
   const leaves: number = 2 ** Math.ceil(Math.log2(features.length));
   return (moment: Moment): SweptQuery => {
@@ -169,16 +171,41 @@ function prepareSweptTree(
       }
     }
     const candidate: Float64Array<ArrayBuffer> = new Float64Array(6);
-    return (feature: Feature, gap: number, visit: (slot: number) => void): void => {
+    function overlaps(node: number): boolean {
+      const base: number = 6 * node;
+      for (let axis: number = 0; axis < 3; ++axis)
+        if (
+          candidate[axis]! > bounds[base + 3 + axis]! + gap ||
+          bounds[base + axis]! > candidate[3 + axis]! + gap
+        )
+          return false;
+      return true;
+    }
+    // Track the ordinal only in the subtree that straddles the first slot.
+    // Read each admitted subtree left-to-right with the ordinary traversal.
+    function searchFrom(
+      node: number,
+      span: number,
+      first: number,
+      search: (node: number) => void,
+    ): void {
+      if (!overlaps(node)) return;
+      const half: number = span / 2;
+      const right: number = 2 * node + 1;
+      if (first < half) {
+        searchFrom(2 * node, half, first, search);
+        search(right);
+      } else if (first === half) search(right);
+      else searchFrom(right, half, first - half, search);
+    }
+    return (
+      feature: Feature,
+      firstSlot: number,
+      visit: (slot: number) => void,
+    ): void => {
       readBounds(feature, moment, candidate, 0);
       function search(node: number): void {
-        const base: number = 6 * node;
-        for (let axis: number = 0; axis < 3; ++axis)
-          if (
-            candidate[axis]! > bounds[base + 3 + axis]! + gap ||
-            bounds[base + axis]! > candidate[3 + axis]! + gap
-          )
-            return;
+        if (!overlaps(node)) return;
         if (node >= leaves) {
           const slot: number = node - leaves;
           if (slot < features.length) visit(slot);
@@ -187,7 +214,8 @@ function prepareSweptTree(
           search(2 * node + 1);
         }
       }
-      search(1);
+      if (firstSlot === 0) search(1);
+      else searchFrom(1, leaves, firstSlot, search);
     };
   };
 }

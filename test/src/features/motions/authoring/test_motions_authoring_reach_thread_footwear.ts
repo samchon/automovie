@@ -7,32 +7,25 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import {
-  type IWardrobeFootTrace,
-  type IWardrobeFootTraceEvent,
-  WARDROBE_FOOT_TRACE,
-} from "../../../../../packages/motions/src/dressing/internal/wardrobeFootTrace";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { wardrobeTemplatePlanFixtures } from "../dressing/wardrobeTemplatePlanFixtures";
-
-const { stagedWardrobeShoe } = wardrobeTemplatePlanFixtures;
+import { footwearEntryFixture } from "./footwearEntryFixture";
 
 /**
  * Pin the seated exchange to the caller's clock and retain its two supports.
@@ -42,6 +35,7 @@ const { stagedWardrobeShoe } = wardrobeTemplatePlanFixtures;
  *    Check the natural clock and extend approach and insertion independently.
  * 2. The heel moves from above the opening to its seat as custody changes.
  * 3. The pelvis and opposite foot keep their supports through insertion.
+ * 4. Seeking through the prepared passage does not read the entry shoe again.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describe the held entry, independently placed passage and supports that stay planted.
  * @evidence contracts/development/testing.md#behavioral-verification Prepare the timed passage on a seated entry and resolve the displayed bones and shoe displacement.
@@ -49,42 +43,7 @@ const { stagedWardrobeShoe } = wardrobeTemplatePlanFixtures;
  */
 export async function test_motions_authoring_reach_thread_footwear(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const standing = motionActionContext(body, {});
-  const down = AutoMovieMotionHumanPhases.sequence(standing, {
-    phases: [
-      { name: "lower", length: 3.2, fixed: true, event: false },
-      // Leave the seating law time to bring the hands onto the thighs.
-      { name: "touch", length: 2.5, fixed: true, event: false },
-      { name: "settle", length: 1, fixed: true, event: false },
-    ],
-  });
-  const sit = AutoMovieMotionHumanAuthoring.prepare(standing, {
-    phases: down,
-    base: AutoMovieMotionHumanBase.sitDown(standing, {
-      phases: down,
-      times: { contact: "touch", seated: "settle" },
-      seat: {
-        at: {
-          x: 0,
-          y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
-          z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
-        },
-        yaw: 0,
-        depth: 0.45,
-      },
-    }),
-    parts: [],
-  });
-  assert.ok(sit.ends);
-  const posture: IAutoMovieMotionHumanPosture =
-    AutoMovieMotionHumanEvaluator.prepareRead(body, sit)(
-      down.time("settle"), [], undefined, standing.entry.posture,
-    );
-  const { shoe, held } = stagedWardrobeShoe(body, posture);
-  const entry = motionActionContext(body, {}, {
-    posture: held, base: sit.ends, props: [shoe], holds: { left: shoe.subject },
-    supports: sit.contacts.filter(({ end }) => end === 1),
-  });
+  const { entry, shoe, held } = footwearEntryFixture(body);
   const input = {
     limb: "rightLeg",
     garment: shoe.subject,
@@ -92,25 +51,10 @@ export async function test_motions_authoring_reach_thread_footwear(): Promise<vo
     held: { hand: "left", site: "hold" },
   } as const;
   const expected = { opening: 1.796, clear: 2.3, end: 3.64 };
-  const phase: string | undefined = process.env.AUTOMOVIE_FOOTWEAR_PHASE;
-  const readMeasurement = prepareFootwearTrace("natural");
-  const measurement =
-    readMeasurement === undefined
-      ? entry
-      : { ...entry, [WARDROBE_FOOT_TRACE]: readMeasurement };
-  const measuredAt: number = performance.now();
-  // A placed-only diagnostic reproduces the expensive admission on its own.
-  // The default still exercises both public commands and derives the clock.
-  const measured = phase === "placed"
-    ? expected
-    : AutoMovieMotionHumanReach.measureThread(measurement, input);
-  if (phase !== "placed") {
-    console.log(`Footwear time measurement completed in ${(performance.now() - measuredAt).toFixed(0)} ms`);
-    assert.ok(nclose(measured.opening, expected.opening));
-    assert.ok(nclose(measured.clear, expected.clear));
-    assert.ok(nclose(measured.end, expected.end));
-  }
-  if (phase === "measure") return;
+  const measured = AutoMovieMotionHumanReach.measureThread(entry, input);
+  assert.ok(nclose(measured.opening, expected.opening));
+  assert.ok(nclose(measured.clear, expected.clear));
+  assert.ok(nclose(measured.end, expected.end));
   const phases = AutoMovieMotionHumanPhases.sequence(entry, {
     phases: [
       { name: "approach", length: 1.2 * measured.opening, fixed: true, event: false },
@@ -118,17 +62,24 @@ export async function test_motions_authoring_reach_thread_footwear(): Promise<vo
       { name: "seated", length: measured.end - measured.clear, fixed: true, event: false },
     ],
   });
-  const readPlaced = prepareFootwearTrace("placed");
-  const settled = {
+  let entryFrames: number = 0;
+  const settled: IAutoMovieMotionHumanActionContext = {
     ...entry,
     settled: true as const,
-    ...(readPlaced === undefined ? {} : { [WARDROBE_FOOT_TRACE]: readPlaced }),
+    prop: (subject): IAutoMovieMotionHumanPropReader => {
+      const reader: IAutoMovieMotionHumanPropReader = entry.prop(subject);
+      return {
+        ...reader,
+        frame: (second): IAutoMovieRigidTransform => {
+          ++entryFrames;
+          return reader.frame(second);
+        },
+      };
+    },
   };
-  const placedAt: number = performance.now();
   const part = AutoMovieMotionHumanReach.thread(settled, {
     ...input, phases, times: { opening: "insert", clear: "seated" },
   });
-  console.log(`Footwear placed preparation completed in ${(performance.now() - placedAt).toFixed(0)} ms`);
   const opening: number = phases.time("insert");
   const clear: number = phases.time("seated");
   assert.equal(part.events.find(({ name }) => name === "opening")?.time, opening);
@@ -151,6 +102,8 @@ export async function test_motions_authoring_reach_thread_footwear(): Promise<vo
     phases, base: part, parts: [],
   });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+  const preparedFrames: number = entryFrames;
+  assert.ok(preparedFrames > 0);
   const display = motionActionContext.prepareDisplay(body);
   const before = body.poseResolution.resolveMap(entry.entry.pose);
   const sockets = body.surfaces.sockets;
@@ -171,7 +124,7 @@ export async function test_motions_authoring_reach_thread_footwear(): Promise<vo
     0, opening / 2, opening, (opening + clear) / 2, clear,
     (clear + phases.end) / 2, phases.end,
   ];
-  for (const time of supportTimes) {
+  for (const time of [phases.end, ...supportTimes, opening]) {
     const bones: IAutoMovieResolvedBones = readBones(time);
     for (const [i, socket] of supports.entries()) {
       const error: number = AutoMovieEngineVector3.distance(
@@ -214,37 +167,8 @@ export async function test_motions_authoring_reach_thread_footwear(): Promise<vo
     }).position;
     if (time === opening) assert.ok(heel.y > apertureHeight);
     else assert.ok(nclose(heel.y, heelSeatHeight, AutoMovieEngineFilmTolerance.SITE));
-
   }
-}
-
-/** Time the real public fixture's admission stages when profiling is enabled. */
-function prepareFootwearTrace(
-  clock: "natural" | "placed",
-): IWardrobeFootTrace[typeof WARDROBE_FOOT_TRACE] {
-  if (process.env.AUTOMOVIE_TEST_PROFILE !== "1") return undefined;
-  const start: number = performance.now();
-  const cpu: NodeJS.CpuUsage = process.cpuUsage();
-  return ({
-    presentation,
-    stage,
-    refusal,
-  }: IWardrobeFootTraceEvent): void => {
-    const spent: NodeJS.CpuUsage = process.cpuUsage(cpu);
-    console.log(`FOOTWEAR ${JSON.stringify({
-      clock,
-      ...presentation,
-      stage,
-      wallMs: Math.round(performance.now() - start),
-      cpuMs: Math.round((spent.user + spent.system) / 1000),
-      ...(refusal === undefined ? {} : {
-        kind: refusal.kind,
-        axis: refusal.axis,
-        value: refusal.value,
-        reason: refusal.reason,
-      }),
-    })}`);
-  };
+  assert.equal(entryFrames, preparedFrames);
 }
 
 /** Resolve a body socket on the bone it rides. */

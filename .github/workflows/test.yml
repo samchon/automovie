@@ -36,23 +36,33 @@ jobs:
           path: node_modules/.cache/ttsc
           key: ttsc-test-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
-      # `pnpm test`, keeping ttsx's exit status: 2 means ttsx stopped before
-      # the program ran, as on a type error.
+      # ttsx returns 2 for entry check failures. A dependency can also fail
+      # its check when the running program first imports it and exits 1.
       - id: tests
         name: Type-check and run the tests
+        shell: pwsh
         working-directory: test
         run: |
-          status=0
-          node_modules/.bin/ttsx src/index.ts --shard=${{ matrix.shard }}/${{ matrix.count }} || status=$?
-          echo "status=$status" >> "$GITHUB_OUTPUT"
-          exit "$status"
+          $PSNativeCommandUseErrorActionPreference = $false
+          $rootCheckFailed = $false
+          & ./node_modules/.bin/ttsx src/index.ts --shard=${{ matrix.shard }}/${{ matrix.count }} 2>&1 | ForEach-Object {
+            $line = [string]$_
+            Write-Output $line
+            if ($line.StartsWith('Error: ttsx: root check failed for ', [StringComparison]::Ordinal)) {
+              $rootCheckFailed = $true
+            }
+          }
+          $status = $LASTEXITCODE
+          $checkFailed = ($status -eq 2) -or ($status -eq 1 -and $rootCheckFailed)
+          "check_failed=$($checkFailed.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          exit $status
         env:
           NODE_OPTIONS: --max-old-space-size=8192
       # A type error left a push with no test result. Run the tests then from
       # an esbuild bundle, as `pnpm test:esbuild` does locally; the job fails
       # either way.
       - name: Run the tests from an esbuild bundle after a type error
-        if: ${{ failure() && steps.tests.outputs.status == '2' }}
+        if: ${{ failure() && steps.tests.outputs.check_failed == 'true' }}
         run: pnpm --filter @automovie/test esbuild --shard=${{ matrix.shard }}/${{ matrix.count }}
         env:
           NODE_OPTIONS: --max-old-space-size=8192

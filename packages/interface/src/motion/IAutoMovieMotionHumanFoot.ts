@@ -36,6 +36,30 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
  * positive lifting them; `heading` is the foot's yaw about +Y in degrees (0 faces +Z).
  */
 export namespace IAutoMovieMotionHumanFoot {
+  /** One step in an entry-relative floor pattern. */
+  export type IPatternStep = readonly [lead: boolean, lateral: number, forward: number];
+
+  /** A footprint pattern repeated through supplied footfall windows. */
+  export interface IPattern<Instant extends string> {
+    /** The lead side. Across is positive toward that side. */
+    lead: AutoMovieHumanSide;
+
+    /** The nonempty pattern in shoulder widths, relative to each entry foot. */
+    pattern: readonly [IPatternStep, ...IPatternStep[]];
+
+    /** The successive departure and arrival cues. */
+    windows: readonly IPatternWindow<Instant>[];
+
+    /** The swing lift as a share of stature. */
+    clearance: number;
+  }
+
+  /** One footprint's departure and arrival cues on the action clock. */
+  export interface IPatternWindow<Instant extends string> {
+    leave: Instant;
+    time: Instant;
+  }
+
   /**
    * A foot planted on a surface frame over a window, bearing on a point.
    *

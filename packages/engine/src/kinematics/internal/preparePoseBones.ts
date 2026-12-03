@@ -24,7 +24,7 @@ export function preparePoseBones(
 ): IAutoMovieSkeletonPoseResolution.IBoneDemand {
   const demand: IPreparedPoseDemand = preparePoseDemand(rig, requested);
   const admit: (joints: readonly IAutoMovieJointPose[]) => Float64Array =
-    prepareAdmitPreparedJoints(rig);
+    prepareAdmitPreparedJoints(rig, demand.needed);
   const readers: prepareReadPreparedPoseBones.IReaders =
     prepareReadPreparedPoseBones(rig, demand);
   return {

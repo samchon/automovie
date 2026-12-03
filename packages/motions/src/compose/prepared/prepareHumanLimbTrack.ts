@@ -1,5 +1,5 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPreparedLimb } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPreparedLimb, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
@@ -61,6 +61,7 @@ export function prepareHumanLimbTrack(
         rotation: laid.goal.rotation,
         swivel: seed.swivel,
         twist: seed.twist ?? 0,
+        ...(seed.wristAngles === undefined ? {} : { wristAngles: seed.wristAngles }),
       };
     },
   );
@@ -89,6 +90,16 @@ export function prepareHumanLimbTrack(
         }),
       ),
     }),
+    ...(fitted.every(({ wristAngles }: IFitted): boolean => wristAngles !== undefined)
+      ? {
+          wrist: prepareHumanCurve({
+            type: "vector",
+            keys: fitted.map(({ type, time, wristAngles }: IFitted): AutoMovieEngineMotionKeyCurve.IVectorKey =>
+              ({ type, time, value: wristAngles! }),
+            ),
+          }),
+        }
+      : {}),
     swivel: radiansHumanCurve(
       prepareHumanCurve({
         type: "scalar",
@@ -148,4 +159,7 @@ interface IFitted {
 
   /* The fit's twist, degrees. */
   twist: number;
+
+  /* Fitted clinical wrist angles, degrees. */
+  wristAngles?: IAutoMovieVector3;
 }

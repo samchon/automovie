@@ -73,7 +73,7 @@ function at(
  * Scenarios:
  *
  * 1. A still flat pool: one vertex per cell at `origin.y + bed + depth`, every
- *    normal within `1e-6` of `(0, 1, 0)`, selected UV endpoints at 0 and 1,
+ *    normal within `1e-6` of `(0, 1, 0)`, dense UVs and zero flows in cell order,
  *    `6·(C−1)·(R−1)` indices, and bounds equal to the hand-computed corner cell
  *    centres.
  * 2. A surface tilted 0.5 vertically per metre horizontally has normals equal to
@@ -88,14 +88,11 @@ function at(
  *    each local corner position; no remaining index names the solid cell.
  * 6. The per-vertex flow equals the average of the four face velocities around the
  *    cell, taken from a genuinely moving state.
- * 7. A state solved from a different domain is refused rather than drawn. Two
- *    water features over two lattices is the ordinary case, so crossing them is
- *    the ordinary mistake, and the mistake reads depths that were never indexed
- *    for this grid — an empty pond nobody was told about. Its twin is the same
- *    lattice paired with its own state, which draws.
+ * 7. Direct and prepared readers accept their own states and refuse a state
+ *    solved from a different domain.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Lowers selected CPU fluid states into mesh data and observes cell-centre positions, normals, indices, velocity attributes, wet/solid quad decisions, bounds and domain-id refusal.
- * @evidence contracts/development/testing.md#independent-expectations Authored origin, bed, depth and grid spacing determine literal positions, bounds and index counts; geometric equations derive slope normals and face-averaged velocity without a recorded mesh oracle. Triangle winding is not independently asserted.
+ * @evidence contracts/development/testing.md#behavioral-verification Lowers selected CPU fluid states into mesh data and observes complete cell-ordered vertex attributes, indices, wet and solid quad decisions, bounds and domain-id refusal.
+ * @evidence contracts/development/testing.md#independent-expectations Authored origin, bed, depth and grid spacing determine the vertex positions, bounds and index counts. Dividing each grid-axis index by three fixes the flat pool's UVs at Number precision. Geometric equations derive slope normals and face-averaged velocity.
  * @evidence contracts/development/common.md#meaningful-documentation Flat and sloped water exercise the surface geometry, and dry, single-cell and solid-hole fixtures exercise missing triangles. Flow attributes and a foreign-domain refusal check state pairing.
  */
 export function test_fluid_surface_geometry(): void {
@@ -112,41 +109,49 @@ export function test_fluid_surface_geometry(): void {
     });
   TestValidator.predicate(
     "a still flat pool restates the authored grid and depth",
-    (): boolean =>
-      still.mesh.positions.length === 16 * 3 &&
-      Array.from({ length: 16 }, (_: unknown, k: number): boolean =>
-        nclose(at(still.mesh.positions, k, 3, 1), 1.5),
-      ).every(Boolean) &&
-      vclose(
-        {
-          x: still.mesh.positions[0],
-          y: still.mesh.positions[1],
-          z: still.mesh.positions[2],
-        },
-        { x: 2.25, y: 1.5, z: -2.75 },
-      ) &&
-      Array.from({ length: 16 }, (_: unknown, k: number): boolean =>
-        vclose(
-          {
-            x: at(still.mesh.normals ?? [], k, 3, 0),
-            y: at(still.mesh.normals ?? [], k, 3, 1),
-            z: at(still.mesh.normals ?? [], k, 3, 2),
-          },
-          { x: 0, y: 1, z: 0 },
-        ),
-      ).every(Boolean) &&
-      nclose((still.mesh.uvs ?? [])[0], 0) &&
-      nclose((still.mesh.uvs ?? [])[1], 0) &&
-      nclose((still.mesh.uvs ?? [])[31], 1) &&
-      (still.mesh.indices ?? []).length === 6 * 3 * 3 &&
-      still.bounds !== null &&
-      vclose(still.bounds.min, { x: 2.25, y: 1.5, z: -2.75 }) &&
-      vclose(still.bounds.max, { x: 3.75, y: 1.5, z: -1.25 }) &&
-      still.flow.every(
-        (value: number): boolean => value === 0 && nclose(value, 0, 0),
-      ) &&
-      still.step === 0 &&
-      still.domain === "reflecting-pool",
+    (): boolean => {
+      const { positions, normals, uvs, indices }: typeof still.mesh = still.mesh;
+      return (
+        positions.length === 16 * 3 &&
+        normals !== null &&
+        normals.length === 16 * 3 &&
+        uvs !== null &&
+        uvs.length === 16 * 2 &&
+        still.flow.length === 16 * 2 &&
+        Array.from({ length: 16 }, (_: unknown, cell: number): boolean => {
+          const row: number = Math.floor(cell / 4);
+          const column: number = cell % 4;
+          return (
+            vclose(
+              {
+                x: at(positions, cell, 3, 0),
+                y: at(positions, cell, 3, 1),
+                z: at(positions, cell, 3, 2),
+              },
+              { x: 2.25 + column * 0.5, y: 1.5, z: -2.75 + row * 0.5 },
+            ) &&
+            vclose(
+              {
+                x: at(normals, cell, 3, 0),
+                y: at(normals, cell, 3, 1),
+                z: at(normals, cell, 3, 2),
+              },
+              { x: 0, y: 1, z: 0 },
+            ) &&
+            nclose(at(uvs, cell, 2, 0), column / 3, 0) &&
+            nclose(at(uvs, cell, 2, 1), row / 3, 0) &&
+            nclose(at(still.flow, cell, 2, 0), 0, 0) &&
+            nclose(at(still.flow, cell, 2, 1), 0, 0)
+          );
+        }).every(Boolean) &&
+        (indices ?? []).length === 6 * 3 * 3 &&
+        still.bounds !== null &&
+        vclose(still.bounds.min, { x: 2.25, y: 1.5, z: -2.75 }) &&
+        vclose(still.bounds.max, { x: 3.75, y: 1.5, z: -1.25 }) &&
+        still.step === 0 &&
+        still.domain === "reflecting-pool"
+      );
+    },
   );
 
   const tiltedBed: number[] = Array.from(
@@ -307,6 +312,11 @@ export function test_fluid_surface_geometry(): void {
   const other: ReturnType<typeof fluidDomain> = fluidDomain({
     id: "other-pool",
   });
+  const foreign: ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =
+    AutoMovieEngineFluid.simulateFluidDomain(other, 0);
+  const readMoving: ReturnType<
+    typeof AutoMovieEngineFluid.prepareFluidSurfaceGeometry
+  > = AutoMovieEngineFluid.prepareFluidSurfaceGeometry(moving);
   TestValidator.equals(
     "a surface is derived from its own domain's state or from none",
     namedFacts([
@@ -317,8 +327,16 @@ export function test_fluid_surface_geometry(): void {
             (): ReturnType<typeof AutoMovieEngineFluid.fluidSurfaceGeometry> =>
               AutoMovieEngineFluid.fluidSurfaceGeometry({
                 domain: moving,
-                state: AutoMovieEngineFluid.simulateFluidDomain(other, 0),
+                state: foreign,
               }),
+            ["reflecting-pool", "other-pool"],
+          ),
+      ],
+      [
+        "foreignPreparedState",
+        (): boolean =>
+          throwsError(
+            (): ReturnType<typeof readMoving> => readMoving(foreign),
             ["reflecting-pool", "other-pool"],
           ),
       ],
@@ -333,7 +351,16 @@ export function test_fluid_surface_geometry(): void {
               }),
           ) === false,
       ],
+      [
+        "ownPreparedState",
+        (): boolean => readMoving(state).step === 20,
+      ],
     ]),
-    { foreignState: true, ownState: true },
+    {
+      foreignState: true,
+      foreignPreparedState: true,
+      ownState: true,
+      ownPreparedState: true,
+    },
   );
 }

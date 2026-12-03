@@ -77,11 +77,13 @@ export function openCaptureJournal(
         content,
         numbers: spellNumbers(content),
       };
-      const sealed: ISealedEntry = {
-        seal: digestText(JSON.stringify(entry)),
-        entry,
-      };
-      await folder.write(entryName(cell), JSON.stringify(sealed));
+      // Write the same serialized entry the seal covers.
+      const payload: string = JSON.stringify(entry);
+      const seal: string = digestText(payload);
+      await folder.write(
+        entryName(cell),
+        `{"seal":${JSON.stringify(seal)},"entry":${payload}}`,
+      );
     },
     clear: async (): Promise<void> => {
       for (const cell of props.plan.cells) await folder.remove(entryName(cell));

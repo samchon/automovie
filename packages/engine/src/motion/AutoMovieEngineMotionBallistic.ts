@@ -1004,12 +1004,13 @@ export namespace AutoMovieEngineMotionBallistic {
     const duration: number = interval.end - interval.start;
     if (!(duration > 0 && duration < Infinity))
       throw new RangeError("Ball flight requires a finite forward film interval.");
-    const launch: IStagedRoundShape = stagedRound(input, input.prop, true);
+    const lookup: IStagedRoundLookup = prepareStagedRoundLookup(input);
+    const launch: IStagedRoundShape = stagedRound(lookup, input.prop, true);
     const colliders: Map<string, IStagedRound> = new Map();
     for (const id of input.colliders) {
       if (id === input.prop || colliders.has(id))
         throw new TypeError("Ball flight requires distinct staged collider ids.");
-      const { shape, pose }: IStagedRoundShape = stagedRound(input, id, false);
+      const { shape, pose }: IStagedRoundShape = stagedRound(lookup, id, false);
       colliders.set(id, {
         centre: pose.position,
         radius: shape.radius,
@@ -1045,28 +1046,60 @@ export namespace AutoMovieEngineMotionBallistic {
     readonly pose: IAutoMovieRigidTransform;
   }
 
+  interface IStagedRoundLookup {
+    node(id: string): IAutoMovieSceneNode | undefined;
+    model(id: string | undefined): IAutoMovieModel | undefined;
+    mounted(id: string): boolean;
+  }
+
+  /** Reuse each staging inventory when binding more than the launch prop. */
+  function prepareStagedRoundLookup(input: ISceneFlightInput): IStagedRoundLookup {
+    const shared: boolean = input.colliders.length !== 0;
+    let mounted: ReadonlySet<string> | undefined;
+    return {
+      node: prepareUniqueRoundLookup(input.staged.scene.nodes, shared),
+      model: prepareUniqueRoundLookup(input.models, shared),
+      mounted: (id: string): boolean => {
+        if (!shared) return input.staged.mounts.some((mount) => mount.node === id);
+        mounted ??= new Set(input.staged.mounts.map((mount) => mount.node));
+        return mounted.has(id);
+      },
+    };
+  }
+
+  /** A repeated ID is ambiguous even when both entries are the same object. */
+  function prepareUniqueRoundLookup<Value extends { readonly id: string }>(
+    values: readonly Value[],
+    shared: boolean,
+  ): (id: string | undefined) => Value | undefined {
+    if (!shared)
+      return (id: string | undefined): Value | undefined => {
+        const matches: Value[] = values.filter((value) => value.id === id);
+        return matches.length === 1 ? matches[0] : undefined;
+      };
+    const byId: Map<string, Value | null> = new Map();
+    values.forEach((value: Value): void => {
+      const id: string = value.id;
+      byId.set(id, byId.has(id) ? null : value);
+    });
+    return (id: string | undefined): Value | undefined =>
+      id === undefined ? undefined : (byId.get(id) ?? undefined);
+  }
+
   function stagedRound(
-    input: ISceneFlightInput,
+    lookup: IStagedRoundLookup,
     id: string,
     launching: boolean,
   ): IStagedRoundShape {
-    const nodes: IAutoMovieSceneNode[] = input.staged.scene.nodes.filter(
-      (node) => node.id === id,
-    );
-    const node: IAutoMovieSceneNode | undefined =
-      nodes.length === 1 ? nodes[0] : undefined;
-    const models: readonly IAutoMovieModel[] = input.models.filter(
-      (model) => model.id === node?.model,
-    );
-    const model: IAutoMovieModel | undefined =
-      models.length === 1 ? models[0] : undefined;
+    const node: IAutoMovieSceneNode | undefined = lookup.node(id);
+    const model: IAutoMovieModel | undefined = lookup.model(node?.model);
     const part: IAutoMovieModelPart | undefined =
       model?.parts.length === 1 ? model.parts[0] : undefined;
     if (
       node === undefined ||
       node.motion !== null ||
       node.pose !== null ||
-      input.staged.mounts.some((mount) => mount.node === id) ||
+      lookup.mounted(id) ||
       model?.skeleton !== null ||
       model.entity !== undefined ||
       part?.geometry.type !== "primitive" ||

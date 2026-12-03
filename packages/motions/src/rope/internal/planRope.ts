@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { ropeSupport } from "./ropeSupport";
 import { ropeSwing } from "./ropeSwing";
-import { ropeTraverse } from "./ropeTraverse";
 
 /*
  * Prepare a rope crossing by its kind: a climb or a descent of an upright rope, a
@@ -29,7 +29,11 @@ export function planRope(
     case "descend":
       return ropeSupport.upright(context, p);
     case "traverse":
-      return ropeTraverse(context, p);
+      return AutoMovieMotionHumanAuthoring.prepare(context, {
+        ...AutoMovieMotionHumanBase.prepareRopeTraverse(context, p),
+        yields: [],
+        parts: [],
+      });
     case "swing": {
       const plan = ropeSwing(context, p);
       const phases = AutoMovieMotionHumanPhases.sequence(context, {

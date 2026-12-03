@@ -48,6 +48,7 @@ import type {
 import type {
   IAutoMovieMotionHumanReachTraceStage,
 } from "./IAutoMovieMotionHumanReachTraceStage";
+import type { IAutoMovieMotionTargetPerson } from "./IAutoMovieMotionTargetPerson";
 import type { IAutoMovieSuperposeMinimumJerk } from "./IAutoMovieSuperposeMinimumJerk";
 
 /**
@@ -170,6 +171,12 @@ export namespace IAutoMovieMotionHumanReach {
       IAutoMovieMotionHumanClearance.ISubject,
       IAutoMovieMotionHumanClearanceOwn
     >[];
+    /**
+     * A partner's region the hand touches during the hold. Their posed body
+     * bounds the arm's approach, hold and return. Other `subjects` can name
+     * people or objects the arm also clears.
+     */
+    onPartner?: IAutoMovieMotionTargetPerson;
     /**
      * Metres the arm keeps beyond the planner's own gap from the subjects; the
      * planner's gap alone when absent.
@@ -552,7 +559,13 @@ export namespace IAutoMovieMotionHumanReach {
     prop?: string;
   }
 
-  /** `thread`'s inputs. */
+  /**
+   * `thread`'s inputs.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Identifies the garment, opening, entry grip and action clock.
+   * @evidence contracts/development/design.md#principled-representation Reach admits the clock and dispatches rigid and indexed passages at preparation.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface Both passages use the same cues and garment identity, with a material reader only when needed.
+   */
   export interface IThread<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
@@ -576,13 +589,22 @@ export namespace IAutoMovieMotionHumanReach {
 
     /** The hand holding the opening and its grip site; none when absent. */
     held?: IThreadHold;
+
+    /** The material trajectory of a posed indexed-cloth opening. */
+    material?:
+      | IThreadMaterial<Instant>
+      | IThreadTrouserMaterial<Instant>
+      | IThreadGloveMaterial<Instant>
+      | IThreadSockMaterial<Instant>;
   }
 
   /** `thread`'s instants. */
   export interface IThreadAt<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
-    /** The limb's end enters the opening. */
+    /**
+     * The crossing key for the trouser waistband, glove palm or sock toe.
+     */
     opening: Instant;
 
     /** The limb is through. */
@@ -596,6 +618,181 @@ export namespace IAutoMovieMotionHumanReach {
 
     /** The site it grips. */
     site: string;
+  }
+
+  /**
+   * A sleeve boundary from the preceding holder solve.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the action cue, film span and ordered world-space observations.
+   * @evidence contracts/development/design.md#principled-representation The solve includes the independent holder and Reach checks its usable time span.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface Borrows the rim reader and takes the material step from the garment.
+   */
+  export interface IThreadMaterial<Instant extends string> {
+    /** The approach ends clear of the rim at this instant. */
+    ready: Instant;
+
+    /** The end of the preceding solve in film seconds, starting at zero. */
+    end: number;
+
+    /**
+     * The named rim's cyclic world vertices at film seconds, from a prepared
+     * material solve such as `Performance.softRim`. Its film span covers the
+     * entire pass. The solve already includes the holder's motion and cannot
+     * depend on the arm this action places.
+     */
+    read: (t: number) => readonly IAutoMovieVector3[];
+
+    /** The trouser course belongs to the trouser variant. */
+    trouser?: never;
+
+    /** The glove chamber belongs to the glove variant. */
+    glove?: never;
+
+    /** The sock chamber belongs to the sock variant. */
+    sock?: never;
+  }
+
+  /**
+   * The clock and preceding holder solve for a seated trouser passage.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the approach cue, film span and trouser course.
+   * @evidence contracts/development/design.md#principled-representation The action verifies the ordered openings within one material trajectory.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface Shares the sleeve's clock and reads the cloth that defines both openings.
+   */
+  export interface IThreadTrouserMaterial<Instant extends string> {
+    /** The approach ends before the waistband at this instant. */
+    ready: Instant;
+
+    /** The end of the preceding solve in film seconds, starting at zero. */
+    end: number;
+
+    /** The second opening and cloth walls when threading a seated foot into trousers. */
+    trouser: IThreadTrouser<Instant>;
+
+    /** The glove chamber belongs to the glove variant. */
+    glove?: never;
+
+    /** The sock chamber belongs to the sock variant. */
+    sock?: never;
+  }
+
+  /**
+   * The cuff and cloth surface beyond a trouser waistband.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the cuff, action cue and film reader.
+   * @evidence contracts/development/design.md#principled-representation Reads both boundaries and the intervening surface from one independent solve.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface Borrows the existing Performance material reader.
+   */
+  export interface IThreadTrouser<Instant extends string> {
+    /** The chosen leg's cuff rim, distinct from the waistband opening. */
+    cuff: string;
+
+    /** The foot's centre crosses the cuff here, between opening and clear. */
+    crossing: Instant;
+
+    /**
+     * The cloth's packed world positions at film seconds, from `Performance.soft`.
+     * The solve includes the holding hand and is independent of the leg.
+     */
+    particles: (t: number) => readonly number[];
+  }
+
+  /** The approach clock and prepared cloth of a separately held glove. */
+  export interface IThreadGloveMaterial<Instant extends string> {
+    /** The hand has aligned outside the cuff at this action instant. */
+    ready: Instant;
+
+    /** The end of the independent material solve, in film seconds from zero. */
+    end: number;
+
+    /** The cuff and closed fabric around the common palm chamber. */
+    glove: IThreadGlove;
+
+    /** The trouser course belongs to the trouser variant. */
+    trouser?: never;
+
+    /** The sock chamber belongs to the sock variant. */
+    sock?: never;
+  }
+
+  /** The material around a glove's named cuff and common palm chamber. */
+  export interface IThreadGlove {
+    /**
+     * The indexed particles in packed world metres at film seconds, from
+     * `Performance.soft`. The cuff includes a material point held by another
+     * performer. The solve is independent of the wearer.
+     */
+    particles: (t: number) => readonly number[];
+  }
+
+  /** The approach clock and prepared cloth of a separately held sock. */
+  export interface IThreadSockMaterial<Instant extends string> {
+    /** The whole foot has aligned outside the cuff at this action instant. */
+    ready: Instant;
+
+    /** The end of the preceding independent solve, in film seconds from zero. */
+    end: number;
+
+    /** The cuff and closed fabric around the foot chamber. */
+    sock: IThreadSock;
+
+    /** A glove uses its own material variant. */
+    glove?: never;
+
+    /** Trousers use their own material variant. */
+    trouser?: never;
+  }
+
+  /** The material around a sock's named cuff and closed foot chamber. */
+  export interface IThreadSock {
+    /**
+     * The indexed particles in packed world metres at film seconds, from
+     * `Performance.soft`. Another performer holds the named cuff particle.
+     * The material solve is independent of the wearer.
+     */
+    particles: (t: number) => readonly number[];
+  }
+
+  /**
+   * The measured opening at one material pose supplied by the caller.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Gives units and winding for the projected centroid, normal and disk clearance.
+   * @evidence contracts/development/design.md#principled-representation One admitted material projection defines all three fields.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface Returns the geometry needed for alignment and sizing without borrowing solver state.
+   */
+  export interface IThreadOpening {
+    /** The projected opening's area centroid, in world metres. */
+    centre: IAutoMovieVector3;
+
+    /** Unit normal of the opening's plane, oriented by material winding. */
+    normal: IAutoMovieVector3;
+
+    /** Radius, in metres, of a centred disk inside the projected rim. */
+    clearance: number;
+  }
+
+  /**
+   * The clock and contact frame for an open-palm reach and return.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Names the hand, the palm target and the held window in the action phases.
+   * @evidence contracts/development/design.md#principled-representation The phase clock orders the approach, hold and return.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface The action context provides the entry pose and the caller provides only the effector and target clock.
+   */
+  export interface IOpenPalmReturn<Instant extends string> {
+    /** The reaching hand. */
+    side: AutoMovieHumanSide;
+
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** When the palm arrives at the target. */
+    time: Instant;
+
+    /** When the palm leaves the target to return to its entry pose. */
+    holdEnd: Instant;
+
+    /** The palm target in world metres and rotation. */
+    frame: IAutoMovieRigidTransform;
   }
 
   /** `overHead`'s inputs. */

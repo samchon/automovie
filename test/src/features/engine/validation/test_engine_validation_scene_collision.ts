@@ -25,8 +25,9 @@ import { nclose } from "../../internal/nclose";
  *    findings.
  * 2. A closed solid wholly inside a box produces a signed negative witness. Exact
  *    tangency remains a candidate, while a remote part yields no finding.
- * 3. A named hand contact expires exactly at the second its half-open window ends,
- *    without affecting the independent forearm contact.
+ * 3. A named hand contact expires exactly when its half-open window ends,
+ *    without affecting the independent forearm contact. Punctuation in paths
+ *    keeps two distinct pairs separate even when their joined names agree.
  * 4. Proxies, envelope-only and absent geometry retain distinct evidence; an
  *    exhausted search reports remaining work.
  * 5. Enclosing cord segments in one deformable body skip their own pairs, prove
@@ -233,6 +234,45 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
       (finding: Collision.IFinding): string => finding.status,
     ),
     ["confirmed", "confirmed"],
+  );
+
+  const namedSolid: Parameters<typeof shapePart>[2] = {
+    kind: "sphere",
+    radius: 0.5,
+  };
+  const allowed: Collision.IResult =
+    AutoMovieEngineCollision.measureSceneCollision({
+      parts: [
+        shapePart('C/"手"', 10.5, namedSolid),
+        shapePart("A", 0, namedSolid),
+        shapePart("A|B", 10, namedSolid),
+        shapePart('B|C/"手"', 0.5, namedSolid),
+      ],
+      allowances: [
+        {
+          first: 'B|C/"手"',
+          second: "A",
+          startSeconds: 0,
+          endSeconds: 1,
+          maxPenetration: 0.75,
+        },
+      ],
+      geometry,
+      seconds: 0,
+      maxComparisons: 50,
+    });
+  TestValidator.equals(
+    "punctuation keeps reverse-authored permission on its exact pair",
+    allowed.findings.map(({ first, second, status, allowance }) => ({
+      first,
+      second,
+      status,
+      allowance,
+    })),
+    [
+      { first: "A", second: 'B|C/"手"', status: "permitted", allowance: 0.75 },
+      { first: "A|B", second: 'C/"手"', status: "confirmed", allowance: null },
+    ],
   );
 
   const proxy: Collision.IPart = shapePart(

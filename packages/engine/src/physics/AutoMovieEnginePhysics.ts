@@ -108,6 +108,7 @@ import {
   type IAutoMovieEnginePhysicalBinding,
 } from "./IAutoMovieEnginePhysicalBinding";
 import type { IPhysicalContactTargetSeed } from "./internal/IPhysicalContactTargetSeed";
+import { PhysicalShapePairDistanceImplementationData } from "./internal/PhysicalShapePairDistanceImplementationData";
 import { hasPhysicalHandoff } from "./internal/hasPhysicalHandoff";
 import { tagPhysicalMotionAnchor } from "./internal/tagPhysicalMotionAnchor";
 import { physicalShapeBoundsImplementation } from "./internal/physicalShapeBoundsImplementation";
@@ -1332,8 +1333,8 @@ export namespace AutoMovieEnginePhysics {
       const b = prepareRoundContact(shapeB);
       return (poseA, poseB) => readRoundPair(a, b, poseA, poseB);
     }
-    const a = prepareShapeContact(shapeA);
-    const b = prepareShapeContact(shapeB);
+    const a: IShapeContact = prepareContactShape(shapeA, true);
+    const b: IShapeContact = prepareContactShape(shapeB, true);
     return (poseA, poseB) => readShapePairContact(a, b, poseA, poseB);
   }
 
@@ -1341,20 +1342,49 @@ export namespace AutoMovieEnginePhysics {
   export function prepareShapeContact(
     source: IAutoMoviePhysicalShape,
   ): IShapeContact {
+    return prepareContactShape(source, false);
+  }
+
+  /* Private contacts can share prepared wire vertices and support frames. */
+  function prepareContactShape(
+    source: IAutoMoviePhysicalShape,
+    owned: boolean,
+  ): IShapeContact {
     const shape: IAutoMoviePhysicalShape =
       source.kind === "hull" && source.hull === undefined
         ? { ...source, hull: physicalShapeHull(source) }
         : source;
     const core: IAutoMoviePhysicalShape = cored(shape);
+    const wireTransform: IAutoMovieRigidTransform = shape.transform;
     const frame: ReturnType<typeof physicalShapeFrame.preparePhysicalShapeFrame> =
-      physicalShapeFrame.preparePhysicalShapeFrame(shape);
+      physicalShapeFrame.preparePhysicalShapeFrame({ transform: wireTransform });
+    const wires: AutoMovieEnginePhysicsPairDistanceTypes.IWires =
+      physicalShapePairDistanceWires(shape);
+    const bounds: IShapeContact["bounds"] = preparePhysicalShapeBounds(shape);
+    const nearestAt: ShapeNearestAt =
+      physicalShapeQueryImplementation.prepareNearest(shape);
+    const corners: readonly IAutoMovieVector3[] | undefined =
+      owned && shape.kind === "box" ? readContactBoxCorners(wires) : undefined;
+    const contactRadius: number = radius(shape);
+    const supportTransform: IAutoMovieRigidTransform = core.transform;
     return {
       frame,
-      wires: physicalShapePairDistanceWires(shape),
-      bounds: preparePhysicalShapeBounds(shape),
-      nearest: preparePhysicalShapeNearest(shape),
-      radius: radius(shape),
-      place: preparePlaceShapeSupport(core),
+      wires,
+      ...(corners === undefined ? {} : { [CONTACT_BOX_CORNERS]: corners }),
+      ...(owned && wireTransform === supportTransform
+        ? { [CONTACT_SUPPORT_FRAME]: true }
+        : {}),
+      bounds,
+      nearest: Object.assign(
+        (
+          pose: IAutoMovieRigidTransform,
+          a: IAutoMovieVector3,
+          b: IAutoMovieVector3,
+        ): IAutoMoviePhysicalShapeNearest.IResult => nearestAt(pose)(a, b),
+        { [SHAPE_NEAREST_AT]: nearestAt },
+      ),
+      radius: contactRadius,
+      place: preparePlaceShapeSupport({ transform: supportTransform }),
       support: prepareReadShapeSupport(core),
       round: round(shape) ? prepareRoundContact(shape, frame) : null,
     };
@@ -1411,26 +1441,42 @@ export namespace AutoMovieEnginePhysics {
      */
     let best: IAutoMoviePhysicalShapePairContact | null = null;
     let core: number = Infinity;
+    let frameA: physicalShapeFrame.IFrame | undefined;
+    let frameB: physicalShapeFrame.IFrame | undefined;
     for (const first of [true, false]) {
-      const { frame, wires }: IShapeContact = first ? a : b;
+      const {
+        frame,
+        wires,
+        [CONTACT_BOX_CORNERS]: localCorners,
+        [CONTACT_SUPPORT_FRAME]: shareFrame,
+      }: IShapeContact = first ? a : b;
       const { bounds: boundsAt, nearest }: IShapeContact = first ? b : a;
+      const nearestAt: ShapeNearestAt | undefined = nearest[SHAPE_NEAREST_AT];
       const pose: IAutoMovieRigidTransform = first ? poseA : poseB;
       const otherPose: IAutoMovieRigidTransform = first ? poseB : poseA;
-      const { centre, rotation }: physicalShapeFrame.IFrame = frame(pose);
+      const placed: physicalShapeFrame.IFrame = frame(pose);
+      const { centre, rotation }: physicalShapeFrame.IFrame = placed;
+      if (shareFrame === true) {
+        if (first) frameA = placed;
+        else frameB = placed;
+      }
       let bounds: IAutoMoviePhysicalShapeBounds.IResult | undefined =
         placedBounds?.[first ? 1 : 0];
+      let readNearest: ReturnType<ShapeNearestAt> | undefined;
+      const corners: IAutoMovieVector3[] | undefined = localCorners?.map(place);
+      let edge: number = 0;
       for (const [a, b] of wires.segments) {
-        const from: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          centre,
-          AutoMovieEngineQuaternion.rotateVector(rotation, a),
-        );
-        const to: IAutoMovieVector3 =
-          a === b
-            ? from
-            : AutoMovieEngineVector3.add(
-                centre,
-                AutoMovieEngineQuaternion.rotateVector(rotation, b),
-              );
+        let from: IAutoMovieVector3;
+        let to: IAutoMovieVector3;
+        if (corners === undefined) {
+          from = place(a);
+          to = a === b ? from : place(b);
+        } else {
+          const [i, j] =
+            PhysicalShapePairDistanceImplementationData.BOX_EDGES[edge++]!;
+          from = corners[i]!;
+          to = corners[j]!;
+        }
 
         // A wire whose box lies no nearer the other shape's bounds than the
         // best contact found would be passed over below, so it is not read
@@ -1441,11 +1487,12 @@ export namespace AutoMovieEnginePhysics {
           if (segmentBoxBound(bounds, from, to) - wires.radius >= best.distance)
             continue;
         }
-        const near: IAutoMoviePhysicalShapeNearest.IResult = nearest(
-          otherPose,
-          from,
-          to,
-        );
+        // Every wire in this pass reads the same target pose. Bind it only
+        // when the first wire needs an exact witness.
+        const near: IAutoMoviePhysicalShapeNearest.IResult =
+          nearestAt === undefined
+            ? nearest(otherPose, from, to)
+            : (readNearest ??= nearestAt(otherPose))(from, to);
         const distance: number = near.distance - wires.radius;
         if (best !== null && distance >= best.distance) continue;
 
@@ -1464,6 +1511,13 @@ export namespace AutoMovieEnginePhysics {
             }
           : { distance, normal: near.normal, pointA: near.point, pointB: own };
       }
+
+      function place(local: IAutoMovieVector3): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.add(
+          centre,
+          AutoMovieEngineQuaternion.rotateVector(rotation, local),
+        );
+      }
     }
 
     // A wire inside the other solid gives only a lower bound on the depth:
@@ -1472,8 +1526,16 @@ export namespace AutoMovieEnginePhysics {
     if (core <= 0) {
       const deep: physicalShapePenetration.IResult | null =
         physicalShapePenetration(
-          a.support(a.place(poseA)),
-          b.support(b.place(poseB)),
+          a.support(
+            frameA === undefined
+              ? a.place(poseA)
+              : preparePlaceShapeSupport.fromFrame(frameA.rotation, frameA.centre),
+          ),
+          b.support(
+            frameB === undefined
+              ? b.place(poseB)
+              : preparePlaceShapeSupport.fromFrame(frameB.rotation, frameB.centre),
+          ),
         );
       if (deep !== null) {
         return {
@@ -11587,12 +11649,57 @@ function prepareAxis(
 interface IShapeContact {
   frame: ReturnType<typeof physicalShapeFrame.preparePhysicalShapeFrame>;
   wires: AutoMovieEnginePhysicsPairDistanceTypes.IWires;
+  readonly [CONTACT_BOX_CORNERS]?: readonly IAutoMovieVector3[];
+  readonly [CONTACT_SUPPORT_FRAME]?: boolean;
   bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>;
-  nearest: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest>;
+  nearest: ShapeNearest;
   radius: number;
   place: ReturnType<typeof preparePlaceShapeSupport>;
   support: ReturnType<typeof prepareReadShapeSupport>;
   round: IRoundContact | null;
+}
+
+const CONTACT_BOX_CORNERS: unique symbol = Symbol("contactBoxCorners");
+const CONTACT_SUPPORT_FRAME: unique symbol = Symbol("contactSupportFrame");
+
+/* Bind the private wire endpoints only when their signed corners agree. */
+function readContactBoxCorners(
+  wires: AutoMovieEnginePhysicsPairDistanceTypes.IWires,
+): readonly IAutoMovieVector3[] | undefined {
+  const corners: IAutoMovieVector3[] = [];
+  const edges = PhysicalShapePairDistanceImplementationData.BOX_EDGES;
+  for (const [edge, [a, b]] of edges.entries()) {
+    const [from, to] = wires.segments[edge]!;
+    if (!keep(a, from) || !keep(b, to)) return undefined;
+  }
+  return corners;
+
+  function keep(index: number, point: IAutoMovieVector3): boolean {
+    const previous: IAutoMovieVector3 | undefined = corners[index];
+    if (previous === undefined) {
+      corners[index] = point;
+      return true;
+    }
+    return (
+      Object.is(previous.x, point.x) &&
+      Object.is(previous.y, point.y) &&
+      Object.is(previous.z, point.z)
+    );
+  }
+}
+
+const SHAPE_NEAREST_AT: unique symbol = Symbol("shapeNearestAt");
+
+type ShapeNearestAt = ReturnType<
+  typeof physicalShapeQueryImplementation.prepareNearest
+>;
+
+type ShapeNearest = ReturnType<
+  typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
+> & IShapeNearestStage;
+
+interface IShapeNearestStage {
+  readonly [SHAPE_NEAREST_AT]?: ShapeNearestAt;
 }
 
 interface IRoundContact {

@@ -2,6 +2,9 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineGravity,
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineMotionChain,
   AutoMovieEngineMotionStack,
@@ -12,7 +15,9 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
+  IAutoMovieFitDigitToTarget,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieJointPose,
   IAutoMovieMotionChain,
   IAutoMovieMotionChainFabrik,
   IAutoMovieMotionFrameTarget,
@@ -22,6 +27,7 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEffectorHead,
+  IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPosture,
@@ -50,6 +56,7 @@ import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { prepareTrunkHeadClearance } from "./internal/prepareTrunkHeadClearance";
+import { prepareTrunkHeadHangingArms } from "./internal/prepareTrunkHeadHangingArms";
 import { prepareTrunkHeadRecourse } from "./internal/prepareTrunkHeadRecourse";
 import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
@@ -150,6 +157,43 @@ import { prepareHumanFrameLocal } from "../posture/internal/humanFrameLocal";
  *   });
  */
 export namespace AutoMovieMotionHumanTrunk {
+  /**
+   * Read an entry-relative pitch key for a support fit.
+   *
+   * The key keeps the entry's joints and roll, and leaves yaw and lift
+   * unchanged. Positive angles pitch the trunk forward or backward as stated.
+   *
+   * @param context The entry posture the key is relative to.
+   * @param props The pitch direction and angle in degrees, or the entry key.
+   * @returns The preferred pose before the supporting contacts are fitted.
+   */
+  export function pitchKey(
+    context: IAutoMovieMotionHumanActionContext,
+    props?: IPitchKey,
+  ): IAutoMovieMotionHumanExerciseKey.IKey {
+    const { joints, pitch, roll }: IAutoMovieMotionHumanPosture =
+      context.entry.posture;
+    return {
+      joints,
+      pitch:
+        props === undefined
+          ? pitch
+          : pitch + (props.direction === "backward" ? -props.degrees : props.degrees),
+      roll,
+      yaw: 0,
+      lift: 0,
+    };
+  }
+
+  /** The direction and size of an entry-relative pitch. */
+  export interface IPitchKey {
+    /** Which way the trunk pitches about the hips. */
+    direction: "forward" | "backward";
+
+    /** The angular offset in degrees. */
+    degrees: number;
+  }
+
   /** Bows the selected joints by a share of their remaining flexion. */
   export function prepareRemainingFlexion(
     bones: readonly AutoMovieHumanoidBone[],
@@ -1014,7 +1058,11 @@ export namespace AutoMovieMotionHumanTrunk {
    * neck and the head first turn by it, half each, so the noses clear in a
    * cheek kiss and the head point still lands on the goal. For contact with
    * another head, the fit also keeps the two head colliders within the film's
-   * skin allowance at each contact key. With `lean`, the
+   * skin allowance at each contact key. Where prescribing a tip rotation
+   * cannot clear the contact, the joint-limited point-and-normal fit frees
+   * rotation about the contact normal while keeping the point on its goal.
+   * A remaining overlap is resolved against the displayed collider gap.
+   * With `lean`, the
    * body above the hip joints first hinges forward by the hinge that carries
    * the head point nearest the goal (within the hip flexion the planted legs
    * leave; the legs keep their goals), and the spine and the neck close the
@@ -1225,6 +1273,10 @@ export namespace AutoMovieMotionHumanTrunk {
       : undefined;
     const write: ReturnType<typeof prepareHumanChainWrite> =
       prepareHumanChainWrite(body, chain);
+    let face:
+      | ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitToTarget>
+      | undefined;
+    let authored: ReturnType<typeof prepareAuthoredHumanTrunkPose> | undefined;
     function display(solved: ISolvedHead, weight: number): IAutoMovieMotionHumanPosture {
       return write(
         solved.opened,
@@ -1242,6 +1294,10 @@ export namespace AutoMovieMotionHumanTrunk {
     }
     const weighted: (t: number) => number =
       AutoMovieEngineMotionStack.prepareWeight(influence);
+    const hang: ReturnType<typeof prepareTrunkHeadHangingArms> | undefined =
+      leans && clearance !== undefined
+        ? prepareTrunkHeadHangingArms(context)
+        : undefined;
     const keys: readonly IInfluenceKeyTime[] = [
       { type: "stop" as const, time: influence.start },
       { type: "stop" as const, time: start },
@@ -1291,12 +1347,14 @@ export namespace AutoMovieMotionHumanTrunk {
             const changed: IAutoMovieMotionHumanPosture = display(solved, weight);
             if (clearance === undefined || key.time < start || key.time > end)
               return { ...key, beneath, changed };
-            const gap = clearance.gap(
+            const compare = clearance.compare(
               shown ?? clearance.read(context.offset + key.time),
             );
+            const { gap } = compare;
             const minimum: number = -AutoMovieEngineFilmTolerance.SELF;
             const distance: number = gap(changed);
-            if (distance >= minimum) return { ...key, beneath, changed };
+            if (distance >= 0) return { ...key, beneath, changed };
+            let nearest: IAutoMovieMotionHumanPosture = changed;
 
             // FABRIK with a prescribed tip attitude (Aristidou and Lasenby,
             // 2011, Fig. 11). Keep the staged turn if it clears. If needed,
@@ -1324,9 +1382,77 @@ export namespace AutoMovieMotionHumanTrunk {
               if (result.residual > tolerance.value) continue;
               const candidate: IAutoMovieMotionHumanPosture = display({ ...solved, result }, weight);
               const separation: number = gap(candidate);
-              if (separation >= minimum) return { ...key, beneath, changed: candidate };
-              best = Math.max(best, separation);
+              if (separation >= 0) return { ...key, beneath, changed: candidate };
+              if (separation > best) {
+                best = separation;
+                nearest = candidate;
+              }
             }
+            // Full tip rotation can overconstrain the reach. Fit the contact
+            // point first, then oppose its normal using the same prioritized
+            // descent that fits a digit's point and facing (Chiaverini 1997).
+            face ??= AutoMovieEngineKinematics.prepareFitDigitToTarget({
+              skeleton: body.skeleton,
+              topology: body.topology,
+              rig: body.poseResolution,
+              bones: chain.bones,
+              effector: region,
+              jointAxes: AutoMovieEngineHumanoidJointAxes,
+              restFrames: AutoMovieEngineHumanoidRestFrame,
+            });
+            authored ??= prepareAuthoredHumanTrunkPose(body);
+            context.work?.({
+              kind: "solve",
+              operation: "AutoMovieEngineKinematics.prepareFitDigitToTarget",
+              command: "AutoMovieMotionHumanTrunk.head",
+            });
+            const facing: IAutoMovieFitDigitToTarget.IResult = face(
+              authored(changed, changed.joints),
+              goalFrame.position,
+              outward,
+            );
+            if (facing.residual <= tolerance.value) {
+              const joints: IAutoMovieMotionHumanPosture["joints"] = { ...changed.joints };
+              facing.joints.forEach((joint: IAutoMovieJointPose): void => {
+                joints[joint.bone] = [
+                  joint.flexion ?? 0,
+                  joint.abduction ?? 0,
+                  joint.twist ?? 0,
+                ];
+              });
+              const candidate: IAutoMovieMotionHumanPosture = { ...changed, joints };
+              const separation: number = gap(candidate);
+              if (separation >= 0) return { ...key, beneath, changed: candidate };
+              if (separation > best) {
+                best = separation;
+                nearest = candidate;
+              }
+            }
+            context.work?.({
+              kind: "solve",
+              operation: "AutoMovieEngineKinematics.prepareFitDigitDescent",
+              command: "AutoMovieMotionHumanTrunk.head",
+            });
+            const separated: IAutoMovieMotionHumanPosture = compare.fit(
+              nearest,
+              chain.bones,
+              goalFrame.position,
+              0,
+              tolerance.value,
+            );
+            const missAfterClearance: number = AutoMovieEngineVector3.distance(
+              headPoint(separated),
+              goalFrame.position,
+            );
+            if (missAfterClearance <= tolerance.value) {
+              const separation: number = gap(separated);
+              if (separation >= minimum) return { ...key, beneath, changed: separated };
+              if (separation > best) {
+                best = separation;
+                nearest = separated;
+              }
+            }
+            if (best >= minimum) return { ...key, beneath, changed: nearest };
             throw new AutoMovieMotionHumanRefusal({
               kind: "reach",
               axis: "goal.target",
@@ -1336,6 +1462,8 @@ export namespace AutoMovieMotionHumanTrunk {
               fix: "place the performers farther apart or use a head site facing the approach",
             });
           },
+        ).map((key: IHumanChangeKey): IHumanChangeKey =>
+          hang === undefined ? key : { ...key, changed: hang(key.beneath, key.changed) },
         ),
         influence.start,
         influence.end,

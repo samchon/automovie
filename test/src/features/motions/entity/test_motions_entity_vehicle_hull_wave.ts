@@ -1,9 +1,8 @@
-import { AutoMovieEngineWaterSurface } from "@automovie/engine";
 import type {
   IAutoMovieMotionGround,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionVehicle } from "@automovie/motions";
+import { AutoMovieMotionVehicle, AutoMovieMotionWave } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -22,7 +21,7 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  * @evidence contracts/development/testing.md#independent-expectations The wave equation gives the contrasting heights. Four supports give four coordinate reads during preparation and four height reads per placement.
  */
 export function test_motions_entity_vehicle_hull_wave(): void {
-  const water = AutoMovieEngineWaterSurface.prepare({
+  const water = AutoMovieMotionWave.ocean({
     type: "gerstner",
     level: 2,
     waves: [

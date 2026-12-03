@@ -1,6 +1,5 @@
 import {
   AutoMovieEngineDefaultHumanoidRom,
-  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -120,10 +119,10 @@ function act(
     entity: p.partner,
     site: p.region,
   };
-  const travel: number = AutoMovieEngineVector3.distance(
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: MOUTH })(0).position,
-    AutoMovieMotionHumanFrame.prepareAt(context, { target })(0).position,
-  );
+  const travel: number = AutoMovieMotionHumanFrame.prepareDistance(context, {
+    from: MOUTH,
+    to: target,
+  })(0);
   const phases: IAutoMovieMotionHumanPhases<KissInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -211,7 +210,7 @@ function shared(
         { name: "approach", length: meeting.time, fixed: true, event: false },
         {
           name: "contact",
-          length: meeting.meeting.instants.relax - meeting.meeting.instants.stroke,
+          length: AutoMovieMotionHumanMeeting.dwell(meeting),
           still: true,
           fixed: true,
         },

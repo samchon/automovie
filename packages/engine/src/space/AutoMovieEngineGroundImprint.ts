@@ -143,6 +143,12 @@ export namespace AutoMovieEngineGroundImprint {
       );
 
     const stamps: IStamp[] = [];
+    const acceptedBounds: prepareGroundImprintGrid.IGroundImprintBounds = {
+      left: Infinity,
+      right: -Infinity,
+      near: Infinity,
+      far: -Infinity,
+    };
     const sinks: ((t: number) => number)[] = [];
     const prints: IPrint[] = [];
     const slope: number =
@@ -205,7 +211,14 @@ export namespace AutoMovieEngineGroundImprint {
         continue;
       }
       const parts: readonly prepareGroundImprintGrid.IGroundImprintBounds[] | undefined = grid?.parts;
+      // Touching the extent of the earlier presses cannot overlap an interior.
       if (
+        !(
+          bounds.right <= acceptedBounds.left ||
+          acceptedBounds.right <= bounds.left ||
+          bounds.far <= acceptedBounds.near ||
+          acceptedBounds.far <= bounds.near
+        ) &&
         stamps.some((stamp: IStamp): boolean => stampOverlaps(stamp, bounds, parts))
       )
         return refuse(
@@ -239,6 +252,10 @@ export namespace AutoMovieEngineGroundImprint {
           parts: grid.parts,
           read: (x: number, z: number): number => penetration * grid.weight(x, z),
         });
+      acceptedBounds.left = Math.min(acceptedBounds.left, bounds.left);
+      acceptedBounds.right = Math.max(acceptedBounds.right, bounds.right);
+      acceptedBounds.near = Math.min(acceptedBounds.near, bounds.near);
+      acceptedBounds.far = Math.max(acceptedBounds.far, bounds.far);
       prints.push({ contact: index, depth: penetration, time: start });
     }
 

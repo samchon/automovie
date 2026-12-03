@@ -9,10 +9,9 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanPosture } from "@automovie/motions";
+import { AutoMovieMotionHumanMeeting, AutoMovieMotionHumanPosture } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanMeeting } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanMeeting";
 import { prepareMotionMeeting } from "../../../../../packages/motions/src/compose/internal/motionMeeting";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -31,8 +30,7 @@ import { prepareStandPosture } from "../../../../../packages/motions/src/compose
  *
  * Scenarios:
  *
- * 1. `at` 2 and `hold` 0.1: the contact falls at 2 s and is left at 2.1 s, and the
- *    returned second is 2.
+ * 1. An authored window from 2 to 2.1 s sets the contact, release and dwell.
  * 2. `at` 2 and no hold: the contact falls at 2 s and lasts the entry's rebound,
  *    between its elite 0.06 s and novice 0.1 s.
  * 3. `at` 0, before the natural contact, and `hold` 0.4: the meeting keeps its
@@ -40,6 +38,10 @@ import { prepareStandPosture } from "../../../../../packages/motions/src/compose
  * 4. A role whose action starts at 5 s reads a meeting its partner planned from 0
  *    s, whose contact falls before 5 s: it is refused as `participant` on
  *    `roles`, its value the contact's second.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains how the authored time and dwell interact with a meeting's natural timing.
+ * @evidence contracts/development/testing.md#behavioral-verification Observes returned contact and release instants and an incompatible role entry through the public share command.
+ * @evidence contracts/development/testing.md#independent-expectations The authored window and dwell determine their expected timing, and the fist bump's published rebound bounds its default dwell.
  */
 export async function test_motions_authoring_meeting_share_window(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -89,7 +91,7 @@ export async function test_motions_authoring_meeting_share_window(): Promise<voi
       },
     );
   function share(
-    extra: Pick<IAutoMovieMotionHumanMeeting.IShare, "time" | "hold">,
+    extra: Pick<IAutoMovieMotionHumanMeeting.IShareOrdinary, "time" | "hold" | "window">,
   ): IAutoMovieMotionHumanMeeting.IShared {
     return AutoMovieMotionHumanMeeting.share(context, {
       kind: "fistBump",
@@ -101,16 +103,16 @@ export async function test_motions_authoring_meeting_share_window(): Promise<voi
     });
   }
 
-  // 1. A given second and hold.
+  // 1. An authored contact window.
   const held: IAutoMovieMotionHumanMeeting.IShared = share({
-    time: 2,
-    hold: 0.1,
+    window: { start: 2, end: 2.1 },
   });
   TestValidator.predicate(
     "a given second and hold meet then and part after the hold",
     nclose(held.meeting.instants.stroke, 2, 1e-12) &&
       nclose(held.meeting.instants.relax, 2.1, 1e-12) &&
-      nclose(held.time, 2, 1e-12),
+      nclose(held.time, 2, 1e-12) &&
+      nclose(AutoMovieMotionHumanMeeting.dwell(held), 0.1, 1e-12),
   );
 
   // 2. A given second and the entry's dwell.

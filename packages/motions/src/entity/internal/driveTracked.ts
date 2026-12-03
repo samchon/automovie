@@ -62,7 +62,7 @@ export function driveTracked<Link extends string>(
   const driven: Set<Link> = new Set(
     wheels.map((wheel: IAutoMovieVehicle.IWheel<Link>): Link => wheel.spin),
   );
-  const prepared: IBelt<Link>[] = [];
+  const beltShoes: IShoe<Link>[][] = [];
   for (const [index, belt] of belts.entries()) {
     const side: keyof AutoMovieEngineMotionVehicle.IBelts =
       index === 0 ? "left" : "right";
@@ -98,29 +98,7 @@ export function driveTracked<Link extends string>(
       if ("success" in result) return result;
       shoes.push(result);
     }
-    function factor(state: vehicleRoll.ISample): number {
-      if (state.curvature === 0) return 1;
-      // Progress carries the direction of travel. Express yaw in the same
-      // basis, then use the track kernel for its signed contribution.
-      const curvature: number = state.reverse ? -state.curvature : state.curvature;
-      const run: number = Math.hypot(1, state.grade);
-      const yaw: number = curvature / run;
-      const centre: number = Math.hypot(centreRate(curvature), state.grade) / run;
-      return (
-        centre -
-        middle * yaw +
-        differential({ speed: 0, curvature: 0, yaw: yaw * DEGREES })[side]
-      );
-    }
-    prepared.push({
-      shoes,
-      roll: vehicleRoll.prepare(grid, factor, true),
-      covered: vehicleRoll.prepare(
-        grid,
-        (state: vehicleRoll.ISample): number => Math.abs(factor(state)),
-        false,
-      ),
-    });
+    beltShoes.push(shoes);
   }
   if (Math.abs(left - right - track) > GEOMETRY_EPSILON)
     return refuse(
@@ -166,6 +144,31 @@ export function driveTracked<Link extends string>(
     });
   }
 
+  function factors(
+    state: vehicleRoll.ISample,
+  ): AutoMovieEngineMotionVehicle.IBelts {
+    if (state.curvature === 0) return STRAIGHT_FACTORS;
+    // Progress carries the direction of travel. Express yaw in the same
+    // basis, then use the track kernel for each belt's signed contribution.
+    const curvature: number = state.reverse ? -state.curvature : state.curvature;
+    const run: number = Math.hypot(1, state.grade);
+    const yaw: number = curvature / run;
+    const centre: number = Math.hypot(centreRate(curvature), state.grade) / run;
+    const along: number = centre - middle * yaw;
+    const belt: AutoMovieEngineMotionVehicle.IBelts = differential({
+      speed: 0,
+      curvature: 0,
+      yaw: yaw * DEGREES,
+    });
+    belt.left = along + belt.left;
+    belt.right = along + belt.right;
+    return belt;
+  }
+  const rolls: readonly vehicleRoll.IPreparedBelt[] = vehicleRoll.prepareBelts(
+    grid,
+    factors,
+  );
+
   return {
     pose: (
       state: IAutoMovieMotionTrajectory.IState,
@@ -173,11 +176,11 @@ export function driveTracked<Link extends string>(
     ): IAutoMovieMotionPose<Link> => {
       const travels: Partial<Record<Link, number>> = {};
       const sample: vehicleRoll.IRollSample = grid.sample(t, state);
-      const displacement: number[] = prepared.map(
-        (belt: IBelt<Link>): number => belt.roll.atSample(sample),
+      const displacement: number[] = rolls.map(
+        (belt: vehicleRoll.IPreparedBelt): number => belt.roll.atSample(sample),
       );
-      for (const [i, belt] of prepared.entries())
-        for (const shoe of belt.shoes) shoe.write(displacement[i]!, travels);
+      for (const [i, shoes] of beltShoes.entries())
+        for (const shoe of shoes) shoe.write(displacement[i]!, travels);
       for (const spin of spins)
         travels[spin.link] = spin.travel(
           spin.degreesPerMetre * displacement[spin.side]!,
@@ -192,7 +195,7 @@ export function driveTracked<Link extends string>(
       };
     },
     cycles: spins.map((spin: ISpin<Link>): IAutoMovieMotionCycle => {
-      const covered: vehicleRoll.IPrepared = prepared[spin.side]!.covered;
+      const covered: vehicleRoll.IPrepared = rolls[spin.side]!.covered;
       return AutoMovieEngineMotionCycle.prepareFromTurns({
         name: "spin:" + spin.link,
         turns: (t: number): number => covered.at(t) / spin.circumference,
@@ -216,12 +219,6 @@ interface ILink<Link extends string> {
 
 interface IShoe<Link extends string> {
   write(displacement: number, travels: Partial<Record<Link, number>>): void;
-}
-
-interface IBelt<Link extends string> {
-  shoes: IShoe<Link>[];
-  roll: vehicleRoll.IPrepared;
-  covered: vehicleRoll.IPrepared;
 }
 
 interface ISpin<Link extends string> {
@@ -397,3 +394,7 @@ function refuse(
 const AXIS: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const DEGREES: number = 180 / Math.PI;
 const GEOMETRY_EPSILON: number = 1e-9;
+const STRAIGHT_FACTORS: AutoMovieEngineMotionVehicle.IBelts = {
+  left: 1,
+  right: 1,
+};

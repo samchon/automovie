@@ -30,6 +30,8 @@ import { humanArmTrajectoryGrid } from "./humanArmTrajectoryGrid";
  * Parameter props: The planner's readers.
  * Parameter inheritedPace: The original coupled speed limits for a separate trial
  * of one member.
+ * Parameter certificateOnly: Whether to keep a vanished swivel's refusal for
+ * the authored route.
  * Returns: The trajectories in the group's order and the admission; none
  * without a hold instant.
  */
@@ -37,6 +39,7 @@ export function prepareHumanArmTrajectoryTrajectory(
   props: IHumanArmTrajectoryProps,
   inheritedPace: ((t: number) => number) | undefined,
   fits: readonly ReturnType<typeof prepareFitHumanLimb>[],
+  certificateOnly: boolean = false,
 ): HumanArmTrajectoryLaid.IAdmitted | undefined {
   const { span, arms } = props;
 
@@ -148,7 +151,8 @@ export function prepareHumanArmTrajectoryTrajectory(
       trajectory[k] = previous.arms;
     }
   } catch (error: unknown) {
-    if (error instanceof HumanLimbVanishedRefusal) return undefined;
+    if (!certificateOnly && error instanceof HumanLimbVanishedRefusal)
+      return undefined;
     throw error;
   }
   const read: HumanArmTrajectoryLaid.IAdmitted =

@@ -69,7 +69,7 @@ import { resolveProductionSoundEventCues } from "./internal/resolveProductionSou
 import { productionCaptionDialogueLine } from "./internal/productionCaptionDialogueLine";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 import { prepareSampleSoundSubject } from "./internal/prepareSampleSoundSubject";
-import { limitTruePeak } from "./internal/limitTruePeak";
+import { completeMasterTruePeak, limitTruePeak } from "./internal/limitTruePeak";
 import { AUTOMOVIE_TRUE_PEAK_LIMITER } from "./constants/AUTOMOVIE_TRUE_PEAK_LIMITER";
 import { analyzeProductionSound } from "./internal/analyzeProductionSound";
 import { AutoMovieEngineLipSync } from "./AutoMovieEngineLipSync";
@@ -791,22 +791,31 @@ export namespace AutoMovieEngineSound {
     const pcm: Float32Array = mix.slice();
     let gainDb: number = 0;
     let limiterGainDb: number = 0;
+    let measured: Parameters<typeof analyzeProductionSound>[3];
     if (mixLufs !== null) {
       gainDb = loudness.intent.integratedLufs - mixLufs;
       for (let attempt: number = 0; attempt < 5; ++attempt) {
         const gain: number = 10 ** (gainDb / 20);
         for (let index: number = 0; index < mix.length; ++index)
           pcm[index] = Math.fround(mix[index]! * gain);
-        limiterGainDb = limitTruePeak({
+        const limited: ReturnType<typeof limitTruePeak> = limitTruePeak({
           pcm,
           sampleRate: 48_000,
           ceilingDbtp: loudness.ceilingDbtp,
           lookAheadSeconds: AUTOMOVIE_TRUE_PEAK_LIMITER.lookAheadSeconds,
           releaseSeconds: AUTOMOVIE_TRUE_PEAK_LIMITER.releaseSeconds,
         });
+        limiterGainDb = limited.gainDb;
+        const integratedLufs: number | null = integrated(pcm);
         const miss: number =
-          loudness.intent.integratedLufs - (integrated(pcm) ?? -Infinity);
-        if (Math.abs(miss) <= 0.01 || attempt === 4) break;
+          loudness.intent.integratedLufs - (integratedLufs ?? -Infinity);
+        if (Math.abs(miss) <= 0.01 || attempt === 4) {
+          measured = {
+            integratedLufs,
+            truePeakDbtp: peakDecibels(completeMasterTruePeak(pcm, limited.peak)),
+          };
+          break;
+        }
         gainDb += miss;
       }
     }
@@ -821,6 +830,7 @@ export namespace AutoMovieEngineSound {
           ticksPerSecond: props.plan.sampleRate,
           rounding: "nearest",
         }),
+      measured,
     );
     if (
       mixLufs !== null &&
@@ -1001,6 +1011,17 @@ export namespace AutoMovieEngineSound {
     const rgba: Uint8Array<ArrayBuffer> = new Uint8Array(width * height * 4);
     const frames: number = pcm.length / 2;
     const windowSize: number = 256;
+    const halfWindow: number = windowSize / 2;
+    // Every nonempty column includes its center tap. The first and last
+    // columns therefore bound all tap offsets the raster will use.
+    const lastCenter: number = Math.floor((frames * (width - 1)) / width);
+    const firstOffset: number = Math.max(0, halfWindow - lastCenter);
+    const endOffset: number = Math.min(windowSize, frames + halfWindow);
+    const window: Float64Array = new Float64Array(endOffset - firstOffset);
+    for (let tap: number = 0; tap < window.length; ++tap)
+      window[tap] =
+        0.5 - 0.5 * Math.cos((2 * Math.PI * (firstOffset + tap)) / 255);
+    const phases: [cosine: Float64Array, sine: Float64Array][] = [];
     for (let x: number = 0; x < width; ++x) {
       const center: number = Math.floor((frames * x) / width);
       const levels: Map<number, number> = new Map();
@@ -1010,15 +1031,35 @@ export namespace AutoMovieEngineSound {
         if (level === undefined) {
           let real: number = 0;
           let imaginary: number = 0;
-          for (let offset: number = 0; offset < windowSize; ++offset) {
-            const sample: number = center + offset - windowSize / 2;
-            if (sample < 0 || sample >= frames) continue;
-            const mono: number = (pcm[sample * 2]! + pcm[sample * 2 + 1]!) * 0.5;
-            const window: number =
-              0.5 - 0.5 * Math.cos((2 * Math.PI * offset) / 255);
-            const phase: number = (2 * Math.PI * bin * offset) / windowSize;
-            real += mono * window * Math.cos(phase);
-            imaginary -= mono * window * Math.sin(phase);
+          if (window.length !== 0) {
+            let phase = phases[bin];
+            if (phase === undefined) {
+              const cosine: Float64Array = new Float64Array(window.length);
+              const sine: Float64Array = new Float64Array(window.length);
+              for (let tap: number = 0; tap < window.length; ++tap) {
+                const angle: number =
+                  (2 * Math.PI * bin * (firstOffset + tap)) / windowSize;
+                cosine[tap] = Math.cos(angle);
+                sine[tap] = Math.sin(angle);
+              }
+              phase = [cosine, sine];
+              phases[bin] = phase;
+            }
+            const [cosine, sine] = phase;
+            const start: number = Math.max(0, halfWindow - center);
+            const end: number = Math.min(
+              windowSize,
+              frames - center + halfWindow,
+            );
+            for (let offset: number = start; offset < end; ++offset) {
+              const sample: number = center + offset - halfWindow;
+              const mono: number =
+                (pcm[sample * 2]! + pcm[sample * 2 + 1]!) * 0.5;
+              const tap: number = offset - firstOffset;
+              const weighted: number = mono * window[tap]!;
+              real += weighted * cosine[tap]!;
+              imaginary -= weighted * sine[tap]!;
+            }
           }
           level = AutoMovieEngineMath.clamp(
             (20 * Math.log10(Math.hypot(real, imaginary) / 128 + 1e-7) + 100) /
@@ -1604,9 +1645,9 @@ export namespace AutoMovieEngineSound {
    * absolute gate.
    */
   function integrated(pcm: Float32Array): number | null {
-    const meter: IAutoMovieLoudnessMeter = createLoudnessMeter(2);
+    const meter: LoudnessMeter = new LoudnessMeter(2, false);
     meter.push(pcm);
-    return meter.measure().integratedLufs;
+    return meter.integratedLufs();
   }
 
   /*
@@ -2019,7 +2060,7 @@ export namespace AutoMovieEngineSound {
   class LoudnessMeter implements IAutoMovieLoudnessMeter {
     readonly #channels: 1 | 2;
     readonly #filter: Float64Array;
-    readonly #history: Float64Array;
+    readonly #history: Float64Array | null;
     readonly #cursor: Int32Array;
     readonly #subBlocks: number[] = [];
     #subBlockEnergy: number = 0;
@@ -2029,7 +2070,7 @@ export namespace AutoMovieEngineSound {
     #channel: number = 0;
     #peak: number = 0;
 
-    public constructor(channels: 1 | 2) {
+    public constructor(channels: 1 | 2, trackPeak: boolean = true) {
       if (channels !== 1 && channels !== 2)
         throw new Error(
           `A loudness meter measures 1 or 2 channels, not ${String(channels)}.`,
@@ -2037,23 +2078,25 @@ export namespace AutoMovieEngineSound {
       this.#channels = channels;
       this.#filter = new Float64Array(channels * 8);
       // A doubled ring keeps every interpolator window contiguous.
-      this.#history = new Float64Array(channels * TAPS * 2);
-      this.#cursor = new Int32Array(channels);
+      this.#history = trackPeak ? new Float64Array(channels * TAPS * 2) : null;
+      this.#cursor = new Int32Array(trackPeak ? channels : 0);
       this.push = this.push.bind(this);
       this.measure = this.measure.bind(this);
     }
 
     public push(samples: ArrayLike<number>): void {
+      const history: Float64Array | null = this.#history;
       for (let index: number = 0; index < samples.length; ++index) {
         const x: number = samples[index]!;
         const weighted: number = weigh(this.#filter, this.#channel, x);
         this.#subBlockEnergy += weighted * weighted;
         this.#totalEnergy += weighted * weighted;
-        this.#peak = Math.max(
-          this.#peak,
-          Math.abs(x),
-          advance(this.#history, this.#cursor, this.#channel, x),
-        );
+        if (history !== null)
+          this.#peak = Math.max(
+            this.#peak,
+            Math.abs(x),
+            advance(history, this.#cursor, this.#channel, x),
+          );
         if (++this.#channel < this.#channels) continue;
         this.#channel = 0;
         ++this.#frames;
@@ -2066,14 +2109,23 @@ export namespace AutoMovieEngineSound {
     }
 
     public measure(): IAutoMovieLoudnessMeter.IMeasurement {
-      // Measuring a prefix must leave a partial frame and its ring intact.
-      const ring: Float64Array = this.#history.slice();
-      const at: Int32Array = this.#cursor.slice();
       let truePeak: number = this.#peak;
-      for (let step: number = 0; step < TAPS / 2; ++step)
-        for (let c: number = 0; c < this.#channels; ++c)
-          truePeak = Math.max(truePeak, advance(ring, at, c, 0));
+      if (this.#history !== null) {
+        // Measuring a prefix must leave a partial frame and its ring intact.
+        const ring: Float64Array = this.#history.slice();
+        const at: Int32Array = this.#cursor.slice();
+        for (let step: number = 0; step < TAPS / 2; ++step)
+          for (let c: number = 0; c < this.#channels; ++c)
+            truePeak = Math.max(truePeak, advance(ring, at, c, 0));
+      }
+      return {
+        integratedLufs: this.integratedLufs(),
+        truePeakDbtp: peakDecibels(truePeak),
+        sampleFrames: this.#frames,
+      };
+    }
 
+    public integratedLufs(): number | null {
       const blocks: number[] = [];
       if (this.#frames < SUB_BLOCK * 4) {
         if (this.#frames > 0) blocks.push(this.#totalEnergy / this.#frames);
@@ -2086,12 +2138,13 @@ export namespace AutoMovieEngineSound {
               this.#subBlocks[index + 3]!) /
               4,
           );
-      return {
-        integratedLufs: gatedLoudness(blocks),
-        truePeakDbtp: truePeak === 0 ? null : 20 * Math.log10(truePeak),
-        sampleFrames: this.#frames,
-      };
+      return gatedLoudness(blocks);
     }
+  }
+
+  /* Convert a linear true peak to dBTP, with no reading for digital silence. */
+  function peakDecibels(peak: number): number | null {
+    return peak === 0 ? null : 20 * Math.log10(peak);
   }
 
   function advance(

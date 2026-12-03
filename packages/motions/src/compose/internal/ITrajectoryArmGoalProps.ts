@@ -47,6 +47,9 @@ export interface ITrajectoryArmGoalProps
    */
   span: IAutoMovieMotionHumanArmPlanned.ISpan;
 
+  /* Certify the laid route without optimising a rejected path. */
+  certificateOnly?: boolean;
+
   /*
    * The arm's later transports, in order, each starting where the one before
    * ends: the reach from `start` to the plan's goal at `ready`, the hold on

@@ -3,6 +3,7 @@ import {
   AutoMovieEngineAffordanceValidation,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineRigidTransform,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -129,10 +130,12 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   if (base === null) throw hingeTarget(hinge.id);
   const { minimum, maximum }: ReturnType<typeof AutoMovieEngineAffordanceValidation.affordanceTravelRange> =
     AutoMovieEngineAffordanceValidation.affordanceTravelRange(hinge);
+  const towardMinimum: number = minimum! - base;
+  const towardMaximum: number = maximum! - base;
   // A half-turn limits the fit horizon to one swing between household stops.
   // The minimum-jerk share is monotone, so this endpoint bounds the full travel.
-  const low: number = Math.max(-180, minimum! - base);
-  const high: number = Math.min(180, maximum! - base);
+  const low: number = Math.max(-180, towardMinimum);
+  const high: number = Math.min(180, towardMaximum);
   if (!(low <= profile.to && profile.to <= high))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -143,16 +146,28 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
       fix: "keep the displacement within the feasible swing",
     });
   const articulation: string = hinge.id;
-  const finish: number = base + profile.to;
-  const travel: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
-    type: "scalar",
-    keys: [
-      ...(held === profile.start ? [] : [{ type: "stop" as const, time: held, value: base }]),
-      { type: "stop", time: profile.start, value: base },
-      { type: "stop", time: profile.end, value: finish },
-      ...(end === profile.end ? [] : [{ type: "stop" as const, time: end, value: finish }]),
-    ],
-  });
+  // A relative displacement to an admitted stop can round on subtraction.
+  // The physical stop is the absolute angle the prop declared.
+  const finish: number = profile.to === towardMinimum
+    ? minimum!
+    : profile.to === towardMaximum
+      ? maximum!
+      : base + profile.to;
+  const keys: [
+    AutoMovieEngineMotionKeyCurve.IStopKey,
+    AutoMovieEngineMotionKeyCurve.IStopKey,
+    ...AutoMovieEngineMotionKeyCurve.IStopKey[],
+  ] = [
+    { type: "stop", time: profile.start, value: base },
+    { type: "stop", time: profile.end, value: finish },
+  ];
+  if (held < profile.start) keys.unshift({ type: "stop", time: held, value: base });
+  if (profile.end < end) keys.push({ type: "stop", time: end, value: finish });
+  const [firstStop, secondStop, ...laterStops] = keys;
+  const travel: IAutoMovieMotionHumanPreparedCurve = {
+    ...prepareHumanCurve({ type: "scalar", keys }),
+    stops: [firstStop.value, secondStop.value, ...laterStops.map(({ value }) => value)],
+  };
   const read: (time: number) => number = prepareReadPreparedScalar(travel);
   const root: IAutoMovieRigidTransform = reader.frame(context.offset + held);
   const place: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =

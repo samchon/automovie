@@ -751,13 +751,20 @@ const RETARGET_EPSILON: number = 1e-6;
 function collectRequiredBones(
   props: IAutoMovieHumanoidRetargetProps,
 ): AutoMovieHumanoidBone[] {
+  const unseen: Set<AutoMovieHumanoidBone> = new Set(AutoMovieEngineBoneNames);
+  unseen.delete("hips");
+  props.requiredBones?.forEach((bone: AutoMovieHumanoidBone): void => {
+    unseen.delete(bone);
+  });
+  if (unseen.size !== 0)
+    props.motion.keyframes.some(({ pose }: IAutoMovieKeyframe): boolean =>
+      pose.joints.some((joint: IAutoMoviePose["joints"][number]): boolean => {
+        unseen.delete(joint.bone);
+        return unseen.size === 0;
+      }),
+    );
   return AutoMovieEngineBoneNames.filter(
-    (bone: AutoMovieHumanoidBone): boolean =>
-      bone === "hips" ||
-      props.motion.keyframes.some((kf: IAutoMovieKeyframe): boolean =>
-        kf.pose.joints.some((joint): boolean => joint.bone === bone),
-      ) ||
-      (props.requiredBones?.includes(bone) ?? false),
+    (bone: AutoMovieHumanoidBone): boolean => !unseen.has(bone),
   ).sort(AutoMovieEngineText.compareCodeUnits);
 }
 

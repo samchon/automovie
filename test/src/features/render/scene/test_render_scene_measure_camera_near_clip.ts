@@ -18,10 +18,12 @@ const DEPTH_TOLERANCE: number = 1e-6;
  * 3. A budget of no triangles is over budget once triangles must be examined, as
  *    in the clipped camera; a negative budget and a refused subject are
  *    unmeasured.
+ * 4. A custom reader moves one indexed corner from 0.15 m to 0.05 m from the
+ *    camera when the second triangle reads it.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The camera cases state near-plane distance, subject location, triangle budgets, and refused subject geometry.
- * @evidence contracts/development/testing.md#behavioral-verification Checks that a far cube stays clear, a nearby face is clipped by the measured depth, and unsupported geometry or invalid budgets prevent measurement.
- * @evidence contracts/development/testing.md#independent-expectations Uses the difference between a 0.1 m near plane and a 0.05 m camera-to-face distance to expect a 0.05 m clipped depth.
+ * @evidence contracts/development/testing.md#behavioral-verification Checks that a far cube stays clear, a nearby face and a later custom corner are clipped at the measured depth, and unsupported geometry or invalid budgets prevent measurement.
+ * @evidence contracts/development/testing.md#independent-expectations Uses the difference between a 0.1 m near plane and a 0.05 m camera-to-surface distance to expect a 0.05 m clipped depth.
  */
 export function test_render_scene_measure_camera_near_clip(): void {
   const cube: THREE.Mesh = new THREE.Mesh(
@@ -88,4 +90,53 @@ export function test_render_scene_measure_camera_near_clip(): void {
     }).type,
     "unmeasured",
   );
+
+  const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(
+      [-0.01, -0.01, 0.4, 0.01, -0.01, 0.4, 0.01, 0.01, 0.4, -0.01, 0.01, 0.4],
+      3,
+    ),
+  );
+  geometry.setIndex([0, 1, 2, 0, 2, 3]);
+  geometry.boundingBox = new THREE.Box3(
+    new THREE.Vector3(-0.01, -0.01, 0.39),
+    new THREE.Vector3(0.01, 0.01, 0.5),
+  );
+  const mesh: THREE.Mesh = new LaterCornerMesh(
+    geometry,
+    new THREE.MeshBasicMaterial(),
+  );
+  mesh.updateMatrixWorld(true);
+  const later = measureCameraNearClip({
+    camera: camera(0.55),
+    meshes: [mesh],
+    triangleBudget: 2,
+  });
+  TestValidator.predicate(
+    "custom repeated corner crosses the near plane",
+    later.success &&
+      later.type === "clipped" &&
+      later.triangles === 2 &&
+      Math.abs(later.depth - 0.05) < DEPTH_TOLERANCE &&
+      Math.abs(later.point.z - 0.5) < DEPTH_TOLERANCE &&
+      Math.abs(later.cut.z - 0.45) < DEPTH_TOLERANCE,
+  );
+}
+
+class LaterCornerMesh extends THREE.Mesh {
+  private seen: boolean = false;
+
+  public override getVertexPosition(
+    index: number,
+    target: THREE.Vector3,
+  ): THREE.Vector3 {
+    const point: THREE.Vector3 = super.getVertexPosition(index, target);
+    if (index === 0) {
+      if (this.seen) point.z = 0.5;
+      this.seen = true;
+    }
+    return point;
+  }
 }

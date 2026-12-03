@@ -232,6 +232,7 @@ export namespace HumanCrowd {
         obstacles,
         start: Math.min(request.start, request.end - 1e-3),
         end: request.end,
+        ...(request.panic === undefined ? {} : { panic: request.panic }),
       },
     );
     const contact: IAutoMovieCrowdAgent.IContact | undefined = pass.contacts[0];
@@ -247,7 +248,7 @@ export namespace HumanCrowd {
         value: other,
         reason: `${leaders[contact.agent]!.subject} and ${
           other
-        } overlap by ${(contact.depth * 1000).toFixed(0)} mm from ${contact.time.toFixed(3)} s; the steering pass keeps people apart by anticipation and does not push them`,
+        } overlap by ${(contact.depth * 1000).toFixed(0)} mm from ${contact.time.toFixed(3)} s at consecutive steering knots`,
         fix: "thin the crowd, widen the way, or start the members apart",
       });
     }

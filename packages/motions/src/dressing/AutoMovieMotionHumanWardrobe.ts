@@ -35,6 +35,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    * @param context The hat, hand and manner.
    * @returns The hat row of {@link dress}, including the custody transfer.
    * @throws {AutoMovieMotionHumanRefusal} As {@link dress}.
+   * @mechanics delegated
    */
   export function dressHat(
     context: IAutoMovieMotionHumanActionContext<IDressRow>,
@@ -48,6 +49,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    * @param context The glasses, hand and manner.
    * @returns The glasses row of {@link dress}, including the custody transfer.
    * @throws {AutoMovieMotionHumanRefusal} As {@link dress}.
+   * @mechanics delegated
    */
   export function dressGlasses(
     context: IAutoMovieMotionHumanActionContext<IDressRow>,
@@ -89,6 +91,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    * @returns The prepared lift, descent and wear.
    * @throws {AutoMovieMotionHumanRefusal} For unordered phases, incompatible
    *   shell or entry grips, or an obstructed or unreachable path.
+   * @mechanics delegated
    */
   export function dressHelmet(
     context: IAutoMovieMotionHumanActionContext<IHelmet>,
@@ -130,6 +133,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    * @throws {AutoMovieMotionHumanRefusal} For unordered phases, incompatible
    *   entry grips or loop geometry, a moving recipient, or an obstructed or
    *   unreachable path.
+   * @mechanics delegated
    */
   export function placeOverHead(
     context: IAutoMovieMotionHumanActionContext<IPlaceOverHead>,
@@ -196,6 +200,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    * @throws {AutoMovieMotionHumanRefusal} For an unordered passage,
    *   incompatible garment, missing custody or support, or unreachable fit.
    * @see https://sites.cc.gatech.edu/gvu/people/faculty/greg.turk/paper_pages/2015_animating_human_dressing/index.html
+   * @mechanics delegated
    */
   export function thread(
     context: IAutoMovieMotionHumanActionContext<IThread>,
@@ -272,6 +277,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    *   wear site, or for hat mode on a prop with both `hold` and `brace`
    *   sidewalls. `reach` when either hand cannot fit its goal.
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC6851484/
+   * @mechanics delegated
    */
   export function dress(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDress.IParams>,
@@ -431,6 +437,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    *   `reach` when the hand cannot fit the slider and `parameter` for an
    *   invalid drive or slider state.
    * @throws {Error} When the occurrence cannot read the garment.
+   * @mechanics delegated
    */
   export function wardrobe(
     context: IAutoMovieMotionHumanActionContext<IZip>,

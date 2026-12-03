@@ -98,8 +98,7 @@ export namespace vehicleWheels {
           spin: wheel.spin,
           radius: wheel.radius,
           travel: prepareTravel(entity.rig.bones[at]!.joint),
-          roll: vehicleRoll.prepare(grid, along, true),
-          covered: vehicleRoll.prepare(grid, along, false),
+          ...vehicleRoll.prepareWheel(grid, along),
         };
       },
     );
@@ -193,12 +192,10 @@ export namespace vehicleWheels {
  * A wheel's spin link and radius, its joint value for a roll, its signed roll
  * and the path it covers.
  */
-interface IRolling<Link extends string> {
+interface IRolling<Link extends string> extends vehicleRoll.IPreparedRolls {
   spin: Link;
   radius: number;
   travel: (degrees: number) => number;
-  roll: vehicleRoll.IPrepared;
-  covered: vehicleRoll.IPrepared;
 }
 
 /* One measured wheel spin in the articulated rig. */

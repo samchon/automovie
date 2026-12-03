@@ -35,7 +35,6 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareObservedTouchVerification } from "./prepareObservedTouchVerification";
 import { touchEffectors } from "./touchEffectors";
 import { touchSite } from "./touchSite";
 
@@ -196,16 +195,53 @@ function act(
   const probeTarget: IAutoMovieMotionFrameTarget = prepareTarget(named ?? "right");
   const used: IAutoMovieMotionHumanTouchEffector.IEffector =
     touch.EFFECTORS[p.effector ?? "palm"];
+  const partner =
+    p.target.kind === "person" && p.target.subject !== context.subject
+      ? p.target
+      : undefined;
+  const partnerContact =
+    partner !== undefined &&
+    p.prop === undefined &&
+    p.other === undefined &&
+    p.clear === undefined;
   const probe: IAutoMovieMotionHumanEffectorGoal = {
     effector: { type: "hand", side: "right", surface: used.surface },
     target: probeTarget,
+    ...(partnerContact ? { align: "contact" } : {}),
   };
   const leftTarget: IAutoMovieMotionFrameTarget | undefined =
     named === undefined && placement?.type === "reach"
       ? prepareTarget("left")
       : undefined;
+  // A close partner is an obstacle along the approach and withdrawal.
+  // Start from the shoulder with more room to the contact site.
+  const partnerReach =
+    partnerContact && named === undefined
+      ? {
+          left: AutoMovieMotionHumanReach.prepareMeasure(context, {
+            limb: "leftArm",
+            side: "left",
+            target: leftTarget ?? probeTarget,
+            effector: { type: "hand", side: "left", surface: used.surface },
+          })(0),
+          right: AutoMovieMotionHumanReach.prepareMeasure(context, {
+            limb: "rightArm",
+            side: "right",
+            target: probeTarget,
+            effector: probe.effector,
+          })(0),
+        }
+      : undefined;
+  const near: AutoMovieHumanSide | undefined =
+    partnerReach === undefined ||
+    partnerReach.left.slack === partnerReach.right.slack
+      ? undefined
+      : partnerReach.left.slack > partnerReach.right.slack
+        ? "left"
+        : "right";
   const first: AutoMovieHumanSide =
     named ??
+    near ??
     AutoMovieMotionHumanReach.side(context, {
       goal: probe,
       ...(leftTarget === undefined ? {} : { leftTarget }),
@@ -234,8 +270,7 @@ function act(
     );
 
   const second: AutoMovieHumanSide = first === "right" ? "left" : "right";
-  const hand: number = context.body.measure.hand;
-  const clearance: number = (p.clear ?? 0) * hand;
+  const clearance: number = AutoMovieMotionHumanFrame.distance(context, "hand", p.clear ?? 0);
   const goalOf = (
     side: AutoMovieHumanSide,
     on: IAutoMovieMotionFrameTarget,
@@ -265,7 +300,7 @@ function act(
   const otherGoal: IAutoMovieMotionHumanEffectorGoal | undefined =
     p.other === undefined
       ? undefined
-      : goalOf(second, frameOf(context, p.other));
+      : goalOf(second, AutoMovieMotionHumanFrame.relativePoint(context, p.other));
   const siteOf = (
     goal: IAutoMovieMotionHumanEffectorGoal,
   ): IAutoMovieMotionFrameTarget =>
@@ -273,16 +308,20 @@ function act(
       ? goal.target
       : { type: "offset", of: goal.target, transform: goal.offset };
 
+  const lift: number =
+    form.lift === 0
+      ? 0
+      : AutoMovieMotionHumanFrame.distance(context, "hand", form.lift);
   const strokeOf = (
     goal: IAutoMovieMotionHumanEffectorGoal,
   ): IAutoMovieMotionHumanRepeat.IStroke | null => {
     if (form.still) return null;
     const { offset: _offset, ...base } = goal;
     const at: IAutoMovieMotionFrameTarget = siteOf(goal);
-    const travel: number = form.travel * hand;
+    const travel: number = AutoMovieMotionHumanFrame.distance(context, "hand", form.travel);
     const position: IAutoMovieVector3 = {
       x: p.tangent === "across" ? travel : 0,
-      y: form.lift * hand,
+      y: lift,
       z: p.tangent === "across" ? 0 : travel,
     };
     return {
@@ -301,18 +340,22 @@ function act(
   const stroke: IAutoMovieMotionHumanRepeat.IStroke | null = strokeOf(firstGoal);
 
   // The approach and the return over the first hand's travel.
-  const travel: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
-    limb: `${first}Arm`,
-    side: first,
-    target: siteOf(firstGoal),
-    effector: firstGoal.effector,
-  })(0).travel;
+  const travel: number =
+    partnerReach?.[first].travel ??
+    AutoMovieMotionHumanReach.prepareMeasure(context, {
+      limb: `${first}Arm`,
+      side: first,
+      target: siteOf(firstGoal),
+      effector: firstGoal.effector,
+    })(0).travel;
   const strokes: number =
     stroke === null
       ? 0
-      : duration !== undefined
-        ? duration * count
-        : AutoMovieMotionHumanRepeat.length(context, { stroke, count });
+      : AutoMovieMotionHumanRepeat.length(context, {
+          stroke,
+          count,
+          ...(duration === undefined ? {} : { cycleSeconds: duration }),
+        });
   const phases: IAutoMovieMotionHumanPhases<TouchInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -346,6 +389,11 @@ function act(
   ): IAutoMovieMotionHumanReach.IArm<TouchInstant> => {
     const own: IAutoMovieMotionHumanRepeat.IStroke | null =
       side === first ? stroke : strokeOf(goal);
+    const site: IAutoMovieMotionTarget | undefined = side === first ? p.target : p.other;
+    const folded: boolean =
+      goal.effector.type === "hand" && p.effector === "fingertips" && still &&
+      (site?.kind === "self" || (site?.kind === "person" && site.subject === context.subject)) &&
+      (site.region === "shoulderLeft" || site.region === "shoulderRight");
     const arm: IAutoMovieMotionHumanReach.IArm<TouchInstant> = {
       phases,
       side,
@@ -369,30 +417,65 @@ function act(
                 start: "strokeStart",
                 end: "strokeEnd",
               },
-              // The hold after the strokes: the goal reached again by `relax`,
-              // a stage opening only after the stroke stage is left.
+              // The hand already observes the site when the strokes end.
+              // Keeping that clock through the dwell preserves the join.
               ...(hold > 0
-                ? [{ type: "goal" as const, goal, start: "relax" as const }]
+                ? [{
+                    type: "goal" as const,
+                    goal: {
+                      ...goal,
+                      delay: 0,
+                      // Lift from the surface before returning a pat to rest.
+                      ...(partnerContact && lift > 0 ? { retreat: lift } : {}),
+                    },
+                    start: "relax" as const,
+                  }]
                 : []),
             ],
       back: "end",
       recourse,
       upright: "end",
-      elbow: p.elbow === "level" ? { type: "level" } : { type: "strain" },
+      ...(partnerContact
+        ? { keep: { subjects: [], onPartner: partner } }
+        : {}),
+      elbow: p.elbow === "level"
+        ? { type: "level" }
+        : folded
+          ? { type: "preset", preset: "forward" }
+          : { type: "strain" },
     };
-    if (p.prop === undefined || side !== first) arm.shape = used.shape;
+    if (p.prop === undefined || side !== first)
+      arm.shape = folded ? "relaxed" : used.shape;
     const rests: IAutoMovieMotionHumanArmCarry.ICarryRest[] =
       side === first ? carried.first : carried.other;
     if (rests.length !== 0) arm.rests = rests;
     return arm;
   };
-  const parts: IAutoMovieMotionHumanPreparedPart[] = [
+  const arms: IAutoMovieMotionHumanPreparedPart =
     otherGoal === undefined
       ? AutoMovieMotionHumanReach.arm(context, armOf(first, firstGoal))
       : AutoMovieMotionHumanReach.both(context, {
           left: armOf("left", first === "left" ? firstGoal : otherGoal),
           right: armOf("right", first === "right" ? firstGoal : otherGoal),
-        }),
+        });
+  const selfHold: boolean =
+    exact && still && p.effector === "fingertips" &&
+    (p.target.kind === "self" || (p.target.kind === "person" && p.target.subject === context.subject));
+  const traceArm: boolean =
+    selfHold && otherGoal === undefined && firstGoal.effector.type === "hand";
+  const parts: IAutoMovieMotionHumanPreparedPart[] = [
+    traceArm
+      ? AutoMovieMotionHumanReach.trajectory(context, {
+          part: arms,
+          side: first,
+          span: {
+            start: phases.time("start"),
+            ready: phases.time("strokeStart"),
+            relax: phases.time("relax"),
+            end: phases.time("end"),
+          },
+        })
+      : arms,
   ];
   if (p.balance !== undefined)
     parts.push(
@@ -405,13 +488,18 @@ function act(
     );
   if (p.tracking === "observed" && context.settled === true)
     parts.push(
-      prepareObservedTouchVerification(
-        context,
-        first,
-        used.surface,
-        firstGoal,
-        phases.time("strokeEnd"),
-      ),
+      AutoMovieMotionHumanFrame.verifyHandContact(context, {
+        side: first,
+        surface: used.surface,
+        goal: firstGoal,
+        time: phases.time("strokeEnd"),
+        instant: "strokeEnd",
+        tolerance: 0.01,
+        name: "touch.observedContact",
+        act: "touch",
+        axis: "region",
+        fix: "bring the moving prop within reach, give the stroke more time, or cut before contact",
+      }),
     );
   return {
     phases,
@@ -466,48 +554,6 @@ function gripped(
 }
 
 /*
- * A touch target as a frame: a person's region or the performer's own as a
- * site on that body, a prop's point as a site on the prop, a point in the
- * world, the performer's frame or stature-scaled performer frame, and a
- * shadow touch at the default place ahead.
- */
-function frameOf(
-  context: IAutoMovieMotionHumanActionContext,
-  target: IAutoMovieMotionTarget,
-): IAutoMovieMotionFrameTarget {
-  switch (target.kind) {
-    case "person":
-      return target.subject === context.subject
-        ? { type: "site", site: target.region }
-        : { type: "site", entity: target.subject, site: target.region };
-    case "self":
-      return { type: "site", site: target.region };
-    case "prop":
-      return { type: "site", entity: target.subject, site: target.point };
-    case "point":
-      return target.frame === "world"
-        ? { type: "world", transform: { position: target.at, rotation: IDENTITY } }
-        : {
-            type: "offset",
-            of: { type: "root" },
-            transform: {
-              position:
-                target.frame === "performer"
-                  ? target.at
-                  : {
-                      x: target.at.x * context.body.measure.stature,
-                      y: target.at.y * context.body.measure.stature,
-                      z: target.at.z * context.body.measure.stature,
-                    },
-              rotation: IDENTITY,
-            },
-          };
-    case "none":
-      return { type: "place", name: "ahead" };
-  }
-}
-
-/*
  * The first goal, with a hand-dependent site chosen on that hand's shoulder.
  */
 function prepareSitedFrame(
@@ -521,14 +567,15 @@ function prepareSitedFrame(
       (placement.up ?? 0) === 0 &&
       (placement.out ?? 0) === 0)
   ) {
-    const frame: IAutoMovieMotionFrameTarget = frameOf(context, target);
+    const frame: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.relativePoint(context, target);
     return () => frame;
   }
   if (placement.type === "along") {
-    const distance: number = touchSite.along(context, target, placement.along);
+    const prop: IAutoMovieMotionTargetProp = touchSite.propTarget(target);
+    const distance: number = AutoMovieMotionHumanFrame.affordanceDistance(context, prop.subject, prop.point, placement.along);
     const placed: IAutoMovieMotionFrameTarget = {
       type: "offset",
-      of: frameOf(context, target),
+      of: AutoMovieMotionHumanFrame.relativePoint(context, target),
       transform: {
         position: { x: distance, y: 0, z: 0 },
         rotation: IDENTITY,
@@ -539,7 +586,7 @@ function prepareSitedFrame(
   const of: IAutoMovieMotionFrameTargetSurfacePatch.IHumanCentre =
     target.kind === "point" || target.kind === "none"
       ? target
-      : frameOf(context, target);
+      : AutoMovieMotionHumanFrame.relativePoint(context, target);
   if (placement.type === "reach")
     return (side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget =>
       AutoMovieMotionHumanFrame.surfacePatch(context, {

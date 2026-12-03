@@ -10,6 +10,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionChain,
   IAutoMovieMotionEvent,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanConversation,
   IAutoMovieMotionHumanDefault,
@@ -17,6 +18,7 @@ import type {
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanLook,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
@@ -46,6 +48,7 @@ import type { IHumanGazeTiming } from "../compose/internal/IHumanGazeTiming";
 import { prepareHumanArmSwing } from "../posture/internal/HumanArmSwing";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
@@ -97,6 +100,126 @@ import { prepareHumanFrame } from "./internal/prepareHumanFrame";
  *   });
  */
 export namespace AutoMovieMotionHumanLook {
+  /** The timing and admission inputs of an orienting response. */
+  export interface IOrienting {
+    /** The frame the gaze turns to. */
+    target: IAutoMovieMotionFrameTarget;
+
+    /** The parts the gaze can recruit, automatically when absent. */
+    recruit?: IAutoMovieMotionHumanGaze.Recruit;
+
+    /** The stimulus that starts a reaction, immediately when absent. */
+    cue?: IAutoMovieMotionHumanLook.IParams["cue"];
+
+    /** Optional horizontal half-width of the uncued field, in degrees. */
+    field?: number;
+
+    /** Fixed action seconds, when supplied. */
+    duration?: number;
+
+    /** The performer-specific tracking dwell when duration is absent. */
+    hold: IAutoMovieMotionHumanVariation.IRange;
+  }
+
+  /** The response clock and the variation draws it used. */
+  export interface IOriented {
+    /** Reaction, turn and tracking intervals in film seconds. */
+    phases: IAutoMovieMotionHumanPhases<
+      "start" | "react" | "turn" | "track" | "end"
+    >;
+
+    /** The reaction and dwell variation entries for the plan. */
+    timing: IAutoMovieMotionHumanPreparedPart;
+  }
+
+  /**
+   * Measure an orienting response and lay out reaction, turn and tracking.
+   *
+   * Measure the longest recruited turn at the entry posture. An uncued
+   * response starts at once and respects a supplied field of attention.
+   * A stimulus supplies the matching reaction delay. With an authored total,
+   * the reaction and turn are clipped in order and tracking uses the rest.
+   *
+   * @param context The performer, entry and variation streams.
+   * @param props The target, field, cue, recruitment and timing.
+   * @returns The phases and the variation reads used to time them.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `yaw` outside the
+   *   uncued field, or on `duration` for a nonpositive authored duration.
+   */
+  export function orienting(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IOrienting,
+  ): IOriented {
+    const { cue, duration, field, hold, recruit, target }: IOrienting = props;
+    const shift: IAutoMovieMotionHumanLook.IMeasured = prepareMeasure(context, {
+      target,
+      ...(recruit === undefined ? {} : { recruit }),
+      ...(cue === undefined ? {} : { cue }),
+    })(0);
+    if (cue === undefined && field !== undefined)
+      AutoMovieMotionHumanRefusal.Bound.within(
+        "yaw",
+        shift.yaw,
+        -field,
+        field,
+        "degrees",
+      );
+    const reacted: IAutoMovieMotionHumanVariation.IReacted | undefined =
+      cue === undefined
+        ? undefined
+        : AutoMovieMotionHumanVariation.reaction(context, {
+            sense: cue === "signal" ? "heard" : "seen",
+            stimulus: "look.cue",
+          });
+    const held: IAutoMovieMotionHumanVariation.IQuantified | undefined =
+      duration === undefined
+        ? AutoMovieMotionHumanVariation.quantity(context, { range: hold })
+        : undefined;
+    const delay: number = reacted?.delay ?? 0;
+    const settle: number = Math.max(shift.eyes, shift.head, shift.trunk);
+    const reaction: IAutoMovieMotionHumanPhases.IFittedDuration | undefined =
+      duration === undefined
+        ? undefined
+        : AutoMovieMotionHumanPhases.fit(
+            AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s"),
+            delay,
+          );
+    const turn: IAutoMovieMotionHumanPhases.IFittedDuration | undefined =
+      reaction === undefined
+        ? undefined
+        : AutoMovieMotionHumanPhases.fit(reaction.remaining, settle);
+    return {
+      phases: AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [
+          {
+            name: "react",
+            length: reaction?.opening ?? delay,
+            still: true,
+            event: false,
+          },
+          {
+            name: "turn",
+            length: turn?.opening ?? settle,
+            fixed: true,
+            event: false,
+          },
+          {
+            name: "track",
+            length: turn?.remaining ?? held!.value,
+            still: true,
+            event: false,
+          },
+        ],
+      }),
+      timing: prepareHumanPart({
+        variations: [
+          ...(reacted?.uses ?? []),
+          ...(held === undefined ? [] : [held.use]),
+        ],
+      }),
+    };
+  }
+
   /**
    * Prepares measuring a gaze shift: the target's direction from the eyes and
    * how long the eyes, the head and the trunk take to turn onto it.
@@ -468,8 +591,9 @@ export namespace AutoMovieMotionHumanLook {
     // The side bend is about each cervical joint's +Z, negative toward the
     // performer's left (`AutoMovieEngineHumanoidJointAxes`), so a roll to the
     // left is a negative abduction.
+    const degrees: number = typeof roll === "number" ? roll : roll.value;
     const added: IAutoMovieMotionHumanJoints.Angles = prepareHumanHeadShare(1)(
-      -(typeof roll === "number" ? roll : roll.value),
+      props.toward === "right" ? degrees : -degrees,
     );
     const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.add(
       context,

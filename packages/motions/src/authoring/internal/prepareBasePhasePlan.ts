@@ -92,6 +92,16 @@ export function prepareBasePhasePlan(
   end: number,
   events: readonly IAutoMovieMotionEvent[],
 ): IAutoMovieMotionHumanPreparedPart {
+  return prepareHumanPlan(retimeBasePhasePlan(plan, keys, end, events));
+}
+
+/** Map a source plan to the authored clock before applying film-time support. */
+export function retimeBasePhasePlan(
+  plan: IHumanPlan,
+  keys: readonly IBasePhaseKey[],
+  end: number,
+  events: readonly IAutoMovieMotionEvent[],
+): IHumanPlan {
   const clock: AutoMovieEngineMotionKeyCurve.IPrepared = requireHumanKeyCurve(
     AutoMovieEngineMotionKeyCurve.prepare(
       keys.map(({ time, source }): AutoMovieEngineMotionKeyCurve.IKey => ({
@@ -112,7 +122,7 @@ export function prepareBasePhasePlan(
   );
   const { posture, preparePosture, still, legsStill, ...fixed }: IHumanPlan =
     plan;
-  return prepareHumanPlan({
+  return {
     ...fixed,
     end,
     events,
@@ -137,7 +147,7 @@ export function prepareBasePhasePlan(
             end: toTime(legsStill.end),
           },
         }),
-  });
+  };
 
   function retime(
     read: IAutoMovieMotionHumanActionPlan.Read,

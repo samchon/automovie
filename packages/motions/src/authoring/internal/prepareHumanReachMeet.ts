@@ -23,7 +23,6 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
-  IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -218,7 +217,8 @@ export function prepareHumanReachMeet<Instant extends string>(
       command: "AutoMovieMotionHumanReach.meet",
       ...(context.work === undefined ? {} : { work: context.work }),
     });
-    const settled: Map<IAutoMoviePose, IAutoMovieSwivelSeed> = new Map();
+    type FittedKey = ReturnType<typeof fit>;
+    const settled: Map<IAutoMoviePose, FittedKey> = new Map();
     let refusal: AutoMovieMotionHumanRefusal | undefined;
     for (const turn of CONTACT_TURNS) {
       const wrist: IAutoMovieMotionHumanHand.IWrist = place(
@@ -231,12 +231,12 @@ export function prepareHumanReachMeet<Instant extends string>(
         const stops: readonly IHumanLimbKey[] = keys.map(
           (key: IMeetKey): IHumanLimbKey => stop(key, wrist),
         );
-        const meeting: Map<IAutoMoviePose, IAutoMovieSwivelSeed> = new Map();
-        const seeds: readonly IAutoMovieSwivelSeed[] = stops.map(
-          (key: IHumanLimbKey, index: number): IAutoMovieSwivelSeed => {
-            const cache: Map<IAutoMoviePose, IAutoMovieSwivelSeed> =
+        const meeting: Map<IAutoMoviePose, FittedKey> = new Map();
+        const seeds: readonly FittedKey[] = stops.map(
+          (key: IHumanLimbKey, index: number): FittedKey => {
+            const cache: Map<IAutoMoviePose, FittedKey> =
               keys[index]!.resting ? settled : meeting;
-            let seed: IAutoMovieSwivelSeed | undefined = cache.get(key.pose);
+            let seed: FittedKey | undefined = cache.get(key.pose);
             if (seed === undefined) {
               seed = fit(key, index);
               cache.set(key.pose, seed);
@@ -254,11 +254,11 @@ export function prepareHumanReachMeet<Instant extends string>(
             type: "rotation",
             keys: stops.map(({ time, goal }) => ({ type: "stop", time, value: goal.rotation })),
           }),
-          swivel: angle((seed: IAutoMovieSwivelSeed): number => seed.swivel, true),
-          twist: angle((seed: IAutoMovieSwivelSeed): number => seed.twist ?? 0, false),
+          swivel: angle((seed: FittedKey): number => seed.swivel, true),
+          twist: angle((seed: FittedKey): number => seed.twist ?? 0, false),
         };
         function angle(
-          value: (seed: IAutoMovieSwivelSeed) => number,
+          value: (seed: FittedKey) => number,
           wrap: boolean,
         ): IAutoMovieMotionHumanPreparedCurve {
           return radiansHumanCurve(prepareHumanCurve({

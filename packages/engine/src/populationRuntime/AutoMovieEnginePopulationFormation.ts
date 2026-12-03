@@ -942,33 +942,102 @@ export namespace AutoMovieEnginePopulationFormation {
   ): (t: number) => IAutoMovieFormationSlotState {
     const cues = motions
       .filter((cue): boolean => cue.formation === formation && cue.slots.includes(slot))
-      .sort((left, right): number =>
-        left.start - right.start ||
-        AutoMovieEngineText.compareCodeUnits(left.id, right.id),
-      );
-    const segments = cues.map((cue) => {
-      const ratio = prepareCueRatio(cue);
-      const offset = prepareVectorBlend(cue.from.offset, cue.to.offset);
-      const facing = AutoMovieEngineEnvelope.prepareLerp(cue.from.facingOffsetDeg, cue.to.facingOffsetDeg);
-      return {
-        start: cue.start,
-        end: cue.end,
-        retained: cue.to,
-        read: (t: number): IAutoMovieFormationSlotState => {
-          const progress = ratio(t);
-          return {
-            present: cue.from.present,
-            offset: offset(progress),
-            facingOffsetDeg: facing(progress),
-          };
-        },
-      };
-    });
+      .sort(compareFormationSlotCues);
     return prepareHeldSegments(
-      segments,
+      cues.map(prepareFormationSlotSegment),
       IAutoMovieEngineIdentityFormationSlotState,
       cues[0]?.from ?? IAutoMovieEngineIdentityFormationSlotState,
     );
+  }
+
+  /**
+   * Prepare member motion for the slots one consumer will read.
+   *
+   * Cues stay fixed for this preparation. A slot shares a cue's interpolation
+   * with other selected slots and keeps its own ordered holds. The returned
+   * readers take shot-local seconds and borrow retained states just as
+   * {@link prepareSampleFormationSlotMotion} does. Unselected slots read the
+   * identity state.
+   */
+  export function prepareSampleFormationSlotMotions(
+    motions: readonly IAutoMovieFormationSlotMotion[],
+    formation: string,
+    slots: readonly number[],
+  ): (slot: number) => (t: number) => IAutoMovieFormationSlotState {
+    const identity = (): IAutoMovieFormationSlotState =>
+      IAutoMovieEngineIdentityFormationSlotState;
+    if (slots.length === 0 || motions.length === 0) return () => identity;
+
+    const selected: Set<number> = new Set(slots);
+    const bySlot: Map<number, IAutoMovieFormationSlotMotion[]> = new Map();
+    for (const cue of motions) {
+      if (cue.formation !== formation) continue;
+      for (const slot of new Set(cue.slots)) {
+        if (!selected.has(slot)) continue;
+        const cues = bySlot.get(slot);
+        if (cues === undefined) bySlot.set(slot, [cue]);
+        else cues.push(cue);
+      }
+    }
+
+    const segments = new Map<
+      IAutoMovieFormationSlotMotion,
+      IHeldSegment<IAutoMovieFormationSlotState>
+    >();
+    function segmentOf(
+      cue: IAutoMovieFormationSlotMotion,
+    ): IHeldSegment<IAutoMovieFormationSlotState> {
+      const prepared = segments.get(cue);
+      if (prepared !== undefined) return prepared;
+      const segment = prepareFormationSlotSegment(cue);
+      segments.set(cue, segment);
+      return segment;
+    }
+
+    const readers = new Map<number, (t: number) => IAutoMovieFormationSlotState>();
+    for (const slot of selected) {
+      const cues = bySlot.get(slot);
+      if (cues === undefined) continue;
+      cues.sort(compareFormationSlotCues);
+      readers.set(
+        slot,
+        prepareHeldSegments(
+          cues.map(segmentOf),
+          IAutoMovieEngineIdentityFormationSlotState,
+          cues[0]!.from,
+        ),
+      );
+    }
+    return (slot) => readers.get(slot) ?? identity;
+  }
+
+  function compareFormationSlotCues(
+    left: IAutoMovieFormationSlotMotion,
+    right: IAutoMovieFormationSlotMotion,
+  ): number {
+    return left.start - right.start ||
+      AutoMovieEngineText.compareCodeUnits(left.id, right.id);
+  }
+
+  function prepareFormationSlotSegment(
+    cue: IAutoMovieFormationSlotMotion,
+  ): IHeldSegment<IAutoMovieFormationSlotState> {
+    const ratio = prepareCueRatio(cue);
+    const offset = prepareVectorBlend(cue.from.offset, cue.to.offset);
+    const facing = AutoMovieEngineEnvelope.prepareLerp(cue.from.facingOffsetDeg, cue.to.facingOffsetDeg);
+    return {
+      start: cue.start,
+      end: cue.end,
+      retained: cue.to,
+      read: (t: number): IAutoMovieFormationSlotState => {
+        const progress = ratio(t);
+        return {
+          present: cue.from.present,
+          offset: offset(progress),
+          facingOffsetDeg: facing(progress),
+        };
+      },
+    };
   }
 
   interface IHeldSegment<State> {

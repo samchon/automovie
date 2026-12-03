@@ -141,6 +141,8 @@ export namespace AutoMovieEngineSequence {
     validateClipDuration(clip.duration);
     const keys: string[] = [];
     const seen: Set<string> = new Set();
+    let previousClock: IPreparedTrackClock | undefined;
+    let previousClockShared: boolean = false;
     const tracks: IPreparedTrack[] = clip.tracks.map(
       (track: IAutoMovieTrack): IPreparedTrack => {
         const key: string = AutoMovieEngineResolve.channelKey(track.channel);
@@ -148,10 +150,13 @@ export namespace AutoMovieEngineSequence {
           throw new Error(`duplicate track channel "${key}"`);
         seen.add(key);
         keys.push(key);
+        const channel: IAutoMovieChannel = { ...track.channel };
+        const start: number = track.times[0]!;
+        validateTrackShape(track, key, clip.duration);
         return {
-          channel: { ...track.channel },
-          start: track.times[0]!,
-          read: prepareTrack(track, key, clip.duration),
+          channel,
+          start,
+          read: prepareTrack(track, prepareClock(track.times)),
         };
       },
     );
@@ -160,6 +165,58 @@ export namespace AutoMovieEngineSequence {
       tracks,
       normalize: normalizeClipTime.prepareNormalizeClipTime(clip.duration, clip.loop),
     };
+
+    function prepareClock(
+      times: readonly number[],
+    ): IPreparedTrackClock | undefined {
+      // One or two keys need no segment search.
+      if (times.length < 3) {
+        previousClock = undefined;
+        return undefined;
+      }
+      if (
+        previousClock !== undefined &&
+        sameTrackTimes(previousClock.times, times)
+      ) {
+        // Adjacent tracks on these keys use the same segment at a given time.
+        // Cache the lookup only when another channel actually shares it.
+        if (!previousClockShared) {
+          const segmentAt: (time: number) => number = previousClock.segmentAt;
+          let lastTime: number | undefined;
+          let lastSegment: number = 0;
+          previousClock.segmentAt = (time: number): number => {
+            if (!Object.is(lastTime, time)) {
+              lastSegment = segmentAt(time);
+              lastTime = time;
+            }
+            return lastSegment;
+          };
+          previousClockShared = true;
+        }
+        return previousClock;
+      }
+      const ownedTimes: number[] = times.slice();
+      previousClock = {
+        times: ownedTimes,
+        segmentAt: AutoMovieEngineKeyframeSearch.prepareSegment(
+          ownedTimes.length,
+          (i: number): number => ownedTimes[i]!,
+          "previous",
+        ),
+      };
+      previousClockShared = false;
+      return previousClock;
+    }
+  }
+
+  function sameTrackTimes(
+    left: readonly number[],
+    right: readonly number[],
+  ): boolean {
+    if (left.length !== right.length) return false;
+    for (let i: number = 0; i < left.length; ++i)
+      if (!Object.is(left[i], right[i])) return false;
+    return true;
   }
 
   function sampleTrack(
@@ -177,26 +234,16 @@ export namespace AutoMovieEngineSequence {
    */
   function prepareTrack(
     track: IAutoMovieTrack,
-    key: string,
-    duration: number,
+    clock: IPreparedTrackClock | undefined,
   ): (time: number) => number[] {
-    validateTrackShape(track, key, duration);
     const { values, interpolation, channel }: IAutoMovieTrack = track;
-    const times: number[] = track.times.slice();
+    const times: readonly number[] = clock?.times ?? track.times.slice();
 
     const cubic: boolean = interpolation === "cubicspline";
     // Stored stride per keyframe; cubicspline stores in-tangent/value/out-tangent.
     const stride: number = values.length / times.length;
     const width: number = cubic ? stride / 3 : stride;
     const rotation: boolean = AutoMovieEngineResolve.channelIsRotation(channel);
-    // Strictly increasing times (validateTrackShape) let the binary search land on
-    // the straddling segment; its tie rule matches the old linear scan exactly.
-    const segmentAt: (time: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareSegment(
-        times.length,
-        (i: number): number => times[i]!,
-        "previous",
-      );
 
     // For cubicspline the value sits between the two tangents, offset by `width`.
     function valueAt(i: number): number[] {
@@ -231,7 +278,7 @@ export namespace AutoMovieEngineSequence {
     return (t: number): number[] => {
       if (t <= times[0]!) return keys[0]!.slice();
       if (t >= times[last]!) return keys[last]!.slice();
-      return segments[segmentAt(t)]!(t);
+      return segments[clock?.segmentAt(t) ?? 0]!(t);
     };
   }
 
@@ -312,6 +359,11 @@ export namespace AutoMovieEngineSequence {
     keys: string[];
     tracks: IPreparedTrack[];
     normalize: (t: number) => number;
+  }
+
+  interface IPreparedTrackClock {
+    times: readonly number[];
+    segmentAt: (time: number) => number;
   }
 
   interface IPreparedTrack {

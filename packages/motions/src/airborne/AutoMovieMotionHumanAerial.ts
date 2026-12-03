@@ -40,13 +40,14 @@ export namespace AutoMovieMotionHumanAerial {
    * @throws {AutoMovieMotionHumanRefusal} On a supported entry or when Flight
    *   refuses the supplied drag, opening height, landing frame or keys.
    * @see AutoMovieMotionHumanFlight.prepareFall
+   * @mechanics delegated
    */
   export function canopyDescent(
     context: IAutoMovieMotionHumanActionContext<ICanopyDescent>,
   ): IAutoMovieMotionHumanPrepared {
     AutoMovieMotionHumanEntry.base(context, ["airborne"]);
     const { canopy, keys }: ICanopyDescent = context.params;
-    const { measure, place }: IAutoMovieMotionHumanFlight.IPreparedFall =
+    const { measure, inflatedDuration, place }: IAutoMovieMotionHumanFlight.IPreparedFall =
       AutoMovieMotionHumanFlight.prepareFall(context, context.params);
     const phases: IAutoMovieMotionHumanPhases<CanopyInstant | "freeFall"> =
       AutoMovieMotionHumanPhases.sequence(context, {
@@ -55,7 +56,7 @@ export namespace AutoMovieMotionHumanAerial {
           { name: "deploy", length: canopy.inflation, fixed: true, event: false },
           {
             name: "full",
-            length: measure.land - measure.open - canopy.inflation,
+            length: inflatedDuration,
             fixed: true,
             event: false,
           },

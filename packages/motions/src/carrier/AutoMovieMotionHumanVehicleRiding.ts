@@ -106,6 +106,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    *
    * @throws {AutoMovieMotionHumanRefusal} For an unsupported entry, invalid
    *   route or speed cap, missing runner sites, or infeasible stance.
+   * @mechanics delegated
    */
   export function rollerSkate(
     context: IAutoMovieMotionHumanActionContext<IRollerSkate>,
@@ -157,6 +158,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    *
    * @throws {AutoMovieMotionHumanRefusal} For a nonseated entry, nonpositive
    *   duration or pedal out of reach.
+   * @mechanics delegated
    */
   export function unicycle(
     context: IAutoMovieMotionHumanActionContext<IUnicycle>,
@@ -188,6 +190,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    *
    * @throws {AutoMovieMotionHumanRefusal} For an unsupported stance, an
    *   occupied hand, nonpositive timing, invalid pull, or unreachable boom.
+   * @mechanics delegated
    */
   export function windsurf(
     context: IAutoMovieMotionHumanActionContext<IWaterGlide>,
@@ -201,6 +204,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    *
    * @throws {AutoMovieMotionHumanRefusal} For an unsupported stance, an
    *   occupied hand, nonpositive timing, invalid pull, or unreachable bar.
+   * @mechanics delegated
    */
   export function kitesurf(
     context: IAutoMovieMotionHumanActionContext<IWaterGlide>,
@@ -214,6 +218,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    *
    * @throws {AutoMovieMotionHumanRefusal} For an unsupported stance, an
    *   occupied hand, nonpositive timing, invalid pull, or unreachable handle.
+   * @mechanics delegated
    */
   export function waterSki(
     context: IAutoMovieMotionHumanActionContext<IWaterGlide>,
@@ -226,6 +231,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    * the declared site. Enter in the supported pose that will ride the animal.
    *
    * @throws {AutoMovieMotionHumanRefusal} For a nonseated entry or nonpositive duration.
+   * @mechanics delegated
    */
   export function rideElephant(
     context: IAutoMovieMotionHumanActionContext<ISeatRide>,
@@ -254,6 +260,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    *
    * @throws {AutoMovieMotionHumanRefusal} For a nonseated entry, occupied
    *   gripping hand, nonpositive timing, or unreachable handle.
+   * @mechanics delegated
    */
   export function rideMechanicalBull(
     context: IAutoMovieMotionHumanActionContext<IMechanicalBull>,
@@ -289,6 +296,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    * @throws {AutoMovieMotionHumanRefusal} For a nonseated entry, occupied
    *   hand, nonpositive timing, a peg outside the entered sole or its
    *   carrier, or an unreachable grip.
+   * @mechanics delegated
    */
   export function rideMotorcycle(
     context: IAutoMovieMotionHumanActionContext<IHandlebarRide>,
@@ -302,6 +310,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    *
    * @throws {AutoMovieMotionHumanRefusal} For a nonseated entry, occupied
    *   hand, nonpositive timing, or unreachable floorboard site or grip.
+   * @mechanics delegated
    */
   export function rideScooter(
     context: IAutoMovieMotionHumanActionContext<IHandlebarRide>,

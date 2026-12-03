@@ -236,6 +236,7 @@ function layTransport(
       ...(props.grasp === undefined ? {} : { grasp: props.grasp }),
       ...(props.on === undefined ? {} : { on: props.on }),
       ...(props.pace === undefined ? {} : { pace: props.pace }),
+      ...(props.certificateOnly === true ? { certificateOnly: true } : {}),
     },
     decision,
     previous.readOutgoing,
@@ -251,6 +252,13 @@ function lay(
   previousEnd?: IAutoMovieMotionHumanActionPlan.Read,
 ): IArmTrajectoryPlan {
   const { plan }: ITrajectoryArmGoalProps = props;
+  const armDecision: IHumanArmPlannedDecision | undefined =
+    props.certificateOnly === true
+      ? {
+          ...(decision ?? { families: [], values: [], trial: false }),
+          certificateOnly: true,
+        }
+      : decision;
   const arms: readonly ITrajectoryArmGoalArm[] = [props, ...(props.with ?? [])];
   const spans: readonly IAutoMovieMotionHumanArmPlanned.ISpan[] = arms.map(
     (arm: ITrajectoryArmGoalArm): IAutoMovieMotionHumanArmPlanned.ISpan =>
@@ -423,7 +431,7 @@ function lay(
             ? (t: number): number => (t < span.relax ? rise(t) : 1 - fall(t))
             : (t: number): number => (t > span.relax ? 0 : rise(t)),
         goal: prepareGoal(read),
-      }, decision, (base: IAutoMovieMotionHumanActionPlan) =>
+      }, armDecision, (base: IAutoMovieMotionHumanActionPlan) =>
         prepareGoal(base.goals?.posture ?? read),
       replay === undefined
         ? undefined

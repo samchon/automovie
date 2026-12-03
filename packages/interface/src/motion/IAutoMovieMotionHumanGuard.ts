@@ -43,8 +43,11 @@ export namespace IAutoMovieMotionHumanGuard {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
-    /** The instant the gloves take the guard. */
+    /** The instant the gloves start to take the guard. */
     start: Instant;
+
+    /** The instant the gloves arrive at the guard, or `start` when absent. */
+    ready?: Instant;
 
     /** The instant they leave it. */
     end: Instant;

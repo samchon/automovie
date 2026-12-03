@@ -42,6 +42,12 @@ export interface IAutoMovieMotionHumanPreparedLimb
   /** The hand's or foot's rotation, width 4. */
   rotation: IAutoMovieMotionHumanPreparedCurve;
 
+  /**
+   * The admitted local wrist angles in clinical degrees, width 3, for a hand
+   * whose world attitude is a preference. Omission closes the hand on `rotation`.
+   */
+  wrist?: IAutoMovieMotionHumanPreparedCurve;
+
   /** The elbow's or knee's angle about the limb's line, radians, width 1. */
   swivel: IAutoMovieMotionHumanPreparedCurve;
 

@@ -152,11 +152,14 @@ export namespace IAutoMovieMotionHumanLook {
 
     /**
      * The roll at the influence's full weight, degrees of lateral flexion, positive
-     * toward the performer's left shoulder. A number fixes the roll. A range uses the
+     * toward `toward`. A number fixes the roll. A range uses the
      * performer's proficiency and that range's optional seeded scatter, with
      * `unit: "degrees"`.
      */
     roll: number | IAutoMovieMotionHumanVariation.IRange;
+
+    /** The shoulder a positive roll approaches. Left when absent. */
+    toward?: AutoMovieHumanSide;
   }
 
   /**

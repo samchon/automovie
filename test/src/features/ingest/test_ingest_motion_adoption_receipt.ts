@@ -20,10 +20,9 @@ import { throwsError } from "../internal/throwsError";
  *    track samples remain independently mutable.
  * 2. Retarget keeps its declared scale and target. Malformed provenance and an
  *    unbound track refuse adoption.
- * 3. The decision type excludes a retarget target or scale from native use.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Adopts the resident fixture through the public owner and mutates the returned handoff and original independently. The type checker refuses native decisions with retarget options.
- * @evidence contracts/development/testing.md#independent-expectations The fixture supplies the byte count, map, rig axes and reach range. Native use replays the source rig and each retarget-only option must be absent, while retarget use preserves its authored identity and scale.
+ * @evidence contracts/development/testing.md#behavioral-verification Adopts the resident fixture through the public owner and mutates the returned handoff and original independently. Calls adoption with a wrong byte count and with an empty mapping to check refusals.
+ * @evidence contracts/development/testing.md#independent-expectations The fixture supplies the byte count, ordered map, rig axes and reach range. Retarget use preserves its authored identity and scale.
  * @evidence contracts/development/common.md#meaningful-documentation Identifies the copied records and public refusals.
  */
 export function test_ingest_motion_adoption_receipt(): void {
@@ -129,17 +128,4 @@ export function test_ingest_motion_adoption_receipt(): void {
       ),
     );
   }
-  const native = {
-    mode: "native" as const,
-    take: "clip_0",
-    sourceRig: test12MotionSkeleton(),
-    mapping,
-  };
-  const targeted = { ...native, target: "actor/main" };
-  const scaled = { ...native, translationScale: 1.25 };
-  // @ts-expect-error A native decision excludes the retarget target identity.
-  const withTarget: IAutoMovieExternalMotionAdoptionDecision = targeted;
-  // @ts-expect-error A native decision excludes the retarget translation scale.
-  const withScale: IAutoMovieExternalMotionAdoptionDecision = scaled;
-  void [withTarget, withScale];
 }

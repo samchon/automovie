@@ -6,16 +6,17 @@ import { placeHumanKeys } from "./placeHumanKeys";
 import { prepareHumanPathError } from "./prepareHumanPathError";
 
 /*
- * A rigid path's keys over its sorted stop seconds, including both ends.
+ * A rigid path's keys over its sorted stop and required pass seconds.
  * Refine the combined curves using the same stop tangents as the evaluator.
  */
 export function prepareHumanPathKeys(
   path: (t: number) => IAutoMovieRigidTransform,
   stops: readonly number[],
+  required: readonly number[] = stops,
 ): IHumanPathKey[] {
   return prepareKeyHumanPath(path, stops)(
     placeHumanKeys({
-      times: stops,
+      times: required,
       error: prepareHumanPathError(path, stops),
     }),
   );

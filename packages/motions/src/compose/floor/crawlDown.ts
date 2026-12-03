@@ -18,7 +18,7 @@ import { prepareHumanArmAnglesAngles } from "../internal/AutoMovieMotionHumanArm
 import { HUMAN_BALANCE_TOLERANCE } from "../internal/HUMAN_BALANCE_TOLERANCE";
 import { prepareHumanBalanceShift } from "../internal/humanBalanceShift";
 import { prepareHumanBalanceCentre } from "../internal/humanBalanceCentre";
-import { kneelKeys } from "../../everyday/internal/kneelKeys";
+import { kneelKeys } from "./kneelKeys";
 import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";

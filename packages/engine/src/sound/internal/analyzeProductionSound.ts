@@ -13,15 +13,18 @@ import { AutoMovieEngineProduction } from "../../film/AutoMovieEngineProduction"
  * Analyze the exact limited stereo master and measure mixed peaks near expected
  * event times.
  *
- * Integrated loudness and true peak come from one pass of engine's BS.1770-5
- * meter over the interleaved master; the sample peak, the samples outside [−1,
- * 1] and the longest run of frames under 1e−5 on both channels come from one
- * scan of the same samples.
+ * Loudness and true peak come from the master loop or one BS.1770-5 meter pass.
+ * The sample peak, the samples outside [−1, 1] and the longest run of frames
+ * under 1e−5 on both channels come from one scan of the same samples.
  */
 export function analyzeProductionSound(
   plan: IAutoMovieProductionSoundPlan,
   pcm: Float32Array,
   frameToSample: (frame: number) => number,
+  measuredMaster?: Pick<
+    IAutoMovieLoudnessMeter.IMeasurement,
+    "integratedLufs" | "truePeakDbtp"
+  >,
 ): IAutoMovieProductionSoundAnalysis {
   let peak: number = 0;
   let clipping: number = 0;
@@ -37,9 +40,12 @@ export function analyzeProductionSound(
       longestSilence = Math.max(longestSilence, silence);
     } else silence = 0;
   }
-  const meter: IAutoMovieLoudnessMeter = AutoMovieEngineSound.createLoudnessMeter(2);
-  meter.push(pcm);
-  const measured: IAutoMovieLoudnessMeter.IMeasurement = meter.measure();
+  let measured: typeof measuredMaster = measuredMaster;
+  if (measured === undefined) {
+    const meter: IAutoMovieLoudnessMeter = AutoMovieEngineSound.createLoudnessMeter(2);
+    meter.push(pcm);
+    measured = meter.measure();
+  }
   const sampleFrames: number = pcm.length / 2;
   return {
     version: 2,

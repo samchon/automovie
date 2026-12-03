@@ -40,6 +40,7 @@ import { prepareHumanMeetingTabletop } from "./internal/prepareHumanMeetingTable
 import { prepareHumanFramePoint } from "../posture/internal/humanFramePoint";
 import { HumanHoldMesh } from "../posture/internal/HumanHoldMesh";
 import { prepareHumanMeetingLink } from "./internal/prepareHumanMeetingLink";
+import { prepareHumanMeetingLinkPair } from "./internal/prepareHumanMeetingLinkPair";
 
 /**
  * What the performers of one meeting read in common: the meeting's key pose
@@ -405,10 +406,17 @@ export namespace AutoMovieMotionHumanMeeting {
         }),
       );
     const entry: IAutoMovieMotionHumanMeeting.IKind = KINDS[props.kind];
+    const window: IAutoMovieMotionMeeting.IWindow | undefined =
+      props.kind === "armWrestle" ? undefined : props.window;
+    const time: number | undefined = window?.start ?? props.time;
+    const hold: number | undefined =
+      window?.start !== undefined && window.end !== undefined
+        ? window.end - window.start
+        : props.hold;
     const declared: IAutoMovieMotionMeetingKind = motionHumanMeetingKind(
       context,
       entry,
-      props,
+      hold === undefined ? props : { ...props, hold },
     );
     const kind: IAutoMovieMotionMeetingKind =
       props.kind === "armWrestle"
@@ -424,7 +432,7 @@ export namespace AutoMovieMotionHumanMeeting {
         kind,
         props.roles[own]!.name,
         partners,
-        props.time === undefined ? undefined : { start: props.time },
+        time === undefined ? undefined : { start: time },
       );
     } catch (error: unknown) {
       if (error instanceof AutoMovieMotionHumanRefusal) throw error;
@@ -516,6 +524,11 @@ export namespace AutoMovieMotionHumanMeeting {
     };
   }
 
+  /** Read the shared seconds from contact to release for either role. */
+  export function dwell(shared: IAutoMovieMotionHumanMeeting.IShared): number {
+    return shared.meeting.instants.relax - shared.meeting.instants.stroke;
+  }
+
   /**
    * Fit two same-side palms around an authored contact and prepare the first hand.
    *
@@ -576,7 +589,7 @@ export namespace AutoMovieMotionHumanMeeting {
    * walk of an identical rig from matching plants, delayed by `delay` or the
    * seeded touch reaction. The hold must cover the delayed final foot plant.
    * Plan the partner first, with the receiving regions free of this hold.
-   * Each hold uses a different hand and names a region on `partner`.
+   * Each hand hold uses a different hand and names a region on `partner`.
    * The palm is the default surface. The back of the hand and wrist are also
    * supported when the rig places them on the hand bone. A `grip` may name the
    * grip socket and adds a closing finger shape. A `bear` places the chosen
@@ -589,8 +602,30 @@ export namespace AutoMovieMotionHumanMeeting {
    * supplied by the prepared base and the follow schedule. Playback uses the
    * prepared limb curves and the partner's current frame. Keep the site
    * reachable between keys and author any approach or return separately.
-   * Reports `reach.margin`, `contact.touch` and a person contact window per
-   * hold. Only an omitted follower delay draws from skill and seed.
+   *
+   * A single segment `bear` in role `lead` retains the staged posterior elbow
+   * surface, forearm midpoint or sternum without carrying weight. The sternum
+   * meets the partner's `upperBack` and needs a prepared base beneath the
+   * command that holds the displayed root and joints.
+   * Give the partner's earlier standing action as `anchor` and keep both poses
+   * still on their ground plants through the hold. The staged surfaces must
+   * touch and face each other within the film bounds. Author the approach and
+   * departure around the hold.
+   *
+   * These sites can also bear during a shared world translation.
+   * Give each performer its own complete unplanted base with fixed joints
+   * and root attitude. Put the bearing performer's base beneath the command
+   * and anchor the partner's earlier placed base. The prepared world root
+   * curves must carry both bodies by the same displacement through the hold
+   * on the film clock. One affine or constant-acceleration cell can cover the
+   * hold. A minimum-jerk sequence may span interior stops when both bodies
+   * share the film stop times, world travel and relative positions at those
+   * stops. The placed surfaces and colliders must meet at opening. The contact
+   * carries zero load and adds no pose motion.
+   *
+   * Hand holds report `reach.margin` and `contact.touch`. Each admitted hold
+   * publishes a person contact window. Only an omitted follower delay draws
+   * from skill and seed.
    *
    * Sawers et al. (2017, doi:10.1186/s12984-017-0217-2) motivate keeping the
    * hands in contact during stepping. Charbonneau et al. (arXiv:2408.05301v3,
@@ -602,16 +637,61 @@ export namespace AutoMovieMotionHumanMeeting {
    * @throws {AutoMovieMotionHumanRefusal} `participant` for an unavailable or
    *   self partner or missing placed action, `parameter` for invalid timing,
    *   duplicate or unsupported holds, missing follower anchor, or spring
-   *   compliance, `base` for a mismatched gait, `affordance` for an occupied
-   *   hand or missing site, and `reach` for a missed key fit.
-   * @todo Spring compliance requires a coupled pair plan that can replant
-   *   both performers. Forearm, elbow and trunk holds need segment constraints.
+   *   compliance without a prepared pair, `base` for a mismatched gait or an
+   *   uncertified placed bearing span,
+   *   `affordance` for an occupied hand, missing site or segment collision, and
+   *   `reach` for a missed key fit or staged contact.
    */
   export function link<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanMeeting.ILink<Instant>,
+    props:
+      | IAutoMovieMotionHumanMeeting.ILink<Instant>
+      | IAutoMovieMotionHumanMeeting.ILinkPairPart,
   ): IAutoMovieMotionHumanPreparedPart {
+    if ("pair" in props) {
+      const { leader, follower } = props.pair;
+      const role: IAutoMovieMotionHumanMeeting.IPreparedLinkRole =
+        context.subject === leader.subject ? leader : follower;
+      if (
+        role.subject !== context.subject ||
+        role.body !== context.body ||
+        role.offset !== context.offset
+      )
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "participant",
+          axis: "pair",
+          value: context.subject,
+          reason: "the link was prepared for two specific bodies on their action clocks",
+          fix: "prepare the link pair with these two action entries",
+        });
+      return role.part;
+    }
     return prepareHumanMeetingLink(context, props);
+  }
+
+  /**
+   * Prepare both performers of a compliant link before placing their walks.
+   *
+   * The follower reuses the leader's complete native straight walk on a shared
+   * rig, or supplies its own native walk with the same step order and times
+   * relative to gait opening. The declared lag offsets the follower's footfalls
+   * in either case. A damped spring eases their horizontal root separation
+   * from its opening offset toward the authored rest offset, relative to the
+   * independent walking motion. The offsets conserve the mass-weighted
+   * horizontal centre of that gait. Each gait keeps its world-space foot paths. The
+   * follower's hand closes on the leader's current site without a read back
+   * from the leader into the follower. Place the leader first and use each
+   * role's `link(context, { pair })` as its base.
+   *
+   * Refuses a cut gait, moving or elevated support, an insufficient hold or
+   * an offset that would take a foot or the held site out of reach.
+   *
+   * @see {@link https://arxiv.org/html/2408.05301v3#S4.SS2 Charbonneau et al., separate stepping and hand impedance}
+   */
+  export function prepareLinkPair<Instant extends string>(
+    props: IAutoMovieMotionHumanMeeting.ILinkPair<Instant>,
+  ): IAutoMovieMotionHumanMeeting.IPreparedLinkPair {
+    return prepareHumanMeetingLinkPair(props);
   }
 
   /**

@@ -26,6 +26,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { bindHumanSimulationGrips } from "./bindHumanSimulationGrips";
 import type { IHumanSimulationMember } from "./IHumanSimulationMember";
 import { placeHumanSimulationColliders } from "./placeHumanSimulationColliders";
@@ -200,9 +201,27 @@ export namespace HumanPerformanceSimulation {
             kind: "affordance",
             axis: "window",
             value: segment.context.subject,
-            reason: "simulation would replace a certified stationary group pose",
+            reason: "simulation would replace a certified group contact trajectory",
             fix: "place the physical bake outside the group contact span",
           });
+    if (mode.kind !== "kinematic")
+      for (const { prop: { subject, soft } } of state.props) {
+        const handoff = soft !== undefined && !("lattice" in soft)
+          ? soft.cuffHandoff
+          : undefined;
+        if (
+          handoff?.motion === "constant-velocity" &&
+          subjects.includes(handoff.wearer) &&
+          windowEnd > HumanPerformanceLayers.instant(state, handoff.at)
+        )
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "affordance",
+            axis: "window",
+            value: handoff.wearer,
+            reason: `simulation would replace the certified wearer trajectory carrying ${subject}`,
+            fix: "place the physical bake before the cuff handoff or keep the receiver kinematic",
+          });
+      }
     const clock: bindHumanSimulationGrips.IClock = {
       start: window.start,
       count,

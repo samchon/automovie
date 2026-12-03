@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanRangeLimit } from "../internal/humanRangeLimit";
-import { kneelKeys } from "../../everyday/internal/kneelKeys";
+import { kneelKeys } from "./kneelKeys";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";

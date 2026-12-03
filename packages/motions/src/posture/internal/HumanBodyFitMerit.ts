@@ -135,6 +135,15 @@ export function prepareHumanBodyFitMerit(
       ...goalsAt(r.bones),
       written,
     };
+    if (props.balancePoints !== undefined)
+      return {
+        ...measured,
+        balance: balanceAt(
+          r.bones,
+          props.balancePoints(r.bones),
+          measured.centre,
+        ),
+      };
     if (props.balance === undefined) return measured;
     if (props.balance.type === "feet")
       return {
