@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderSkinnedMesh } from "../../AutoMovieRenderSkinnedMesh";
+import type { AutoMovieRenderSkinnedMesh } from "../../AutoMovieRenderSkinnedMesh";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../IAutoMovieRenderMaterialShaderPatch";
 import { readMaterialShaderPatches } from "../../internal/readMaterialShaderPatches";
@@ -128,11 +128,12 @@ export namespace readDisplayedBox {
    */
   export function skinEnvelope(
     mesh: AutoMovieRenderSkinnedMesh,
-  ): IAutoMovieSubjectBox | null {
+    admitExact: () => boolean,
+  ): IAutoMovieSubjectBox | "budget" | null {
     if (!finiteAffine(mesh.matrixWorld)) return null;
     try {
-      mesh.computeBoundingSphere();
-      const sphere: THREE.Sphere = mesh.boundingSphere;
+      const sphere: THREE.Sphere | null = mesh.readBoundingSphere(admitExact);
+      if (sphere === null) return "budget";
       const center = sphere.center.clone().applyMatrix4(mesh.matrixWorld);
       const e = mesh.matrixWorld.elements;
       const r: number = sphere.radius;

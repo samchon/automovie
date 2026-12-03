@@ -31,7 +31,7 @@ export namespace AutoMovieRenderInspectionGeometry {
   export type ISurface = collectCollisionPartsImplementation.ISurface;
   /** A lazily posed surface and the part of it a collision part owns. */
   export type IPartSurface = collectCollisionPartsImplementation.IPartSurface;
-  /** Parts, their drawn surfaces and unsupported reasons. */
+  /** Parts, their drawn surfaces and collection coverage. */
   export type IResult = collectCollisionPartsImplementation.IResult;
 
   /**
@@ -209,11 +209,9 @@ export namespace AutoMovieRenderInspectionGeometry {
    * Read every visible drawn object of one placed layer as collision parts.
    *
    * @param layer The placed layer and its source-owned identities.
-   * @param budget Posed-vertex allowance charged when a surface is read, and an
-   *   optional part allowance charged per collected part; collection stops when
-   *   the parts run out.
-   * @returns Parts in traversal order, posed surfaces by part and unsupported
-   *   reasons by part.
+   * @param budget Posed vertices for exact skin bounds and surfaces, and an
+   *   optional part allowance charged per collected part.
+   * @returns Parts in traversal order, lazy surfaces and collection coverage.
    */
   export function collectCollisionParts(
     layer: ILayer,
@@ -462,7 +460,7 @@ export namespace AutoMovieRenderInspectionGeometry {
    * is left.
    */
   export interface ICollisionCollectionBudget {
-    /** Posed surface vertices left to read. */
+    /** Posed vertices left for exact skin bounds and surfaces. */
     posedVertices: number;
     /** Parts left to collect; collection stops when they run out. */
     parts?: number;

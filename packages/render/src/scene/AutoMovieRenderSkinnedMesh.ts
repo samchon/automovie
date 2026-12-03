@@ -200,9 +200,22 @@ export class AutoMovieRenderSkinnedMesh<
    * either is grown by the float32 rounding bound.
    */
   public override computeBoundingSphere(): void {
+    this.readBoundingSphere();
+  }
+
+  /**
+   * Read the current sphere, asking for vertex work only when the joint
+   * bound falls back to the posed buffer. A refusal leaves cached bounds unchanged.
+   *
+   * @param admitExact Admission for the entire posed buffer, when requested.
+   * @returns The current sphere, or null when exact bounds were refused.
+   * @internal
+   */
+  public readBoundingSphere(admitExact?: () => boolean): THREE.Sphere | null {
     const bounds: IAutoMovieRenderSkinnedMeshBoundsShape = this;
     const sphere: THREE.Sphere = bounds.boundingSphere ?? new THREE.Sphere();
     if (!this.cpu.enclose(sphere)) {
+      if (admitExact !== undefined && !admitExact()) return null;
       this.cpu.evaluate();
       if (this.cpu.extent.isEmpty()) sphere.makeEmpty();
       else {
@@ -211,6 +224,7 @@ export class AutoMovieRenderSkinnedMesh<
       }
     }
     this.boundingSphere = sphere;
+    return sphere;
   }
 
   /** Raycast the posed surface of the current key. */

@@ -154,36 +154,50 @@ export namespace readCollisionTopology {
 
   /*
    * Pose a surface once, on first use, within the shared vertex allowance.
-   * Parameter budget: Posed vertices the frame may still spend; charged on first
-   * read.
+   * Parameter budget: Posed vertices available on first read.
    * Parameter topology: The drawn triangles to pose.
    * Parameter pose: World position of one rest vertex.
-   * Parameter error: Pose error of each position in world metres.
+   * Parameter error: Pose error in world metres, read after vertex admission.
    * Parameter labels: Owner label of each vertex, such as its dominant skin joint.
+   * Parameter admitted: An exact bound already charged this posed buffer.
    * Returns: A memoized reader of the posed surface.
    */
   export function lazySurface(
     budget: ILazySurfaceBudget,
     topology: ITopology,
     pose: (vertex: number, target: THREE.Vector3) => THREE.Vector3,
-    error: number = 0,
+    error: number | (() => number) = 0,
     labels?: (vertex: number) => string | undefined,
+    admitted: boolean = false,
   ): AutoMovieRenderInspectionGeometry.IPartSurface["read"] {
     let result: collectCollisionParts.ISurfaceRead | undefined;
     return (): collectCollisionParts.ISurfaceRead => {
       if (result !== undefined) return result;
-      const count: number = topology.positions.count;
-      if (count > budget.posedVertices)
+      if (!admitted && !admitVertices(budget, topology.positions.count))
         return (result = { success: false, type: "budget" });
-      budget.posedVertices -= count;
       const surface: AutoMovieRenderInspectionGeometry.ISurface | null =
-        poseSurface(topology, pose, error, labels);
+        poseSurface(
+          topology,
+          pose,
+          typeof error === "number" ? error : error(),
+          labels,
+        );
       result =
         surface === null
           ? { success: false, type: "incomplete" }
           : { success: true, surface };
       return result;
     };
+  }
+
+  /* Charge a complete posed buffer before reading any of its vertices. */
+  export function admitVertices(
+    budget: ILazySurfaceBudget,
+    count: number,
+  ): boolean {
+    if (count > budget.posedVertices) return false;
+    budget.posedVertices -= count;
+    return true;
   }
 
   /*
