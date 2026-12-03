@@ -235,6 +235,8 @@ export namespace HumanArmTrajectoryStretch {
    * Parameter penalty: The penalty to start at; the optimiser's own when absent.
    * Parameter pinned: The solved hold poses. If present, each new hold knot is also
    * solved before its position is fixed.
+   * Parameter evaluateFine: The full evaluator already prepared on `grid.fine`,
+   * when available.
    * Returns: The solve's end, on the knots it ended on.
    */
   export function optimise(
@@ -243,9 +245,26 @@ export namespace HumanArmTrajectoryStretch {
     seed: number[][][],
     penalty?: number,
     pinned?: HumanArmSeed.IHolds,
+    evaluateFine?: ReturnType<typeof prepareHumanArmTrajectoryEvaluate>,
   ): ISolved {
-    const alone: ISolved = solve(grid, from, seed, penalty, pinned, false);
-    return met(alone) ? alone : solve(grid, from, seed, penalty, pinned, true);
+    const evaluate:
+      | ReturnType<typeof prepareHumanArmTrajectoryEvaluate>
+      | undefined =
+      !from.context.still && grid.fine.n > from.context.n
+        ? evaluateFine ?? prepareHumanArmTrajectoryEvaluate(grid.fine)
+        : undefined;
+    const alone: ISolved = solve(
+      grid,
+      from,
+      seed,
+      penalty,
+      pinned,
+      false,
+      evaluate,
+    );
+    return met(alone)
+      ? alone
+      : solve(grid, from, seed, penalty, pinned, true, evaluate);
   }
 
   /*
@@ -260,10 +279,9 @@ export namespace HumanArmTrajectoryStretch {
     penalty: number | undefined,
     pinned: HumanArmSeed.IHolds | undefined,
     dense: boolean,
+    evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> | undefined,
   ): ISolved {
     let at: IKnots = from;
-    const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
-      prepareHumanArmTrajectoryEvaluate(grid.fine);
     // Read alone, the knots' rates are the playback's own, so the trajectory
     // read on the frame grid is the trajectory played.
     function knotRates(
@@ -299,11 +317,12 @@ export namespace HumanArmTrajectoryStretch {
       // the grid already and only its pairs at the knots: the grid's
       // reading certifies its point and reverse-corner contacts before it
       // admits the trajectory or attributes a refusal only to its pace.
+      // Refinement starts on knots, so every knotted pass has an evaluator.
       const evaluation: HumanArmTrajectoryModel.IEvaluation =
         knotted &&
         (!dense ||
           solved.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
-          ? evaluate(x)
+          ? evaluate!(x)
           : solved.evaluation;
       played = { x, evaluation };
       if (!knotted || evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)

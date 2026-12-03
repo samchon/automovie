@@ -55,8 +55,9 @@ export namespace HumanArmTrajectoryLaid {
 
     /*
      * The reading: the context builder bound to the problem's body and arms
-     * (`HumanArmTrajectoryContext.prepare`) and the context of the trajectory's
-     * waypoints, in the mirror image `solve` reads the problem in.
+     * (`HumanArmTrajectoryContext.prepare`), the context of the trajectory's
+     * waypoints and its evaluator, in the mirror image `solve` reads the problem
+     * in.
      */
     read: IRead;
   }
@@ -162,7 +163,12 @@ export namespace HumanArmTrajectoryLaid {
     /*
      * The context at the trajectory's waypoints, the frame grid of the span.
      */
-    context: HumanArmTrajectoryModel.IContext;
+    readonly context: HumanArmTrajectoryModel.IContext;
+
+    /*
+     * The all-waypoint evaluator on this exact context and pace.
+     */
+    readonly evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate>;
 
     /*
      * The trajectory's coordinates at those waypoints, each arm's.
@@ -291,30 +297,35 @@ export namespace HumanArmTrajectoryLaid {
     // gives it) and the two transports'. A transport the law does not move
     // takes the fastest of the others; an arm the law moves nowhere has no
     // pace to keep and none bounds it.
-    const holding: number =
-      inheritedPace === undefined ? holdPace(canonical, x, first, last) : 0;
-    const widest: number = Math.max(reach.laid.pace, back.laid.pace, holding);
-    // The trajectory may move as fast as a daily reach's fastest hand
-    // (`HumanArmTrajectoryModel.ENVELOPE`) where the law's own pace is slower, whether or not its
-    // span stretches: stretching decides only what a refusal for speed
-    // does (`HumanArmTrajectory.solve`), never what is fast enough.
-    const paced: ReturnType<typeof preparePaced> = preparePaced(widest, tempo);
-    // A trajectory owns only its pace and candidate coordinates. Its geometry,
-    // sites and pair readers are fixed by the canonical problem.
-    const context: HumanArmTrajectoryModel.IContext = {
-      ...canonical,
-      speed:
-        inheritedPace ??
-        prepareSpeed(
+    // In readmission the canonical context already carries the original pace.
+    let context: HumanArmTrajectoryModel.IContext = canonical;
+    if (earlier === undefined) {
+      let speed: HumanArmTrajectoryModel.IContext["speed"] | undefined =
+        inheritedPace;
+      if (speed === undefined) {
+        const widest: number = Math.max(
+          reach.laid.pace,
+          back.laid.pace,
+          holdPace(canonical, x, first, last),
+        );
+        // Stretching decides how a refusal for speed is handled. The daily
+        // reach envelope applies on every span.
+        const paced: ReturnType<typeof preparePaced> = preparePaced(
+          widest,
+          tempo,
+        );
+        speed = prepareSpeed(
           times[first]!,
           times[last]!,
           paced(reach.laid.pace),
           paced(widest),
           paced(back.laid.pace),
-        ),
-    };
+        );
+      }
+      context = { ...canonical, speed };
+    }
     const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
-      prepareHumanArmTrajectoryEvaluate(context);
+      earlier?.evaluate ?? prepareHumanArmTrajectoryEvaluate(context);
 
     // The earlier reading shares this exact clock, pace and geometry. Mark
     // any changed coordinate so evaluation also rereads the adjacent sweep
@@ -433,7 +444,7 @@ export namespace HumanArmTrajectoryLaid {
       ),
       admitted: worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE,
       refused: worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE ? "" : worst.term,
-      read: { problem: read, of, context, x, rates, evaluation: reading },
+      read: { problem: read, of, context, evaluate, x, rates, evaluation: reading },
     };
   }
 }

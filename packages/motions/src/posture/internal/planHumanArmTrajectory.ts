@@ -104,7 +104,9 @@ export function planHumanArmTrajectory(
     problem,
   );
   if (inside !== undefined) throw inside;
-  const evaluate = prepareHumanArmTrajectoryEvaluate(fine);
+  let evaluate:
+    | ReturnType<typeof prepareHumanArmTrajectoryEvaluate>
+    | undefined = trajectory?.read.evaluate;
   const bounded = HumanArmTrajectoryKnots.prepareBounded(fine);
 
   // A laid trajectory whose worst term is its speed has the transports its
@@ -130,7 +132,8 @@ export function planHumanArmTrajectory(
     );
     if (retimed.ratio <= 1) {
       const x: number[][][] = retimed.x;
-      const evaluation: HumanArmTrajectoryModel.IEvaluation = evaluate(x);
+      const evaluation: HumanArmTrajectoryModel.IEvaluation =
+        trajectory.read.evaluate(x);
       if (evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
         const rates: HumanArmTrajectoryKnots.IRates = bounded(x);
         return {
@@ -215,7 +218,7 @@ export function planHumanArmTrajectory(
       g = k;
     }
     if (!changed.some((c: boolean): boolean => c)) return laid;
-    const evaluation: HumanArmTrajectoryModel.IEvaluation = evaluate(x, {
+    const evaluation: HumanArmTrajectoryModel.IEvaluation = laid.read.evaluate(x, {
       reading: verdict,
       laid: changed,
     });
@@ -272,8 +275,9 @@ export function planHumanArmTrajectory(
       },
     );
     const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.prepareBounded(c)(seed);
+    evaluate ??= prepareHumanArmTrajectoryEvaluate(fine);
     const played: IHumanArmTrajectoryReading =
-      prepareReadHumanArmTrajectoryAdmission(c, fine)(seed, rates);
+      prepareReadHumanArmTrajectoryAdmission(c, fine.times, evaluate)(seed, rates);
     earlier = {
       ...knotted,
       x: seed,
@@ -297,7 +301,6 @@ export function planHumanArmTrajectory(
           problem,
           laidTrajectory,
           trajectory === laidTrajectory ? undefined : trajectory?.read.x,
-          evaluate,
           bounded,
         );
   if (repaired !== undefined) return repaired;
@@ -322,6 +325,7 @@ export function planHumanArmTrajectory(
     seed,
     earlier?.penalty,
     pinned,
+    evaluate,
   );
   if (!HumanArmTrajectoryStretch.met(solved)) {
     const paceOnly: boolean =
@@ -353,7 +357,6 @@ function repair(
   problem: HumanArmTrajectory.IProblem,
   trajectory: HumanArmTrajectoryLaid.IAdmitted,
   tracked: number[][][] | undefined,
-  evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate>,
   bounded: ReturnType<typeof HumanArmTrajectoryKnots.prepareBounded>,
 ): HumanArmTrajectory.ISolved | undefined {
   const failed: readonly boolean[] | undefined =
@@ -435,7 +438,11 @@ function repair(
         for (let k: number = from + 1; k < to; ++k)
           x[a]![k] = answer.x[a]![k - from]!;
     }
-    if (!complete || evaluate(x).worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
+    if (
+      !complete ||
+      trajectory.read.evaluate(x).worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE
+    )
+      continue;
     const rates: HumanArmTrajectoryKnots.IRates = bounded(x);
     return {
       trajectories: problem.arms.map(

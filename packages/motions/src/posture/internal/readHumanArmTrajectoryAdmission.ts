@@ -1,6 +1,6 @@
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
+import type { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 
 /*
@@ -12,20 +12,21 @@ import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
  * allowance and base of that instant, and the clearance at and between frame
  * instants. It validates an earlier plan's solution before reusing it.
  * Parameter c: The knots' context.
- * Parameter fine: The context at the frame grid's instants over the same
- * span, its first and last the knots'.
+ * Parameter fineTimes: The frame grid over the same span, its first and last
+ * instants the knots'.
+ * Parameter evaluate: The full evaluator prepared on that frame grid.
  * Returns: The reader of the reading from each arm's coordinates at each knot
  * and the same bounded knot rates used in playback.
  */
 export function prepareReadHumanArmTrajectoryAdmission(
   c: HumanArmTrajectoryModel.IContext,
-  fine: HumanArmTrajectoryModel.IContext,
+  fineTimes: readonly number[],
+  evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate>,
 ): (
   x: readonly (readonly (readonly number[])[])[],
   rates: HumanArmTrajectoryKnots.IRates,
 ) => IHumanArmTrajectoryReading {
-  const read = HumanArmTrajectoryKnots.prepareRead(c.times, fine.times);
-  const evaluate = prepareHumanArmTrajectoryEvaluate(fine);
+  const read = HumanArmTrajectoryKnots.prepareRead(c.times, fineTimes);
   return (
     x: readonly (readonly (readonly number[])[])[],
     rates: HumanArmTrajectoryKnots.IRates,
