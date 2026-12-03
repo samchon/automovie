@@ -309,7 +309,7 @@ namespace FamilyConicScan {
           return AutoMovieEngineLoftChain.point(loft.chain!, station, t) as R.V;
         }
         const mesh = source.body;
-        function cast(o: R.V, d: R.V): number[] {
+        function castMesh(o: R.V, d: R.V): number[] {
           const hits: number[] = [];
           for (let t: number = 0; t + 2 < mesh.indices.length; t += 3) {
             const [a, b, c]: R.V[] = [0, 1, 2].map((k: number): R.V => [mesh.positions[mesh.indices[t + k]! * 3]!, mesh.positions[mesh.indices[t + k]! * 3 + 1]!, mesh.positions[mesh.indices[t + k]! * 3 + 2]!]);
@@ -356,7 +356,7 @@ namespace FamilyConicScan {
             const run: [number, number][] = [];
             for (let out: number = 1; out < 32; out += 1) {
               const back: R.V = [from[0] + out * e2[0] - sign * 4 * e1[0], from[1] + out * e2[1] - sign * 4 * e1[1], from[2] + out * e2[2] - sign * 4 * e1[2]];
-              const hits: number[] = cast(back, [sign * e1[0], sign * e1[1], sign * e1[2]]);
+              const hits: number[] = castMesh(back, [sign * e1[0], sign * e1[1], sign * e1[2]]);
               const along: number = hits.length > 0 && hits[0]! < 0 ? -hits[0]! - 4 : Infinity;
               if (!(along < 1.5)) break;
               // At least 0.1 mm from the fork, so a mirrored knot stays inside the chord as the engine measures it.
@@ -374,7 +374,7 @@ namespace FamilyConicScan {
           process.stdout.write(which + " seam " + j + " last web knot at " + last + " mm, " + tail.length + " run-out knots at the second fork\n");
           for (let along: number = 2; along < length - 1; along += 2) {
             const o: R.V = [A[0] + along * e1[0], A[1] + along * e1[1], A[2] + along * e1[2]];
-            const hits: number[] = cast(o, e2);
+            const hits: number[] = castMesh(o, e2);
             // Inside the skin when the first crossing ahead is an exit; the depth is then that crossing.
             const depth: number = hits.length > 0 && hits[0]! > 0 ? hits[0]! : 0;
             knots.push("[" + (along / 1000).toFixed(4) + ", " + (depth / 1000).toFixed(4) + "]");

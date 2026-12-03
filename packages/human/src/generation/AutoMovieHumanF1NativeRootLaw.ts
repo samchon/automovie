@@ -104,13 +104,14 @@ export namespace AutoMovieHumanF1NativeRootLaw {
       axis: mapper.axis(original.input.child.axis, delta),
       cutterAxis: (axis: IAutoMovieViewAxis.IAxis): IAutoMovieViewAxis.IAxis =>
         mapper.axis(axis, delta),
-      resolve: (candidate: IAutoMovieViewPart): IAutoMovieHumanF1NativeRoot.IRootSpec =>
+      resolve: (candidate, placement): IAutoMovieHumanF1NativeRoot.IRootSpec =>
         AutoMovieHumanF1NativeRootResolve.resolve({
           original,
-          parent,
+          parent: placement?.parent ?? parent,
           scale,
-          reader,
+          reader: placement === undefined ? reader : Full.create(placement.parent),
           candidate,
+          placement,
         }),
     };
   }

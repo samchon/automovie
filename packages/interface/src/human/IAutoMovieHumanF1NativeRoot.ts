@@ -222,7 +222,17 @@ export namespace IAutoMovieHumanF1NativeRoot {
      * Generate actual radial/phase controls once from the supplied complete
      * candidate source.
      */
-    resolve: (candidate: IAutoMovieViewPart) => IRootSpec;
+    resolve: (candidate: IAutoMovieViewPart, placement?: IPlacement) => IRootSpec;
+  }
+
+  /** An existing footprint on a wall with a local attachment correction. */
+  export interface IPlacement {
+    /** Actual corrected host source. */
+    parent: IAutoMovieViewPart;
+    /** Held host footprint, in its original chart. */
+    loop: IAutoMovieConstructionPortLoop;
+    /** Forward translation of the child material stations in mm. */
+    stationAdvance: number;
   }
 
   /**

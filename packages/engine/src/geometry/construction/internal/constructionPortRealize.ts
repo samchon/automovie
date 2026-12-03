@@ -67,7 +67,8 @@ import { AutoMovieEngineSolidVector } from "../../AutoMovieEngineSolidVector";
  * displacement (`AutoMovieEngineConstructionSplitBand.profiled`,
  * `AutoMovieEngineConstructionPortBand.carried`), laid along the exact band's own
  * normal, so it keeps the same seams and readers; its published chain is the
- * profiled column strip.
+ * profiled column strip. A prepared checkpoint belongs to a caller that has
+ * already walked both subtrees. It still restores the host on refusal.
  */
 export function constructionPortRealize(
   node: IAutoMovieConstructionPort,
@@ -75,8 +76,9 @@ export function constructionPortRealize(
   state: IAutoMovieConstructionState.IState,
   walk: (node: IAutoMovieConstructionNode) => void,
   report: (node: string, contract: string, detail: string) => void,
+  prepared?: IAutoMovieConstructionState.ISnapshot,
 ): void {
-  walk(node.host);
+  if (prepared === undefined) walk(node.host);
   const hostIndex: number | undefined = state.faces.get(node.hostFace);
   if (hostIndex === undefined || !state.chains.has(node.hostFace))
     return report(
@@ -85,7 +87,7 @@ export function constructionPortRealize(
       `the host face ${node.hostFace} was not realized`,
     );
   const snapshot: IAutoMovieConstructionState.ISnapshot =
-    AutoMovieEngineConstructionState.snap(body, state);
+    prepared ?? AutoMovieEngineConstructionState.snap(body, state);
 
   /*
    * Keep the diagnostic while discarding every post-checkpoint effect.
@@ -95,7 +97,7 @@ export function constructionPortRealize(
     AutoMovieEngineConstructionState.restore(body, state, snapshot);
   };
   try {
-    walk(node.part);
+    if (prepared === undefined) walk(node.part);
     const index: number | undefined = state.faces.get(node.partFace);
     const chain: IAutoMovieLoftChain | undefined = state.chains.get(
       node.partFace,

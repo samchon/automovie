@@ -1,4 +1,5 @@
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieLoftContract,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidBlendChain,
@@ -16,8 +17,10 @@ import { AutoMovieEngineSolidChain } from "./AutoMovieEngineSolidChain";
 import { AutoMovieEngineSolidClip } from "./AutoMovieEngineSolidClip";
 import { AutoMovieEngineSolidCycle } from "./AutoMovieEngineSolidCycle";
 import { AutoMovieEngineSolidDiff } from "./AutoMovieEngineSolidDiff";
+import { AutoMovieEngineSolidJoin } from "./AutoMovieEngineSolidJoin";
 import { AutoMovieEngineSolidMerge } from "./AutoMovieEngineSolidMerge";
 import { AutoMovieEngineSolidMesh } from "./AutoMovieEngineSolidMesh";
+import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 
 /** Existing transactional body assembly and frozen host snapshots. */
 export namespace AutoMovieEngineSolidBodyMerge {
@@ -268,32 +271,90 @@ export namespace AutoMovieEngineSolidBodyMerge {
     /*
      * Existing merge/diff result before a new body face is appended.
      */
+    const joinInput: IAutoMovieSolidJoin.IInput = {
+      ...input.join,
+      part: partSurface,
+      host,
+    };
     const created: IAutoMovieSolidJoin.IResult = (
       input.kind === "merge" ? AutoMovieEngineSolidMerge : AutoMovieEngineSolidDiff
-    ).create({ ...input.join, part: partSurface, host });
+    ).create(joinInput);
     diagnostics.push(...created.diagnostics);
     if (created.join === null) return { blend: null, join: null, diagnostics };
 
     /*
      * Accepted join whose original callbacks supply the rails.
      */
-    const join: IAutoMovieSolidJoin.IJoin = created.join;
-
-    /*
-     * Existing blend publication with aligned rail charts.
-     */
-    const blend: IAutoMovieSolidBlendChain.IBlend | null =
-      AutoMovieEngineSolidBlendChain.of(input.name, join, input.count);
-    if (blend === null)
-      return fail("rails", "a column of the blend has no rail");
-
-    /*
-     * Original analytic surface adapter for the published chain.
-     */
-    const blendSurface: IAutoMovieSolidSurface | null =
-      AutoMovieEngineSolidChain.surface(blend.chain);
-    if (blendSurface === null)
-      return fail("blend surface", "the blend chain carries no jets");
+    let join: IAutoMovieSolidJoin.IJoin = created.join;
+    function prepareBand(join: IAutoMovieSolidJoin.IJoin) {
+      const blend = AutoMovieEngineSolidBlendChain.of(
+        input.name,
+        join,
+        input.count,
+      );
+      if (blend === null)
+        return { contract: "rails", detail: "a column of the blend has no rail" };
+      const blendSurface = AutoMovieEngineSolidChain.surface(blend.chain);
+      if (blendSurface === null)
+        return {
+          contract: "blend surface",
+          detail: "the blend chain carries no jets",
+        };
+      const carried =
+        input.kind === "merge" && blend.parameter === "arc"
+          ? AutoMovieEngineSolidBlendRail.carry(
+              blendSurface,
+              blend,
+              host.faces,
+              partSurface,
+            )
+          : null;
+      const registered = carried?.surface ?? blendSurface;
+      const guidedSurface =
+        input.interiorGuide === undefined
+          ? registered
+          : AutoMovieEngineSolidBlendGuide.raise(
+              registered,
+              blend,
+              input.interiorGuide,
+            );
+      if (guidedSurface === null)
+        return {
+          contract: "blend surface",
+          detail: "the interior guide has no regular rail chord",
+        };
+      const rows: number = Math.max(input.rows, carried?.minimumRows ?? 0);
+      return { blend, blendSurface, carried, guidedSurface, rows };
+    }
+    let band = prepareBand(join);
+    if (band.detail !== undefined) return fail(band.contract, band.detail);
+    // The co-normal repair can fold after the original column check. Try the
+    // same contact with the lean in its receiving chart. The sampled normals
+    // select an improvement while the original join keeps its own admission.
+    if (
+      input.kind === "merge" &&
+      joinInput.parameter?.kind === "arc" &&
+      joinInput.parameter.lean === true &&
+      band.carried?.minimumRows !== undefined &&
+      reverses(band.guidedSurface, band.blend.length, band.rows, input.count)
+    ) {
+      const projected = AutoMovieEngineSolidJoin.create(
+        { ...joinInput, curve: join.curve },
+        "outside",
+        true,
+      );
+      if (projected.join !== null) {
+        const next = prepareBand(projected.join);
+        if (
+          next.detail === undefined &&
+          !reverses(next.guidedSurface, next.blend.length, next.rows, input.count)
+        ) {
+          join = projected.join;
+          band = next;
+        }
+      }
+    }
+    const { blend, blendSurface, carried, guidedSurface, rows } = band;
     // The faces: the part's (new or known) and the blend's.
 
     /*
@@ -312,30 +373,6 @@ export namespace AutoMovieEngineSolidBodyMerge {
      * Body index reserved for the next blend face.
      */
     const blendFace: number = body.faces.length;
-    const carried =
-      input.kind === "merge" && blend.parameter === "arc"
-        ? AutoMovieEngineSolidBlendRail.carry(
-            blendSurface,
-            blend,
-            host.faces,
-            partSurface,
-          )
-        : null;
-    const registered: IAutoMovieSolidSurface = carried?.surface ?? blendSurface;
-    const guidedSurface: IAutoMovieSolidSurface | null =
-      input.interiorGuide === undefined
-        ? registered
-        : AutoMovieEngineSolidBlendGuide.raise(
-            registered,
-            blend,
-            input.interiorGuide,
-          );
-    if (guidedSurface === null)
-      return fail(
-        "blend surface",
-        "the interior guide has no regular rail chord",
-      );
-    const rows: number = Math.max(input.rows, carried?.minimumRows ?? 0);
     const stations: number[] = Array.from(
       { length: rows + 1 },
       (_: unknown, i: number): number => (blend.length * i) / rows,
@@ -487,6 +524,40 @@ export namespace AutoMovieEngineSolidBodyMerge {
           };
     body.blends.push(published);
     return { blend: published, join, diagnostics };
+  }
+
+  /** Compare neighboring analytic normals on the mesh grid and its midpoints. */
+  function reverses(
+    surface: IAutoMovieSolidSurface,
+    length: number,
+    rows: number,
+    columns: number,
+  ): boolean {
+    const { cross, dot, unit } = AutoMovieEngineSolidVector;
+    const layers: number = 2 * rows;
+    const phases: number = 2 * columns;
+    let previous: AutoMovieVector3Tuple[] = [];
+    // The candidate restores the part-side direction, so check that end first.
+    for (let row: number = layers; row >= 0; --row) {
+      const current: AutoMovieVector3Tuple[] = [];
+      for (let column: number = 0; column < phases; ++column) {
+        const jet = surface.jet(
+          (length * row) / layers,
+          (2 * Math.PI * column) / phases,
+        );
+        const normal = unit(cross(jet.u, jet.v));
+        if (
+          normal === null ||
+          (column > 0 && !(dot(normal, current[column - 1]!) > 0)) ||
+          (row < layers && !(dot(normal, previous[column]!) > 0))
+        )
+          return true;
+        current.push(normal);
+      }
+      if (!(dot(current[0]!, current[phases - 1]!) > 0)) return true;
+      previous = current;
+    }
+    return false;
   }
 
   /**

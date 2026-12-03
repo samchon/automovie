@@ -138,6 +138,14 @@ export interface IAutoMovieConstructionJoin {
   clamp?: boolean;
 
   /**
+   * Clearance in metres for a port derived from a refused arclength merge.
+   * This applies to a part attached by its first end when a single-face
+   * contact turns back in the part's phase. The port must enclose the traced
+   * contact on both original charts and pass the ordinary port checks.
+   */
+  contactPort?: number;
+
+  /**
    * A directional floor for the centre of an arclength merge's blend. The blend
    * moves only between its rails and keeps their complete boundary jets.
    */

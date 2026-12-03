@@ -1198,7 +1198,14 @@ namespace FamilyConicNeutral {
       },
     );
 
-    // The meshes: the whole skin in clay, and one mesh per owner in its colour.
+    const eyes: N.Mesh[] = AutoMovieHumanF1.eyePieces(neutral, real.joins).map(
+      ({ name, positions, indices, diagnostics: faults }): N.Mesh => {
+        diagnostics.push(...faults);
+        return { id: name, positions, indices, colour: [0.72, 0.71, 0.69] };
+      },
+    );
+    // The clay includes the eye pieces and the whole skin. The owner pass
+    // colours each component and each face of the skin independently.
     const clay: N.Mesh[] = [
       {
         id: "neutral",
@@ -1206,6 +1213,7 @@ namespace FamilyConicNeutral {
         indices: Array.from(mesh.indices),
         colour: [0.64, 0.65, 0.67],
       },
+      ...eyes,
     ];
     const palette: [number, number, number][] = [
       [0.85, 0.25, 0.25],
@@ -1245,13 +1253,16 @@ namespace FamilyConicNeutral {
               .indexOf(name) % palette.length
           ]!;
     }
-    const owners: N.Mesh[] = names.map(
-      (name: string): N.Mesh => ({
-        id: name,
-        ...groups.get(name)!,
-        colour: colour(name),
-      }),
-    );
+    const owners: N.Mesh[] = [
+      ...names.map(
+        (name: string): N.Mesh => ({
+          id: name,
+          ...groups.get(name)!,
+          colour: colour(name),
+        }),
+      ),
+      ...eyes,
+    ];
 
     if (thumbBase !== undefined)
       await fs.writeFile(
@@ -1342,7 +1353,7 @@ namespace FamilyConicNeutral {
       }
     }
     for (const view of thumbBase === undefined && region === undefined
-      ? ["front", "back", "left", "right", "top"]
+      ? ["front", "back", "left", "right", "top", "high-oblique", "low-oblique"]
       : []) {
       const camera: N.Camera = NodeCanvasCamera.fit(view, bounds, 900, 1500);
       await shoot(

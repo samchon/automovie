@@ -30,7 +30,7 @@ export namespace AutoMovieHumanF1NativeRootResolve {
   export function resolve(
     input: IInput,
   ): IAutoMovieHumanF1NativeRoot.IRootSpec {
-    const { original, parent, scale, reader, candidate }: IInput = input;
+    const { original, parent, scale, reader, candidate, placement }: IInput = input;
     const child: IAutoMovieLoftViewFullSource.IReader = Full.create(candidate);
     const cut: IAutoMovieHumanF1NativeRoot.ILevelResult = Level.create({
       original,
@@ -39,8 +39,11 @@ export namespace AutoMovieHumanF1NativeRootResolve {
       reader,
       candidate,
       scale,
+      footprint: placement?.loop,
     });
-    const rails: number[] = [...original.input.rails];
+    const rails: number[] = placement === undefined
+      ? [...original.input.rails]
+      : original.input.rails.map((station): number => station + placement.stationAdvance);
     const periodic: IAutoMoviePeriodicCubic.IPrepared | undefined =
       rails.length === 1 ? undefined : AutoMovieEnginePeriodicCubic.create(rails);
     const range: readonly [number, number] =
@@ -52,6 +55,16 @@ export namespace AutoMovieHumanF1NativeRootResolve {
       );
     const railAt: (phase: number) => number =
       periodic === undefined ? (): number => rails[0]! : periodic.at;
+    const ring = periodic === undefined ? child.pointAt(rails[0]!) : undefined;
+    function childPoint(stage: string, station: number, phase: number): V {
+      if (ring === undefined || station !== rails[0]!)
+        return point(child, candidate.name, stage, station, phase);
+      try {
+        return ring(phase);
+      } catch (error: unknown) {
+        throw refusal(error, candidate.name, stage, child.domain, station, phase);
+      }
+    }
     const chart: [number, number][] = PortCurve.chart(
       cut.loop,
       original.input.count,
@@ -66,7 +79,7 @@ export namespace AutoMovieHumanF1NativeRootResolve {
       orientation: 1,
       domain: [...child.domain],
       point: (s: number, t: number): V =>
-        point(child, candidate.name, "operator-child-ring", s, t),
+        childPoint("operator-child-ring", s, t),
       jet: (s: number, t: number): IAutoMovieSolidSurface.IJet =>
         jet(child, candidate.name, "operator-child-ring-physical2", s, t),
     };
@@ -94,7 +107,7 @@ export namespace AutoMovieHumanF1NativeRootResolve {
     );
     const childPoints: V[] = phases.map(
       (phase: number): V =>
-        point(child, candidate.name, "issued-child-rail", railAt(phase), phase),
+        childPoint("issued-child-rail", railAt(phase), phase),
     );
     const unchanged: boolean =
       scale[0] === 1 &&
@@ -330,8 +343,9 @@ export namespace AutoMovieHumanF1NativeRootResolve {
       unchanged,
       inspect,
       seed,
-      qualification:
-        "qualified actual parent-source elliptic-level P, original child material rail and actual operator angle/length clock; finite-column branch checks, no all-domain uniqueness or clinical claim; old affine eC/eQ/g remain discarded-hypothesis diagnostics",
+      qualification: placement === undefined
+        ? "qualified actual parent-source elliptic-level P, original child material rail and actual operator angle/length clock; finite-column branch checks, no all-domain uniqueness or clinical claim; old affine eC/eQ/g remain discarded-hypothesis diagnostics"
+        : "held mammary wall footprint and child material ring on corrected sources; actual operator clock with elliptic levels recorded at the held addresses",
     };
   }
 }
@@ -360,6 +374,7 @@ interface IInput {
    * Independently generated complete child root definition.
    */
   candidate: IAutoMovieViewPart;
+  placement?: IAutoMovieHumanF1NativeRoot.IPlacement;
 }
 
 type V = AutoMovieVector3Tuple;

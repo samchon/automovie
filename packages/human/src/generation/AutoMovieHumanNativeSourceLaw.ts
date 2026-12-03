@@ -58,6 +58,26 @@ import { AutoMovieHumanNativeSourceAuthority as A } from "./conic/AutoMovieHuman
  * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The returned definition owns changed scalar controls and borrows immutable originals/features for its invocation lifetime without a global cache.
  */
 export namespace AutoMovieHumanNativeSourceLaw {
+  /**
+   * Translate each complete section of a native top source in its own plane.
+   * Supply local section displacements in millimetres and derivatives by
+   * station in millimetres. The source needs touch offsets and zero
+   * displacement at each closing pole. It retains its course and reliefs.
+   */
+  export function translate(
+    original: IAutoMovieViewPart,
+    displacement: Profile.ICentre,
+  ): IAutoMovieViewPart {
+    return varying(
+      original,
+      original.axis,
+      Profile.constant([1, 1]),
+      original.reliefs ?? [],
+      undefined,
+      displacement,
+    );
+  }
+
   /** Build an actual native source under the requested directional scale. */
   export function create(
     original: IAutoMovieViewPart,
@@ -262,6 +282,7 @@ function varying(
   scale: Profile.IScale,
   features: IAutoMovieLoftRelief[],
   centre?: Profile.ICentre,
+  displacement?: Profile.ICentre,
 ): IAutoMovieViewPart {
   if (original.fullness.kind !== "top")
     throw new Error(
@@ -272,6 +293,8 @@ function varying(
     throw new Error(
       "a scaling centre needs the source's touch offsets: a guide moved off its axis line has nowhere to stand without them",
     );
+  if (displacement !== undefined && top.touch === undefined)
+    throw new Error("section translation needs the source's touch offsets");
 
   // A radial outline closes at the part's poles, and the engine reads it in the pole's root or angle parameter; the scaled knots are
   // read and written in that same parameter. Angles and shoulders are not radial and stay open.
@@ -281,20 +304,34 @@ function varying(
   // same chart direction with its jet in the same parameter (AutoMovieHumanNativeScaleCentre.apply).
   const coordinate =
     (k: 0 | 1) =>
-    ([f, fx, fxx]: IJet3, c: IScaleJet, e: IScaleJet | null): IJet3 =>
-      e === null
-        ? [
-            c.value[k] * f,
-            c.first[k] * f + c.value[k] * fx,
-            c.second[k] * f + 2 * c.first[k] * fx + c.value[k] * fxx,
-          ]
+    (
+      [f, fx, fxx]: IJet3,
+      c: IScaleJet,
+      e: IScaleJet | null,
+      shift: IScaleJet | null,
+    ): IJet3 => {
+      const scaled: IJet3 =
+        e === null
+          ? [
+              c.value[k] * f,
+              c.first[k] * f + c.value[k] * fx,
+              c.second[k] * f + 2 * c.first[k] * fx + c.value[k] * fxx,
+            ]
+          : [
+              ...Centre.apply(
+                [c.value[k], c.first[k], c.second[k]],
+                [f, fx, fxx],
+                [e.value[k], e.first[k], e.second[k]],
+              ),
+            ];
+      return shift === null
+        ? scaled
         : [
-            ...Centre.apply(
-              [c.value[k], c.first[k], c.second[k]],
-              [f, fx, fxx],
-              [e.value[k], e.first[k], e.second[k]],
-            ),
+            scaled[0] + shift.value[k],
+            scaled[1] + shift.first[k],
+            scaled[2] + shift.second[k],
           ];
+    };
 
   // T = atan2(v, u) with u = a cos θ and v = b sin θ; T' = (u v' - v u') / r² and
   // T'' = (u v'' - v u'') / r² - 2 (u u' + v v')(u v' - v u') / r⁴, r² = u² + v².
@@ -324,11 +361,17 @@ function varying(
   const lineBreaks: readonly number[] = [
     ...scale.breaks,
     ...(centre?.breaks ?? []),
+    ...(displacement?.breaks ?? []),
   ];
   function rebuild(
     source: IAutoMovieViewPart.IOutline,
     ends: IAutoMovieViewOutline.IEnds,
-    law: (f: IJet3, c: IScaleJet, e: IScaleJet | null) => IJet3,
+    law: (
+      f: IJet3,
+      c: IScaleJet,
+      e: IScaleJet | null,
+      shift: IScaleJet | null,
+    ) => IJet3,
   ): IAutoMovieViewPart.IOutline {
     if (source.range !== undefined)
       throw new Error(
@@ -386,6 +429,9 @@ function varying(
           [read.value, read.parameterJet[0], read.parameterJet[1]],
           own(scale.jet(knot.station)),
           centre === undefined ? null : own(centre.jet(knot.station)),
+          displacement === undefined
+            ? null
+            : own(displacement.jet(knot.station)),
         );
 
         // A radial outline is 0 at its closing pole, so the scaled one must be too: e·(1 - c) there.
@@ -411,12 +457,14 @@ function varying(
   function split(
     part: IAutoMovieViewPart.ISplit,
   ): IAutoMovieViewPart.ISplit {
-    return ({
-    u: rebuild(part.u, radial, coordinate(0)),
-    v: rebuild(part.v, radial, coordinate(1)),
-    angle: rebuild(part.angle, {}, angle),
-    shoulder: part.shoulder,
-  });
+    return {
+      u: rebuild(part.u, radial, coordinate(0)),
+      v: rebuild(part.v, radial, coordinate(1)),
+      angle: displacement === undefined
+        ? rebuild(part.angle, {}, angle)
+        : part.angle,
+      shoulder: part.shoulder,
+    };
   }
   return {
     ...original,

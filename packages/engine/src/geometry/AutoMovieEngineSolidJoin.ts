@@ -42,17 +42,19 @@ export namespace AutoMovieEngineSolidJoin {
    *
    * @param input Borrowed surfaces, seed, trace limits and live width laws.
    * @param keep Outside for a merge, inside for a diff.
+   * @param projectLeanAtRail Carry the lean into the solved part rail's chart.
    * @returns The contact or null with observed diagnostics; callback exceptions
    *   propagate.
    */ export function create(
     input: IAutoMovieSolidJoin.IInput,
     keep: IAutoMovieSolidRail.Keep,
+    projectLeanAtRail: boolean = false,
   ): IAutoMovieSolidJoin.IResult {
     return input.clamp === true
       ? AutoMovieEngineSolidJoinClamp.create(input, (clamped) =>
-          compose(clamped, keep),
+          compose(clamped, keep, projectLeanAtRail),
         )
-      : compose(input, keep);
+      : compose(input, keep, projectLeanAtRail);
   }
 
   /*
@@ -61,6 +63,7 @@ export namespace AutoMovieEngineSolidJoin {
   function compose(
     input: IAutoMovieSolidJoin.IInput,
     keep: IAutoMovieSolidRail.Keep,
+    projectLeanAtRail: boolean,
   ): IAutoMovieSolidJoin.IResult {
     const traced: IAutoMovieSolidIntersection.IResult =
       input.curve !== undefined
@@ -135,6 +138,7 @@ export namespace AutoMovieEngineSolidJoin {
               mode,
               sides,
               input.width.lean?.(t),
+              projectLeanAtRail,
             );
       rails.set(t, solved);
       return solved;
@@ -161,6 +165,7 @@ export namespace AutoMovieEngineSolidJoin {
             mode,
             input.toward?.(p) ?? undefined,
             input.width.lean?.(t),
+            projectLeanAtRail,
           );
     };
 

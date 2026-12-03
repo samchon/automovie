@@ -415,10 +415,15 @@ export namespace AutoMovieEngineSolidRailSolve {
     return null;
   }
 
-  /*
-   * Unit-world-speed projection of the original kept-side direction.
+  /**
+   * Project a world direction onto a receiving surface's tangent plane.
+   *
+   * @param j The jet at the receiving chart point.
+   * @param world The direction to carry in world space.
+   * @returns Chart coefficients of unit world speed, or null when the tangent
+   * basis is singular or the direction has zero projection.
    */
-  function project(
+  export function project(
     j: IAutoMovieSolidSurface.IJet,
     world: Readonly<AutoMovieVector3Tuple>,
   ): [number, number] | null {

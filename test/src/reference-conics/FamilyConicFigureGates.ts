@@ -21,9 +21,18 @@ import { FamilyConicMeshTopology } from "./FamilyConicMeshTopology";
  * `reference` (f1's reference pose) or a row of `FamilyConicBodyCases` by its identifier. It writes
  * `test/.shots/family-conic-figure-gates/<case>.json` and prints one line. Use
  * `--out-dir=<directory>` to compare receipts from separate observations.
+ * For a native case, `--shoulder=left` or `--shoulder=right` realizes only the
+ * selected shoulder against the trunk. Its open edges do not qualify a figure.
  */
 namespace FamilyConicFigureGates {
   type V3 = readonly [number, number, number];
+  interface IOverlap {
+    count: number;
+    coplanar: number;
+    deepest: number | null;
+    firstCornerMm: number[];
+    charts: { owner: string; station: number; phase: number }[][];
+  }
 
   /** How far from an edge, as a share of it, a crossing must stand to be no contact. */
   const CONTACT: number = 1e-6;
@@ -120,7 +129,13 @@ namespace FamilyConicFigureGates {
   }
 
   /** The figure a case names, and the frames its probes are read in. */
-  function figure(name: string): { real: IAutoMovieConstructionRealization.IRealization; positions: number[]; placed: IAutoMovieHumanF1.IAssembly; frames: IAutoMovieHumanF1Placement.IFrames; sourceCentreLines?: ReturnType<typeof centreLines> } {
+  function figure(name: string, shoulder?: 1 | -1): {
+    real: IAutoMovieConstructionRealization.IRealization;
+    positions: number[];
+    placed: IAutoMovieHumanF1.IAssembly;
+    frames: IAutoMovieHumanF1Placement.IFrames;
+    sourceCentreLines?: ReturnType<typeof centreLines>;
+  } {
     function realize(declared: IAutoMovieHumanF1.IConstruction): IAutoMovieConstructionRealization.IRealization {
       return AutoMovieEngineConstruction.realize({ name: "f1." + name, root: declared.root, fills: declared.fills }, { chord: 0.001, sources: declared.sources });
     }
@@ -145,7 +160,7 @@ namespace FamilyConicFigureGates {
     if (!("resolved" in outcome)) throw new Error(name + " is unresolved: " + outcome.unresolved);
     const fields: IAutoMovieHumanF1NativeLaw.IFields = outcome.resolved.fields;
     const placed: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.nativeFrom(fields, prepared);
-    const declared = AutoMovieHumanF1.constructionFrom(placed);
+    const declared = AutoMovieHumanF1.constructionFrom(placed, undefined, shoulder);
     const sourceCentreLines = row.kind === "tissue" ? centreLines(baseline.sources, declared.sources) : undefined;
     const real = realize(declared);
     return { real, positions: real.mesh.positions, placed, frames: placed.frames, ...(sourceCentreLines === undefined ? {} : { sourceCentreLines }) };
@@ -153,8 +168,17 @@ namespace FamilyConicFigureGates {
 
   export async function main(): Promise<void> {
     const name: string = process.argv[2] ?? "neutral";
+    const scope = process.argv
+      .find((arg) => arg.startsWith("--shoulder="))
+      ?.slice("--shoulder=".length);
+    if (
+      scope !== undefined &&
+      (name === "neutral" || name === "reference" || (scope !== "left" && scope !== "right"))
+    )
+      throw new Error("--shoulder=left or --shoulder=right requires a native case");
+    const shoulder = scope === undefined ? undefined : scope === "left" ? 1 : -1;
     const started: number = performance.now();
-    const { real, positions, placed, frames, sourceCentreLines } = figure(name);
+    const { real, positions, placed, frames, sourceCentreLines } = figure(name, shoulder);
     const built: number = performance.now();
     const { indices, coordinates, owners } = real.mesh;
     const mesh: IAutoMovieMesh = { positions, indices, normals: null, uvs: null, skin: null };
@@ -180,20 +204,42 @@ namespace FamilyConicFigureGates {
       if (!coplanar || !pairsById.has(key)) pairsById.set(key, { triangle: first, other: second, coplanar });
     }
     const crossings = [...pairsById.values()].map(({ triangle, other, coplanar }) => ({
+      triangle,
+      other,
       owners: [owner(triangle), owner(other)].sort((a, b) => a.localeCompare(b)).join(" x "),
       depth: coplanar ? null : depth(positions, indices, triangle, other),
       firstCornerMm: [0, 1, 2].map((d): number => 1000 * positions[3 * indices[3 * triangle]! + d]!),
     }));
-    const pairs: Record<string, { count: number; coplanar: number; deepest: number | null; firstCornerMm: number[] }> = {};
+    function chart(triangle: number): IOverlap["charts"][number] {
+      return [0, 1, 2].map((corner) => {
+        const vertex: number = 3 * indices[3 * triangle + corner]!;
+        return {
+          owner: owners[coordinates[vertex]!]!,
+          station: coordinates[vertex + 1]!,
+          phase: coordinates[vertex + 2]!,
+        };
+      });
+    }
+    const pairs: Record<string, IOverlap> = {};
     for (const c of crossings) {
-      const row = (pairs[c.owners] ??= { count: 0, coplanar: 0, deepest: null, firstCornerMm: c.firstCornerMm });
+      const row = (pairs[c.owners] ??= {
+        count: 0,
+        coplanar: 0,
+        deepest: null,
+        firstCornerMm: c.firstCornerMm,
+        charts: [chart(c.triangle), chart(c.other)],
+      });
       ++row.count;
       if (c.depth === null) ++row.coplanar;
       else if (row.deepest === null || c.depth > row.deepest)
-        Object.assign(row, { deepest: c.depth, firstCornerMm: c.firstCornerMm });
+        Object.assign(row, {
+          deepest: c.depth,
+          firstCornerMm: c.firstCornerMm,
+          charts: [chart(c.triangle), chart(c.other)],
+        });
     }
-    const winding = AutoMovieEngineGeometry.createMeshWindingQuery(mesh);
-    const wound = probes(placed, frames).map((p) => {
+    const winding = shoulder === undefined ? AutoMovieEngineGeometry.createMeshWindingQuery(mesh) : undefined;
+    const wound = winding === undefined ? [] : probes(placed, frames).map((p) => {
       const observed = winding(p.point.map((x) => x / 1000));
       return {
         ...p,
@@ -204,6 +250,8 @@ namespace FamilyConicFigureGates {
     });
     const report = {
       case: name,
+      scope: scope ?? "figure",
+      joins: real.joins.map(({ name: owner, blend }) => ({ owner, lengthMm: blend.length })),
       diagnostics: real.diagnostics.map((d): string => `${d.node} ${d.contract}: ${d.detail}`),
       triangles: topology.triangles,
       degenerate: topology.degenerate,
@@ -230,7 +278,9 @@ namespace FamilyConicFigureGates {
     process.stdout.write(
       `${name}: ${report.diagnostics.length} diagnostics, ${report.boundaryEdges} open and ${report.nonManifoldEdges} non-manifold edges, ${report.degenerate} degenerate, ` +
         `${report.components} components, genus ${report.genus}, ${report.litres.toFixed(2)} litres, ${crossings.length} pairs (${report.coplanar} coplanar, ${report.over} deeper than ${OVERLAP_MM} mm locally), ` +
-        `probes failed: ${wound.filter((p): boolean => !p.passed).map((p): string => `${p.name} ${p.winding?.toFixed(2) ?? "on surface"}`).join(", ") || "none"}; ` +
+        (shoulder === undefined
+          ? `probes failed: ${wound.filter((p): boolean => !p.passed).map((p): string => `${p.name} ${p.winding?.toFixed(2) ?? "on surface"}`).join(", ") || "none"}; `
+          : "whole-figure winding probes skipped; ") +
         `${Math.round(report.buildMs / 1000)} + ${Math.round(report.queryMs / 1000)} s\n`,
     );
   }

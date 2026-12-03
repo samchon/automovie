@@ -25,6 +25,11 @@ import { ConstructionShapes } from "../../internal/construction/ConstructionShap
  * 3. Consecutive traced points stand at equal chords round the loop, each within 1
  *    percent of their mean.
  * 4. Both rails stand 6 mm from the curve (within 1e-6 of the beam's radius).
+ * 5. A declared contact port preserves this admitted merge exactly.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes the cylinder geometry, chords and optional contact-port path.
+ * @evidence contracts/development/testing.md#behavioral-verification Exercises the public realization of the same analytic construction with and without contact-port clearance.
+ * @evidence contracts/development/testing.md#independent-expectations The radii, prescribed chords and unchanged mesh distinguish a merge from a replacement of an already admitted joint.
  */
 export function test_engine_geometry_construction_join_arc(): void {
   const R: number = 0.03;
@@ -67,6 +72,16 @@ export function test_engine_geometry_construction_join_arc(): void {
   const real: IAutoMovieConstructionRealization.IRealization =
     AutoMovieEngineConstruction.realize({ name: "made", root: tree }, { chord: 1e-4 });
   TestValidator.equals("diagnostics", real.diagnostics.length, 0);
+  if (tree.type !== "join") throw new Error("Expected the fixture's merge");
+  const contactPort: IAutoMovieConstructionRealization.IRealization =
+    AutoMovieEngineConstruction.realize(
+      { name: "made", root: { ...tree, contactPort: 0.004 } },
+      { chord: 1e-4 },
+    );
+  TestValidator.equals("contact port diagnostics", contactPort.diagnostics, []);
+  TestValidator.equals("admitted merge retained", contactPort.joins.length, 1);
+  TestValidator.equals("same index", contactPort.mesh.indices, real.mesh.indices);
+  TestValidator.equals("same positions", contactPort.mesh.positions, real.mesh.positions);
   const joined: IAutoMovieConstructionRealization.IJoin | undefined =
     real.joins.find(
       (j: IAutoMovieConstructionRealization.IJoin): boolean =>

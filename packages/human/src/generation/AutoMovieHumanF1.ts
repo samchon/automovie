@@ -31,6 +31,7 @@ import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 import { AutoMovieHumanF1Centres } from "./AutoMovieHumanF1Centres";
 import { AutoMovieHumanF1Nails } from "./AutoMovieHumanF1Nails";
 import { AutoMovieHumanTipDome } from "./AutoMovieHumanTipDome";
+import { AutoMovieHumanF1NativeCalibration } from "./AutoMovieHumanF1NativeCalibration";
 import { AutoMovieHumanF1NativeLaw } from "./AutoMovieHumanF1NativeLaw";
 import { AutoMovieHumanF1NeutralShoulder } from "./AutoMovieHumanF1NeutralShoulder";
 import { AutoMovieHumanF1NeutralThumb } from "./AutoMovieHumanF1NeutralThumb";
@@ -47,6 +48,7 @@ import { AutoMovieHumanF1ArmRoot } from "./f1/AutoMovieHumanF1ArmRoot";
 import { AutoMovieHumanF1ArmEnd } from "./f1/AutoMovieHumanF1ArmEnd";
 import { AutoMovieHumanF1Breast } from "./f1/AutoMovieHumanF1Breast";
 import { AutoMovieHumanF1DigitRoots } from "./f1/AutoMovieHumanF1DigitRoots";
+import { AutoMovieHumanF1EyeConstruction } from "./f1/AutoMovieHumanF1EyeConstruction";
 import { AutoMovieHumanF1FingerIndex } from "./f1/AutoMovieHumanF1FingerIndex";
 import { AutoMovieHumanF1FingerMiddle } from "./f1/AutoMovieHumanF1FingerMiddle";
 import { AutoMovieHumanF1FingerPinky } from "./f1/AutoMovieHumanF1FingerPinky";
@@ -57,6 +59,7 @@ import { AutoMovieHumanF1Leg } from "./f1/AutoMovieHumanF1Leg";
 import { AutoMovieHumanF1Nose } from "./f1/AutoMovieHumanF1Nose";
 import { AutoMovieHumanF1Nostril } from "./f1/AutoMovieHumanF1Nostril";
 import { AutoMovieHumanF1RootControls } from "./f1/AutoMovieHumanF1RootControls";
+import { AutoMovieHumanF1ThighSeparation } from "./f1/AutoMovieHumanF1ThighSeparation";
 import { AutoMovieHumanF1ToeBig } from "./f1/AutoMovieHumanF1ToeBig";
 import { AutoMovieHumanF1ToeIndex } from "./f1/AutoMovieHumanF1ToeIndex";
 import { AutoMovieHumanF1ToeLittle } from "./f1/AutoMovieHumanF1ToeLittle";
@@ -2611,6 +2614,9 @@ export namespace AutoMovieHumanF1 {
       return {
         ...shoulder,
         interiorGuide: { direction: [...direction], chordShare },
+        // The native port estimates a 4 mm margin around a traced contact
+        // that doubles back in the arm chart and cannot keep a simple merge.
+        ...(placed.nativePorts === undefined ? {} : { contactPort: 0.004 }),
       };
     }
 
@@ -2700,12 +2706,28 @@ export namespace AutoMovieHumanF1 {
       limb("leg", 1),
       limb("leg", -1),
     ];
+    if (placed.nativePorts !== undefined) {
+      const knee: number = AutoMovieHumanF1NativeCalibration.LEG.find(
+        ([name]): boolean => name === "knee",
+      )![1];
+      const [left, right]: [IAutoMovieViewPart, IAutoMovieViewPart] =
+        AutoMovieHumanF1ThighSeparation.separate(
+          sources.get(legs[0]!.face)!,
+          sources.get(legs[1]!.face)!,
+          placed.station(placed.body.leg.name, knee),
+        );
+      sources.set(left.name, left);
+      sources.set(right.name, right);
+    }
     let root: IAutoMovieConstructionNode = {
       type: "split",
       name: "crotch",
       host: trunkLeaf(),
       hostFace: trunk,
       hostEnd: "bottom",
+      // Widen the outer loft while keeping the original fork points and jets.
+      // The 18 mm peak is an F1 estimate checked in matched hip views.
+      hostCut: { riseMetres: 0.018, originPhase: 0 },
       seam: { startPhaseRad: 0, endPhaseRad: Math.PI },
       profile: placed.crotchProfile,
       count: THIGH_COLUMNS,
@@ -2854,23 +2876,79 @@ export namespace AutoMovieHumanF1 {
         clamp: true,
       };
     }
+    root = AutoMovieHumanF1EyeConstruction.cut(placed, root, trunk, sources);
     const breastFan: [number, number, number] = placed.point("breastFan");
     const fills: IAutoMovieConstructionFill[] = [1, -1].map(
-      (side: number): IAutoMovieConstructionFill => ({
-        point: [
-          breastFan[0] / 1000,
-          breastFan[1] / 1000,
-          (side * breastFan[2]) / 1000,
-        ],
-        radius: BREAST_FAN_FILL_MM / 1000,
-      }),
+      (side): IAutoMovieConstructionFill => {
+        const radius: number = BREAST_FAN_FILL_MM / 1000;
+        if (placed.nativePorts !== undefined) {
+          // The original fan is nearest to 0.287 of the band's span at phase
+          // 1.9574. Carry that address through changes in the mammary port.
+          return {
+            anchor: {
+              face: side > 0 ? "band.breast" : "band.breast.mirror",
+              stationShare: 0.287,
+              phase: 1.9574,
+            },
+            radius,
+          };
+        }
+        return {
+          point: [
+            breastFan[0] / 1000,
+            breastFan[1] / 1000,
+            (side * breastFan[2]) / 1000,
+          ],
+          radius,
+        };
+      },
     );
     return { root, sources, fills };
   }
 
   /**
-   * Generate the figure's pieces: the sewn body, then every loose family and
-   * its twin.
+   * Generate the independent globes for the orbital pockets that the skin
+   * construction published in this assembly's pose.
+   *
+   * @param placed Assembly used to declare the skin.
+   * @param joins The skin construction's published joins.
+   * @param chord Mesh chord tolerance, metres.
+   * @returns Closed globe pieces for the admitted pockets.
+   */
+  export function eyePieces(
+    placed: IAutoMovieHumanF1.IAssembly,
+    joins: IAutoMovieConstructionRealization.IRealization["joins"],
+    chord: number = 0.001,
+  ): IAutoMovieHumanF1.IPiece[] {
+    const joined: Set<string> = new Set(joins.map(({ name }) => name));
+    if (!joined.has("cut.eye.pocket") && !joined.has("cut.eye.pocket.mirror"))
+      return [];
+    const pieces: IAutoMovieHumanF1.IPiece[] = [];
+    for (const globe of AutoMovieHumanF1EyeConstruction.globes(placed)) {
+      if (!joined.has(globe.name.replace("eye.globe", "cut.eye.pocket")))
+        continue;
+      const eye: IAutoMovieConstructionRealization.IRealization =
+        AutoMovieEngineConstruction.realize(
+          {
+            name: globe.name,
+            root: { type: "source", name: globe.name, source: globe.name },
+          },
+          { chord, sources: new Map([[globe.name, globe]]) },
+        );
+      pieces.push({
+        name: globe.name,
+        positions: Array.from(eye.mesh.positions),
+        indices: Array.from(eye.mesh.indices),
+        diagnostics: eye.diagnostics.map(
+          ({ node, contract, detail }): string => `${node} (${contract}): ${detail}`,
+        ),
+      });
+    }
+    return pieces;
+  }
+
+  /**
+   * Generate the sewn skin, independent eye globes and loose families.
    *
    * @param step Station spacing of a loose family's layers, mm.
    * @param phases Vertices round every layer of a loose family.
@@ -2882,7 +2960,8 @@ export namespace AutoMovieHumanF1 {
     phases: number = 128,
     chord: number = 0.001,
   ): IAutoMovieHumanF1.IPiece[] {
-    const declared: IAutoMovieHumanF1.IConstruction = construction();
+    const placed: IAutoMovieHumanF1.IAssembly = assemble();
+    const declared: IAutoMovieHumanF1.IConstruction = constructionFrom(placed);
     const real: IAutoMovieConstructionRealization.IRealization =
       AutoMovieEngineConstruction.realize(
         { name: "f1.body", root: declared.root, fills: declared.fills },
@@ -2898,6 +2977,7 @@ export namespace AutoMovieHumanF1 {
             d.node + " (" + d.contract + "): " + d.detail,
         ),
       },
+      ...eyePieces(placed, real.joins, chord),
     ];
     for (const { family, mirrored, reach } of LOOSE) {
       // Layers from the first knot to the last, widened by the member's reach, evenly spaced at most `step` apart.

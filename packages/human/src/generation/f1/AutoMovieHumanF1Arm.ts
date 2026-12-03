@@ -33,6 +33,9 @@ export const AutoMovieHumanF1Arm: IAutoMovieHumanConicLoft.IFamily = {
   halves: [65, 30, 10, 16],
   up: AutoMovieHumanF1Placement.direction("arm.up"),
   layout: AutoMovieHumanConicSection.limb(1),
+  // Keep the measured median and calipers while the two conics share curvature
+  // where the proximal arm meets the shoulder loft. The window is an estimate.
+  curvatureMatch: { anchor: 7, stations: [24, 36, 42, 65] },
   knots: [
     32, 40, 48, 60, 68, 80, 100, 124, 144, 190.73, 228, 240, 256, 268, 288, 300,
     312, 423.45, 447.45, 470, 482, 494, 506, 518, 532.5, 554, 566, 578, 595,

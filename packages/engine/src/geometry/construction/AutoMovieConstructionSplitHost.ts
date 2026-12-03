@@ -11,18 +11,19 @@ import type {
 
 import { AutoMovieEngineConstructionSkinCut as SkinCut } from "../AutoMovieEngineConstructionSkinCut";
 import { AutoMovieEngineConstructionSplitCompose as Compose } from "../AutoMovieEngineConstructionSplitCompose";
+import { AutoMovieEngineConstructionViews } from "../AutoMovieEngineConstructionViews";
 import { AutoMovieEngineLoftAdmissionError } from "../AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineSolidCycle } from "../AutoMovieEngineSolidCycle";
 import { AutoMovieEngineSolidVector as Vector } from "../AutoMovieEngineSolidVector";
 
-/** A split's plane cut and its maps to both faces' original charts. */
+/** A split's host cut and its maps to both faces' original charts. */
 export namespace AutoMovieConstructionSplitHost {
   /** Reader prepared from a regular parent cut for one realization. */
   export interface IBoundary {
     /** Local strip chart with the cut at station zero. */
     surface: IAutoMovieSolidSurface;
 
-    /** Plane normal out of the portion the host retains. */
+    /** End-section normal out of the retained host, or the plane cut normal. */
     normal: AutoMovieVector3Tuple;
 
     /** Direction from the retained host into the split. */
@@ -33,24 +34,18 @@ export namespace AutoMovieConstructionSplitHost {
   }
 
   /**
-   * Prepare the cut on the original chart. Only its regular declared layers
-   * bracket the root. The caller publishes and tessellates the native face.
+   * Prepare the cut on the original chart. A plane intersects its regular
+   * layers. A station arch starts at its facing end. The caller publishes and
+   * tessellates the native face.
    */
   export function create(
-    declared: IAutoMovieConstructionSplit.IHostCut,
+    declared: IAutoMovieConstructionSplit.IHostCut | IAutoMovieConstructionSplit.IHostArch,
     face: IAutoMovieSolidBody.IFace,
     chain: IAutoMovieLoftChain,
     basis: IAutoMovieConstructionSplitCompose.IBasis | null,
     out: 1 | -1,
     count: number,
   ): IBoundary | string {
-    if (declared.frame === "host" && basis === null)
-      return "the host end section has no frame";
-    const plane: IAutoMovieConstructionSkinCut.IPlane | null = Compose.plane(
-      declared.plane,
-      declared.frame === "tree" ? null : basis,
-    );
-    if (plane === null) return "the host cut has no plane normal";
     const host: IAutoMovieSolidSurface = face.surface;
     const stations: number[] = chain.layers
       .map((layer: IAutoMovieLoftChain.ILayer): number => layer.y)
@@ -62,16 +57,50 @@ export namespace AutoMovieConstructionSplitHost {
           s !== chain.opposite?.source?.station,
       );
     const into: 1 | -1 = out === 1 ? -1 : 1;
-    const cut: IAutoMovieConstructionSkinCut.ICut | string = SkinCut.create({
-      surface: host,
-      stations,
-      into,
-      planes: [plane],
-      samples: count,
-    });
-    if (typeof cut === "string") return cut;
     const lo: number = stations[0]!;
     const hi: number = stations.at(-1)!;
+    const planar: boolean = "plane" in declared;
+    let normal: AutoMovieVector3Tuple;
+    let read: (phase: number) => [number, number, number];
+    if ("plane" in declared) {
+      if (declared.frame === "host" && basis === null)
+        return "the host end section has no frame";
+      const plane: IAutoMovieConstructionSkinCut.IPlane | null = Compose.plane(
+        declared.plane,
+        declared.frame === "tree" ? null : basis,
+      );
+      if (plane === null) return "the host cut has no plane normal";
+      const cut: IAutoMovieConstructionSkinCut.ICut | string = SkinCut.create({
+        surface: host,
+        stations,
+        into,
+        planes: [plane],
+        samples: count,
+      });
+      if (typeof cut === "string") return cut;
+      normal = Vector.scale(plane.normal, -1);
+      read = cut.at;
+    } else {
+      if (basis === null) return "the host end section has no frame";
+      const peak: number =
+        declared.riseMetres * AutoMovieEngineConstructionViews.SCALE;
+      if (!(peak > 0 && peak < hi - lo))
+        return "the host arch reaches outside the regular host stations";
+      const origin: number = out === -1 ? lo : hi;
+      const height: number = into * peak;
+      normal = basis.z;
+      read = (phase: number): [number, number, number] => {
+        const offset: number = phase - declared.originPhase;
+        const t: number = offset - Math.PI * Math.round(offset / Math.PI);
+        const s: number = Math.sin(t);
+        const c: number = Math.cos(t);
+        return [
+          origin + height * s ** 4,
+          4 * height * s ** 3 * c,
+          4 * height * s ** 2 * (3 * c ** 2 - s ** 2),
+        ];
+      };
+    }
     const cycles: IAutoMovieSolidCycle.ICycle[] = face.cycles.map(
       AutoMovieEngineSolidCycle.copy,
     );
@@ -79,10 +108,10 @@ export namespace AutoMovieConstructionSplitHost {
 
     /** Admit every accessed root against the bracket and previously kept face. */
     const at = (phase: number): [number, number, number] => {
-      const result: [number, number, number] = cut.at(phase);
+      const result: [number, number, number] = read(phase);
       const s: number = result[0];
       if (
-        !(s > lo && s < hi) ||
+        !(planar ? s > lo && s < hi : s >= lo && s <= hi) ||
         !result.every(Number.isFinite) ||
         (source !== undefined && !source.atlas.kept(source.face, s, phase)) ||
         !cycles.every((cycle: IAutoMovieSolidCycle.ICycle): boolean =>
@@ -97,7 +126,7 @@ export namespace AutoMovieConstructionSplitHost {
     for (let i: number = 0; i < count; ++i) at((2 * Math.PI * i) / count);
 
     return {
-      normal: Vector.scale(plane.normal, -1),
+      normal,
       out,
       at: (phase: number): number => at(phase)[0],
       surface: {

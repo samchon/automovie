@@ -21,6 +21,11 @@ import { ConstructionShapes } from "../../internal/construction/ConstructionShap
  *    point.
  * 2. A fill whose point stands 0.1 m off the skin records exactly one diagnostic
  *    of contract `fill` and leaves the skin as the plain assembly's.
+ * 3. A realized face address fairs the same disc as its world point.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes the in-memory assembly, radius and three fill decisions.
+ * @evidence contracts/development/testing.md#behavioral-verification Runs the public construction realizer with world and face-addressed fills.
+ * @evidence contracts/development/testing.md#independent-expectations The mesh indices must be preserved, an off-skin datum must leave all positions fixed, and two descriptions of one physical datum must produce identical positions.
  */
 export function test_engine_geometry_construction_fill(): void {
   const realize = (
@@ -80,4 +85,18 @@ export function test_engine_geometry_construction_fill(): void {
     "fill",
   );
   TestValidator.equals("skin unchanged", off.mesh.positions, p);
+
+  const surface = plain.surfaces.find(
+    (face) => face.domain !== undefined && face.period !== undefined,
+  )!;
+  const [start, end] = surface.domain!;
+  const stationShare: number = 0.5;
+  const phase: number = 0.4;
+  const [x, y, z] = surface.jet(start + stationShare * (end - start), phase).p;
+  const fromPoint = realize([{ point: [x / 1000, y / 1000, z / 1000], radius }]);
+  const fromFace = realize([
+    { anchor: { face: surface.name, stationShare, phase }, radius },
+  ]);
+  TestValidator.equals("face anchor admitted", fromFace.diagnostics.length, 0);
+  TestValidator.equals("same faired positions", fromFace.mesh.positions, fromPoint.mesh.positions);
 }

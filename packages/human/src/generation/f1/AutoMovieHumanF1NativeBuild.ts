@@ -129,8 +129,7 @@ export namespace AutoMovieHumanF1NativeBuild {
       ),
     );
     /*
-     * Retained wall-only datum prior for the leg, head appendages and original
-     * fill datums.
+     * Retained wall-only datum prior for the ear and original fill datums.
      */
     function skinPoint(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
       const station: number = stationOf(point);
@@ -426,7 +425,6 @@ export namespace AutoMovieHumanF1NativeBuild {
         family,
         maps,
         generated,
-        skinPoint,
         rootMove,
         targets,
         measured,
@@ -437,6 +435,56 @@ export namespace AutoMovieHumanF1NativeBuild {
         trunk: family("trunk"),
         breast: family("breast"),
       };
+    const mammary = rootLoop("breast", 1);
+    if (
+      !same(fields.wall.bustWall, zero.wall.bustWall) ||
+      !same(fields.wall.underbustWall, zero.wall.underbustWall) ||
+      !same(fields.roots.breast, zero.roots.breast)
+    ) {
+      const trunk = family("trunk");
+      const breast = family("breast");
+      const port = rootPorts.get(breast.name)!;
+      const { advance, wall } = BreastProjection.attachment(
+        {
+          trunk: originals.get(trunk.name)!,
+          breast: originals.get(breast.name)!,
+          loop: original.roots.breast[0],
+          rail: Calibration.RAIL.breast,
+        },
+        {
+          trunk: H.source(trunk),
+          breast: H.source(breast),
+          loop: mammary,
+          rail: port.railDistances[0]!,
+        },
+        WALL.find(([name]) => name === "underbustWall")![1],
+      );
+      if (wall.length !== 0 || advance !== 0) {
+        const host: IAutoMovieHumanConicLoft.IFamily = {
+          ...trunk,
+          reliefs: [...(trunk.reliefs ?? []), ...wall],
+        };
+        const mound = BreastProjection.place(
+          breast,
+          port.railDistances[0]!,
+          advance,
+        );
+        generated.set("trunk", host);
+        generated.set("breast", mound);
+        const parent: IAutoMovieViewPart = H.source(host);
+        for (const child of [mound, H.mirror(mound, mound.name + ".mirror")]) {
+          const previous = rootPorts.get(child.name)!;
+          rootPorts.set(
+            child.name,
+            rootPrepared.get(child.name)!.resolve(H.source(child), {
+              parent,
+              loop: previous.loop,
+              stationAdvance: Math.max(0, advance),
+            }),
+          );
+        }
+      }
+    }
     const fullFields: IFields = request.fields;
     const handScale: AutoMovieVector2Tuple = ratio(
       fullFields.extremities.hand,
@@ -557,7 +605,7 @@ export namespace AutoMovieHumanF1NativeBuild {
     };
     const roots: IAutoMovieHumanF1.IAssembly["roots"] = {
       arm: original.roots.arm,
-      breast: [rootLoop("breast", 1), rootLoop("breast", -1)],
+      breast: [mammary, rootLoop("breast", -1)],
       nose: rootLoop("nose", 1),
       ear: original.roots.ear,
     };

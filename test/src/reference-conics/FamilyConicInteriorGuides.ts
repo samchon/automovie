@@ -37,6 +37,10 @@ export function FamilyConicInteriorGuides(
       case "trim":
         collect(node.host);
         break;
+      case "profile":
+      case "source":
+      case "view":
+        break;
     }
   }
   collect(root);

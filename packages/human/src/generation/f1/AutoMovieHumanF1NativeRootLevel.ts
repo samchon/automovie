@@ -72,6 +72,7 @@ export namespace AutoMovieHumanF1NativeRootLevel {
       reader,
       candidate,
       scale,
+      footprint,
     }: IInput = input;
     if (
       parent.name !== old.input.parent.name ||
@@ -81,6 +82,7 @@ export namespace AutoMovieHumanF1NativeRootLevel {
         "root level source identity differs from its original material owner",
       );
     const oldLoop: IAutoMovieConstructionPortLoop = old.input.loop;
+    const activeLoop: IAutoMovieConstructionPortLoop = footprint ?? oldLoop;
     const frame: IAutoMovieLoftSectionFrame = candidate.axis.at(
       prepared.metric.station,
     );
@@ -110,9 +112,9 @@ export namespace AutoMovieHumanF1NativeRootLevel {
     const shares: number[] = [];
     for (let k: number = 0; k < old.input.count; k++) {
       const c: number = (2 * Math.PI * k) / old.input.count;
-      const ds: number = oldLoop.semi.stationMetres * 1000 * Math.cos(c);
+      const ds: number = activeLoop.semi.stationMetres * 1000 * Math.cos(c);
       const dt: number =
-        oldLoop.sense * oldLoop.semi.phaseRadians * Math.sin(c);
+        activeLoop.sense * activeLoop.semi.phaseRadians * Math.sin(c);
       const q0: number = oldLoop.shape?.[k] ?? 1;
       const reference: number = prepared.levels[k]!;
       const originalDerivative: number | null = prepared.derivatives[k]!;
@@ -166,6 +168,31 @@ export namespace AutoMovieHumanF1NativeRootLevel {
           const result: number = field.value(point);
           observation.level = result;
           return result;
+        }
+        if (footprint !== undefined) {
+          const q: number = footprint.shape?.[k] ?? 1;
+          const address: [number, number] =
+            AutoMovieEngineConstruction.constructionPortAddress(footprint, c, q);
+          const jet: IAutoMovieSolidSurface.IJet = reader.jet(...address);
+          const ray: V = Vector.add(
+            Vector.scale(jet.u, ds),
+            Vector.scale(jet.v, dt),
+          );
+          const actual: number = field.value(jet.p);
+          columns.push({
+            originalShare: q0,
+            share: q,
+            reference,
+            actual,
+            signed: actual - reference,
+            derivative: Vector.dot(field.gradient(jet.p), ray),
+            originalDerivative,
+            bracket: null,
+            method:
+              "held attachment address evaluated on the corrected parent source",
+          });
+          shares.push(q);
+          continue;
         }
         if (identity) {
           shares.push(q0);
@@ -342,7 +369,10 @@ export namespace AutoMovieHumanF1NativeRootLevel {
     const same: boolean = shares.every((q: number, k: number): boolean =>
       Object.is(q, oldLoop.shape?.[k] ?? 1),
     );
-    return { loop: same ? oldLoop : { ...oldLoop, shape: shares }, columns };
+    return {
+      loop: footprint ?? (same ? oldLoop : { ...oldLoop, shape: shares }),
+      columns,
+    };
   }
 
   /*
@@ -383,6 +413,8 @@ export namespace AutoMovieHumanF1NativeRootLevel {
      * Independent positive root-caliper ratios.
      */
     scale: readonly [number, number];
+    /** Fixed attachment footprint on the corrected host. */
+    footprint?: IAutoMovieConstructionPortLoop;
   }
 
   /*

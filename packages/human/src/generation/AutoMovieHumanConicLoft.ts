@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineEnvelope,
   AutoMovieEngineLoftChain,
   AutoMovieEngineNaturalSpline,
   AutoMovieEngineViewAxisJet,
@@ -33,8 +34,8 @@ import { admitHumanConicLeast } from "./internal/admitHumanConicLeast";
  *
  * A family is one part's tape wall: along a jointed course every section is an
  * `AutoMovieHumanConicSection` whose fields are natural cubics through their
- * values at a few shared station knots. Reliefs carry what lies inside that
- * wall. Nothing else defines the part's surface.
+ * values at a few shared station knots. A declared curvature match adjusts
+ * the two conics at one anchor. Reliefs carry what lies inside the tape wall.
  */
 export namespace AutoMovieHumanConicLoft {
   /**
@@ -376,8 +377,28 @@ export namespace AutoMovieHumanConicLoft {
       chain: IAutoMovieHumanConicSection.IChain;
     };
     const resolveSection = AutoMovieHumanConicSection.prepare(family.layout);
+    const match: IAutoMovieHumanConicLoft.ICurvatureMatch | undefined =
+      family.curvatureMatch;
     function resolve(s: number): IAutoMovieHumanConicSection.IChain {
-      return resolveSection(read(s));
+      const chain: IAutoMovieHumanConicSection.IChain = resolveSection(read(s));
+      if (match === undefined) return chain;
+      const [start, enter, leave, end] = match.stations;
+      const share: number =
+        AutoMovieEngineEnvelope.smoother((s - start) / (enter - start)) *
+        AutoMovieEngineEnvelope.smoother((end - s) / (end - leave));
+      if (share === 0) return chain;
+      const { anchor } = match;
+      const shoulders: number[] = chain.input.shoulders;
+      const previous: number =
+        (anchor + shoulders.length - 1) % shoulders.length;
+      [shoulders[previous], shoulders[anchor]] =
+        AutoMovieHumanConicSection.matchShoulders(
+          chain.input,
+          family.layout,
+          anchor,
+          share,
+        );
+      return chain;
     }
     function section(station: number): Section {
       return {
@@ -1025,6 +1046,14 @@ export namespace AutoMovieHumanConicLoft {
       centres: family.centres.map(flip),
       halves: [...family.halves],
       up: flip(family.up),
+      ...(family.curvatureMatch === undefined
+        ? {}
+        : {
+            curvatureMatch: {
+              ...family.curvatureMatch,
+              anchor: (K - family.curvatureMatch.anchor) % K,
+            },
+          }),
       // The reflected chart's `v` is the reflection's negated, so a turn from `u` toward `v` is the reflected turn negated.
       ...(family.roll === undefined
         ? {}

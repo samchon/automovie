@@ -59,7 +59,7 @@ export interface IAutoMovieConstructionSplit {
    * and replaces the stations between the cut and `hostEnd`. Absent, the
    * boundary is the open end's station ring.
    */
-  hostCut?: IAutoMovieConstructionSplit.IHostCut;
+  hostCut?: IAutoMovieConstructionSplit.IHostCut | IAutoMovieConstructionSplit.IHostArch;
 
   /**
    * The seam chord's two ends as host phases `[a, b]` on that end's ring,
@@ -151,6 +151,20 @@ export namespace IAutoMovieConstructionSplit {
 
     /** Cut plane with its normal pointing toward the retained host. */
     plane: IPlane;
+  }
+
+  /**
+   * A periodic station arch in the host's original phase chart. It moves the
+   * cut toward the retained host by `riseMetres sin^4(phase - originPhase)`.
+   * The two opposite zeroes keep the open-end point and its first two phase
+   * derivatives. The opposite end of the host is outside the cut's range.
+   */
+  export interface IHostArch {
+    /** Positive peak station displacement into the retained host, metres. */
+    riseMetres: number;
+
+    /** Phase of the first zero, radians. */
+    originPhase: number;
   }
 
   /**

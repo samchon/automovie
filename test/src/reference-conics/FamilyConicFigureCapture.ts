@@ -141,6 +141,11 @@ export namespace FamilyConicFigureCapture {
           const names: string[] = [...groups.keys()].sort(
             (a: string, b: string): number => a.localeCompare(b),
           );
+          for (const { name, positions, indices } of pieces) {
+            if (!name.startsWith("eye.globe")) continue;
+            groups.set(name, { positions, indices });
+            names.push(name);
+          }
           function colour(name: string): [number, number, number] {
             return name === "trunk"
               ? [0.64, 0.65, 0.67]
