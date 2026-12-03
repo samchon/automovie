@@ -27,8 +27,8 @@ import { solveHumanPerformanceSoft } from "./HumanPerformanceSoft";
 import { beginHumanTether } from "./HumanPerformanceTether";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { prepareHumanPropFrame } from "./prepareHumanPropFrame";
-import { prepareHumanSegments } from "./prepareHumanSegments";
 import { prepareSelectHumanFlight } from "./selectHumanFlight";
+import { settleHumanSegments } from "./settleHumanSegments";
 import { solveHumanHoldArrival } from "./solveHumanHoldArrival";
 
 /*
@@ -87,7 +87,7 @@ export function prepareHumanPerformance(
       },
     );
   for (const [i, { prop }] of self.props.entries())
-    prepareArrivals(self, prop.subject, held[i]!);
+    placeGripArrivals(self, prop.subject, held[i]!);
   const frames: ReturnType<typeof prepareHumanPropFrame>[] = [];
   for (const [i, state] of self.props.entries()) {
     const prepared: ReturnType<typeof prepareHumanPropFrame> =
@@ -96,7 +96,7 @@ export function prepareHumanPerformance(
     state.frame = prepared.frame;
   }
 
-  prepareHumanSegments(self);
+  settleHumanSegments(self);
   for (const { rebind } of seats)
     for (const bind of rebind) bind();
   verify(self);
@@ -120,7 +120,7 @@ export function prepareHumanPerformance(
     const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] = held[index]!;
     for (const grip of unseated)
       grip.offset = HumanPerformanceHold.seat(self, subject, grips, grip);
-    prepareArrivals(self, subject, grips);
+    placeGripArrivals(self, subject, grips);
     const prepared: ReturnType<typeof prepareHumanPropFrame> =
       prepareHumanPropFrame(self, state, grips, flown[index]!);
     frames[index] = prepared;
@@ -147,7 +147,7 @@ interface IGripSeats {
 }
 
 /* Place each exact set-down at the socket the receiving grip declares. */
-function prepareArrivals(
+function placeGripArrivals(
   self: IAutoMovieMotionHumanPerformanceState,
   prop: string,
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],

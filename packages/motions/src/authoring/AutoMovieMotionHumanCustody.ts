@@ -1,6 +1,7 @@
 import { portableHumanPropSphere } from "./internal/portableHumanPropSphere";
 import {
   AutoMovieEngineFilmTolerance,
+  AutoMovieEngineGravity,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -171,37 +172,93 @@ export namespace AutoMovieMotionHumanCustody {
   }
 
   /**
-   * Strike a prop the performer does not hold: the prop leaves from where it
-   * lies or flies at `at`, with the velocity `aim` asks, or rebounds off the
-   * effector's surface.
+   * Send a loose prop from its displayed frame at the impact instant.
    *
    * The meeting itself is the caller's `AutoMovieMotionHumanReach.strike` or
-   * `leg` on the prop's place at `at`. A `deflect` reflects the incoming
-   * velocity about the effector's surface normal, scaled by the prop's
-   * restitution. Use `toss` for a held prop. Result: a part with one prop launch at `at` and a contact
-   * event named `at`; no hold and no support window on the prop.
+   * `leg`. The part launches the prop and publishes the impact event if the
+   * phases did not already publish it. It takes no hold or support. Use
+   * `toss` for a held prop.
    *
    * Modeled on an impulse at a contact point (Bullet `btRigidBody::applyImpulse`).
    *
-   * Skill and seed change nothing here.
+   * A velocity aim sets the initial velocity. Target and angle aims use
+   * drag-free flight under standard gravity. Skill and seed change nothing.
    *
    * @param context The occurrence's context.
    * @param props The phases, prop, effector, instant and aim.
    * @returns The part.
-   * @todo Not implemented: the call throws until its body lands.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `prop`) for a fixed
-   *   or worn prop: strike a loose one; `reach` (axis `aim`) as `launch` for an
-   *   aim no velocity meets; `affordance` (axis `aim`) for a deflect off a prop
-   *   with no restitution: give the prop's body one.
+   * @todo Deflection needs the incoming flight's impact velocity and the
+   *   striking effector's displayed normal at the same instant.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `prop` for a fixed,
+   *   held, worn or mounted prop, `parameter` on `aim.seconds` for a target
+   *   flight time that is not positive, `affordance` on `aim` for a target or
+   *   angle aim with drag, or `reach` on `aim.elevation` when no launch at the
+   *   requested angle reaches the target.
    */
   export function strike<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IStrike<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanCustody.strike",
-      [context, props],
+    const { aim }: IAutoMovieMotionHumanCustody.IStrike<Instant> = props;
+    if (aim.type === "deflect")
+      return pendingAuthoringMember("AutoMovieMotionHumanCustody.strike deflection", [
+        context,
+        props,
+      ]);
+    admitTargetFlight(aim);
+    const time: number = props.phases.time(props.time);
+    const filmTime: number = context.offset + time;
+    const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
+    const prop: IAutoMovieMotionHumanProp = reader.prop;
+    const held: boolean = reader.holderAt === undefined
+      ? prop.held !== undefined ||
+        context.entry.holds.left === props.prop ||
+        context.entry.holds.right === props.prop
+      : reader.holderAt(filmTime) !== undefined;
+    if (
+      prop.fixed === true ||
+      held ||
+      (reader.wearerAt === undefined ? prop.worn : reader.wearerAt(filmTime)) !==
+        undefined ||
+      (reader.mountAt === undefined ? prop.mounted : reader.mountAt(filmTime)) !==
+        undefined
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "prop",
+        value: props.prop,
+        reason: `${props.prop} is fixed or carried at the impact`,
+        fix: "strike a loose prop",
+      });
+    if (prop.body?.drag !== undefined && aim.type !== "velocity")
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "aim",
+        value: aim.type,
+        reason: "a target or angle strike needs a drag-free prop",
+        fix: "give the strike's initial velocity",
+      });
+    const frame: IAutoMovieRigidTransform = reader.frame(filmTime);
+    const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = sphered(prop);
+    const velocity: IAutoMovieVector3 = prepareAimed(context, aim, AutoMovieEngineGravity.STANDARD)(
+      time,
+      launchAimPoint(frame, sphere, aim.type),
     );
+    return prepareHumanPart({
+      events: props.phases.events().some((event) => event.name === props.time)
+        ? []
+        : [{ name: props.time, time }],
+      launches: [
+        {
+          prop: props.prop,
+          time,
+          point: frame.position,
+          rotation: frame.rotation,
+          velocity,
+          ...(sphere === undefined ? {} : { sphere }),
+        },
+      ],
+    });
   }
 
   /**
@@ -510,6 +567,7 @@ export namespace AutoMovieMotionHumanCustody {
         sides: [side],
         time: props.time,
         aim,
+        followDisplayedHand: true,
       },
     );
     AutoMovieMotionHumanRefusal.Bound.reach(
@@ -528,18 +586,6 @@ export namespace AutoMovieMotionHumanCustody {
     ]);
     return {
       ...part,
-      // The held ball needs the displayed hand's tangent at release.
-      contacts: part.contacts.map(
-        (contact: IAutoMovieMotionHumanPreparedContact): IAutoMovieMotionHumanPreparedContact =>
-          contact.kind === "grip" &&
-          contact.support.kind === "prop" &&
-          contact.support.subject === props.prop
-            ? {
-                ...contact,
-                support: { ...contact.support, followDisplayedHand: true },
-              }
-            : contact,
-      ),
       events: [
         { name: "release", time: release },
         { name: "recover", time: end },
@@ -1606,21 +1652,7 @@ export namespace AutoMovieMotionHumanCustody {
         fix: "take the prop back at an instant before its release",
       });
     const aim: IAutoMovieMotionHumanCustody.IAim<Instant> = props.aim;
-    if (aim.type === "target" && !(aim.duration > 0))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "aim.seconds",
-        value: aim.duration,
-        feasible: {
-          kind: "range",
-          minimum: 0,
-          maximum: null,
-          unit: "s",
-          open: "minimum",
-        },
-        reason: "a launch needs a positive flight time to its target",
-        fix: "give the time the prop takes to reach the target",
-      });
+    admitTargetFlight(aim);
     const back: number | undefined =
       aim.type === "rebound" ? props.phases.time(aim.time) : undefined;
     if (back !== undefined && !(back > release))
@@ -1658,8 +1690,7 @@ export namespace AutoMovieMotionHumanCustody {
     // A ball (one sphere collider on a portable prop) flies and bounces as a
     // ball, spinning off the surface's friction, not as a sliding point.
     const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = sphered(
-      context,
-      props.prop,
+      context.prop(props.prop).prop,
     );
     // The grip offset comes from entry. The parts beneath pose that grip at
     // the launch and, for a rebound, at the return to the same hand.
@@ -1673,13 +1704,7 @@ export namespace AutoMovieMotionHumanCustody {
     // point a pass, a shot or a catch states: the flight carries no spin, so
     // the centre's parabola is the origin's moved by the same rotated offset,
     // and the record keeps the origin.
-    const aimed: IAutoMovieVector3 =
-      sphere !== undefined && (aim.type === "target" || aim.type === "angle")
-        ? AutoMovieEngineVector3.add(
-            point,
-            AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
-          )
-        : point;
+    const aimed: IAutoMovieVector3 = launchAimPoint(frame, sphere, aim.type);
     return prepareHumanPart({
       defaults: scattered.defaults,
       variations: scattered.variations,
@@ -1690,6 +1715,7 @@ export namespace AutoMovieMotionHumanCustody {
             props.prop,
             taken / motionEnd,
             release / motionEnd,
+            props.followDisplayedHand,
           ),
       ),
       launches: [
@@ -2126,43 +2152,91 @@ function prepareReleased<Instant extends string>(
   aim: IAutoMovieMotionHumanCustody.IAim<Instant>,
   restitution: number | undefined,
 ): (release: IReleased) => IAutoMovieVector3 {
+  if (aim.type !== "rebound") {
+    const aimed: ReturnType<typeof prepareAimed> = prepareAimed(context, aim);
+    return (release: IReleased): IAutoMovieVector3 =>
+      aimed(release.time, release.point, release.shift);
+  }
+  const surface: ((t: number) => IAutoMovieRigidTransform) | undefined =
+    aim.surface === undefined
+      ? undefined
+      : AutoMovieMotionHumanFrame.prepareAt(context, { target: aim.surface });
+  return (release: IReleased): IAutoMovieVector3 => {
+    const hand: IAutoMovieVector3 = heldFrame(release.back!).position;
+    const floor: number = (
+      surface ?? AutoMovieMotionHumanFrame.prepareAt(context, {
+        target: { type: "surface", under: release.point },
+      })
+    )(release.time).position.y;
+    const velocity: IAutoMovieVector3 | undefined =
+      prepareHumanCustodyRebound(
+        floor,
+        restitution!,
+        -GRAVITY.y,
+        release.ball,
+      )(release.point, hand, release.back! - release.time);
+    if (velocity === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "aim.at",
+        value: release.back!,
+        reason:
+          "the release point or the hand is not above the surface the prop bounces on",
+        fix: "release and take the prop back above the surface",
+      });
+    return velocity;
+  };
+}
+
+/** Solve target, angle and velocity aims for either a release or an impact. */
+function prepareAimed(
+  context: IAutoMovieMotionHumanActionContext,
+  aim: Exclude<IAutoMovieMotionHumanCustody.IStrikeAim, { type: "deflect" }>,
+  gravity: number = -GRAVITY.y,
+): (
+  t: number,
+  point: IAutoMovieVector3,
+  shift?: IAutoMovieVector3,
+) => IAutoMovieVector3 {
   switch (aim.type) {
     case "velocity":
       return (): IAutoMovieVector3 => ({ ...aim.velocity });
     case "target": {
       const target: (t: number) => IAutoMovieRigidTransform =
         AutoMovieMotionHumanFrame.prepareAt(context, { target: aim.target });
-      return (release: IReleased): IAutoMovieVector3 =>
-        ballistic(
-          release.point,
-          shifted(target(release.time + aim.duration).position, release.shift),
+      return (
+        t: number,
+        point: IAutoMovieVector3,
+        shift?: IAutoMovieVector3,
+      ): IAutoMovieVector3 => {
+        const arrival: IAutoMovieVector3 = target(t + aim.duration).position;
+        return ballistic(
+          point,
+          shift === undefined ? arrival : shifted(arrival, shift),
           aim.duration,
+          gravity,
         );
+      };
     }
     case "angle": {
       const aimed: (t: number) => IAutoMovieRigidTransform =
         AutoMovieMotionHumanFrame.prepareAt(context, { target: aim.target });
-      return (release: IReleased): IAutoMovieVector3 => {
-        const target: IAutoMovieVector3 = aimed(release.time).position;
+      return (
+        t: number,
+        point: IAutoMovieVector3,
+        shift?: IAutoMovieVector3,
+      ): IAutoMovieVector3 => {
+        const target: IAutoMovieVector3 = aimed(t).position;
         // Feasibility is judged on the nominal target, before the scatter, so
         // no seed decides a refusal; the scattered target is then solved, the
         // nominal one where the scatter leaves the release line's reach.
         const nominal: IAutoMovieVector3 | undefined = humanCustodyAngled(
-          release.point,
+          point,
           target,
           aim.elevation,
-          -GRAVITY.y,
+          gravity,
         );
-        const velocity: IAutoMovieVector3 | undefined =
-          nominal === undefined
-            ? undefined
-            : (humanCustodyAngled(
-                release.point,
-                shifted(target, release.shift),
-                aim.elevation,
-                -GRAVITY.y,
-              ) ?? nominal);
-        if (velocity === undefined)
+        if (nominal === undefined)
           throw new AutoMovieMotionHumanRefusal({
             kind: "reach",
             axis: "aim.elevation",
@@ -2171,10 +2245,10 @@ function prepareReleased<Instant extends string>(
               kind: "range",
               minimum:
                 (Math.atan2(
-                  target.y - release.point.y,
+                  target.y - point.y,
                   Math.hypot(
-                    target.x - release.point.x,
-                    target.z - release.point.z,
+                    target.x - point.x,
+                    target.z - point.z,
                   ),
                 ) *
                   180) /
@@ -2186,44 +2260,52 @@ function prepareReleased<Instant extends string>(
             reason: `no release speed at ${aim.elevation} degrees reaches the target`,
             fix: "release above the line from the release point to the target",
           });
-        return velocity;
-      };
-    }
-    case "rebound": {
-      const surface: ((t: number) => IAutoMovieRigidTransform) | undefined =
-        aim.surface === undefined
-          ? undefined
-          : AutoMovieMotionHumanFrame.prepareAt(context, {
-              target: aim.surface,
-            });
-      return (release: IReleased): IAutoMovieVector3 => {
-        const hand: IAutoMovieVector3 = heldFrame(release.back!).position;
-        const floor: number = (
-          surface ??
-          AutoMovieMotionHumanFrame.prepareAt(context, {
-            target: { type: "surface", under: release.point },
-          })
-        )(release.time).position.y;
-        const velocity: IAutoMovieVector3 | undefined =
-          prepareHumanCustodyRebound(
-            floor,
-            restitution!,
-            -GRAVITY.y,
-            release.ball,
-          )(release.point, hand, release.back! - release.time);
-        if (velocity === undefined)
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "reach",
-            axis: "aim.at",
-            value: release.back!,
-            reason:
-              "the release point or the hand is not above the surface the prop bounces on",
-            fix: "release and take the prop back above the surface",
-          });
-        return velocity;
+        return shift === undefined
+          ? nominal
+          : (humanCustodyAngled(
+              point,
+              shifted(target, shift),
+              aim.elevation,
+              gravity,
+            ) ?? nominal);
       };
     }
   }
+}
+
+/** A target aim has a positive flight time. */
+function admitTargetFlight(
+  aim: IAutoMovieMotionHumanCustody.IAim<string> | IAutoMovieMotionHumanCustody.IStrikeAim,
+): void {
+  if (aim.type !== "target" || aim.duration > 0) return;
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "parameter",
+    axis: "aim.seconds",
+    value: aim.duration,
+    feasible: {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+      open: "minimum",
+    },
+    reason: "a launch needs a positive flight time to its target",
+    fix: "give the time the prop takes to reach the target",
+  });
+}
+
+/** Aim spheres by their centres while keeping their prop origin in the launch record. */
+function launchAimPoint(
+  frame: IAutoMovieRigidTransform,
+  sphere: IAutoMovieMotionPropLaunch.ISphere | undefined,
+  kind: IAutoMovieMotionHumanCustody.IAim<string>["type"],
+): IAutoMovieVector3 {
+  return sphere !== undefined && (kind === "target" || kind === "angle")
+    ? AutoMovieEngineVector3.add(
+        frame.position,
+        AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
+      )
+    : frame.position;
 }
 
 /*
@@ -2249,13 +2331,11 @@ interface IReleased {
  * none for any other prop.
  */
 function sphered(
-  context: IAutoMovieMotionHumanActionContext,
-  prop: string,
+  prop: IAutoMovieMotionHumanProp,
 ): IAutoMovieMotionPropLaunch.ISphere | undefined {
-  const reader: IAutoMovieMotionHumanPropReader = context.prop(prop);
-  const shape = portableHumanPropSphere(reader.prop);
+  const shape = portableHumanPropSphere(prop);
   if (shape === undefined) return undefined;
-  const body: IAutoMovieMotionHumanProp["body"] = reader.prop.body;
+  const body: IAutoMovieMotionHumanProp["body"] = prop.body;
   const friction: number | null | undefined =
     body?.kineticFriction ?? body?.friction;
   return {
@@ -2302,11 +2382,12 @@ function ballistic(
   point: IAutoMovieVector3,
   target: IAutoMovieVector3,
   t: number,
+  gravity: number = -GRAVITY.y,
 ): IAutoMovieVector3 {
   return {
-    x: (target.x - point.x - 0.5 * GRAVITY.x * t * t) / t,
-    y: (target.y - point.y - 0.5 * GRAVITY.y * t * t) / t,
-    z: (target.z - point.z - 0.5 * GRAVITY.z * t * t) / t,
+    x: (target.x - point.x) / t,
+    y: (target.y - point.y + 0.5 * gravity * t * t) / t,
+    z: (target.z - point.z) / t,
   };
 }
 

@@ -77,15 +77,11 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
  * the default range clamps to black; changing that range requires a direct
  * call.
  */
-export const applyRenderMode: (
+export function applyRenderMode(
   scene: THREE.Scene,
   mode: AutoMovieGuidePass,
   options?: IApplyRenderModeOptions,
-) => IAutoMovieRenderModeHandle = (
-  scene: THREE.Scene,
-  mode: AutoMovieGuidePass,
-  options?: IApplyRenderModeOptionsShape,
-): IAutoMovieRenderModeHandle => {
+): IAutoMovieRenderModeHandle {
   AutoMovieRenderSceneRenderMode.guardRetirement(scene);
   if (mode === "beauty")
     return { mode, semantic: null, restore: (): void => {} };
@@ -193,7 +189,7 @@ export const applyRenderMode: (
       });
     }),
   };
-};
+}
 
 /*
  * A renderable that is NOT a mesh: a line/grid/helper, points, or a sprite.
@@ -280,11 +276,6 @@ function suspendEnvironment(scene: THREE.Scene): () => void {
 }
 
 interface IApplyRenderModeOptions {
-  depthRange?: number;
-  edgeWidth?: number;
-}
-
-interface IApplyRenderModeOptionsShape {
   /*
    * Metric range (m) the depth pass normalizes onto. Defaults to
    * AutoMovieRenderDepthNormalizationRange (20). Direct callers only: the capture

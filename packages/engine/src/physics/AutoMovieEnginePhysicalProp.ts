@@ -16,8 +16,7 @@ import { preparePhysicalPropSpinDown } from "./internal/preparePhysicalPropSpinD
  * A loose prop rolling, sliding, spinning down or fluttering to the ground.
  *
  * Use it for balls, barrels, wheels, dice, coins, leaves and paper. For flight
- * and bounces use `AutoMovieEngineMotionBallistic`, and for breaking
- * `AutoMovieEnginePhysicalFracture`.
+ * and bounces use `AutoMovieEngineMotionBallistic`.
  *
  * Skill and seed change nothing here.
  */

@@ -3,18 +3,22 @@ import type { IAutoMoviePlanContourWalks64Ring } from "./IAutoMoviePlanContourWa
 
 /**
  * Two-phase slit walks. Finish preparation and shared ring refinement before
- * resolving any walk. The closures retain the prepared walks, their point
- * objects and the source-owner callbacks.
+ * resolving any walk. The caller owns the prepared walks and their point
+ * objects. The closures borrow their index and the source-owner callbacks.
  */
 export interface IAutoMoviePlanContourWalks64Plans<
   R extends IAutoMoviePlanContourWalks64Ring,
 > {
   /**
    * Prepare a walk for two or more caller-admitted ring indices in order.
-   * Repeated ordered identities reuse the walk. Insertion callbacks can mutate
-   * shared knots before an exception propagates.
+   * Return the new walk and its key for the caller's index. A selection with
+   * fewer than two rings or a previously indexed walk returns undefined.
+   * Insertion callbacks can mutate shared knots before an exception propagates.
    */
-  prepare: (rings: R[], selection: number[]) => void;
+  prepare: (
+    rings: R[],
+    selection: number[],
+  ) => [key: string, points: AutoMovieVector3Tuple[]] | undefined;
 
   /**
    * Resolve a nonempty selection. A singleton borrows its point array. A branch

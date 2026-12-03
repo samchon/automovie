@@ -97,9 +97,10 @@ export async function test_motions_daily_household_plan(): Promise<void> {
   function held<P extends object>(
     params: P,
     seed: string = "household-a",
+    entry: IAutoMovieMotionHumanPosture = posture,
   ): IAutoMovieMotionHumanActionContext<P> {
     return motionActionContext(body, params, {
-      posture,
+      posture: entry,
       seed,
       props: [prop],
       holds: { right: prop.subject },
@@ -201,8 +202,17 @@ export async function test_motions_daily_household_plan(): Promise<void> {
   expectCues(medicine, "tipped", [["atLips", 0.6], ["tipped", 0.9], ["lower", 1.2]]);
   expectGrip(medicine, 1.8);
 
-  const inhaler: IAutoMovieMotionHumanPrepared =
-    AutoMovieMotionHumanHousehold.useInhaler(held<AutoMovieMotionHumanHousehold.IUseInhaler>({
+  const pressing: IAutoMovieMotionHumanPosture = {
+    ...posture,
+    joints: {
+      ...posture.joints,
+      rightIndexProximal: [0, 0, 0],
+      rightIndexIntermediate: [0, 0, 0],
+      rightIndexDistal: [0, 0, 0],
+    },
+  };
+  const inhalerContext: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanHousehold.IUseInhaler> =
+    held<AutoMovieMotionHumanHousehold.IUseInhaler>({
       inhaler: prop.subject,
       side: "right",
       mouth: station,
@@ -213,7 +223,9 @@ export async function test_motions_daily_household_plan(): Promise<void> {
       pressSeconds: 0.2,
       releaseSeconds: 0.25,
       lowerSeconds: 0.5,
-    }));
+    }, "household-a", pressing);
+  const inhaler: IAutoMovieMotionHumanPrepared =
+    AutoMovieMotionHumanHousehold.useInhaler(inhalerContext);
   expectCues(inhaler, "actuated", [["sealed", 0.55], ["actuated", 0.75], ["lower", 1]]);
   expectGrip(inhaler, 1.5);
   TestValidator.predicate(
@@ -225,6 +237,19 @@ export async function test_motions_daily_household_plan(): Promise<void> {
         nclose(track.start, 0.55, 1e-9),
     ),
   );
+  const readInhaler: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+    AutoMovieMotionHumanEvaluator.prepareRead(body, inhaler);
+  const inhalerInputs: ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample>[] =
+    inhaler.inputs.map(({ target }) => AutoMovieMotionHumanFrame.prepareSample(inhalerContext, { target }));
+  for (const [time, flexion] of [[0.55, 0], [0.75, 8], [1, 0]] as const) {
+    const shown: IAutoMovieMotionHumanPosture = readInhaler(
+      time, inhalerInputs.map((input) => input(time)), undefined, pressing,
+    );
+    TestValidator.predicate(
+      `the extended index presses and returns at ${time} s`,
+      nclose(shown.joints.rightIndexProximal?.[0] ?? 0, flexion, 1e-7),
+    );
+  }
 
   const dropParams: AutoMovieMotionHumanHousehold.IDropObject = {
     prop: prop.subject,

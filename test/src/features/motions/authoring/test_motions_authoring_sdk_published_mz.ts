@@ -132,8 +132,8 @@ export async function test_motions_authoring_sdk_published_mz(): Promise<void> {
     AutoMovieMotionHumanStep.follow,
     AutoMovieMotionHumanStep.lunge,
     AutoMovieMotionHumanStep.chest,
-    AutoMovieMotionHumanWeapon.block,
-    AutoMovieMotionHumanWeapon.evade,
+    AutoMovieMotionHumanWeapon.strike,
+    AutoMovieMotionHumanWeapon.defend,
     AutoMovieMotionHumanIntercept.solve,
     AutoMovieMotionHumanRepeat.of,
     AutoMovieMotionHumanPhases.of,
@@ -175,8 +175,7 @@ export async function test_motions_authoring_sdk_published_mz(): Promise<void> {
   const solve: Pick<IAutoMovieMotionHumanIntercept.ISolve, "beneath"> = {
     beneath: AutoMovieMotionHumanBase.entered(context, { phases }),
   };
-  const check: IAutoMovieMotionHumanWeapon.IBlock["kind"] = "check";
-  const roll: IAutoMovieMotionHumanWeapon.IEvade["kind"] = "roll";
+  const land: IAutoMovieMotionHumanWeapon.IOutcome = { type: "land" };
   const measured: IAutoMovieMotionHumanStep.IOverMeasure = {
     lead: 0.82,
     trail: 0.77,
@@ -187,8 +186,8 @@ export async function test_motions_authoring_sdk_published_mz(): Promise<void> {
     solve.beneath!.tracks.length > 0,
   );
   TestValidator.equals(
-    "defence kinds and swing measures",
-    [check, roll, measured.lead, measured.trail],
-    ["check", "roll", 0.82, 0.77],
+    "strike outcome and swing measures",
+    [land.type, measured.lead, measured.trail],
+    ["land", 0.82, 0.77],
   );
 }

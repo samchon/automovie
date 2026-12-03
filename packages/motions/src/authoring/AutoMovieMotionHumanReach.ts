@@ -47,6 +47,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
+  IAutoMovieSuperposeMinimumJerk,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -86,10 +87,11 @@ import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
 import { prepareHumanLimbBeneath } from "./internal/humanLimbBeneath";
 import { prepareHumanNaturalBend } from "./internal/humanNaturalBend";
+import { prepareHumanKeptReach } from "./internal/prepareHumanKeptReach";
 import { prepareHumanReachWrap } from "./internal/prepareHumanReachWrap";
+import { prepareHumanStrikeCorrection } from "./internal/prepareHumanStrikeCorrection";
 import { prepareHumanTrunkPoseTip } from "../compose/internal/humanTrunkPoseTip";
 import { prepareHumanTrunkReachLower } from "../compose/internal/HumanTrunkReach";
-import { prepareHumanClearanceSubjectsKeeper } from "../compose/internal/humanClearanceSubjectsKeeper";
 import type { HumanReachTrajectoryRead } from "../compose/internal/HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "../compose/internal/IHumanReachTrajectoryGoal";
 import type { IHumanReachTrajectoryHold } from "../compose/internal/IHumanReachTrajectoryHold";
@@ -463,7 +465,6 @@ export namespace AutoMovieMotionHumanReach {
    * @returns The shell course, both grips, custody changes and events.
    * @throws {AutoMovieMotionHumanRefusal} For an unordered clock, incompatible
    *   shell or custody, or an obstructed or unreachable path.
-   * @todo Neck loops and yielding garments need their own clearance stages.
    */
   export function overHead<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -813,7 +814,8 @@ export namespace AutoMovieMotionHumanReach {
    * With `keep`, the subjects are laid on every key's goal, placed where the
    * performance has them at that second: a performer's segments among the
    * bodies it clears, an entity's shapes and the scene's obstacles among what
-   * no human body carries, so each key keeps the kept `clearance` from them.
+   * no human body carries. The swept arm keeps the requested clearance over
+   * the whole trajectory.
    *
    * A goal a lean serves is offered to the trunk as one lean for the arm's
    * goals (`AutoMovieMotionHumanTrunk.within`), joined into the part; the
@@ -882,7 +884,7 @@ export namespace AutoMovieMotionHumanReach {
         ? movingReachSite(context, props)
         : undefined;
     const beneath: IAutoMovieMotionHumanPreparedPart | undefined =
-      movingSite === undefined ? undefined : props.beneath;
+      movingSite === undefined && props.keep === undefined ? undefined : props.beneath;
     const staged: IAutoMovieMotionHumanActionContext =
       beneath === undefined || context.beneath?.includes(beneath) === true
         ? context
@@ -928,20 +930,39 @@ export namespace AutoMovieMotionHumanReach {
         (bone: AutoMovieHumanoidBone | undefined): boolean =>
           bone !== undefined,
       );
-    const keyed: IKeyedLimb = keyedLimb(fitting, {
-      limb,
-      entry,
-      side: props.side,
-      trajectory,
-      end: props.phases.end,
-      command: "AutoMovieMotionHumanReach.arm",
-      ...(observation === undefined ? {} : { observation }),
-      ...(on === undefined ? {} : { on }),
-      ...(movingSite === undefined ? {} : { movingSite }),
-      ...(props.keep === undefined
-        ? {}
-        : { keep: prepareHumanClearanceSubjectsKeeper(context, props.keep) }),
-    });
+    const keyed: {
+      track: IAutoMovieMotionHumanPreparedTrack;
+      inputs: readonly IAutoMovieMotionHumanPreparedInput[];
+    } = props.keep === undefined
+      ? keyedLimb(fitting, {
+          limb,
+          entry,
+          side: props.side,
+          trajectory,
+          end: props.phases.end,
+          command: "AutoMovieMotionHumanReach.arm",
+          ...(observation === undefined ? {} : { observation }),
+          ...(on === undefined ? {} : { on }),
+          ...(movingSite === undefined ? {} : { movingSite }),
+        })
+      : {
+          inputs: [],
+          track: prepareHumanKeptReach(fitting, {
+            end: props.phases.end,
+            goal: trajectory.read,
+            keep: props.keep,
+            side: props.side,
+            ...(on === undefined ? {} : { on }),
+            ...(trajectory.rise === undefined ? {} : { rise: trajectory.rise }),
+            span: {
+              start: trajectory.start,
+              ready: trajectory.ready,
+              relax: trajectory.end === undefined ? props.phases.end : trajectory.relax,
+              end: trajectory.end ?? props.phases.end,
+              knots: trajectory.keys.map((key): number => key.time),
+            },
+          }),
+        };
     return joinHumanParts([
       ...recruits,
       prepareHumanPart({
@@ -1220,7 +1241,9 @@ export namespace AutoMovieMotionHumanReach {
    * speed that is not positive; (axis `follow`) for a follow-through that does
    * not end before `end`, or is not positive with an `impact`; (axis `impact`)
    * for a share outside (0, 1]; (axis `start`) for instants out of order or a
-   * run toward the contact that would start before `start`; and with
+   * run toward the contact that would start before `start`; (axis
+   * `corrections`) for a correction starting out of order or before `start`,
+   * or ending at any second other than `time`; and with
    * `affordance` (axis `drive`) for a released prop with no launch at `time`.
    *
    * @param context The occurrence's context.
@@ -1242,6 +1265,21 @@ export namespace AutoMovieMotionHumanReach {
         value: `${props.start} ${props.time} ${props.end}`,
         reason: `a strike needs its start, contact and return in that order (${start}, ${time}, ${end} s)`,
         fix: "name instants with from before at and at before to",
+      });
+    const units: readonly IAutoMovieSuperposeMinimumJerk.IUnit[] =
+      props.corrections ?? [];
+    const invalid: IAutoMovieSuperposeMinimumJerk.IUnit | undefined = units.find(
+      (unit, i): boolean =>
+        unit.start < start || unit.end !== time || unit.start >= time ||
+        (i > 0 && unit.start <= units[i - 1]!.start),
+    );
+    if (invalid !== undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "corrections",
+        value: `${invalid.start} to ${invalid.end}`,
+        reason: `a correction starts in ascending order between ${start} s and the contact at ${time} s, where it ends`,
+        fix: "order the correction starts within the delivery and end them at the contact",
       });
     const speed: number = prepareStrikeSpeed(context, props)(time);
     const arm: boolean = props.limb === "leftArm" || props.limb === "rightArm";
@@ -1361,16 +1399,28 @@ export namespace AutoMovieMotionHumanReach {
         reason: `the strike's run toward the contact starts ${profile.before} s before it, at ${windup} s, not after the strike opens at ${start} s`,
         fix: "open the strike earlier, or shorten the follow-through",
       });
+    const correction: ReturnType<typeof prepareHumanStrikeCorrection> | undefined =
+      units.length === 0 ? undefined : prepareHumanStrikeCorrection(units, through, end);
+    const shifts: readonly IAutoMovieVector3[] = correction === undefined
+      ? []
+      : [correction.at(windup), correction.at(time), correction.at(through)];
+    function adjustment(t: number): IAutoMovieVector3 | undefined {
+      return t === windup ? shifts[0] : t === time ? shifts[1] : t === through ? shifts[2] : undefined;
+    }
     const trajectory: ITrajectory = {
       read: (
         posture: IAutoMovieMotionHumanPosture,
         t: number,
       ): IAutoMovieHumanLimbGoal => {
         const goal: IAutoMovieHumanLimbGoal = read(posture, t);
-        const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        const drive: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
           direction,
           profile.along(t - time),
         );
+        const offset: IAutoMovieVector3 | undefined = adjustment(t);
+        const shift: IAutoMovieVector3 = offset === undefined
+          ? drive
+          : AutoMovieEngineVector3.add(drive, offset);
         // The middle joint swivels from its wind-up bend toward the
         // contact's by its channel's share, a hint the fit bends toward.
         const bend: IAutoMovieVector3 =
@@ -1415,7 +1465,10 @@ export namespace AutoMovieMotionHumanReach {
       },
       // The path's onset in the chain, within the first half of its way to
       // the wind-up so it still leaves rest before it.
-      start: start + Math.min(coordinated.delays[0] ?? 0, (windup - start) / 2),
+      start: Math.min(
+        start + Math.min(coordinated.delays[0] ?? 0, (windup - start) / 2),
+        units[0]?.start ?? Infinity,
+      ),
       ready: windup,
       relax: through,
       end,
@@ -1435,8 +1488,18 @@ export namespace AutoMovieMotionHumanReach {
           command: "AutoMovieMotionHumanReach.strike",
           position: (
             keys: readonly IHumanLimbKey[],
-          ): IAutoMovieMotionHumanPreparedCurve =>
-            prepareStrikePosition(keys, { windup, time, through, direction, profile }),
+          ): IAutoMovieMotionHumanPreparedCurve => {
+            if (correction === undefined)
+              return prepareStrikePosition(keys, { windup, time, through, direction, profile });
+            const committed: readonly IHumanLimbKey[] = keys.map((key): IHumanLimbKey => {
+              const offset: IAutoMovieVector3 | undefined = adjustment(key.time);
+              return offset === undefined ? key : {
+                ...key,
+                goal: { ...key.goal, point: AutoMovieEngineVector3.subtract(key.goal.point, offset) },
+              };
+            });
+            return correction.add(prepareStrikePosition(committed, { windup, time, through, direction, profile }));
+          },
         }).track,
       ],
       events: [{ name: "contact", time }],
@@ -1527,7 +1590,12 @@ export namespace AutoMovieMotionHumanReach {
       return {
         // A goal beneath may still be moving at the onset, so the limb passes
         // through it there; the submovement ends at rest.
-        type: weight === 0 && beneath !== undefined ? "pass" : "stop",
+        type:
+          weight === 0 &&
+          beneath !== undefined &&
+          beneath.track?.position.degree !== 0
+            ? "pass"
+            : "stop",
         time,
         goal: {
           point: local === undefined ? world : local(world),
@@ -2876,8 +2944,7 @@ function prepareObservedReachFit(
  * trajectory's start, on the trajectory's goal at each of its keys, read on the
  * body beneath at the key's second, and back on its entry goal at its end, each key
  * fitted once (`prepareHumanLimbTrack`). A goal that leaves the hand's turn
- * free keeps the entry's. With `keep`, each key's goal is kept clear of the
- * subjects at its second. A goal on a limb's own bone or on one independently
+ * free keeps the entry's. A goal on a limb's own bone or on one independently
  * moving prop site is held in that frame and carried by the live input.
  */
 function keyedLimb(
@@ -2893,10 +2960,6 @@ function keyedLimb(
     on?: AutoMovieHumanoidBone;
     movingSite?: IAutoMovieMotionFrameTargetSite;
     observation?: IReachObservation;
-    keep?: (
-      goal: IAutoMovieHumanLimbGoal,
-      t: number,
-    ) => IAutoMovieHumanLimbGoal;
   },
 ): IKeyedLimb {
   const entry: IHumanLimbKey["goal"] =
@@ -2958,7 +3021,6 @@ function keyedLimb(
         share((time - trajectory.relax) / (trajectory.end - trajectory.relax)),
       );
     else goal = trajectory.read(posture, time);
-    goal = props.keep === undefined ? goal : props.keep(goal, time);
     return { ...goal, rotation: goal.rotation ?? entry.rotation };
   }
   function keyAt(key: ITrajectoryKey): IHumanLimbKey {

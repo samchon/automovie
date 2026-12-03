@@ -976,7 +976,7 @@ export namespace AutoMovieRecoveryCameraMap {
             jointIterationAttempts: 0,
             linearWork: 0,
           };
-    const routing: IAutoMovieRecoverySceneFeasibleRouting | null =
+    let routing: IAutoMovieRecoverySceneFeasibleRouting | null =
       routingWork === null
         ? null
         : AutoMovieRecoveryCameraMap.prepareSceneFeasibleRouting(
@@ -991,7 +991,7 @@ export namespace AutoMovieRecoveryCameraMap {
         : (phase: string, completed: number, total: number): void => {
             AutoMovieRecoveryCameraMap.spendSceneWork(
               routingWork!,
-              routing.execution,
+              routing!.execution,
               "linearWork",
               32,
             );
@@ -1142,7 +1142,10 @@ export namespace AutoMovieRecoveryCameraMap {
     };
     try {
       if (routing !== null)
-        AutoMovieRecoveryCameraMap.prepareSceneReportCapacity(routing, result.work);
+        routing = AutoMovieRecoveryCameraMap.prepareSceneReportCapacity(
+          routing,
+          result.work,
+        );
       const initial: IAutoMovieRecoverySceneCheckpoint =
         AutoMovieRecoveryCameraMap.completeSceneCheckpoint(
           initialPoses,
@@ -5547,14 +5550,14 @@ export namespace AutoMovieRecoveryCameraMap {
 
   /**
    * Reserve fit-report retention inside an admitted scene seed transaction.
-   * Charge 256 linear visits, then update the supplied routing record with
-   * reporting capacity and a reduced execution budget. A refused reserve leaves
-   * the previous routing assignment untouched.
+   * Charge 256 linear visits, then return the routing record with reporting
+   * capacity and a reduced execution budget. A refused reserve leaves the
+   * previous routing assignment untouched.
    */
   export function prepareSceneReportCapacity(
     routing: IAutoMovieRecoverySceneFeasibleRouting,
     work: IAutoMovieRecoverySceneWork,
-  ): void {
+  ): IAutoMovieRecoverySceneFeasibleRouting {
     AutoMovieRecoveryCameraMap.spendSceneWork(work, routing.execution, "linearWork", 256);
     const reporting: IAutoMovieRecoveryFeasibleReportCapacity =
       AutoMovieRecoveryCameraMap.prepareFeasibleReportCapacity(
@@ -5562,11 +5565,14 @@ export namespace AutoMovieRecoveryCameraMap {
         routing.feasible.maxResidentLinearEntries,
         routing.declared.maxCameraAttempts + 1,
       );
-    routing.execution = {
-      ...routing.execution,
-      maxResidentLinearEntries: reporting.sceneEntries,
+    return {
+      ...routing,
+      execution: {
+        ...routing.execution,
+        maxResidentLinearEntries: reporting.sceneEntries,
+      },
+      reporting,
     };
-    routing.reporting = reporting;
   }
 
   /**

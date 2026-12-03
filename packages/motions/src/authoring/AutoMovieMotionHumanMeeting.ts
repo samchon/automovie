@@ -36,7 +36,6 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { humanMeetingClaspForward } from "./internal/fitHumanMeetingClasp";
 import { prepareHumanMeetingTabletop } from "./internal/prepareHumanMeetingTabletop";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { prepareHumanFramePoint } from "../posture/internal/humanFramePoint";
 import { prepareHumanHoldMeshAdapt } from "../posture/internal/HumanHoldMesh";
 import { prepareHumanMeetingLink } from "./internal/prepareHumanMeetingLink";
@@ -556,53 +555,6 @@ export namespace AutoMovieMotionHumanMeeting {
     props: IAutoMovieMotionHumanMeeting.ILink<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     return prepareHumanMeetingLink(context, props);
-  }
-
-  /**
-   * Hold and stop the contacts of three or more performers: a scrum, a pile, a
-   * brawl, a group lift or a crowd pressing.
-   *
-   * Use it when one body's contact changes another's. Use `share` or `link` for
-   * two. Every member's act passes the same members and contacts and gets the
-   * part of its own body.
-   *
-   * Contacts are resolved in the order they open, and a member planned earlier
-   * is read as it is shown. A contact rests where two bodies first touch. Members
-   * with no open contact keep `margin` apart.
-   *
-   * Result: the acting performer's limbs and trunk, and a contact window per
-   * contact it makes or bears, with a `bear`'s load. It reports the default
-   * `clearance.partner`.
-   *
-   * Skill and seed change nothing.
-   *
-   * Modeled on Drake `InverseKinematics`
-   * (`multibody/inverse_kinematics/inverse_kinematics.h`,
-   * `AddPositionConstraint` and `AddMinimumDistanceLowerBoundConstraint`, at
-   * a09e1934c7efe9350ce61edb978375f6c9386862).
-   *
-   * @param context The occurrence's context.
-   * @param props The members, their contacts and the margin.
-   * @returns The acting performer's part.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `members`) when the
-   *   acting performer is not a member, or one is placed later than its order:
-   *   list and place them alike. `parameter` (axis `contacts[i]`) for a contact
-   *   on its own body, or loads of one member over 1: correct it. `reach` (axis
-   *   `contacts[i]`) for a contact no posture keeps without passing through a
-   *   body, with the greatest depth: move the members or drop it.
-   * @todo Publish a contact graph after displayed-motion bounds (#4625) feed
-   *   continuous contact stops (#4430). A stop that changes a member's path
-   *   requires fresh bounds and contact candidates for that member before the
-   *   next stop is chosen.
-   */
-  export function group<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanMeeting.IGroup<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanMeeting.group",
-      [context, props],
-    );
   }
 
   /**

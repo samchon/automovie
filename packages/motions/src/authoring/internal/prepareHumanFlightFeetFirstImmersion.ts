@@ -97,13 +97,13 @@ function measureHumanFlightFeetFirstImmersion(
 }
 
 /** Solve the gate in local height, then sample its contact on the placed clock. */
-const preparePath: Parameters<typeof prepareHumanFlightFeetFirstWaterEntry>[3] = (
+function preparePath(
   release: number,
   origin: IAutoMovieVector3,
   drop: number,
   velocity: IAutoMovieVector3,
   acceleration: number,
-) => {
+): ReturnType<Parameters<typeof prepareHumanFlightFeetFirstWaterEntry>[3]> {
   const gravity: IAutoMovieVector3 = { x: 0, y: -acceleration, z: 0 };
   const duration: number | null = AutoMovieEngineMotionBallistic.prepareGate(
     gravity,
@@ -135,7 +135,7 @@ const preparePath: Parameters<typeof prepareHumanFlightFeetFirstWaterEntry>[3] =
     hipsAt: (t: number): IAutoMovieVector3 =>
       t === time ? hit.position : at(t - release).position,
   };
-};
+}
 
 function unreachable(value: unknown): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({

@@ -203,7 +203,10 @@ export function test_engine_motion_ballistic_spin(): void {
         { ...ball, spin, drag: { coefficient: 1, area: 0.02, mass: 0.43 } },
         "requires Magnus lift disabled",
       ) &&
-      rejects({ ...ball, spin, attitude: { kind: "velocity" } }, "not implemented"),
+      rejects(
+        { ...ball, spin, attitude: { kind: "velocity" } },
+        "requires fixed visual attitude",
+      ),
   );
 }
 

@@ -11,20 +11,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTolerance";
-import { pendingKernel } from "../internal/pendingKernel";
 import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineMotionChainAlong } from "./IAutoMovieEngineMotionChainAlong";
-import type { IAutoMovieEngineMotionChainCrack } from "./IAutoMovieEngineMotionChainCrack";
 import type { IAutoMovieEngineMotionChainWave } from "./IAutoMovieEngineMotionChainWave";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import {
-  type IChainLinkOffsets,
-  prepareChainAlong,
-} from "./internal/prepareChainAlong";
 import { prepareAnchoredPeristalticWave } from "./internal/prepareAnchoredPeristalticWave";
+import {
+  prepareChainAlong,
+  type IChainLinkOffsets,
+} from "./internal/prepareChainAlong";
 import { preparePeristalticWave } from "./internal/preparePeristalticWave";
 import { refuseKernel } from "./internal/refuseKernel";
 
@@ -491,70 +489,6 @@ export namespace AutoMovieEngineMotionChain {
       : prepareSerpenoid(distances, clock, side, wave.winding, wave.bias ?? 0);
   }
 
-  /**
-   * Prepare a tapered cord's loop and terminal event.
-   *
-   * Invalid length, taper, radius or launch plane returns the measured input
-   * and a correction. The ratio is in (0, 1] and the radius in (0, length/2].
-   *
-   * @todo Goriely and McMillen (2002) require a radius profile, elastic
-   *   properties and end conditions to determine the terminal event. The
-   *   declared tip-to-handle mass ratio alone does not determine them.
-   */
-  export function crack(
-    props: IAutoMovieEngineMotionChainCrack.IProps,
-  ):
-    | IAutoMovieMotionPreparationSuccess<
-        IAutoMovieEngineMotionChainCrack.IPrepared
-      >
-    | IAutoMovieEngineRefusal<IAutoMovieEngineMotionChainCrack.RefusalKind> {
-    const { length, taper, radius, direction, side } = props;
-    if (!(length > 0 && Number.isFinite(length)))
-      return refuseKernel(
-        "length",
-        "length",
-        length,
-        "Give a positive finite cord length in metres.",
-      );
-    if (!(taper > 0 && taper <= 1))
-      return refuseKernel(
-        "taper",
-        "taper",
-        taper,
-        "Give a tip-to-handle mass ratio above zero and at most one.",
-      );
-    const maximum: number = length / 2;
-    if (!(radius > 0 && radius <= maximum))
-      return refuseKernel(
-        "radius",
-        "radius",
-        radius,
-        "Give a positive loop radius no greater than half the cord length.",
-        { maximum, unit: "m" },
-      );
-    const forward: IAutoMovieVector3 =
-      AutoMovieEngineVector3.normalize(direction);
-    const transverse: IAutoMovieVector3 =
-      AutoMovieEngineVector3.normalize(side);
-    if (!(AutoMovieEngineVector3.length(forward) > 0))
-      return refuseKernel(
-        "direction",
-        "direction",
-        AutoMovieEngineVector3.length(direction),
-        "Give a finite nonzero launch direction.",
-      );
-    const sine: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.cross(forward, transverse),
-    );
-    if (!(sine > ALIGNED))
-      return refuseKernel(
-        "direction",
-        "side",
-        sine,
-        "Give a finite opening direction across the launch direction.",
-      );
-    return pendingKernel("AutoMovieEngineMotionChain.crack", [props]);
-  }
 }
 
 interface IWaveClock {

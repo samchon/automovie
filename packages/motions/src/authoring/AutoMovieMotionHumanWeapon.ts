@@ -17,7 +17,6 @@ import type {
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEffectorHead,
   IAutoMovieMotionHumanLexiconBladeParams,
-  IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedWeapon,
@@ -25,7 +24,6 @@ import type {
   IAutoMovieMotionHumanStrikingRecord,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanWeapon,
-  IAutoMovieMotionHumanWeaponIncoming,
   IAutoMovieMotionWeaponContact,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -50,8 +48,8 @@ import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
+import { prepareHumanWeaponStrikeTracking } from "./internal/prepareHumanWeaponStrikeTracking";
 import { humanWeaponSegments } from "../compose/internal/humanWeaponSegments";
 import { humanWeaponDefenceDecide } from "../compose/internal/humanWeaponDefenceDecide";
 import { humanWeaponGirthArmRadii } from "../compose/internal/humanWeaponGirthArmRadii";
@@ -297,7 +295,7 @@ export namespace AutoMovieMotionHumanWeapon {
    * band first.
    *
    * Use it to decide whether a defender's block or evasion is in time before
-   * laying its phases; `block` and `evade` then place the defence.
+   * laying its phases.
    *
    * Variation: without `forced`, the outcome follows the defender's simple
    * reaction time (an ex-Gaussian law, Liu et al. 2018) and the anticipation
@@ -350,7 +348,10 @@ export namespace AutoMovieMotionHumanWeapon {
    * the unit's run toward the contact takes half the time from `start` to `time`,
    * or less where the effector's travel to the target is shorter, so the
    * follow-through is the rest of that same unit. The goal is the target
-   * moved on its tangent plane by `aim` and the landing scatter, read live:
+   * moved on its tangent plane by `aim` and the landing scatter. `tracking`
+   * chooses between the live target and a predicted line observed at launch,
+   * with optional delayed, superposed minimum-jerk corrections before contact
+   * (Flash and Henis 1991):
    *
    * - `land` and `stop`: on the target, where `stop` also offers the limb
    *   (`offer`) from `start` to `time`; the contact the performance commits
@@ -365,7 +366,7 @@ export namespace AutoMovieMotionHumanWeapon {
    * feint.
    *
    * Use it for a punch, kick, elbow, knee or head butt, or a held weapon's
-   * blow; for a defence use `block` or `evade`.
+   * blow. Use `defend` to decide the timing of a staged defence.
    *
    * Variation: the contact speed reads `peak` on the `speed` axis; the landing
    * scatters by one draw of the performer's endpoint scatter over the travel
@@ -388,18 +389,15 @@ export namespace AutoMovieMotionHumanWeapon {
    *   (0, 1): show part of the delivery; (axis `outcome.clearance`) for a miss
    *   gap not above 0: state it in metres; (axis `impact`) outside (0, 1]:
    *   state the share of peak speed it lands at; (axis `end`) when the
-   *   follow-through outruns the return: move the return later. As
+   *   follow-through outruns the return: move the return later; (axis
+   *   `tracking`) when a head strike or feint would have an online correction:
+   *   choose `live` or `launch`. As
    *   `AutoMovieMotionHumanReach.strike` refuses the path.
    */
   export function strike<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWeapon.IStrike<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    if (props.tracking === "corrected" || props.tracking === "launch")
-      return pendingAuthoringMember(
-        `AutoMovieMotionHumanWeapon.strike (${props.tracking})`,
-        [context, props],
-      );
     const start: number = props.phases.time(props.start);
     const time: number = props.phases.time(props.time);
     const end: number = props.phases.time(props.end);
@@ -505,6 +503,12 @@ export namespace AutoMovieMotionHumanWeapon {
         fix: "state the share of the peak speed the strike lands at, such as 0.78 for a straight punch or 0.55 for a roundhouse kick",
       });
 
+    const tracking: ReturnType<typeof prepareHumanWeaponStrikeTracking> =
+      prepareHumanWeaponStrikeTracking(context, props.target, props.tracking, start, time);
+    if (outcome.type === "feint" && tracking?.corrections.length)
+      throw trackingRefusal("feint");
+    const target: IAutoMovieMotionFrameTarget = tracking?.target ?? props.target;
+
     // The run toward the contact, on the nominal target: one minimum-jerk
     // unit whose speed has fallen to the impact share at the contact share
     // `u_c` of its time, so its time `T` and length `1.875 D / T = peak` fix
@@ -515,7 +519,7 @@ export namespace AutoMovieMotionHumanWeapon {
       AutoMovieMotionHumanReach.prepareMeasure(context, {
         limb,
         side,
-        target: props.target,
+        target,
         effector,
       })(time);
     const travel: number = measured.travel;
@@ -600,6 +604,7 @@ export namespace AutoMovieMotionHumanWeapon {
       peak.use,
       ...accurate.uses,
       drawn.use,
+      ...(tracking?.variations ?? []),
     ];
     const aim: IAutoMovieMotionHumanWeapon.IAim = props.aim ?? { x: 0, z: 0 };
     // A graze passes one effector width beside the aim: the end segment's
@@ -621,7 +626,7 @@ export namespace AutoMovieMotionHumanWeapon {
     );
     const aimed: IAutoMovieMotionFrameTarget = {
       type: "offset",
-      of: props.target,
+      of: target,
       transform: { position: place, rotation: IDENTITY },
     };
     const goal: IAutoMovieMotionHumanEffectorGoal = {
@@ -668,6 +673,7 @@ export namespace AutoMovieMotionHumanWeapon {
         impact,
         through,
         follow: follow(peak.value),
+        ...(tracking?.corrections.length ? { corrections: tracking.corrections } : {}),
         start: props.start,
         time: props.time,
         end: props.end,
@@ -698,7 +704,10 @@ export namespace AutoMovieMotionHumanWeapon {
     const targetAt: (t: number) => IAutoMovieRigidTransform =
       AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target });
     const record = (): IAutoMovieMotionHumanStrikingRecord.IRecord => {
-      const planned: IAutoMovieVector3 = aimedAt(time).position;
+      const aimedPoint: IAutoMovieVector3 = aimedAt(time).position;
+      const planned: IAutoMovieVector3 = tracking === undefined
+        ? aimedPoint
+        : AutoMovieEngineVector3.add(aimedPoint, tracking.displacement());
       return {
         limb: ENDS[limb],
         offset: AutoMovieEngineVector3.subtract(
@@ -732,122 +741,6 @@ export namespace AutoMovieMotionHumanWeapon {
     return joinHumanParts([shown, own, offered]);
   }
 
-  /**
-   * Block a placed strike: a glove, a forearm, an elbow or a shin brought onto
-   * its line and back to the guard.
-   *
-   * Use it once `defend` gave the second the defence starts. Use `evade` to take
-   * the head off the line, and `AutoMovieMotionHumanReach.arm` to touch a point
-   * that no strike drives at. The command reads the line itself, so the act
-   * states no goal.
-   *
-   * At `start` it reads the attacker's moving limb and its line to the struck
-   * region, and lays the blocking segment across that line by `time`. The struck
-   * guard gives by `yield` and holds. The strike's own contact is decided by the
-   * attacker's `stop`.
-   *
-   * Result: the arms, or the leg and the hips for `check`, and a contact window
-   * on the blocking segment. Its events are `set` at `time` and `recover` at `end`.
-   * It reports the defaults `contact.touch` and `reach.margin`.
-   *
-   * Skill sets the yield and the recovery. The seed changes nothing.
-   *
-   * Modeled on fcl `continuousCollide`
-   * (`include/fcl/narrowphase/continuous_collision.h` at
-   * ae86ecde788086110f8a4cea54ae1949df8a21d3). The kinds are the IBA coaching
-   * manual's, pp. 57 to 67.
-   *
-   * @param context The defender's context.
-   * @param props The strike, the kind of block and the instants.
-   * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `against`) for an
-   *   anchor that names no earlier strike: place it first. `parameter` (axis
-   *   `kind`) for a block that cannot meet the strike's region or limb, with the
-   *   ones that can. `parameter` (axis `time`) for instants out of order. `reach`
-   *   (axis `against`) for a line beyond the blocking limb: step or turn first.
-   * @todo Not implemented: the call throws until its body lands.
-   */
-  export function block<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanWeapon.IBlock<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanWeapon.block",
-      [context, props],
-    );
-  }
-
-  /**
-   * Evade a placed strike: the head slipped aside, rolled under or swayed back
-   * off its line, and back to the guard.
-   *
-   * Use it once `defend` gave the second the defence starts. Use `block` to meet
-   * the strike, and `AutoMovieMotionHumanDuck.under` for an edge that is not a
-   * strike. The feet stay, so add a step of the act's own to leave the line.
-   *
-   * The head keeps `margin` beyond its own radius and the striking surface's from
-   * the line. `slip` goes outside the striking arm through the knees and a lean,
-   * `roll` goes below the line, and `sway` leans over the rear foot.
-   *
-   * Result: the root, the legs, the trunk and the head, and the events `clear`
-   * at `time` and `recover` at `end`. It reports the default `duck.margin`.
-   *
-   * Skill sets the recovery. The seed changes nothing.
-   *
-   * Modeled on Drake `PointToLineDistanceConstraint`
-   * (`multibody/inverse_kinematics/point_to_line_distance_constraint.h` at
-   * a09e1934c7efe9350ce61edb978375f6c9386862). The kinds are the IBA coaching
-   * manual's, pp. 57 to 67.
-   *
-   * @param context The defender's context.
-   * @param props The strike, the kind of evasion, the margin and the instants.
-   * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `against`) for an
-   *   anchor that names no earlier strike: place it first. `parameter` (axis
-   *   `time`) for instants out of order. `reach` (axis `margin`) for a line the
-   *   knees and the lean cannot clear, with the greatest margin: step off it.
-   * @todo Not implemented: the call throws until its body lands.
-   */
-  export function evade<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanWeapon.IEvade<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanWeapon.evade",
-      [context, props],
-    );
-  }
-
-  /**
-   * Read a placed strike as its target sees it at a second: who throws it, with
-   * which limb, at which region, along which line and when.
-   *
-   * Use it to size a defence: pass its `attack` to `defend`, then give the same
-   * anchor to `block` or `evade`. Times are film seconds, and points are world
-   * metres. Nothing moves, and skill and seed change nothing.
-   *
-   * Modeled on fcl `ContinuousCollisionRequest`
-   * (`include/fcl/narrowphase/continuous_collision_request.h` at
-   * ae86ecde788086110f8a4cea54ae1949df8a21d3).
-   *
-   * @param context The defender's context.
-   * @param props The strike's anchor and the second read.
-   * @returns The strike, or why there is none. `participant` (axis `against`)
-   *   for an anchor that names no earlier strike on this performer. `parameter`
-   *   (axis `time`) for a second outside its delivery, with that window.
-   * @todo Not implemented: the call throws until its body lands.
-   */
-  export function incoming(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanWeapon.IRead,
-  ):
-    | IAutoMovieMotionHumanWeaponIncoming
-    | IAutoMovieMotionHumanMeasureFailure {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanWeapon.incoming",
-      [context, props],
-    );
-  }
 }
 
 /*
@@ -893,13 +786,17 @@ function headed<Instant extends string>(
       reason: "a miss passes clear of its target by a positive gap",
       fix: "state the gap in metres, such as 0.15 across a face",
     });
+  const tracking: ReturnType<typeof prepareHumanWeaponStrikeTracking> =
+    prepareHumanWeaponStrikeTracking(context, props.target, props.tracking, start, time);
+  if (tracking?.corrections.length) throw trackingRefusal("head strike");
+  const target: IAutoMovieMotionFrameTarget = tracking?.target ?? props.target;
   const through: IAutoMovieVector3 = props.through ?? STRAIGHT;
   const aim: IAutoMovieMotionHumanWeapon.IAim = props.aim ?? { x: 0, z: 0 };
   // The head's travel to the target, the distance its feint shares.
   const travel: number = AutoMovieEngineVector3.distance(
     prepareHumanFrame(context, { type: "link", link: "head" })().at(start)
       .position,
-    prepareHumanFrame(context, props.target)().at(time).position,
+    prepareHumanFrame(context, target)().at(time).position,
   );
   const place: IAutoMovieVector3 = landing(
     outcome,
@@ -913,7 +810,7 @@ function headed<Instant extends string>(
     effector,
     target: {
       type: "offset",
-      of: props.target,
+      of: target,
       transform: { position: place, rotation: IDENTITY },
     },
     track: "live",
@@ -935,8 +832,21 @@ function headed<Instant extends string>(
     }),
     prepareHumanPart({
       events: [{ name, time }],
+      ...(tracking === undefined ? {} : { variations: tracking.variations }),
     }),
   ]);
+}
+
+/* A prescribed hinge or a feint reach has no superposed strike delivery. */
+function trackingRefusal(path: "head strike" | "feint"): AutoMovieMotionHumanRefusal {
+  return new AutoMovieMotionHumanRefusal({
+    kind: "parameter",
+    axis: "tracking",
+    value: "corrected",
+    feasible: { kind: "alternatives", values: ["live", "launch"] },
+    reason: `the ${path} requires a change to the committed line, and only a limb delivery can add delayed corrections`,
+    fix: "choose live or launch tracking for this path",
+  });
 }
 
 /*

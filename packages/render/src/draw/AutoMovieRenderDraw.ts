@@ -930,7 +930,7 @@ async function drawCall(
   const factor: number = shade === "beauty" ? SUPERSAMPLE : 1;
   const width: number = call.width * factor;
   const height: number = call.height * factor;
-  function prepare(): void {
+  function configureRaster(): void {
     renderer.setClearAlpha(transparent ? 0 : 1);
     renderer.setSize(width, height, false);
   }
@@ -978,10 +978,10 @@ async function drawCall(
       (shade === "beauty" || shade === "graphics") &&
       (delivery || AutoMovieRenderDraw.isAutoMoviePlainBeautyRequest({ ...call.request, shade: "beauty" })),
     camera: cameraAt,
-    prepare,
+    configureRaster,
     restore: (): void => placement.restore(),
   });
-  await picture.prepare();
+  const drawPicture: (camera: THREE.Camera) => void = await picture.prepare();
 
   // 4. The second itself, once the subject is ready: the shown layer, placed
   // by `seekShot` when it is a transition's outgoing shot.
@@ -1025,9 +1025,9 @@ async function drawCall(
   // passes never ask for optics. A composited transition takes the witness
   // cubes over its composite, at full strength.
   const resolved: ReturnType<typeof resolveAt> = resolveAt(call.seconds);
-  prepare();
+  configureRaster();
   handle.resize(width, height);
-  if (picture.composites) picture.draw(resolved.camera);
+  if (picture.composites) drawPicture(resolved.camera);
   const diagnosticLegend: readonly IAutoMovieInspectionLegendEntry[] =
     renderWithInspectionDiagnostics({
       scene: picture.composites ? beauty.overlay : scene.scene,
@@ -1035,7 +1035,7 @@ async function drawCall(
       render: (): void => {
         if (picture.composites) beauty.over(resolved.camera);
         else if (shade === "beauty" || shade === "graphics")
-          picture.draw(resolved.camera);
+          drawPicture(resolved.camera);
         else renderer.render(scene.scene, resolved.camera);
       },
       width,

@@ -46,7 +46,7 @@ export namespace leggedStrides {
     end: number;
     gait: Gait;
     lead: IAutoMovieMotionLegged.Lead;
-    cycle: IAutoMovieMotionCycle.IPlanned;
+    cycle: IAutoMovieMotionCycle.IPlannedDistance;
     /* The clock's turns at the stride's start. */
     base: number;
     /*
@@ -135,7 +135,7 @@ export namespace leggedStrides {
         admit: prepareAdmit(reading, gait),
       });
     }
-    function clock(gait: Gait): IAutoMovieMotionCycle.IPlanned {
+    function clock(gait: Gait): IAutoMovieMotionCycle.IPlannedDistance {
       return AutoMovieEngineMotionCycle.prepareFromDistance({
         name: gait,
         profile,
@@ -214,7 +214,7 @@ export namespace leggedStrides {
       if (refused !== null) return refused;
 
       const previous: IStride<Gait> | undefined = strides[n - 1];
-      const cycle: IAutoMovieMotionCycle.IPlanned = prepared.clock;
+      const cycle: IAutoMovieMotionCycle.IPlannedDistance = prepared.clock;
       const row: (speed: number) => leggedTable.ISlot[] = prepared.rows[lead];
       let target: leggedTable.ISlot[] = row(state.speed);
       let speed: number = state.speed;
@@ -414,7 +414,7 @@ export namespace leggedStrides {
 
   /* A gait's stride clock, departure and footfall row for each lead. */
   interface IReaders {
-    clock: IAutoMovieMotionCycle.IPlanned;
+    clock: IAutoMovieMotionCycle.IPlannedDistance;
     departure: (slots: readonly leggedTable.ISlot[]) => number;
     rows: Record<
       IAutoMovieMotionLegged.Lead,

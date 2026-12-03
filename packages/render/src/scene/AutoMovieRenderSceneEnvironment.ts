@@ -36,7 +36,7 @@ export namespace AutoMovieRenderSceneEnvironment {
       return;
     }
     if (environment.image !== null && texture !== undefined) {
-      AutoMovieEnvironmentTextureOwnership.prepare(
+      AutoMovieEnvironmentTextureOwnership.configure(
         texture,
         environmentColorSpace(texture),
       );

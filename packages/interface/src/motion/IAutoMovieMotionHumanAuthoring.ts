@@ -1,5 +1,3 @@
-import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepared";
-import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanAuthoringDrive } from "./IAutoMovieMotionHumanAuthoringDrive";
 import type { IAutoMovieMotionHumanAuthoringHold } from "./IAutoMovieMotionHumanAuthoringHold";
@@ -9,6 +7,8 @@ import type { IAutoMovieMotionHumanAuthoringTool } from "./IAutoMovieMotionHuman
 import type { IAutoMovieMotionHumanAuthoringWear } from "./IAutoMovieMotionHumanAuthoringWear";
 import type { IAutoMovieMotionHumanLimits } from "./IAutoMovieMotionHumanLimits";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepared";
+import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 
 /**
  * Contracts for composing prepared human motion.

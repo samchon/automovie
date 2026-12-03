@@ -187,4 +187,15 @@ export namespace IAutoMovieMotionCycle {
      */
     when(turns: number): number;
   }
+
+  /** A distance cycle with its outgoing cadence available to a continuation. */
+  export interface IPlannedDistance extends IPlanned {
+    /**
+     * Read the terminal speed's period for a continuation beyond the profile.
+     * The profile remains half-open for `period` and does not turn after its end.
+     *
+     * @returns Seconds per cycle, or infinity for a stopped or empty profile.
+     */
+    periodAtEnd(): number;
+  }
 }

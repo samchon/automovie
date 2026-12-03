@@ -78,11 +78,6 @@ export class AutoMovieRenderDrawFilm<
     "entry" | "shot"
   > | null;
 
-  /*
-   * The optics the shown layer's samples were accumulated with.
-   */
-  private sampled_: IAutoMovieFilmOptics | undefined = undefined;
-
   /** Plan the picture at the drawn second; a refused plan throws. */
   public constructor(
     private readonly props: AutoMovieRenderDrawFilm.IProps<TRenderer>,
@@ -116,10 +111,13 @@ export class AutoMovieRenderDrawFilm<
    * Place, draw and hold every layer of positive weight but the shown one, then
    * accumulate the shown layer's samples, before the host places the shown
    * layer.
+   *
+   * @returns The draw operation for the placed layer and its held samples.
    */
-  public async prepare(): Promise<void> {
+  public async prepare(): Promise<(camera: THREE.Camera) => void> {
     for (const drawing of this.composition_?.beforeShown ?? [])
       await this.hold(drawing);
+    let sampled: IAutoMovieFilmOptics | undefined;
     if (
       (this.composition_ === null || this.composition_.shown !== null) &&
       this.props.film &&
@@ -127,24 +125,28 @@ export class AutoMovieRenderDrawFilm<
       this.props.scene.optics !== undefined
     ) {
       this.props.restore();
-      this.props.prepare();
-      this.sampled_ = await this.sample(this.placed_);
+      this.props.configureRaster();
+      sampled = await this.sample(this.placed_);
     }
+    return (camera: THREE.Camera): void => this.draw(camera, sampled);
   }
 
   /**
    * Draw the placed shown layer through `camera` and, for a transition, hold it
    * and composite the held layers onto the canvas.
    */
-  public draw(camera: THREE.Camera): void {
+  private draw(
+    camera: THREE.Camera,
+    sampled: IAutoMovieFilmOptics | undefined,
+  ): void {
     const composition: AutoMovieRenderDraw.ILayerComposition | null =
       this.composition_;
     if (composition === null) {
-      this.render(camera, this.sampled_);
+      this.render(camera, sampled);
       return;
     }
     if (composition.shown !== null) {
-      this.render(camera, this.sampled_);
+      this.render(camera, sampled);
       this.props.beauty.hold(composition.shown.slot);
     }
     if (composition.layers.length === 0) {
@@ -163,7 +165,7 @@ export class AutoMovieRenderDrawFilm<
   ): Promise<void> {
     const props: AutoMovieRenderDrawFilm.IProps<TRenderer> = this.props;
     props.restore();
-    props.prepare();
+    props.configureRaster();
     if (props.shade === "graphics") {
       await this.place(drawing.layer)(props.seconds);
 
@@ -181,7 +183,7 @@ export class AutoMovieRenderDrawFilm<
       const sampled: IAutoMovieFilmOptics | undefined = await this.sample(
         drawing.layer,
       );
-      props.prepare();
+      props.configureRaster();
       this.render(props.camera(props.seconds), sampled);
     }
     props.beauty.hold(drawing.slot);
@@ -310,7 +312,7 @@ export namespace AutoMovieRenderDrawFilm {
     camera: (seconds: number) => THREE.Camera;
 
     /** Size the canvas to the drawn raster and set its clear alpha. */
-    prepare: () => void;
+    configureRaster: () => void;
 
     /** End the current inspection before the picture places the subject. */
     restore: () => void;

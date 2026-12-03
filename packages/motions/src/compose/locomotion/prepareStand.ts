@@ -27,8 +27,6 @@ import { STAND_SWAY_FREQUENCY } from "./STAND_SWAY_FREQUENCY";
  * Parameter context: The fixed action context; the action binds its duration later.
  * Parameter side: The acting side that signs lateral sway; the right when absent.
  * Returns: A stand planner at a positive duration in seconds.
- * @todo Move the remaining travel, gesture, kneel, door and layered stance
- * composers to native tracks before deleting the live posture reader.
  */
 export function prepareStand(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,

@@ -1,5 +1,7 @@
 # Scene recipes
 
+Use the [carton exchange](ordinary-prop-exchange.md) to stage and verify a handoff across a counter.
+
 Compile and play a recipe with the project's installed package versions. Check their public JSDoc for argument names, available roles and defaults. Keep the choices that serve the beat and qualify changes in the delivery view.
 
 ## Move a bottle

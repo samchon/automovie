@@ -19,7 +19,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
 import { HumanSegmentClock } from "../../../../../packages/motions/src/perform/internal/HumanSegmentClock";
-import { prepareHumanSegments } from "../../../../../packages/motions/src/perform/internal/prepareHumanSegments";
+import { settleHumanSegments } from "../../../../../packages/motions/src/perform/internal/settleHumanSegments";
 import { preparePosedHumanFrame } from "../../../../../packages/motions/src/perform/internal/readHumanFrame";
 import { prepareHumanLimbReference } from "../../../../../packages/motions/src/posture/internal/humanLimbReference";
 import { prepareHumanLimbAt } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbAt";
@@ -186,7 +186,7 @@ export async function test_motions_perform_segment_anchors(): Promise<void> {
   function prepare(
     person: IAutoMovieMotionHumanSegment.IPerson,
   ): IAutoMovieMotionHumanSegment {
-    prepareHumanSegments({ people: [person], props: [], strikes: [] });
+    settleHumanSegments({ people: [person], props: [], strikes: [] });
     return person.segments[0]!;
   }
 

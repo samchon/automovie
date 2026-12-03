@@ -123,7 +123,7 @@ export function treeClimbRouteExpand(
           last
             ? stance.event
             : `${stance.event}${treeClimbRouteForms.GROUPS[r]}`,
-          last ? stance.prefer : undefined,
+          last ? stance.prefer : stance.approach,
         ),
       );
       staged.push(...current);

@@ -49,6 +49,7 @@ import { HUMAN_GRIP_PAD } from "../../compose/internal/HUMAN_GRIP_PAD";
 import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
 import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
 import { prepareHumanGripClearance } from "../../compose/internal/prepareHumanGripClearance";
+import { prepareHumanLegGoal } from "../../compose/internal/prepareHumanLegGoal";
 import type { IHumanGripPressed } from "../../compose/internal/IHumanGripPressed";
 import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { HumanPrehension } from "./HumanPrehension";
@@ -247,7 +248,30 @@ export function planSelectiveSetDown(
     body,
     hand,
   )(entry.posture);
-  const base: IAutoMovieMotionHumanPosture = { ...entry.posture };
+  // A closed entry can show both feet without carrying open leg goals. The
+  // lowering stage needs both ankles to keep the stance under the trunk.
+  const base: IAutoMovieMotionHumanPosture = {
+    ...entry.posture,
+    limbs: {
+      ...entry.posture.limbs,
+      leftLeg:
+        entry.posture.limbs.leftLeg ??
+        prepareHumanLegGoal(
+          body,
+          "left",
+          entry.feet.left,
+          entry.feet.left.planted,
+        )(entry.posture),
+      rightLeg:
+        entry.posture.limbs.rightLeg ??
+        prepareHumanLegGoal(
+          body,
+          "right",
+          entry.feet.right,
+          entry.feet.right.planted,
+        )(entry.posture),
+    },
+  };
   if (base.digits !== undefined) {
     base.digits = { ...base.digits };
     for (const name of Object.keys(base.digits) as AutoMovieHumanDigit[])

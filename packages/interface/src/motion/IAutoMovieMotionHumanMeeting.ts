@@ -1,11 +1,12 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionFrameTargetSite } from "./IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionFrameTargetWorld } from "./IAutoMovieMotionFrameTargetWorld";
 import type { IAutoMovieMotionHumanArmWrestle } from "./IAutoMovieMotionHumanArmWrestle";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanMeetingKindHand } from "./IAutoMovieMotionHumanMeetingKindHand";
 import type { IAutoMovieMotionHumanMeetingKindSite } from "./IAutoMovieMotionHumanMeetingKindSite";
@@ -13,7 +14,6 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
-import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /**
  * The props and records of `AutoMovieMotionHumanMeeting`: what performers of a
@@ -373,60 +373,5 @@ export namespace IAutoMovieMotionHumanMeeting {
 
     /** The spring's damping ratio, positive; 1 is critical. */
     damping: number;
-  }
-
-  /**
-   * The contacts of three or more performers
-   * (`AutoMovieMotionHumanMeeting.group`).
-   *
-   * @template Instant The instants the phases name.
-   */
-  export interface IGroup<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The performers in planning order; each performer's act gives the same. */
-    members: readonly string[];
-
-    /** Every contact between two members, opening and closing at instants. */
-    contacts: readonly IGroupContact<Instant>[];
-
-    /**
-     * Metres kept between members that share no open contact, 0 or more; the
-     * defaults key `clearance.partner` when absent.
-     */
-    margin?: number;
-  }
-
-  /**
-   * One contact between two members of a group.
-   *
-   * @template Instant The instants the phases name.
-   */
-  export interface IGroupContact<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
-    /** The member that makes the contact. */
-    by: string;
-
-    /** Its effector. */
-    effector: IAutoMovieMotionHumanEffector;
-
-    /** The other member's region it lies on, whose `entity` is that member. */
-    on: IAutoMovieMotionFrameTargetSite;
-
-    /** `grip` closes the hand, `bear` rests a share of weight, `touch` neither. */
-    kind: "grip" | "bear" | "touch";
-
-    /** The share of `by`'s weight a `bear` puts on `on`, 0 to 1; 0 when absent. */
-    load?: number;
-
-    /** The contact opens; open as the act enters when absent. */
-    start?: Instant;
-
-    /** The contact closes; open past the act when absent. */
-    end?: Instant;
   }
 }

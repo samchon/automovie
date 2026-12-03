@@ -1,82 +1,82 @@
 import {
+  type AutoMovieBernsteinGrid64,
+  type AutoMovieBernsteinPolynomial64,
+  type AutoMovieCubicBezierControls3,
   type AutoMovieVector3Tuple,
   type IAutoMovieAdmitContourEvents64,
+  type IAutoMovieAnalyticOvalCurve64,
   type IAutoMovieBernsteinCurvePiece64,
   type IAutoMovieBicubicAtlas64,
   type IAutoMovieBicubicAtlasPlan64,
   type IAutoMovieBicubicAtlasRegistry64,
   type IAutoMovieBicubicAtlasTessellation64,
   type IAutoMovieBicubicAtlasVertex64,
+  type IAutoMovieBinary64Dyadic,
+  type IAutoMovieCanonicalBoundary64,
   type IAutoMovieCanonicalBoundaryPhase64,
   type IAutoMovieContourLoft64,
   type IAutoMovieContourLoftCurves64,
   type IAutoMovieContourLoftEmission64,
   type IAutoMovieContourLoftSink64,
+  type IAutoMovieContourLoftWork64,
   type IAutoMovieCubicBezierCurve64,
   type IAutoMovieCurveBoundary64,
   type IAutoMovieCurveLengthMeasurement64,
+  type IAutoMovieCurveLengthQuadrature64,
   type IAutoMovieCurvePrimitive64,
   type IAutoMovieEvaluateBernstein64,
   type IAutoMovieEvaluateCurve64,
   type IAutoMovieEvaluateHermiteGregory64,
   type IAutoMovieEvaluateImplicitProjection64,
   type IAutoMovieGenerateSupportCurve64,
+  type IAutoMovieLocalHermiteField64,
   type IAutoMovieLocalHermiteStream64,
   type IAutoMovieMeasureContourFace64,
   type IAutoMovieMeasureCurveLength64,
+  type IAutoMovieMesh,
   type IAutoMovieObservation,
+  type IAutoMoviePlanContourSlabs64Group,
   type IAutoMoviePlanContourSlabs64Props,
+  type IAutoMoviePlanContourSlabs64Ring,
   type IAutoMoviePlanContourSlabs64Slab,
   type IAutoMoviePlanContourWalks64Plans,
   type IAutoMoviePlanContourWalks64Ring,
   type IAutoMoviePlanLocalHermite64,
+  type IAutoMoviePlanLocalHermite64Leaf,
+  type IAutoMoviePlanLocalHermite64Plan,
   type IAutoMoviePrepareBicubicAtlasBoundary64,
+  type IAutoMoviePrepareBicubicAtlasBoundary64Binding,
   type IAutoMoviePrepareContourBoundaries64,
   type IAutoMoviePrepareContourBoundaries64Group,
   type IAutoMoviePrepareContourBoundaries64Ring,
   type IAutoMoviePrepareContourDocument64Document,
+  type IAutoMoviePrepareContourDocument64Observation,
+  type IAutoMoviePrepareContourDocument64Slice,
+  type IAutoMoviePreparedContourEvent64,
   type IAutoMovieRefineContourInteractions64,
   type IAutoMovieRefineContourInteractions64Ring,
   type IAutoMovieSampleContourRing64,
   type IAutoMovieSplitContourLeaf64,
   type IAutoMovieTessellateContourPath64,
   type IAutoMovieTessellateParametricAtlas64,
-  type AutoMovieCubicBezierControls3,
-  type AutoMovieBernsteinGrid64,
-  type AutoMovieBernsteinPolynomial64,
-  type IAutoMovieCanonicalBoundary64,
-  type IAutoMovieAnalyticOvalCurve64,
-  type IAutoMovieContourLoftWork64,
-  type IAutoMovieCurveLengthQuadrature64,
-  type IAutoMoviePlanContourSlabs64Ring,
-  type IAutoMoviePreparedContourEvent64,
-  type IAutoMoviePlanContourSlabs64Group,
-  type IAutoMovieLocalHermiteField64,
-  type IAutoMoviePlanLocalHermite64Plan,
-  type IAutoMoviePlanLocalHermite64Leaf,
-  type IAutoMoviePrepareBicubicAtlasBoundary64Binding,
-  type IAutoMoviePrepareContourDocument64Slice,
-  type IAutoMoviePrepareContourDocument64Observation,
-  type IAutoMovieBinary64Dyadic,
-  type IAutoMovieMesh,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { binary64SumProductsSign } from "../math/internal/binary64SumProductsSign";
+import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
+import { AutoMovieEngineBernsteinAlgebra64 } from "./AutoMovieEngineBernsteinAlgebra64";
 import { AutoMovieEngineBernsteinGrid64 } from "./AutoMovieEngineBernsteinGrid64";
-import { AutoMovieEngineCurveBicubicAtlasEmit64 } from "./AutoMovieEngineCurveBicubicAtlasEmit64";
-import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
-import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
 import { AutoMovieEngineBernsteinSubdivision64 } from "./AutoMovieEngineBernsteinSubdivision64";
 import { AutoMovieEngineCanonicalBoundary64 } from "./AutoMovieEngineCanonicalBoundary64";
+import { AutoMovieEngineContourLoftCurves64 } from "./AutoMovieEngineContourLoftCurves64";
+import { AutoMovieEngineContourSlit64 } from "./AutoMovieEngineContourSlit64";
+import { AutoMovieEngineCurveBicubicAtlasEmit64 } from "./AutoMovieEngineCurveBicubicAtlasEmit64";
+import { AutoMovieEngineCurveLengthQuadrature64 } from "./AutoMovieEngineCurveLengthQuadrature64";
+import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
+import { AutoMovieEngineLocalHermiteField64 } from "./AutoMovieEngineLocalHermiteField64";
+import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { addLineStation } from "./curve/internal/addLineStation";
 import { boundBicubicSecondDerivatives64 } from "./curve/internal/boundBicubicSecondDerivatives64";
-import { AutoMovieEngineBernsteinAlgebra64 } from "./AutoMovieEngineBernsteinAlgebra64";
-import { AutoMovieEngineContourLoftCurves64 } from "./AutoMovieEngineContourLoftCurves64";
-import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { AutoMovieEngineCurveLengthQuadrature64 } from "./AutoMovieEngineCurveLengthQuadrature64";
-import { AutoMovieEngineLocalHermiteField64 } from "./AutoMovieEngineLocalHermiteField64";
-import { binary64SumProductsSign } from "../math/internal/binary64SumProductsSign";
-import { AutoMovieEngineContourSlit64 } from "./AutoMovieEngineContourSlit64";
 
 const add: typeof AutoMovieEngineCurveMath64.add = AutoMovieEngineCurveMath64.add,
   sub: typeof AutoMovieEngineCurveMath64.sub = AutoMovieEngineCurveMath64.sub,
@@ -746,14 +746,15 @@ export namespace AutoMovieEngineCurve {
             });
         }
       for (let side: number = 0; side < 4; side++) {
-        const touching: IAutoMovieBicubicAtlas64.ICell[] = plan.cells.filter((c: IAutoMovieBicubicAtlas64.ICell): boolean =>
-          side === 0
-            ? c.v0 === 0
-            : side === 1
-              ? c.u1 === 1
-              : side === 2
-                ? c.v1 === 1
-                : c.u0 === 0,
+        const touching: IAutoMovieBicubicAtlas64.ICell[] = plan.cells.filter(
+          (c: IAutoMovieBicubicAtlas64.ICell): boolean =>
+            side === 0
+              ? c.v0 === 0
+              : side === 1
+                ? c.u1 === 1
+                : side === 2
+                  ? c.v1 === 1
+                  : c.u0 === 0,
         );
         if (!touching.length) continue;
         const ids: number[] = SIDES[side]!.map(
@@ -766,12 +767,14 @@ export namespace AutoMovieEngineCurve {
             reverse = ids[i]! > reverseIds[i]!;
             break;
           }
-        const binding: IAutoMovieBicubicAtlas64.Binding | undefined = bindings.get(`${patch.id}:${side}`);
+        const binding: IAutoMovieBicubicAtlas64.Binding | undefined = bindings.get(
+          `${patch.id}:${side}`,
+        );
         const canonical: number[] = binding
-            ? [...authorities.get(binding.authority)!]
-            : reverse
-              ? reverseIds
-              : ids,
+          ? [...authorities.get(binding.authority)!]
+          : reverse
+            ? reverseIds
+            : ids,
           key: string = binding
             ? `authority:${binding.authority}`
             : canonical.join(","),
@@ -804,8 +807,16 @@ export namespace AutoMovieEngineCurve {
         for (const c of touching)
           for (const t of side % 2 === 0 ? [c.u0, c.u1] : [c.v0, c.v1]) {
             const phase: IAutoMovieCanonicalBoundaryPhase64 = binding
-              ? AutoMovieEngineCanonicalBoundary64.phase(binding.start, binding.end, t)
-              : AutoMovieEngineCanonicalBoundary64.phase(reverse ? 1 : 0, reverse ? 0 : 1, t);
+              ? AutoMovieEngineCanonicalBoundary64.phase(
+                  binding.start,
+                  binding.end,
+                  t,
+                )
+              : AutoMovieEngineCanonicalBoundary64.phase(
+                  reverse ? 1 : 0,
+                  reverse ? 0 : 1,
+                  t,
+                );
             edge.phases.set(phase.key, phase);
             occurrence.requests.set(phase.key, t);
           }
@@ -986,7 +997,9 @@ export namespace AutoMovieEngineCurve {
       const corner: IAutoMovieBicubicAtlas64.ICorner | undefined = isCorner
         ? corners.get(root(`control:${cornerId}`))
         : undefined;
-      const edge: IAutoMovieBicubicAtlas64.IEdge | undefined = side >= 0 ? patchEdges[p]![side] : undefined;
+      const edge: IAutoMovieBicubicAtlas64.IEdge | undefined = side >= 0
+        ? patchEdges[p]![side]
+        : undefined;
       const requested: IAutoMovieCanonicalBoundaryPhase64 | undefined =
         sample.phase ??
         (side >= 0
@@ -1005,7 +1018,9 @@ export namespace AutoMovieEngineCurve {
         side >= 0 ? occurrences[p]![side]?.binding : undefined;
       if (declared && edge) {
         const phase: IAutoMovieCanonicalBoundaryPhase64 = requested!,
-          identity: string = root(`authority:${declared.authority}:${phase.key}`);
+          identity: string = root(
+            `authority:${declared.authority}:${phase.key}`,
+          );
         const fans: Map<string, IAutoMovieBicubicAtlas64.IVertex> =
           fanVertices.get(identity) ?? new Map();
         fanVertices.set(identity, fans);
@@ -1013,15 +1028,17 @@ export namespace AutoMovieEngineCurve {
           declared.legacy === undefined
             ? `explicit:${declared.normalFan}`
             : `legacy:${declared.legacy}`;
-        const shared: IAutoMovieBicubicAtlas64.IVertex | undefined = fans.get(fan);
+        const shared: IAutoMovieBicubicAtlas64.IVertex | undefined = fans.get(
+          fan,
+        );
         if (shared) {
           local.set(key, shared);
           return shared;
         }
         const position: AutoMovieVector3Tuple = canonicalPoint(
-            declared.authority,
-            phase,
-          ),
+          declared.authority,
+          phase,
+        ),
           value: ReturnType<typeof jet> = jet(p, u, v);
         // Evaluating finite controls can overflow binary64.
         if (
@@ -1132,7 +1149,9 @@ export namespace AutoMovieEngineCurve {
     vertices: readonly Readonly<AutoMovieVector3Tuple>[],
     triangles: readonly (readonly [number, number, number])[],
   ): number[] {
-    const geometricNormals: AutoMovieVector3Tuple[] = vertices.map((): AutoMovieVector3Tuple => [0, 0, 0]);
+    const geometricNormals: AutoMovieVector3Tuple[] = vertices.map(
+      (): AutoMovieVector3Tuple => [0, 0, 0],
+    );
     for (const t of triangles) {
       const n: AutoMovieVector3Tuple = cross(
         sub(vertices[t[1]], vertices[t[0]]),
@@ -1140,10 +1159,12 @@ export namespace AutoMovieEngineCurve {
       );
       for (const i of t) geometricNormals[i] = add(geometricNormals[i], n);
     }
-    return geometricNormals.flatMap((normal: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
-      const length: number = Math.hypot(...normal);
-      return length > 0 ? mul(normal, 1 / length) : [0, 0, 0];
-    });
+    return geometricNormals.flatMap(
+      (normal: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
+        const length: number = Math.hypot(...normal);
+        return length > 0 ? mul(normal, 1 / length) : [0, 0, 0];
+      },
+    );
   }
 
   /**
@@ -1518,7 +1539,10 @@ export namespace AutoMovieEngineCurve {
         const side: AutoMovieVector3Tuple = vertical[x]![y]!.crossTangent;
         const bottom: AutoMovieVector3Tuple = horizontal[y]![x]!.crossTangent;
         const twist: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(
-          AutoMovieEngineCurveMath64.add(AutoMovieEngineCurveMath64.scale(side, a), AutoMovieEngineCurveMath64.scale(bottom, b)),
+          AutoMovieEngineCurveMath64.add(
+            AutoMovieEngineCurveMath64.scale(side, a),
+            AutoMovieEngineCurveMath64.scale(bottom, b),
+          ),
           1 / denominator,
         );
         const du: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(
@@ -1618,10 +1642,15 @@ export namespace AutoMovieEngineCurve {
     const length: number = Math.hypot(...props.direction);
     if (length <= 0)
       throw new Error("A non-zero implicit projection direction is required");
-    const direction: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(props.direction, 1 / length);
+    const direction: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(
+      props.direction,
+      1 / length,
+    );
     type Field = ReturnType<typeof props.field>;
     let offset: number = 0;
-    let point: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.clone(props.point);
+    let point: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.clone(
+      props.point,
+    );
     let jet: Field = props.field(point);
     const initial: number = jet.value;
     const tolerance: number = 1e-10;
@@ -1749,7 +1778,10 @@ export namespace AutoMovieEngineCurve {
       for (let i: number = 0; i <= 16; ++i) {
         const distance: number = props.maxDistanceMm * (i / 8 - 1);
         const value: Field = props.field(
-          AutoMovieEngineCurveMath64.add(props.point, AutoMovieEngineCurveMath64.scale(direction, distance)),
+          AutoMovieEngineCurveMath64.add(
+            props.point,
+            AutoMovieEngineCurveMath64.scale(direction, distance),
+          ),
         );
         raySamples.push({
           offsetMm: distance,
@@ -1913,7 +1945,9 @@ export namespace AutoMovieEngineCurve {
     }
     let contourMutable: boolean = true;
     function inserted(p: AutoMovieVector3Tuple, a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, t: number): void {
-      const owner: IAutoMovieContourLoftWork64.IRing | undefined = owners.get(a);
+      const owner: IAutoMovieContourLoftWork64.IRing | undefined = owners.get(
+        a,
+      );
       if (!owner || owners.get(b) !== owner)
         throw new Error(
           "A branch slit selected an artificial bridge instead of a generating contour",
@@ -2028,10 +2062,13 @@ export namespace AutoMovieEngineCurve {
         keys.set(p, key);
       }
     }
+    const preparedWalks: Map<string, AutoMovieVector3Tuple[]> = new Map();
     const walks: IAutoMoviePlanContourWalks64Plans<IAutoMovieContourLoftWork64.IRing> = planContourWalks64(
-      (point: AutoMovieVector3Tuple): IAutoMovieContourLoftWork64.IRing | undefined => owners.get(point),
+      (point: AutoMovieVector3Tuple): IAutoMovieContourLoftWork64.IRing | undefined =>
+        owners.get(point),
       (point: AutoMovieVector3Tuple): string | undefined => keys.get(point),
       inserted,
+      preparedWalks,
     );
     const plans: IAutoMovieContourLoftWork64.ISlab[] = planContourSlabs64({
       slices: document.slices,
@@ -2045,10 +2082,19 @@ export namespace AutoMovieEngineCurve {
       prepareContourBoundaries64(
         plans,
         allRings,
-        document.slices.map((slice: GenerateContourLoft64Slice): number => slice.y),
-        (p: AutoMovieVector3Tuple): IAutoMovieContourLoftCurves64.ILeaf | undefined => leaves.get(p),
+        document.slices.map(
+          (slice: GenerateContourLoft64Slice): number => slice.y,
+        ),
+        (p: AutoMovieVector3Tuple): IAutoMovieContourLoftCurves64.ILeaf | undefined =>
+          leaves.get(p),
         register,
-        walks.prepare,
+        (rings: IAutoMovieContourLoftWork64.IRing[], selection: number[]): void => {
+          const walk: ReturnType<typeof walks.prepare> = walks.prepare(
+            rings,
+            selection,
+          );
+          if (walk !== undefined) preparedWalks.set(...walk);
+        },
         sampleToleranceMm,
         input.observeWork ?? false,
       );
@@ -2076,50 +2122,50 @@ export namespace AutoMovieEngineCurve {
         const pendingEdges: Map<string, IGenerateContourLoft64PendingEdgesEntry> =
           new Map();
         function stage(p: AutoMovieVector3Tuple, q: AutoMovieVector3Tuple, r: AutoMovieVector3Tuple): void {
-          const ids: (string | undefined)[] = [
-            keys.get(p),
-            keys.get(q),
-            keys.get(r),
-          ];
-          const area: IAutoMovieMeasureContourFace64.IResult =
+        const ids: (string | undefined)[] = [
+          keys.get(p),
+          keys.get(q),
+          keys.get(r),
+        ];
+        const area: IAutoMovieMeasureContourFace64.IResult =
             measureContourFace64(p, q, r);
-          if (
+        if (
             ids.some((id: string | undefined): boolean => id === undefined) ||
             new Set(ids).size !== 3 ||
             area.millimetresSquared <= 0 ||
             area.metresSquared <= 0
           ) {
-            omitted++;
-            quality.add(
-              "Unrenderable tile omitted: unresolved identity, repeated index, or nonpositive/overflowed published area",
-            );
-            return;
-          }
-          const face: string = JSON.stringify(
-            [...ids].sort(
-              (a: string | undefined, b: string | undefined): number =>
-                AutoMovieEngineText.compareCodeUnits(a!, b!),
-            ),
+          omitted++;
+          quality.add(
+            "Unrenderable tile omitted: unresolved identity, repeated index, or nonpositive/overflowed published area",
           );
-          if (pendingFaces.has(face))
+          return;
+        }
+        const face: string = JSON.stringify(
+          [...ids].sort(
+            (a: string | undefined, b: string | undefined): number =>
+              AutoMovieEngineText.compareCodeUnits(a!, b!),
+          ),
+        );
+        if (pendingFaces.has(face))
             quality.add("Displayable contour group repeats a sheet face");
-          pendingFaces.add(face);
-          for (let i: number = 0; i < 3; i++) {
-            const a: string = ids[i]!,
+        pendingFaces.add(face);
+        for (let i: number = 0; i < 3; i++) {
+          const a: string = ids[i]!,
               b: string = ids[(i + 1) % 3]!;
-            const key: string = JSON.stringify(a < b ? [a, b] : [b, a]);
-            if (!pendingEdges.has(key))
+          const key: string = JSON.stringify(a < b ? [a, b] : [b, a]);
+          if (!pendingEdges.has(key))
               pendingEdges.set(key, { uses: 0, orientation: 0 });
-            const edge: IGenerateContourLoft64Edge = pendingEdges.get(key)!;
-            edge.uses++;
-            edge.orientation += a < b ? 1 : -1;
-            if (edge.uses > 2 || (edge.uses === 2 && edge.orientation !== 0))
+          const edge: IGenerateContourLoft64Edge = pendingEdges.get(key)!;
+          edge.uses++;
+          edge.orientation += a < b ? 1 : -1;
+          if (edge.uses > 2 || (edge.uses === 2 && edge.orientation !== 0))
               quality.add(
                 "Displayable contour group has unqualified oriented edge incidence",
               );
-          }
-          pending.push([p, q, r]);
         }
+        pending.push([p, q, r]);
+      }
         try {
           if (group.a.length && group.b.length)
             tessellateContourStrip64(
@@ -2142,8 +2188,12 @@ export namespace AutoMovieEngineCurve {
                   : e.lowerLinkComponents === 0),
             );
             const rings: IAutoMovieContourLoftWork64.IRing[] = upward
-              ? group.a.map((i: number): IAutoMovieContourLoftWork64.IRing => a[i])
-              : group.b.map((i: number): IAutoMovieContourLoftWork64.IRing => b[i]);
+              ? group.a.map(
+                  (i: number): IAutoMovieContourLoftWork64.IRing => a[i],
+                )
+              : group.b.map(
+                  (i: number): IAutoMovieContourLoftWork64.IRing => b[i],
+                );
             if (extrema.length === 1 && rings.length === 1) {
               const p: AutoMovieVector3Tuple = extrema[0].point!;
               keys.set(p, `critical.${document.events!.indexOf(extrema[0])}`);
@@ -2542,7 +2592,11 @@ export namespace AutoMovieEngineCurve {
         throw new Error("Curve length needs increasing representable domains");
     }
     const measured: IAutoMovieCurveLengthQuadrature64.IMeasureResult =
-      AutoMovieEngineCurveLengthQuadrature64.measure(pieces, subdivisions, true);
+      AutoMovieEngineCurveLengthQuadrature64.measure(
+        pieces,
+        subdivisions,
+        true,
+      );
     if (measured.overflowedDerivative)
       throw new Error(
         "Curve length original world derivatives or speed overflow",
@@ -2582,8 +2636,14 @@ export namespace AutoMovieEngineCurve {
       if (a.unsupported !== undefined || b.unsupported !== undefined)
         return Infinity;
       if (a === b) return 0;
-      const ap: AutoMovieVector3Tuple[] = AutoMovieEngineContourLoftCurves64.sample(AutoMovieEngineContourLoftCurves64.curve(a.points), 16),
-        bp: AutoMovieVector3Tuple[] = AutoMovieEngineContourLoftCurves64.sample(AutoMovieEngineContourLoftCurves64.curve(b.points), 16);
+      const ap: AutoMovieVector3Tuple[] = AutoMovieEngineContourLoftCurves64.sample(
+        AutoMovieEngineContourLoftCurves64.curve(a.points),
+        16,
+      ),
+        bp: AutoMovieVector3Tuple[] = AutoMovieEngineContourLoftCurves64.sample(
+          AutoMovieEngineContourLoftCurves64.curve(b.points),
+          16,
+        );
       function directed(p: AutoMovieVector3Tuple[], q: AutoMovieVector3Tuple[]): number {
         return (
           p.reduce(
@@ -2602,7 +2662,9 @@ export namespace AutoMovieEngineCurve {
       return (directed(ap, b.points) + directed(bp, a.points)) / 2;
     }
     const referenceSlice: Map<number, number> = new Map(
-      props.slices.map((s: PlanContourSlabs64Slice, i: number): [number, number] => [s.y, i]),
+      props.slices.map(
+        (s: PlanContourSlabs64Slice, i: number): [number, number] => [s.y, i],
+      ),
     );
     const plans: IAutoMoviePlanContourSlabs64Slab[] = [];
     const explicit: Map<number, IAutoMovieContourLoft64.IInterval> | undefined =
@@ -2786,6 +2848,7 @@ export namespace AutoMovieEngineCurve {
    * source-authoritative endpoint. Subsequent cuts of the same sheet edge
    * enrich that walk without recomputing a nearest point or welding separate
    * sheets by their coordinates.
+   * Record each returned walk in `walks` before preparing the next one.
    */
   export function planContourWalks64<R extends IAutoMoviePlanContourWalks64Ring>(
     owner: (point: AutoMovieVector3Tuple) => R | undefined,
@@ -2796,8 +2859,8 @@ export namespace AutoMovieEngineCurve {
       b: AutoMovieVector3Tuple,
       t: number,
     ) => void,
+    walks: ReadonlyMap<string, AutoMovieVector3Tuple[]>,
   ): IAutoMoviePlanContourWalks64Plans<R> {
-    const walks: Map<string, AutoMovieVector3Tuple[]> = new Map();
     const indices: Map<R, Map<string, number>> = new Map();
     let resolving: boolean = false;
     function name(rings: R[], selection: number[]): string {
@@ -2805,12 +2868,15 @@ export namespace AutoMovieEngineCurve {
         selection.map((index: number): string => rings[index].id),
       );
     }
-    function prepare(rings: R[], selection: number[]): void {
+    function prepare(
+      rings: R[],
+      selection: number[],
+    ): ReturnType<IAutoMoviePlanContourWalks64Plans<R>["prepare"]> {
       if (resolving)
         throw new Error("Contour walk preparation followed surface resolution");
-      if (selection.length < 2) return;
+      if (selection.length < 2) return undefined;
       const key: string = name(rings, selection);
-      if (walks.has(key)) return;
+      if (walks.has(key)) return undefined;
       let points: AutoMovieVector3Tuple[] = [...rings[selection[0]].points];
       for (let i: number = 1; i < selection.length; i++)
         points = AutoMovieEngineContourSlit64.join(
@@ -2818,7 +2884,7 @@ export namespace AutoMovieEngineCurve {
           [...rings[selection[i]].points],
           inserted,
         );
-      walks.set(key, points);
+      return [key, points];
     }
     function resolve(rings: R[], selection: number[]): AutoMovieVector3Tuple[] {
       resolving = true;
@@ -3118,10 +3184,10 @@ export namespace AutoMovieEngineCurve {
           "A patch side requires one valid oriented canonical binding",
         );
       const first: IAutoMovieCanonicalBoundaryPhase64 = AutoMovieEngineCanonicalBoundary64.phase(
-          binding.start,
-          binding.end,
-          0,
-        ),
+        binding.start,
+        binding.end,
+        0,
+      ),
         last: IAutoMovieCanonicalBoundaryPhase64 = AutoMovieEngineCanonicalBoundary64.phase(
           binding.start,
           binding.end,
@@ -3541,10 +3607,16 @@ export namespace AutoMovieEngineCurve {
       (p: AutoMovieVector3Tuple): boolean =>
         p.some((x: number, k: number): boolean => x !== origin[k]),
     )!;
-    const axis: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(endpoint, origin);
+    const axis: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(
+      endpoint,
+      origin,
+    );
     let normal: AutoMovieVector3Tuple = [0, 0, 0];
     for (const point of points) {
-      const p: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(point, origin);
+      const p: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(
+        point,
+        origin,
+      );
       const candidate: AutoMovieVector3Tuple = [
         axis[1] * p[2] - axis[2] * p[1],
         axis[2] * p[0] - axis[0] * p[2],
@@ -3602,16 +3674,22 @@ export namespace AutoMovieEngineCurve {
       );
     }
     function error(point: AutoMovieVector3Tuple): number {
-      const source: IAutoMovieContourLoftCurves64.ILeaf | undefined = leaf(point);
+      const source: IAutoMovieContourLoftCurves64.ILeaf | undefined = leaf(
+        point,
+      );
       if (source === undefined) return 0;
-      const net: AutoMovieVector3Tuple[] = AutoMovieEngineContourLoftCurves64.controls(source);
+      const net: AutoMovieVector3Tuple[] = AutoMovieEngineContourLoftCurves64.controls(
+        source,
+      );
       return Math.max(
         AutoMovieEngineContourSlit64.closest(net[1], net[0], net[3]).distance,
         AutoMovieEngineContourSlit64.closest(net[2], net[0], net[3]).distance,
       );
     }
     function refine(ring: R, point: AutoMovieVector3Tuple): boolean {
-      const source: IAutoMovieContourLoftCurves64.ILeaf | undefined = leaf(point);
+      const source: IAutoMovieContourLoftCurves64.ILeaf | undefined = leaf(
+        point,
+      );
       if (source === undefined || source.depth >= 30 || error(point) <= 0)
         return false;
       const mid: number = (source.start + source.end) / 2;
@@ -3621,7 +3699,10 @@ export namespace AutoMovieEngineCurve {
         const halves: [
           AutoMovieBernsteinPolynomial64,
           AutoMovieBernsteinPolynomial64,
-        ] = AutoMovieEngineBernsteinSubdivision64.split(AutoMovieEngineContourLoftCurves64.controls(source), 0.5);
+        ] = AutoMovieEngineBernsteinSubdivision64.split(
+          AutoMovieEngineContourLoftCurves64.controls(source),
+          0.5,
+        );
         children = [
           ...AutoMovieEngineContourLoftCurves64.partition(
             {
@@ -3920,7 +4001,11 @@ export namespace AutoMovieEngineCurve {
       { net: halves[1], start: phase, end: source.end, depth },
       toleranceMm,
     );
-    return { point: AutoMovieEngineCurveMath64.clone(halves[0][3]), before, after };
+    return {
+      point: AutoMovieEngineCurveMath64.clone(halves[0][3]),
+      before,
+      after,
+    };
   }
 
   /**
@@ -3958,10 +4043,7 @@ export namespace AutoMovieEngineCurve {
     };
     const generated: IAutoMovieContourLoftEmission64 =
       generateContourLoft64(input, sink);
-    const normals: number[] = computeContourNormals64(
-      vertices,
-      triangles,
-    );
+    const normals: number[] = computeContourNormals64(vertices, triangles);
     return {
       primitiveRanges: generated.primitiveRanges,
       interactionObservations: generated.interactionObservations,
@@ -4046,8 +4128,8 @@ export namespace AutoMovieEngineCurve {
     const pairIds: Set<string> = new Set();
     for (const pair of input.pairs) {
       const p: (typeof input.polygons)[number] | undefined = polygons.get(
-          pair.pId,
-        ),
+        pair.pId,
+      ),
         q: (typeof input.polygons)[number] | undefined = polygons.get(pair.qId);
       if (
         !pair.id ||
@@ -4093,7 +4175,10 @@ export namespace AutoMovieEngineCurve {
         const id: number = mesh.positions.length / 3;
         mesh.positions.push(...point);
         mesh.normals!.push(0, 0, 0);
-        mesh.physicalVertices!.sources.push({ domain: input.topologyDomain, id });
+        mesh.physicalVertices!.sources.push({
+          domain: input.topologyDomain,
+          id,
+        });
         mesh.physicalVertices!.vertices.push(id);
       }
       construction.push({ id: polygon.id, points: [...points, points[0]!] });
@@ -4399,7 +4484,9 @@ export namespace AutoMovieEngineCurve {
         throw new Error("A contour tile lacks its declared sheet identity");
       if (!nodes.has(key)) nodes.set(key, nodes.size);
       const id: number = nodes.get(key)!;
-      const previous: AutoMovieVector3Tuple | undefined = representatives.get(id);
+      const previous: AutoMovieVector3Tuple | undefined = representatives.get(
+        id,
+      );
       if (
         previous !== undefined &&
         previous.some((x: number, k: number): boolean => x !== p[k])
@@ -5014,8 +5101,14 @@ export namespace AutoMovieEngineCurve {
             (id: number): AutoMovieVector3Tuple =>
               mesh.positions.slice(3 * id, 3 * id + 3) as AutoMovieVector3Tuple,
           );
-          const a: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(p[1]!, p[0]!),
-            b: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(p[2]!, p[0]!);
+          const a: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(
+            p[1]!,
+            p[0]!,
+          ),
+            b: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(
+              p[2]!,
+              p[0]!,
+            );
           const scaleA: number = Math.max(...a.map(Math.abs)),
             scaleB: number = Math.max(...b.map(Math.abs));
           const aa: AutoMovieVector3Tuple =
@@ -5129,7 +5222,9 @@ export namespace AutoMovieEngineCurve {
             }
           }
           const id: number = counts.vertices++;
-          mesh.positions.push(...AutoMovieEngineCurveMath64.scale(source.point, 0.001));
+          mesh.positions.push(
+            ...AutoMovieEngineCurveMath64.scale(source.point, 0.001),
+          );
           mesh.normals!.push(
             ...(length > 0 ? AutoMovieEngineCurveMath64.scale(normal, 1 / length) : [0, 0, 0]),
           );

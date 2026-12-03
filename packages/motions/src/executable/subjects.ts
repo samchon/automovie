@@ -1,6 +1,5 @@
 import type { IAutoMovieMark, IAutoMovieVector3 } from "@automovie/interface";
 import {
-  type AutoMovieRenderDrawSubjects,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderDrawSubject,
 } from "@automovie/render";
@@ -34,11 +33,9 @@ import { applyMotionCaptureGhost } from "./internal/applyMotionCaptureGhost";
  * Returns: The case's subject under its name.
  * When the page was given no case data.
  */
-export const subjects: AutoMovieRenderDrawSubjects<
-  IMotionCaptureProps | null
-> = (
+export function subjects(
   props: IMotionCaptureProps | null,
-): Readonly<Record<string, IAutoMovieRenderDrawSubject>> => {
+): Readonly<Record<string, IAutoMovieRenderDrawSubject>> {
   if (props === null)
     throw new Error("The motion case page was given no case data");
   return {
@@ -46,7 +43,7 @@ export const subjects: AutoMovieRenderDrawSubjects<
       create: async (): Promise<IAutoMovieRenderDrawScene> => build(props),
     },
   };
-};
+}
 
 /*
  * Steps per second of the key that matches an asked second to a sampled

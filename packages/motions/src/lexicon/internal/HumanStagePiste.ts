@@ -295,10 +295,11 @@ export namespace HumanStagePiste {
    * The advance a cut is carried by: the sabre's lunge, kendo's stepping
    * strike.
    */
-  const carryOf = (
+  function carryOf(
     kind: Kind,
-  ): IAutoMovieMotionHumanSword.IAttack["advance"] =>
-    kind === "sabre" ? "lunge" : kind === "kendo" ? "step" : undefined;
+  ): IAutoMovieMotionHumanSword.IAttack["advance"] {
+    return kind === "sabre" ? "lunge" : kind === "kendo" ? "step" : undefined;
+  }
 
   /*
    * Each advance shifts both performers on one clock, each its share of its

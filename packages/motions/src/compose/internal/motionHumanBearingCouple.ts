@@ -733,8 +733,13 @@ function bearer(
       normal: AutoMovieEngineQuaternion.rotateVector(undo, normal),
     };
   }
-  const primitives: IAutoMovieMotionHumanPrimitive[] = [];
-  function prepareHand({ side, hold, held, freeOther, grip }: IHand): void {
+  function prepareHand({
+    side,
+    hold,
+    held,
+    freeOther,
+    grip,
+  }: IHand): readonly IAutoMovieMotionHumanPrimitive[] {
     const part: "leftHand" | "rightHand" =
       side === "left" ? "leftHand" : "rightHand";
     const region: AutoMovieHumanoidRegion =
@@ -764,7 +769,7 @@ function bearer(
       bearing === null ? clasp(grip) : null;
     const local: IAutoMovieMotionHumanCarriedCouplingPose.IHold | null =
       bearing ?? clasped;
-    if (hold === null || local === null) return;
+    if (hold === null || local === null) return [];
     const tangent: IAutoMovieVector3 | undefined =
       bearing === null
         ? undefined
@@ -841,7 +846,7 @@ function bearer(
     );
     // The palm grips the borne region over the hold, bearing nothing itself:
     // its share is the borne side's contact.
-    primitives.push({
+    const hand: IAutoMovieMotionHumanPrimitive = {
       ...arm,
       contacts: [
         ...(arm.contacts ?? []),
@@ -891,32 +896,35 @@ function bearer(
             }),
           ),
       ],
-    });
-    if (hold.shape !== undefined)
-      primitives.push(
-        humanHandShape({
-          side,
-          shape: hold.shape,
-          start: at.reach,
-          end: at.back,
-          weight,
-        }),
-      );
+    };
+    if (hold.shape === undefined) return [hand];
+    return [
+      hand,
+      humanHandShape({
+        side,
+        shape: hold.shape,
+        start: at.reach,
+        end: at.back,
+        weight,
+      }),
+    ];
   }
-  prepareHand({
-    side: "left",
-    hold: own.holds[0] ?? null,
-    held: coupled.places[0] ?? null,
-    freeOther: coupled.places[1] === null,
-    grip: key.holds[0]?.grips,
-  });
-  prepareHand({
-    side: "right",
-    hold: own.holds[1] ?? null,
-    held: coupled.places[1] ?? null,
-    freeOther: coupled.places[0] === null,
-    grip: key.holds[1]?.grips,
-  });
+  const primitives: readonly IAutoMovieMotionHumanPrimitive[] = [
+    ...prepareHand({
+      side: "left",
+      hold: own.holds[0] ?? null,
+      held: coupled.places[0] ?? null,
+      freeOther: coupled.places[1] === null,
+      grip: key.holds[0]?.grips,
+    }),
+    ...prepareHand({
+      side: "right",
+      hold: own.holds[1] ?? null,
+      held: coupled.places[1] ?? null,
+      freeOther: coupled.places[0] === null,
+      grip: key.holds[1]?.grips,
+    }),
+  ];
   const channels: readonly AutoMovieMotionHumanChannel[] = primitives.flatMap(
     (
       primitive: IAutoMovieMotionHumanPrimitive,

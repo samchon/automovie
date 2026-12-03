@@ -190,8 +190,22 @@ export namespace AutoMovieRenderSurfaceGraphic {
         // carried images, path-scoped for project assets.
         for (const key of track.keys)
           for (const layer of key.graphic.layers)
-            if (layer.kind === "image")
-              await prepareImage(model, layer, label, props, textures);
+            if (layer.kind === "image") {
+              const id: string = imageKey(model, layer.asset);
+              if (!textures.has(id)) {
+                const texture: THREE.Texture = await loadImage(
+                  model,
+                  layer,
+                  label,
+                  props,
+                );
+                textures.set(id, texture);
+                // Surface images are sRGB with their first row at v = 0.
+                texture.colorSpace = THREE.SRGBColorSpace;
+                texture.flipY = false;
+                texture.needsUpdate = true;
+              }
+            }
 
         const root: THREE.Group = new THREE.Group();
         root.name = label;
@@ -504,19 +518,14 @@ function imageKey(model: IAutoMovieModel, asset: string): string {
 }
 
 /*
- * Decode one image layer's texture into `textures` unless an earlier layer
- * already did: a carried image from its own bytes, a project asset through the
- * host's loader. Either way the texture is sRGB with its first row at `v = 0`.
+ * Decode the model's carried image or load the asset through the host.
  */
-async function prepareImage(
+async function loadImage(
   model: IAutoMovieModel,
   layer: IAutoMovieSurfaceGraphicLayerImage,
   label: string,
   props: IAutoMovieRenderPrepareSurfaceGraphicsProps,
-  textures: Map<string, THREE.Texture>,
-): Promise<void> {
-  const key: string = imageKey(model, layer.asset);
-  if (textures.has(key)) return;
+): Promise<THREE.Texture> {
   const carried: IAutoMovieImage | undefined = (model.images ?? []).find(
     (image: IAutoMovieImage): boolean => image.id === layer.asset,
   );
@@ -524,14 +533,9 @@ async function prepareImage(
     throw new Error(
       `Surface graphic "${label}" image "${layer.asset}" is neither carried by model "${model.id}" nor loadable without an image loader`,
     );
-  const texture: THREE.Texture =
-    carried !== undefined
-      ? await decodeImage(carried)
-      : await props.loadImage!(layer.asset);
-  textures.set(key, texture);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.flipY = false;
-  texture.needsUpdate = true;
+  return carried !== undefined
+    ? decodeImage(carried)
+    : props.loadImage!(layer.asset);
 }
 
 /*

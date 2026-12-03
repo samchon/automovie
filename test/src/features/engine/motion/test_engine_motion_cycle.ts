@@ -32,6 +32,8 @@ import { throwsError } from "../../internal/throwsError";
  * 7. Invalid frequency, window and stride rows fail during preparation.
  * 8. An empty or held profile preserves its offset and turn limit. A rounded
  *    triangular peak and a trailing hold preserve their first arrival.
+ * 9. A moving distance cycle publishes its outgoing period separately from the
+ *    half-open window. An empty or stopped profile has no outgoing cadence.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Builds time, distance and caller cycles through the public owner over real speed profiles and reads turns, phase, count, period and `when`; a wrong integral, a cancellation at small slopes, a jump at a table row, a broken inverse or an order-dependent read is caught.
  * @evidence contracts/development/testing.md#independent-expectations Constant strides give distance over stride exactly; the affine case uses the textbook logarithmic antiderivative evaluated directly at well-conditioned slopes, independent of the code's cancellation-free form; continuity and inversion are properties of any correct clock.
@@ -270,7 +272,7 @@ export function test_engine_motion_cycle(): void {
     "triangle peak time",
   );
 
-  const held: IAutoMovieMotionCycle.IPlanned =
+  const held: IAutoMovieMotionCycle.IPlannedDistance =
     AutoMovieEngineMotionCycle.prepareFromDistance({
       name: "held",
       profile: AutoMovieEngineMotionTrajectory.speedProfile({
@@ -287,7 +289,12 @@ export function test_engine_motion_cycle(): void {
     });
   close(held.turns(5), 1.1, 1e-15, "trailing hold turns");
   close(held.when(1.1), 4, 0, "first arrival at the trailing hold");
-  const moving: IAutoMovieMotionCycle.IPlanned =
+  TestValidator.equals(
+    "a stopped profile has no outgoing cadence",
+    held.periodAtEnd(),
+    Infinity,
+  );
+  const moving: IAutoMovieMotionCycle.IPlannedDistance =
     AutoMovieEngineMotionCycle.prepareFromDistance({
       name: "moving",
       profile: AutoMovieEngineMotionTrajectory.speedProfile({
@@ -301,9 +308,11 @@ export function test_engine_motion_cycle(): void {
     "cycle periods stop at the window end even with a nonzero terminal speed",
     moving.period(2.5) === 5 &&
       moving.period(3) === Infinity &&
-      moving.turns(4) === 0.2,
+      moving.period(4) === Infinity &&
+      moving.turns(4) === 0.2 &&
+      moving.periodAtEnd() === 5,
   );
-  const empty: IAutoMovieMotionCycle.IPlanned =
+  const empty: IAutoMovieMotionCycle.IPlannedDistance =
     AutoMovieEngineMotionCycle.prepareFromDistance({
       name: "empty",
       profile: AutoMovieEngineMotionTrajectory.speedProfile({
@@ -318,6 +327,7 @@ export function test_engine_motion_cycle(): void {
     "an empty profile holds even with a nonzero profile speed",
     empty.turns(3) === 0.9 &&
       empty.period(2) === Infinity &&
+      empty.periodAtEnd() === Infinity &&
       empty.when(0.9) === 2 &&
       empty.when(1) === Infinity,
   );

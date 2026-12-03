@@ -158,7 +158,14 @@ export function prepareStrideSportBallThrow(
   });
   const launch: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.launch(
     AutoMovieMotionHumanAuthoring.over(based, [arm]),
-    { phases, prop: ball, sides: [side], time: "release", aim: { type: "velocity", velocity: aim.velocity } },
+    {
+      phases,
+      prop: ball,
+      sides: [side],
+      time: "release",
+      aim: { type: "velocity", velocity: aim.velocity },
+      followDisplayedHand: true,
+    },
   );
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,

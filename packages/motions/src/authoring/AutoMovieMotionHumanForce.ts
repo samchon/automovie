@@ -44,7 +44,6 @@ import { turnHumanPosture } from "../posture/internal/turnHumanPosture";
 import { AutoMovieMotionHumanBalance } from "./AutoMovieMotionHumanBalance";
 import type { IInfluenceKeyTime } from "./internal/IInfluenceKeyTime";
 import { influenceKeyTimes } from "./internal/influenceKeyTimes";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { readHumanPushImpulse } from "./internal/readHumanPushImpulse";
 import { prepareReadHumanStance } from "./internal/readHumanStance";
@@ -687,48 +686,6 @@ export namespace AutoMovieMotionHumanForce {
             ? "left"
             : "right";
     return { success: true, toward, angle, size };
-  }
-
-  /**
-   * Hold a stance against the force two performers exchange: a clinch, a tie-up,
-   * a scrum's push or a contest of arms.
-   *
-   * Use it over a standing base for a body that gives no ground. Use `respond`
-   * for a body drawn off balance, and `pull` for the one that pulls. The grips
-   * themselves are `AutoMovieMotionHumanGrip.on` or
-   * `AutoMovieMotionHumanReach.wrap`. The partner's act passes the reverse
-   * direction and the same force.
-   *
-   * By `set` the feet stand along the force and the trunk leans until the weight
-   * balances its moment about the base.
-   *
-   * Result: the root, the legs and the trunk, a plant per moved foot, and the
-   * force on the partner. Skill and seed change nothing.
-   *
-   * Modeled on Drake `ComInPolyhedronConstraint`
-   * (`multibody/inverse_kinematics/com_in_polyhedron_constraint.h` at
-   * a09e1934c7efe9350ce61edb978375f6c9386862).
-   *
-   * @param context The occurrence's context.
-   * @param props The partner, the force, where it acts, the stance and instants.
-   * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `partner`) for an
-   *   absent partner: add it. `parameter` (axis `direction`) for one with no
-   *   horizontal part: give one. `parameter` (axis `force`) for more than the
-   *   stance holds, with the greatest force: widen the stance or lower it.
-   *   `parameter` (axis `set`) for instants out of order: order `from`, `set`,
-   *   `to`.
-   * @todo Requires a prepared contact certificate for both performers' grip
-   *   sites over the force window. A target point supplies the moment arm.
-   */
-  export function paired<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanForce.IPaired<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanForce.paired",
-      [context, props],
-    );
   }
 
   /**

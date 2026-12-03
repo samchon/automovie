@@ -47,7 +47,8 @@ import { vclose } from "../../internal/vclose";
  *
  * 1. The left hand keeps a separate task prop. The right hand picks up the
  *    keeper, moves it into the palm, and picks up the selected die. The two
- *    paths stay separated while both belong to the same hand.
+ *    paths stay separated while both belong to the same hand, with both feet
+ *    remaining on their entry contacts through the trunk's reach.
  * 2. The selected die comes to rest on the table while the pinch opens and
  *    the palm digits retain their grip. An ordinary following placement uses
  *    the keeper with the same hand.
@@ -57,7 +58,7 @@ import { vclose } from "../../internal/vclose";
  *
  * @evidence contracts/development/common.md#meaningful-documentation States each item's custody and the difference between the explicit episode and ordinary pickups.
  * @evidence contracts/development/testing.md#behavioral-verification Plays the native episode, its ordinary successor, denied acquisitions, and a mounted stack through the performance entry point.
- * @evidence contracts/development/testing.md#independent-expectations Closure order determines ownership. A material box distance, wrist-local transforms, digit separation, and the authored tabletop plane and mark independently constrain each path.
+ * @evidence contracts/development/testing.md#independent-expectations Closure order determines ownership. Displayed entry feet, a material box distance, wrist-local transforms, digit separation, and the authored tabletop plane and mark independently constrain each path.
  */
 export async function test_motions_handling_selective_set_down(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -159,8 +160,25 @@ export async function test_motions_handling_selective_set_down(): Promise<void> 
   assert.deepEqual(retainedReader.holderAt!(released + step), hand);
   assert.deepEqual(retainedReader.holderAt!(action.end + step), hand);
 
+  const performer: ReturnType<typeof performance.preparePerformer> =
+    performance.preparePerformer(params.performer);
   const wrist: (t: number) => IAutoMovieResolvedBones =
-    performance.preparePerformer(params.performer).prepareBones(["leftHand", "rightHand"]);
+    performer.prepareBones(["leftHand", "rightHand"]);
+  const feet: (t: number) => IAutoMovieResolvedBones =
+    performer.prepareBones(["leftFoot", "rightFoot"]);
+  const entryFeet: IAutoMovieResolvedBones = feet(action.entryTime);
+  for (const t of [retainedGrip, selectedGrip, settled, released]) {
+    const shown: IAutoMovieResolvedBones = feet(t);
+    for (const index of [
+      AutoMovieEngineBoneIndex.leftFoot,
+      AutoMovieEngineBoneIndex.rightFoot,
+    ])
+      sameFrame(
+        AutoMovieEngineRigidTransform.bone(shown[index]!),
+        AutoMovieEngineRigidTransform.bone(entryFeet[index]!),
+        millimetre,
+      );
+  }
   function inHand(
     side: "leftHand" | "rightHand",
     prop: IAutoMovieRigidTransform,

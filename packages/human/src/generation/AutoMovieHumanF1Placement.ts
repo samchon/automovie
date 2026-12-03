@@ -73,8 +73,11 @@ export namespace AutoMovieHumanF1Placement {
    * and the rigid parts (`RIGID`) keep their reference rotations, since none of them is a joint's angle. The neutral itself is this skin
    * moved by `AutoMovieHumanF1Bind` to `AutoMovieHumanF1.neutralTarget`'s rotations.
    */
-  export const NEUTRAL: IAutoMovieHumanF1Placement.IPose = (name: string): AutoMovieMatrix3Tuple | undefined =>
-    ARTICULATED.includes(name) && !BOUND.includes(name) ? AutoMovieHumanSegmentFrame.IDENTITY : undefined;
+  export function NEUTRAL(name: string): AutoMovieMatrix3Tuple | undefined {
+    return ARTICULATED.includes(name) && !BOUND.includes(name)
+      ? AutoMovieHumanSegmentFrame.IDENTITY
+      : undefined;
+  }
 
   /**
    * The joints the skin is built on their reference mounts and turned to neutral by its bind (`AutoMovieHumanF1Bind`): the shoulder,

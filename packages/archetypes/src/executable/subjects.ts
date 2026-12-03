@@ -1,6 +1,5 @@
 import type { IAutoMovieMark, IAutoMovieTransform } from "@automovie/interface";
 import {
-  type AutoMovieRenderDrawSubjects,
   AutoMovieRenderSceneLayout,
   AutoMovieRenderThreeKind,
   type IAutoMovieRenderDrawScene,
@@ -43,10 +42,10 @@ import { archetypeQuadrupedMarks } from "./internal/archetypeQuadrupedMarks";
  * pnpm capture --subject seats --views "three-quarter@focus=set/seat-office;right@ortho@focus=set/seat-office" --marks "affordance/*"
  * ```
  */
-export const subjects: AutoMovieRenderDrawSubjects = (): Readonly<
+export function subjects(): Readonly<
   Record<string, IAutoMovieRenderDrawSubject>
-> =>
-  Object.fromEntries(
+> {
+  return Object.fromEntries(
     Object.entries(archetypeCaptureCatalog()).map(
       ([name, entry]: [string, archetypeCaptureCatalog.ISubject]): [
         string,
@@ -59,6 +58,7 @@ export const subjects: AutoMovieRenderDrawSubjects = (): Readonly<
       ],
     ),
   );
+}
 
 /*
  * Width and height of every picture drawn, pixels: square, because an archetype

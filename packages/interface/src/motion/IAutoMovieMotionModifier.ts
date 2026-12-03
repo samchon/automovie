@@ -32,15 +32,6 @@ export interface IAutoMovieMotionModifier<Channel extends string, Pose> {
   influence: IAutoMovieMotionInfluence;
 
   /**
-   * Plans what is planned once over its window, after every exclusive writer
-   * is prepared. The act calls it once, in run order. A plan it cannot make
-   * refuses the action.
-   *
-   * @param props The pose so far at any second.
-   */
-  prepare?(props: IAutoMovieMotionModifier.IPrepare<Pose>): void;
-
-  /**
    * Its target pose at a second, before the influence weighs it.
    *
    * @param props The pose so far, the second and the pose so far at any
@@ -70,22 +61,6 @@ export namespace IAutoMovieMotionModifier {
     | "layer"
     | "limit"
     | "contact";
-
-  /**
-   * What `prepare` reads.
-   *
-   * @template Pose The entity's pose.
-   */
-  export interface IPrepare<Pose> {
-    /**
-     * The pose so far (the exclusive writers and the earlier modifiers) at
-     * any second.
-     *
-     * @param t Seconds since the action's start.
-     * @returns The pose so far.
-     */
-    before(t: number): Pose;
-  }
 
   /**
    * What `write` reads.

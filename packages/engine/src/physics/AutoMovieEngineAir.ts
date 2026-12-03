@@ -1,19 +1,19 @@
 import {
+  IAutoMovieVector3,
   type IAutoMovieBallisticSolution,
   type IAutoMovieClip,
   type IAutoMovieProjectile,
   type IAutoMovieProjectileFlight,
   type IAutoMovieProjectileState,
-  IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AIR_DENSITY } from "./internal/AIR_DENSITY";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { ProjectileDragFlightImplementation } from "./internal/ProjectileDragFlightImplementation";
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineGravity } from "./AutoMovieEngineGravity";
+import { AIR_DENSITY } from "./internal/AIR_DENSITY";
+import { ProjectileDragFlightImplementation } from "./internal/ProjectileDragFlightImplementation";
 
 /**
  * The air's one owner: the density every drag law reads when its caller states
@@ -143,7 +143,9 @@ export namespace AutoMovieEngineAir {
               duration,
             ),
           };
-    const at: (t: number) => IAutoMovieProjectileState = prepareProjectile(flight);
+    const at: (t: number) => IAutoMovieProjectileState = prepareProjectile(
+      flight,
+    );
     const count: number = Math.max(1, Math.round(duration * fps));
     const times: number[] = [];
     const pos: number[] = [];
@@ -232,20 +234,20 @@ export namespace AutoMovieEngineAir {
       return (
         target: IAutoMovieVector3,
       ): IAutoMovieBallisticSolution | null => {
-        const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          target,
-          origin,
-        );
-        const range: number = AutoMovieEngineVector3.length(delta);
-        if (range < 1e-9) return null;
-        return {
-          velocity: AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.normalize(delta),
-            speed,
-          ),
-          time: range / speed,
-        };
+      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        target,
+        origin,
+      );
+      const range: number = AutoMovieEngineVector3.length(delta);
+      if (range < 1e-9) return null;
+      return {
+        velocity: AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.normalize(delta),
+          speed,
+        ),
+        time: range / speed,
       };
+    };
 
     const up: IAutoMovieVector3 = AutoMovieEngineVector3.scale(gravity, -1 / g); // unit "up" (against gravity)
     const s2: number = speed * speed;

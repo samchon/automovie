@@ -22,10 +22,11 @@ import { prepareHumanFrame } from "./prepareHumanFrame";
  * it holds no limb goal.
  *
  * The parts are joined, ordered and their frames prepared once; a second only
- * evaluates them.
+ * evaluates them. A known action end admits its terminal sample.
  */
 export function prepareHumanBeneath(
   context: IAutoMovieMotionHumanActionContext,
+  end: number = Infinity,
 ): (t: number) => IAutoMovieMotionHumanPosture {
   const under: IAutoMovieMotionHumanPosture = posed(
     context.entry.pose,
@@ -38,7 +39,7 @@ export function prepareHumanBeneath(
   const motion: IAutoMovieMotionHumanPrepared = {
     ...joined,
     tracks: orderHumanTracks(joined.tracks, joined.inputs),
-    end: Infinity,
+    end,
     interrupts: {},
   };
   const frames: readonly IBeneathInput[] = joined.inputs.map(

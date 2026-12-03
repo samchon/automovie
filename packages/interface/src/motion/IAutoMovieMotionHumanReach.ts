@@ -1,15 +1,13 @@
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
-import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
-import type { IAutoMovieMotionHumanArmAngles } from "./IAutoMovieMotionHumanArmAngles";
-import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionGoal } from "./IAutoMovieMotionGoal";
+import type { IAutoMovieMotionHumanArmAngles } from "./IAutoMovieMotionHumanArmAngles";
 import type { IAutoMovieMotionHumanArmCarry } from "./IAutoMovieMotionHumanArmCarry";
+import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
 import type { IAutoMovieMotionHumanClearance } from "./IAutoMovieMotionHumanClearance";
 import type { IAutoMovieMotionHumanClearanceOwn } from "./IAutoMovieMotionHumanClearanceOwn";
 import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
@@ -17,6 +15,8 @@ import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffec
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type {
   IAutoMovieMotionHumanReachForearmLevel,
 } from "./IAutoMovieMotionHumanReachForearmLevel";
@@ -47,6 +47,7 @@ import type {
 import type {
   IAutoMovieMotionHumanReachTraceStage,
 } from "./IAutoMovieMotionHumanReachTraceStage";
+import type { IAutoMovieSuperposeMinimumJerk } from "./IAutoMovieSuperposeMinimumJerk";
 
 /**
  * Contracts of reaching (`AutoMovieMotionHumanReach`): an arm or a leg moved
@@ -224,6 +225,13 @@ export namespace IAutoMovieMotionHumanReach {
     side: AutoMovieHumanSide;
     /** The goal struck. */
     goal: IAutoMovieMotionHumanEffectorGoal;
+    /**
+     * Optional world-space corrections to the committed goal, in order of
+     * increasing start seconds. Each starts at or after the strike opens and
+     * finishes at the contact second. The combined displacement carries
+     * through and releases on the return.
+     */
+    corrections?: readonly IAutoMovieSuperposeMinimumJerk.IUnit[];
     /**
      * What sets the speed at contact: a stated speed, or a released prop's
      * launch.

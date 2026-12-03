@@ -79,6 +79,16 @@ export namespace treeClimbRouteForms {
     },
   };
 
+  /** Both legs draw up onto the branch before the hands let go of it. */
+  export const BRANCH_TRANSFER: IAutoMovieMotionHumanLieDown.IPose = {
+    ...HOOK,
+    joints: {
+      ...HOOK.joints,
+      rightUpperLeg: HOOK.joints.leftUpperLeg!,
+      rightLowerLeg: HOOK.joints.leftLowerLeg!,
+    },
+  };
+
   /*
    * The astride sitting pose: the thighs spread over the branch, the shins
    * hanging, the hands forward on it (provisional).

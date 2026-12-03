@@ -15,7 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { pendingKernel } from "../internal/pendingKernel";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
@@ -364,8 +363,8 @@ export namespace AutoMovieEngineMotionBallistic {
     /**
      * Fixed visual attitude; a state carries no rotation when absent.
      *
-     * @todo Velocity alignment and authored axial spin need rotation rules
-     *   through the impact and rest segments.
+     * The rebound reader admits `fixed` attitude. Prepare a single free leg
+     * with `prepareFlight` when the attitude turns about a fixed axis.
      */
     attitude?: IAutoMovieProjectile.IAttitude;
   }
@@ -422,10 +421,11 @@ export namespace AutoMovieEngineMotionBallistic {
    *
    * @param flight The flight.
    * @returns The prepared flight.
-   * @throws {RangeError} If spin or its plane friction is outside its domain,
-   *   or lift cannot be prepared over a representable finite span. Positive
-   *   drag also refuses wind, plane impacts, active lift, nonfixed attitude,
-   *   nonpositive or unbounded radius and spans outside the prepared interval.
+   * @throws {RangeError} If visual attitude is nonfixed, spin or plane friction
+   *   is outside its domain, or lift cannot be prepared over a representable
+   *   finite span. Positive drag additionally requires still air, no plane
+   *   impacts or active lift, a positive finite radius and a span within the
+   *   prepared interval.
    */
   export function prepare(flight: IFlight): IPrepared {
     const { attitude, drag, end, spin, radius }: IFlight = flight;
@@ -436,13 +436,8 @@ export namespace AutoMovieEngineMotionBallistic {
       drag.density !== 0
         ? drag
         : undefined;
-    if (attitude !== undefined && attitude.kind !== "fixed") {
-      if (activeDrag !== undefined)
-        throw new RangeError(
-          "Ball flight with drag requires fixed visual attitude.",
-        );
-      return pendingKernel("AutoMovieEngineMotionBallistic.prepare", [flight]);
-    }
+    if (attitude !== undefined && attitude.kind !== "fixed")
+      throw new RangeError("Ball flight requires fixed visual attitude.");
     const rotation: IAutoMovieQuaternion | undefined =
       attitude === undefined
         ? undefined
@@ -511,7 +506,9 @@ export namespace AutoMovieEngineMotionBallistic {
       const span: number = Math.max(0, remaining);
       const candidates: readonly IUnitPlane[] = k < 256 ? planes : [];
       const spinAt: ((t: number) => IAutoMovieVector3) | undefined =
-        angular === undefined ? undefined : prepareBallisticSpin(angular, halflife);
+        angular === undefined
+          ? undefined
+          : prepareBallisticSpin(angular, halflife);
       const liftRate: IAutoMovieVector3 | undefined =
         factor === 0 || angular === undefined
           ? undefined
@@ -797,7 +794,10 @@ export namespace AutoMovieEngineMotionBallistic {
     const g: number = AutoMovieEngineVector3.length(gravity);
     const up: IAutoMovieVector3 = AutoMovieEngineVector3.scale(gravity, -1 / g);
     return (from: IAutoMovieVector3, to: IAutoMovieVector3): ILaunch | null => {
-      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
+      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        to,
+        from,
+      );
       const h: number = AutoMovieEngineVector3.dot(delta, up);
       const across: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
         delta,

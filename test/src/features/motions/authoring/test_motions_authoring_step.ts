@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
@@ -38,14 +37,12 @@ import { vclose } from "../../internal/vclose";
  *
  * Scenarios:
  *
- * 1. `toward` a frame 1.5 m ahead, over a window of `Base.route`'s seconds
- *    after a 0.4 s wait, steps exactly as `Base.travel` over the same route
- *    and window: the root and both leg goals agree at every sample up to the
- *    arrival (after it toward holds the arrival stance, travel stands); the arms
- *    stay the base's; the last footfall falls `route.lastFootfall` after
- *    `from`.
+ * 1. `toward` a frame 1.5 m ahead after a 0.4 s wait, yields the same
+ *    root and ankles as `locomote` over the same native walk. The arms hold
+ *    during the wait and swing while walking. All heel strikes occur at
+ *    their measured seconds after the wait.
  * 2. `toward` refuses a window 1 µs shorter than the steps with `parameter`
- *    (axis `to`), feasible from `from + seconds`, and accepts the exact one.
+ *    (axis `end`), feasible from the opening plus the measured duration.
  * 3. `capture` of a 5 N·s push is absorbed: the part has no primitive and no
  *    event. A 1500 N·s push is beyond capture (`base`, axis `impulse`), its
  *    feasible maximum the largest push caught: 1 µN·s inside it is caught and
@@ -63,7 +60,7 @@ import { vclose } from "../../internal/vclose";
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each member's decision, its timing, its geometry and its refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Composes each Step part over the entered base through the public act and reads postures, events, defaults and refusals.
- * @evidence contracts/development/testing.md#independent-expectations Expectations come from other public owners (Base.route and travel, Reach.measure, Defaults), the documented step period and the stair's risers, never stored outputs.
+ * @evidence contracts/development/testing.md#independent-expectations The authored wait fixes the first instant and the target fixes the route. The measurement and locomotion commands independently expose the same schedule and placed gait. Capture timing follows the documented step period.
  */
 export async function test_motions_authoring_step(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -73,11 +70,15 @@ export async function test_motions_authoring_step(): Promise<void> {
   );
   const entry = context.entry;
 
-  // 1: toward agrees with Base.travel over the same route and window.
-  const target: IAutoMovieMotionFrameTarget = world({ x: 0, y: 0, z: 1.5 });
-  const route: IAutoMovieMotionHumanBase.IRoute = { target };
-  const routed: IAutoMovieMotionHumanBase.IRouted =
-    AutoMovieMotionHumanBase.route(context, route);
+  // 1: toward and locomote place the same native walk.
+  const arrival: IAutoMovieVector3 = { x: 0, y: 0, z: 1.5 };
+  const target: IAutoMovieMotionFrameTarget = world(arrival);
+  const route: IAutoMovieMotionHumanStep.IMeasureLocomote = {
+    mode: "walk", path: [arrival], face: 0,
+  };
+  const routed: IAutoMovieMotionHumanStep.ILocomoteMeasure =
+    AutoMovieMotionHumanStep.measureLocomote(context, route);
+  if (!routed.success) throw new Error(routed.reason);
   const window = (length: number) =>
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -98,7 +99,7 @@ export async function test_motions_authoring_step(): Promise<void> {
     AutoMovieMotionHumanStep.toward(context, towardProps);
   const stepped: ReadPosture = act(context, phases, [towardPart]);
   const base: ReadPosture = act(context, phases, []);
-  const travelled = act(context, phases, [], AutoMovieMotionHumanBase.travel(
+  const travelled: ReadPosture = act(context, phases, [], AutoMovieMotionHumanStep.locomote(
     context, { ...route, phases, start: "go", end: "rest" },
   ));
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
@@ -113,20 +114,18 @@ export async function test_motions_authoring_step(): Promise<void> {
   const samples: number[] = [];
   for (let t: number = 0; t <= phases.end + 1e-12; t += 1 / 30) samples.push(t);
   TestValidator.predicate(
-    "toward leaves the arms to the base",
-    samples.every(
-      (t) =>
-        (["leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm"] as const)
-          .every((bone) => JSON.stringify(stepped(t).joints[bone]) === JSON.stringify(base(t).joints[bone])),
-    ),
+    "toward holds the entry arms during the wait and swings them while stepping",
+    unchangedArms(stepped(from / 2), base(from / 2)) &&
+      samples.some((t: number): boolean => t > from && t < from + routed.duration &&
+        !unchangedArms(stepped(t), base(t))),
   );
-  const footfall: number | undefined = towardPart.events.find(
-    (e) => e.name === "lastFootfall",
-  )?.time;
+  const strikes = towardPart.events.filter(({ name }) => /HeelStrike\d+$/.test(name));
   TestValidator.predicate(
-    "toward's last footfall falls the route's after from",
-    footfall !== undefined &&
-      nclose(footfall - from, routed.lastFootfall, 1e-9),
+    "toward places every measured heel strike after its opening",
+    strikes.length === routed.footfalls.length &&
+      strikes.every(({ name, time }, i): boolean =>
+        name.startsWith(routed.footfalls[i]!.side) &&
+        nclose(time - from, routed.footfalls[i]!.time, 1e-9)),
   );
 
   // 2: toward's window.
@@ -136,9 +135,9 @@ export async function test_motions_authoring_step(): Promise<void> {
     () => AutoMovieMotionHumanStep.toward(context, { ...towardProps, phases: short }),
   );
   TestValidator.predicate(
-    "toward refuses a window shorter than its steps on to",
+    "toward refuses a window shorter than its steps on end",
     tooShort?.kind === "parameter" &&
-      tooShort.axis === "to" &&
+      tooShort.axis === "end" &&
       tooShort.feasible?.kind === "range" &&
       nclose(tooShort.feasible.minimum ?? NaN, short.time("go") + routed.duration, 1e-9),
   );
@@ -300,10 +299,9 @@ export async function test_motions_authoring_step(): Promise<void> {
     samples.map((t) => JSON.stringify(stepped(t))),
   );
 
-  // 1, continued: toward and Base.travel step alike up to the arrival; after
-  // it toward holds the arrival stance and travel stands quietly on it.
+  // 1, continued: both commands use the same placed native gait.
   TestValidator.predicate(
-    "toward steps as Base.travel does",
+    "toward steps as locomote does",
     samples.filter((t) => t <= from + routed.duration).every((t) => {
       const a = stepped(t);
       const b = travelled(t);
@@ -314,6 +312,15 @@ export async function test_motions_authoring_step(): Promise<void> {
       );
     }),
   );
+}
+
+/** Compare the four swinging joints to the posture beneath the walk. */
+function unchangedArms(
+  shown: IAutoMovieMotionHumanPosture,
+  beneath: IAutoMovieMotionHumanPosture,
+): boolean {
+  return (["leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm"] as const)
+    .every((bone): boolean => JSON.stringify(shown.joints[bone]) === JSON.stringify(beneath.joints[bone]));
 }
 
 /**

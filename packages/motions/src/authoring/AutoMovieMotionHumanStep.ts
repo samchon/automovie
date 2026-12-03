@@ -129,7 +129,6 @@ export namespace AutoMovieMotionHumanStep {
    * declares these as its `interrupts`. No refusal.
    *
    * @returns The walk's cut table.
-   * @todo Delete once a template's descriptor declares its cuts and yields.
    */
   export function cuts(): IAutoMovieMotionHumanActionLaw["interrupts"] {
     return walkCuts;
@@ -141,7 +140,6 @@ export namespace AutoMovieMotionHumanStep {
    * its `yields`. No refusal.
    *
    * @returns The walk's yielded channels.
-   * @todo Delete once a template's descriptor declares its cuts and yields.
    */
   export function yields(): IAutoMovieMotionHumanActionLaw["yields"] {
     return WALK_YIELDS;
@@ -1190,17 +1188,23 @@ export namespace AutoMovieMotionHumanStep {
    * during gait initiation. `end` sets the latest allowed arrival.
    * Use {@link prepareLocomote} to get the duration before timing the phases.
    *
-   * @param context The occurrence's context. Enter standing on both feet for
-   *   a turn, reversal, run, or separately faced gait.
+   * A moving stepped entry starts at the cut second with at least one ground
+   * plant and its first leg in the incoming direction. The command checks
+   * that the new gait can preserve the displayed hips, ankles and support.
+   * Explicit turns use steps. Facing uses the path, a fixed yaw or a fixed
+   * world point. The stepped gait accepts `stop: "rest"` and a level floor.
+   *
+   * @param context The occurrence's context. Enter standing on both feet
+   *   when starting a stepped gait from rest.
    * @param props The mode, route in world metres, and window on the phases.
    * @returns The prepared base part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` for a raised foot or a
-   *   non-standing entry to the stepped gait. `parameter` for an unsupported
-   *   option, speed outside the gait's range, or an end before settlement.
-   *   `reach` on `path` when an obstacle blocks the stepped route.
-   * @todo Add prone, hop, skip and gallop, live facing, explicit pivot
-   *   and spin, moving boundaries, fitted terrain, load, in-place running
-   *   cycles, and a chosen lead for stepped gaits.
+   * @throws {AutoMovieMotionHumanRefusal} `base` for a non-standing stepped
+   *   entry or a raised foot at rest; `cut` for a moving entry whose opening,
+   *   displayed pose or ground plant the gait cannot carry; `parameter` for
+   *   unsupported options, a first leg against the incoming direction, speed
+   *   outside the gait's range, or an end before settlement; `reach` on `path`
+   *   when an obstacle blocks the stepped route or `lead` when that foot would
+   *   cross the foot it stands on.
    */
   export function locomote<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

@@ -1,6 +1,7 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieGaitTable,
+  IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
   IAutoMovieMotionLeggedFailure,
@@ -28,7 +29,7 @@ import { leggedTable } from "./leggedTable";
  * nothing after the departure.
  *
  * A trajectory that ends moving ends its stride clock with it
- * (`AutoMovieEngineMotionCycle.fromDistance` reads no distance past the end),
+ * (`AutoMovieEngineMotionCycle.prepareFromDistance` reads no distance past the end),
  * though the gait goes on past the take. There each touchdown and lift-off past
  * the end is the clock's turn run on at its period at the end, so a foot in the
  * air at the end swings toward the landing its gait gives it, as a legged
@@ -49,6 +50,11 @@ export namespace leggedStances {
     reading: leggedTable.IReading<Gait, Effector>;
     strides: readonly leggedStrides.IStride<Gait>[];
     trajectory: IAutoMovieMotionTrajectory.IPlan;
+  }
+
+  interface IContinuation {
+    turns: number;
+    period: number;
   }
 
   export function plan<Gait extends string, Effector extends string>(
@@ -73,13 +79,21 @@ export namespace leggedStances {
     // its period at the end; past one that stops, it never turns again.
     const finish: number = trajectory.knots[trajectory.knots.length - 1]!;
     const moving: boolean = trajectory.at(finish).speed > 0;
+    const continuations: Map<IAutoMovieMotionCycle.IPlannedDistance, IContinuation> =
+      new Map();
     function when(stride: leggedStrides.IStride<Gait>, turn: number): number {
-      const t: number = stride.cycle.when(turn);
+      const { cycle }: leggedStrides.IStride<Gait> = stride;
+      const t: number = cycle.when(turn);
       if (t !== Infinity || !moving) return t;
-      return (
-        finish +
-        (turn - stride.cycle.turns(finish)) * stride.cycle.period(finish)
-      );
+      let continuation: IContinuation | undefined = continuations.get(cycle);
+      if (continuation === undefined) {
+        continuation = {
+          turns: cycle.turns(finish),
+          period: cycle.periodAtEnd(),
+        };
+        continuations.set(cycle, continuation);
+      }
+      return finish + (turn - continuation.turns) * continuation.period;
     }
 
     const during: (t: number) => leggedStrides.IStride<Gait> =

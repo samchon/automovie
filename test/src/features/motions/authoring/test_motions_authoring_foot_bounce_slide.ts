@@ -230,7 +230,8 @@ async function checkSoleSlide(): Promise<void> {
  *    Released, peak, hold and half-ramp reads replay out of order.
  * 2. The prepared part publishes the articulation, contact and hold events.
  * 3. The heel, ball and toe return to their entry points before the track ends.
- *    At the exact end, the evaluator shows the direct joints beneath the track.
+ *    The motion's final second keeps that release, while the same track end
+ *    inside a longer motion gives way to the direct joints beneath it.
  * 4. An incompatible drive, overlapping holds, travel past the hinge limit and
  *    a displaced plate refuse.
  */
@@ -299,10 +300,18 @@ async function checkHingedPedal(): Promise<void> {
   }
   const beforeEnd: IAutoMovieMotionHumanFoot.ISocket[] = show(insideEnd);
   const atEnd: IAutoMovieMotionHumanFoot.ISocket[] = show(phases.end);
+  const extended = AutoMovieMotionHumanEvaluator.prepareRead(body, {
+    ...motion,
+    end: phases.end + 0.25,
+  });
+  const atInteriorEnd: IAutoMovieMotionHumanFoot.ISocket[] = sockets(
+    extended(phases.end, [], undefined, beneath),
+  );
   const direct: IAutoMovieMotionHumanFoot.ISocket[] = sockets({ ...beneath, limbs: {} });
   for (const [i, { socket, point }] of released.entries()) {
     assert(vclose(beforeEnd[i]!.point, point, tolerance), `${socket} at release`);
-    assert(vclose(atEnd[i]!.point, direct[i]!.point, tolerance), `${socket} beneath at the exact end`);
+    assert(vclose(atEnd[i]!.point, point, tolerance), `${socket} held at the motion's end`);
+    assert(vclose(atInteriorEnd[i]!.point, direct[i]!.point, tolerance), `${socket} beneath at the interior track end`);
   }
   assert.deepEqual(part.events, [
     { name: "down1", time: 0.5 }, { name: "up1", time: 0.75 },

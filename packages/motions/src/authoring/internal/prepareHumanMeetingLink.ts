@@ -114,10 +114,13 @@ export function prepareHumanMeetingLink<Instant extends string>(
       2 * upperArm * forearm * Math.cos((margin.value * Math.PI) / 180),
   );
   const beneath: (t: number) => IAutoMovieMotionHumanPosture =
-    prepareHumanBeneath(follow === undefined ? context : {
-      ...context,
-      beneath: [...(context.beneath ?? []), follow.part],
-    });
+    prepareHumanBeneath(
+      follow === undefined ? context : {
+        ...context,
+        beneath: [...(context.beneath ?? []), follow.part],
+      },
+      phases.end,
+    );
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(body);
   const footfalls: readonly number[] = follow === undefined

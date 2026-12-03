@@ -127,17 +127,19 @@ export namespace AutoMovieMotionHumanWarp {
     const mask: IAutoMovieMotionWarp.IMask | undefined = admitted(props.mask);
     const mode: IAutoMovieMotionWarp.Mode = props.mode ?? "displace";
     const rate: number = mask?.rotationRate ?? 1;
-    const placed: IRootReader = prepareRootAt(context, end);
+    const beneath: (t: number) => IAutoMovieMotionHumanPosture =
+      prepareHumanBeneath(context);
+    const placed: IRootReader = prepareRootAt(context, end, beneath);
     function path(t: number): IAutoMovieVector3 {
       return placed.at(t).position;
     }
-    const landed: IAutoMovieVector3 = path(landTime);
-    const landing: IAutoMovieRigidTransform = prepareHumanFrame(
-      context,
-      props.point ?? { type: "root" },
-    )().at(landTime);
+    const landed: IAutoMovieRigidTransform = placed.at(landTime);
+    const landing: IAutoMovieRigidTransform =
+      props.point === undefined
+        ? landed
+        : prepareHumanFrame(context, props.point)(beneath).at(landTime);
     const pivoted: IAutoMovieVector3 | undefined =
-      props.point === undefined ? undefined : landed;
+      props.point === undefined ? undefined : landed.position;
     const opening: IAutoMovieVector3 = path(start);
     const skew: ((t: number) => number) | undefined =
       mode === "skew"
@@ -146,7 +148,7 @@ export namespace AutoMovieMotionHumanWarp {
     const target: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
       context,
       props.target,
-    )().at;
+    )(beneath).at;
     const displacement: ReturnType<
       typeof AutoMovieEngineMotionWarp.prepareDisplacement
     > = AutoMovieEngineMotionWarp.prepareDisplacement(mask, pivoted);
@@ -157,7 +159,7 @@ export namespace AutoMovieMotionHumanWarp {
     const moved: IMovedReader = prepareMoved({
       mode,
       opening,
-      landing: landed,
+      landing: landed.position,
       skew,
       start,
       end: landTime,
@@ -863,6 +865,7 @@ interface IRootTrack {
 function prepareRootAt(
   context: IAutoMovieMotionHumanActionContext,
   end: number,
+  beneath: (t: number) => IAutoMovieMotionHumanPosture,
 ): IRootReader {
   const parts: readonly IAutoMovieMotionHumanPreparedPart[] =
     context.beneath ?? [];
@@ -875,8 +878,6 @@ function prepareRootAt(
     position: context.entry.posture.root,
     rotation: humanPostureHeading(context.entry.posture),
   };
-  const under: (t: number) => IAutoMovieMotionHumanPosture =
-    prepareHumanBeneath(context);
   const tracks: readonly IRootTrack[] = parts
     .flatMap(
       (
@@ -890,7 +891,7 @@ function prepareRootAt(
               {
                 track,
                 read: (t: number): IAutoMovieRigidTransform =>
-                  humanFrameScope.root(under(t)),
+                  humanFrameScope.root(beneath(t)),
               },
             ]
           : [];

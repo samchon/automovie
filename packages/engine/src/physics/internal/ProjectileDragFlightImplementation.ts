@@ -21,10 +21,6 @@ export namespace ProjectileDragFlightImplementation {
 
   const START_SEARCH: unique symbol = Symbol();
 
-  interface IUnrestrictedFlight extends IAutoMovieProjectileFlight {
-    [START_SEARCH](through: number): ISearch;
-  }
-
   /** Dense output used while resolving an individual finite contact search. */
   export interface ISearch {
     readonly flight: IAutoMovieProjectileFlight;
@@ -340,6 +336,10 @@ export namespace ProjectileDragFlightImplementation {
     return Object.defineProperty(unrestricted, START_SEARCH, {
       value: startSearch,
     });
+  }
+
+  interface IUnrestrictedFlight extends IAutoMovieProjectileFlight {
+    [START_SEARCH](through: number): ISearch;
   }
 
   /*

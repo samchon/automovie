@@ -9,12 +9,17 @@ export function humanCustodyGrip(
   prop: string,
   start: number,
   end: number,
+  followDisplayedHand?: true,
 ): IAutoMovieMotionHumanContactWindow {
   return {
     part: `${side}Hand`,
     kind: "grip",
     start,
     end,
-    support: { kind: "prop", subject: prop },
+    support: {
+      kind: "prop",
+      subject: prop,
+      ...(followDisplayedHand === undefined ? {} : { followDisplayedHand }),
+    },
   };
 }

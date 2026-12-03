@@ -8,24 +8,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEngineAir } from "../AutoMovieEngineAir";
 import { ProjectileDragFlightImplementation } from "./ProjectileDragFlightImplementation";
 import { resolveProjectileTangent } from "./resolveProjectileTangent";
-import { AutoMovieEngineAir } from "../AutoMovieEngineAir";
 
 /*
  * Private implementation of the projectile operation and its related readers.
  */
 export namespace ProjectileContinueImplementation {
-  const WIND_CLOCK: unique symbol = Symbol("projectile continuation wind clock");
-
-  type Wind = NonNullable<IAutoMovieProjectile.IDrag["wind"]>;
-
-  interface IWindClock {
-    readonly field: Wind;
-    readonly start: number;
-  }
-
-  type IPlacedWind = Wind & { readonly [WIND_CLOCK]?: IWindClock };
+  const WIND_CLOCK: unique symbol = Symbol(
+    "projectile continuation wind clock",
+  );
 
   /*
    * What a projectile does after a contact, by the outcome the caller decided:
@@ -262,6 +255,15 @@ export namespace ProjectileContinueImplementation {
       }
     };
   }
+
+  type Wind = NonNullable<IAutoMovieProjectile.IDrag["wind"]>;
+
+  interface IWindClock {
+    readonly field: Wind;
+    readonly start: number;
+  }
+
+  type IPlacedWind = Wind & { readonly [WIND_CLOCK]?: IWindClock };
 
   /*
    * A projectile's state; an invalid projectile's refusal comes where its state

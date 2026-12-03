@@ -377,43 +377,4 @@ export namespace IAutoMovieMotionHumanForce {
     /** The second the heading is read, since the action's start; 0 when absent. */
     time?: number;
   }
-
-  /**
-   * A stance held against the force exchanged with a partner (`paired`).
-   *
-   * @template Instant The instants the phases name.
-   */
-  export interface IPaired<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The partner's subject. */
-    partner: string;
-
-    /** Where the two press or pull: the point between the grips. */
-    at: IAutoMovieMotionFrameTarget;
-
-    /** The horizontal direction of the force on this performer, unit, world. */
-    direction: IAutoMovieVector3;
-
-    /** Newtons on this performer, 0 or more; its partner takes the reverse. */
-    force: number;
-
-    /**
-     * How the feet stand: one ahead along the force, side by side, or left
-     * where they entered; `staggered` when absent.
-     */
-    stance?: "staggered" | "square" | "entry";
-
-    /** The stance starts to form. */
-    start: Instant;
-
-    /** The stance is set and the whole force acts. */
-    set: Instant;
-
-    /** The force ends. */
-    end: Instant;
-  }
 }

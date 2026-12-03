@@ -1,5 +1,9 @@
-import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieGripKind } from "../model/AutoMovieGripKind";
+import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type {
   IAutoMovieMotionFrameTargetSite,
 } from "./IAutoMovieMotionFrameTargetSite";
@@ -9,12 +13,16 @@ import type {
 import type {
   IAutoMovieMotionHumanCustodyAimAt,
 } from "./IAutoMovieMotionHumanCustodyAimAt";
+import type { IAutoMovieMotionHumanCustodyAimSpeed } from "./IAutoMovieMotionHumanCustodyAimSpeed";
 import type {
   IAutoMovieMotionHumanCustodyAimVelocity,
 } from "./IAutoMovieMotionHumanCustodyAimVelocity";
+import type { IAutoMovieMotionHumanCustodyDeflect } from "./IAutoMovieMotionHumanCustodyDeflect";
 import type {
   IAutoMovieMotionHumanCustodyMount,
 } from "./IAutoMovieMotionHumanCustodyMount";
+import type { IAutoMovieMotionHumanCustodyPushForce } from "./IAutoMovieMotionHumanCustodyPushForce";
+import type { IAutoMovieMotionHumanCustodyPushWeight } from "./IAutoMovieMotionHumanCustodyPushWeight";
 import type {
   IAutoMovieMotionHumanCustodyRebound,
 } from "./IAutoMovieMotionHumanCustodyRebound";
@@ -36,16 +44,8 @@ import type {
 import type {
   IAutoMovieMotionHumanCustodyWear,
 } from "./IAutoMovieMotionHumanCustodyWear";
-import type { IAutoMovieMotionHumanCustodyAimSpeed } from "./IAutoMovieMotionHumanCustodyAimSpeed";
-import type { IAutoMovieMotionHumanCustodyDeflect } from "./IAutoMovieMotionHumanCustodyDeflect";
-import type { IAutoMovieMotionHumanCustodyPushForce } from "./IAutoMovieMotionHumanCustodyPushForce";
-import type { IAutoMovieMotionHumanCustodyPushWeight } from "./IAutoMovieMotionHumanCustodyPushWeight";
+import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
-import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
-import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanHandover } from "./IAutoMovieMotionHumanHandover";
 import type { IAutoMovieMotionHumanMeeting } from "./IAutoMovieMotionHumanMeeting";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
@@ -428,6 +428,12 @@ export namespace IAutoMovieMotionHumanCustody {
     time: Instant;
     /** Where the prop goes. */
     aim: IAim<Instant>;
+    /**
+     * The rigid grip's prepared pose has no live frame dependency. The placed
+     * performance can then attach the prop directly to the displayed hand when
+     * the grip spans one eligible action.
+     */
+    followDisplayedHand?: true;
   }
 
   /**

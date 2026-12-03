@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTravelLeaf,
-  IAutoMovieMotionHumanTemplate,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -58,127 +57,126 @@ export namespace HumanTravelLeaf {
   /*
    * Open a door by its handle and hold it for the action's duration.
    */
-  export const openDoor: IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanTravelLeaf.IParams> =
-      (
-        context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelLeaf.IParams>,
-      ): IAutoMovieMotionHumanPrepared => {
-        const p: IAutoMovieMotionHumanTravelLeaf.IParams = context.params;
-        const side: AutoMovieHumanSide = p.hand ?? "right";
-        const door: IAutoMovieMotionHumanPropReader = context.prop(p.door);
-        if (door.prop.points[p.handle] === undefined)
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "affordance",
-            axis: "handle",
-            value: p.handle,
-            feasible: {
-              kind: "alternatives",
-              values: Object.keys(door.prop.points),
-            },
-            reason: `${p.door} has no point ${p.handle} to take hold of`,
-            fix: "name one of the door's points",
-          });
-        const handle: IAutoMovieMotionFrameTargetSite = {
-          type: "site",
-          entity: p.door,
-          site: p.handle,
-        };
+  export function openDoor(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelLeaf.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const p: IAutoMovieMotionHumanTravelLeaf.IParams = context.params;
+    const side: AutoMovieHumanSide = p.hand ?? "right";
+    const door: IAutoMovieMotionHumanPropReader = context.prop(p.door);
+    if (door.prop.points[p.handle] === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "handle",
+        value: p.handle,
+        feasible: {
+          kind: "alternatives",
+          values: Object.keys(door.prop.points),
+        },
+        reason: `${p.door} has no point ${p.handle} to take hold of`,
+        fix: "name one of the door's points",
+      });
+    const handle: IAutoMovieMotionFrameTargetSite = {
+      type: "site",
+      entity: p.door,
+      site: p.handle,
+    };
 
-        // The reach: from the entering hand to the handle, onto a target as
-        // wide as the handle's grip (its aperture, or the hand's breadth).
-        const affordance: IAutoMovieAffordance | undefined =
-          door.prop.affordances?.find(
-            (a: IAutoMovieAffordance): boolean => a.id === p.handle,
-          );
-        const reach: number = AutoMovieEngineVector3.distance(
-          AutoMovieMotionHumanFrame.prepareAt(context, {
-            target: { type: "link", link: `${side}Hand` },
-          })(0).position,
-          AutoMovieMotionHumanFrame.prepareAt(context, { target: handle })(0).position,
-        );
-        const phases: IAutoMovieMotionHumanPhases<Instant> =
-          AutoMovieMotionHumanPhases.sequence(context, {
-            phases: [
-              {
-                name: "reach",
-                length: {
-                  type: "aimed",
-                  reach,
-                  target:
-                    affordance?.aperture ?? context.body.measure.handBreadth,
-                },
-                event: false,
-              },
-              { name: "held", length: { type: "at", time: p.duration } },
-            ],
-          });
-        if (!(phases.time("held") < p.duration))
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "parameter",
-            axis: "duration",
-            value: p.duration,
-            feasible: {
-              kind: "range",
-              minimum: phases.time("held"),
-              maximum: null,
-              unit: "s",
-              open: "minimum",
+    // The reach: from the entering hand to the handle, onto a target as
+    // wide as the handle's grip (its aperture, or the hand's breadth).
+    const affordance: IAutoMovieAffordance | undefined =
+      door.prop.affordances?.find(
+        (a: IAutoMovieAffordance): boolean => a.id === p.handle,
+      );
+    const reach: number = AutoMovieEngineVector3.distance(
+      AutoMovieMotionHumanFrame.prepareAt(context, {
+        target: { type: "link", link: `${side}Hand` },
+      })(0).position,
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: handle })(0).position,
+    );
+    const phases: IAutoMovieMotionHumanPhases<Instant> =
+      AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [
+          {
+            name: "reach",
+            length: {
+              type: "aimed",
+              reach,
+              target:
+                affordance?.aperture ?? context.body.measure.handBreadth,
             },
-            reason: `the hand reaches the handle ${phases.time("held").toFixed(3)} s in, so a door held for ${p.duration} s is never held`,
-            fix: "hold the door longer",
-          });
-        // Standing while the arm holds the handle from there; walking round
-        // with the leaf, the take's stance kept in its frame, once standing
-        // would lose it.
-        AutoMovieMotionHumanBase.requireStanding(context);
-        const standing: IAutoMovieMotionHumanActionPlan = {
-          ...prepareStand({ ...context, params: {} })(phases.end),
-          events: [],
-        };
-        const walked: IAutoMovieMotionHumanActionPlan | null =
-          humanTravelLeafWalk.plan(context, {
-            duration: phases.end,
-            take: phases.time("held"),
-            handle,
+            event: false,
+          },
+          { name: "held", length: { type: "at", time: p.duration } },
+        ],
+      });
+    if (!(phases.time("held") < p.duration))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "duration",
+        value: p.duration,
+        feasible: {
+          kind: "range",
+          minimum: phases.time("held"),
+          maximum: null,
+          unit: "s",
+          open: "minimum",
+        },
+        reason: `the hand reaches the handle ${phases.time("held").toFixed(3)} s in, so a door held for ${p.duration} s is never held`,
+        fix: "hold the door longer",
+      });
+    // Standing while the arm holds the handle from there; walking round
+    // with the leaf, the take's stance kept in its frame, once standing
+    // would lose it.
+    AutoMovieMotionHumanBase.requireStanding(context);
+    const standing: IAutoMovieMotionHumanActionPlan = {
+      ...prepareStand({ ...context, params: {} })(phases.end),
+      events: [],
+    };
+    const walked: IAutoMovieMotionHumanActionPlan | null =
+      humanTravelLeafWalk.plan(context, {
+        duration: phases.end,
+        take: phases.time("held"),
+        handle,
+        side,
+        standing,
+      });
+    const base: IAutoMovieMotionHumanActionPlan = walked ?? standing;
+    const preparedBase = prepareHumanPlan(planHumanAction(base, context));
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      interrupts: AutoMovieMotionHumanCut.table({
+        rows: [
+          { target: "walk", window: { start: 0, end: 1 }, blend: "deliberate" },
+        ],
+      }),
+      yields: ["head"],
+      phases,
+      base: preparedBase,
+      parts: [
+        AutoMovieMotionHumanGrip.on(
+          context,
+          {
+            phases,
+            target: handle,
             side,
-            standing,
-          });
-        const base: IAutoMovieMotionHumanActionPlan = walked ?? standing;
-        const preparedBase = prepareHumanPlan(planHumanAction(base, context));
-        return AutoMovieMotionHumanAuthoring.prepare(context, {
-          interrupts: AutoMovieMotionHumanCut.table({
-            rows: [
-              { target: "walk", window: { start: 0, end: 1 }, blend: "deliberate" },
-            ],
-          }),
-          yields: ["head"],
-          phases,
-          base: preparedBase,
-          parts: [
-            AutoMovieMotionHumanGrip.on(
-              context,
-              {
-                phases,
-                target: handle,
-                side,
-                start: "start",
-                time: "held",
-                take: false,
-                // A handle below or beyond the standing reach, such as a
-                // car door's, is taken leaning toward it, the shoulder carried
-                // forward over the handle, as master's door law took it; the
-                // act's lean leans none where the handle is within reach.
-                recourse: ["lean"],
-                // The reach's recourse judges the handle on this base, as
-                // the reach check at prepare does.
-                beneath: preparedBase,
-                // The closure opens the hand on the way, fitted to the
-                // leaning reach.
-                digits: { open: "closure" },
-              },
-            ),
-          ],
-        });
-      };
+            start: "start",
+            time: "held",
+            take: false,
+            // A handle below or beyond the standing reach, such as a
+            // car door's, is taken leaning toward it, the shoulder carried
+            // forward over the handle, as master's door law took it; the
+            // act's lean leans none where the handle is within reach.
+            recourse: ["lean"],
+            // The reach's recourse judges the handle on this base, as
+            // the reach check at prepare does.
+            beneath: preparedBase,
+            // The closure opens the hand on the way, fitted to the
+            // leaning reach.
+            digits: { open: "closure" },
+          },
+        ),
+      ],
+    });
+  }
 }
 
 /*

@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCover,
   IAutoMovieMotionHumanCoverSidle,
   IAutoMovieMotionHumanCoverWindow,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
@@ -111,15 +113,21 @@ export async function test_motions_cover_travel(): Promise<void> {
   };
   const sideways: AutoMovieMotionHumanPerformance = run(sidle);
   const window: AutoMovieMotionHumanPerformance = run(passage);
-  const sideEnd: IAutoMovieMotionHumanPosture = sideways.posture("a")(
-    sideways.end,
-  );
-  const windowFrame = window.frame({
-    people: [{ subject: "a", posture: true, contacts: true }],
+  const feet = ["leftFoot", "rightFoot"] as const;
+  const sideFrame = sideways.frame({
+    people: [{ subject: "a", posture: true, bones: feet }],
   });
-  assert.ok(windowFrame.success);
-  const windowEnd: IAutoMovieMotionHumanPosture =
-    windowFrame.value(window.end).people[0]!.posture!;
+  const windowFrame = window.frame({
+    people: [{ subject: "a", posture: true, bones: feet, contacts: true }],
+  });
+  assert.ok(sideFrame.success && windowFrame.success);
+  const sideEnd = sideFrame.value(sideways.end).people[0]!;
+  const windowEnd = windowFrame.value(window.end).people[0]!;
+  function ankleCentre(bones: IAutoMovieResolvedBones, axis: "x" | "z"): number {
+    const left: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+    const right: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
+    return (left[axis] + right[axis]) / 2;
+  }
   const finalPlants = windowFrame.value.contacts.filter(
     ({ contact, end }): boolean =>
       contact.kind === "plant" &&
@@ -128,26 +136,21 @@ export async function test_motions_cover_travel(): Promise<void> {
   );
   TestValidator.predicate(
     "the sidle ends on its wall lane with the back toward the wall",
-    nclose(sideEnd.root.x, 1, 0.01) &&
+    nclose(sideEnd.posture!.root.x, 1, 0.01) &&
       nclose(
-        (sideEnd.limbs.leftLeg!.point.z + sideEnd.limbs.rightLeg!.point.z) / 2,
+        ankleCentre(sideEnd.bones!, "z"),
         0.05 + body.measure.chestDepth / 2,
         0.01,
       ) &&
-      Math.cos((sideEnd.yaw * Math.PI) / 180) > 0.999 &&
+      Math.cos((sideEnd.posture!.yaw * Math.PI) / 180) > 0.999 &&
       sideways
         .segments("a")[0]!
         .motion.defaults.some(({ key }): boolean => key === "cover.offset"),
   );
   TestValidator.predicate(
     "the window passage faces its direction of travel and ends on both feet",
-    nclose(
-      (windowEnd.limbs.leftLeg!.point.x + windowEnd.limbs.rightLeg!.point.x) /
-        2,
-      1,
-      0.01,
-    ) &&
-      Math.sin((windowEnd.yaw * Math.PI) / 180) > 0.999 &&
+    nclose(ankleCentre(windowEnd.bones!, "x"), 1, 0.01) &&
+      Math.sin((windowEnd.posture!.yaw * Math.PI) / 180) > 0.999 &&
       finalPlants.some(({ contact }): boolean => contact.part === "leftFoot") &&
       finalPlants.some(({ contact }): boolean => contact.part === "rightFoot"),
   );

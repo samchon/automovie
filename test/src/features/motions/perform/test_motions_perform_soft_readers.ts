@@ -94,18 +94,18 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
       ],
     },
   });
-  const cloth: IAutoMovieMotionHumanProp = {
-    ...AutoMovieMotionHumanObject.prop(
-      "cloth",
-      { affordances: [] },
-      {
-        at: { x: 0, y: 0, z: 0 },
-        yaw: 0,
-      },
-    ),
-    soft: domain,
+  const shell: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+    "cloth",
+    { affordances: [] },
+    { at: ZERO, yaw: 0 },
+  );
+  // Stage the rigid shell before attaching the recorded soft domain.
+  const { state } = await standingPerformanceState([shell]);
+  const cloth: IAutoMovieMotionHumanProp = { ...shell, soft: domain };
+  const unpreparedCloth: IAutoMovieMotionHumanPerformanceState.IPropState = {
+    ...state.props[0]!,
+    prop: cloth,
   };
-  const { state } = await standingPerformanceState([cloth]);
   const solved: IAutoMovieMotionHumanPerformanceSoft.ISolved = {
     dt: 0.5,
     steps: [
@@ -123,7 +123,7 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
     ],
   };
   const clothState: IAutoMovieMotionHumanPerformanceState.IPropState = {
-    ...state.props[0]!,
+    ...unpreparedCloth,
     soft: solved,
     grips: [
       { subject: "actor", side: "left", start: 0, end: 1 },
@@ -221,7 +221,7 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
     (domain.solver.maxSteps + 1) * domain.solver.fixedStepDuration;
   try {
     HumanPerformanceSoft.prepareLoad(
-      { ...state, end: outlastsBudget },
+      { ...state, end: outlastsBudget, props: [unpreparedCloth] },
       "cloth",
       "actor",
       "left",

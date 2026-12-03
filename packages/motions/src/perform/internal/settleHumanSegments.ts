@@ -52,7 +52,7 @@ import { preparePosedHumanFrame } from "./readHumanFrame";
  * schedule's walk order breaking ties, so a cycle's first action does not
  * depend on the cast array.
  */
-export function prepareHumanSegments(
+export function settleHumanSegments(
   self: Pick<IAutoMovieMotionHumanPerformanceState, "people" | "props" | "strikes">,
 ): void {
   const { people } = self;
@@ -106,10 +106,10 @@ function solve(
   if (index > 0) solve(self, person, begun, index - 1);
   const segment: IAutoMovieMotionHumanSegment = person.segments[index]!;
   const end: number = person.segments[index + 1]?.entryTime ?? Infinity;
-  prepareWriter(segment);
+  segment.motion = prepareWriter(segment);
   for (const overlay of person.overlays)
     if (overlay.entryTime >= segment.entryTime && overlay.entryTime < end) {
-      prepareWriter(overlay);
+      overlay.motion = prepareWriter(overlay);
     }
   segment.composed = composeHumanSegment(person, segment);
   segment.anchors = anchored(person, segment);
@@ -150,12 +150,15 @@ function solve(
   }
   person.holds = carryHumanHolds(person, segment);
 
-  function prepareWriter(action: IAutoMovieMotionHumanSegment): void {
+  function prepareWriter(
+    action: IAutoMovieMotionHumanSegment,
+  ): IAutoMovieMotionHumanPrepared {
     try {
       const previous: readonly IAutoMovieMotionHumanPreparedTrack[] = action.motion.tracks;
+      // Prop writers read the provisional motion before the limb fit reads the props.
       action.motion = prepareAgain(self, action);
       placeHumanDrivenProps(self, action, previous);
-      action.motion = fitHumanSegment(person, action);
+      return fitHumanSegment(person, action);
     } catch (error) {
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
       let instance: number = 1;

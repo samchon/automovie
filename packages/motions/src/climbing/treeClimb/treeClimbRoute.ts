@@ -107,6 +107,9 @@ export namespace treeClimbRoute {
      * The pose the stance's solve stays nearest.
      */
     prefer?: IAutoMovieMotionHumanLieDown.IPose;
+
+    /** The preferred pose while some of the stance's old holds still bear. */
+    approach?: IAutoMovieMotionHumanLieDown.IPose;
   }
 
   /*
@@ -343,6 +346,9 @@ export namespace treeClimbRoute {
         {
           holds: [stand(lowest, "left"), stand(lowest, "right"), ...hands(0)],
           event: "stand0",
+          // The feet arrive while the hands still grip this branch. Keep the
+          // climber folded until the hands can move up to standing height.
+          approach: treeClimbRouteForms.BRANCH_TRANSFER,
           prefer: GET_UP_POSES_POSES.stood,
         },
       ];

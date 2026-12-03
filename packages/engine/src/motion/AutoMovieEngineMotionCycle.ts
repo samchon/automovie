@@ -4,9 +4,9 @@ import type {
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { motionCycleDistance } from "./internal/motionCycleDistance";
 import { refuseKernel } from "./internal/refuseKernel";
 
@@ -38,8 +38,7 @@ export namespace AutoMovieEngineMotionCycle {
     return prepareCycle(props.name, offset, props.footfalls ?? [], {
       turns: (t: number): number =>
         t < start ? offset : offset + frequency * (Math.min(t, end) - start),
-      period: (t: number): number =>
-        start <= t && t < end ? period : Infinity,
+      period: (t: number): number => start <= t && t < end ? period : Infinity,
       when: (turns: number): number => {
         if (turns <= offset) return start;
         if (turns > last) return Infinity;
@@ -55,13 +54,14 @@ export namespace AutoMovieEngineMotionCycle {
    * Integrate `ds / L(v)` over each affine stride-length interval. The stride
    * model follows Alexander and Jayes (J. Zool. 201:135–152, 1983).
    * The period is infinite at rest and outside the profile.
+   * Read `periodAtEnd` to continue a moving profile beyond its end.
    *
    * @throws {Error} If the table is empty, speeds are negative or fail to
    * increase, or a stride length is nonpositive.
    */
   export function prepareFromDistance(
     props: IAutoMovieMotionCycle.IDistance,
-  ): IAutoMovieMotionCycle.IPlanned {
+  ): IAutoMovieMotionCycle.IPlannedDistance {
     const { profile, strides }: IAutoMovieMotionCycle.IDistance = props;
     const prepared: motionCycleDistance.IPrepared = motionCycleDistance.prepare(
       profile,
@@ -81,28 +81,40 @@ export namespace AutoMovieEngineMotionCycle {
       );
     const turned: (t: number) => number =
       motionCycleDistance.prepareTurns(prepared);
-    return prepareCycle(props.name, offset, props.footfalls ?? [], {
-      turns: (t: number): number => offset + turned(t),
-      period: (t: number): number => {
-        if (t < start || t >= end) return Infinity;
-        const speed: number = at(t).speed;
-        return speed === 0 ? Infinity : length(speed) / speed;
+    function periodAt(t: number): number {
+      const speed: number = at(t).speed;
+      return speed === 0 ? Infinity : length(speed) / speed;
+    }
+    const cycle: IAutoMovieMotionCycle.IPlanned = prepareCycle(
+      props.name,
+      offset,
+      props.footfalls ?? [],
+      {
+        turns: (t: number): number => offset + turned(t),
+        period: (t: number): number =>
+          t < start || t >= end ? Infinity : periodAt(t),
+        when: (turns: number): number => {
+          if (turns <= offset) return start;
+          if (turns > last) return Infinity;
+          const index: number = phaseOf(turns);
+          const phase: motionCycleDistance.IPhase = phases[index]!;
+          if (turns === limits[index]) return phase.end;
+          return AutoMovieEngineMath.bracketedBisection(
+            (t: number): boolean =>
+              offset + (phase.before + phase.turns(t - phase.start)) < turns,
+            phase.start,
+            phase.end,
+            Number.MIN_VALUE,
+          );
+        },
       },
-      when: (turns: number): number => {
-        if (turns <= offset) return start;
-        if (turns > last) return Infinity;
-        const index: number = phaseOf(turns);
-        const phase: motionCycleDistance.IPhase = phases[index]!;
-        if (turns === limits[index]) return phase.end;
-        return AutoMovieEngineMath.bracketedBisection(
-          (t: number): boolean =>
-            offset + (phase.before + phase.turns(t - phase.start)) < turns,
-          phase.start,
-          phase.end,
-          Number.MIN_VALUE,
-        );
+    );
+    return {
+      ...cycle,
+      periodAtEnd(): number {
+        return end > start ? periodAt(end) : Infinity;
       },
-    });
+    };
   }
 
   /**

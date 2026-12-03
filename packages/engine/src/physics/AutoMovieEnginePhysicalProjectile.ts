@@ -1,7 +1,6 @@
 import {
   IAutoMovieHit,
   IAutoMovieMotionInterval,
-  type IAutoMovieMotionPreparationSuccess,
   IAutoMoviePhysicalShape,
   IAutoMovieProjectile,
   IAutoMovieProjectileContinue,
@@ -11,36 +10,39 @@ import {
   IAutoMovieProjectileState,
   IAutoMovieSphere,
   IAutoMovieVector3,
+  type IAutoMovieMotionPreparationSuccess,
+} from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShapeNearest,
+  IAutoMovieProjectileFirstContactCertifiedShapePose,
+  IAutoMovieProjectileFirstContactContinuousPose,
+  IAutoMovieProjectileFirstContactShapePose,
+  IAutoMovieResolveContactEvents,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { ProjectileContinueImplementation } from "./internal/ProjectileContinueImplementation";
-import { PROJECTILE_DRAG_INTEGRATION } from "./internal/PROJECTILE_DRAG_INTEGRATION";
-import { ProjectileDragFlightImplementation } from "./internal/ProjectileDragFlightImplementation";
-import { AutoMovieEngineAir } from "./AutoMovieEngineAir";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import type { IAutoMovieResolveContactEvents } from "@automovie/interface";
 import { AutoMovieEngineCompositionContact } from "../composition/AutoMovieEngineCompositionContact";
 import { AutoMovieEngineMotionBound } from "../geometry/AutoMovieEngineMotionBound";
-import { prepareProjectilePlaneDeparture } from "./internal/projectilePlaneDeparture";
-import type { IAutoMovieProjectileFirstContactShapePose } from "@automovie/interface";
-import type { IAutoMovieProjectileFirstContactContinuousPose } from "@automovie/interface";
-import type { IAutoMovieRigidTransform } from "@automovie/interface";
-import type { IAutoMovieProjectileFirstContactCertifiedShapePose } from "@automovie/interface";
-import { prepareProjectileShapeDeparture } from "./internal/projectileShapeDeparture";
-import {
-  type IProjectileContactRound,
-  prepareProjectileRoundContact,
-} from "./internal/prepareProjectileRoundContact";
-import { physicalShapeQueryImplementation } from "./internal/physicalShapeQueryImplementation";
-import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
-import type { IAutoMoviePhysicalShapeNearest } from "@automovie/interface";
-import type { AutoMovieEngineMotionBallistic } from "../motion/AutoMovieEngineMotionBallistic";
-import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import {
   MotionKeyFraction as Fraction,
   type IMotionKeyFraction,
 } from "../math/internal/motionKeyFraction";
+import type { AutoMovieEngineMotionBallistic } from "../motion/AutoMovieEngineMotionBallistic";
+import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
+import { AutoMovieEngineAir } from "./AutoMovieEngineAir";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
+import { PROJECTILE_DRAG_INTEGRATION } from "./internal/PROJECTILE_DRAG_INTEGRATION";
+import { ProjectileContinueImplementation } from "./internal/ProjectileContinueImplementation";
+import { ProjectileDragFlightImplementation } from "./internal/ProjectileDragFlightImplementation";
+import { physicalShapeQueryImplementation } from "./internal/physicalShapeQueryImplementation";
+import {
+  prepareProjectileRoundContact,
+  type IProjectileContactRound,
+} from "./internal/prepareProjectileRoundContact";
+import { prepareProjectilePlaneDeparture } from "./internal/projectilePlaneDeparture";
+import { prepareProjectileShapeDeparture } from "./internal/projectileShapeDeparture";
 
 const PROJECTILE_FIXED_ROUND: unique symbol = Symbol("fixed projectile round");
 
@@ -572,6 +574,363 @@ export namespace AutoMovieEnginePhysicalProjectile {
     return { hit, projectile: prepared };
   }
 
+  /**
+   * The sweep's step: `thickness` over the largest speed any point of the
+   * projectile reaches in the span, so it moves less than the thinnest collider
+   * in one step. A drag-free flight's squared speed is convex in time, so its
+   * two endpoint speeds bound the span. Positive drag uses the still-air
+   * global bound or the prepared Hermite interval bounds with wind, and a
+   * spinning tail adds its turning speed. A step longer than
+   * the span, an infinite one where the thickness outruns any speed, is the
+   * span itself. A collider's departure certificate reads the same step as the
+   * scan's next grid second.
+   *
+   * @param projectile The flight.
+   * @param options The projectile's tail and the thinnest collider.
+   * @returns A reader of the step, seconds, by the seconds since launch the
+   *   search covers.
+   */
+  export function prepareContactStep(
+    projectile: IAutoMovieProjectile,
+    options: IAutoMovieProjectileFirstContact.IOptions,
+  ): (span: IAutoMovieProjectileFirstContact.ISpan) => number {
+    /*
+     * The sweep's step: `thickness` over the largest speed any point of the
+     * projectile reaches in the span, so it moves less than the thinnest collider
+     * in one step. A drag-free flight's squared speed is convex in time, so its
+     * two endpoint speeds bound the span. Positive drag uses the still-air
+     * global bound or the prepared Hermite interval bounds with wind, and a
+     * spinning tail adds its turning speed. A step longer than
+     * the span, an infinite one where the thickness outruns any speed, is the
+     * span itself. A collider's departure certificate reads the same step as the
+     * scan's next grid second.
+     * Parameter projectile: The flight.
+     * Parameter span: Seconds since launch the search covers.
+     * Parameter options: The projectile's tail and the thinnest collider.
+     * Returns: The step, seconds.
+     */
+    const speed: (span: IAutoMovieProjectileFirstContact.ISpan) => number =
+      prepareContactSpeed(projectile, options);
+    return (span: IAutoMovieProjectileFirstContact.ISpan): number =>
+      contactStep(span, options, speed(span));
+  }
+
+  /**
+   * Bound the projectile's movement speed between two seconds since launch.
+   * A drag-free flight uses the greater endpoint speed, and a still-air drag
+   * flight uses its global bound. A flight with wind-driven drag uses the
+   * bounds of its prepared Hermite segments over the finite span. A spinning
+   * tail adds its turning speed.
+   *
+   * @param projectile The flight.
+   * @param options The projectile's tail.
+   * @returns A reader of the bound, metres per second, by the seconds since
+   *   launch.
+   * @throws {RangeError} When a wind-driven span has an unbounded end.
+   */
+  export function prepareContactSpeed(
+    projectile: IAutoMovieProjectile,
+    options: IAutoMovieProjectileFirstContact.IOptions,
+  ): (span: IAutoMovieProjectileFirstContact.ISpan) => number {
+    /*
+     * The largest speed any point of the projectile reaches between two seconds
+     * since launch, metres per second: a drag-free flight's larger end speed (its
+     * squared speed is convex in time), a drag flight's finite global bound
+     * (`projectileDragFlight.fastest`), plus a spinning tail's turning speed. The
+     * sweep's step and its conservative advancement both read it.
+     * Parameter projectile: The flight.
+     * Parameter span: Seconds since launch.
+     * Parameter options: The projectile's tail.
+     * Returns: The bound, metres per second.
+     */
+    return prepareProjectileContactSpeed(projectile, options);
+  }
+
+  /**
+   * A fixed plane, solid on the side its normal points away from: the ground.
+   *
+   * @param id The collider's id.
+   * @param point A point of the plane, world metres.
+   * @param normal Its outward normal, non-zero.
+   * @returns The collider.
+   */
+  export function planeCollider(
+    id: string,
+    point: IAutoMovieVector3,
+    normal: IAutoMovieVector3,
+  ): IAutoMovieProjectileFirstContact.ICollider {
+    /*
+     * A fixed plane, solid on the side its normal points away from: the ground.
+     * Parameter id: The collider's id.
+     * Parameter point: A point of the plane, world metres.
+     * Parameter normal: Its outward normal, non-zero.
+     * Returns: The collider.
+     */
+    const n: IAutoMovieVector3 = Object.freeze(
+      AutoMovieEngineVector3.normalize(normal),
+    );
+    const fixedPoint: IAutoMovieVector3 = Object.freeze({ ...point });
+    /*
+     * The signed plane height of one endpoint.
+     */
+    function height(endpoint: IAutoMovieVector3): number {
+      return AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(endpoint, fixedPoint),
+        n,
+      );
+    }
+    return {
+      id,
+      plane: { point: fixedPoint, normal: n },
+      speed: (): number => 0,
+      distance: (a, b): number => Math.min(height(a), height(b)),
+      departure: colliderDeparture((projectile, options) =>
+        prepareProjectilePlaneDeparture(id, n, projectile, options),
+      ),
+      nearest: (
+        a: IAutoMovieVector3,
+        b: IAutoMovieVector3,
+      ): IAutoMovieProjectileFirstContact.INearest => {
+        const da: number = height(a);
+        const db: number = height(b);
+        const low: IAutoMovieVector3 = da <= db ? a : b;
+        const d: number = Math.min(da, db);
+        return {
+          distance: d,
+          point: AutoMovieEngineVector3.subtract(
+            low,
+            AutoMovieEngineVector3.scale(n, d),
+          ),
+          normal: n,
+        };
+      },
+    };
+
+  }
+
+  /**
+   * An admitted convex collider placed by a fixed frame or by a reading on the
+   * supplied flight clock. A fixed frame certifies an explicitly resolved
+   * departure by the shape's supporting plane at the contact
+   * (`projectilePlaneDeparture` with that plane's normal): the shape lies
+   * behind the plane, so a projectile that leaves the plane cannot enter it
+   * before the plane's witness. A continuous pose can certify one for a
+   * positive-radius sphere on a drag-free flight. The proof only reaches an
+   * observed positive clearance for this pair. An opaque reader, or missing
+   * continuous bounds, preserves initial contact.
+   *
+   * @param id The collider's id.
+   * @param shape The shape, in its parent's frame.
+   * @param pose A fixed parent pose, an opaque pose reader or a continuously
+   *   bounded pose path in launch seconds.
+   * @returns The collider.
+   */
+  export function shapeCollider(
+    id: string,
+    shape: IAutoMoviePhysicalShape,
+    pose: IAutoMovieProjectileFirstContact.IShapePoseInput,
+  ): IAutoMovieProjectileFirstContact.ICollider {
+    /*
+     * An admitted convex collider placed by a fixed frame or by a reading on the
+     * supplied flight clock. A fixed frame certifies an explicitly resolved
+     * departure by the shape's supporting plane at the contact
+     * (`projectilePlaneDeparture` with that plane's normal): the shape lies
+     * behind the plane, so a projectile that leaves the plane cannot enter it
+     * before the plane's witness. A continuous pose can certify one for a
+     * positive-radius sphere on a drag-free flight. The proof only reaches an
+     * observed positive clearance for this pair. An opaque reader, or missing
+     * continuous bounds, preserves initial contact.
+     * Parameter id: The collider's id.
+     * Parameter shape: The shape, in its parent's frame.
+     * Parameter pose: A fixed parent pose, an opaque pose reader or a continuously
+     * bounded pose path in launch seconds.
+     * Returns: The collider.
+     */
+    const source: IAutoMovieProjectileFirstContactShapePose = shapePose(pose);
+    const motion:
+      | IAutoMovieProjectileFirstContactCertifiedShapePose
+      | undefined = source.type === "certified" ? source : undefined;
+    const read: (t: number) => IAutoMovieRigidTransform =
+      source.type === "static"
+        ? (): IAutoMovieRigidTransform => source.pose
+        : source.type === "sampled"
+          ? (t: number): IAutoMovieRigidTransform => source.at(t)
+          : (t: number): IAutoMovieRigidTransform =>
+              prepareProjectileShapeDeparture.admitPose(source.at(t));
+    const geometry: IAutoMoviePhysicalShape =
+      motion === undefined
+        ? shape
+        : {
+            ...shape,
+            transform: prepareProjectileShapeDeparture.admitPose(
+              shape.transform,
+            ),
+          };
+    const still: IAutoMovieRigidTransform | undefined =
+      source.type === "static" ? source.pose : undefined;
+    const queryAt = physicalShapeQueryImplementation.preparePlacedQuery(
+      geometry,
+    );
+    const fixed = still === undefined ? undefined : queryAt(still);
+    const nearest: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest> =
+      (pose, a, b) => (fixed ?? queryAt(pose)).nearest(a, b);
+    const collider: IPreparedProjectileCollider = {
+      id,
+      ...(motion !== undefined
+        ? {
+            departure: colliderDeparture((projectile, options) =>
+              prepareProjectileShapeDeparture(
+                id,
+                geometry,
+                read,
+                motion,
+                nearest,
+                projectile,
+                options,
+              ),
+            ),
+          }
+        : still !== undefined
+          ? {
+              // A shape in a fixed frame does not move.
+              speed: (): number => 0,
+              // A fixed convex shape lies behind its supporting plane at the
+              // contact, so a projectile leaving that plane leaves the shape:
+              // the plane's own departure proof holds for it.
+              departure: colliderDeparture((projectile, options) => {
+                if (options.departing !== id) return (): undefined => undefined;
+                const at: (t: number) => IAutoMovieProjectileState =
+                  AutoMovieEngineAir.prepareProjectile(projectile);
+                return (
+                  contact: IAutoMovieResolveContactEvents.IInitialContact,
+                ): IAutoMovieResolveContactEvents.IDeparture | undefined => {
+                  const state: IAutoMovieProjectileState = at(contact.start);
+                  const end: IAutoMovieVector3 =
+                    options.tail === undefined || state.rotation === undefined
+                      ? state.position
+                      : AutoMovieEngineVector3.add(
+                          state.position,
+                          AutoMovieEngineQuaternion.rotateVector(
+                            state.rotation,
+                            options.tail,
+                          ),
+                        );
+                  return prepareProjectilePlaneDeparture(
+                    id,
+                    nearest(still, state.position, end).normal,
+                    projectile,
+                    options,
+                  )(contact);
+                };
+              }),
+            }
+          : {}),
+      distance:
+        fixed === undefined
+          ? (a, b, t): number => queryAt(read(t)).distance(a, b)
+          : (a, b): number => fixed.distance(a, b),
+      nearest: (
+        a: IAutoMovieVector3,
+        b: IAutoMovieVector3,
+        t: number,
+      ): IAutoMovieProjectileFirstContact.INearest => {
+        const near: IAutoMoviePhysicalShapeNearest.IResult =
+          nearest(read(t), a, b);
+        return {
+          distance: near.distance,
+          point: near.point,
+          normal: near.normal,
+        };
+      },
+    };
+    if (
+      fixed?.roundEnds !== undefined &&
+      (geometry.kind === "sphere" || geometry.kind === "capsule")
+    ) {
+      const [a, b] = fixed.roundEnds;
+      const fixedRound: IFixedRoundCollider = {
+        geometry: { a, b, radius: geometry.radius },
+        distance: collider.distance,
+        nearest: collider.nearest,
+      };
+      Object.defineProperty(collider, PROJECTILE_FIXED_ROUND, {
+        value: fixedRound,
+      });
+    }
+    return collider;
+  }
+
+  /**
+   * March a {@link IAutoMovieProjectile} over `[0, tMax]` in `steps` straight
+   * segments and return the first time/point its path enters `sphere`, or
+   * `null` if it never does within the window. Sampling the arc as segments
+   * keeps the test exact per segment (the projectile is smooth, so a modest
+   * `steps` resolves the contact time closely).
+   */
+  export function sphereHit(
+    projectile: IAutoMovieProjectile,
+    sphere: IAutoMovieSphere,
+    tMax: number,
+    steps: number = 120,
+  ): IAutoMovieHit | null {
+    /*
+     * March a IAutoMovieProjectile over `[0, tMax]` in `steps` straight
+     * segments and return the first time/point its path enters `sphere`, or `null`
+     * if it never does within the window. Sampling the arc as segments keeps the
+     * test exact per segment (the projectile is smooth, so a modest `steps`
+     * resolves the contact time closely).
+     */
+    if (tMax <= 0)
+      throw new RangeError(`projectile hit tMax must be > 0, but was ${tMax}`);
+    if (steps < 1)
+      throw new RangeError(`projectile hit steps must be >= 1, but was ${steps}`);
+
+    const at: (t: number) => IAutoMovieProjectileState =
+      AutoMovieEngineAir.prepareProjectile(projectile);
+    const dt: number = tMax / steps;
+    const segment = prepareSegmentSphere(sphere.center, sphere.radius);
+    let prev: IAutoMovieVector3 = at(0).position;
+    for (let i: number = 1; i <= steps; ++i) {
+      const t: number = i * dt;
+      const cur: IAutoMovieVector3 = at(t).position;
+      const s: number | null = segment(prev, cur);
+      if (s !== null)
+        return {
+          time: (i - 1) * dt + s * dt,
+          point: AutoMovieEngineVector3.prepareLerp(prev, cur)(s),
+        };
+      prev = cur;
+    }
+    return null;
+  }
+
+  /**
+   * First intersection of the segment `a→b` with a sphere, as the parameter `s
+   * ∈ [0, 1]` where contact begins (`a + s·(b−a)`), or `null` if the segment
+   * never touches the sphere. If `a` already lies inside, returns `0`.
+   *
+   * Solves `|a + s·d − c|² = r²` (a quadratic in `s`) and returns the entry
+   * root that falls within the segment. A degenerate segment (`a == b`) reduces
+   * to a point-in-sphere test.
+   */
+  export function segmentSphere(
+    a: IAutoMovieVector3,
+    b: IAutoMovieVector3,
+    c: IAutoMovieVector3,
+    radius: number,
+  ): number | null {
+    /*
+     * First intersection of the segment `a→b` with a sphere, as the parameter `s ∈
+     * [0, 1]` where contact begins (`a + s·(b−a)`), or `null` if the segment never
+     * touches the sphere. If `a` already lies inside, returns `0`.
+     *
+     * Solves `|a + s·d − c|² = r²` (a quadratic in `s`) and returns the entry root
+     * that falls within the segment. A degenerate segment (`a == b`) reduces to a
+     * point-in-sphere test.
+     */
+    return prepareSegmentSphere(c, radius)(a, b);
+  }
+
   function findFirstContact(
     projectile: IAutoMovieProjectile,
     colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
@@ -821,361 +1180,6 @@ export namespace AutoMovieEnginePhysicalProjectile {
       collider: collider.id,
     });
   }
-
-  /**
-   * The sweep's step: `thickness` over the largest speed any point of the
-   * projectile reaches in the span, so it moves less than the thinnest collider
-   * in one step. A drag-free flight's squared speed is convex in time, so its
-   * two endpoint speeds bound the span. Positive drag uses the still-air
-   * global bound or the prepared Hermite interval bounds with wind, and a
-   * spinning tail adds its turning speed. A step longer than
-   * the span, an infinite one where the thickness outruns any speed, is the
-   * span itself. A collider's departure certificate reads the same step as the
-   * scan's next grid second.
-   *
-   * @param projectile The flight.
-   * @param options The projectile's tail and the thinnest collider.
-   * @returns A reader of the step, seconds, by the seconds since launch the
-   *   search covers.
-   */
-  export function prepareContactStep(
-    projectile: IAutoMovieProjectile,
-    options: IAutoMovieProjectileFirstContact.IOptions,
-  ): (span: IAutoMovieProjectileFirstContact.ISpan) => number {
-    /*
-     * The sweep's step: `thickness` over the largest speed any point of the
-     * projectile reaches in the span, so it moves less than the thinnest collider
-     * in one step. A drag-free flight's squared speed is convex in time, so its
-     * two endpoint speeds bound the span. Positive drag uses the still-air
-     * global bound or the prepared Hermite interval bounds with wind, and a
-     * spinning tail adds its turning speed. A step longer than
-     * the span, an infinite one where the thickness outruns any speed, is the
-     * span itself. A collider's departure certificate reads the same step as the
-     * scan's next grid second.
-     * Parameter projectile: The flight.
-     * Parameter span: Seconds since launch the search covers.
-     * Parameter options: The projectile's tail and the thinnest collider.
-     * Returns: The step, seconds.
-     */
-    const speed: (span: IAutoMovieProjectileFirstContact.ISpan) => number =
-      prepareContactSpeed(projectile, options);
-    return (span: IAutoMovieProjectileFirstContact.ISpan): number =>
-      contactStep(span, options, speed(span));
-  }
-
-  /**
-   * Bound the projectile's movement speed between two seconds since launch.
-   * A drag-free flight uses the greater endpoint speed, and a still-air drag
-   * flight uses its global bound. A flight with wind-driven drag uses the
-   * bounds of its prepared Hermite segments over the finite span. A spinning
-   * tail adds its turning speed.
-   *
-   * @param projectile The flight.
-   * @param options The projectile's tail.
-   * @returns A reader of the bound, metres per second, by the seconds since
-   *   launch.
-   * @throws {RangeError} When a wind-driven span has an unbounded end.
-   */
-  export function prepareContactSpeed(
-    projectile: IAutoMovieProjectile,
-    options: IAutoMovieProjectileFirstContact.IOptions,
-  ): (span: IAutoMovieProjectileFirstContact.ISpan) => number {
-    /*
-     * The largest speed any point of the projectile reaches between two seconds
-     * since launch, metres per second: a drag-free flight's larger end speed (its
-     * squared speed is convex in time), a drag flight's finite global bound
-     * (`projectileDragFlight.fastest`), plus a spinning tail's turning speed. The
-     * sweep's step and its conservative advancement both read it.
-     * Parameter projectile: The flight.
-     * Parameter span: Seconds since launch.
-     * Parameter options: The projectile's tail.
-     * Returns: The bound, metres per second.
-     */
-    return prepareProjectileContactSpeed(projectile, options);
-  }
-
-  /**
-   * A fixed plane, solid on the side its normal points away from: the ground.
-   *
-   * @param id The collider's id.
-   * @param point A point of the plane, world metres.
-   * @param normal Its outward normal, non-zero.
-   * @returns The collider.
-   */
-  export function planeCollider(
-    id: string,
-    point: IAutoMovieVector3,
-    normal: IAutoMovieVector3,
-  ): IAutoMovieProjectileFirstContact.ICollider {
-    /*
-     * A fixed plane, solid on the side its normal points away from: the ground.
-     * Parameter id: The collider's id.
-     * Parameter point: A point of the plane, world metres.
-     * Parameter normal: Its outward normal, non-zero.
-     * Returns: The collider.
-     */
-    const n: IAutoMovieVector3 = Object.freeze(
-      AutoMovieEngineVector3.normalize(normal),
-    );
-    const fixedPoint: IAutoMovieVector3 = Object.freeze({ ...point });
-    /*
-     * The signed plane height of one endpoint.
-     */
-    function height(endpoint: IAutoMovieVector3): number {
-      return AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(endpoint, fixedPoint),
-        n,
-      );
-    }
-    return {
-      id,
-      plane: { point: fixedPoint, normal: n },
-      speed: (): number => 0,
-      distance: (a, b): number => Math.min(height(a), height(b)),
-      departure: colliderDeparture((projectile, options) =>
-        prepareProjectilePlaneDeparture(id, n, projectile, options),
-      ),
-      nearest: (
-        a: IAutoMovieVector3,
-        b: IAutoMovieVector3,
-      ): IAutoMovieProjectileFirstContact.INearest => {
-        const da: number = height(a);
-        const db: number = height(b);
-        const low: IAutoMovieVector3 = da <= db ? a : b;
-        const d: number = Math.min(da, db);
-        return {
-          distance: d,
-          point: AutoMovieEngineVector3.subtract(
-            low,
-            AutoMovieEngineVector3.scale(n, d),
-          ),
-          normal: n,
-        };
-      },
-    };
-
-  }
-
-  /**
-   * An admitted convex collider placed by a fixed frame or by a reading on the
-   * supplied flight clock. A fixed frame certifies an explicitly resolved
-   * departure by the shape's supporting plane at the contact
-   * (`projectilePlaneDeparture` with that plane's normal): the shape lies
-   * behind the plane, so a projectile that leaves the plane cannot enter it
-   * before the plane's witness. A continuous pose can certify one for a
-   * positive-radius sphere on a drag-free flight. The proof only reaches an
-   * observed positive clearance for this pair. An opaque reader, or missing
-   * continuous bounds, preserves initial contact.
-   *
-   * @param id The collider's id.
-   * @param shape The shape, in its parent's frame.
-   * @param pose A fixed parent pose, an opaque pose reader or a continuously
-   *   bounded pose path in launch seconds.
-   * @returns The collider.
-   */
-  export function shapeCollider(
-    id: string,
-    shape: IAutoMoviePhysicalShape,
-    pose: IAutoMovieProjectileFirstContact.IShapePoseInput,
-  ): IAutoMovieProjectileFirstContact.ICollider {
-    /*
-     * An admitted convex collider placed by a fixed frame or by a reading on the
-     * supplied flight clock. A fixed frame certifies an explicitly resolved
-     * departure by the shape's supporting plane at the contact
-     * (`projectilePlaneDeparture` with that plane's normal): the shape lies
-     * behind the plane, so a projectile that leaves the plane cannot enter it
-     * before the plane's witness. A continuous pose can certify one for a
-     * positive-radius sphere on a drag-free flight. The proof only reaches an
-     * observed positive clearance for this pair. An opaque reader, or missing
-     * continuous bounds, preserves initial contact.
-     * Parameter id: The collider's id.
-     * Parameter shape: The shape, in its parent's frame.
-     * Parameter pose: A fixed parent pose, an opaque pose reader or a continuously
-     * bounded pose path in launch seconds.
-     * Returns: The collider.
-     */
-    const source: IAutoMovieProjectileFirstContactShapePose = shapePose(pose);
-    const motion:
-      | IAutoMovieProjectileFirstContactCertifiedShapePose
-      | undefined = source.type === "certified" ? source : undefined;
-    const read: (t: number) => IAutoMovieRigidTransform =
-      source.type === "static"
-        ? (): IAutoMovieRigidTransform => source.pose
-        : source.type === "sampled"
-          ? (t: number): IAutoMovieRigidTransform => source.at(t)
-          : (t: number): IAutoMovieRigidTransform =>
-              prepareProjectileShapeDeparture.admitPose(source.at(t));
-    const geometry: IAutoMoviePhysicalShape =
-      motion === undefined
-        ? shape
-        : {
-            ...shape,
-            transform: prepareProjectileShapeDeparture.admitPose(
-              shape.transform,
-            ),
-          };
-    const still: IAutoMovieRigidTransform | undefined =
-      source.type === "static" ? source.pose : undefined;
-    const queryAt = physicalShapeQueryImplementation.preparePlacedQuery(geometry);
-    const fixed = still === undefined ? undefined : queryAt(still);
-    const nearest: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest> =
-      (pose, a, b) => (fixed ?? queryAt(pose)).nearest(a, b);
-    const collider: IPreparedProjectileCollider = {
-      id,
-      ...(motion !== undefined
-        ? {
-            departure: colliderDeparture((projectile, options) =>
-              prepareProjectileShapeDeparture(
-                id,
-                geometry,
-                read,
-                motion,
-                nearest,
-                projectile,
-                options,
-              ),
-            ),
-          }
-        : still !== undefined
-          ? {
-              // A shape in a fixed frame does not move.
-              speed: (): number => 0,
-              // A fixed convex shape lies behind its supporting plane at the
-              // contact, so a projectile leaving that plane leaves the shape:
-              // the plane's own departure proof holds for it.
-              departure: colliderDeparture((projectile, options) => {
-                if (options.departing !== id) return (): undefined => undefined;
-                const at: (t: number) => IAutoMovieProjectileState =
-                  AutoMovieEngineAir.prepareProjectile(projectile);
-                return (
-                  contact: IAutoMovieResolveContactEvents.IInitialContact,
-                ): IAutoMovieResolveContactEvents.IDeparture | undefined => {
-                  const state: IAutoMovieProjectileState = at(contact.start);
-                  const end: IAutoMovieVector3 =
-                    options.tail === undefined || state.rotation === undefined
-                      ? state.position
-                      : AutoMovieEngineVector3.add(
-                          state.position,
-                          AutoMovieEngineQuaternion.rotateVector(
-                            state.rotation,
-                            options.tail,
-                          ),
-                        );
-                  return prepareProjectilePlaneDeparture(
-                    id,
-                    nearest(still, state.position, end).normal,
-                    projectile,
-                    options,
-                  )(contact);
-                };
-              }),
-            }
-          : {}),
-      distance:
-        fixed === undefined
-          ? (a, b, t): number => queryAt(read(t)).distance(a, b)
-          : (a, b): number => fixed.distance(a, b),
-      nearest: (
-        a: IAutoMovieVector3,
-        b: IAutoMovieVector3,
-        t: number,
-      ): IAutoMovieProjectileFirstContact.INearest => {
-        const near: IAutoMoviePhysicalShapeNearest.IResult =
-          nearest(read(t), a, b);
-        return {
-          distance: near.distance,
-          point: near.point,
-          normal: near.normal,
-        };
-      },
-    };
-    if (
-      fixed?.roundEnds !== undefined &&
-      (geometry.kind === "sphere" || geometry.kind === "capsule")
-    ) {
-      const [a, b] = fixed.roundEnds;
-      const fixedRound: IFixedRoundCollider = {
-        geometry: { a, b, radius: geometry.radius },
-        distance: collider.distance,
-        nearest: collider.nearest,
-      };
-      Object.defineProperty(collider, PROJECTILE_FIXED_ROUND, {
-        value: fixedRound,
-      });
-    }
-    return collider;
-  }
-
-  /**
-   * March a {@link IAutoMovieProjectile} over `[0, tMax]` in `steps` straight
-   * segments and return the first time/point its path enters `sphere`, or
-   * `null` if it never does within the window. Sampling the arc as segments
-   * keeps the test exact per segment (the projectile is smooth, so a modest
-   * `steps` resolves the contact time closely).
-   */
-  export function sphereHit(
-    projectile: IAutoMovieProjectile,
-    sphere: IAutoMovieSphere,
-    tMax: number,
-    steps: number = 120,
-  ): IAutoMovieHit | null {
-    /*
-     * March a IAutoMovieProjectile over `[0, tMax]` in `steps` straight
-     * segments and return the first time/point its path enters `sphere`, or `null`
-     * if it never does within the window. Sampling the arc as segments keeps the
-     * test exact per segment (the projectile is smooth, so a modest `steps`
-     * resolves the contact time closely).
-     */
-    if (tMax <= 0)
-      throw new RangeError(`projectile hit tMax must be > 0, but was ${tMax}`);
-    if (steps < 1)
-      throw new RangeError(`projectile hit steps must be >= 1, but was ${steps}`);
-
-    const at: (t: number) => IAutoMovieProjectileState =
-      AutoMovieEngineAir.prepareProjectile(projectile);
-    const dt: number = tMax / steps;
-    const segment = prepareSegmentSphere(sphere.center, sphere.radius);
-    let prev: IAutoMovieVector3 = at(0).position;
-    for (let i: number = 1; i <= steps; ++i) {
-      const t: number = i * dt;
-      const cur: IAutoMovieVector3 = at(t).position;
-      const s: number | null = segment(prev, cur);
-      if (s !== null)
-        return {
-          time: (i - 1) * dt + s * dt,
-          point: AutoMovieEngineVector3.prepareLerp(prev, cur)(s),
-        };
-      prev = cur;
-    }
-    return null;
-  }
-
-  /**
-   * First intersection of the segment `a→b` with a sphere, as the parameter `s
-   * ∈ [0, 1]` where contact begins (`a + s·(b−a)`), or `null` if the segment
-   * never touches the sphere. If `a` already lies inside, returns `0`.
-   *
-   * Solves `|a + s·d − c|² = r²` (a quadratic in `s`) and returns the entry
-   * root that falls within the segment. A degenerate segment (`a == b`) reduces
-   * to a point-in-sphere test.
-   */
-  export function segmentSphere(
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-    c: IAutoMovieVector3,
-    radius: number,
-  ): number | null {
-    /*
-     * First intersection of the segment `a→b` with a sphere, as the parameter `s ∈
-     * [0, 1]` where contact begins (`a + s·(b−a)`), or `null` if the segment never
-     * touches the sphere. If `a` already lies inside, returns `0`.
-     *
-     * Solves `|a + s·d − c|² = r²` (a quadratic in `s`) and returns the entry root
-     * that falls within the segment. A degenerate segment (`a == b`) reduces to a
-     * point-in-sphere test.
-     */
-    return prepareSegmentSphere(c, radius)(a, b);
-  }
 }
 
 /* Bind the sphere once while retaining radius refusal at the first segment. */
@@ -1185,10 +1189,10 @@ function prepareSegmentSphere(
 ): (a: IAutoMovieVector3, b: IAutoMovieVector3) => number | null {
   if (radius <= 0)
     return (): never => {
-      throw new RangeError(
-        `segment sphere radius must be > 0, but was ${radius}`,
-      );
-    };
+    throw new RangeError(
+      `segment sphere radius must be > 0, but was ${radius}`,
+    );
+  };
   const squaredRadius: number = radius * radius;
   return (a, b): number | null => {
     const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
