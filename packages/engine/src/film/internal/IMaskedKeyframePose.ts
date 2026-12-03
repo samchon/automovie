@@ -1,5 +1,7 @@
-import { IAutoMovieTransform } from "@automovie/interface";
-import type { IAutoMovieJointPose } from "@automovie/interface";
+import {
+  IAutoMovieTransform,
+  type IAutoMovieJointPose,
+} from "@automovie/interface";
 
 /** The pose of one region-masked keyframe. */
 export interface IMaskedKeyframePose {

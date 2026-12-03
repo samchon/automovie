@@ -1,5 +1,8 @@
-import type { IAutoMovieSampledChannel } from "@automovie/interface";
-import { IAutoMovieTransform } from "@automovie/interface";
+import {
+  IAutoMovieTransform,
+  type IAutoMovieSampledChannel,
+} from "@automovie/interface";
+
 import { UNIT_SCALE } from "./UNIT_SCALE";
 
 /**

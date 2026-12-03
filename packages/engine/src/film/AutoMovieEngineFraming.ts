@@ -3,46 +3,44 @@ import {
   IAutoMovieActionTarget,
   IAutoMovieCameraIntent,
   IAutoMovieCompiledFormation,
+  IAutoMovieFormationBounds,
+  IAutoMovieFormationMotion,
   IAutoMovieModel,
   IAutoMovieSceneNode,
   IAutoMovieSkeleton,
   IAutoMovieSubjectBox,
   IAutoMovieTransform,
   IAutoMovieVector3,
-  IAutoMovieFormationBounds,
-  IAutoMovieFormationMotion,
-} from "@automovie/interface";
-import type {
-  IAutoMovieComputeModelRestExtent,
-  IAutoMovieComputeModelRestExtentY,
-  IAutoMovieCreatePerformShotSubjectFramer,
-  IAutoMovieEnginePerformShotGateContext,
-  IAutoMovieFormationMemberExtent,
-  IAutoMovieFormationSubjectBox,
-  IAutoMovieFramedBox,
-  IAutoMovieFramedSubject,
-  IAutoMoviePointSubjectBox,
-  IAutoMovieSampledChannel,
-  IAutoMovieSampledFormationMotion,
+  type IAutoMovieComputeModelRestExtent,
+  type IAutoMovieComputeModelRestExtentY,
+  type IAutoMovieCreatePerformShotSubjectFramer,
+  type IAutoMovieEnginePerformShotGateContext,
+  type IAutoMovieFormationMemberExtent,
+  type IAutoMovieFormationSubjectBox,
+  type IAutoMovieFramedBox,
+  type IAutoMovieFramedSubject,
+  type IAutoMoviePointSubjectBox,
+  type IAutoMovieSampledChannel,
+  type IAutoMovieSampledFormationMotion,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import type { AutoMovieEngineFilmTypes } from "./AutoMovieEngineFilmTypes";
-import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
-import { AutoMovieEngineFramingHeightFraction } from "./AutoMovieEngineFramingHeightFraction";
-import { modelRestPartsExtent } from "./internal/modelRestPartsExtent";
-import { modelRestParts } from "./internal/modelRestParts";
-import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
 import { productionRuntimeModelId } from "../model/internal/productionRuntimeModelId";
-import { AutoMovieEngineMinMeasuredSubjectHeight } from "./AutoMovieEngineMinMeasuredSubjectHeight";
+import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
+import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
+import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
 import { AutoMovieEngineDefaultSubjectHeight } from "./AutoMovieEngineDefaultSubjectHeight";
-import type { IInterval } from "./internal/IInterval";
+import type { AutoMovieEngineFilmTypes } from "./AutoMovieEngineFilmTypes";
+import { AutoMovieEngineFramingHeightFraction } from "./AutoMovieEngineFramingHeightFraction";
+import { AutoMovieEngineMinMeasuredSubjectHeight } from "./AutoMovieEngineMinMeasuredSubjectHeight";
 import type { IGroupNodeFraming } from "./internal/IGroupNodeFraming";
+import type { IInterval } from "./internal/IInterval";
 import { actorMovementOf } from "./internal/actorMovementOf";
+import { modelRestParts } from "./internal/modelRestParts";
+import { modelRestPartsExtent } from "./internal/modelRestPartsExtent";
 import { prepareBakedTransform } from "./internal/prepareBakedTransform";
 import { resolvedPerformShotPoint } from "./internal/resolvedPerformShotPoint";
 import { skeletonRestFrames } from "./internal/skeletonRestFrames";
-import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
 
 /** Measure subject boxes and rest extents and frame camera subjects. */
 export namespace AutoMovieEngineFraming {
@@ -81,7 +79,10 @@ export namespace AutoMovieEngineFraming {
     );
     const halfDiagonal: number =
       extent > Number.MAX_VALUE / 2
-        ? Math.hypot(box.max.x / 2 - box.min.x / 2, box.max.z / 2 - box.min.z / 2)
+        ? Math.hypot(
+            box.max.x / 2 - box.min.x / 2,
+            box.max.z / 2 - box.min.z / 2,
+          )
         : Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) / 2;
     return {
       base: {
@@ -138,11 +139,14 @@ export namespace AutoMovieEngineFraming {
     for (const x of [extent.min.x, extent.max.x])
       for (const y of [extent.min.y, extent.max.y])
         for (const z of [extent.min.z, extent.max.z]) {
-          const corner: IAutoMovieVector3 = AutoMovieEngineBeat.placeTransformedPoint(placement, {
-            x,
-            y,
-            z,
-          });
+          const corner: IAutoMovieVector3 = AutoMovieEngineBeat.placeTransformedPoint(
+            placement,
+            {
+              x,
+              y,
+              z,
+            },
+          );
           if (corner.x < min.x) min.x = corner.x;
           if (corner.y < min.y) min.y = corner.y;
           if (corner.z < min.z) min.z = corner.z;
@@ -183,7 +187,9 @@ export namespace AutoMovieEngineFraming {
     const measured: number =
       extent === null ? (rigHeight ?? 0) : extent.max.y - extent.min.y;
     const height: number =
-      measured >= AutoMovieEngineMinMeasuredSubjectHeight ? measured : AutoMovieEngineDefaultSubjectHeight;
+      measured >= AutoMovieEngineMinMeasuredSubjectHeight
+        ? measured
+        : AutoMovieEngineDefaultSubjectHeight;
     if (extent === null)
       return {
         min: { x: 0, y: 0, z: 0 },
@@ -542,7 +548,11 @@ export namespace AutoMovieEngineFraming {
           const at: ((seconds: number) => IAutoMovieVector3) | null =
             actorMovementOf(props, node, point);
           actorDriven ||= at !== null;
-          nodes.push({ node, extent: nodeExtent(node), at: at ?? (() => point) });
+          nodes.push({
+            node,
+            extent: nodeExtent(node),
+            at: at ?? (() => point),
+          });
         }
         const movingNodes: boolean = on.nodes.some((node: string): boolean =>
           drivenNodes.includes(node),
@@ -560,7 +570,9 @@ export namespace AutoMovieEngineFraming {
             props.formationMotions,
             id,
           );
-          formationBoxes.push((t): IAutoMovieSubjectBox => box(motion(Math.max(0, t))));
+          formationBoxes.push((t): IAutoMovieSubjectBox =>
+            box(motion(Math.max(0, t))),
+          );
         }
         /*
          * Evaluate all group boxes on one freshly sampled shot instant.
@@ -570,11 +582,10 @@ export namespace AutoMovieEngineFraming {
               sampled: readonly (IAutoMovieSampledChannel | undefined)[],
             ) => IAutoMovieTransform | null)
           | undefined
-        )[] = nodes.map(
-          ({ node }: IGroupNodeFraming) =>
-            objects !== undefined && drivenNodes.includes(node)
-              ? prepareBakedTransform(objects.keys, node)
-              : undefined,
+        )[] = nodes.map(({ node }: IGroupNodeFraming) =>
+          objects !== undefined && drivenNodes.includes(node)
+            ? prepareBakedTransform(objects.keys, node)
+            : undefined,
         );
         function groupBox(seconds: number): IAutoMovieSubjectBox | null {
           const channels:

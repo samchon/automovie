@@ -1,5 +1,8 @@
-import type { AutoMovieLightProperty } from "@automovie/interface";
-import { IAutoMovieTrack } from "@automovie/interface";
+import {
+  IAutoMovieTrack,
+  type AutoMovieLightProperty,
+} from "@automovie/interface";
+
 import { AutoMovieEngineLightChannelProperties } from "../../resolve/AutoMovieEngineLightChannelProperties";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 

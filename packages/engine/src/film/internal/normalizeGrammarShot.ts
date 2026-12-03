@@ -1,10 +1,11 @@
-import type {
-  IAutoMovieGrammarCameraObservation,
-  IAutoMovieGrammarShotObservation,
-  IAutoMovieGrammarSubjectObservation,
-  IAutoMovieNormalizedGrammarShot,
+import {
+  AutoMovieGrammarStyleIntent,
+  type IAutoMovieGrammarCameraObservation,
+  type IAutoMovieGrammarShotObservation,
+  type IAutoMovieGrammarSubjectObservation,
+  type IAutoMovieNormalizedGrammarShot,
 } from "@automovie/interface";
-import { AutoMovieGrammarStyleIntent } from "@automovie/interface";
+
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { assertGrammarPositive } from "./assertGrammarPositive";
 

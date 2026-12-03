@@ -3,8 +3,8 @@ import {
   IAutoMovieModel,
   IAutoMovieMotion,
   IAutoMovieScene,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
-import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
 
 export interface IMeasureObstaclesProps {
   scene: IAutoMovieScene;

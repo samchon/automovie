@@ -1,8 +1,8 @@
-import type {
-  IAutoMovieArmChainFault,
-  IAutoMovieEnginePerformShotGateContext,
+import {
+  IAutoMovieSkeleton,
+  type IAutoMovieArmChainFault,
+  type IAutoMovieEnginePerformShotGateContext,
 } from "@automovie/interface";
-import { IAutoMovieSkeleton } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { describeInvalidValue } from "../../validation/internal/describeInvalidValue";

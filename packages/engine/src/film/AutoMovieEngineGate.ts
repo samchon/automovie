@@ -1,41 +1,40 @@
 import {
-  IAutoMovieCameraAction,
   IAutoMovieActionCall,
+  IAutoMovieCamera,
+  IAutoMovieCameraAction,
   IAutoMovieClip,
   IAutoMovieConstraintViolation,
   IAutoMovieLight,
+  IAutoMovieNode,
   IAutoMoviePropSpec,
   IAutoMovieSceneNode,
   IAutoMovieSkeleton,
-  IAutoMovieVector3,
   IAutoMovieTrack,
-  IAutoMovieCamera,
-  IAutoMovieNode,
+  IAutoMovieVector3,
+  type IAutoMovieChannel,
+  type IAutoMovieClassifyLocomoteGroundDisplacement,
+  type IAutoMovieClipChannelGate,
+  type IAutoMovieEnginePerformShotActionPlan,
+  type IAutoMovieEnginePerformShotGateContext,
+  type IAutoMovieObjectMotionGate,
+  type IAutoMovieProfileApplication,
+  type IAutoMovieResolveViolation,
+  type IAutoMovieViolationAppendShotGateSink,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
-import type {
-  IAutoMovieEnginePerformShotActionPlan,
-  IAutoMovieEnginePerformShotGateContext,
-  IAutoMovieObjectMotionGate,
-  IAutoMovieViolationCollector,
-  IAutoMovieClipChannelGate,
-  IAutoMovieChannel,
-  IAutoMovieProfileApplication,
-  IAutoMovieResolveViolation,
-  IAutoMovieViolationAppendShotGateSink,
-  IAutoMovieClassifyLocomoteGroundDisplacement,
-} from "@automovie/interface";
-import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
+
+import { AutoMovieEngineMotionTrajectory } from "../motion/AutoMovieEngineMotionTrajectory";
+import { AutoMovieEnginePositionalTargetShape } from "../perform/AutoMovieEnginePositionalTargetShape";
 import { AutoMovieEngineResolve } from "../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineMotionValidation } from "../validation/AutoMovieEngineMotionValidation";
-import { pushViolation } from "../validation/internal/pushViolation";
+import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { describeInvalidValue } from "../validation/internal/describeInvalidValue";
-import { AutoMovieEnginePositionalTargetShape } from "../perform/AutoMovieEnginePositionalTargetShape";
-import { authoredRotationCriticalTimes } from "./internal/authoredRotationCriticalTimes";
-import { refuseUnbendableArm } from "./internal/refuseUnbendableArm";
-import { AutoMovieEngineMotionTrajectory } from "../motion/AutoMovieEngineMotionTrajectory";
+import { pushViolation } from "../validation/internal/pushViolation";
+import { validateHonorableChannel } from "../validation/internal/validateHonorableChannel";
 import { AutoMovieEngineProp } from "./AutoMovieEngineProp";
 import { AutoMovieEngineShot } from "./AutoMovieEngineShot";
-import { validateHonorableChannel } from "../validation/internal/validateHonorableChannel";
+import { authoredRotationCriticalTimes } from "./internal/authoredRotationCriticalTimes";
+import { refuseUnbendableArm } from "./internal/refuseUnbendableArm";
 
 /** Gate authored object motions and stage actions before a shot compiles. */
 export namespace AutoMovieEngineGate {
@@ -128,12 +127,15 @@ export namespace AutoMovieEngineGate {
     for (const id of placements) if (!gate.performed.has(id)) drivable.push(id);
     // Keyed by channel rather than by node, the grain the sampler resolves at: a
     // baked flight owning a projectile's translation leaves its rotation free.
-    const bakedChannels: string[] = gate.baked.flatMap((clip: IAutoMovieClip): string[] =>
+    const bakedChannels: string[] = gate.baked.flatMap(
+      (clip: IAutoMovieClip): string[] =>
         clip.tracks.map((track: IAutoMovieTrack): string =>
           AutoMovieEngineResolve.channelKey(track.channel),
         ),
-      );
-    const bakedIds: string[] = gate.baked.map((clip: IAutoMovieClip): string => clip.id);
+    );
+    const bakedIds: string[] = gate.baked.map(
+      (clip: IAutoMovieClip): string => clip.id,
+    );
 
     const channelGate: IAutoMovieClipChannelGate = (
       channel: IAutoMovieChannel,
@@ -232,11 +234,12 @@ export namespace AutoMovieEngineGate {
     // Only the channels these clips drive: `resolveFrame` clamps every bound
     // profile, so a prop whose rest joint already sits outside its own travel
     // would breach here too, and that is its own gate's fault to report.
-    const driven: string[] = gate.clips.flatMap((clip: IAutoMovieClip): string[] =>
+    const driven: string[] = gate.clips.flatMap(
+      (clip: IAutoMovieClip): string[] =>
         clip.tracks.map((track: IAutoMovieTrack): string =>
           AutoMovieEngineResolve.channelKey(track.channel),
         ),
-      );
+    );
     const reported: string[] = [];
     const resolve = AutoMovieEngineResolve.prepareResolveFrame({
       nodes: lowered,
@@ -317,7 +320,9 @@ export namespace AutoMovieEngineGate {
       case "locomote": {
         if (context.gaits !== undefined)
           for (const actor of actors) {
-            const available: readonly string[] | undefined = context.gaits(actor);
+            const available: readonly string[] | undefined = context.gaits(
+              actor,
+            );
             if (available !== undefined && !available.includes(action.gait))
               out.push(
                 "type",
@@ -416,7 +421,9 @@ export namespace AutoMovieEngineGate {
             `a launch's onHit recoils the id it strikes, but "${aimNode}" is a camera, and a camera performs nothing but frame; drop onHit to shoot at the lens, or aim at a staged scene node`,
             action.at,
           );
-        const stagedProjectile: boolean = context.nodeIds.has(action.projectile);
+        const stagedProjectile: boolean = context.nodeIds.has(
+          action.projectile,
+        );
         if (!stagedProjectile)
           out.push(
             "type",

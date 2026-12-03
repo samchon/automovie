@@ -1,13 +1,12 @@
-import type {
-  IAutoMovieAuthoringDiagnostic,
-  IAutoMovieDefinedShot,
-} from "@automovie/interface";
 import {
   IAutoMovieShotActorProgram,
   IAutoMovieShotEventContract,
   IAutoMovieShotProgram,
   IAutoMovieStageActor,
+  type IAutoMovieAuthoringDiagnostic,
+  type IAutoMovieDefinedShot,
 } from "@automovie/interface";
+
 import type { IEventSample } from "./IEventSample";
 
 /**
@@ -77,8 +76,8 @@ export function validateShotProgramContract<Context>(
   );
 
   const stagedActors: string[] = program.stage.actors.map(
-      (actor: IAutoMovieStageActor): string => actor.node,
-    );
+    (actor: IAutoMovieStageActor): string => actor.node,
+  );
   const actorFacts: Map<string, number> = new Map();
   program.actors.forEach(
     (actor: IAutoMovieShotActorProgram, index: number): void => {

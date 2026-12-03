@@ -1,11 +1,12 @@
-import type {
-  IAutoMovieGrammarSubjectObservation,
-  IAutoMovieNormalizedGrammarShot,
+import {
+  IAutoMovieVector3,
+  type IAutoMovieGrammarSubjectObservation,
+  type IAutoMovieNormalizedGrammarShot,
 } from "@automovie/interface";
-import { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { sign } from "./sign";
 import type { ScreenSign } from "./ScreenSign";
+import { sign } from "./sign";
 
 /*
  * Which ground-plane side of the action axis the camera stands on.

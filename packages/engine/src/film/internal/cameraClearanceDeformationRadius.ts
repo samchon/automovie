@@ -1,5 +1,7 @@
-import { IAutoMovieModel } from "@automovie/interface";
-import type { IAutoMovieCameraClearanceDeformationRadius } from "@automovie/interface";
+import {
+  IAutoMovieModel,
+  type IAutoMovieCameraClearanceDeformationRadius,
+} from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { maximumRigReach } from "./maximumRigReach";

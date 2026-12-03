@@ -1,8 +1,9 @@
-import type {
-  IAutoMovieGrammarDiagnostic,
-  IAutoMovieNormalizedGrammarShot,
+import {
+  IAutoMovieCameraIntent,
+  type IAutoMovieGrammarDiagnostic,
+  type IAutoMovieNormalizedGrammarShot,
 } from "@automovie/interface";
-import { IAutoMovieCameraIntent } from "@automovie/interface";
+
 import type { Framing } from "./Framing";
 import type { ShotSizeOf } from "./ShotSizeOf";
 

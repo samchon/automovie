@@ -4,13 +4,14 @@ import {
   IAutoMoviePropRelation,
   IAutoMoviePropRelationTarget,
   IAutoMoviePropSpec,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
-import type { IAutoMovieViolationCollector } from "@automovie/interface";
+
 import type { Environments } from "./Environments";
 import type { IRegistryRecord } from "./IRegistryRecord";
-import { locatedEnvironment } from "./locatedEnvironment";
 import type { Props } from "./Props";
 import { RELATION_TARGETS } from "./RELATION_TARGETS";
+import { locatedEnvironment } from "./locatedEnvironment";
 import { relationKey } from "./relationKey";
 import { validateBox } from "./validateBox";
 import { validateBuildingTarget } from "./validateBuildingTarget";

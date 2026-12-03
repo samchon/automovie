@@ -4,32 +4,30 @@ import {
   IAutoMovieMotion,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  type IAutoMovieSkeletonPoseResolution,
   IAutoMovieTransform,
   IAutoMovieVector3,
-} from "@automovie/interface";
-import type {
-  IAutoMovieCoupleObjects,
-  IAutoMovieStagedSet,
-  IAutoMovieViolationCollector,
-  IAutoMovieAttachment,
-  IAutoMovieAttachJob,
+  type IAutoMovieAttachJob,
+  type IAutoMovieAttachment,
+  type IAutoMovieCoupleObjects,
+  type IAutoMovieSkeletonPoseResolution,
+  type IAutoMovieStagedSet,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSkeletonPose } from "../kinematics/AutoMovieEngineSkeletonPose";
-import type { AutoMovieEngineFilmTypes } from "./AutoMovieEngineFilmTypes";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
+import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
+import type { AutoMovieEngineFilmTypes } from "./AutoMovieEngineFilmTypes";
 import type { ICoupleContext } from "./internal/ICoupleContext";
 import { IDENTITY_OFFSET } from "./internal/IDENTITY_OFFSET";
 import type { ParentPath } from "./internal/ParentPath";
 import { bakeAttachFollows } from "./internal/bakeAttachFollows";
 import { bakeMountFollow } from "./internal/bakeMountFollow";
 import { childrenOf } from "./internal/childrenOf";
-import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
 
 /** Attach and couple objects to their parents over a shot. */
 export namespace AutoMovieEngineCoupling {
@@ -200,9 +198,9 @@ export namespace AutoMovieEngineCoupling {
   ): IAutoMovieCoupleObjects.IResult {
     const out: IAutoMovieViolationCollector =
       new AutoMovieEngineViolationCollector();
-    const claimed: string[] = props.attachments.flatMap((job: IAutoMovieAttachJob): string[] =>
-        childrenOf(job.action),
-      );
+    const claimed: string[] = props.attachments.flatMap(
+      (job: IAutoMovieAttachJob): string[] => childrenOf(job.action),
+    );
     const mounts: IAutoMovieStagedSet.IMount[] = props.mounts.filter(
       (mount: IAutoMovieStagedSet.IMount): boolean => !claimed.includes(mount.node),
     );

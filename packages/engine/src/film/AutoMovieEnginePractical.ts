@@ -2,22 +2,21 @@ import {
   IAutoMovieClip,
   IAutoMovieQuaternion,
   IAutoMovieShot,
+  IAutoMovieTrack,
   IAutoMovieTransform,
   IAutoMovieVector3,
-  IAutoMovieTrack,
+  type IAutoMovieCompilePracticalLightMotion,
+  type IAutoMoviePracticalSurfaceTrack,
+  type IAutoMovieSurfaceGraphicTrack,
 } from "@automovie/interface";
-import type {
-  IAutoMovieCompilePracticalLightMotion,
-  IAutoMoviePracticalSurfaceTrack,
-  IAutoMovieSurfaceGraphicTrack,
-} from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
 import { EMITTER_FORWARD } from "./internal/EMITTER_FORWARD";
 import { SPOT_FORWARD } from "./internal/SPOT_FORWARD";
-import { preparePracticalPropWorld } from "./internal/preparePracticalPropWorld";
 import { practicalTrack } from "./internal/practicalTrack";
-import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
+import { preparePracticalPropWorld } from "./internal/preparePracticalPropWorld";
 
 /** Compile practical lights and sample practical surface materials. */
 export namespace AutoMovieEnginePractical {

@@ -1,5 +1,8 @@
-import { IAutoMoviePropBox } from "@automovie/interface";
-import type { IAutoMovieViolationCollector } from "@automovie/interface";
+import {
+  IAutoMoviePropBox,
+  type IAutoMovieViolationCollector,
+} from "@automovie/interface";
+
 import { propBoxAxisIsSound } from "./propBoxAxisIsSound";
 
 /*

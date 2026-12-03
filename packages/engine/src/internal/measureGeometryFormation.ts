@@ -2,28 +2,26 @@ import {
   IAutoMovieCompiledShotSource,
   IAutoMovieGeometryResult,
   IAutoMovieVector3,
-} from "@automovie/interface";
-import type {
-  IAutoMovieDeliveryCrop,
-  IAutoMovieFormationBounds,
-  IAutoMovieFormationLodSelection,
-  IAutoMovieFormationSlotPlacement,
-  IAutoMovieGeometryActorReader,
-  IAutoMovieGeometryMeasurementInput,
-  IAutoMovieGeometryQueryFormation,
-  IAutoMovieProjectToNdc,
-  IAutoMovieReadGeometryGround,
-  IAutoMovieResolvedCamera,
-  IAutoMovieSampledFormationMotion,
-  IAutoMovieTransform,
+  type IAutoMovieDeliveryCrop,
+  type IAutoMovieFormationBounds,
+  type IAutoMovieFormationLodSelection,
+  type IAutoMovieFormationSlotPlacement,
+  type IAutoMovieGeometryActorReader,
+  type IAutoMovieGeometryMeasurementInput,
+  type IAutoMovieGeometryQueryFormation,
+  type IAutoMovieProjectToNdc,
+  type IAutoMovieReadGeometryGround,
+  type IAutoMovieResolvedCamera,
+  type IAutoMovieSampledFormationMotion,
+  type IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
-import { createGeometryActorReader } from "./createGeometryActorReader";
-import { prepareGeometryGround } from "./readGeometryGround";
 import { AutoMovieEngineBeat } from "../film/AutoMovieEngineBeat";
 import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
 import { AutoMovieEngineProjection } from "../film/AutoMovieEngineProjection";
+import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
+import { createGeometryActorReader } from "./createGeometryActorReader";
+import { prepareGeometryGround } from "./readGeometryGround";
 
 /*
  * Measure one materialized formation at shot-local seconds: representative
@@ -149,7 +147,9 @@ export function measureGeometryFormation(
     runtime.anchor,
     runtime.facingDeg,
   )(sampledMotion);
-  const slotPosition = AutoMovieEnginePopulationFormation.prepareFormationSlotPosition(runtime);
+  const slotPosition = AutoMovieEnginePopulationFormation.prepareFormationSlotPosition(
+    runtime,
+  );
   const groundViolations: number[] = representative.filter(
     (slot: number): boolean => {
       const placed: IAutoMovieFormationSlotPlacement = placeSlot({

@@ -1,9 +1,3 @@
-import type {
-  IAutoMovieRealizeShotContractProps,
-  IAutoMovieSampledChannel,
-  IAutoMovieShotContractSubjectReader,
-  IAutoMovieSampledFormationMotion,
-} from "@automovie/interface";
 import {
   IAutoMovieCompiledFormation,
   IAutoMovieModel,
@@ -17,7 +11,12 @@ import {
   IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieWorldLandmark,
+  type IAutoMovieRealizeShotContractProps,
+  type IAutoMovieSampledChannel,
+  type IAutoMovieSampledFormationMotion,
+  type IAutoMovieShotContractSubjectReader,
 } from "@automovie/interface";
+
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
@@ -56,7 +55,9 @@ export function createShotContractSubjectReader(
 
   function prepareObjects(): AutoMovieEngineSequence.ISampleClipSequence {
     try {
-      return AutoMovieEngineSequence.prepareSampleClipSequence(compiled.shot.objectMotions);
+      return AutoMovieEngineSequence.prepareSampleClipSequence(
+        compiled.shot.objectMotions,
+      );
     } catch (error) {
       return {
         keys: [],
@@ -67,19 +68,29 @@ export function createShotContractSubjectReader(
       };
     }
   }
-  const sceneNodes: INodeReading[] = compiled.scene.nodes.map((node): INodeReading => {
-    const performance: IAutoMovieShotPerformance | undefined = performances.find((entry) => entry.node === node.id);
-    const channelPlace = (path: "translation" | "rotation" | "scale"): number =>
-      objects.keys.indexOf(AutoMovieEngineResolve.channelKey({ kind: "node", node: node.id, path }));
-    return {
-      node,
-      motion: performance === undefined ? node.motion : performance.motion,
-      startOffset: performance?.startOffset,
-      translation: channelPlace("translation"),
-      rotation: channelPlace("rotation"),
-      scale: channelPlace("scale"),
-    };
-  });
+  const sceneNodes: INodeReading[] = compiled.scene.nodes.map(
+    (node): INodeReading => {
+      const performance: IAutoMovieShotPerformance | undefined = performances.find(
+        (entry) => entry.node === node.id,
+      );
+      const channelPlace = (path: "translation" | "rotation" | "scale"): number =>
+        objects.keys.indexOf(
+          AutoMovieEngineResolve.channelKey({
+            kind: "node",
+            node: node.id,
+            path,
+          }),
+        );
+      return {
+        node,
+        motion: performance === undefined ? node.motion : performance.motion,
+        startOffset: performance?.startOffset,
+        translation: channelPlace("translation"),
+        rotation: channelPlace("rotation"),
+        scale: channelPlace("scale"),
+      };
+    },
+  );
   const motions: IMotionReading[] = compiled.motions
       .filter((motion, index) => sceneNodes.some((entry) => entry.motion === motion.id) &&
         compiled.motions.findIndex((entry) => entry.id === motion.id) === index)
@@ -93,14 +104,19 @@ export function createShotContractSubjectReader(
       });
 
   function skeleton(node: IAutoMovieSceneNode): IAutoMovieSkeleton | null {
-    return skeletonOf(node, models.find((entry) => entry.id === node.model));
+    return skeletonOf(
+      node,
+      models.find((entry) => entry.id === node.model),
+    );
   }
 
   function skeletonOf(
     node: IAutoMovieSceneNode,
     model: IAutoMovieModel | undefined,
   ): IAutoMovieSkeleton | null {
-    return model === undefined ? (props.skeleton?.(node.id) ?? null) : model.skeleton;
+    return model === undefined
+      ? (props.skeleton?.(node.id) ?? null)
+      : model.skeleton;
   }
 
   function prepareJointAngle(
@@ -108,7 +124,9 @@ export function createShotContractSubjectReader(
     bone: IAutoMovieShotPredicateJointAngle["bone"],
     axis: IAutoMovieShotPredicateJointAngle["axis"],
   ): (t: number) => number {
-    const entry: INodeReading | undefined = sceneNodes.find((item) => item.node.id === actor);
+    const entry: INodeReading | undefined = sceneNodes.find(
+      (item) => item.node.id === actor,
+    );
     if (entry === undefined) throw new Error(`node "${actor}" is absent`);
     const rig: IAutoMovieSkeleton | null = skeleton(entry.node);
     if (rig === null || !rig.bones.some((item) => item.bone === bone))
@@ -117,9 +135,15 @@ export function createShotContractSubjectReader(
       const held: number = entry.node.pose?.joints.find((joint) => joint.bone === bone)?.[axis] ?? 0;
       return () => held;
     }
-    const motion: IMotionReading | undefined = motions.find((item) => item.motion.id === entry.motion);
+    const motion: IMotionReading | undefined = motions.find(
+      (item) => item.motion.id === entry.motion,
+    );
     if (motion === undefined) throw new Error(`motion "${entry.motion}" is absent`);
-    const angle: (t: number) => number = AutoMovieEngineMotionSampling.prepareSampleJointAngle(motion.motion, bone, axis);
+    const angle: (t: number) => number = AutoMovieEngineMotionSampling.prepareSampleJointAngle(
+      motion.motion,
+      bone,
+      axis,
+    );
     const offset: number | undefined = entry.startOffset;
     return offset === undefined ? angle : (t) => angle(Math.max(0, t - offset));
   }
@@ -130,16 +154,21 @@ export function createShotContractSubjectReader(
       const held: IAutoMovieTransform | null = entry.node.pose?.root ?? null;
       return () => held;
     }
-    const motion: IMotionReading | undefined = motions.find((item) => item.motion.id === motionId);
+    const motion: IMotionReading | undefined = motions.find(
+      (item) => item.motion.id === motionId,
+    );
     if (motion === undefined) throw new Error(`motion "${motionId}" is absent`);
     const offset: number | undefined = entry.startOffset;
     return offset === undefined
       ? motion.rootAt
-      : (t: number): IAutoMovieTransform | null => motion.rootAt(Math.max(0, t - offset));
+      : (t: number): IAutoMovieTransform | null =>
+          motion.rootAt(Math.max(0, t - offset));
   }
 
   function prepareNodeTransform(actor: string) {
-    const entry: INodeReading | undefined = sceneNodes.find((item) => item.node.id === actor);
+    const entry: INodeReading | undefined = sceneNodes.find(
+      (item) => item.node.id === actor,
+    );
     if (entry === undefined) throw new Error(`node "${actor}" is absent`);
     return preparePlacedNode(entry, skeleton(entry.node));
   }
@@ -153,12 +182,14 @@ export function createShotContractSubjectReader(
       ? (): null => null
       : prepareNodeRoot(entry);
     return (t: number, sampleObjects: SampleObjects = objects.sample): IAutoMovieTransform => {
-    const root: IAutoMovieTransform | null = rootAt(t);
-    const sampled: readonly (IAutoMovieSampledChannel | undefined)[] = sampleObjects(t);
-    const translation: number[] | undefined = sampled[entry.translation]?.value;
-    const rotation: number[] | undefined = sampled[entry.rotation]?.value;
-    const scale: number[] | undefined = sampled[entry.scale]?.value;
-    const placed: IAutoMovieTransform = {
+      const root: IAutoMovieTransform | null = rootAt(t);
+      const sampled: readonly (IAutoMovieSampledChannel | undefined)[] = sampleObjects(
+        t,
+      );
+      const translation: number[] | undefined = sampled[entry.translation]?.value;
+      const rotation: number[] | undefined = sampled[entry.rotation]?.value;
+      const scale: number[] | undefined = sampled[entry.scale]?.value;
+      const placed: IAutoMovieTransform = {
       translation:
         translation === undefined
           ? node.transform.translation
@@ -177,9 +208,12 @@ export function createShotContractSubjectReader(
           ? node.transform.scale
           : { x: scale[0]!, y: scale[1]!, z: scale[2]! },
     };
-    return root === null
-      ? placed
-      : AutoMovieEngineBeat.foldRoot(placed, { ...root, scale: IDENTITY_SCALE });
+      return root === null
+        ? placed
+        : AutoMovieEngineBeat.foldRoot(placed, {
+            ...root,
+            scale: IDENTITY_SCALE,
+          });
     };
   }
 
@@ -188,16 +222,25 @@ export function createShotContractSubjectReader(
   ): (t: number, sampleObjects?: SampleObjects) => IAutoMovieVector3 {
     if (selector.kind === "point") return () => selector.position;
     if (selector.kind === "landmark") {
-      const landmark: IAutoMovieWorldLandmark | undefined = landmarks.find((item) => item.id === selector.id);
+      const landmark: IAutoMovieWorldLandmark | undefined = landmarks.find(
+        (item) => item.id === selector.id,
+      );
       if (landmark === undefined)
         throw new Error(`landmark "${selector.id}" is absent`);
       return () => landmark.position;
     }
     if (selector.kind === "node") {
-      const transform: ReturnType<typeof prepareNodeTransform> = prepareNodeTransform(selector.id);
-      return (t: number, sampleObjects?: SampleObjects): IAutoMovieVector3 => transform(t, sampleObjects).translation;
+      const transform: ReturnType<typeof prepareNodeTransform> = prepareNodeTransform(
+        selector.id,
+      );
+      return (t: number, sampleObjects?: SampleObjects): IAutoMovieVector3 => transform(
+        t,
+        sampleObjects,
+      ).translation;
     }
-    const formation: IAutoMovieCompiledFormation | undefined = formations.find((item) => item.id === selector.id);
+    const formation: IAutoMovieCompiledFormation | undefined = formations.find(
+      (item) => item.id === selector.id,
+    );
     if (formation === undefined)
       throw new Error(`formation "${selector.id}" has no slots`);
     const motion: (t: number) => IAutoMovieSampledFormationMotion =
@@ -217,7 +260,9 @@ export function createShotContractSubjectReader(
     const readTo = prepareOrRefuse(() => prepareSpatial(to));
     const needsObjects: boolean = from.kind === "node" || to.kind === "node";
     return (t: number): [IAutoMovieVector3, IAutoMovieVector3] => {
-      const channels: SampleObjects | undefined = needsObjects ? readSceneChannels(t) : undefined;
+      const channels: SampleObjects | undefined = needsObjects
+        ? readSceneChannels(t)
+        : undefined;
       return [readFrom(t, channels), readTo(t, channels)];
     };
   }
@@ -246,7 +291,9 @@ export function createShotContractSubjectReader(
     // placement itself: neither states a floor or a width, so neither may
     // invent one.
     return AutoMovieEngineFraming.nodeSubjectExtent(
-      model === undefined ? null : AutoMovieEngineFraming.computeModelRestExtent(model),
+      model === undefined
+        ? null
+        : AutoMovieEngineFraming.computeModelRestExtent(model),
       rig === null ? null : AutoMovieEngineFraming.computeRestHeight(rig),
     );
   }
@@ -262,27 +309,41 @@ export function createShotContractSubjectReader(
       readingsById.push({ id, reading: subject });
       return subject;
     });
-    const needsObjects: boolean = prepared.some((subject) => subject.needsObjects);
+    const needsObjects: boolean = prepared.some(
+      (subject) => subject.needsObjects,
+    );
     return (t: number): IAutoMovieShotContractSubjectReader.ICameraSubject[] => {
-      const frameChannels: SampleObjects | undefined = needsObjects ? readSceneChannels(t) : undefined;
-      return prepared.map((subject) => () => subject.placement(t, frameChannels));
+      const frameChannels: SampleObjects | undefined = needsObjects
+        ? readSceneChannels(t)
+        : undefined;
+      return prepared.map(
+        (subject) => () => subject.placement(t, frameChannels),
+      );
     };
   }
 
   function prepareCameraSubject(id: string): ICameraSubjectReading {
     if (props.formations.has(id)) {
-      const formation: IAutoMovieCompiledFormation | undefined = formations.find((item) => item.id === id);
+      const formation: IAutoMovieCompiledFormation | undefined = formations.find(
+        (item) => item.id === id,
+      );
       if (formation === undefined)
         return { needsObjects: false, placement: () => { throw new Error(`formation "${id}" has no slots`); } };
       const motion = prepareOrRefuse(() =>
         AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(
-          compiled.formationMotions ?? [], formation.id,
+          compiled.formationMotions ?? [],
+          formation.id,
         ),
       );
-      const box = prepareOrRefuse(() => AutoMovieEngineFraming.prepareFormationSubjectBox(
-        formation,
-        AutoMovieEngineFraming.formationMemberExtent(formation, compiled.models),
-      ));
+      const box = prepareOrRefuse(() =>
+        AutoMovieEngineFraming.prepareFormationSubjectBox(
+          formation,
+          AutoMovieEngineFraming.formationMemberExtent(
+            formation,
+            compiled.models,
+          ),
+        ),
+      );
       const point = prepareOrRefuse(() => prepareFormationPoint(formation));
       return {
         needsObjects: false,
@@ -294,7 +355,9 @@ export function createShotContractSubjectReader(
         },
       };
     }
-    const entry: INodeReading | undefined = sceneNodes.find((item) => item.node.id === id);
+    const entry: INodeReading | undefined = sceneNodes.find(
+      (item) => item.node.id === id,
+    );
     if (entry === undefined)
       return { needsObjects: false, placement: () => { throw new Error(`node "${id}" is absent`); } };
     const readIdentity = prepareOrRefuse(() => {
@@ -302,7 +365,9 @@ export function createShotContractSubjectReader(
       const rig = skeletonOf(entry.node, model);
       return () => ({ model, rig });
     });
-    const placement = prepareOrRefuse(() => preparePlacedNode(entry, readIdentity().rig));
+    const placement = prepareOrRefuse(() =>
+      preparePlacedNode(entry, readIdentity().rig),
+    );
     const extent = prepareOrRefuse(() => {
       const { model, rig } = readIdentity();
       const value: IAutoMovieSubjectBox = nodeExtent(model, rig);
@@ -358,6 +423,8 @@ function prepareOrRefuse<Args extends unknown[], Result>(
   try {
     return prepare();
   } catch (error) {
-    return (): never => { throw error; };
+    return (): never => {
+      throw error;
+    };
   }
 }

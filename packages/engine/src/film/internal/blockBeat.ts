@@ -6,13 +6,12 @@ import {
   IAutoMovieCamera,
   IAutoMovieSceneNode,
   IAutoMovieScript,
+  type IAutoMovieBlockedBeat,
+  type IAutoMovieBlocking,
+  type IAutoMovieStagedSetSuccess,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
-import type {
-  IAutoMovieBlockedBeat,
-  IAutoMovieBlocking,
-  IAutoMovieStagedSetSuccess,
-  IAutoMovieViolationCollector,
-} from "@automovie/interface";
+
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
 import { validateBlockingAnchors } from "./validateBlockingAnchors";
 import { validateBlockingClock } from "./validateBlockingClock";

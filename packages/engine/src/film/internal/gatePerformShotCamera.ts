@@ -1,10 +1,11 @@
-import type {
-  IAutoMovieEnginePerformShotGateContext,
-  IAutoMovieGatePerformShotCamera,
-  IAutoMoviePerformShotCoverageJob,
-  IAutoMoviePerformShotFrameJob,
+import {
+  IAutoMovieCamera,
+  type IAutoMovieEnginePerformShotGateContext,
+  type IAutoMovieGatePerformShotCamera,
+  type IAutoMoviePerformShotCoverageJob,
+  type IAutoMoviePerformShotFrameJob,
 } from "@automovie/interface";
-import { IAutoMovieCamera } from "@automovie/interface";
+
 import { gateCoverage } from "./gateCoverage";
 import { validateFramingCamera } from "./validateFramingCamera";
 

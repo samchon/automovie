@@ -3,15 +3,14 @@ import {
   IAutoMovieScriptNode,
   IAutoMovieShotStoryTime,
   IAutoMovieStorySyncPoint,
+  type IAutoMovieEvaluateStorySync,
+  type IAutoMovieStoryInterval,
+  type IAutoMovieStorySyncOutcome,
 } from "@automovie/interface";
-import type {
-  IAutoMovieEvaluateStorySync,
-  IAutoMovieStoryInterval,
-  IAutoMovieStorySyncOutcome,
-} from "@automovie/interface";
+
 import type { IStorySyncEntry } from "./internal/IStorySyncEntry";
-import { pinned } from "./internal/pinned";
 import { lastScriptNode } from "./internal/lastScriptNode";
+import { pinned } from "./internal/pinned";
 
 /** Read story time, beats and script ancestry. */
 export namespace AutoMovieEngineStory {
@@ -238,7 +237,10 @@ export namespace AutoMovieEngineStory {
     tree: readonly IAutoMovieScriptNode[],
     nodeId: string,
   ): string[] {
-    const start: IAutoMovieScriptNode | undefined = lastScriptNode(tree, nodeId);
+    const start: IAutoMovieScriptNode | undefined = lastScriptNode(
+      tree,
+      nodeId,
+    );
     if (start === undefined)
       throw new Error(
         `scriptAncestors node "${nodeId}" is not in the screenplay tree`,

@@ -1,8 +1,9 @@
-import type {
-  IAutoMovieValidatePerformShotFraming,
-  IAutoMovieViolationAppendSink,
+import {
+  IAutoMovieCameraAction,
+  type IAutoMovieValidatePerformShotFraming,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
-import { IAutoMovieCameraAction } from "@automovie/interface";
+
 import { describeInvalidValue } from "../../validation/internal/describeInvalidValue";
 import { AutoMovieEngineCameraFramings } from "../AutoMovieEngineCameraFramings";
 import { AutoMovieEngineCameraMoves } from "../AutoMovieEngineCameraMoves";

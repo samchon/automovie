@@ -1,8 +1,10 @@
-import type {
-  IAutoMovieEnginePerformShotActionPlan,
-  IAutoMovieEnginePerformShotGateContext,
+import {
+  IAutoMovieActionCall,
+  IAutoMovieVector3,
+  type IAutoMovieEnginePerformShotActionPlan,
+  type IAutoMovieEnginePerformShotGateContext,
 } from "@automovie/interface";
-import { IAutoMovieActionCall, IAutoMovieVector3 } from "@automovie/interface";
+
 import { describeInvalidValue } from "../../validation/internal/describeInvalidValue";
 import { AutoMovieEngineGate } from "../AutoMovieEngineGate";
 import { AutoMovieEngineShot } from "../AutoMovieEngineShot";

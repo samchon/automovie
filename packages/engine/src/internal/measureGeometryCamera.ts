@@ -2,18 +2,16 @@ import {
   IAutoMovieCompiledShotSource,
   IAutoMovieGeometryResult,
   IAutoMovieVector3,
-} from "@automovie/interface";
-import type {
-  IAutoMovieGeometryActorReader,
-  IAutoMovieGeometryMeasurementInput,
-  IAutoMovieGeometryQueryCamera,
-  IAutoMovieProjectToNdc,
-  IAutoMovieResolvedCamera,
+  type IAutoMovieGeometryActorReader,
+  type IAutoMovieGeometryMeasurementInput,
+  type IAutoMovieGeometryQueryCamera,
+  type IAutoMovieProjectToNdc,
+  type IAutoMovieResolvedCamera,
 } from "@automovie/interface";
 
-import { createGeometryActorReader } from "./createGeometryActorReader";
 import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
 import { AutoMovieEngineProjection } from "../film/AutoMovieEngineProjection";
+import { createGeometryActorReader } from "./createGeometryActorReader";
 
 /*
  * Project unique requested actor root points through the sampled camera and
@@ -90,7 +88,9 @@ export function measureGeometryCamera(
   const subjects: string[] = request.subjects.filter((subject) =>
     compiled.scene.nodes.some((node) => node.id === subject),
   );
-  const positions: IAutoMovieVector3[] = reader.preparePositions(compiled, subjects)(request.time);
+  const positions: IAutoMovieVector3[] = reader.preparePositions(compiled, subjects)(
+    request.time,
+  );
   const samples: IMeasureGeometryCameraSample[] = positions.map(
     (point: IAutoMovieVector3): IMeasureGeometryCameraSample => {
       const projection: IAutoMovieProjectToNdc.IResult = AutoMovieEngineProjection.projectToNdc(

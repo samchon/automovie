@@ -3,14 +3,15 @@ import {
   IAutoMovieBuiltEnvironment,
   IAutoMovieModel,
   IAutoMoviePropBox,
+  type IAutoMoviePassageBlockage,
 } from "@automovie/interface";
-import type { IAutoMoviePassageBlockage } from "@automovie/interface";
+
 import { AutoMovieEngineBuiltEnvironment } from "../../architecture/AutoMovieEngineBuiltEnvironment";
 import { builtElementRestMatrices } from "../../architecture/internal/builtElementRestMatrices";
 import { AutoMovieEngineFraming } from "../AutoMovieEngineFraming";
 import { AutoMovieEngineProp } from "../AutoMovieEngineProp";
-import { connectorCorridors } from "./connectorCorridors";
 import type { IPropPassage } from "./IPropPassage";
+import { connectorCorridors } from "./connectorCorridors";
 
 /**
  * Prepare world passage bounds once and return a read-only intrusion query.

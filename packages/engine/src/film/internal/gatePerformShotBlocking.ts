@@ -1,13 +1,12 @@
-import type {
-  IAutoMovieBlocking,
-  IAutoMovieEnginePerformShotGateContext,
-  IAutoMoviePerformShotFrameJob,
-  IAutoMovieViolationAppendSink,
-} from "@automovie/interface";
 import {
   IAutoMovieActionCall,
   IAutoMoviePerformance,
+  type IAutoMovieBlocking,
+  type IAutoMovieEnginePerformShotGateContext,
+  type IAutoMoviePerformShotFrameJob,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
+
 import { performShotActionSpan } from "./performShotActionSpan";
 import { performShotActors } from "./performShotActors";
 

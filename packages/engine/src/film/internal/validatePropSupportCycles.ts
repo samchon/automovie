@@ -2,8 +2,8 @@ import {
   IAutoMoviePropRelation,
   IAutoMoviePropRelationTarget,
   IAutoMoviePropSpec,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
-import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
 
 /**
  * Refuse a prop that transitively rests on, plugs into, or hangs from itself

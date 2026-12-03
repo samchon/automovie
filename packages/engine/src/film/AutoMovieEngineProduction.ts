@@ -1,26 +1,25 @@
 import {
   IAutoMovieFilmTimeline,
+  IAutoMovieFilmTimelineSegment,
   IAutoMovieLight,
   IAutoMovieProductionFrameRate,
-  IAutoMovieFilmTimelineSegment,
+  type AutoMovieGuidePass,
+  type IAutoMovieFilmBeautyLayer,
+  type IAutoMovieInheritProductionLighting,
+  type IAutoMovieProductionFrameBoundaryToGridTick,
+  type IAutoMovieProductionFrameBoundaryToSeconds,
+  type IAutoMovieProductionFrameIntervalToGridTicks,
+  type IAutoMovieProductionRenderFrame,
+  type IAutoMovieProductionRenderLayer,
+  type IAutoMovieProductionRenderLayersForPass,
+  type IAutoMovieResolveProductionFrameRate,
 } from "@automovie/interface";
-import type {
-  AutoMovieGuidePass,
-  IAutoMovieFilmBeautyLayer,
-  IAutoMovieInheritProductionLighting,
-  IAutoMovieProductionFrameBoundaryToGridTick,
-  IAutoMovieProductionFrameBoundaryToSeconds,
-  IAutoMovieProductionFrameIntervalToGridTicks,
-  IAutoMovieProductionRenderFrame,
-  IAutoMovieProductionRenderLayersForPass,
-  IAutoMovieResolveProductionFrameRate,
-  IAutoMovieProductionRenderLayer,
-} from "@automovie/interface";
-import { roundProductionGridTick } from "./internal/roundProductionGridTick";
+
+import { AutoMovieEngineStory } from "./AutoMovieEngineStory";
 import { frame } from "./internal/frame";
 import { greatestCommonDivisor } from "./internal/greatestCommonDivisor";
 import { resolveProductionLighting } from "./internal/resolveProductionLighting";
-import { AutoMovieEngineStory } from "./AutoMovieEngineStory";
+import { roundProductionGridTick } from "./internal/roundProductionGridTick";
 
 /** Resolve production frame rates, frame grids, render layers and lighting. */
 export namespace AutoMovieEngineProduction {
@@ -401,7 +400,9 @@ export namespace AutoMovieEngineProduction {
         light,
       ]),
     );
-    const staged: string[] = props.lights.map((light: IAutoMovieLight): string => light.id);
+    const staged: string[] = props.lights.map(
+      (light: IAutoMovieLight): string => light.id,
+    );
     return [
       ...props.lights.map(
         (light: IAutoMovieLight): IAutoMovieLight =>

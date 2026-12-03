@@ -3,12 +3,10 @@ import {
   AutoMovieHumanoidBone,
   IAutoMovieMotion,
   IAutoMovieTransform,
-} from "@automovie/interface";
-import type {
-  AutoMovieEasing,
-  IAutoMovieExpression,
-  IAutoMovieJointPose,
-  IAutoMovieKeyframe,
+  type AutoMovieEasing,
+  type IAutoMovieExpression,
+  type IAutoMovieJointPose,
+  type IAutoMovieKeyframe,
 } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";

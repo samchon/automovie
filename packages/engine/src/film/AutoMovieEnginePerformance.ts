@@ -1,54 +1,55 @@
 import {
+  AutoMovieBodyRegion,
   IAutoMovieActionCall,
   IAutoMovieActionTarget,
   IAutoMovieBeatEndState,
   IAutoMovieClip,
   IAutoMovieInteractionEvent,
-  IAutoMovieMotion,
-  IAutoMovieVector3,
   IAutoMovieLaunchAction,
-  IAutoMovieReactAction,
+  IAutoMovieMotion,
   IAutoMoviePose,
-  AutoMovieBodyRegion,
-} from "@automovie/interface";
-import type {
-  IAutoMovieActionSynthesizer,
-  IAutoMovieActorContext,
-  IAutoMovieActorWorldFrame,
-  IAutoMovieCompileLaunch,
-  IAutoMovieCompiledPerformance,
-  IAutoMovieLaunchResult,
-  IAutoMovieBallisticSolution,
-  IAutoMovieProjectile,
-  IAutoMovieProjectileState,
-  IAutoMovieGait,
-  IAutoMovieLookAtAction,
-  IAutoMovieYawPitch,
-  IAutoMovieKeyframe,
-  IAutoMovieRecoilPush,
-  IAutoMovieMaskedContent,
-  IAutoMoviePlacement,
-  IAutoMovieResumeActorSynthesisRuntime,
+  IAutoMovieReactAction,
+  IAutoMovieVector3,
+  type IAutoMovieActionSynthesizer,
+  type IAutoMovieActorContext,
+  type IAutoMovieActorWorldFrame,
+  type IAutoMovieBallisticSolution,
+  type IAutoMovieCompileLaunch,
+  type IAutoMovieCompiledPerformance,
+  type IAutoMovieGait,
+  type IAutoMovieKeyframe,
+  type IAutoMovieLaunchResult,
+  type IAutoMovieLookAtAction,
+  type IAutoMovieMaskedContent,
+  type IAutoMoviePlacement,
+  type IAutoMovieProjectile,
+  type IAutoMovieProjectileState,
+  type IAutoMovieRecoilPush,
+  type IAutoMovieResumeActorSynthesisRuntime,
+  type IAutoMovieYawPitch,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
-import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { resumeActorSynthesisRuntime } from "../perform/internal/resumeActorSynthesisRuntime";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineMotionClip } from "../motion/AutoMovieEngineMotionClip";
+import { AutoMovieEngineMotionTrajectory } from "../motion/AutoMovieEngineMotionTrajectory";
+import { actorAimPoint } from "../perform/internal/actorAimPoints";
 import { actorContextWorldFrame } from "../perform/internal/actorContextWorldFrame";
 import { prepareActorPointInModelSpace } from "../perform/internal/actorPointInModelSpace";
-import { actorAimPoint } from "../perform/internal/actorAimPoints";
+import { resumeActorSynthesisRuntime } from "../perform/internal/resumeActorSynthesisRuntime";
 import { synthesizeActorReach } from "../perform/internal/synthesizeActorReach";
 import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
+import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
+import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
+import { AutoMovieEngineShot } from "./AutoMovieEngineShot";
 import { GAIT_SAMPLES } from "./internal/GAIT_SAMPLES";
+import type { IActionDisplacement } from "./internal/IActionDisplacement";
 import type { IAutoMovieMaskedChannels } from "./internal/IAutoMovieMaskedChannels";
 import type { IAutoMovieRegionPlacement } from "./internal/IAutoMovieRegionPlacement";
-import type { IScheduledMotion } from "./internal/IScheduledMotion";
 import type { IPerformanceLane } from "./internal/IPerformanceLane";
-import type { IActionDisplacement } from "./internal/IActionDisplacement";
 import type { IPresetExpression } from "./internal/IPresetExpression";
+import type { IScheduledMotion } from "./internal/IScheduledMotion";
 import { REACT_CHAIN } from "./internal/REACT_CHAIN";
 import { REACT_MAX_DEFLECTION } from "./internal/REACT_MAX_DEFLECTION";
 import { REACT_UNBALANCE_GAIN } from "./internal/REACT_UNBALANCE_GAIN";
@@ -63,9 +64,6 @@ import { maskMotionToRegion } from "./internal/maskMotionToRegion";
 import { maskedAnything } from "./internal/maskedAnything";
 import { padRestLeadIn } from "./internal/padRestLeadIn";
 import { seedRestArticulation } from "./internal/seedRestArticulation";
-import { AutoMovieEngineMotionClip } from "../motion/AutoMovieEngineMotionClip";
-import { AutoMovieEngineMotionTrajectory } from "../motion/AutoMovieEngineMotionTrajectory";
-import { AutoMovieEngineShot } from "./AutoMovieEngineShot";
 
 /** Synthesize actor performances and launches. */
 export namespace AutoMovieEnginePerformance {
@@ -151,11 +149,15 @@ export namespace AutoMovieEnginePerformance {
           ),
           ctx.restPose,
         );
-        const dest: IAutoMovieVector3 | null = prepareTarget(action.to)(action.start);
+        const dest: IAutoMovieVector3 | null = prepareTarget(action.to)(
+          action.start,
+        );
 
         if (dest === null) return fitDeclaredSpan(cycle, action.duration); // relative/unresolved → step in place
 
-        const local: IAutoMovieVector3 = prepareActorPointInModelSpace(staticFrame)(dest);
+        const local: IAutoMovieVector3 = prepareActorPointInModelSpace(staticFrame)(
+          dest,
+        );
         const displacement: IActionDisplacement =
           AutoMovieEngineMotionTrajectory.classifyLocomoteGroundDisplacement(
             local,
@@ -212,7 +214,11 @@ export namespace AutoMovieEnginePerformance {
           const target: IAutoMovieVector3 | null = targetAt(shotTime);
           if (target === null) return null;
           const { yawDeg, pitchDeg }: IAutoMovieYawPitch =
-            AutoMovieEngineKinematics.aimYawPitch(eye, target, current.facingDeg);
+            AutoMovieEngineKinematics.aimYawPitch(
+              eye,
+              target,
+              current.facingDeg,
+            );
           return {
             skeleton,
             root: null,
@@ -341,7 +347,9 @@ export namespace AutoMovieEnginePerformance {
           Math.max(0, Math.min(1, action.force)) *
           (action.unbalance === true ? REACT_UNBALANCE_GAIN : 1);
 
-        const source: IAutoMovieVector3 | null = prepareTarget(action.from)(action.start);
+        const source: IAutoMovieVector3 | null = prepareTarget(action.from)(
+          action.start,
+        );
         const facing: number = (ctx.facingDeg * Math.PI) / 180;
         const forward: IAutoMovieVector3 = {
           x: Math.sin(facing),
@@ -355,8 +363,7 @@ export namespace AutoMovieEnginePerformance {
           z: Math.sin(facing),
         };
         let push: IAutoMovieRecoilPush;
-        if (source === null)
-          push = { flexion: -magnitude }; // unknown → snap back
+        if (source === null) push = { flexion: -magnitude }; // unknown → snap back
         else {
           const away: IAutoMovieVector3 = {
             x: ctx.position.x - source.x,

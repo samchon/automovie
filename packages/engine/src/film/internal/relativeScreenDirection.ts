@@ -1,10 +1,11 @@
-import type {
-  IAutoMovieGrammarCameraObservation,
-  IAutoMovieProjectToNdc,
+import {
+  IAutoMovieVector3,
+  type IAutoMovieGrammarCameraObservation,
+  type IAutoMovieProjectToNdc,
 } from "@automovie/interface";
-import { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineProjection } from "../AutoMovieEngineProjection";
+
 import { AutoMovieEngineGrammarEpsilon } from "../AutoMovieEngineGrammarEpsilon";
+import { AutoMovieEngineProjection } from "../AutoMovieEngineProjection";
 import type { IScreenRelation } from "./IScreenRelation";
 import { sign } from "./sign";
 

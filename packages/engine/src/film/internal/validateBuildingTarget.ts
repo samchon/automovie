@@ -1,5 +1,8 @@
-import type { IAutoMovieViolationCollector } from "@automovie/interface";
-import { IAutoMovieBuiltEnvironment } from "@automovie/interface";
+import {
+  IAutoMovieBuiltEnvironment,
+  type IAutoMovieViolationCollector,
+} from "@automovie/interface";
+
 import { BUILDING_TARGET_LABELS } from "./BUILDING_TARGET_LABELS";
 import type { BuildingTarget } from "./BuildingTarget";
 import type { Environments } from "./Environments";

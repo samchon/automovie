@@ -1,8 +1,9 @@
-import type { IAutoMovieShotContractSubjectReader } from "@automovie/interface";
 import {
   IAutoMovieCompiledPredicateResult,
   IAutoMovieShotPredicate,
+  type IAutoMovieShotContractSubjectReader,
 } from "@automovie/interface";
+
 import { prepareMeasure } from "./measure";
 
 /**
@@ -52,10 +53,10 @@ export function prepareEvaluateShotPredicate(
       actual = null;
     }
     return {
-    predicate,
-    actual,
+      predicate,
+      actual,
       passed: actual !== null && compare(actual),
-  };
+    };
   };
 }
 

@@ -1,5 +1,8 @@
-import type { IAutoMovieHeightSurface } from "@automovie/interface";
-import { IAutoMovieVector3 } from "@automovie/interface";
+import {
+  IAutoMovieVector3,
+  type IAutoMovieHeightSurface,
+} from "@automovie/interface";
+
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { EDGE_ON_TOLERANCE } from "./EDGE_ON_TOLERANCE";
 

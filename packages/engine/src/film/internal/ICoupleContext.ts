@@ -4,10 +4,8 @@ import {
   IAutoMovieMotion,
   IAutoMovieSceneNode,
   IAutoMovieSkeleton,
-} from "@automovie/interface";
-import type {
-  IAutoMovieJointAxes,
-  IAutoMovieRestFrame,
+  type IAutoMovieJointAxes,
+  type IAutoMovieRestFrame,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSkeletonPose } from "../../kinematics/AutoMovieEngineSkeletonPose";

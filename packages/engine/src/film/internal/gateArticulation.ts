@@ -3,8 +3,9 @@ import {
   IAutoMovieModelPart,
   IAutoMovieNode,
   IAutoMoviePropArticulation,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
-import type { IAutoMovieViolationCollector } from "@automovie/interface";
+
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import type { IDeclaredNode } from "./IDeclaredNode";
 
@@ -26,7 +27,9 @@ export function gateArticulation(
   out: IAutoMovieViolationCollector,
 ): void {
   const path: string = "$input.articulation";
-  const parts: string[] = model.parts.map((part: IAutoMovieModelPart): string => part.id);
+  const parts: string[] = model.parts.map(
+    (part: IAutoMovieModelPart): string => part.id,
+  );
   articulation.nodes.forEach((node: IAutoMovieNode, i: number): void => {
     if (node.mesh === null) return;
     const np: string = `${path}.nodes[${i}].mesh`;

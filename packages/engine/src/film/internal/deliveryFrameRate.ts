@@ -1,8 +1,9 @@
-import type {
-  IAutoMovieCompilePerformShotCameras,
-  IAutoMovieEnginePerformShotGateContext,
+import {
+  IAutoMovieProductionFrameRate,
+  type IAutoMovieCompilePerformShotCameras,
+  type IAutoMovieEnginePerformShotGateContext,
 } from "@automovie/interface";
-import { IAutoMovieProductionFrameRate } from "@automovie/interface";
+
 import { AutoMovieEngineProduction } from "../AutoMovieEngineProduction";
 
 /*

@@ -1,8 +1,9 @@
 import {
   IAutoMovieBeatEndActorState,
   IAutoMovieBeatEndState,
+  type IAutoMovieStagedSetSuccess,
 } from "@automovie/interface";
-import type { IAutoMovieStagedSetSuccess } from "@automovie/interface";
+
 import type { IPriorActors } from "./IPriorActors";
 
 /*
@@ -16,9 +17,9 @@ export function resumeOpeningSnapshot(
 ): IAutoMovieBeatEndState {
   if (prior === null) return opening;
   const suspended: string[] = (supports ?? []).flatMap(
-      (support: NonNullable<typeof supports>[number]): string[] =>
-        support.windows[0]!.surfaces.length === 0 ? [support.node] : [],
-    );
+    (support: NonNullable<typeof supports>[number]): string[] =>
+      support.windows[0]!.surfaces.length === 0 ? [support.node] : [],
+  );
   return {
     ...opening,
     actors: opening.actors.map(

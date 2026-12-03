@@ -1,14 +1,13 @@
-import type {
-  IAutoMovieActionSynthesizer,
-  IAutoMovieEnginePerformShotActionPlan,
-  IAutoMovieEnginePerformShotGateContext,
-  IAutoMoviePerformShotLaunchJob,
-} from "@automovie/interface";
 import {
   IAutoMovieActionCall,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
+  type IAutoMovieActionSynthesizer,
+  type IAutoMovieEnginePerformShotActionPlan,
+  type IAutoMovieEnginePerformShotGateContext,
+  type IAutoMoviePerformShotLaunchJob,
 } from "@automovie/interface";
+
 import { AutoMovieEnginePerformance } from "../AutoMovieEnginePerformance";
 import { animatedBaseAt } from "./animatedBaseAt";
 import { performShotActors } from "./performShotActors";

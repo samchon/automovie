@@ -1,10 +1,11 @@
-import type { IAutoMovieSampledChannel } from "@automovie/interface";
 import {
   IAutoMovieBeatEndFootPlant,
   IAutoMovieMountBinding,
+  type IAutoMovieSampledChannel,
 } from "@automovie/interface";
-import type { IPerformanceEntry } from "./IPerformanceEntry";
+
 import type { IAuthoredMotion } from "./IAuthoredMotion";
+import type { IPerformanceEntry } from "./IPerformanceEntry";
 
 /** The channels, bindings and motions a beat snapshot reads at one instant. */
 export interface IBeatSnapshotContext {

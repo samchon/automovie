@@ -1,40 +1,39 @@
 import {
+  IAutoMovieCamera,
   IAutoMovieLight,
   IAutoMovieQuaternion,
   IAutoMovieSceneNode,
   IAutoMovieScript,
+  IAutoMovieSpace,
   IAutoMovieStage,
-  IAutoMovieValidation,
-  IAutoMovieVector3,
-  IAutoMovieCamera,
-  IAutoMovieStageSetPiece,
   IAutoMovieStageActor,
   IAutoMovieStageCamera,
-  IAutoMovieSpace,
   IAutoMovieStageLight,
+  IAutoMovieStageSetPiece,
+  IAutoMovieValidation,
+  IAutoMovieVector3,
+  type IAutoMovieFog,
+  type IAutoMovieMedium,
+  type IAutoMovieStagedSet,
+  type IAutoMovieStagedSetSuccess,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
-import type {
-  IAutoMovieStagedSet,
-  IAutoMovieStagedSetSuccess,
-  IAutoMovieViolationCollector,
-  IAutoMovieFog,
-  IAutoMovieMedium,
-} from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { AutoMovieEngineProductionValidation } from "../validation/AutoMovieEngineProductionValidation";
-import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
-import { prepareStageNodeClaim } from "./staging/internal/prepareStageNodeClaim";
-import { admitStageCast } from "./staging/internal/admitStageCast";
-import { admitStageSupport } from "./staging/internal/admitStageSupport";
-import { resolveStagedFog } from "./staging/internal/resolveStagedFog";
-import { resolveStagedMedium } from "./staging/internal/resolveStagedMedium";
-import { validateStageCamera } from "./staging/internal/validateStageCamera";
+import { AutoMovieEngineProductionValidation } from "../validation/AutoMovieEngineProductionValidation";
+import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
+import { AutoMovieEngineCamera } from "./AutoMovieEngineCamera";
+import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
 import { UNIT_QUATERNION_TOLERANCE } from "./internal/UNIT_QUATERNION_TOLERANCE";
 import { UP } from "./internal/UP";
 import { reRooted } from "./internal/reRooted";
-import { AutoMovieEngineCamera } from "./AutoMovieEngineCamera";
+import { admitStageCast } from "./staging/internal/admitStageCast";
+import { admitStageSupport } from "./staging/internal/admitStageSupport";
+import { prepareStageNodeClaim } from "./staging/internal/prepareStageNodeClaim";
+import { resolveStagedFog } from "./staging/internal/resolveStagedFog";
+import { resolveStagedMedium } from "./staging/internal/resolveStagedMedium";
+import { validateStageCamera } from "./staging/internal/validateStageCamera";
 
 /** Stage an authored scene. */
 export namespace AutoMovieEngineStage {
@@ -157,9 +156,11 @@ export namespace AutoMovieEngineStage {
 
     let supportSpace: IAutoMovieSpace | undefined;
     if (staging.space !== undefined) {
-      const validated: IAutoMovieValidation = AutoMovieEngineProductionValidation.validateSpace({
-        space: staging.space,
-      });
+      const validated: IAutoMovieValidation = AutoMovieEngineProductionValidation.validateSpace(
+        {
+          space: staging.space,
+        },
+      );
       if (validated.success === false)
         for (const item of validated.violations)
           out.items.push(reRooted(item, "$input.space"));
@@ -200,17 +201,19 @@ export namespace AutoMovieEngineStage {
     }
 
     const cameraDirections: (IAutoMovieVector3 | undefined)[] = [];
-    staging.cameras.forEach((camera: IAutoMovieStageCamera, i: number): void => {
-      const path: string = `$input.cameras[${i}]`;
-      claim(camera.node, `${path}.node`);
-      const direction: IAutoMovieVector3 | undefined = validateStageCamera(
-        camera,
-        path,
-        placedPoint,
-        out,
-      );
-      cameraDirections[i] = direction;
-    });
+    staging.cameras.forEach(
+      (camera: IAutoMovieStageCamera, i: number): void => {
+        const path: string = `$input.cameras[${i}]`;
+        claim(camera.node, `${path}.node`);
+        const direction: IAutoMovieVector3 | undefined = validateStageCamera(
+          camera,
+          path,
+          placedPoint,
+          out,
+        );
+        cameraDirections[i] = direction;
+      },
+    );
 
     staging.lights.forEach(
       (light: IAutoMovieStageLight.IInput, i: number): void => {
@@ -270,7 +273,9 @@ export namespace AutoMovieEngineStage {
         };
       },
     );
-    const lights: IAutoMovieLight[] = staging.lights.map(AutoMovieEngineStaging.lowerLightPlacement);
+    const lights: IAutoMovieLight[] = staging.lights.map(
+      AutoMovieEngineStaging.lowerLightPlacement,
+    );
     const mounts: IAutoMovieStagedSet.IMount[] = staging.actors.flatMap(
       (actor: IAutoMovieStageActor): IAutoMovieStagedSet.IMount[] =>
         actor.attach === undefined

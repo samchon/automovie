@@ -1,26 +1,24 @@
-import type {
-  IAutoMovieAnalysisSolid,
-  IAutoMovieHemisphereDirections,
-  IAutoMovieRayObstruction,
-  IAutoMovieReferenceGround,
-  IAutoMovieSolidBlockQuery,
-  IAutoMovieSolveSunPosition,
-  IAutoMovieSunDirection,
-  IAutoMovieSunPosition,
-  IAutoMovieValidateEnvironmentContext,
-  IAutoMovieValidation,
-  IAutoMovieViolationCollector,
-} from "@automovie/interface";
 import {
+  IAutoMovieContextOccluder,
   IAutoMovieEnvironmentContext,
   IAutoMovieEnvironmentInstant,
   IAutoMovieVector3,
-  IAutoMovieContextOccluder,
+  type IAutoMovieAnalysisSolid,
+  type IAutoMovieHemisphereDirections,
+  type IAutoMovieRayObstruction,
+  type IAutoMovieReferenceGround,
+  type IAutoMovieSolidBlockQuery,
+  type IAutoMovieSolveSunPosition,
+  type IAutoMovieSunDirection,
+  type IAutoMovieSunPosition,
+  type IAutoMovieValidateEnvironmentContext,
+  type IAutoMovieValidation,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { directionLength } from "../validation/internal/directionLength";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineAnalysis } from "./AutoMovieEngineAnalysis";
 
 /** Public operations for Auto Movie Engine Environment. */
@@ -61,7 +59,11 @@ export namespace AutoMovieEngineEnvironment {
         context.units,
       );
     out.direction(`${root}.north`, context.north, "site north");
-    out.direction(`${root}.ground.up`, context.ground.up, "reference ground up");
+    out.direction(
+      `${root}.ground.up`,
+      context.ground.up,
+      "reference ground up",
+    );
     const up: IAutoMovieVector3 | null =
       directionLength(context.ground.up) === null
         ? null
@@ -172,7 +174,12 @@ export namespace AutoMovieEngineEnvironment {
         );
       occluderIds.add(occluder.id);
       owned(occluder.id, `${path}.id`, "occluder id");
-      AutoMovieEngineAnalysis.validateSolidPlanes(occluder.planes, `${path}.planes`, "occluder", out);
+      AutoMovieEngineAnalysis.validateSolidPlanes(
+        occluder.planes,
+        `${path}.planes`,
+        "occluder",
+        out,
+      );
     }
 
     return out.toValidation();
@@ -343,7 +350,10 @@ export namespace AutoMovieEngineEnvironment {
     let enter: number = 0;
     let exit: number = props.maxDistance;
     for (const plane of props.planes) {
-      const denominator: number = AutoMovieEngineVector3.dot(plane.normal, props.direction);
+      const denominator: number = AutoMovieEngineVector3.dot(
+        plane.normal,
+        props.direction,
+      );
       const distance: number =
         plane.offset - AutoMovieEngineVector3.dot(plane.normal, props.origin);
       if (Math.abs(denominator) <= PLANE_EPSILON * AutoMovieEngineVector3.length(plane.normal)) {
@@ -648,7 +658,10 @@ export namespace AutoMovieEngineEnvironment {
         "utc.day must be an integer within the month",
       ],
       [integerWithin(utc.hour, 0, 23), "utc.hour must be an integer 0 to 23"],
-      [integerWithin(utc.minute, 0, 59), "utc.minute must be an integer 0 to 59"],
+      [
+        integerWithin(utc.minute, 0, 59),
+        "utc.minute must be an integer 0 to 59",
+      ],
       [utc.second >= 0 && utc.second <= 60, "utc.second must be within [0, 60]"],
     ];
     for (const [valid, message] of checks)

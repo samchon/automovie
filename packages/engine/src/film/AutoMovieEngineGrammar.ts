@@ -1,19 +1,17 @@
 import {
+  AutoMovieGrammarStyleIntent,
+  IAutoMovieCamera,
   IAutoMovieMotion,
   IAutoMovieReviewNote,
   IAutoMovieSceneNode,
-  IAutoMovieCamera,
   IAutoMovieShotPerformance,
-  AutoMovieGrammarStyleIntent,
-} from "@automovie/interface";
-import type {
-  IAutoMovieGrammarDiagnostic,
-  IAutoMovieGrammarDiagnosticsToReviewNotes,
-  IAutoMovieGrammarInput,
-  IAutoMovieGrammarReading,
-  IAutoMovieNormalizedGrammarShot,
-  IAutoMovieReviewVisualRead,
-  IAutoMovieGrammarStyleClaim,
+  type IAutoMovieGrammarDiagnostic,
+  type IAutoMovieGrammarDiagnosticsToReviewNotes,
+  type IAutoMovieGrammarInput,
+  type IAutoMovieGrammarReading,
+  type IAutoMovieGrammarStyleClaim,
+  type IAutoMovieNormalizedGrammarShot,
+  type IAutoMovieReviewVisualRead,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";

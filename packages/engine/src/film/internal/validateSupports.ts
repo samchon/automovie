@@ -1,11 +1,10 @@
 import {
   IAutoMovieBuiltEnvironment,
   IAutoMoviePropRelation,
+  type IAutoMoviePropSupportFace,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
-import type {
-  IAutoMoviePropSupportFace,
-  IAutoMovieViolationAppendSink,
-} from "@automovie/interface";
+
 import { AutoMovieEngineProp } from "../AutoMovieEngineProp";
 import type { IStagedProp } from "./IStagedProp";
 import { PLACEMENT_EPSILON } from "./PLACEMENT_EPSILON";

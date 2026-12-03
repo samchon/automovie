@@ -1,7 +1,7 @@
-import type { IAutoMovieShotContractSubjectReader } from "@automovie/interface";
 import {
   IAutoMovieShotPredicate,
   IAutoMovieVector3,
+  type IAutoMovieShotContractSubjectReader,
 } from "@automovie/interface";
 
 /*
@@ -12,7 +12,9 @@ export function prepareMeasure(
   predicate: IAutoMovieShotPredicate,
 ): (t: number) => number {
   if (predicate.kind === "position") {
-    const position: (t: number) => IAutoMovieVector3 = reader.prepareSpatial(predicate.subject);
+    const position: (t: number) => IAutoMovieVector3 = reader.prepareSpatial(
+      predicate.subject,
+    );
     return (t: number): number => position(t)[predicate.axis];
   }
   if (predicate.kind === "distance") {
@@ -23,5 +25,9 @@ export function prepareMeasure(
       return Math.hypot(from.x - to.x, from.y - to.y, from.z - to.z);
     };
   }
-  return reader.prepareJointAngle(predicate.actor, predicate.bone, predicate.axis);
+  return reader.prepareJointAngle(
+    predicate.actor,
+    predicate.bone,
+    predicate.axis,
+  );
 }

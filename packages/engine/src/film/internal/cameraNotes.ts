@@ -2,15 +2,15 @@ import {
   IAutoMovieCamera,
   IAutoMovieReviewNote,
   IAutoMovieVector3,
+  type IAutoMovieResolvedCamera,
 } from "@automovie/interface";
-import type { IAutoMovieResolvedCamera } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineCamera } from "../AutoMovieEngineCamera";
 import type { ICameraNotesProps } from "./ICameraNotesProps";
-import { inFrame } from "./inFrame";
 import type { IPerformer } from "./IPerformer";
+import { inFrame } from "./inFrame";
 import { prepareWorldRootAt } from "./worldRootAt";
 
 /*

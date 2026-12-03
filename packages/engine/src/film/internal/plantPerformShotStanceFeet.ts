@@ -1,13 +1,3 @@
-import type {
-  IAutoMovieFootPlant,
-  IAutoMovieJointAxes,
-  IAutoMoviePerformedShotSuccess,
-  IAutoMoviePlantPerformShotStanceFeet,
-  IAutoMoviePlantedFeet,
-  IAutoMovieRestFrame,
-  IAutoMovieStagedSetSuccess,
-  IAutoMovieTimedGround,
-} from "@automovie/interface";
 import {
   AutoMovieHumanoidBone,
   IAutoMovieBeatEndActorState,
@@ -17,6 +7,14 @@ import {
   IAutoMovieSceneNode,
   IAutoMovieSkeleton,
   IAutoMovieVector3,
+  type IAutoMovieFootPlant,
+  type IAutoMovieJointAxes,
+  type IAutoMoviePerformedShotSuccess,
+  type IAutoMoviePlantPerformShotStanceFeet,
+  type IAutoMoviePlantedFeet,
+  type IAutoMovieRestFrame,
+  type IAutoMovieStagedSetSuccess,
+  type IAutoMovieTimedGround,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSkeletonPose } from "../../kinematics/AutoMovieEngineSkeletonPose";
@@ -28,11 +26,11 @@ import { STATIC_SUPPORT_HEIGHT_EPSILON } from "../../motion/constants/STATIC_SUP
 import { sampleStanceTimes } from "../../motion/internal/sampleStanceTimes";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
-import { prepareStageSupport } from "../staging/internal/prepareStageSupport";
 import type { IStageGround } from "../staging/IStageGround";
-import { checkScopedGaitContacts } from "./checkScopedGaitContacts";
-import type { IStanceAdmission } from "./IStanceAdmission";
+import { prepareStageSupport } from "../staging/internal/prepareStageSupport";
 import type { IScopedGaitGround } from "./IScopedGaitGround";
+import type { IStanceAdmission } from "./IStanceAdmission";
+import { checkScopedGaitContacts } from "./checkScopedGaitContacts";
 
 /**
  * Pin the stance feet of every gait-bearing or resumed actor clip, replacing

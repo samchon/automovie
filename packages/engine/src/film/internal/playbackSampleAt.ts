@@ -1,9 +1,10 @@
-import type {
-  IAutoMoviePlaybackEntry,
-  IAutoMoviePlaybackSample,
-  IAutoMovieSequence,
+import {
+  IAutoMovieTransition,
+  type IAutoMoviePlaybackEntry,
+  type IAutoMoviePlaybackSample,
+  type IAutoMovieSequence,
 } from "@automovie/interface";
-import { IAutoMovieTransition } from "@automovie/interface";
+
 import { AutoMovieEnginePlayback } from "../AutoMovieEnginePlayback";
 
 /**

@@ -12,8 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IMotionKeyFraction } from "../../math/internal/motionKeyFraction";
-import { MotionKeyFraction as Exact } from "../../math/internal/motionKeyFraction";
+import {
+  MotionKeyFraction as Exact,
+  type IMotionKeyFraction,
+} from "../../math/internal/motionKeyFraction";
 import {
   binary64TimeGrid,
   encloseUnitPolynomialRoots,
@@ -24,56 +26,6 @@ import {
   admitMotionSpeedSpans,
   prepareMotionTravel,
 } from "./prepareMotionTravel";
-
-type Scalar = IMotionKeyFraction;
-type Vector = readonly [Scalar, Scalar, Scalar];
-type Cubic = readonly [Vector, Vector, Vector, Vector];
-type Path = IAutoMovieResolveContactEvents.IContinuousPath;
-type Result = IAutoMovieResolveContactEvents.IContinuousResult;
-type Hit = IAutoMovieResolveContactEvents.IContinuousHit;
-type Sample = IAutoMovieResolveContactEvents.IContinuousSample;
-type PathRefusal = IAutoMovieEngineRefusal<"coverage" | "path">;
-
-interface ICenterPath {
-  readonly interval: IAutoMovieMotionInterval;
-  at(t: number): Vector | undefined;
-}
-
-interface IAffineCenterPath extends ICenterPath {
-  readonly type: "affine";
-  readonly velocity: Vector;
-}
-
-interface IRigidCenterPath extends ICenterPath {
-  readonly type: "rigid";
-  readonly bounds: readonly IAutoMovieMotionLinearSpeedBound[];
-}
-
-interface IHermiteCell extends IAutoMovieMotionInterval {
-  readonly epoch: Scalar;
-  readonly duration: Scalar;
-  readonly coefficients: Cubic;
-}
-
-interface IHermiteCenterPath extends ICenterPath {
-  readonly type: "polynomial-translation";
-  readonly cells: readonly IHermiteCell[];
-}
-
-type AnalyticCenterPath = IAffineCenterPath | IHermiteCenterPath;
-
-interface ISphere {
-  readonly offset: Vector;
-  readonly radius: Scalar;
-}
-
-interface ISphereState {
-  readonly a: Vector;
-  readonly b: Vector;
-  readonly delta: Vector;
-  readonly square: Scalar;
-  readonly sign: number;
-}
 
 /** Binds local sphere geometry once, before binding the two world paths. */
 export function prepareSphereImpact(
@@ -370,6 +322,56 @@ export function prepareSphereImpact(
     },
   };
 }
+type Scalar = IMotionKeyFraction;
+type Vector = readonly [Scalar, Scalar, Scalar];
+type Cubic = readonly [Vector, Vector, Vector, Vector];
+type Path = IAutoMovieResolveContactEvents.IContinuousPath;
+type Result = IAutoMovieResolveContactEvents.IContinuousResult;
+type Hit = IAutoMovieResolveContactEvents.IContinuousHit;
+type Sample = IAutoMovieResolveContactEvents.IContinuousSample;
+
+type PathRefusal = IAutoMovieEngineRefusal<"coverage" | "path">;
+
+interface ICenterPath {
+  readonly interval: IAutoMovieMotionInterval;
+  at(t: number): Vector | undefined;
+}
+
+interface IAffineCenterPath extends ICenterPath {
+  readonly type: "affine";
+  readonly velocity: Vector;
+}
+
+interface IRigidCenterPath extends ICenterPath {
+  readonly type: "rigid";
+  readonly bounds: readonly IAutoMovieMotionLinearSpeedBound[];
+}
+
+interface IHermiteCell extends IAutoMovieMotionInterval {
+  readonly epoch: Scalar;
+  readonly duration: Scalar;
+  readonly coefficients: Cubic;
+}
+
+interface IHermiteCenterPath extends ICenterPath {
+  readonly type: "polynomial-translation";
+  readonly cells: readonly IHermiteCell[];
+}
+
+type AnalyticCenterPath = IAffineCenterPath | IHermiteCenterPath;
+
+interface ISphere {
+  readonly offset: Vector;
+  readonly radius: Scalar;
+}
+
+interface ISphereState {
+  readonly a: Vector;
+  readonly b: Vector;
+  readonly delta: Vector;
+  readonly square: Scalar;
+  readonly sign: number;
+}
 
 function prepareCenter(
   path: Path,
@@ -535,7 +537,10 @@ function prepareHermiteCenter(
           firstEndingAfter(cells, t),
         );
         const cell: IHermiteCell = cells[index]!;
-        return evaluateCubic(cell.coefficients, cellFraction(cell, Exact.from(t)));
+        return evaluateCubic(
+          cell.coefficients,
+          cellFraction(cell, Exact.from(t)),
+        );
       },
     },
   };
@@ -638,8 +643,8 @@ function preparePolynomialEntries(
     const duration: Scalar = Exact.subtract(Exact.from(to), epoch);
     const p: Cubic = restrictCenter(a, left[i], from, epoch, duration);
     const q: Cubic = restrictCenter(b, right[j], from, epoch, duration);
-    const delta: readonly Vector[] = q.map(
-      (v: Vector, k: number): Vector => difference(v, p[k]!),
+    const delta: readonly Vector[] = q.map((v: Vector, k: number): Vector =>
+      difference(v, p[k]!),
     );
     const squaredGap: Scalar[] = new Array<Scalar>(7).fill(Exact.zero);
     squaredGap[0] = Exact.scale(radiusSquare, -1n);

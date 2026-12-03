@@ -1,14 +1,15 @@
-import type { IAutoMovieAttachJob } from "@automovie/interface";
 import {
   IAutoMovieClip,
   IAutoMovieInteractionEvent,
   IAutoMovieSceneNode,
+  type IAutoMovieAttachJob,
 } from "@automovie/interface";
+
 import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
+import type { ICoupleContext } from "./ICoupleContext";
 import { compilePreparedAttach } from "./compilePreparedAttach";
 import { handoffEvents } from "./handoffEvents";
 import { handoffVelocities } from "./handoffVelocities";
-import type { ICoupleContext } from "./ICoupleContext";
 
 /*
  * Bake one child's per-beat `attachTo` follows and their handoff events. A

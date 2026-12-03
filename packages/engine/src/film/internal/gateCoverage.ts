@@ -1,12 +1,11 @@
-import type {
-  IAutoMovieEnginePerformShotGateContext,
-  IAutoMoviePerformShotCoverageJob,
-} from "@automovie/interface";
 import {
   IAutoMovieBlockingCoverage,
   IAutoMovieCamera,
   IAutoMovieVector3,
+  type IAutoMovieEnginePerformShotGateContext,
+  type IAutoMoviePerformShotCoverageJob,
 } from "@automovie/interface";
+
 import { describeInvalidValue } from "../../validation/internal/describeInvalidValue";
 import { AutoMovieEngineShot } from "../AutoMovieEngineShot";
 import type { ICoverageUse } from "./ICoverageUse";

@@ -2,8 +2,8 @@ import {
   IAutoMovieBuiltEnvironment,
   IAutoMoviePropSpec,
   IAutoMovieStageSetPiece,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
-import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
 export type GeometryEntry = [
   {

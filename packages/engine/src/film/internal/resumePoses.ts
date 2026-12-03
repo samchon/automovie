@@ -1,8 +1,9 @@
-import type { IAutoMovieStagedSetSuccess } from "@automovie/interface";
 import {
   IAutoMovieBeatEndActorState,
   IAutoMovieSceneNode,
+  type IAutoMovieStagedSetSuccess,
 } from "@automovie/interface";
+
 import type { IPriorActors } from "./IPriorActors";
 
 /*

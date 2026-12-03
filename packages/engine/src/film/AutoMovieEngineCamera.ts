@@ -6,29 +6,29 @@ import {
   IAutoMovieShot,
   IAutoMovieShotCoverage,
   IAutoMovieVector3,
+  type IAutoMovieCameraCoverageEntry,
+  type IAutoMovieCameraFrameEntry,
+  type IAutoMovieCompileCameraCoverage,
+  type IAutoMovieCompileCameraMove,
+  type IAutoMovieFilmOptics,
+  type IAutoMovieResolveCameraAt,
+  type IAutoMovieResolveLensAt,
+  type IAutoMovieResolvedCamera,
+  type IAutoMovieSampledChannel,
 } from "@automovie/interface";
-import type {
-  IAutoMovieCompileCameraCoverage,
-  IAutoMovieCompileCameraMove,
-  IAutoMovieFilmOptics,
-  IAutoMovieResolveCameraAt,
-  IAutoMovieResolveLensAt,
-  IAutoMovieResolvedCamera,
-  IAutoMovieSampledChannel,
-  IAutoMovieCameraCoverageEntry,
-  IAutoMovieCameraFrameEntry,
-} from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
-import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
-import { AutoMovieEngineFramingHeightFraction } from "./AutoMovieEngineFramingHeightFraction";
-import { AutoMovieEngineFramingAimFraction } from "./AutoMovieEngineFramingAimFraction";
 import { AutoMovieEngineResolve } from "../resolve/AutoMovieEngineResolve";
+import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
+import { AutoMovieEngineFramingAimFraction } from "./AutoMovieEngineFramingAimFraction";
+import { AutoMovieEngineFramingHeightFraction } from "./AutoMovieEngineFramingHeightFraction";
+import { AutoMovieEngineProduction } from "./AutoMovieEngineProduction";
 import { BACK } from "./internal/BACK";
 import { FALLBACK_FRAME_RATE } from "./internal/FALLBACK_FRAME_RATE";
-import type { IFramedSpan } from "./internal/IFramedSpan";
 import type { ICameraKey } from "./internal/ICameraKey";
+import type { IFramedSpan } from "./internal/IFramedSpan";
 import { ORBIT_DEGREES } from "./internal/ORBIT_DEGREES";
 import { PUSH_IN_FROM } from "./internal/PUSH_IN_FROM";
 import { PUSH_IN_TO } from "./internal/PUSH_IN_TO";
@@ -39,7 +39,6 @@ import { UP } from "./internal/UP";
 import { WHIP_SECONDS } from "./internal/WHIP_SECONDS";
 import { frameKeyTimes } from "./internal/frameKeyTimes";
 import { samePose } from "./internal/samePose";
-import { AutoMovieEngineProduction } from "./AutoMovieEngineProduction";
 
 /** Compile camera moves and coverage and resolve a camera and its lens over time. */
 export namespace AutoMovieEngineCamera {
@@ -650,6 +649,8 @@ export namespace AutoMovieEngineCamera {
       );
       focusDistance = near + (depth(pull.to) - near) * u * u * (3 - 2 * u);
     }
-    return focusDistance > 0 ? { fNumber: active.fNumber, focusDistance } : null;
+    return focusDistance > 0
+      ? { fNumber: active.fNumber, focusDistance }
+      : null;
   }
 }

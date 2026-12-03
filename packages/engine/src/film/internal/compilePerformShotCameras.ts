@@ -1,11 +1,3 @@
-import type {
-  IAutoMovieCameraFrameEntry,
-  IAutoMovieCompilePerformShotCameras,
-  IAutoMovieEnginePerformShotGateContext,
-  IAutoMovieFramedSubject,
-  IAutoMoviePerformShotCoverageJob,
-  IAutoMoviePerformShotFrameJob,
-} from "@automovie/interface";
 import {
   IAutoMovieActionTarget,
   IAutoMovieCamera,
@@ -14,7 +6,14 @@ import {
   IAutoMovieProductionFrameRate,
   IAutoMovieShot,
   IAutoMovieShotCoverage,
+  type IAutoMovieCameraFrameEntry,
+  type IAutoMovieCompilePerformShotCameras,
+  type IAutoMovieEnginePerformShotGateContext,
+  type IAutoMovieFramedSubject,
+  type IAutoMoviePerformShotCoverageJob,
+  type IAutoMoviePerformShotFrameJob,
 } from "@automovie/interface";
+
 import { AutoMovieEngineCamera } from "../AutoMovieEngineCamera";
 import { AutoMovieEngineCameraClearance } from "../AutoMovieEngineCameraClearance";
 import { AutoMovieEngineFraming } from "../AutoMovieEngineFraming";
@@ -81,20 +80,25 @@ export function compilePerformShotCameras(
   const frame: (
     on: IAutoMovieActionTarget,
     start?: number,
-  ) => IAutoMovieFramedSubject = AutoMovieEngineFraming.createPerformShotSubjectFramer(context, props);
-  const cameraMotion: IAutoMovieClip | null = AutoMovieEngineCamera.compileCameraMove({
-    clipId: `cam:${props.scope}`,
-    camera: hero,
-    entries: props.frames.map(
-      (job: IAutoMoviePerformShotFrameJob): IAutoMovieCameraFrameEntry => ({
-        action: job.action,
-        subject: frame(job.action.on, job.action.start),
-      }),
-    ),
-    shotDuration: duration,
-    aspect,
-    frameRate,
-  });
+  ) => IAutoMovieFramedSubject = AutoMovieEngineFraming.createPerformShotSubjectFramer(
+    context,
+    props,
+  );
+  const cameraMotion: IAutoMovieClip | null = AutoMovieEngineCamera.compileCameraMove(
+    {
+      clipId: `cam:${props.scope}`,
+      camera: hero,
+      entries: props.frames.map(
+        (job: IAutoMoviePerformShotFrameJob): IAutoMovieCameraFrameEntry => ({
+          action: job.action,
+          subject: frame(job.action.on, job.action.start),
+        }),
+      ),
+      shotDuration: duration,
+      aspect,
+      frameRate,
+    },
+  );
   const coverage: IAutoMovieShotCoverage[] = props.coverageJobs.map(
     ({
       intent,

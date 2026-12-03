@@ -1,5 +1,8 @@
-import { IAutoMovieActionTarget } from "@automovie/interface";
-import type { IAutoMovieViolationAppendItemsSink } from "@automovie/interface";
+import {
+  IAutoMovieActionTarget,
+  type IAutoMovieViolationAppendItemsSink,
+} from "@automovie/interface";
+
 import type { ITargetContext } from "./ITargetContext";
 import { validateBoneTarget } from "./validateBoneTarget";
 

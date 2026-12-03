@@ -3,36 +3,34 @@ import {
   IAutoMovieCompiledFilmEffect,
   IAutoMovieEffectRecipe,
   IAutoMovieFilmTimeline,
-  IAutoMovieProductionFrameRate,
-  IAutoMovieWorldEffectZone,
-  IAutoMovieShotEffectCue,
   IAutoMovieFilmTimelineSegment,
-} from "@automovie/interface";
-import type {
-  IAutoMovieEffectSample,
-  IAutoMovieFilmEffectCurrentIdentity,
-  IAutoMovieMaterializeCompiledEffects,
-  IAutoMovieMaterializeProductionFilmEffects,
-  IAutoMovieProductionFilmEffectSample,
-  IAutoMovieProductionFilmFrameForShotTime,
-  IAutoMovieProjectProductionShotEffectFilmIntervals,
-  IAutoMovieSampleProductionFilmEffects,
-  IAutoMovieShotEffectFilmInterval,
-  IAutoMovieVerifyProductionFilmEffectPopulation,
-  IAutoMovieEffectParticle,
-  IAutoMovieVector3,
-  IAutoMovieShotEffect,
+  IAutoMovieProductionFrameRate,
+  IAutoMovieShotEffectCue,
+  IAutoMovieWorldEffectZone,
+  type IAutoMovieEffectParticle,
+  type IAutoMovieEffectSample,
+  type IAutoMovieFilmEffectCurrentIdentity,
+  type IAutoMovieMaterializeCompiledEffects,
+  type IAutoMovieMaterializeProductionFilmEffects,
+  type IAutoMovieProductionFilmEffectSample,
+  type IAutoMovieProductionFilmFrameForShotTime,
+  type IAutoMovieProjectProductionShotEffectFilmIntervals,
+  type IAutoMovieSampleProductionFilmEffects,
+  type IAutoMovieShotEffect,
+  type IAutoMovieShotEffectFilmInterval,
+  type IAutoMovieVector3,
+  type IAutoMovieVerifyProductionFilmEffectPopulation,
 } from "@automovie/interface";
 
+import { AutoMovieEngineProduction } from "../film/AutoMovieEngineProduction";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineEnvelope } from "../motion/AutoMovieEngineEnvelope";
-import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineCanonicalJson } from "../text/AutoMovieEngineCanonicalJson";
-import { AutoMovieEngineFilmEffectRuntimeError } from "./AutoMovieEngineFilmEffectRuntimeError";
-import { AutoMovieEngineProduction } from "../film/AutoMovieEngineProduction";
-import { AutoMovieEngineSha256DigestPattern } from "../validation/AutoMovieEngineSha256DigestPattern";
 import { AutoMovieEngineCanonicalJsonError } from "../text/AutoMovieEngineCanonicalJsonError";
+import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
+import { AutoMovieEngineSha256DigestPattern } from "../validation/AutoMovieEngineSha256DigestPattern";
+import { AutoMovieEngineFilmEffectRuntimeError } from "./AutoMovieEngineFilmEffectRuntimeError";
 
 /** Deterministic sampling of compiled effect cues. */
 export namespace AutoMovieEngineEffect {
@@ -402,7 +400,10 @@ export namespace AutoMovieEngineEffect {
   ): IAutoMovieCompiledFilmEffect[] {
     validateProductionFilmEffectIdentity(props.identity);
     const frameRate: IAutoMovieProductionFrameRate =
-      productionFilmEffectFrameRate(props.frameRate, "film-effect-input-invalid");
+      productionFilmEffectFrameRate(
+        props.frameRate,
+        "film-effect-input-invalid",
+      );
     admitUnique(
       props.world.effectRecipes,
       "recipe",
@@ -618,7 +619,10 @@ export namespace AutoMovieEngineEffect {
     const frameRate: IAutoMovieProductionFrameRate =
       productionFilmEffectTimelineFrameRate(props.timeline);
     if (props.time < 0) return null;
-    const sourceFrame: number | null = lastFrameAtOrBefore(props.time, frameRate);
+    const sourceFrame: number | null = lastFrameAtOrBefore(
+      props.time,
+      frameRate,
+    );
     if (sourceFrame === null) return null;
     const candidates: IAutoMovieFilmTimelineSegment[] =
       props.timeline.segments.filter(

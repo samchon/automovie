@@ -1,5 +1,8 @@
-import { IAutoMovieVector3 } from "@automovie/interface";
-import type { IAutoMovieEvaluateCameraClearanceBox } from "@automovie/interface";
+import {
+  IAutoMovieVector3,
+  type IAutoMovieEvaluateCameraClearanceBox,
+} from "@automovie/interface";
+
 import { clipAxisAlignedInterval } from "../../math/internal/clipAxisAlignedInterval";
 
 /*

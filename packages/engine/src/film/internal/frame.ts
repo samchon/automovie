@@ -1,11 +1,10 @@
 import {
   IAutoMovieFilmTimeline,
   IAutoMovieProductionFrameRate,
+  type IAutoMovieProductionRenderFrame,
+  type IAutoMovieProductionRenderLayer,
 } from "@automovie/interface";
-import type {
-  IAutoMovieProductionRenderFrame,
-  IAutoMovieProductionRenderLayer,
-} from "@automovie/interface";
+
 import { AutoMovieEngineProduction } from "../AutoMovieEngineProduction";
 
 /*

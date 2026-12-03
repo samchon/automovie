@@ -1,14 +1,15 @@
-import type { IAutoMovieSubjectBox } from "@automovie/interface";
 import {
   IAutoMovieModel,
   IAutoMovieScene,
   IAutoMovieValidation,
+  type IAutoMovieSubjectBox,
 } from "@automovie/interface";
+
 import { AutoMovieEngineModelValidation } from "../../validation/AutoMovieEngineModelValidation";
 import { AutoMovieEngineFraming } from "../AutoMovieEngineFraming";
-import { cameraClearanceDeformationRadius } from "./cameraClearanceDeformationRadius";
-import type { IMeasuredObstacle } from "./IMeasuredObstacle";
 import type { IMeasureObstaclesProps } from "./IMeasureObstaclesProps";
+import type { IMeasuredObstacle } from "./IMeasuredObstacle";
+import { cameraClearanceDeformationRadius } from "./cameraClearanceDeformationRadius";
 import { safeThrownDescription } from "./safeThrownDescription";
 
 /*

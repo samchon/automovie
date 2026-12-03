@@ -1,8 +1,9 @@
-import type {
-  IAutoMoviePropClearanceBounds,
-  IAutoMovieViolationAppendSink,
+import {
+  IAutoMovieClearanceBox,
+  type IAutoMoviePropClearanceBounds,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
-import { IAutoMovieClearanceBox } from "@automovie/interface";
+
 import { AutoMovieEngineProp } from "../AutoMovieEngineProp";
 import type { IStagedProp } from "./IStagedProp";
 import { soundBox } from "./soundBox";

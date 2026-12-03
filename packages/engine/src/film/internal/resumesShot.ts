@@ -1,5 +1,7 @@
-import { IAutoMovieSequenceEntry } from "@automovie/interface";
-import type { IAutoMoviePlaybackEntry } from "@automovie/interface";
+import {
+  IAutoMovieSequenceEntry,
+  type IAutoMoviePlaybackEntry,
+} from "@automovie/interface";
 
 /*
  * Whether the incoming entry hard-cuts into the same shot at the source second

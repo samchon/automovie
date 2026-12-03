@@ -1,31 +1,29 @@
-import type {
-  IAutoMovieCameraClearanceEnvelope,
-  IAutoMovieCameraDepthPrecisionConstraint,
-  IAutoMovieFog,
-  IAutoMovieStageSetPiece,
-  IAutoMovieViolationAppendRangeItemsSink,
-  IAutoMovieViolationAppendSink,
-  IAutoMovieCameraClearanceSphere,
-  IAutoMovieLightShadow,
-} from "@automovie/interface";
 import {
+  IAutoMovieColor,
   IAutoMovieLight,
+  IAutoMovieLightBase,
+  IAutoMovieQuaternion,
   IAutoMovieStageLight,
   IAutoMovieTransform,
   IAutoMovieVector3,
-  IAutoMovieColor,
-  IAutoMovieLightBase,
-  IAutoMovieQuaternion,
+  type IAutoMovieCameraClearanceEnvelope,
+  type IAutoMovieCameraClearanceSphere,
+  type IAutoMovieCameraDepthPrecisionConstraint,
+  type IAutoMovieFog,
+  type IAutoMovieLightShadow,
+  type IAutoMovieStageSetPiece,
+  type IAutoMovieViolationAppendRangeItemsSink,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { describeInvalidValue } from "../validation/internal/describeInvalidValue";
-import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
-import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
+import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
+import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
+import { describeInvalidValue } from "../validation/internal/describeInvalidValue";
 
 /** Public operations for Auto Movie Engine Staging. */
 export namespace AutoMovieEngineStaging {

@@ -1,5 +1,8 @@
-import type { IAutoMovieResolveProductionLighting } from "@automovie/interface";
-import { IAutoMovieLight } from "@automovie/interface";
+import {
+  IAutoMovieLight,
+  type IAutoMovieResolveProductionLighting,
+} from "@automovie/interface";
+
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 
 /**

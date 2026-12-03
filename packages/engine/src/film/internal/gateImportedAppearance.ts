@@ -1,5 +1,8 @@
-import { IAutoMovieModel } from "@automovie/interface";
-import type { IAutoMovieViolationCollector } from "@automovie/interface";
+import {
+  IAutoMovieModel,
+  type IAutoMovieViolationCollector,
+} from "@automovie/interface";
+
 import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEngineSha256DigestPattern";
 import type { IImportedAsset } from "./IImportedAsset";
 import type { IImportedClosure } from "./IImportedClosure";

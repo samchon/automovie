@@ -3,14 +3,13 @@ import {
   IAutoMovieBuiltSpace,
   IAutoMoviePropBox,
   IAutoMoviePropRelation,
+  type IAutoMoviePassageBlockage,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
-import type {
-  IAutoMoviePassageBlockage,
-  IAutoMovieViolationAppendSink,
-} from "@automovie/interface";
+
 import { AutoMovieEngineProp } from "../AutoMovieEngineProp";
-import { boxContains } from "./boxContains";
 import type { IStagedProp } from "./IStagedProp";
+import { boxContains } from "./boxContains";
 import { openingFillBounds } from "./openingFillBounds";
 
 /*

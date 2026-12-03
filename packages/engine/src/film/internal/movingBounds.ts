@@ -4,8 +4,9 @@ import {
   IAutoMovieSubjectBox,
   IAutoMovieTransform,
   IAutoMovieVector3,
+  type IAutoMovieSampledChannel,
 } from "@automovie/interface";
-import type { IAutoMovieSampledChannel } from "@automovie/interface";
+
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineBeat } from "../AutoMovieEngineBeat";

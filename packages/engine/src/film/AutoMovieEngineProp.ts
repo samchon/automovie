@@ -1,52 +1,50 @@
 import {
+  IAutoMovieAffordance,
+  IAutoMovieBuiltBoundary,
   IAutoMovieBuiltEnvironment,
+  IAutoMovieBuiltOpening,
+  IAutoMovieBuiltSpace,
+  IAutoMovieBuiltSurface,
+  IAutoMovieClearanceBox,
   IAutoMoviePropBox,
+  IAutoMoviePropRelationTarget,
   IAutoMoviePropSpec,
+  IAutoMovieStageSetPiece,
   IAutoMovieTransform,
   IAutoMovieValidation,
   IAutoMovieVector3,
-  IAutoMoviePropRelationTarget,
-  IAutoMovieStageSetPiece,
-  IAutoMovieAffordance,
-  IAutoMovieBuiltBoundary,
-  IAutoMovieBuiltOpening,
-  IAutoMovieBuiltSurface,
-  IAutoMovieClearanceBox,
-  IAutoMovieBuiltSpace,
-} from "@automovie/interface";
-import type {
-  IAutoMovieForgedProp,
-  IAutoMoviePassageBlockage,
-  IAutoMoviePropAnchorFrame,
-  IAutoMoviePropBlockedPassages,
-  IAutoMoviePropClearanceBounds,
-  IAutoMoviePropOccupancyBounds,
-  IAutoMoviePropSpaceContainsBounds,
-  IAutoMoviePropSupportFace,
-  IAutoMoviePropSupportGap,
-  IAutoMovieValidatePropPlacements,
-  IAutoMovieViolationCollector,
-  IAutoMoviePropRelationTargetSurface,
-  IAutoMoviePropRelationTargetPropAffordance,
-  IAutoMovieFootprint,
-  IAutoMovieHeightSurface,
+  type IAutoMovieFootprint,
+  type IAutoMovieForgedProp,
+  type IAutoMovieHeightSurface,
+  type IAutoMoviePassageBlockage,
+  type IAutoMoviePropAnchorFrame,
+  type IAutoMoviePropBlockedPassages,
+  type IAutoMoviePropClearanceBounds,
+  type IAutoMoviePropOccupancyBounds,
+  type IAutoMoviePropRelationTargetPropAffordance,
+  type IAutoMoviePropRelationTargetSurface,
+  type IAutoMoviePropSpaceContainsBounds,
+  type IAutoMoviePropSupportFace,
+  type IAutoMoviePropSupportGap,
+  type IAutoMovieValidatePropPlacements,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { AutoMovieEngineModelValidation } from "../validation/AutoMovieEngineModelValidation";
-import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
-import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
-import { AutoMovieEngineSpace } from "../space";
-import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
-import { prepareSurfaceGround } from "../space/internal/readSurfaceGround";
-import { preparePropSupportProbes } from "./internal/propSupportProbes";
-import { AutoMovieEngineBuiltEnvironmentWorkflow } from "../architecture/AutoMovieEngineBuiltEnvironmentWorkflow";
 import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
+import { AutoMovieEngineBuiltEnvironmentWorkflow } from "../architecture/AutoMovieEngineBuiltEnvironmentWorkflow";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
+import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
+import { AutoMovieEngineSpace } from "../space";
+import { prepareSurfaceGround } from "../space/internal/readSurfaceGround";
+import { AutoMovieEngineModelValidation } from "../validation/AutoMovieEngineModelValidation";
+import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
+import { AutoMovieEngineFraming } from "./AutoMovieEngineFraming";
+import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
 import type { Environments } from "./internal/Environments";
 import type { GeometryEntry } from "./internal/GeometryEntry";
-import type { IRegistryRecord } from "./internal/IRegistryRecord";
 import type { IPlanPoint } from "./internal/IPlanPoint";
+import type { IRegistryRecord } from "./internal/IRegistryRecord";
 import type { Props } from "./internal/Props";
 import { createPropPassageBlocker } from "./internal/createPropPassageBlocker";
 import { elementFrame } from "./internal/elementFrame";
@@ -55,12 +53,12 @@ import { gateArticulation } from "./internal/gateArticulation";
 import { gateImportedAppearance } from "./internal/gateImportedAppearance";
 import { indexBy } from "./internal/indexBy";
 import { locatedEnvironment } from "./internal/locatedEnvironment";
+import { preparePropSupportProbes } from "./internal/propSupportProbes";
 import { reportDuplicates } from "./internal/reportDuplicates";
 import { transformOf } from "./internal/transformOf";
 import { validatePlacement } from "./internal/validatePlacement";
 import { validatePropPlacementGeometry } from "./internal/validatePropPlacementGeometry";
 import { validatePropSupportCycles } from "./internal/validatePropSupportCycles";
-import { AutoMovieEngineFraming } from "./AutoMovieEngineFraming";
 
 /** Forge props and measure their anchors, bounds, supports and placements. */
 export namespace AutoMovieEngineProp {
@@ -126,9 +124,11 @@ export namespace AutoMovieEngineProp {
         spec.model.skeleton.id,
       );
 
-    const validated: IAutoMovieValidation = AutoMovieEngineModelValidation.validateModel({
-      model: spec.model,
-    });
+    const validated: IAutoMovieValidation = AutoMovieEngineModelValidation.validateModel(
+      {
+        model: spec.model,
+      },
+    );
     if (validated.success === false)
       for (const violation of validated.violations)
         out.items.push({
@@ -233,7 +233,9 @@ export namespace AutoMovieEngineProp {
               candidate.id === target.boundary,
           );
         const element: string | undefined = boundary?.elements[0];
-        return element === undefined ? null : elementFrame(environment, element);
+        return element === undefined
+          ? null
+          : elementFrame(environment, element);
       }
       case "opening": {
         const opening: IAutoMovieBuiltOpening | undefined =
@@ -379,7 +381,9 @@ export namespace AutoMovieEngineProp {
     const footprint: IAutoMoviePropBox | null =
       props.prop.placement?.footprint ?? null;
     if (footprint !== null) return AutoMovieEngineMath.prepareTransformedBoxBounds(footprint)(matrix);
-    return AutoMovieEngineFraming.unionSubjectBoxes(AutoMovieEngineBuiltEnvironment.placedPartBoxes(props.prop.model, matrix))!;
+    return AutoMovieEngineFraming.unionSubjectBoxes(
+      AutoMovieEngineBuiltEnvironment.placedPartBoxes(props.prop.model, matrix),
+    )!;
   }
 
   /**
@@ -406,7 +410,10 @@ export namespace AutoMovieEngineProp {
   export function propSpaceContainsBounds(
     props: IAutoMoviePropSpaceContainsBounds.IProps,
   ): boolean {
-    AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(props.environment, props.space);
+    AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(
+      props.environment,
+      props.space,
+    );
     const included: string[] = AutoMovieEngineBuiltEnvironment.spaceSubtree(
       props.environment.spaces,
       props.space,
@@ -481,7 +488,9 @@ export namespace AutoMovieEngineProp {
             candidate.surface.id === target.surface,
         );
       if (entry === undefined) return null;
-      const polygon: IAutoMovieFootprint = AutoMovieEngineSpace.surfaceFootprint(entry.surface);
+      const polygon: IAutoMovieFootprint = AutoMovieEngineSpace.surfaceFootprint(
+        entry.surface,
+      );
       if (AutoMovieEngineSpace.footprintConvexPieces(polygon).length === 0) return null;
       return { polygon, height: entry.surface };
     }
@@ -568,7 +577,9 @@ export namespace AutoMovieEngineProp {
   export function preparePropSupportGap(
     face: IAutoMoviePropSupportFace,
   ): (bounds: IAutoMoviePropBox) => number | null {
-    const ground: (x: number, z: number) => number = prepareSurfaceGround(face.height);
+    const ground: (x: number, z: number) => number = prepareSurfaceGround(
+      face.height,
+    );
     const probes = preparePropSupportProbes(face);
     return (bounds): number | null => {
       let gap: number | null = null;

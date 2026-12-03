@@ -2,21 +2,19 @@ import {
   IAutoMovieCompiledShotSource,
   IAutoMovieGeometryResult,
   IAutoMovieVector3,
-} from "@automovie/interface";
-import type {
-  IAutoMovieEffectSample,
-  IAutoMovieGeometryActorReader,
-  IAutoMovieGeometryMeasurementInput,
-  IAutoMovieGeometryQueryEffect,
-  IAutoMovieResolvedCamera,
+  type IAutoMovieEffectSample,
+  type IAutoMovieGeometryActorReader,
+  type IAutoMovieGeometryMeasurementInput,
+  type IAutoMovieGeometryQueryEffect,
+  type IAutoMovieResolvedCamera,
 } from "@automovie/interface";
 
+import { AutoMovieEngineEffect } from "../effectRuntime/AutoMovieEngineEffect";
+import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { clipAxisAlignedInterval } from "../math/internal/clipAxisAlignedInterval";
 import { createGeometryActorReader } from "./createGeometryActorReader";
-import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
-import { AutoMovieEngineEffect } from "../effectRuntime/AutoMovieEngineEffect";
 
 /*
  * Sample one compiled effect cue at shot-local seconds and report analytic
@@ -139,12 +137,12 @@ export function measureGeometryEffect(
       "Effect subjects must contain at most 256 unique compiled scene-node ids.",
     );
 
-  const positions: IAutoMovieVector3[] = reader.preparePositions(compiled, subjects)(request.time);
-  const insideSubjects: number = positions.filter((position: IAutoMovieVector3): boolean =>
-    pointInsideBounds(
-      position,
-      effect.bounds,
-    ),
+  const positions: IAutoMovieVector3[] = reader.preparePositions(compiled, subjects)(
+    request.time,
+  );
+  const insideSubjects: number = positions.filter(
+    (position: IAutoMovieVector3): boolean =>
+      pointInsideBounds(position, effect.bounds),
   ).length;
 
   const density: number = sample.particles.length / volume;

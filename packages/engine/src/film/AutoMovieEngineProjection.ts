@@ -4,26 +4,25 @@ import {
   IAutoMoviePoseKeypoint,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
-} from "@automovie/interface";
-import type {
-  IAutoMovieDeliveryCropNdc,
-  IAutoMovieIntersectsPerspectiveFrustumBox,
-  IAutoMovieIntersectsPerspectiveFrustumSegment,
-  IAutoMovieIntersectsPerspectiveFrustumSphere,
-  IAutoMovieProjectToNdc,
-  IAutoMovieResolvePoseKeypoints,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieResolvedCamera,
-  IAutoMovieSkeletonTopology,
-  IAutoMovieTransform,
+  type IAutoMovieDeliveryCropNdc,
+  type IAutoMovieIntersectsPerspectiveFrustumBox,
+  type IAutoMovieIntersectsPerspectiveFrustumSegment,
+  type IAutoMovieIntersectsPerspectiveFrustumSphere,
+  type IAutoMovieProjectToNdc,
+  type IAutoMovieResolvePoseKeypoints,
+  type IAutoMovieResolvedBone,
+  type IAutoMovieResolvedBones,
+  type IAutoMovieResolvedCamera,
+  type IAutoMovieSkeletonTopology,
+  type IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineCamera } from "./AutoMovieEngineCamera";
 import { AutoMovieEngineDefaultKeypointBones } from "./AutoMovieEngineDefaultKeypointBones";
 import { BOX_EDGES } from "./internal/BOX_EDGES";
 import { DEFAULT_ASPECT } from "./internal/DEFAULT_ASPECT";
@@ -32,7 +31,6 @@ import { WHOLE_DELIVERY_CROP } from "./internal/WHOLE_DELIVERY_CROP";
 import { frustumCorners } from "./internal/frustumCorners";
 import { localSegmentMeetsPerspectiveFrustum } from "./internal/localSegmentMeetsPerspectiveFrustum";
 import { segmentMeetsBox } from "./internal/segmentMeetsBox";
-import { AutoMovieEngineCamera } from "./AutoMovieEngineCamera";
 
 /** Project points and volumes through a perspective camera and its delivery crop. */
 export namespace AutoMovieEngineProjection {
@@ -238,47 +236,9 @@ export namespace AutoMovieEngineProjection {
     aspect: number,
     crop?: IAutoMovieDeliveryCrop,
   ): IAutoMovieProjectToNdc.IResult {
-    return prepareNdcProjection(halfY, aspect, crop)(prepareCameraLocal(camera)(point));
-  }
-
-  function prepareNdcProjection(
-    halfY: number,
-    aspect: number,
-    crop: IAutoMovieDeliveryCrop | undefined,
-  ): (local: IAutoMovieVector3) => INdcPoint {
-    let gate: IAutoMovieDeliveryCropNdc;
-    try {
-      gate = deliveryCropNdc(crop);
-    } catch (error) {
-      return (): never => {
-        throw error;
-      };
-    }
-    const centerX: number = (gate.left + gate.right) / 2;
-    const centerY: number = (gate.bottom + gate.top) / 2;
-    return (local): INdcPoint => {
-      const depth: number = -local.z;
-      const ndcX: number = local.x / (depth * halfY * aspect);
-      const ndcY: number = local.y / (depth * halfY);
-      return gate.whole
-        ? { ndcX, ndcY, depth }
-        : {
-            ndcX: (ndcX - centerX) / gate.width,
-            ndcY: (ndcY - centerY) / gate.height,
-            depth,
-          };
-    };
-  }
-
-  function prepareCameraLocal(
-    camera: IAutoMovieResolvedCamera,
-  ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
-    const inverse = AutoMovieEngineQuaternion.inverse(camera.rotation);
-    return (point): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
-        inverse,
-        AutoMovieEngineVector3.subtract(point, camera.position),
-      );
+    return prepareNdcProjection(halfY, aspect, crop)(
+      prepareCameraLocal(camera)(point),
+    );
   }
 
   /**
@@ -479,6 +439,46 @@ export namespace AutoMovieEngineProjection {
         placement.scale,
       ),
     );
+  }
+
+  function prepareNdcProjection(
+    halfY: number,
+    aspect: number,
+    crop: IAutoMovieDeliveryCrop | undefined,
+  ): (local: IAutoMovieVector3) => INdcPoint {
+    let gate: IAutoMovieDeliveryCropNdc;
+    try {
+      gate = deliveryCropNdc(crop);
+    } catch (error) {
+      return (): never => {
+        throw error;
+      };
+    }
+    const centerX: number = (gate.left + gate.right) / 2;
+    const centerY: number = (gate.bottom + gate.top) / 2;
+    return (local): INdcPoint => {
+      const depth: number = -local.z;
+      const ndcX: number = local.x / (depth * halfY * aspect);
+      const ndcY: number = local.y / (depth * halfY);
+      return gate.whole
+        ? { ndcX, ndcY, depth }
+        : {
+            ndcX: (ndcX - centerX) / gate.width,
+            ndcY: (ndcY - centerY) / gate.height,
+            depth,
+          };
+    };
+  }
+
+  function prepareCameraLocal(
+    camera: IAutoMovieResolvedCamera,
+  ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
+    const inverse = AutoMovieEngineQuaternion.inverse(camera.rotation);
+    return (point): IAutoMovieVector3 =>
+      AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(point, camera.position),
+      );
   }
 
   function prepareKeypointProjection(

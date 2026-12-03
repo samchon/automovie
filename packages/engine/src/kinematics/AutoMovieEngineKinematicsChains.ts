@@ -23,8 +23,7 @@ import { segmentBoxBound } from "../physics/internal/segmentBoxBound";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
-import type { Gap } from "./internal/curlColliderGap";
-import { prepareCurlColliderGap } from "./internal/curlColliderGap";
+import { prepareCurlColliderGap, type Gap } from "./internal/curlColliderGap";
 import { indexResolvedBones } from "./internal/indexResolvedBones";
 
 /** Contact-driven chain closure and two-bone articulation. */
@@ -94,10 +93,10 @@ export namespace AutoMovieEngineKinematicsChains {
       posed: IAutoMoviePose,
       colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
     ): IAutoMovieCurlChainUntilContact.IResult => {
-    for (const collider of colliders) validateCurlChain(collider.shape);
+      for (const collider of colliders) validateCurlChain(collider.shape);
     // Each collider's gap to a phalanx of a given bone and radius, prepared on
     // its shape, rest overlap and frame.
-    const distances: ((
+      const distances: ((
       bone: AutoMovieHumanoidBone,
       radius: number,
     ) => Gap)[] = colliders.map(
@@ -116,8 +115,8 @@ export namespace AutoMovieEngineKinematicsChains {
     // read first. The gap read is the least of those read, the same value to
     // the bit. A collider with a rest overlap reads a composite of several
     // distances (`curlColliderGap`) and is always read.
-    const count: number = colliders.length;
-    const boxes: (IAutoMoviePhysicalShapeBounds.IResult | null)[] =
+      const count: number = colliders.length;
+      const boxes: (IAutoMoviePhysicalShapeBounds.IResult | null)[] =
       colliders.map(
         (
           collider: IAutoMovieCurlChainUntilContact.ICollider,
@@ -132,36 +131,36 @@ export namespace AutoMovieEngineKinematicsChains {
     // Each bone's joint, the last record of a repeated bone, and the bones'
     // indices in the order the pose lists them; a curled joint the pose lacks
     // follows.
-    const joints: (IAutoMovieJointPose | undefined)[] = [];
-    const listed: number[] = [];
-    function set(index: number, joint: IAutoMovieJointPose): void {
-      if (joints[index] === undefined) listed.push(index);
-      joints[index] = joint;
-    }
-    for (const joint of posed.joints)
+      const joints: (IAutoMovieJointPose | undefined)[] = [];
+      const listed: number[] = [];
+      function set(index: number, joint: IAutoMovieJointPose): void {
+        if (joints[index] === undefined) listed.push(index);
+        joints[index] = joint;
+      }
+      for (const joint of posed.joints)
       set(AutoMovieEngineBoneIndex[joint.bone], joint);
-    function listedJoints(): IAutoMovieJointPose[] {
-      return listed.map(
-        (index: number): IAutoMovieJointPose => joints[index]!,
-      );
-    }
+      function listedJoints(): IAutoMovieJointPose[] {
+        return listed.map(
+          (index: number): IAutoMovieJointPose => joints[index]!,
+        );
+      }
 
     // The pose with one joint at a trial flexion.
-    function tried(
+      function tried(
       link: ICurlLink,
       flexion: number,
       member?: readonly boolean[],
     ): IAutoMovieJointPose[] {
-      const previous: IAutoMovieJointPose | undefined = joints[link.index];
-      const trial: IAutoMovieJointPose = {
-        bone: link.bone,
-        flexion,
-        abduction: previous?.abduction ?? 0,
-        twist: previous?.twist ?? 0,
-      };
-      const indices: number[] =
+        const previous: IAutoMovieJointPose | undefined = joints[link.index];
+        const trial: IAutoMovieJointPose = {
+          bone: link.bone,
+          flexion,
+          abduction: previous?.abduction ?? 0,
+          twist: previous?.twist ?? 0,
+        };
+        const indices: number[] =
         previous === undefined ? [...listed, link.index] : listed;
-      return (
+        return (
         member === undefined
           ? indices
           : indices.filter((index: number): boolean => member[index] === true)
@@ -169,19 +168,19 @@ export namespace AutoMovieEngineKinematicsChains {
         (index: number): IAutoMovieJointPose =>
           index === link.index ? trial : joints[index]!,
       );
-    }
-    const reports: IAutoMovieCurlChainUntilContact.IChainResult[] = [];
+      }
+      const reports: IAutoMovieCurlChainUntilContact.IChainResult[] = [];
 
-    for (const chain of chains) {
-      if (!chain.fits)
+      for (const chain of chains) {
+        if (!chain.fits)
         throw new Error(
           "A curled chain needs one positive radius for each of its bones",
         );
-      const flexion: number[] = [];
+        const flexion: number[] = [];
 
       // Each collider's gap to each phalanx of the chain, by the phalanx's
       // bone and radius.
-      const gaps: readonly (readonly Gap[])[] = distances.map(
+        const gaps: readonly (readonly Gap[])[] = distances.map(
         (
           prepared: (bone: AutoMovieHumanoidBone, radius: number) => Gap,
         ): readonly Gap[] =>
@@ -193,8 +192,8 @@ export namespace AutoMovieEngineKinematicsChains {
 
       // Admit the first actual trial, after its original overwrite. Earlier
       // admission could expose an initial record that this trial replaces.
-      const opening: ICurlLink | undefined = chain.links[0];
-      const fixed: IAutoMovieSkeletonPoseResolution.IOverlayReader | undefined =
+        const opening: ICurlLink | undefined = chain.links[0];
+        const fixed: IAutoMovieSkeletonPoseResolution.IOverlayReader | undefined =
         opening === undefined
           ? undefined
           : input.resolution?.preparePose(
@@ -209,28 +208,26 @@ export namespace AutoMovieEngineKinematicsChains {
       // with joint k at a trial flexion, and the farthest point of those
       // phalanges from joint k, metres. Flexing joint k turns them rigidly
       // about it, so that distance is the same at every trial angle.
-      function read(k: number, angle: number): ICurlReading {
-        const resolved: IAutoMovieResolvedBones =
+        function read(k: number, angle: number): ICurlReading {
+          const resolved: IAutoMovieResolvedBones =
           fixed === undefined
             ? indexResolvedBones(
                 raw!({ ...posed, joints: tried(chain.links[k]!, angle) }),
               )
-            : fixed.resolveMap(
-                tried(chain.links[k]!, angle, chain.member),
-              );
-        const bounds: Float64Array = new Float64Array(count);
-        let least: number = Infinity;
-        let pivot: IAutoMovieVector3 | undefined;
-        let far: number = 0;
-        for (let i: number = k; i < chain.bones.length; i++) {
-          const from: IAutoMovieResolvedBone | undefined =
+            : fixed.resolveMap(tried(chain.links[k]!, angle, chain.member));
+          const bounds: Float64Array = new Float64Array(count);
+          let least: number = Infinity;
+          let pivot: IAutoMovieVector3 | undefined;
+          let far: number = 0;
+          for (let i: number = k; i < chain.bones.length; i++) {
+            const from: IAutoMovieResolvedBone | undefined =
             resolved[chain.links[i]!.index];
-          if (from === undefined)
+            if (from === undefined)
             throw new Error(
               `A curled chain needs the resolvable bone ${chain.bones[i]}`,
             );
-          const next: ICurlLink | undefined = chain.links[i + 1];
-          const to: IAutoMovieVector3 =
+            const next: ICurlLink | undefined = chain.links[i + 1];
+            const to: IAutoMovieVector3 =
             next === undefined
               ? AutoMovieEngineVector3.add(
                   from.worldPosition,
@@ -241,106 +238,106 @@ export namespace AutoMovieEngineKinematicsChains {
                 )
               : (resolved[next.index]?.worldPosition ?? from.worldPosition);
           // Each phalanx stops at its own capsule's surface.
-          const radius: number = chain.radii[i]!;
-          const a: IAutoMovieVector3 = from.worldPosition;
-          let first: number = -1;
-          let nearest: number = Infinity;
-          for (let c: number = 0; c < count; c++) {
-            const box: IAutoMoviePhysicalShapeBounds.IResult | null = boxes[c]!;
-            const bound: number =
+            const radius: number = chain.radii[i]!;
+            const a: IAutoMovieVector3 = from.worldPosition;
+            let first: number = -1;
+            let nearest: number = Infinity;
+            for (let c: number = 0; c < count; c++) {
+              const box: IAutoMoviePhysicalShapeBounds.IResult | null = boxes[c]!;
+              const bound: number =
               box === null ? -Infinity : segmentBoxBound(box, a, to) - radius;
-            bounds[c] = bound;
-            if (bound < nearest) {
-              nearest = bound;
-              first = c;
+              bounds[c] = bound;
+              if (bound < nearest) {
+                nearest = bound;
+                first = c;
+              }
             }
-          }
-          if (first >= 0)
+            if (first >= 0)
             least = Math.min(
               least,
               gaps[first]![i]!(a, to),
             );
-          for (let c: number = 0; c < count; c++)
+            for (let c: number = 0; c < count; c++)
             if (c !== first && bounds[c]! < least)
               least = Math.min(least, gaps[c]![i]!(a, to));
-          if (pivot === undefined) pivot = from.worldPosition;
-          far = Math.max(
+            if (pivot === undefined) pivot = from.worldPosition;
+            far = Math.max(
             far,
             AutoMovieEngineVector3.distance(from.worldPosition, pivot),
             AutoMovieEngineVector3.distance(to, pivot),
           );
+          }
+          return { gap: least, reach: far };
         }
-        return { gap: least, reach: far };
-      }
-      function gap(k: number, angle: number): number {
-        return read(k, angle).gap;
-      }
+        function gap(k: number, angle: number): number {
+          return read(k, angle).gap;
+        }
 
-      for (let k: number = 0; k < chain.bones.length; k++) {
-        const { bone, index, clamp }: ICurlLink = chain.links[k]!;
-        const current: IAutoMovieJointPose = joints[index] ?? {
+        for (let k: number = 0; k < chain.bones.length; k++) {
+          const { bone, index, clamp }: ICurlLink = chain.links[k]!;
+          const current: IAutoMovieJointPose = joints[index] ?? {
           bone,
           flexion: 0,
           abduction: 0,
           twist: 0,
         };
-        const start: number = current.flexion ?? 0;
+          const start: number = current.flexion ?? 0;
         // A bone without a declared range turns at most half a revolution, past
         // which a phalanx would fold back through its own parent.
-        const limit: number = Math.min(
-          start + 180,
-          clamp({ ...current, flexion: start + 180 }).flexion ?? start,
-        );
-        let angle: number = start;
-        const started: ICurlReading = read(k, start);
-        let open: number = started.gap;
-        if (open > 0) {
-          let lo: number = start;
-          let hi: number | undefined;
-          let closed: number = 0;
+          const limit: number = Math.min(
+            start + 180,
+            clamp({ ...current, flexion: start + 180 }).flexion ?? start,
+          );
+          let angle: number = start;
+          const started: ICurlReading = read(k, start);
+          let open: number = started.gap;
+          if (open > 0) {
+            let lo: number = start;
+            let hi: number | undefined;
+            let closed: number = 0;
           // How far a degree of this joint moves its phalanges at most,
           // metres: the joint composes its flexion as one axis factor whose
           // rig angle is the clinical one less its neutral, so a degree turns
           // them about the joint by a degree's radians, and a chord is shorter
           // than its arc.
-          const rate: number = (started.reach * Math.PI) / 180;
+            const rate: number = (started.reach * Math.PI) / 180;
           // The last step read, and whether `lo` is a step after it.
-          let last: number = start;
-          let unread: boolean = false;
-          for (
+            let last: number = start;
+            let unread: boolean = false;
+            for (
             let a: number = Math.min(limit, start + step);
             ;
             a = Math.min(limit, a + step)
           ) {
             // A joint already past its range steps back to it, so the turn
             // is the angle's change either way.
-            if (Math.abs(a - last) * rate < open - CURL_CLEARED) {
+              if (Math.abs(a - last) * rate < open - CURL_CLEARED) {
+                lo = a;
+                unread = true;
+                if (a >= limit) break;
+                continue;
+              }
+              const here: number = gap(k, a);
+              if (here <= 0) {
+                hi = a;
+                closed = here;
+                break;
+              }
               lo = a;
-              unread = true;
+              open = here;
+              last = a;
+              unread = false;
               if (a >= limit) break;
-              continue;
             }
-            const here: number = gap(k, a);
-            if (here <= 0) {
-              hi = a;
-              closed = here;
-              break;
-            }
-            lo = a;
-            open = here;
-            last = a;
-            unread = false;
-            if (a >= limit) break;
-          }
-          if (hi !== undefined && unread) open = gap(k, lo);
-          if (hi !== undefined) {
+            if (hi !== undefined && unread) open = gap(k, lo);
+            if (hi !== undefined) {
             // The bracket [lo, hi] holds a positive gap at lo and a
             // non-positive one at hi, and is closed to the width `HALVINGS`
             // bisections would leave. The gap is continuous in the angle, so
             // false position closes it in fewer readings and bisection
             // whatever width that leaves (`bracketedCrossing`); the scan's two
             // end readings are not read again.
-            lo = AutoMovieEngineMath.bracketedCrossing({
+              lo = AutoMovieEngineMath.bracketedCrossing({
               f: (a: number): number => gap(k, a),
               past: (here: number): boolean => here <= 0,
               low: lo,
@@ -351,16 +348,19 @@ export namespace AutoMovieEngineKinematicsChains {
                 AutoMovieEngineRomTolerance,
               ),
             }).low;
+            }
+            angle = lo;
           }
-          angle = lo;
+          set(index, { ...current, bone, flexion: angle });
+          flexion.push(angle);
         }
-        set(index, { ...current, bone, flexion: angle });
-        flexion.push(angle);
+        const final: number = gap(
+          0,
+          joints[chain.links[0]!.index]!.flexion ?? 0,
+        );
+        reports.push({ bones: chain.bones, flexion, gap: final });
       }
-      const final: number = gap(0, joints[chain.links[0]!.index]!.flexion ?? 0);
-      reports.push({ bones: chain.bones, flexion, gap: final });
-    }
-    return { pose: { ...posed, joints: listedJoints() }, chains: reports };
+      return { pose: { ...posed, joints: listedJoints() }, chains: reports };
     };
   }
 
@@ -384,7 +384,6 @@ export namespace AutoMovieEngineKinematicsChains {
   ): number {
     return (AutoMovieEngineRomTolerance * reach) / lever;
   }
-
 
   /**
    * Prepare fixed lengths and rest directions at the first actual geometric
@@ -557,49 +556,49 @@ function prepareArticulateTwoBones(
     target: ITwoBoneTarget,
     bendNormal?: IAutoMovieVector3,
   ): IAutoMovieTwoBoneArticulation => {
-  const axis: IAutoMovieVector3 = target.axis;
+    const axis: IAutoMovieVector3 = target.axis;
 
   // Bend plane: the caller's explicit normal when it has one, else normal ⟂
   // (reach axis, world-down pole). The upper segment lifts by `lift` off the
   // axis in this plane, displacing the mid joint toward the pole.
-  let normal: IAutoMovieVector3 =
+    let normal: IAutoMovieVector3 =
     bendNormal ?? AutoMovieEngineVector3.cross(axis, POLE);
-  if (AutoMovieEngineVector3.length(normal) < 1e-6)
+    if (AutoMovieEngineVector3.length(normal) < 1e-6)
     normal = AutoMovieEngineVector3.cross(axis, POLE_FALLBACK);
-  normal = AutoMovieEngineVector3.normalize(normal);
+    normal = AutoMovieEngineVector3.normalize(normal);
 
-  const upperDir: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.prepareAxisAngle(normal)(target.lift),
-    axis,
-  );
-  const midJoint: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    source.root,
-    AutoMovieEngineVector3.scale(upperDir, source.l1),
-  );
-  const foreDir: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(target.point, midJoint),
-  );
+    const upperDir: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.prepareAxisAngle(normal)(target.lift),
+      axis,
+    );
+    const midJoint: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      source.root,
+      AutoMovieEngineVector3.scale(upperDir, source.l1),
+    );
+    const foreDir: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(target.point, midJoint),
+    );
 
   // Root joint: world delta taking the rest upper dir onto upperDir, lowered
   // into the bone-local articulation (restWorld⁻¹ · Δ · restWorld).
-  const rsu: IAutoMovieQuaternion = source.frames.upper.worldRotation;
-  const du: IAutoMovieQuaternion = source.aimUpper(upperDir);
-  const upper: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    source.upperInverse,
-    AutoMovieEngineQuaternion.multiply(du, rsu),
-  );
+    const rsu: IAutoMovieQuaternion = source.frames.upper.worldRotation;
+    const du: IAutoMovieQuaternion = source.aimUpper(upperDir);
+    const upper: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      source.upperInverse,
+      AutoMovieEngineQuaternion.multiply(du, rsu),
+    );
 
   // Mid joint: worldRot(L) = du · Rsl · articL, so the fore segment's local
   // axis (Rsl⁻¹ · restForeDir) must rotate onto (Rsl⁻¹ · du⁻¹ · foreDir).
-  const rslInv: IAutoMovieQuaternion = source.lowerInverse;
-  const localGoal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    rslInv,
-    AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(du),
-      foreDir,
-    ),
-  );
-  return { upper, lower: source.aimLower(localGoal) };
+    const rslInv: IAutoMovieQuaternion = source.lowerInverse;
+    const localGoal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rslInv,
+      AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(du),
+        foreDir,
+      ),
+    );
+    return { upper, lower: source.aimLower(localGoal) };
   };
 }
 
@@ -635,7 +634,6 @@ interface ITwoBoneSource {
    */
   l2: number;
 
-
   /*
    * Exact inverse of the source upper world rotation.
    */
@@ -645,7 +643,6 @@ interface ITwoBoneSource {
    * Exact inverse of the source lower world rotation.
    */
   lowerInverse: IAutoMovieQuaternion;
-
 
   /*
    * Actual aim from the unchanged source upper direction.

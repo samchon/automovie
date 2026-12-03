@@ -1,10 +1,11 @@
-import type { IAutoMovieShotContractSubjectReader } from "@automovie/interface";
 import {
   IAutoMovieCompiledFormation,
   IAutoMovieCompiledFormationHero,
   IAutoMovieFormationDesign,
   IAutoMovieSceneNode,
+  type IAutoMovieShotContractSubjectReader,
 } from "@automovie/interface";
+
 import { productionRuntimeModelId } from "../../model/internal/productionRuntimeModelId";
 import { quaternionClose } from "./quaternionClose";
 import { vectorClose } from "./vectorClose";

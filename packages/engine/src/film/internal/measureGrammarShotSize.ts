@@ -1,16 +1,15 @@
-import type {
-  IAutoMovieGrammarCameraObservation,
-  IAutoMovieGrammarSubjectObservation,
-  IAutoMovieNormalizedGrammarShot,
-  IAutoMovieProjectToNdc,
-} from "@automovie/interface";
 import {
   IAutoMovieCameraIntent,
   IAutoMovieVector3,
+  type IAutoMovieGrammarCameraObservation,
+  type IAutoMovieGrammarSubjectObservation,
+  type IAutoMovieNormalizedGrammarShot,
+  type IAutoMovieProjectToNdc,
 } from "@automovie/interface";
+
 import { AutoMovieEngineFraming } from "../AutoMovieEngineFraming";
-import { AutoMovieEngineProjection } from "../AutoMovieEngineProjection";
 import { AutoMovieEngineGrammarEpsilon } from "../AutoMovieEngineGrammarEpsilon";
+import { AutoMovieEngineProjection } from "../AutoMovieEngineProjection";
 
 /**
  * The framing a shot's primary subject measures as at one edited boundary, or

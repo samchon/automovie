@@ -1,14 +1,13 @@
-import type {
-  IAutoMoviePassageBlockage,
-  IAutoMovieValidatePropPlacementGeometry,
-} from "@automovie/interface";
 import {
   IAutoMovieBuiltEnvironment,
   IAutoMoviePropBox,
+  type IAutoMoviePassageBlockage,
+  type IAutoMovieValidatePropPlacementGeometry,
 } from "@automovie/interface";
+
 import { AutoMovieEngineProp } from "../AutoMovieEngineProp";
-import { createPropPassageBlocker } from "./createPropPassageBlocker";
 import type { IStagedProp } from "./IStagedProp";
+import { createPropPassageBlocker } from "./createPropPassageBlocker";
 import { judgedEnvironment } from "./judgedEnvironment";
 import { soundBox } from "./soundBox";
 import { validateClearances } from "./validateClearances";
@@ -52,7 +51,10 @@ export function validatePropPlacementGeometry(
       index: entry.index,
       piece: entry.piece,
       located: entry.located,
-      occupancy: AutoMovieEngineProp.propOccupancyBounds({ prop: entry.prop, piece: entry.piece }),
+      occupancy: AutoMovieEngineProp.propOccupancyBounds({
+        prop: entry.prop,
+        piece: entry.piece,
+      }),
     });
   }
   validateClearances(staged, props.out);

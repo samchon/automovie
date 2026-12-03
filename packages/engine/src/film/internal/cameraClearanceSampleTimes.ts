@@ -1,10 +1,14 @@
-import type { IAutoMovieCameraClearanceSampleTimes } from "@automovie/interface";
-import { IAutoMovieMotion, IAutoMovieShot } from "@automovie/interface";
+import {
+  IAutoMovieMotion,
+  IAutoMovieShot,
+  type IAutoMovieCameraClearanceSampleTimes,
+} from "@automovie/interface";
+
+import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { actorLoopIsClosed } from "./actorLoopIsClosed";
 import { addSequenceBoundaries } from "./addSequenceBoundaries";
 import { assertClipBoundable } from "./assertClipBoundable";
 import { clipSequence } from "./clipSequence";
-import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 
 /**
  * Build the clearance sample clock of one shot: a function from a take's

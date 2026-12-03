@@ -1,9 +1,11 @@
-import type {
-  IAutoMovieCompilePracticalLightMotion,
-  IAutoMovieNodeChannel,
-  IAutoMovieSampledChannel,
+import {
+  IAutoMovieClip,
+  IAutoMovieTransform,
+  type IAutoMovieCompilePracticalLightMotion,
+  type IAutoMovieNodeChannel,
+  type IAutoMovieSampledChannel,
 } from "@automovie/interface";
-import { IAutoMovieClip, IAutoMovieTransform } from "@automovie/interface";
+
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 

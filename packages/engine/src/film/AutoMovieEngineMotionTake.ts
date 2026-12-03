@@ -1,15 +1,17 @@
-import { IAutoMovieSequenceEntry } from "@automovie/interface";
-import type {
-  IAutoMovieMotionTake,
-  IAutoMovieMotionTakeAnchor,
-  IAutoMoviePlaybackEntry,
-  IAutoMoviePreparePlaybackTimeline,
-  IAutoMovieSequence,
+import {
+  IAutoMovieSequenceEntry,
+  type IAutoMovieMotionTake,
+  type IAutoMovieMotionTakeAnchor,
+  type IAutoMoviePlaybackEntry,
+  type IAutoMoviePreparePlaybackTimeline,
+  type IAutoMovieSequence,
 } from "@automovie/interface";
-import { exactPlaybackHardCut } from "./internal/exactPlaybackHardCut";
-import type { IRederivedMotionTake } from "./internal/IRederivedMotionTake";
+
+import { AutoMovieEnginePlayback } from "./AutoMovieEnginePlayback";
 import type { IMotionTakeAnchorSelection } from "./internal/IMotionTakeAnchorSelection";
+import type { IRederivedMotionTake } from "./internal/IRederivedMotionTake";
 import { equal } from "./internal/equal";
+import { exactPlaybackHardCut } from "./internal/exactPlaybackHardCut";
 import { file } from "./internal/file";
 import { identifier } from "./internal/identifier";
 import { invalid } from "./internal/invalid";
@@ -21,7 +23,6 @@ import { provider } from "./internal/provider";
 import { seconds } from "./internal/seconds";
 import { seed } from "./internal/seed";
 import { uniqueRows } from "./internal/uniqueRows";
-import { AutoMovieEnginePlayback } from "./AutoMovieEnginePlayback";
 
 /** Admit, anchor and verify saved motion takes. */
 export namespace AutoMovieEngineMotionTake {
@@ -130,7 +131,10 @@ export namespace AutoMovieEngineMotionTake {
     if (side !== "before" && side !== "after")
       throw new Error('take-side: side must be "before" or "after"');
 
-    const live: IAutoMoviePlaybackEntry = AutoMovieEnginePlayback.playbackEntryAt(entries, seconds);
+    const live: IAutoMoviePlaybackEntry = AutoMovieEnginePlayback.playbackEntryAt(
+      entries,
+      seconds,
+    );
     const transition: IAutoMovieSequenceEntry["transition"] =
       sequence.shots[live.entry]!.transition;
     const previous: IAutoMoviePlaybackEntry | undefined = entries[live.entry - 1];

@@ -1,17 +1,19 @@
-import { IAutoMovieShot, IAutoMovieSequenceEntry } from "@automovie/interface";
-import type {
-  IAutoMovieClassifyPlaybackBoundary,
-  IAutoMoviePlaybackEntry,
-  IAutoMoviePlaybackLayer,
-  IAutoMoviePlaybackSample,
-  IAutoMoviePlaybackTimeline,
-  IAutoMoviePreparePlaybackTimeline,
-  IAutoMovieSequence,
+import {
+  IAutoMovieSequenceEntry,
+  IAutoMovieShot,
+  type IAutoMovieClassifyPlaybackBoundary,
+  type IAutoMoviePlaybackEntry,
+  type IAutoMoviePlaybackLayer,
+  type IAutoMoviePlaybackSample,
+  type IAutoMoviePlaybackTimeline,
+  type IAutoMoviePreparePlaybackTimeline,
+  type IAutoMovieSequence,
 } from "@automovie/interface";
+
+import { AutoMovieEngineEditorial } from "./AutoMovieEngineEditorial";
 import type { IAuthoredShot } from "./internal/IAuthoredShot";
 import { playbackSampleAt } from "./internal/playbackSampleAt";
 import { resumesShot } from "./internal/resumesShot";
-import { AutoMovieEngineEditorial } from "./AutoMovieEngineEditorial";
 
 /** Prepare a playback timeline and read its entries, layers and boundaries. */
 export namespace AutoMovieEnginePlayback {

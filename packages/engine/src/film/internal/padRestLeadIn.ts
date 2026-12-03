@@ -1,5 +1,8 @@
-import { IAutoMovieMotion } from "@automovie/interface";
-import type { IAutoMovieKeyframe } from "@automovie/interface";
+import {
+  IAutoMovieMotion,
+  type IAutoMovieKeyframe,
+} from "@automovie/interface";
+
 import { BOUNDARY_EPSILON } from "./BOUNDARY_EPSILON";
 
 /*

@@ -3,8 +3,9 @@ import {
   IAutoMovieConnectorSection,
   IAutoMoviePropBox,
   IAutoMovieVector3,
+  type IAutoMovieConnectorSectionAt,
 } from "@automovie/interface";
-import type { IAutoMovieConnectorSectionAt } from "@automovie/interface";
+
 import { AutoMovieEngineBuiltEnvironment } from "../../architecture/AutoMovieEngineBuiltEnvironment";
 
 /*

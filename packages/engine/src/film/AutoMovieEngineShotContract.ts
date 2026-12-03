@@ -1,36 +1,37 @@
 import {
+  IAutoMovieBeatEndActorState,
+  IAutoMovieCompiledContractRealization,
   IAutoMovieCompiledFormation,
   IAutoMovieCompiledPredicateResult,
-  IAutoMovieMotion,
-  IAutoMovieShotPredicate,
-  IAutoMovieShotProgram,
-  IAutoMovieBeatEndActorState,
   IAutoMovieDiagnostic,
+  IAutoMovieFormationDesign,
+  IAutoMovieMotion,
   IAutoMovieShotContract,
-  IAutoMovieCompiledContractRealization,
   IAutoMovieShotEventContract,
   IAutoMovieShotParticipant,
-  IAutoMovieFormationDesign,
+  IAutoMovieShotPredicate,
+  IAutoMovieShotProgram,
   IAutoMovieShotSourceOutput,
+  type IAutoMovieAuthoringDiagnostic,
+  type IAutoMovieBlockedBeat,
+  type IAutoMovieCompileDefinedShot,
+  type IAutoMovieCompiledDefinedShot,
+  type IAutoMoviePerformedShot,
+  type IAutoMoviePerformedShotSuccess,
+  type IAutoMovieRealizeShotContract,
+  type IAutoMovieRealizeShotContractProps,
+  type IAutoMovieResolveBeatProps,
+  type IAutoMovieShotContractSubjectReader,
+  type IAutoMovieStagedSet,
+  type IAutoMovieStagedSetSuccess,
 } from "@automovie/interface";
-import type {
-  IAutoMovieAuthoringDiagnostic,
-  IAutoMovieBlockedBeat,
-  IAutoMovieCompileDefinedShot,
-  IAutoMovieCompiledDefinedShot,
-  IAutoMoviePerformedShot,
-  IAutoMoviePerformedShotSuccess,
-  IAutoMovieRealizeShotContract,
-  IAutoMovieRealizeShotContractProps,
-  IAutoMovieResolveBeatProps,
-  IAutoMovieShotContractSubjectReader,
-  IAutoMovieStagedSet,
-  IAutoMovieStagedSetSuccess,
-} from "@automovie/interface";
-import { prepareRealizeShotCameraOutcome, type realizeShotCameraOutcome } from "./internal/realizeShotCameraOutcome";
+
+import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
+import { AutoMovieEngineShot } from "./AutoMovieEngineShot";
+import { AutoMovieEngineStage } from "./AutoMovieEngineStage";
 import type { ICameraOutcome } from "./internal/ICameraOutcome";
-import type { IPriorActors } from "./internal/IPriorActors";
 import type { INamedInstant } from "./internal/INamedInstant";
+import type { IPriorActors } from "./internal/IPriorActors";
 import type { IStateOutcome } from "./internal/IStateOutcome";
 import { blockBeat } from "./internal/blockBeat";
 import { compactFormationPasses } from "./internal/compactFormationPasses";
@@ -39,14 +40,15 @@ import { errorText } from "./internal/errorText";
 import { prepareEvaluateShotPredicate } from "./internal/evaluateShotPredicate";
 import { fromViolations } from "./internal/fromViolations";
 import { heroesMaterialized } from "./internal/heroesMaterialized";
+import {
+  prepareRealizeShotCameraOutcome,
+  type realizeShotCameraOutcome,
+} from "./internal/realizeShotCameraOutcome";
 import { resumeOpeningSnapshot } from "./internal/resumeOpeningSnapshot";
 import { resumePoses } from "./internal/resumePoses";
 import { resumeStage } from "./internal/resumeStage";
 import { validateShotPhysicsAdvice } from "./internal/validateShotPhysicsAdvice";
 import { validateShotProgramContract } from "./internal/validateShotProgramContract";
-import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
-import { AutoMovieEngineShot } from "./AutoMovieEngineShot";
-import { AutoMovieEngineStage } from "./AutoMovieEngineStage";
 
 /** Compile a defined shot and realize its contract. */
 export namespace AutoMovieEngineShotContract {
@@ -132,7 +134,10 @@ export namespace AutoMovieEngineShotContract {
       const resumedStage: IAutoMovieStagedSet =
         prior === null
           ? authoredStage
-          : AutoMovieEngineStage.stageScene(program.script, resumeStage(program.stage, prior));
+          : AutoMovieEngineStage.stageScene(
+              program.script,
+              resumeStage(program.stage, prior),
+            );
       if (resumedStage.success === false)
         return {
           success: false,
@@ -142,38 +147,43 @@ export namespace AutoMovieEngineShotContract {
             resumedStage.violations,
           ),
         };
-      const staged: IAutoMovieStagedSetSuccess = resumePoses(resumedStage, prior);
+      const staged: IAutoMovieStagedSetSuccess = resumePoses(
+        resumedStage,
+        prior,
+      );
 
       phase = "performance";
-      const performed: IAutoMoviePerformedShot = AutoMovieEngineShot.performShot({
-        script: program.script,
-        staged,
-        performance: program.performance,
-        synthesize: props.runtime.synthesize,
-        skeleton: props.runtime.skeleton,
-        models: props.runtime.models,
-        formations: props.runtime.formations,
-        formationMotions: props.runtime.formationMotions,
-        lightMotions: props.runtime.lightMotions,
-        practicalLights: props.runtime.practicalLights,
-        practicalSurfaces: program.practicalSurfaces,
-        polygonBodyCues: program.polygonBodyCues,
-        objectMotions: props.runtime.objectMotions,
-        props: props.runtime.props,
-        frameFormat: props.runtime.frameFormat,
-        cameraClearance: props.runtime.cameraClearance,
-        hasActorContext: props.runtime.hasActorContext,
-        jointAxes: props.runtime.jointAxes,
-        restFrames: props.runtime.restFrames,
-        targetAt: props.runtime.targetAt,
-        gaits: props.runtime.gaits,
-        blocking: blocked.blocking,
-        shotId: props.shot.id,
-        previous: blocked.previous,
-        surfaceGraphics: program.surfaceGraphics,
-        flames: program.flames,
-        fonts: props.runtime.fonts,
-      });
+      const performed: IAutoMoviePerformedShot = AutoMovieEngineShot.performShot(
+        {
+          script: program.script,
+          staged,
+          performance: program.performance,
+          synthesize: props.runtime.synthesize,
+          skeleton: props.runtime.skeleton,
+          models: props.runtime.models,
+          formations: props.runtime.formations,
+          formationMotions: props.runtime.formationMotions,
+          lightMotions: props.runtime.lightMotions,
+          practicalLights: props.runtime.practicalLights,
+          practicalSurfaces: program.practicalSurfaces,
+          polygonBodyCues: program.polygonBodyCues,
+          objectMotions: props.runtime.objectMotions,
+          props: props.runtime.props,
+          frameFormat: props.runtime.frameFormat,
+          cameraClearance: props.runtime.cameraClearance,
+          hasActorContext: props.runtime.hasActorContext,
+          jointAxes: props.runtime.jointAxes,
+          restFrames: props.runtime.restFrames,
+          targetAt: props.runtime.targetAt,
+          gaits: props.runtime.gaits,
+          blocking: blocked.blocking,
+          shotId: props.shot.id,
+          previous: blocked.previous,
+          surfaceGraphics: program.surfaceGraphics,
+          flames: program.flames,
+          fonts: props.runtime.fonts,
+        },
+      );
       if (performed.success === false)
         return {
           success: false,

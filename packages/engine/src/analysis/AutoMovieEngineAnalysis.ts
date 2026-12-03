@@ -1,68 +1,66 @@
-import type {
-  AutoMovieAnalysisComparison,
-  IAutoMovieAnalysisMetricInput,
-  IAutoMovieAnalysisSolid,
-  IAutoMovieAnalyzeAcoustics,
-  IAutoMovieAnalyzeDaylight,
-  IAutoMovieAnalyzeEnvelope,
-  IAutoMovieAnalyzeSpaceAir,
-  IAutoMovieDaylightRequest,
-  IAutoMovieEnvelopeRequest,
-  IAutoMovieResolveDaylightRequest,
-  IAutoMovieSealAnalysisRun,
-  IAutoMovieSkyIlluminance,
-  IAutoMovieSummarizeAnalysis,
-  IAutoMovieValidateAnalysisRun,
-  IAutoMovieViolationAppendRangeTextSink,
-  IAutoMovieViolationAppendSink,
-  IAutoMovieWarnAnalysisTargetKeys,
-  IAutoMovieAcousticRequest,
-  IAutoMovieAcousticSource,
-  IAutoMovieAcousticReceiver,
-  IAutoMovieAcousticSurface,
-  IAutoMovieAcousticPartition,
-  IAutoMovieAnalysisWorkplane,
-  IAutoMovieEnvelopeAssembly,
-  IAutoMovieEnvelopeLayer,
-  IAutoMovieEnvelopeBridge,
-  IAutoMovieSpaceAirRequest,
-  IAutoMovieViolationCollector,
-  IAutoMovieViolationAppendTextSink,
-} from "@automovie/interface";
 import {
+  AutoMovieAnalysisDomain,
+  IAutoMovieAnalysisDomainRollup,
+  IAutoMovieAnalysisGap,
   IAutoMovieAnalysisMetric,
+  IAutoMovieAnalysisMetricGap,
+  IAutoMovieAnalysisOutcome,
   IAutoMovieAnalysisReport,
   IAutoMovieAnalysisRun,
+  IAutoMovieAnalysisSample,
+  IAutoMovieAnalysisSolver,
   IAutoMovieAnalysisTarget,
+  IAutoMovieAnalysisWarning,
+  IAutoMovieConstraintViolation,
   IAutoMovieEnvironmentInstant,
   IAutoMovieHalfSpacePlane,
   IAutoMovieValidation,
   IAutoMovieVector3,
-  IAutoMovieAnalysisMetricGap,
-  IAutoMovieAnalysisWarning,
-  IAutoMovieAnalysisSample,
-  IAutoMovieAnalysisSolver,
-  IAutoMovieConstraintViolation,
-  AutoMovieAnalysisDomain,
-  IAutoMovieAnalysisDomainRollup,
-  IAutoMovieAnalysisGap,
-  IAutoMovieAnalysisOutcome,
+  type AutoMovieAnalysisComparison,
+  type IAutoMovieAcousticPartition,
+  type IAutoMovieAcousticReceiver,
+  type IAutoMovieAcousticRequest,
+  type IAutoMovieAcousticSource,
+  type IAutoMovieAcousticSurface,
+  type IAutoMovieAnalysisMetricInput,
+  type IAutoMovieAnalysisSolid,
+  type IAutoMovieAnalysisWorkplane,
+  type IAutoMovieAnalyzeAcoustics,
+  type IAutoMovieAnalyzeDaylight,
+  type IAutoMovieAnalyzeEnvelope,
+  type IAutoMovieAnalyzeSpaceAir,
+  type IAutoMovieDaylightRequest,
+  type IAutoMovieEnvelopeAssembly,
+  type IAutoMovieEnvelopeBridge,
+  type IAutoMovieEnvelopeLayer,
+  type IAutoMovieEnvelopeRequest,
+  type IAutoMovieResolveDaylightRequest,
+  type IAutoMovieSealAnalysisRun,
+  type IAutoMovieSkyIlluminance,
+  type IAutoMovieSpaceAirRequest,
+  type IAutoMovieSummarizeAnalysis,
+  type IAutoMovieValidateAnalysisRun,
+  type IAutoMovieViolationAppendRangeTextSink,
+  type IAutoMovieViolationAppendSink,
+  type IAutoMovieViolationAppendTextSink,
+  type IAutoMovieViolationCollector,
+  type IAutoMovieWarnAnalysisTargetKeys,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSabineConstant } from "./AutoMovieEngineSabineConstant";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineAnalysisMaxSamples } from "./AutoMovieEngineAnalysisMaxSamples";
-import { AutoMovieEngineEnvironment } from "./AutoMovieEngineEnvironment";
-import { daylightSettings } from "./internal/daylightSettings";
-import { AutoMovieEngineDaylightSkyModel } from "./AutoMovieEngineDaylightSkyModel";
-import { artificialIlluminance } from "./internal/artificialIlluminance";
-import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
-import { AutoMovieEngineAnalysisReportMaxGaps } from "./AutoMovieEngineAnalysisReportMaxGaps";
-import { AutoMovieEngineAnalysisDomains } from "./AutoMovieEngineAnalysisDomains";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineSha256DigestPattern } from "../validation/AutoMovieEngineSha256DigestPattern";
+import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
+import { AutoMovieEngineAnalysisDomains } from "./AutoMovieEngineAnalysisDomains";
+import { AutoMovieEngineAnalysisMaxSamples } from "./AutoMovieEngineAnalysisMaxSamples";
 import { AutoMovieEngineAnalysisMinSolidPlanes } from "./AutoMovieEngineAnalysisMinSolidPlanes";
+import { AutoMovieEngineAnalysisReportMaxGaps } from "./AutoMovieEngineAnalysisReportMaxGaps";
+import { AutoMovieEngineDaylightSkyModel } from "./AutoMovieEngineDaylightSkyModel";
+import { AutoMovieEngineEnvironment } from "./AutoMovieEngineEnvironment";
+import { AutoMovieEngineSabineConstant } from "./AutoMovieEngineSabineConstant";
+import { artificialIlluminance } from "./internal/artificialIlluminance";
+import { daylightSettings } from "./internal/daylightSettings";
 
 /**
  * Deterministic analyses for declared acoustic, daylight, envelope and air
@@ -220,7 +218,9 @@ export namespace AutoMovieEngineAnalysis {
     const levels: number[] | null =
       diffuse === null || request.sources.length === 0
         ? null
-        : direct.map((field: number): number => 10 * Math.log10(field + diffuse));
+        : direct.map(
+            (field: number): number => 10 * Math.log10(field + diffuse),
+          );
     const noField: IAutoMovieAnalysisMetricGap =
       request.sources.length === 0
         ? {
@@ -895,7 +895,9 @@ export namespace AutoMovieEngineAnalysis {
 
     const humidity: number = request.indoor.relativeHumidity;
     const dewPoint: number | null =
-      humidity === 0 ? null : AutoMovieEngineEnvironment.dewPoint(indoor, humidity);
+      humidity === 0
+        ? null
+        : AutoMovieEngineEnvironment.dewPoint(indoor, humidity);
     const noDewPoint: IAutoMovieAnalysisMetricGap = {
       reason:
         "the indoor air declares 0 relative humidity, which has no dew point at any temperature",
@@ -1246,7 +1248,9 @@ export namespace AutoMovieEngineAnalysis {
   export function analysisRunDigest(
     run: Omit<IAutoMovieAnalysisRun, "digest">,
   ): IAutoMovieAnalysisRun["digest"] {
-    return AutoMovieEngineRenderTarget.autoMovieRenderDigest(runDigestText(run));
+    return AutoMovieEngineRenderTarget.autoMovieRenderDigest(
+      runDigestText(run),
+    );
   }
 
   /**
@@ -1307,9 +1311,11 @@ export namespace AutoMovieEngineAnalysis {
     ] as const)
       if (value.trim().length === 0)
         throw new Error(`a daylight study must state a non-blank ${label}`);
-    const validated: IAutoMovieValidation = AutoMovieEngineEnvironment.validateContext({
-      context: request.context,
-    });
+    const validated: IAutoMovieValidation = AutoMovieEngineEnvironment.validateContext(
+      {
+        context: request.context,
+      },
+    );
     if (validated.success === false) {
       const first: IAutoMovieConstraintViolation = validated.violations[0]!;
       throw new Error(
@@ -1356,7 +1362,10 @@ export namespace AutoMovieEngineAnalysis {
     const axisV: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       workplane.axisV,
     );
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(axisU, axisV);
+    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      axisU,
+      axisV,
+    );
     if (AutoMovieEngineVector3.length(normal) <= EPSILON)
       throw new Error(
         "a workplane needs two non-parallel in-plane axes to have a normal",
@@ -1411,9 +1420,11 @@ export namespace AutoMovieEngineAnalysis {
     ] as const)
       if (value.trim().length === 0)
         throw new Error(`an envelope study must state a non-blank ${label}`);
-    const validated: IAutoMovieValidation = AutoMovieEngineEnvironment.validateContext({
-      context: request.context,
-    });
+    const validated: IAutoMovieValidation = AutoMovieEngineEnvironment.validateContext(
+      {
+        context: request.context,
+      },
+    );
     if (validated.success === false) {
       const first: IAutoMovieConstraintViolation = validated.violations[0]!;
       throw new Error(
@@ -1510,7 +1521,9 @@ export namespace AutoMovieEngineAnalysis {
       subject: props.subject,
       inputRevision: props.inputRevision,
       solver: props.solver,
-      settings: AutoMovieEngineRenderTarget.autoMovieRenderDigest(props.settings),
+      settings: AutoMovieEngineRenderTarget.autoMovieRenderDigest(
+        props.settings,
+      ),
       outcome: props.outcome,
     };
     const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
@@ -1802,7 +1815,11 @@ export namespace AutoMovieEngineAnalysis {
       "analysis run input revision",
     );
 
-    out.nonEmpty(`${root}.solver.version`, run.solver.version, "solver version");
+    out.nonEmpty(
+      `${root}.solver.version`,
+      run.solver.version,
+      "solver version",
+    );
     out.nonEmpty(
       `${root}.solver.model`,
       run.solver.model,
@@ -2236,7 +2253,10 @@ export namespace AutoMovieEngineAnalysis {
    * only ray props, with no cached visibility or retained point.
    */
   function beamIlluminance(props: IBeamIlluminanceProps): number {
-    const incidence: number = AutoMovieEngineVector3.dot(props.normal, props.sun);
+    const incidence: number = AutoMovieEngineVector3.dot(
+      props.normal,
+      props.sun,
+    );
     if (incidence <= 0) return 0;
     if (
       AutoMovieEngineEnvironment.rayObstructed({
@@ -2612,11 +2632,13 @@ export namespace AutoMovieEngineAnalysis {
           ]),
         );
       });
-      run.outcome.warnings.forEach((warning: IAutoMovieAnalysisWarning): void => {
-        lines.push(
-          JSON.stringify([warning.code, warning.subject, warning.detail]),
-        );
-      });
+      run.outcome.warnings.forEach(
+        (warning: IAutoMovieAnalysisWarning): void => {
+          lines.push(
+            JSON.stringify([warning.code, warning.subject, warning.detail]),
+          );
+        },
+      );
     } else lines.push(JSON.stringify([run.outcome.reason, run.outcome.remedy]));
     return lines.join("\n");
   }

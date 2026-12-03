@@ -1,7 +1,7 @@
-import { IAutoMovieInteractionEvent } from "@automovie/interface";
-import type {
-  IAutoMoviePlaybackEntry,
-  IAutoMoviePlaybackEvent,
+import {
+  IAutoMovieInteractionEvent,
+  type IAutoMoviePlaybackEntry,
+  type IAutoMoviePlaybackEvent,
 } from "@automovie/interface";
 
 /*

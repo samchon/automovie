@@ -6,19 +6,17 @@ import {
   IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieWorldDesign,
-} from "@automovie/interface";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieGeometryActorReader,
-  IAutoMovieResolvedBone,
-  IAutoMovieSampledChannel,
+  type AutoMovieHumanoidBone,
+  type IAutoMovieGeometryActorReader,
+  type IAutoMovieResolvedBone,
+  type IAutoMovieSampledChannel,
 } from "@automovie/interface";
 
+import { AutoMovieEngineBeat } from "../film/AutoMovieEngineBeat";
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
-import { AutoMovieEngineBeat } from "../film/AutoMovieEngineBeat";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 
 /*
@@ -66,7 +64,9 @@ function prepareSelectorPair(
       const actor = findCompiledActor(shots, from.actor, shot);
       const sample = prepareActorSpatial(actor).sample;
       const readFrom = prepareActorSelector(from, actor);
-      const readTo = from.bone === to.bone ? readFrom : prepareActorSelector(to, actor);
+      const readTo = from.bone === to.bone
+        ? readFrom
+        : prepareActorSelector(to, actor);
       return (t: number): [IAutoMovieVector3, IAutoMovieVector3] => {
         const spatial = sample(t);
         const left = readFrom(spatial);
@@ -132,7 +132,10 @@ function prepareSelector(
     shot,
   );
   const objects = objectsOf(actor.compiled);
-  const read: IPreparedActorSpatial["sample"] = prepareActorSpatial(actor, objects).sample;
+  const read: IPreparedActorSpatial["sample"] = prepareActorSpatial(
+    actor,
+    objects,
+  ).sample;
   const point = prepareActorSelector(selector, actor);
   return { objects, sample: (t, channels) => point(read(t, channels)) };
 }
@@ -143,14 +146,17 @@ function prepareActorSelector(
 ): (spatial: IAutoMovieGeometryActorReader.ISpatialSample) => IAutoMovieVector3 {
   if (selector.bone === undefined) return (spatial) => spatial.position;
   const rig: IAutoMovieSkeleton | null = actor.model.skeleton;
-  const resolve = rig === null ? null : prepareOrRefuse(() =>
-    AutoMovieEngineKinematics.prepareResolvePose(
-      rig,
-      AutoMovieEngineHumanoidJointAxes,
-      undefined,
-      undefined,
-      [selector.bone as AutoMovieHumanoidBone],
-    ));
+  const resolve = rig === null
+    ? null
+    : prepareOrRefuse(() =>
+        AutoMovieEngineKinematics.prepareResolvePose(
+          rig,
+          AutoMovieEngineHumanoidJointAxes,
+          undefined,
+          undefined,
+          [selector.bone as AutoMovieHumanoidBone],
+        ),
+      );
   return (spatial): IAutoMovieVector3 => {
     if (resolve === null)
       throw new Error(
@@ -164,10 +170,16 @@ function prepareActorSelector(
     const rootPoint: IAutoMovieVector3 = spatial.poseRoot === null
       ? bone.worldPosition
       : AutoMovieEngineBeat.placeTransformedPoint(
-          AutoMovieEngineTransform.of(spatial.poseRoot.translation, spatial.poseRoot.rotation),
+          AutoMovieEngineTransform.of(
+            spatial.poseRoot.translation,
+            spatial.poseRoot.rotation,
+          ),
           bone.worldPosition,
         );
-    return AutoMovieEngineBeat.placeTransformedPoint(spatial.nodeTransform, rootPoint);
+    return AutoMovieEngineBeat.placeTransformedPoint(
+      spatial.nodeTransform,
+      rootPoint,
+    );
   };
 }
 
@@ -228,7 +240,9 @@ function requireModel(
 
 function prepareActorSpatial(
   actor: IAutoMovieGeometryActorReader.ICompiledActor,
-  objects: AutoMovieEngineSequence.ISampleClipSequence = prepareObjects(actor.compiled),
+  objects: AutoMovieEngineSequence.ISampleClipSequence = prepareObjects(
+    actor.compiled,
+  ),
 ): IPreparedActorSpatial {
   const { compiled, node, model } = actor;
   const skeleton: IAutoMovieSkeleton | null = model.skeleton;
@@ -257,25 +271,35 @@ function prepareActorSpatial(
   const poseAt: (t: number) => IAutoMoviePose = motionId === null
     ? () => node.pose ?? empty()
     : motion === undefined
-      ? () => { throw new Error(`Actor "${id}" references missing motion "${motionId}". Recompile the shot source.`); }
-      : prepareOrRefuse(() => AutoMovieEngineMotionSampling.prepareSamplePose(motion));
-  const translationPlace: number = objects.keys.indexOf(`node:${id}:translation`);
+      ? () => {
+          throw new Error(
+            `Actor "${id}" references missing motion "${motionId}". Recompile the shot source.`,
+          );
+        }
+      : prepareOrRefuse(() =>
+          AutoMovieEngineMotionSampling.prepareSamplePose(motion),
+        );
+  const translationPlace: number = objects.keys.indexOf(
+    `node:${id}:translation`,
+  );
   const rotationPlace: number = objects.keys.indexOf(`node:${id}:rotation`);
   const scalePlace: number = objects.keys.indexOf(`node:${id}:scale`);
   function sample(t: number, sampleObjects: SampleObjects = objects.sample): IAutoMovieGeometryActorReader.ISpatialSample {
-  if (t < 0 || t > compiled.shot.duration)
+    if (t < 0 || t > compiled.shot.duration)
     throw new Error(
       `Actor sample time ${t} is outside shot "${compiled.shot.id}" duration 0..${compiled.shot.duration}. Choose a current in-range time.`,
     );
-  const pose: IAutoMoviePose = poseAt(performance === undefined ? t : Math.max(0, t - performance.startOffset));
-  const sampled: ReturnType<SampleObjects> = sampleObjects(t);
-  const translation: number[] | undefined =
+    const pose: IAutoMoviePose = poseAt(
+      performance === undefined ? t : Math.max(0, t - performance.startOffset),
+    );
+    const sampled: ReturnType<SampleObjects> = sampleObjects(t);
+    const translation: number[] | undefined =
     sampled[translationPlace]?.value;
-  const rotation: number[] | undefined =
+    const rotation: number[] | undefined =
     sampled[rotationPlace]?.value;
-  const scale: number[] | undefined =
+    const scale: number[] | undefined =
     sampled[scalePlace]?.value;
-  const nodeTransform: IAutoMovieTransform = {
+    const nodeTransform: IAutoMovieTransform = {
     translation:
       translation === undefined
         ? node.transform.translation
@@ -298,7 +322,7 @@ function prepareActorSpatial(
         ? node.transform.scale
         : { x: scale[0]!, y: scale[1]!, z: scale[2]! },
   };
-  return {
+    return {
     pose: { ...pose, root: null },
     nodeTransform,
     poseRoot: pose.root,
@@ -315,9 +339,16 @@ function prepareObjects(
   compiled: IAutoMovieCompiledShotSource,
 ): AutoMovieEngineSequence.ISampleClipSequence {
   try {
-    return AutoMovieEngineSequence.prepareSampleClipSequence(compiled.shot.objectMotions);
+    return AutoMovieEngineSequence.prepareSampleClipSequence(
+      compiled.shot.objectMotions,
+    );
   } catch (error) {
-    return { keys: [], sample: (): never => { throw error; } };
+    return {
+      keys: [],
+      sample: (): never => {
+        throw error;
+      },
+    };
   }
 }
 
@@ -326,7 +357,9 @@ function preparePositions(
   actors: readonly string[],
 ): (t: number) => IAutoMovieVector3[] {
   if (actors.length === 0) return () => [];
-  const objects: AutoMovieEngineSequence.ISampleClipSequence = prepareObjects(compiled);
+  const objects: AutoMovieEngineSequence.ISampleClipSequence = prepareObjects(
+    compiled,
+  );
   const reads: IPreparedActorSpatial["sample"][] = actors.map((actor) =>
     prepareOrRefuse(() => {
       const node = compiled.scene.nodes.find((item) => item.id === actor);
@@ -361,16 +394,18 @@ function prepareActorPose(
   );
   const reading: IPreparedActorSpatial = prepareActorSpatial(found);
   return (t: number): Record<string, number | string | boolean> => {
-    const spatial: IAutoMovieGeometryActorReader.ISpatialSample = reading.sample(t);
+    const spatial: IAutoMovieGeometryActorReader.ISpatialSample = reading.sample(
+      t,
+    );
     return {
-    shot: found.compiled.shot.id,
-    actor,
-    held: reading.held,
-    rootX: spatial.position.x,
-    rootY: spatial.position.y,
-    rootZ: spatial.position.z,
-    jointCount: spatial.pose.joints.length,
-  };
+      shot: found.compiled.shot.id,
+      actor,
+      held: reading.held,
+      rootX: spatial.position.x,
+      rootY: spatial.position.y,
+      rootZ: spatial.position.z,
+      jointCount: spatial.pose.joints.length,
+    };
   };
 }
 
@@ -380,7 +415,9 @@ function prepareOrRefuse<Args extends unknown[], Value>(
   try {
     return prepare();
   } catch (error) {
-    return (): never => { throw error; };
+    return (): never => {
+      throw error;
+    };
   }
 }
 

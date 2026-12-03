@@ -1,46 +1,44 @@
 import {
+  IAutoMovieCamera,
+  IAutoMovieCameraClearanceFinding,
   IAutoMovieCameraClearanceReport,
+  IAutoMovieCameraClearanceSphere,
   IAutoMovieCameraDepthPrecisionReport,
   IAutoMovieClip,
   IAutoMovieShot,
   IAutoMovieShotCoverage,
-  IAutoMovieVector3,
   IAutoMovieTrack,
-  IAutoMovieCamera,
-  IAutoMovieCameraClearanceFinding,
-  IAutoMovieCameraClearanceSphere,
-} from "@automovie/interface";
-import type {
-  IAutoMovieCameraClearanceEvaluation,
-  IAutoMovieCompileCameraClearanceReports,
-  IAutoMovieEvaluateCameraDepthPrecision,
-  IAutoMovieResolvedCamera,
-  IAutoMovieSampledChannel,
-  IAutoMovieSubjectBox,
-  IAutoMovieSectionPlane,
-  IAutoMovieCameraClearanceRuntime,
-  IAutoMovieCameraClearanceSample,
-  IAutoMovieEvaluateCameraClearanceBox,
+  IAutoMovieVector3,
+  type IAutoMovieCameraClearanceEvaluation,
+  type IAutoMovieCameraClearanceRuntime,
+  type IAutoMovieCameraClearanceSample,
+  type IAutoMovieCompileCameraClearanceReports,
+  type IAutoMovieEvaluateCameraClearanceBox,
+  type IAutoMovieEvaluateCameraDepthPrecision,
+  type IAutoMovieResolvedCamera,
+  type IAutoMovieSampledChannel,
+  type IAutoMovieSectionPlane,
+  type IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
+import { AutoMovieEngineCamera } from "./AutoMovieEngineCamera";
 import type { IMeasuredObstacle } from "./internal/IMeasuredObstacle";
 import type { IObstacleState } from "./internal/IObstacleState";
 import type { ITake } from "./internal/ITake";
+import { admitObstacles } from "./internal/admitObstacles";
 import { cameraClearanceSampleTimes } from "./internal/cameraClearanceSampleTimes";
 import { inflateBox } from "./internal/inflateBox";
 import { measureObstacles } from "./internal/measureObstacles";
 import { prepareMovingBounds } from "./internal/movingBounds";
-import { admitObstacles } from "./internal/admitObstacles";
 import { refuseEvaluation } from "./internal/refuseEvaluation";
 import { rotationArcMargin } from "./internal/rotationArcMargin";
 import { segmentIntersectsBox } from "./internal/segmentIntersectsBox";
 import { sphereCenter } from "./internal/sphereCenter";
 import { unionBoxes } from "./internal/unionBoxes";
-import { AutoMovieEngineCamera } from "./AutoMovieEngineCamera";
 
 /** Evaluate camera clearance, section planes and depth precision. */
 export namespace AutoMovieEngineCameraClearance {
@@ -103,8 +101,13 @@ export namespace AutoMovieEngineCameraClearance {
       props.hero.motion,
       props.hero.camera,
     );
-    props.coverage.forEach((take: IAutoMovieShotCoverage, index: number): void =>
-      addTake(take.camera, `$input.coverage[${index}].camera`, take.cameraMotion),
+    props.coverage.forEach(
+      (take: IAutoMovieShotCoverage, index: number): void =>
+        addTake(
+          take.camera,
+          `$input.coverage[${index}].camera`,
+          take.cameraMotion,
+        ),
     );
     if (refused() || takes.length === 0) return undefined;
     const runtime: IAutoMovieCameraClearanceRuntime | undefined = props.runtime;
@@ -247,7 +250,9 @@ export namespace AutoMovieEngineCameraClearance {
           [];
         for (const sample of scheduledTake.clock) {
           const { time, place } = sample;
-          const resolved: IAutoMovieResolvedCamera = scheduledTake.cameraAt(time);
+          const resolved: IAutoMovieResolvedCamera = scheduledTake.cameraAt(
+            time,
+          );
           let obstacles: IObstacleState[] | undefined = obstacleSamples[place];
           if (obstacles === undefined) {
             obstacles = sampleObstacles(time);
@@ -413,7 +418,10 @@ export namespace AutoMovieEngineCameraClearance {
           first.camera,
           sphere.center,
         );
-        const end: IAutoMovieVector3 = sphereCenter(second.camera, sphere.center);
+        const end: IAutoMovieVector3 = sphereCenter(
+          second.camera,
+          sphere.center,
+        );
         const radius: number =
           sphere.radius * scale +
           rotationArcMargin(first.camera, second.camera, sphere.center);

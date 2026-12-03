@@ -2,12 +2,11 @@ import {
   IAutoMovieGaitCycle,
   IAutoMovieMotion,
   IAutoMoviePose,
+  type IAutoMovieExpression,
+  type IAutoMovieKeyframe,
+  type IAutoMovieMotionSample,
 } from "@automovie/interface";
-import type {
-  IAutoMovieExpression,
-  IAutoMovieKeyframe,
-  IAutoMovieMotionSample,
-} from "@automovie/interface";
+
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { BOUNDARY_EPSILON } from "./BOUNDARY_EPSILON";
 import type { IClipEnvelope } from "./IClipEnvelope";
@@ -28,12 +27,14 @@ import type { IWeightedPose } from "./IWeightedPose";
  * rather than making discontinuous envelopes.
  */
 export function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMotion {
-  const envelopes: IClipEnvelope[] = clips.map((clip): IClipEnvelope => ({
-    skeleton: clip.skeleton,
-    start: clip.keyframes[0]!.time,
-    end: clip.keyframes[clip.keyframes.length - 1]!.time,
-    sample: prepareSample(clip),
-  }));
+  const envelopes: IClipEnvelope[] = clips.map(
+    (clip): IClipEnvelope => ({
+      skeleton: clip.skeleton,
+      start: clip.keyframes[0]!.time,
+      end: clip.keyframes[clip.keyframes.length - 1]!.time,
+      sample: prepareSample(clip),
+    }),
+  );
   const blend = AutoMovieEngineMotionSampling.prepareBlendPoses();
   const keyTimes: number[] = clips.flatMap((c: IAutoMovieMotion): number[] =>
     c.keyframes.map((k: IAutoMovieKeyframe): number => k.time),

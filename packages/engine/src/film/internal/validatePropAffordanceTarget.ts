@@ -1,11 +1,9 @@
-import type {
-  IAutoMoviePropRelationTargetPropAffordance,
-  IAutoMovieValidatePropAffordanceTarget,
-  IAutoMovieViolationAppendSink,
-} from "@automovie/interface";
 import {
   AutoMovieAffordanceKind,
   IAutoMovieAffordance,
+  type IAutoMoviePropRelationTargetPropAffordance,
+  type IAutoMovieValidatePropAffordanceTarget,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 /**

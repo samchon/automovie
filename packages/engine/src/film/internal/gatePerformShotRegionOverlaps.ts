@@ -1,17 +1,16 @@
-import type {
-  IAutoMovieActionSynthesizer,
-  IAutoMovieEnginePerformShotGateContext,
-} from "@automovie/interface";
 import {
   AutoMovieBodyRegion,
   AutoMovieHumanoidBone,
   IAutoMovieActionCall,
+  type IAutoMovieActionSynthesizer,
+  type IAutoMovieEnginePerformShotGateContext,
 } from "@automovie/interface";
+
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
-import { carriedContent } from "./carriedContent";
-import type { ICarriedContent } from "./ICarriedContent";
 import type { IAuthoredAction } from "./IAuthoredAction";
+import type { ICarriedContent } from "./ICarriedContent";
+import { carriedContent } from "./carriedContent";
 import { performShotActionSpan } from "./performShotActionSpan";
 import { performShotActors } from "./performShotActors";
 

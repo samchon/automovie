@@ -1,11 +1,14 @@
-import type {
-  IAutoMovieStagedSet,
-  IAutoMovieViolationCollector,
+import {
+  IAutoMovieBone,
+  IAutoMovieSceneNode,
+  IAutoMovieSkeleton,
+  type IAutoMovieStagedSet,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
-import { IAutoMovieBone, IAutoMovieSceneNode, IAutoMovieSkeleton } from "@automovie/interface";
+
 import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
-import { compilePreparedAttach } from "./compilePreparedAttach";
 import type { ICoupleContext } from "./ICoupleContext";
+import { compilePreparedAttach } from "./compilePreparedAttach";
 
 /*
  * Bake one persistent staged mount (#674): the rider descends through

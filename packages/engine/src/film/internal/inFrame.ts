@@ -1,5 +1,9 @@
-import type { IAutoMovieResolvedCamera } from "@automovie/interface";
-import { IAutoMovieCamera, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  IAutoMovieCamera,
+  IAutoMovieVector3,
+  type IAutoMovieResolvedCamera,
+} from "@automovie/interface";
+
 import { AutoMovieEngineProjection } from "../AutoMovieEngineProjection";
 import type { INdcPoint } from "./INdcPoint";
 

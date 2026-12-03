@@ -1,16 +1,15 @@
-import type {
-  IAutoMovieActionSynthesizer,
-  IAutoMovieCompilePerformShotLaunches,
-  IAutoMovieEnginePerformShotActionPlan,
-  IAutoMovieEnginePerformShotGateContext,
-  IAutoMovieLaunchResult,
-} from "@automovie/interface";
 import {
   IAutoMovieClip,
   IAutoMovieInteractionEvent,
   IAutoMovieQuaternion,
   IAutoMovieTrack,
+  type IAutoMovieActionSynthesizer,
+  type IAutoMovieCompilePerformShotLaunches,
+  type IAutoMovieEnginePerformShotActionPlan,
+  type IAutoMovieEnginePerformShotGateContext,
+  type IAutoMovieLaunchResult,
 } from "@automovie/interface";
+
 import { AutoMovieEnginePerformance } from "../AutoMovieEnginePerformance";
 import { leadOf } from "./leadOf";
 
@@ -58,13 +57,15 @@ export function compilePerformShotLaunches(
   const events: IAutoMovieInteractionEvent[] = [];
   const flights: Map<string, number> = new Map();
   for (const job of plan.launches) {
-    const result: IAutoMovieLaunchResult | null = AutoMovieEnginePerformance.compileLaunch({
-      action: job.action,
-      origin: job.origin,
-      target: job.target,
-      targetNode: job.targetNode,
-      targetAt: leadOf(context, plan, job, synthesize, rotations),
-    });
+    const result: IAutoMovieLaunchResult | null = AutoMovieEnginePerformance.compileLaunch(
+      {
+        action: job.action,
+        origin: job.origin,
+        target: job.target,
+        targetNode: job.targetNode,
+        targetAt: leadOf(context, plan, job, synthesize, rotations),
+      },
+    );
     const path: string = `${context.base}[${job.index}].speed`;
     if (result === null) {
       context.out.push(

@@ -1,25 +1,24 @@
 import {
+  IAutoMovieBeatEndActorState,
   IAutoMovieBeatEndFootPlant,
   IAutoMovieBeatEndState,
   IAutoMovieClip,
   IAutoMovieMotion,
+  IAutoMovieMountBinding,
   IAutoMovieSceneNode,
   IAutoMovieShot,
   IAutoMovieTransform,
   IAutoMovieVector3,
-  IAutoMovieBeatEndActorState,
-  IAutoMovieMountBinding,
+  type IAutoMovieResolveBeatProps,
+  type IAutoMovieStagedSet,
 } from "@automovie/interface";
-import type {
-  IAutoMovieResolveBeatProps,
-  IAutoMovieStagedSet,
-} from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
-import type { IPerformanceEntry } from "./internal/IPerformanceEntry";
 import type { IAuthoredMotion } from "./internal/IAuthoredMotion";
 import type { IBeatSnapshotContext } from "./internal/IBeatSnapshotContext";
+import type { IPerformanceEntry } from "./internal/IPerformanceEntry";
 import { actorAt } from "./internal/actorAt";
 import { prepareBakedTransform } from "./internal/prepareBakedTransform";
 import { translatedNodes } from "./internal/translatedNodes";
