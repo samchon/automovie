@@ -77,6 +77,10 @@ import { srgbHexChannel } from "./internal/srgbHexChannel";
 type QuadraticData = equilibrateQuadraticCoefficients.IQuadraticData;
 type QuadraticEdge = equilibrateQuadraticCoefficients.IQuadraticEdge;
 
+// The private word cell follows double-bits (02e179f4, double.js).
+// No callback runs between writing the input and reading the result.
+let adjacentFloat64Bits: DataView | undefined;
+
 /** Public operations for Auto Movie Engine Math. */
 export namespace AutoMovieEngineMath {
   /**
@@ -213,7 +217,8 @@ export namespace AutoMovieEngineMath {
     if (AutoMovieEngineMath.overflowsBinary64(value))
       throw new Error("Adjacent binary64 needs a representable value.");
     if (value === 0) return upper ? Number.MIN_VALUE : -Number.MIN_VALUE;
-    const bits: DataView = new DataView(new ArrayBuffer(8));
+    adjacentFloat64Bits ??= new DataView(new ArrayBuffer(8));
+    const bits: DataView = adjacentFloat64Bits;
     bits.setFloat64(0, value);
     const high: number = bits.getUint32(0);
     const low: number = bits.getUint32(4);
