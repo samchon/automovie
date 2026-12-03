@@ -69,8 +69,16 @@ export namespace AutoMovieHumanF1EyeConstruction {
       const depth: number =
         angle <= Math.PI / 2 ? anterior(r) : globe.axial * Math.cos(angle);
       const reach: number = r * scale;
+      const radiusShare: number = r / radial;
+      // F1's corneal apex and posterior pole lie 0.237 and 1.410 mm
+      // behind the biometric profile. Both fits share the 1.2 mm equator offset.
+      const equatorOffset: number = 1.2;
+      const recession: number =
+        angle <= Math.PI / 2
+          ? 0.237 + (equatorOffset - 0.237) * radiusShare ** 6
+          : 1.410 - (1.410 - equatorOffset) * radiusShare ** 2;
       return {
-        station: depth * scale,
+        station: depth * scale - recession,
         upper: reach,
         lower: reach,
         lateral: reach,

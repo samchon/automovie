@@ -355,6 +355,7 @@ export namespace AutoMovieHumanF1NativeBuild {
       "trunk.face",
       "trunk.mouth",
       "trunk.eyes",
+      "trunk.upper-lids",
       "trunk.chin",
     ];
     /*
