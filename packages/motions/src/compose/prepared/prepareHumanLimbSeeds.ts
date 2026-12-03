@@ -1,4 +1,7 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineHingedArmSwivel,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieJointPose,
@@ -131,12 +134,17 @@ function keep(
     return undefined;
   const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
     prepareResolveHumanPosture(act.body)(posture, { near });
+  // A limb fit appends its solved records. Replay reads them in body order.
+  const byBone: (IAutoMovieJointPose | undefined)[] = [];
+  for (const joint of fitted.pose.joints)
+    if (motionHumanChannel(joint.bone).endsWith("Leg"))
+      byBone[AutoMovieEngineBoneIndex[joint.bone]] = joint;
   return {
     start,
     end,
-    joints: fitted.pose.joints.map(
-      (joint: IAutoMovieJointPose): IAutoMovieJointPose | undefined =>
-        motionHumanChannel(joint.bone).endsWith("Leg") ? joint : undefined,
+    joints: act.body.skeleton.bones.map(
+      ({ bone }): IAutoMovieJointPose | undefined =>
+        byBone[AutoMovieEngineBoneIndex[bone]],
     ),
     seeds: {
       leftLeg: fitted.seeds.leftLeg ?? null,
